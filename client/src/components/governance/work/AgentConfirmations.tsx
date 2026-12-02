@@ -81,6 +81,30 @@ export default function AgentConfirmations({ headers }: { headers: () => Record<
                 <Trans context="your work: agent's yes, who an email goes to">It goes to {c.detail.recipients.to} ({c.detail.recipients.count})</Trans>
               </p>
             ) : null}
+            {c.detail?.power ? (
+              <div className={`${HINT} space-y-1`} data-testid="agent-confirmation-power">
+                <p>
+                  <Trans context="your work: agent's yes, the power group">Power group: {c.detail.power.group}</Trans>
+                </p>
+                {c.detail.power.adds.length ? (
+                  <p>
+                    <Trans context="your work: agent's yes, powers given">Gives it: {c.detail.power.adds.join("; ")}</Trans>
+                  </p>
+                ) : null}
+                {c.detail.power.removes.length ? (
+                  <p>
+                    <Trans context="your work: agent's yes, powers taken away">Takes away: {c.detail.power.removes.join("; ")}</Trans>
+                  </p>
+                ) : null}
+                {c.detail.power.person ? (
+                  <p>
+                    {c.detail.power.action === "remove"
+                      ? <Trans context="your work: agent's yes, a holder taken out">Takes out: {c.detail.power.person}</Trans>
+                      : <Trans context="your work: agent's yes, a holder added">Adds as holder: {c.detail.power.person}</Trans>}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
             {c.detail?.items?.length ? (
               <ul className={`${HINT} list-disc space-y-1 pl-5`}>
                 {c.detail.items.map((i, n) => (

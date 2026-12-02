@@ -100,8 +100,85 @@ async function whatIsDrawn(page) {
     .catch((e) => ({ entrance: false, h1: "", lang: "", text: `(could not read the page: ${String(e?.message ?? e).slice(0, 120)})` }));
 }
 
+/**
+ * OPEN A LINK AS A PERSON DOES, AND SAY WHAT IS STILL LOADING (2 Dec 2026). Firefox twice hung for the whole 30 s on
+ * the first page of a fresh browser opened from an emailed link (train 180's run 46772598634 on the confirm link, #2194
+ * on the status link), where every other open takes about a second, and the crash said only "page.goto: Timeout". A
+ * person needs the page drawn, not the browser's "load" event: so the open waits for the document
+ * (domcontentloaded), and the caller then waits for the element it needs, as it already does. "load" is still asked
+ * for, briefly, and when it does not come the requests still in flight are returned by address, type and age, so the
+ * line names what held it. A document that never arrives at all is still a failure, with the same list.
+ */
+export async function openLink(page, url, { timeout = 30_000, loadMs = 10_000, base = "", expect = null } = {}) {
+  const inFlight = new Map();
+  const started = (r) => inFlight.set(r, Date.now());
+  const ended = (r) => inFlight.delete(r);
+  page.on("request", started);
+  page.on("requestfinished", ended);
+  page.on("requestfailed", ended);
+  const still = () => [...inFlight.entries()].map(([r, t]) => `${r.resourceType()} ${r.method()} ${r.url().replace(base, "").slice(0, 160)} (${((Date.now() - t) / 1000).toFixed(1)}s)`);
+  const t0 = Date.now();
+  // What the page itself did, in order, for a document that never arrives: each document request and its answer, each
+  // navigation, the page's own lines and errors. A hang with nothing in flight is named by these.
+  const story = [];
+  const at = () => `+${((Date.now() - t0) / 1000).toFixed(1)}s`;
+  const docReq = (r) => r.resourceType() === "document" && story.push(`${at()} asks ${r.url().replace(base, "").slice(0, 80)}`);
+  const docRes = (r) => r.request().resourceType() === "document" && story.push(`${at()} ${r.status()} for ${r.url().replace(base, "").slice(0, 80)}`);
+  const docFail = (r) => r.resourceType() === "document" && story.push(`${at()} failed ${r.url().replace(base, "").slice(0, 80)}: ${r.failure()?.errorText ?? "?"}`);
+  const nav = (f) => f === page.mainFrame() && story.push(`${at()} at ${f.url().replace(base, "").slice(0, 80)}`);
+  const said = (m) => (m.type() === "error" || m.type() === "warning") && story.push(`${at()} console ${m.type()}: ${m.text().slice(0, 120)}`);
+  const threw = (e) => story.push(`${at()} page error: ${String(e?.message ?? e).slice(0, 120)}`);
+  const dcl = () => story.push(`${at()} domcontentloaded`);
+  page.on("request", docReq);
+  page.on("response", docRes);
+  page.on("requestfailed", docFail);
+  page.on("framenavigated", nav);
+  page.on("console", said);
+  page.on("pageerror", threw);
+  page.on("domcontentloaded", dcl);
+  try {
+    let response;
+    // A new tab starts on about:blank. In Firefox, a navigation sent before that blank page has settled can have its
+    // own lifecycle lost: the document arrives whole and the browser never reports it (traced 2 Dec 2026, run 6 of a
+    // local loop: "domcontentloaded" at +0.0s, before the request, then 200 at +0.1s and nothing more).
+    if (page.url() === "about:blank") await page.waitForLoadState("load", { timeout: 5000 }).catch(() => {});
+    try {
+      response = await page.goto(url, { waitUntil: "domcontentloaded", timeout });
+    } catch (e) {
+      // The page may be there although the browser never said so. Accepted only when the page itself says it is at
+      // the address asked for AND the element the caller needs is drawn: a blank page, or another address, never is.
+      const here = await page.evaluate(() => location.href).catch(() => null);
+      const drawn = !!expect && here === url && (await page.locator(expect).first().waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false));
+      if (drawn) return { response: null, documentMs: Date.now() - t0, loadMs: null, held: [], unreported: true };
+      const state = await page.evaluate(() => `readyState ${document.readyState}, ${document.querySelectorAll("script").length} script(s), body ${document.body ? document.body.innerText.length : "none"} chars`).catch((x) => `the page could not be read (${String(x?.message ?? x).split("\n")[0].slice(0, 80)})`);
+      throw new Error(`${String(e?.message ?? e).split("\n")[0]} opening ${url.replace(base, "").slice(0, 120)}; still loading: ${still().join(" | ") || "nothing"}; the page: ${state}; what happened: ${story.slice(0, 14).join(" > ") || "nothing"}`);
+    }
+    const documentMs = Date.now() - t0;
+    const loaded = await page.waitForLoadState("load", { timeout: loadMs }).then(() => true, () => false);
+    return { response, documentMs, loadMs: loaded ? Date.now() - t0 : null, held: loaded ? [] : still() };
+  } finally {
+    page.off("request", started);
+    page.off("requestfinished", ended);
+    page.off("requestfailed", ended);
+    page.off("request", docReq);
+    page.off("response", docRes);
+    page.off("requestfailed", docFail);
+    page.off("framenavigated", nav);
+    page.off("console", said);
+    page.off("pageerror", threw);
+    page.off("domcontentloaded", dcl);
+  }
+}
+
 export async function applicantJourney({ pw, baseUrl, mail, token, roleId, adminToken = null, log = console.log, only = null }) {
   const results = [];
+  /** openLink, and a line when "load" did not come: what was still loading, so a hang names its cause. */
+  const openPage = async (pg, url, label, expect = null) => {
+    const r = await openLink(pg, url, { timeout: STEP_MS, base: baseUrl, expect });
+    if (r.unreported) record(label, "navigation unreported", "info", `${url.replace(baseUrl, "").replace(/token=[^&]+/, "token=…").slice(0, 100)}: the page arrived whole, and the browser never reported the navigation`);
+    if (r.held.length) record(label, "load held", "info", `${url.replace(baseUrl, "").replace(/token=[^&]+/, "token=…").slice(0, 100)}: the page was drawn after ${(r.documentMs / 1000).toFixed(1)}s, and "load" had not fired 10s later; still loading: ${r.held.join(" | ")}`);
+    return r.response;
+  };
   const record = (profile, check, status, detail) => {
     results.push({ profile, check, status, detail });
     log(`applicant-journey: ${status.toUpperCase().padEnd(7)} ${profile}: ${check}: ${detail}`);
@@ -154,7 +231,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
       // 1. Continue on an empty step names what is missing and takes the cursor there.
       {
         const page = await ctx.newPage();
-        await page.goto(`${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}`, { waitUntil: "load", timeout: STEP_MS });
+        await openPage(page, `${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}`, p.label, "[data-open-proposal]");
         const formUp = await page.locator("[data-open-proposal]").first().waitFor({ timeout: STEP_MS }).then(() => true, () => false);
         if (!formUp) {
           record(p.label, "apply page", "failed", `no application form was drawn: ${JSON.stringify(await whatIsDrawn(page))}`);
@@ -173,7 +250,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
       // 2. Keyboard alone: Continue is reachable with Tab, and Enter on it walks on.
       if (p.keyboard) {
         const page = await ctx.newPage();
-        await page.goto(`${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}`, { waitUntil: "load", timeout: STEP_MS });
+        await openPage(page, `${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}`, p.label, "[data-open-proposal]");
         await page.locator("[data-open-proposal]").first().waitFor({ timeout: STEP_MS });
         let tabs = 0;
         for (; tabs < 80; tabs++) {
@@ -192,7 +269,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
 
       // 3. The application, walked and sent, with a refresh in the middle and a voice note where there is a microphone.
       const page = await ctx.newPage();
-      await page.goto(`${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}`, { waitUntil: "load", timeout: STEP_MS });
+      await openPage(page, `${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}`, p.label, "[data-open-proposal]");
       await page.locator("[data-open-proposal]").first().waitFor({ timeout: STEP_MS });
       let refreshed = false;
       let voiced = false;
@@ -233,7 +310,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
       fresh.on("page", (pg) => pg.on("pageerror", (e) => BENIGN.test(String(e?.message ?? e)) || errors.push(`${pg.url().replace(baseUrl, "")}: ${String(e?.message ?? e).slice(0, 200)}`)));
       try {
         const cp = await fresh.newPage();
-        await cp.goto(confirmUrl, { waitUntil: "load", timeout: STEP_MS });
+        await openPage(cp, confirmUrl, p.label, "[data-threshold]");
         const confirmed = await cp.locator("[data-threshold]").first().waitFor({ timeout: STEP_MS }).then(() => true, () => false);
         const drawn = await whatIsDrawn(cp);
         if (!confirmed) {
@@ -252,7 +329,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
         // The same link opened again, as a person does from their mail a day later to find where things stand.
         {
           const again = await fresh.newPage();
-          await again.goto(confirmUrl, { waitUntil: "load", timeout: STEP_MS });
+          await openPage(again, confirmUrl, p.label, "h1");
           await again.waitForTimeout(2500);
           const d = await whatIsDrawn(again);
           // Since #2060 the words say the application may already be in; before it they only said to send again.
@@ -272,7 +349,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
         fresh2.on("page", (pg) => pg.on("pageerror", (e) => BENIGN.test(String(e?.message ?? e)) || errors.push(`${pg.url().replace(baseUrl, "")}: ${String(e?.message ?? e).slice(0, 200)}`)));
         try {
           const sp = await fresh2.newPage();
-          await sp.goto(statusUrl, { waitUntil: "load", timeout: STEP_MS });
+          await openPage(sp, statusUrl, p.label, "[data-withdraw], [data-application-step], [data-path-step]");
           const up = await sp.locator("[data-withdraw], [data-application-step], [data-path-step]").first().waitFor({ timeout: STEP_MS }).then(() => true, () => false);
           const sDrawn = await whatIsDrawn(sp);
           if (!up) {
@@ -283,7 +360,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
           // A status link with its token cut short (a mail client that wraps the line): a plain word, never a crash.
           {
             const bad = await fresh2.newPage();
-            await bad.goto(statusUrl.replace(/token=([^&]{6})[^&]*/, "token=$1"), { waitUntil: "load", timeout: STEP_MS });
+            await openPage(bad, statusUrl.replace(/token=([^&]{6})[^&]*/, "token=$1"), p.label, "input[type=email]");
             await bad.waitForTimeout(2500);
             const d = await whatIsDrawn(bad);
             record(p.label, "status link cut short", d.text.trim().length > 20 ? "passed" : "failed", `draws: "${d.h1}": ${d.text.slice(0, 200)}`);
@@ -340,7 +417,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
         const esCtx = await contextFor("es-CR");
         await enterPortal(esCtx, opts, `${p.engine}-${n}-es`);
         const ep = await esCtx.newPage();
-        await ep.goto(`${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}`, { waitUntil: "load", timeout: STEP_MS });
+        await openPage(ep, `${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}`, p.label, "[data-open-proposal]");
         await ep.locator("[data-open-proposal]").first().waitFor({ timeout: STEP_MS });
         await ep.waitForTimeout(500);
         const h2 = (await ep.locator("[data-open-proposal] h2").first().innerText().catch(() => "")).replace(/\s+/g, " ");
@@ -367,7 +444,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
       for (const door of p.doors ? ["/resident", "/investor", "/roles", "/join", "/apply"] : []) {
         const dp = await ctx.newPage();
         const before = errors.length;
-        const res = await dp.goto(`${baseUrl}${door}`, { waitUntil: "load", timeout: STEP_MS }).catch(() => null);
+        const res = await openPage(dp, `${baseUrl}${door}`, p.label, "h1").catch(() => null);
         await dp.waitForTimeout(1200);
         const d = await whatIsDrawn(dp);
         const bad = !res || res.status() >= 400 || errors.length > before || d.h1 === "Off the trail";
@@ -417,7 +494,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
       try {
         await enterPortal(ctx, { baseUrl, timeoutMs: STEP_MS, token, entrancePass: null }, `${p.engine}-${n}-save`);
         const page = await ctx.newPage();
-        await page.goto(`${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}`, { waitUntil: "load", timeout: STEP_MS });
+        await openPage(page, `${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}`, p.label, "[data-open-proposal]");
         await page.locator("[data-open-proposal]").first().waitFor({ timeout: STEP_MS });
         await pressNext(page);
         await fillStep(page, who);
@@ -442,7 +519,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
         try {
           const rp = await fresh.newPage();
           const resume = url.replace(/^https?:\/\/[^/]+/, baseUrl);
-          await rp.goto(resume, { waitUntil: "load", timeout: STEP_MS });
+          await openPage(rp, resume, p.label, "[data-open-proposal]");
           let up = await rp.locator("[data-open-proposal], [data-entrance] form").first().waitFor({ timeout: STEP_MS }).then(() => true, () => false);
           if (up && (await rp.locator("[data-entrance] form").count())) {
             // Since the lead's ruling of 30 Nov 2026 the link passes the entrance by its token (/api/entrance/resume-pass).
@@ -451,7 +528,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
             if (passed.status === "failed") record(p.label, "entrance", "failed", passed.detail);
             // The same address with only its fragment would not load again, so leave the page first.
             await rp.goto("about:blank");
-            await rp.goto(resume, { waitUntil: "load", timeout: STEP_MS });
+            await openPage(rp, resume, p.label, "[data-open-proposal]");
           } else if (up) record(p.label, "resume link meets the entrance", "passed", "the emailed resume link opened the form on a fresh browser with no entrance");
           up = await rp.locator("[data-open-proposal]").first().waitFor({ timeout: STEP_MS }).then(() => true, () => false);
           // The words come back from the server a moment after the form draws.
@@ -469,7 +546,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
 
     async function workWithUs(ctx, p, n) {
       const wp = await ctx.newPage();
-      await wp.goto(`${baseUrl}/work-with-us`, { waitUntil: "load", timeout: STEP_MS });
+      await openPage(wp, `${baseUrl}/work-with-us`, p.label, "form:has(#work-name)");
       const form = wp.locator("form:has(#work-name)").first();
       const up = await form.waitFor({ timeout: STEP_MS }).then(() => true, () => false);
       if (!up) {

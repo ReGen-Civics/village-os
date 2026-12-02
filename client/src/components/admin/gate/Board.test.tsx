@@ -14,7 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Board, { actRequest, movableAct } from "./Board";
-import { APPLICANT_COUNT_HOME, boardOf, mayDropOn, nextStage, roleSectionsOf, tabOf } from "./boardModel";
+import { APPLICANT_COUNT_HOME, boardOf, mayDropOn, nextStage, noCeilingOf, roleSectionsOf, tabOf } from "./boardModel";
 import { comingInOf, type DeskApplication, type DeskMember } from "./comingInModel";
 import { GATE_ACTS } from "./gateActs";
 
@@ -77,6 +77,37 @@ const sectionNames = (container: HTMLElement, role: string) => Array.from(contai
 const kanban = (container: HTMLElement) => fireEvent.click(container.querySelector('[data-gate-board-view="kanban"]') as HTMLElement);
 
 const model = () => comingInOf(DESK.proposals as DeskApplication[], new Set(["op-p3"]), MEMBERS.applications as DeskMember[]);
+
+// NO PAY CEILING SET YET (the lead, 1 Dec 2026): the desk names the open paid roles with no ceiling to an admin only;
+// the Roles tab's section for such a role says so, with a press into the card editor's ceiling field.
+describe("No pay ceiling set yet on the Gate", () => {
+  it("draws the line on a named role's section when the desk sends the list, and opens nothing until pressed", async () => {
+    answers["/api/admin/open-proposals"] = () => json({ ...DESK, noCeiling: [{ roleId: "r-ops", name: "Operations Steward" }] });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const ops = container.querySelector('[data-gate-role-section="Operations Steward"]') as HTMLElement;
+    expect(ops.querySelector('[data-no-ceiling="r-ops"]')?.textContent).toContain("No pay ceiling set yet");
+    expect(ops.querySelector('[data-set-ceiling="r-ops"]')?.textContent).toContain("Total compensation up to");
+    // Only the role the list names: its neighbour says nothing.
+    expect(container.querySelector('[data-gate-role-section="Community Steward"] [data-no-ceiling]')).toBeNull();
+    expect(container.querySelectorAll("[data-no-ceiling]")).toHaveLength(1);
+  });
+
+  it("a reader the desk sends no list (anyone but an admin) never sees the line", async () => {
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    expect(container.querySelector("[data-gate-role-sections]")).toBeTruthy();
+    expect(container.querySelector("[data-no-ceiling], [data-set-ceiling]")).toBeNull();
+    expect(container.textContent).not.toContain("No pay ceiling set yet");
+  });
+
+  it("noCeilingOf reads only well formed rows, and nothing from a body without the list", () => {
+    expect(noCeilingOf(DESK).size).toBe(0);
+    expect(noCeilingOf(null).size).toBe(0);
+    const m = noCeilingOf({ noCeiling: [{ roleId: "r-a", name: " A (Circle) " }, { roleId: "", name: "B" }, { roleId: "r-c" }, "x", null] });
+    expect(Array.from(m)).toEqual([["A (Circle)", "r-a"]]);
+  });
+});
 
 describe("the one board's tabs and the Roles tab's sections (the lead, 30 Nov 2026)", () => {
   it("opens on the Roles tab with its count, on Ranked, with no filter on", async () => {

@@ -19,6 +19,9 @@ let uploadsDir = "";
 let server: http.Server;
 let base = "";
 let picture = "";
+/** What the route asked the picture for: the `page` it passed. */
+const pictureFor: Record<string, string> = {};
+const pagesAsked: Array<string | undefined> = [];
 let guard: LimitState = "under";
 let guardAsked = 0;
 
@@ -27,7 +30,10 @@ beforeAll(async () => {
   const app = express();
   register(app, {
     uploadsDir,
-    picture: () => picture,
+    picture: (page) => {
+      pagesAsked.push(page);
+      return (page && pictureFor[page]) || picture;
+    },
     origin: () => "https://willow.example",
     limitState: async () => {
       guardAsked += 1;
@@ -188,6 +194,38 @@ describe("GET /api/share-card.jpg", () => {
     expect(res.headers.get("location")).toBe("/api/uploads/broken-f6.webp");
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(res.headers.get("etag")).toBeNull();
+  });
+});
+
+describe("a page's own card: GET /api/share-card.jpg?page=<path>", () => {
+  it("makes the card from that page's picture, and the Whole site card without it", async () => {
+    await writeWebp("site-p1.webp", { r: 200, g: 30, b: 30 });
+    await writeWebp("roles-p1.webp", { r: 20, g: 30, b: 220 });
+    picture = "/api/uploads/site-p1.webp";
+    pictureFor["/roles"] = "/api/uploads/roles-p1.webp";
+    const centre = async (res: Response) => {
+      const { data } = await (await sharp())(Buffer.from(await res.arrayBuffer())).raw().toBuffer({ resolveWithObject: true });
+      const at = (630 / 2) * 1200 * 3 + (1200 / 2) * 3;
+      return [data[at], data[at + 2]];
+    };
+    pagesAsked.length = 0;
+    const own = await get("/api/share-card.jpg?v=x&page=%2Froles");
+    expect(own.status).toBe(200);
+    const [r1, b1] = await centre(own);
+    expect(b1).toBeGreaterThan(150); // blue: the roles picture
+    expect(r1).toBeLessThan(80);
+    const site = await get("/api/share-card.jpg?v=x");
+    const [r2, b2] = await centre(site);
+    expect(r2).toBeGreaterThan(150); // red: the Whole site picture
+    expect(b2).toBeLessThan(80);
+    expect(pagesAsked).toEqual(["/roles", undefined]);
+  });
+
+  it("asks for the Whole site card when `page` is not one short site path", async () => {
+    pagesAsked.length = 0;
+    for (const odd of ["roles", "//evil.example", `/${"a".repeat(220)}`]) await (await get(`/api/share-card.jpg?page=${encodeURIComponent(odd)}`)).arrayBuffer();
+    await (await get("/api/share-card.jpg?page=/a&page=/b")).arrayBuffer();
+    expect(pagesAsked).toEqual([undefined, undefined, undefined, undefined]);
   });
 });
 

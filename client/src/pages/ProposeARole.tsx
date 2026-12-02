@@ -138,7 +138,7 @@ interface FormRole {
 type FormState =
   | { kind: "loading" }
   | { kind: "closed"; message: string }
-  | { kind: "open"; village: string; season: { id: string; name: string | null; startsOn: string } | null; term: OpenProposalTerm | null; goals: Array<{ id: string; text: string }>; roles: FormRole[]; setup: FoundingSetup; clips: VoiceClipLimits }
+  | { kind: "open"; village: string; season: { id: string; name: string | null; startsOn: string } | null; term: OpenProposalTerm | null; goals: Array<{ id: string; text: string }>; roles: FormRole[]; setup: FoundingSetup; clips: VoiceClipLimits; lettersTick: string | null }
   | { kind: "failed" };
 
 /** The form's page: the sheet's night ground, wide enough on a desk for the role beside the step. */
@@ -194,8 +194,8 @@ export default function ProposeARole() {
   const [about, setAbout] = useState<AboutYouValue>(EMPTY_ABOUT_YOU);
   /** The words Sera drafted, until they are edited or kept (shared/seraDrafts.ts). Never sent. */
   const [marks, setMarks] = useState<DraftMarks>({});
-  /** The membership alignment made here (Rye's answer 8). */
-  const [membership, setMembership] = useState<MembershipChoice>({ kind: "none" });
+  const [membership, setMembership] = useState<MembershipChoice>({ kind: "none" }); // the membership alignment made here (Rye's answer 8)
+  const [lettersYes, setLettersYes] = useState(false); // the letters tick (the lead, 1 Dec 2026): unticked, never required
   const [letterRead, setLetterRead] = useState(0);
   /** THE STEPS: the one you are on, and the furthest reached. */
   const [stone, setStone] = useState(0);
@@ -232,7 +232,7 @@ export default function ProposeARole() {
         const roles: FormRole[] = Array.isArray(d?.roles) ? d.roles : [];
         setForm(
           d?.open
-            ? { kind: "open", village: String(d.village ?? ""), season: d.season ?? null, term: termOf(d.term) ?? null, goals: Array.isArray(d.goals) ? d.goals : [], roles, setup: foundingSetupOf(d.founding), clips: applicationClipLimits(d.voice) }
+            ? { kind: "open", village: String(d.village ?? ""), season: d.season ?? null, term: termOf(d.term) ?? null, goals: Array.isArray(d.goals) ? d.goals : [], roles, setup: foundingSetupOf(d.founding), clips: applicationClipLimits(d.voice), lettersTick: typeof d.lettersTick === "string" ? d.lettersTick : null }
             : { kind: "closed", message: String(d?.message ?? OPEN_WORDS.closed) },
         );
         if (d?.open) {
@@ -500,7 +500,7 @@ export default function ProposeARole() {
         ...(selfKnowledge.trim() ? { selfKnowledge: selfKnowledge.trim() } : {}),
         // The site language they are reading this in: their emails and status page follow it (shared/applicantLanguage.ts).
         locale: i18n.locale,
-        ...(membership.kind === "aligned" ? { membership: { letterVersion: membership.letterVersion } } : {}),
+        ...(membership.kind === "aligned" ? { membership: { letterVersion: membership.letterVersion } } : {}), ...(lettersYes ? { lettersYes: true } : {}),
         ...(linksToSend(links).length ? { links: linksToSend(links) } : {}),
         ...aboutYouBody(about), ...(pieceSuggestions.length ? { pieceSuggestions } : {}), ...splitBody(termsStep), ...(termsStep.payAsk && (termsStep.payAsk.kind === "negotiate" || termsStep.payAsk.monthly > 0) ? { payAsk: termsStep.payAsk } : {}),
       };
@@ -647,7 +647,7 @@ export default function ProposeARole() {
   };
 
   // "START A CONVERSATION" (the lead, 20 Nov 2026): the short way in, through the same door; the sent page follows as for any application.
-  if (talk && form.season) return <Shell>{backDoor}<Suspense fallback={<BreathingLoader label={t({ message: "Opening the proposal", context: "founding application" })} showLabel />}><StartConversation village={form.village} roles={form.roles} first={roleId} link={link} me={me ? { name: String(me.name ?? ""), email: String(me.email ?? "") } : null} onSent={(s, ids) => { setRoleId(ids[0] ?? null); setExtras(ids.slice(1).map((id) => ({ roleId: id, terms: EMPTY_TERMS_STEP }))); setSent(s); }} onFull={() => setTalk(false)} /></Suspense></Shell>;
+  if (talk && form.season) return <Shell>{backDoor}<Suspense fallback={<BreathingLoader label={t({ message: "Opening the proposal", context: "founding application" })} showLabel />}><StartConversation village={form.village} roles={form.roles} first={roleId} link={link} lettersTick={form.lettersTick} me={me ? { name: String(me.name ?? ""), email: String(me.email ?? "") } : null} onSent={(s, ids) => { setRoleId(ids[0] ?? null); setExtras(ids.slice(1).map((id) => ({ roleId: id, terms: EMPTY_TERMS_STEP }))); setSent(s); }} onFull={() => setTalk(false)} /></Suspense></Shell>;
 
   // NO ROLE NAMED: the open roles, one door each. One application is for one role.
   if (!role) {
@@ -972,7 +972,7 @@ export default function ProposeARole() {
                 <SeasonServes goals={form.goals} serves={{}} onServes={() => {}} showGoals={false} agreed={agreed} onAgreed={setAgreed} membership={<MembershipAtApplication signedIn={!!me} choice={membership} onChoice={setMembership} refreshKey={letterRead} />} />
                 <Beside id="propose-problem-agreed" message={problemOn("agreed") ?? problemOn("membership")} />
               </div>
-              <ReviewPromises talks={role.conversations?.length ?? 0} />
+              <ReviewPromises talks={role.conversations?.length ?? 0} letters={{ words: form.lettersTick, checked: lettersYes, onChange: setLettersYes }} />
             </section>
 
             {/* The honeypot. Named `hp` so no autofill heuristic fills it; see ReserveHome.tsx. */}

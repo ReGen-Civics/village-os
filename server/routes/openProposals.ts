@@ -123,6 +123,8 @@ import { deleteReferencesOf, memberReferencesDecidedBefore } from "../repos/appl
 import { stagesOf } from "../lib/applicantOnboarding";
 import { byStageThenDate, inFirstWeek, TRACK_WORDS } from "../../shared/applicantOnboarding";
 import { boolVar, numberVar, rawValue, stringVar } from "../lib/variables";
+import { LETTERS_TICK_VARIABLE, lettersTickWords, lettersYesFrom } from "../../shared/proposalLettersYes";
+import { recordLettersYes } from "../lib/applicantLettersYes";
 import { openBookingLinks, receivedNextLines } from "../lib/applicantStageLetters";
 import { framedLetter, statusLinkFor } from "../lib/applicantUpdates";
 import * as reviewRepo from "../repos/applicationReview";
@@ -137,7 +139,7 @@ import { knowUsLinksFrom, NO_KNOW_US_LINKS, type KnowUsLinks } from "../../share
 import { listCalendarItems } from "../lib/calendar";
 import { VARIABLES_BY_KEY } from "../../shared/gameVariables";
 import { languageForNewProposal, languageOf } from "../lib/applicantLanguage";
-import { wordsIn } from "../../shared/applicantWords";
+import { isApplicantLanguage, wordsIn } from "../../shared/applicantWords";
 import { makeApplicantTeller } from "../lib/applicantUpdates";
 import * as store from "../repos/openProposals";
 import { voiceViewerOf } from "../lib/voiceForViewer";
@@ -148,6 +150,7 @@ import { isComingSoon, isFutureVenture, isShown } from "../../shared/roleListing
 import { opensAfterFounding } from "../../shared/foundingTeam";
 import { foundingIdsOf, replyMoonsFor } from "../lib/foundingFirst";
 import { gateOf } from "../lib/roleCardProjection";
+import { roleKindOf, trackOf } from "../../shared/roleTracks";
 import { publicTermsOf } from "../../shared/seatTermsOffer";
 import { writtenKeys } from "../../shared/termsWords";
 import { ATTACHMENT_WORDS, PROPOSAL_FILES_MAX, PROPOSAL_FILE_MAX_BYTES } from "../../shared/proposalAttachments";
@@ -310,6 +313,7 @@ export function register(app: Express, deps: Deps): void {
     if (!p || !sentAt || at.getTime() - sentAt.getTime() > OPEN_CONFIRM_HOURS * 60 * 60_000) return null;
     if (!(await store.confirmKeptAddress(pool, p.id, confirmHash))) return null;
     await alignedAtApplication(p, at);
+    await lettersYesAtConfirm(p, at);
     await tellApplicant(p.id, "confirmed");
     return p;
   }
@@ -449,6 +453,9 @@ export function register(app: Express, deps: Deps): void {
         payShape: cardPay(ceilings.get(r.id) ?? null, villagePayFrom({ shape: stringVar("org.pay_shape"), atRisk: "", note: "" }))?.shape ?? [],
         // The card's own choice of who reads that ceiling (absent: the village decides). Read by `offeredTo`, never sent.
         payVisibility: ceilings.get(r.id)?.payVisibility,
+        // Paid by the card front's own rule (shared/roleTracks.ts `roleKindOf`), for the Gate's "No pay ceiling set
+        // yet", which only an admin is sent. Read by the desk, never sent on the public form (`offeredTo`).
+        paid: roleKindOf({ futureVenture: r.futureVenture, track: trackOf(r.track, deps.stringVar?.("org.default_track") ?? null), publicPay: gateOf(r, deps.stringVar?.("org.default_track") ?? null).pay }, ceilings.get(r.id) ?? null) === "paid",
         // The conversations in the role's order, as its public card shows them (role journey L5), so the
         // form and the board can say what happens next (role audit, 10 Nov 2026). The booking link is
         // not here: it is offered once the address is confirmed (L6).
@@ -499,6 +506,7 @@ export function register(app: Express, deps: Deps): void {
       const out: Partial<typeof r> = { ...r };
       if (!readsCeiling(r, reader)) delete out.payCeiling;
       delete out.payVisibility;
+      delete out.paid;
       return out;
     });
   }
@@ -526,6 +534,8 @@ export function register(app: Express, deps: Deps): void {
       ...(t ? {} : { message: mode === "moon" ? OPEN_WORDS.noCurrentSeason : OPEN_WORDS.noSeason }),
       roles: t ? await offeredTo(req) : [],
       founding: { ...founding(), knowUsLinks: await knowUsLinks() },
+      // The letters tick's words (shared/proposalLettersYes.ts): the village's own, or the platform's.
+      lettersTick: lettersTickWords(stringVar(LETTERS_TICK_VARIABLE)),
     });
   });
 
@@ -833,7 +843,10 @@ export function register(app: Express, deps: Deps): void {
     }
     // The language their emails come in: chosen once, here, by the rule in shared/applicantLanguage.ts.
     const locale = await languageForNewProposal({ getPool, members: deps.members }, { clientLocale: body.locale, email, acceptLanguage: req.headers["accept-language"] });
-    const proposal = { ...parsed.value.body, roles: rolesKept, ...paySplit, ...(card ? { card } : {}), ...(t.term ? { term: t.term } : {}), ...(membership ? { membership } : {}), locale };
+    // The letters tick (the lead, 1 Dec 2026): only an exact `true` is a yes, with the setting's words, the language the form was
+    // read in, and now. Unticked, nothing. It is recorded against the address once the address is confirmed.
+    const lettersYes = lettersYesFrom(body.lettersYes, stringVar(LETTERS_TICK_VARIABLE), isApplicantLanguage(body.locale) ? body.locale : locale, now());
+    const proposal = { ...parsed.value.body, roles: rolesKept, ...paySplit, ...(card ? { card } : {}), ...(t.term ? { term: t.term } : {}), ...(membership ? { membership } : {}), locale, ...(lettersYes ? { lettersYes } : {}) };
     const emailKey = emailKeyOf(email);
     // A release smoke test (server/lib/smokeTest.ts): judged above like any other, then written and removed at once,
     // so the table takes it. No cap is spent, no email goes, and no reviewer can ever list it.
@@ -942,6 +955,15 @@ export function register(app: Express, deps: Deps): void {
     }
   }
 
+  /** A ticked yes to letters, recorded now the address is confirmed (server/lib/applicantLettersYes.ts). Never fails the confirm. */
+  async function lettersYesAtConfirm(p: store.StoredOpenProposal, at: Date): Promise<void> {
+    try {
+      await recordLettersYes(getPool(), p, at);
+    } catch (e) {
+      console.error("[open-proposals] the yes to letters was not recorded", e);
+    }
+  }
+
   app.post("/api/open-proposals/confirm", async (req, res) => {
     if (await overLimit(`open-proposal:confirm:${clientIp(req)}`, 30, 60 * 60_000)) return res.status(429).json({ error: OPEN_WORDS.tooManyOpens });
     const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
@@ -958,6 +980,7 @@ export function register(app: Express, deps: Deps): void {
       return res.json({ confirmed: true, message: OPEN_WORDS.addressConfirmed, statusPath: null, locale: lang, replyMoons, afterFounding: replyMoons === null, ...(steps.length ? { steps } : {}) });
     }
     await alignedAtApplication(confirmed.proposal, at);
+    await lettersYesAtConfirm(confirmed.proposal, at);
     try {
       await tellTheCircle(decide, confirmed);
     } catch (e) {
@@ -1122,6 +1145,9 @@ confirmedAt: p.confirmedAt,
             }
           : null,
       })),
+      // NO PAY CEILING SET YET (the lead, 1 Dec 2026): the open paid roles whose card sets no ceiling, named as the
+      // desk names them, for an ADMIN only, who can set it. The welcoming role's people are never sent the list.
+      ...(hearer.admin ? { noCeiling: roles.filter((r) => r.paid && !r.payCeiling && !r.futureVenture).map((r) => ({ roleId: r.id, name: roleName.get(r.id) as string })) } : {}),
       // Whether a recording can be written down now, so the panel draws its buttons (shared/voiceTranscribe.ts).
       transcribeOn: hearer.admin ? (await (deps.storedTranscribe?.providers ?? (() => providersNow(pool)))()).length > 0 : false,
     });
@@ -1367,7 +1393,7 @@ export async function tidyOpenProposals(pool: Pool, at: Date, fileDir?: string, 
     if (!invite || invite.usedByUserId) continue;
     if (await store.anonymiseOpenProposal(pool, p.id, at)) anonymised += 1;
   }
-  // The member door's applications lose the same three sections at the same age (withdrawn or not adopted).
+  // The member door's applications lose the same three sections, and Beyond the role, at the same age (withdrawn or not adopted).
   const doorCleared = await clearAboutYouDecidedBefore(pool, cutoff);
   // Scores and conversation notes follow the application's retention (role journey L5): cleared with the name and address.
   const cleared = await clearReviewOf(pool, await refsDueForClearing(pool, cutoff), at);

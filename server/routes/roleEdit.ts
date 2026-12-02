@@ -277,7 +277,11 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
     // A role one named person holds says only covered or open, never their commitment (security sweep L3).
     const fills = featured.length > 0 ? await roleFillsFor(g.getPool(), [...featured, ...roles.filter((r) => team.some((m) => m.id === r.id))]) : new Map();
     const fill = Object.fromEntries(Array.from(fills, ([id, f]) => [id, publicFill(f, peopleOn.get(id) ?? 0, namesShown)]));
+    // The featured roles whose card sets no pay ceiling (the lead, 1 Dec 2026): for an ADMIN only, who can
+    // set it, so the card can say "No pay ceiling set yet" where they read it. Nobody else is sent the list.
+    const noCeiling = (await g.isAdmin(req)) ? featured.filter((r) => !(sections.get(r.id) as RoleCardSections | undefined)?.payCeiling).map((r) => r.id) : undefined;
     res.set("Cache-Control", "no-store").json({
+      ...(noCeiling ? { noCeiling } : {}),
       team,
       fill,
       on: on && featured.length > 0,

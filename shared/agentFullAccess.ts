@@ -58,6 +58,7 @@ import {
   type AllowedAdminPath,
 } from "./agentAdmin";
 import { BADGE_GRANTABLE } from "./capabilities";
+import { POWER_DOOR_KEPT } from "./agentPowerDoor";
 import { VARIABLES_BY_KEY } from "./gameVariables";
 
 /** A string that is one of the platform's capability keys. */
@@ -229,6 +230,7 @@ export const FULL_ACCESS_KEPT: readonly string[] = [
   "Letting a member in or out, invitations, and a member's sign-in, sessions and admin flag.",
   "The agent accounts, their tokens, the agent path list and the full-access switch itself.",
   "The steward's veto, the break-glass and the admin panel.",
+  POWER_DOOR_KEPT,
   "Applicant data, read only with the Anchor's approval of AI agents and never changed; first replies and decision letters to applicants. No AI selects, ranks or judges applicants.",
   "Voice recordings, and comparing proposals side by side.",
   "A person's own yes or no to letters, and any email whose recipients the platform cannot name before it goes.",

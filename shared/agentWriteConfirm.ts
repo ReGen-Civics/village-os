@@ -47,7 +47,12 @@ export interface AgentConfirmation {
   summary: string;
   platformSays: string | null;
   /** For a send: who it goes to and how many. For accept_proposals: the changes by code and summary. */
-  detail: { recipients?: { to: string; count: number }; items?: Array<{ code: string | null; summary: string }> } | null;
+  detail: {
+    recipients?: { to: string; count: number };
+    items?: Array<{ code: string | null; summary: string }>;
+    /** A power-group write (the lead, 1 Dec 2026; shared/agentPowerDoor.ts): which group, which powers, which person. */
+    power?: { group: string; adds: string[]; removes: string[]; person: string | null; action: "add" | "remove" | null; sentence: string };
+  } | null;
   /** What the agent says was approved: its statement, never a fact. */
   agentSays: { by: string; note: string } | null;
   createdAt: string;

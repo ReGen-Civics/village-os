@@ -220,3 +220,38 @@ describe("Record the adoption", () => {
     expect(screen.queryByRole("button", { name: CONSENT_WORDS.consentButton })).toBeNull();
   });
 });
+
+describe("Beyond the role on the application page (the lead, 1 Dec 2026; circle consent lane's read)", () => {
+  const BEYOND = { grow: "Patience,  honestly.", team: "", land: "Soil that holds water.", gift: "" };
+  const CANDIDATE = { ...READER, isCandidate: true };
+
+  it("an asked holder reads it folded, BEFORE the circle's consent, with nothing to answer on it", async () => {
+    answer = () => json({ application: served("open", READER, { asked: true, answer: null, mayAnswer: true }, { beyond: BEYOND }) });
+    render(<SeatApplication />);
+    const consent = await screen.findByRole("heading", { name: CONSENT_WORDS.heading });
+    const fold = document.querySelector("details[data-beyond-read='reviewer']") as HTMLElement;
+    expect(fold).toBeTruthy();
+    expect(fold.querySelector("summary")?.textContent).toBe("In their own words, beyond the role");
+    // Read before the Consent and Object buttons, never inside the consent block.
+    expect(fold.compareDocumentPosition(consent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(fold.closest("#the-round")).toBeNull();
+    expect(fold.querySelectorAll("button")).toHaveLength(0);
+  });
+
+  it("a section left empty, or not this reader's, draws nothing at all", async () => {
+    answer = () => json({ application: served("open", READER, { asked: true, answer: null, mayAnswer: true }, { beyond: null }) });
+    render(<SeatApplication />);
+    await screen.findByRole("heading", { name: CONSENT_WORDS.heading });
+    expect(document.querySelector("[data-beyond-read]")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/beyond the role/i);
+  });
+
+  it("the candidate reads their own words back, read-only, and never the reviewers' fold", async () => {
+    answer = () => json({ application: served("open", CANDIDATE, undefined, { beyond: BEYOND }) });
+    render(<SeatApplication />);
+    expect(await screen.findByRole("heading", { name: "Your words, beyond the role" })).toBeTruthy();
+    expect(screen.getByText("Soil that holds water.")).toBeTruthy();
+    expect(document.querySelector("details[data-beyond-read='reviewer']")).toBeNull();
+    expect(document.querySelectorAll("[data-beyond-read] textarea, [data-beyond-read] input")).toHaveLength(0);
+  });
+});

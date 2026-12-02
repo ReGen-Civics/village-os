@@ -31,6 +31,7 @@ import { main as smoke } from "./browser-smoke.mjs";
 import { healthFailure } from "./lib/healthFailure.mjs";
 import { createRequire } from "node:module";
 import { applicantJourney } from "./applicant-journey.mjs";
+import { beyondJourney } from "./beyond-journey.mjs";
 
 const DIST = path.resolve("dist/index.js");
 /*
@@ -238,6 +239,11 @@ async function run() {
     must(await call("PUT", "/api/admin/brochure-pages", { enabled: true }, seeded.founderToken), "story pages on");
     const started = Date.now();
     const results = await applicantJourney({ pw, baseUrl: BASE, mail: () => fake.emails(), token: TOKEN, roleId: seeded.roleId, adminToken: seeded.founderToken, only });
+    // Beyond the role, end to end (the lead, 1 Dec 2026): both member forms, filled and empty, to the reviewers' read.
+    const beyondStarted = Date.now();
+    const beyond = only ? [] : await beyondJourney({ pw, baseUrl: BASE, adminToken: seeded.founderToken });
+    console.log(`browser-smoke-local: Beyond the role's walk took ${((Date.now() - beyondStarted) / 1000).toFixed(0)}s: ${beyond.filter((r) => r.status === "passed").length} passed, ${beyond.filter((r) => r.status === "failed").length} failed.`);
+    results.push(...beyond);
     const failed = results.filter((r) => r.status === "failed");
     console.log(`browser-smoke-local: the applicant's journey took ${((Date.now() - started) / 1000).toFixed(0)}s: ${results.filter((r) => r.status === "passed").length} passed, ${failed.length} failed, ${results.filter((r) => r.status === "known").length} known.`);
     return failed.length ? 1 : code;

@@ -27,6 +27,7 @@ import { Domains, FillMeter, OpenPill, ToBeAdded } from "./lineupParts";
 import { pillKind, type ApplyByParts, type FrontKind, type FrontPay } from "./frontWords";
 import { ApplyByRibbon, ApplyByStamp } from "./ApplyByStamp";
 import PaySplitMini from "./PaySplitMini";
+import NoCeilingNote from "@/components/roleEdit/NoCeilingNote";
 
 export interface FoundingRowProps {
   id: string;
@@ -58,6 +59,10 @@ export interface FoundingRowProps {
   cardSlot: ReactNode;
   onOpen: () => void;
   cardId: string;
+  /** This paid role's card sets no pay ceiling: true only from the list an ADMIN is sent (the lead, 1 Dec 2026). */
+  noCeiling?: boolean;
+  /** After the ceiling is saved from that note, so the page reads the team again. */
+  onCeilingSaved?: () => void;
 }
 
 /**
@@ -115,6 +120,7 @@ export default function FoundingRow(p: FoundingRowProps) {
                 {p.volunteer}
               </p>
             )}
+            {p.kind === "paid" && p.noCeiling && <NoCeilingNote roleId={p.id} onSaved={p.onCeilingSaved} className="mt-1" />}
             <FactsGrouped circle={p.circle} commitment={p.commitment} where={p.where} />
             {p.fill && <FillMeter f={p.fill} />}
             <Domains seat={p.seat} />

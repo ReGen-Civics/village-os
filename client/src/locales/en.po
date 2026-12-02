@@ -840,6 +840,11 @@ msgstr "Live Sessions is off, so the objection waits on the application page."
 #~ msgid "How the seat fee works"
 #~ msgstr "How the seat fee works"
 
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable org.beyond_prompt_team, label"
+msgid "Beyond the role: the prompt about showing up for the team"
+msgstr "Beyond the role: the prompt about showing up for the team"
+
 #: client/src/pages/RoleDraft.tsx
 #~ msgid "Your draft holds three. Take one off to draft another."
 #~ msgstr "Your draft holds three. Take one off to draft another."
@@ -5043,6 +5048,11 @@ msgctxt "game variable governance.proposal_support_threshold, description"
 msgid "How many members must support a mechanics proposal in-game before it can be taken to the binding vote. The sensing step: proposals gather perspectives here first, and only what the village actually wants reaches a ballot. Where that ballot happens is set by how village-wide ballots decide, on this village's own dials or in your Hypha space. 0 turns the gate off, and any open proposal can go straight to the vote."
 msgstr "How many members must support a mechanics proposal in-game before it can be taken to the binding vote. The sensing step: proposals gather perspectives here first, and only what the village actually wants reaches a ballot. Where that ballot happens is set by how village-wide ballots decide, on this village's own dials or in your Hypha space. 0 turns the gate off, and any open proposal can go straight to the vote."
 
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: the hint inside each answer box"
+msgid "Optional"
+msgstr "Optional"
+
 #: client/src/components/journey/EconomicsView.tsx
 msgctxt "settlement table column"
 msgid "Acks"
@@ -8640,6 +8650,11 @@ msgctxt "the Tower, this week, the ask before cancelling a queued email"
 msgid "Cancel this email? It will not be sent, and this cannot be undone."
 msgstr "Cancel this email? It will not be sent, and this cannot be undone."
 
+#: client/src/components/roleEdit/NoCeilingNote.tsx
+msgctxt "role card, admin only: this paid role's card has no pay ceiling"
+msgid "No pay ceiling set yet"
+msgstr "No pay ceiling set yet"
+
 #: client/src/components/valuation/ValuationReceipt.tsx
 msgctxt "valuation receipt"
 msgid "Wide range"
@@ -9824,6 +9839,11 @@ msgstr "Waiting for the Treasury"
 #: client/src/pages/RoleDraft.tsx
 msgid "We could not load the open roles just now. Refresh the page to try again, or see them on the Roles page."
 msgstr "We could not load the open roles just now. Refresh the page to try again, or see them on the Roles page."
+
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: the section's lede"
+msgid "Your proposal already says how your work serves the role. This part is for the rest of you: how you'd like to grow, how you'd show up for the team and the land, and what else you'd love to bring. Answer any you like, in writing or by voice."
+msgstr "Your proposal already says how your work serves the role. This part is for the rest of you: how you'd like to grow, how you'd show up for the team and the land, and what else you'd love to bring. Answer any you like, in writing or by voice."
 
 #: client/src/components/EventsAdminPanel.tsx
 msgctxt "EventsAdminPanel, button"
@@ -15001,6 +15021,11 @@ msgstr "Paste the file from your ReGen Civics profile"
 msgctxt "constitution law \"Every token is accounted for, always\", plain"
 msgid "All value in the village lives on one ledger where every movement has a source and a destination, and the books must balance to zero at every boot. If they ever don't, the village refuses to open until a human looks. Balances are recomputed from the record, never adjusted by hand."
 msgstr "All value in the village lives on one ledger where every movement has a source and a destination, and the books must balance to zero at every boot. If they ever don't, the village refuses to open until a human looks. Balances are recomputed from the record, never adjusted by hand."
+
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: the platform's prompt, gift"
+msgid "Is there a gift, craft or idea you'd love to bring beyond this role? A side project, a practice, something you'd start."
+msgstr "Is there a gift, craft or idea you'd love to bring beyond this role? A side project, a practice, something you'd start."
 
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: waitingFor"
@@ -26634,6 +26659,11 @@ msgstr "Our wording: {0}"
 msgctxt "stage, the investors view"
 msgid "Who asked to read the investor page"
 msgstr "Who asked to read the investor page"
+
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable org.beyond_prompt_land, label"
+msgid "Beyond the role: the prompt about the land and the community"
+msgstr "Beyond the role: the prompt about the land and the community"
 
 #: client/src/components/admin/CashPayoutsTab.tsx
 msgctxt "CashPayoutsTab, a"
@@ -39011,6 +39041,11 @@ msgctxt "the Tower, the connection line's read failed, brief"
 msgid "Connection didn't load. Retry."
 msgstr "Connection didn't load. Retry."
 
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: the platform's prompt, grow"
+msgid "What do you want to grow in yourself through this work?"
+msgstr "What do you want to grow in yourself through this work?"
+
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: openProposalsHint"
 msgid "Mark each one decided by consent, or leave it open and it goes in the record as not decided."
@@ -50038,6 +50073,11 @@ msgctxt "founding application step"
 msgid "Your value"
 msgstr "Your value"
 
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: it is optional"
+msgid "All of this is optional. Your proposal sends the same with or without it."
+msgstr "All of this is optional. Your proposal sends the same with or without it."
+
 #: client/src/pages/ProposeARole.tsx
 #~ msgctxt "open proposal why starter"
 #~ msgid "What I have tended before:"
@@ -50276,6 +50316,11 @@ msgstr "One of your goals could not be read."
 msgctxt "admin compare"
 msgid "By {0}"
 msgstr "By {0}"
+
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable org.beyond_prompt_land, description"
+msgid "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: What do you hope your work makes possible for the land and the community around us?"
+msgstr "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: What do you hope your work makes possible for the land and the community around us?"
 
 #: client/src/pages/ReserveHome.tsx
 msgctxt "ReserveHome, p"
@@ -57478,6 +57523,11 @@ msgctxt "founding card piece, short"
 msgid "Decides"
 msgstr "Decides"
 
+#: client/src/components/governance/wizardWords.ts
+msgctxt "proposal wizard"
+msgid "Beyond the role"
+msgstr "Beyond the role"
+
 #: client/src/components/roleCard/ShapeTheRole.tsx
 msgctxt "shape the role"
 msgid "Open the role card"
@@ -60567,6 +60617,11 @@ msgstr "See the roles opening next"
 msgctxt "roles page: the coming-soon roles and their waitlist"
 msgid "Leave your details and we will write when a role you like opens."
 msgstr "Leave your details and we will write when a role you like opens."
+
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: the platform's prompt, team"
+msgid "How would you like to show up for the people beside you, and for how we grow together?"
+msgstr "How would you like to show up for the people beside you, and for how we grow together?"
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
 msgctxt "greenhouse shelf heading, brief"
@@ -66747,6 +66802,11 @@ msgctxt "game variable nav.excluded, description"
 msgid "Addresses that never take a place on the bar, for the village or for a member's own place, however often they are visited. Separate them with commas or new lines."
 msgstr "Addresses that never take a place on the bar, for the village or for a member's own place, however often they are visited. Separate them with commas or new lines."
 
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: the person's own read-only copy"
+msgid "Your words, beyond the role"
+msgstr "Your words, beyond the role"
+
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, the record's heading"
 msgid "What agents did"
@@ -67591,6 +67651,11 @@ msgctxt "StartTheGame, nobody can open the vote: no founder, the village is issu
 msgid "Nobody can open this vote today. Opening it is a founder's act, and nobody in this village holds the founder role. Only a founder can give that role, so nobody can be made one now, and changing who the launch asks does not change who may open it."
 msgstr "Nobody can open this vote today. Opening it is a founder's act, and nobody in this village holds the founder role. Only a founder can give that role, so nobody can be made one now, and changing who the launch asks does not change who may open it."
 
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable org.beyond_prompt_gift, description"
+msgid "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: Is there a gift, craft or idea you'd love to bring beyond this role? A side project, a practice, something you'd start."
+msgstr "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: Is there a gift, craft or idea you'd love to bring beyond this role? A side project, a practice, something you'd start."
+
 #: client/src/components/admin/library/libraryWords.ts
 msgctxt "library find, how many results, brief"
 msgid "{n, plural, one {# match.} other {# matches.}}"
@@ -67904,6 +67969,11 @@ msgstr "An appointment. Ask an admin."
 msgctxt "the Store, a room's line"
 msgid "Issue a token by hand, and sign a grant."
 msgstr "Issue a token by hand, and sign a grant."
+
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: answers are kept as written"
+msgid "Kept exactly as you wrote them"
+msgstr "Kept exactly as you wrote them"
 
 #: client/src/components/asks/AsksPanel.tsx
 msgctxt "AsksPanel, button"
@@ -70348,6 +70418,11 @@ msgctxt "moon recap: THANKS_WORDS: sendGratitude"
 msgid "Send gratitude"
 msgstr "Send gratitude"
 
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: the reviewers' folded read"
+msgid "In their own words, beyond the role"
+msgstr "In their own words, beyond the role"
+
 #: client/src/pages/GratitudeWall.tsx
 msgctxt "thanks composer: close after sending"
 msgid "Back to the wall"
@@ -71189,6 +71264,11 @@ msgctxt "loading the Decision Matrix"
 msgid "Reading the matrix"
 msgstr "Reading the matrix"
 
+#: client/src/components/roleEdit/NoCeilingNote.tsx
+msgctxt "role card, admin only: opens the card editor on the pay ceiling field"
+msgid "Set it in the card editor: Total compensation up to"
+msgstr "Set it in the card editor: Total compensation up to"
+
 #: client/src/components/admin/MenuUseTab.tsx
 msgctxt "admin, how the menu is used: what is not recorded"
 msgid "Only signed-in visits are counted. A visitor's visits are not recorded at all."
@@ -71613,6 +71693,11 @@ msgstr "Which token weighs votes when the weight mode is token. Only tokens this
 msgctxt "MapChipsPanel, button"
 msgid "Put back the five examples"
 msgstr "Put back the five examples"
+
+#: client/src/components/roleEdit/SectionsFields.tsx
+msgctxt "role editor: an admin opened it to set the missing pay ceiling"
+msgid "No pay ceiling set yet"
+msgstr "No pay ceiling set yet"
 
 #: client/src/components/fireflyPath/SaveLater.tsx
 msgctxt "founding application, save and finish later: the button"
@@ -72152,6 +72237,11 @@ msgstr "Who holds a key could not be read just now."
 msgctxt "consent between meetings: the proposal page"
 msgid "Why"
 msgstr "Why"
+
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable org.beyond_prompt_gift, label"
+msgid "Beyond the role: the prompt about a gift beyond the role"
+msgstr "Beyond the role: the prompt about a gift beyond the role"
 
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: offAgenda"
@@ -77139,6 +77229,11 @@ msgctxt "founding application review, several roles"
 msgid "Commitment: {eachRole}. {allPct}% in all"
 msgstr "Commitment: {eachRole}. {allPct}% in all"
 
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: the platform's prompt, land"
+msgid "What do you hope your work makes possible for the land and the community around us?"
+msgstr "What do you hope your work makes possible for the land and the community around us?"
+
 #: client/src/components/sessions/sessionWords.ts
 msgctxt "live sessions: toolSent"
 msgid "Thanks. Your idea was sent."
@@ -81982,6 +82077,11 @@ msgstr "Decline letter: offer next steps"
 msgctxt "approval inbox"
 msgid "Put back"
 msgstr "Put back"
+
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: the section's title"
+msgid "Beyond the role"
+msgstr "Beyond the role"
 
 #: client/src/components/admin/comms/JourneyWalk.tsx
 msgctxt "JourneyWalk, aria-label"
@@ -93441,6 +93541,11 @@ msgctxt "moon recap: ITEM_VISIBILITY_WORDS: members"
 msgid "Members"
 msgstr "Members"
 
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable org.beyond_prompt_grow, description"
+msgid "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: What do you want to grow in yourself through this work?"
+msgstr "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: What do you want to grow in yourself through this work?"
+
 #: client/src/pages/Circles.tsx
 msgctxt "Circles, div"
 msgid "The circles are catching their breath. Please refresh in a moment."
@@ -94993,6 +95098,11 @@ msgstr "Save this budget"
 msgctxt "the Tower, the desk's lede, brief"
 msgid "Write, check, send."
 msgstr "Write, check, send."
+
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: who reads the person's own answers"
+msgid "Only the people who decide your proposal, and the people asked about it, read these."
+msgstr "Only the people who decide your proposal, and the people asked about it, read these."
 
 #: client/src/components/review/OwedPostings.tsx
 msgctxt "OwedPostings, button"
@@ -98244,6 +98354,11 @@ msgctxt "SwapCard, button"
 msgid "<0/> {0} how this rate has moved"
 msgstr "<0/> {0} how this rate has moved"
 
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable org.beyond_prompt_grow, label"
+msgid "Beyond the role: the prompt about growing through the work"
+msgstr "Beyond the role: the prompt about growing through the work"
+
 #. placeholder {0}: c.getAt
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, p"
@@ -98592,6 +98707,11 @@ msgstr "the postings owed"
 msgctxt "the ink stamp across a quest that is an example of the work to come"
 msgid "Example"
 msgstr "Example"
+
+#: client/src/components/governance/wizardWords.ts
+msgctxt "proposal wizard"
+msgid "Optional, and kept exactly as you write it: how you'd like to grow, show up for the team and the land, and what else you'd love to bring."
+msgstr "Optional, and kept exactly as you write it: how you'd like to grow, show up for the team and the land, and what else you'd love to bring."
 
 #: client/src/pages/TodayCard.tsx
 msgctxt "today's card: the reading's heading"
@@ -99843,6 +99963,11 @@ msgstr "Password"
 msgctxt "module name"
 msgid "Rites"
 msgstr "Rites"
+
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable org.beyond_prompt_team, description"
+msgid "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: How would you like to show up for the people beside you, and for how we grow together?"
+msgstr "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: How would you like to show up for the people beside you, and for how we grow together?"
 
 #: client/src/components/NotificationBell.tsx
 msgctxt "NotificationBell, span"

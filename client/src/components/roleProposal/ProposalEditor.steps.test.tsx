@@ -184,6 +184,7 @@ describe("step 3, your season", () => {
           seasonalGoals: [],
           servesGoals: [{ goal: "Grow the orchard", howItHelps: "Fruit for the kitchen." }],
           ownWords: { love: "", offer: "", why: "" },
+          beyond: { grow: "", team: "", land: "", gift: "" },
         },
       }),
     );
@@ -203,6 +204,7 @@ describe("step 3, your season", () => {
           seasonalGoals: [{ title: "A harvest supper", doneWhen: "Everyone has eaten from the orchard" }],
           servesGoals: [],
           ownWords: { love: "", offer: "", why: "" },
+          beyond: { grow: "", team: "", land: "", gift: "" },
         },
       }),
     );
@@ -248,10 +250,10 @@ describe("step 4, terms and review dates", () => {
   it("the step indicator moves between steps, saving first", async () => {
     draw({ roles: [{ roleId: "r1" }] }, "terms");
     await screen.findByText(RP_WORDS.commitmentQuestion);
-    expect(screen.getByRole("button", { name: "Step 4: Terms and review dates" }).getAttribute("aria-current")).toBe("step");
+    expect(screen.getByRole("button", { name: "Step 5: Terms and review dates" }).getAttribute("aria-current")).toBe("step");
     fireEvent.click(screen.getByRole("button", { name: RP_WORDS.back }));
     expect(await screen.findByText(RP_WORDS.seasonLede)).toBeTruthy();
-    expect(screen.getByText("Step 3 of 6")).toBeTruthy();
+    expect(screen.getByText("Step 4 of 7")).toBeTruthy();
     expect(window.location.search).toBe("?step=season");
   });
 
@@ -263,5 +265,26 @@ describe("step 4, terms and review dates", () => {
     fireEvent.click(screen.getByRole("button", { name: RP_WORDS.back }));
     expect(screen.getByText(RP_WORDS.termsLede)).toBeTruthy();
     expect(screen.queryByText(RP_WORDS.seasonLede)).toBeNull();
+  });
+});
+
+describe("step 2, beyond the role (the lead, 1 Dec 2026)", () => {
+  it("asks the four after the roles, saves an answer as typed with the season, and hands none of it to the AI help", async () => {
+    draw({ roles: [{ roleId: "r1" }] }, "beyond");
+    expect(await screen.findByText("All of this is optional. Your proposal sends the same with or without it.")).toBeTruthy();
+    expect(screen.getByText("Step 2 of 7")).toBeTruthy();
+    // One heading for the step: the section takes its name from it rather than drawing a second.
+    expect(screen.getAllByRole("heading", { name: "Beyond the role" })).toHaveLength(1);
+    const typed = "A Friday loaf,  for whoever is on site.";
+    fireEvent.change(screen.getByLabelText("Is there a gift, craft or idea you'd love to bring beyond this role? A side project, a practice, something you'd start."), { target: { value: typed } });
+    await waitFor(() => expect(lastPut()?.season?.beyond).toEqual({ grow: "", team: "", land: "", gift: typed }));
+    // On to the roles' words: the AI help's prompt carries the cards and the goals, never Beyond the role.
+    fireEvent.click(screen.getByRole("button", { name: RP_WORDS.next }));
+    const prompt = await waitFor(() => {
+      const el = document.querySelector("[data-prompt-text]");
+      expect(el).toBeTruthy();
+      return el as HTMLElement;
+    });
+    expect(prompt.textContent).not.toContain("Friday loaf");
   });
 });

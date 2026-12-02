@@ -21,6 +21,7 @@
  * error }` with the server's own sentence, so a page says what the server
  * said. A 400 also carries the `field` it named.
  */
+import type { BeyondAnswers } from "@shared/beyondTheRole";
 import { authToken } from "@/lib/gameApi";
 import type { PlayerCardPayload } from "@shared/playerCardPayload";
 import type { ConsentAnswer, ConsentState } from "@shared/roleProposalConsent";
@@ -130,6 +131,8 @@ export interface SeasonWordsOut {
   servesGoals: Array<{ goal: string; howItHelps: string | null }>;
   /** The three answers, when this draft has them. Older drafts omit the field. */
   ownWords?: { love: string; offer: string; why: string };
+  /** Beyond the role: the owner's read only (shared/roleProposals.ts seasonForReader). */
+  beyond?: BeyondAnswers;
 }
 
 export interface ProposalOut {
