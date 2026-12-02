@@ -13,10 +13,12 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import MoonGlyph from "@/components/calendar/MoonGlyph";
 import { HINT, LABEL, LINK, TILE } from "@/components/journey/look";
+import { FORK_RUNBOOK_URL } from "@shared/launchRequirements";
 import { moonPhase } from "@shared/lunar";
 import type { SeedJar, SeedVaultCopy, SeedVaultView } from "@shared/seedVault";
 
-const RUNBOOK_HEARTBEAT = "https://github.com/ReGen-Civics/village-os/blob/main/docs/RUNBOOK.md#the-seed-vault-backup-heartbeats";
+/** The runbook beside the fork runbook, on the platform's own repository. */
+const RUNBOOK_HEARTBEAT = `${FORK_RUNBOOK_URL.replace(/FORK_RUNBOOK\.md$/, "RUNBOOK.md")}#the-seed-vault-backup-heartbeats`;
 
 /** A seed: filled gold when kept and opened, a gold ring when not. */
 function Seed({ kept }: { kept: boolean }) {
