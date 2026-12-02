@@ -23,6 +23,7 @@ import { formatTokenAmount } from "@/lib/tokenAmount";
 import VouchPanel from "@/components/profile/VouchPanel";
 import SeasonPlanSection from "@/components/profile/SeasonPlanSection";
 import AlignedSection from "@/components/profile/AlignedSection";
+import JoiningWordsPublic from "@/components/profile/JoiningWordsPublic";
 import PlayerRoleCard from "@/components/playerCard/PlayerRoleCard";
 /** This moon: their sent recap, member-visible items only. Its own chunk; draws nothing while the module is off. */
 const MemberMoonBlock = lazy(() => import("@/components/myMoon/MemberMoonBlock"));
@@ -280,6 +281,7 @@ export default function PublicProfile() {
         ) : null}
 
         {sheet.handle ? <PlayerRoleCard handle={sheet.handle} className="mt-10" /> : null}
+        {sheet.handle ? <JoiningWordsPublic handle={sheet.handle} className="mt-10" /> : null}
         {sheet.handle && signedIn ? (
           <Suspense fallback={null}>
             <MemberMoonBlock handle={sheet.handle} />

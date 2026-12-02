@@ -26,6 +26,7 @@ import InventoryCard from "@/components/profile/InventoryCard";
 import QuietSection from "@/components/profile/QuietSection";
 import { SHEET_SECTIONS } from "@/components/profile/sheetSections";
 import SeasonPlanSection from "@/components/profile/SeasonPlanSection";
+import JoiningWordsSection from "@/components/profile/JoiningWordsSection";
 import MyRoleCards, { RoleJumpLine } from "@/components/profileDash/MyRoleCards";
 import { useClaimedAdvance } from "@/components/profileDash/useClaimedAdvance";
 import MyMoonMount, { holdsReviewPower } from "@/components/myMoon/MyMoonMount";
@@ -729,8 +730,7 @@ export default function Profile() {
                 <p className={KICKER}>{t({ message: "Your sheet", context: "Profile: the last band's eyebrow" })}</p>
                 <h2 className={H2}>{t({ message: "About you, your paths and what you hold", context: "Profile: the last band's heading" })}</h2>
               </div>
-              {/* ABOUT YOU IS A DAY-ONE ACT. The bio Save is the whole point:
-                  the editor used to discard every word on close, silently. */}
+              {/* ABOUT YOU IS A DAY-ONE ACT. The bio Save is the whole point: the editor used to discard every word on close, silently. */}
               <m.section
                 id="about"
                 aria-labelledby="bio-h"
@@ -797,7 +797,7 @@ export default function Profile() {
                   onDiscard={() => { setBioText(user.bio || ""); setEditingBio(false); setBioError(""); }}
                 />
               </m.section>
-
+              <JoiningWordsSection />
               {/* The anchor the surfaced banner and "Walk another path" point at. */}
               <div id="sheet-paths" className="scroll-mt-40">
                 <PathsPanel
