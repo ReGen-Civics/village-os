@@ -311,8 +311,9 @@ describe("ONE PROGRESS (the one setup road, item 40): each Make this yours step 
     expect(state("images")).toBe("open");
     // A ticked step, which the wizard counts by the founder's own tick.
     expect(state("numbers")).toBe("done");
-    // Nothing measured and nothing ticked: not known, never "to do".
-    expect(state("technical")).toBe("unknown");
+    // Nothing the road can measure and nothing ticked: a door, out of the count, never "to do" and never a guess.
+    expect(state("technical")).toBe("door");
+    expect(state("guide")).toBe("door");
     expect(steps.find((s) => s.id === "images")?.detail).toMatch(/^Still blank: /);
   });
 

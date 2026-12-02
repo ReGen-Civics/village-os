@@ -213,9 +213,14 @@ function needItem(m: RoadModule, n: SetupNeed): RoadItem {
   };
 }
 
-/** A measured step's state on the road: done, still to do, or not known; a step nobody measured stays a door. */
+/**
+ * A measured step's state on the road: done, still to do, or not known. A step the road cannot measure stays a door and
+ * out of the count: the guide and the needs are read live by the wizard (the helper's status, the needs scope), so
+ * unless the founder ticked them the road would only be guessing, and a guess could contradict the wizard's own chip.
+ */
 function wizardState(row: SetupRow | undefined): RoadItemState {
   if (!row) return "door";
+  if (row.source === "declared" && row.state === "unknown") return "door";
   return row.state === "done" ? "done" : row.state === "todo" ? "open" : "unknown";
 }
 
