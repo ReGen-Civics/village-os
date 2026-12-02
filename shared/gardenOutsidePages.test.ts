@@ -87,7 +87,11 @@ describe("the outside pages", () => {
     expect(outsideRow("gate").map((p) => p.href)).not.toContain("/map/circles");
     // The page's own garden address still lands: it names the path, and the path now answers with the Hall.
     expect(outsidePageAt("/powers")?.place).toBe("hall");
-    expect(outsideRow("stage").map((p) => p.href)).toEqual(["/project-history", "/sessions"]);
+    // Meeting templates moved to the Library and Village health to the Greenhouse (the rooms audit, 1 Dec 2026).
+    expect(outsideRow("stage").map((p) => p.href)).toEqual(["/project-history"]);
+    expect(outsideRow("library").map((p) => p.href)).toContain("/sessions");
+    expect(outsideRow("greenhouse").map((p) => p.href)).toContain("/village-health");
+    expect(outsideRow("spring")).toEqual([]);
   });
 
   it("keeps a door a door: a member's page is listed in its place and never drawn inside it", () => {

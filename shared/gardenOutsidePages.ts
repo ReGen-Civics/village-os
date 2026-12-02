@@ -126,6 +126,9 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
       { path: "/season-places/circles", label: "Season places", href: "/season-places/circles", module: "season-places", door: true, ledger: "I14" },
       { path: "/governance/how", label: "Rule changes", href: "/governance/how", door: true, ledger: "I19" },
       { path: "/quests", label: "Quests on the board", href: "/quests", door: true, ledger: "I22" },
+      // The land's regeneration ledger, the same module as the Village health tab here (the rooms audit, approved 1 Dec
+      // 2026). It was the Spring's, whose health is the systems'; the Spring keeps a breadcrumb.
+      { path: "/village-health", label: "Village health", href: "/village-health", door: true, ledger: "I26" },
     ],
   },
   {
@@ -133,21 +136,21 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
     pages: [
       // The Stage draws the board as its own view (its builder's place.ts): the address lands there once that view exists.
       { path: "/project-history", label: "Village board", href: "/project-history", brochure: "/project-history", ledger: "I27", view: "board" },
-      { path: "/sessions", label: "Meeting templates", href: "/sessions", module: "sessions", door: true, ledger: "I25" },
     ],
   },
   {
     place: "library",
-    pages: [{ path: "/governance", label: "Agreements and public lines", href: "/governance", door: true, ledger: "I20" }],
+    pages: [
+      { path: "/governance", label: "Agreements and public lines", href: "/governance", door: true, ledger: "I20" },
+      // Documents are the Library's (the rooms audit, approved 1 Dec 2026); the Stage keeps a breadcrumb.
+      { path: "/sessions", label: "Meeting templates", href: "/sessions", module: "sessions", door: true, ledger: "I25" },
+    ],
   },
   {
     place: "tower",
     pages: [{ path: "/events", label: "Event check-in", href: "/events", module: "events", door: true, ledger: "I21" }],
   },
-  {
-    place: "spring",
-    pages: [{ path: "/village-health", label: "Village health", href: "/village-health", door: true, ledger: "I26" }],
-  },
+
   {
     // The road to launch's own pages (train 152): the Ceiba IS the road, so they stay themselves and its row lists a door.
     place: "ceiba",
