@@ -44,6 +44,7 @@ const SpringHere = lazy(() => import("./SpringHere"));
 const VoteHere = lazy(() => import("./VoteHere"));
 const RollHere = lazy(() => import("./RollHere"));
 const HostHere = lazy(() => import("./HostHere"));
+const SeedVaultHere = lazy(() => import("./SeedVaultHere"));
 
 /** The wizard's steps each stone draws, by the wizard's own keys (shared/roadStones.ts, WIZARD_STEP_STONES). */
 export const WIZARD_ON_STONE: Partial<Record<RoadStoneId, readonly string[]>> = {
@@ -134,6 +135,9 @@ export default function StoneControls({ stone, token, view, isFounder, onChanged
         <>
           <Block title={t({ message: "Hosting in one sitting", context: "road to launch, the Host stone's control" })} testId="host-sitting">
             <HostHere />
+          </Block>
+          <Block title={t({ message: "The Seed Vault", context: "road to launch, the Host stone's backup heartbeats" })} testId="seed-vault">
+            <SeedVaultHere token={token} />
           </Block>
           <WaitingKeysHere />
         </>

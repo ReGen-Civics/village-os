@@ -28,14 +28,14 @@
    "file": "routes.json",
    "idForm": "route:<METHOD> <path>",
    "source": "every registration in server/index.ts and server/routes/, read with the TypeScript parser",
-   "count": 1687,
+   "count": 1689,
    "withoutWords": 969
   },
   "setting": {
    "file": "settings.json",
    "idForm": "setting:<plane>.<key>, plane one of dial, key, doc, module",
    "source": "dials (shared/gameVariables.ts), sealed keys (the setup seeds in shared/guilds.ts), app_config documents and module configuration (named by literal in the server)",
-   "count": 478,
+   "count": 479,
    "withoutWords": 0
   },
   "power": {

@@ -110,6 +110,11 @@ msgctxt "MapChipsPanel, p"
 msgid "The bar carries only the moon. Add a chip to put a number beside it."
 msgstr "La barra muestra solo la luna. Agregue un indicador para poner un número a su lado."
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, a copy that has never sent a note"
+msgid "No note from this copy yet. Switch on its heartbeat with the runbook's steps."
+msgstr ""
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/ProtocolsEditor.tsx
 msgctxt "admin protocols editor"
@@ -7932,6 +7937,12 @@ msgstr "Mi trabajo"
 msgctxt "admin compare"
 msgid "The deliverables they would hold"
 msgstr "Las entregas que tendría"
+
+#. placeholder {0}: jar.failedStep
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the newest run failed, naming its step"
+msgid "The last run stopped at {0}. Open the run log and fix that step."
+msgstr ""
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/budgets/BudgetEditor.tsx
@@ -18057,6 +18068,12 @@ msgctxt "NeedsSetupStep, button"
 msgid "Open the six screens"
 msgstr "Abrir las seis pantallas"
 
+#. placeholder {0}: when(jar.lastKeptAt)
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, when this copy last kept the seeds"
+msgid "Kept {0}. The drill opened the seeds."
+msgstr ""
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/ProtocolsEditor.tsx
 msgctxt "admin protocols editor"
@@ -25674,6 +25691,11 @@ msgstr "Este es el último de los {0} poderes. Una vez que pase, esta aldea los 
 msgid "What would it change?"
 msgstr "¿Qué cambiaría?"
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, while it is read"
+msgid "Reading the Seed Vault."
+msgstr ""
+
 # needs-native-review: Governance Now, 2026-11-26
 #: client/src/components/governance/now/NowView.tsx
 msgctxt "governance now: heading"
@@ -29564,6 +29586,11 @@ msgstr "{name} tiene espacio para 1 persona, y ese lugar está ocupado"
 msgctxt "module builder journey"
 msgid "The repository"
 msgstr "El repositorio"
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the village's own count of kept nights in the current moon"
+msgid "{best}/{nights} nights kept this moon"
+msgstr ""
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/companionWelcome/CompanionWelcome.tsx
@@ -35696,6 +35723,11 @@ msgstr "Lo que decido por mi cuenta"
 msgctxt "admin helper panel"
 msgid "I read settings, help text and the shape of the org chart. I never read proposals, interviews, terms or pay, and I can't help with choosing people for roles. Money stays with you too."
 msgstr "Leo la configuración, los textos de ayuda y la forma del organigrama. Nunca leo propuestas, entrevistas, condiciones ni pagos, y no puedo ayudar a elegir personas para roles. El dinero también queda en sus manos."
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the read failed"
+msgid "The Seed Vault did not load. Reload to try again."
+msgstr ""
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/profile/HandoffRespondRow.tsx
@@ -51616,6 +51648,11 @@ msgctxt "ProposalWizard, p"
 msgid "What publishing does"
 msgstr "Qué hace publicar"
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, lore line"
+msgid "A village that can replant its seeds can lose a season and still keep its story."
+msgstr ""
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/roleProposal/AgentProposalForm.tsx
 msgctxt "agent proposal"
@@ -66561,6 +66598,11 @@ msgstr "Nombre del aliado de construcción"
 msgctxt "roles page intro, one circle for now"
 msgid "For now the {0} holds the whole village. Other circles grow only if and when the work needs them."
 msgstr "Por ahora, el {0} sostiene toda la aldea. Otros círculos crecen solo si el trabajo los necesita, y cuando los necesite."
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the link to the backup job's run log"
+msgid "Open the run log"
+msgstr ""
 
 # needs-native-review: Find anything, 27 Nov 2026
 #: client/src/components/search/FindAnythingDialog.tsx
@@ -84003,6 +84045,11 @@ msgctxt "NeedsPanel, button"
 msgid "Take on all ten"
 msgstr "Asumir las diez"
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the backup kept beside the code"
+msgid "The GitHub copy"
+msgstr ""
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, p"
@@ -87472,6 +87519,11 @@ msgctxt "the Store, where a figure was read"
 msgid "the ledger"
 msgstr ""
 
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the Host stone's backup heartbeats"
+msgid "The Seed Vault"
+msgstr ""
+
 # needs-native-review: the org chart draft page, 26 Nov 2026
 #: client/src/pages/OrgDraft.tsx
 msgctxt "draft page: who must act"
@@ -89807,6 +89859,11 @@ msgstr "● miembro"
 msgctxt "the Tower, the desk, when: at a time"
 msgid "At a time"
 msgstr "A una hora"
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, no kept night in the last 30 hours"
+msgid "Last night's seeds did not reach this copy. Open the run log to find the step."
+msgstr ""
 
 #: client/src/pages/ApplicationStatus.tsx
 #~ msgid "Here is our new wording beside what you answered. Settings we did not change stay as you accepted them."
@@ -95405,6 +95462,11 @@ msgstr "{0, plural, one {# foto lista.} other {# fotos listas.}}"
 msgctxt "roles page goals"
 msgid "Show fewer goals"
 msgstr "Mostrar menos metas"
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the backup kept away from the code host"
+msgid "The offsite copy"
+msgstr ""
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: j.subjectRef
@@ -102809,6 +102871,11 @@ msgstr "Todavía no hay nada en el tablero."
 msgctxt "JourneyDetail, button"
 msgid "Walk through"
 msgstr "Recorrer"
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the link to the runbook section on heartbeats"
+msgid "The heartbeat steps"
+msgstr ""
 
 # needs-native-review: the Treasury, the desks this reader does not hold, 27 Nov 2026
 #: client/src/pages/GovernanceTreasury.tsx

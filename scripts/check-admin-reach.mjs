@@ -106,6 +106,8 @@ const WRITE_METHODS = new Set(["post", "put", "delete", "patch"]);
  * there when it was written.
  */
 const ALLOWED = {
+  "POST /api/admin/backup/heartbeat":
+    "A backup job's note after each run, authenticated by BACKUP_EXPORT_TOKEN like the uploads export. A machine's door by design: no founder sends it, and the Host stone reads what it stores (server/routes/seedVault.ts).",
   "POST /api/admin/site-pull":
     "The fetch half of 'paste your site address' shipped on its own, deliberately: it is the security surface and it was built and reviewed apart from the screen that calls it. The setup screen and the brand extractor are separate lanes. Delete this line when the screen lands.",
   "POST /api/admin/site-pull/assets":
