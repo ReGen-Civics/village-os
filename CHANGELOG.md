@@ -42,6 +42,26 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.41 (2026-12-02)
+
+### What changed for your village
+
+- **More rooms in the places they belong.** Meeting templates move from the Stage to the Library, and Village health from the Spring to the Greenhouse. The Hall's decision pages (Review, Proposed changes, Approvals, Decisions, a single decision, a change request, a proposal sent for consent, a structure review) wait at the Fire, and the Hall keeps "Changes to decide are at the Fire". Every old address still opens.
+- **Every outside form lights the Gate.** The questions, joining and investor forms the Gate's board holds now light the Gate's lantern, read from the board's own tabs so the two cannot drift.
+- **Names that no longer mislead.** The Stage's board is the "Village board" (the Gate keeps "The board"), the Greenhouse's library is the "Material Library", and the guide's drafts say what they are: roles and circles the guide proposed, waiting to be accepted or turned down.
+- **The Store points to the investor page and vault in the Library.**
+- **A role companion on Sera takes its card's companion name** (#2204, landed on main by the Sera bridge's owner).
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.40 is safe.
+
+---
+
 ## 1.4.40 (2026-12-02)
 
 ### What changed for your village
