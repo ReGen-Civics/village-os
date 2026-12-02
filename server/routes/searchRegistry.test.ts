@@ -156,7 +156,8 @@ describe("found by its own name", () => {
   });
 
   it("a page's own name beats a dial that starts with the word and sits in a category of that name", () => {
-    expect(rankFind("Library", found, 5)[0].entry.id).toBe("page:tab.library-admin");
+    // The page is "Material Library" since the rooms audit (1 Dec 2026): "Library" is a place on the grounds.
+    expect(rankFind("Material Library", found, 5)[0].entry.id).toBe("page:tab.library-admin");
     expect(rankFind("Introductions", found, 5)[0].entry.id).toBe("page:tab.intents-admin");
   });
 
