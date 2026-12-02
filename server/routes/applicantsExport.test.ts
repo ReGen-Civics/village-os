@@ -158,7 +158,8 @@ describe.skipIf(!configured)("the applicants spreadsheet, on its route", () => {
     expect(lines(r.body).slice(1)).toEqual(['"Bo Baker","bo@example.test","Bakery Founder","venture","Declined","2026-11-03","no","no"']);
     // A member's application for the role is in its list; no joining form is.
     const springs = lines((await call(APPLICANTS_EXPORT_PATH, ADMIN.id, { query: { role: "role-springs" } })).body).slice(1);
-    expect(springs.map((l) => l.split('","')[1])).toEqual(["ines@example.test", "formula@example.test", "mo@example.test"]);
+    // The address column, read by its shape: a name's own quotes (the formula row's) would break a split on '","'.
+    expect(springs.map((l) => /"([^"]+@example\.test)"/.exec(l)?.[1])).toEqual(["ines@example.test", "formula@example.test", "mo@example.test"]);
     expect((await call(APPLICANTS_EXPORT_PATH, ADMIN.id, { query: { role: "not a role!" } })).status).toBe(400);
     // The role choices are the Comms Tower's: the roles a proposal names.
     const roles = await call(`${APPLICANTS_EXPORT_PATH}/roles`, ADMIN.id);
