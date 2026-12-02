@@ -302,15 +302,16 @@ describe("a place can name its door's page and draw its own row (the places rebu
     expect(onOpenTab).toHaveBeenCalledWith("cash-payouts");
   });
 
-  it("the Hall's door opens its list of what waits, never the first tab in the menu's order", () => {
+  it("the Hall's door opens the Org chart, never the first tab in the menu's order (the lead, 2 Dec 2026)", () => {
     const { onOpenTab } = show();
     fireEvent.click(screen.getByRole("button", { name: /The Hall/ }));
-    expect(onOpenTab).toHaveBeenCalledWith("submissions");
+    expect(onOpenTab).toHaveBeenCalledWith("org-chart");
   });
 
   it("a place's own row is drawn in place of the generic one, and the page is still the one handed in", () => {
     const rowsFor = vi.fn((place: string) => (place === "hall" ? <nav data-testid="hall-row">the Hall's own row</nav> : null));
-    show({ tab: "submissions", rowsFor });
+    // The guide's drafts stand in for a Hall room (All forms moved to the Fire, rooms audit, 1 Dec 2026).
+    show({ tab: "drafts", rowsFor });
     expect(screen.getByTestId("hall-row")).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: /Pages in/ })).toBeNull();
     expect(screen.getByTestId("page")).toBeTruthy();
@@ -356,7 +357,8 @@ describe("the header inside a place that draws its own views", () => {
   it("carries the place's name and what it holds, and a place with the generic row keeps the tab's own title", () => {
     const header = vi.fn((title: { name: string; help: string } | null) => <div data-testid="header">{title ? title.name : "the tab's own title"}</div>);
     const rowsFor = (place: string) => (place === "hall" ? <nav>the Hall's own views</nav> : null);
-    show({ tab: "submissions", rowsFor, header });
+    // The guide's drafts stand in for a Hall room (All forms moved to the Fire, rooms audit, 1 Dec 2026).
+    show({ tab: "drafts", rowsFor, header });
     expect(screen.getByTestId("header").textContent).toBe("The Hall");
     cleanup();
     show({ tab: "ledger", rowsFor, header });

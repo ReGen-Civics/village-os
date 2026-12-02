@@ -40,11 +40,13 @@ describe("where a lit place's door opens", () => {
     const first = firstAtByPlace([
       item("form", "/admin?tab=submissions", "2026-11-20T00:00:00Z"),
       item("report", "/admin?tab=forum-moderation", "2026-11-10T00:00:00Z"),
+      item("assistant", "/admin?tab=drafts", "2026-11-22T00:00:00Z"),
       item("cash", "/governance/treasury#cash", "2026-11-25T00:00:00Z", "2026-12-01T00:00:00Z"),
     ]);
-    // Feedback and reports moved to the Fire (rooms audit, 1 Dec 2026): the report waits at the Fire, so the Hall's first is the form.
+    // Reports and All forms moved to the Fire (rooms audit, 1 Dec 2026): both wait there and the older one comes first;
+    // the Hall's first is the guide's draft.
     expect(first.fire).toBe("/admin?tab=forum-moderation");
-    expect(first.hall).toBe("/admin?tab=submissions");
+    expect(first.hall).toBe("/admin?tab=drafts");
     expect(first.store).toBe("/governance/treasury#cash");
   });
 

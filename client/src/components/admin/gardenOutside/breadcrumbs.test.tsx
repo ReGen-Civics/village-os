@@ -93,6 +93,18 @@ describe("a breadcrumb in its place's row", () => {
   });
 });
 
+describe("All forms' breadcrumbs (the rooms audit, 1 Dec 2026)", () => {
+  it("opens All forms at the Fire from the Hall and from the Gate", () => {
+    expect(ADMIN_TABS.find((t) => t.key === "submissions")?.place).toBe("fire");
+    for (const [place, name] of [["hall", /Forms people sent are at the Fire/], ["gate", /Every form, members' included, is at the Fire/]] as const) {
+      const open = show(place, () => true);
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(open).toHaveBeenCalledWith("submissions");
+      cleanup();
+    }
+  });
+});
+
 describe("the decision pages' breadcrumb", () => {
   it("links the Hall to Decisions, which waits at the Fire", () => {
     render(<I18nProvider i18n={i18n}><OutsideRow place="hall" current={null} onOpenTab={vi.fn()} canOpen={() => true} /></I18nProvider>);

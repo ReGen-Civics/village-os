@@ -45,7 +45,7 @@ const entry = (key: string, area: AreaId, place: AdminPlace, name: string, help:
 
 export const ADMIN_TABS: AdminTabEntry[] = [
   entry("home", "today", "fire", "Home", "What needs you now, and the six areas."),
-  entry("submissions", "inbox", "hall", "All forms", "Requests people sent, such as a visit or a wish to join."),
+  entry("submissions", "inbox", "fire", "All forms", "Requests people sent, such as a visit or a wish to join."),
   entry("portal-visitors", "inbox", "gate", "Portal visitors", "Everyone who entered the portal, and who asked for updates."),
   entry("feedback", "inbox", "fire", "Feedback", "Notes people sent about the village."),
   entry("reports", "inbox", "fire", "Reports", "Forum posts and messages a member asked you to look at."),
