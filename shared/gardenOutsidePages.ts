@@ -69,9 +69,10 @@ export interface OutsideMount {
  */
 export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
   {
-    place: "hall",
+    place: "fire",
     pages: [
-      // The Hall's own views are the review list (components/admin/hall/place.ts): not listed again here.
+      // The decision pages wait at the Fire (rooms audit, approved by the lead 1 Dec 2026), beside the review views it
+      // took from the Hall (components/admin/fire/place.ts). Those views are not listed again here.
       { path: "/admin/review", label: "Review" },
       { path: "/admin/proposals", label: "Proposed changes" },
       { path: "/governance/work", label: "Approvals", href: "/governance/work", view: "approvals" },
@@ -79,9 +80,15 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
       { path: "/review/structure/:batchId", label: "Structure review" },
       { path: "/governance/decisions/:id", label: "A decision", ledger: "I6" },
       { path: "/governance/decisions/changes/:id", label: "A change request", ledger: "I7" },
-      { path: "/governance/decisions/drafts/:draftId", label: "An org chart draft", ledger: "I8" },
       // Consent between meetings, a kind of decision drawn by the Decisions page (docs/CIRCLE_CONSENT_DESIGN.md).
       { path: "/governance/consent/:id", label: "A proposal sent for consent" },
+    ],
+  },
+  {
+    place: "hall",
+    pages: [
+      // An org chart draft is drafted in the Hall and decided at the Fire: the draft's own page stays here.
+      { path: "/governance/decisions/drafts/:draftId", label: "An org chart draft", ledger: "I8" },
       { path: "/forum", label: "Forum proposals", href: "/forum", module: "forum", door: true, ledger: "I23" },
       // Who holds what lives in the Hall (the lead, 30 Nov 2026: "powers shouldn't be in the Gate!", "Yes in the Hall").
       // An outside page's garden address names its path, never its place, so every link ever shared lands here now.

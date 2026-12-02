@@ -31,9 +31,9 @@ describe("the breadcrumb table", () => {
         expect(tab, `${b.tab} is a tab`).toBeDefined();
         expect(tab!.place, `${b.tab} has left ${b.in}`).not.toBe(b.in);
       } else {
-        // A door breadcrumb names a door some OTHER place lists now.
-        const home = GARDEN_OUTSIDE_PAGES.find((m) => m.pages.some((p) => p.door && p.href === b.href));
-        expect(home, `${b.href} is a door`).toBeDefined();
+        // A door breadcrumb names a page some OTHER place lists now.
+        const home = GARDEN_OUTSIDE_PAGES.find((m) => m.pages.some((p) => p.href === b.href));
+        expect(home, `${b.href} is a page with an address`).toBeDefined();
         expect(home!.place, `${b.href} has left ${b.in}`).not.toBe(b.in);
       }
     }
@@ -90,5 +90,12 @@ describe("a breadcrumb in its place's row", () => {
   it("is not drawn in the place the room moved to", () => {
     show("gate", () => true);
     expect(screen.queryByRole("button", { name: /Explore role proposals/ })).toBeNull();
+  });
+});
+
+describe("the decision pages' breadcrumb", () => {
+  it("links the Hall to Decisions, which waits at the Fire", () => {
+    render(<I18nProvider i18n={i18n}><OutsideRow place="hall" current={null} onOpenTab={vi.fn()} canOpen={() => true} /></I18nProvider>);
+    expect(screen.getByRole("link", { name: /Changes to decide are at the Fire/ }).getAttribute("href")).toBe("/governance/decisions");
   });
 });

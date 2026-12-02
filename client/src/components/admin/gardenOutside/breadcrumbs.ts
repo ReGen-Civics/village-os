@@ -45,6 +45,8 @@ export const BREADCRUMBS: readonly Breadcrumb[] = [
   { in: "greenhouse", tab: "crowdpool-admin", label: msg({ message: "Run the crowdpool from the Store", context: "admin garden, a breadcrumb in the Greenhouse to the Crowdpool in the Store" }) },
   // Two doors (the rooms audit, approved 1 Dec 2026): documents to the Library, the land's health to the Greenhouse.
   { in: "stage", href: "/sessions", module: "sessions", label: msg({ message: "Meeting templates are in the Library", context: "admin garden, a breadcrumb in the Stage to Meeting templates in the Library" }) },
+  // The decision pages wait at the Fire; the Hall keeps the line to them.
+  { in: "hall", href: "/governance/decisions", module: "governance", label: msg({ message: "Changes to decide are at the Fire", context: "admin garden, a breadcrumb in the Hall to Decisions at the Fire" }) },
   { in: "spring", href: "/village-health", label: msg({ message: "The land's health ledger is in the Greenhouse", context: "admin garden, a breadcrumb in the Spring to Village health in the Greenhouse" }) },
   // The Tower holds mail and the calendar.
   { in: "greenhouse", tab: "calls-admin", label: msg({ message: "Scheduled calls are in the Tower", context: "admin garden, a breadcrumb in the Greenhouse to Calls in the Tower" }) },
