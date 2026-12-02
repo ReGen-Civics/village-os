@@ -7,6 +7,7 @@ import { agentSendMark } from "./lib/comms/agentSent";
 import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "./lib/applicantDoorGuard";
 import { backfillSeasonGoalIds, SEASON_GOAL_ID_BACKFILL } from "./lib/seasonGoalIds";
 import { backfillConnectorOutcomes, CONNECTOR_OUTCOME_BACKFILL } from "./lib/suggestionOutcome";
+import { JOINING_WORDS_BACKFILL, keepJoiningWordsForEveryone } from "./lib/joiningWordsBackfill";
 import { markNameFreeJournalLinesPublic } from "./repos/orgSeatErasure";
 import { leftTheVillage, withoutFormerMembers } from "./lib/formerMember";
 import { proposalsAboutMember } from "./lib/externalProposals";
@@ -26397,6 +26398,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const { written, skipped } = await backfillConnectorOutcomes(getPool());
     console.log(`[startup] suggestion outcomes: ${written} past decision(s) recorded, ${skipped} left out`);
   });
+  // 12b (the lead, 2 Dec 2026): people accepted before this release keep their own proposal words too, every part
+  // private. After listen for 0298's reason; fills only empty parts, never overwrites (server/lib/joiningWordsBackfill.ts).
+  void runOnce(JOINING_WORDS_BACKFILL, () => keepJoiningWordsForEveryone(getPool(), members).then(() => undefined));
   /*
    * /health's orphan count, measured once per boot (page speed pass, 14 Nov
    * 2026). It is served from the last sweep, and the sweep is daily, so every
