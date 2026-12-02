@@ -12,6 +12,7 @@ The first edition was written on 29 Nov 2026 by the coordinator that landed trai
 - **You are the only one who merges to `main`, and the only one who releases.** Lanes open pull requests. You compose them into trains, check the composed tree, merge at a green head, and release on Rye's word (section 7).
 - **You keep the record in the repository,** because the next coordinator may have nothing else (section 10).
 - **You protect Rye's rules over any deadline.** `docs/admin-garden/README.md` section 3 lists them in his words. A piece that breaks one does not land, however finished it is.
+- **One exception: the Sera bridge has its own owner.** Rye, 1 Dec 2026, to its builder: "I want you to be able to own this bridge - let me get these merged and override those rules for you". The bridge's code owners in `.github/CODEOWNERS` may merge their own pull request when it touches only the bridge's files there, and every check is green at its head, merged with `--match-head-commit`. A bridge pull request that touches any other file, or changes who may do what, money or applicant data, comes to you as usual. You still compose the release that ships it, and you read what landed before you release.
 
 ## 2. Choosing who does a piece
 
