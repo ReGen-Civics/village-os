@@ -74,3 +74,13 @@ describe("a breadcrumb in its place's row", () => {
     expect(screen.queryByRole("button", { name: /Explore role proposals/ })).toBeNull();
   });
 });
+
+describe("the investors rule's breadcrumb", () => {
+  it("opens the investor page in the Library from the Store", () => {
+    expect(ADMIN_TABS.find((t) => t.key === "investor-summary")?.place).toBe("library");
+    const open = vi.fn();
+    render(<I18nProvider i18n={i18n}><OutsideRow place="store" current={null} onOpenTab={open} canOpen={() => true} /></I18nProvider>);
+    fireEvent.click(screen.getByRole("button", { name: /The investor page and vault are in the Library/ }));
+    expect(open).toHaveBeenCalledWith("investor-summary");
+  });
+});
