@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=utf-8\n"
+
+# needs-native-review: the one setup road, one progress, 2 Dec 2026
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the Setup Wizard's steps on a stone, with how many are done"
+msgid "Make this yours: {doneHere} of {0} done here"
+msgstr "Hágala suya: {doneHere} de {0} listos aquí"
