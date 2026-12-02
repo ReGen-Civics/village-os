@@ -120,3 +120,11 @@
 # The gate that keeps private files and infrastructure names out of this
 # public tree.
 /scripts/check-public-tree.mjs             @Rieki777    # @second-maintainer
+# The Sera bridge (the Saberra connection and the role companions' link to it). Its builder owns it,
+# on the lead's word to him on 1 Dec 2026: "I want you to be able to own this bridge - let me get these
+# merged and override those rules for you". Its owner may merge a pull request that touches only these
+# files (docs/COORDINATOR.md section 1 says on what terms); anything else comes to the coordinator.
+/server/repos/saberraBridge*              @Agent5D-369 @Rieki777
+/server/lib/companionSera*                @Agent5D-369 @Rieki777
+/server/repos/companionSeraStore*         @Agent5D-369 @Rieki777
+/shared/seraRoleLink*                     @Agent5D-369 @Rieki777
