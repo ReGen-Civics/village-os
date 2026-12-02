@@ -17,7 +17,7 @@ const ROOT = path.resolve(__dirname, "..", "..");
 
 /** What a model-facing source must never name: the About-you data, and the stores it lives in. */
 // Beyond the role (shared/beyondTheRole.ts, the lead, 1 Dec 2026) is held the same way: no model reads it.
-const FORBIDDEN = ["proposalAbout", "backgroundCheck", "checkConsent", "referencesOf", "openBodyOf", "open_role_proposals", "readOpenProposal", "AboutYou", "beyondTheRole", "beyondOf", "beyondForReader", "BeyondAnswers", "season.beyond"];
+const FORBIDDEN = ["proposalAbout", "backgroundCheck", "checkConsent", "referencesOf", "openBodyOf", "open_role_proposals", "readOpenProposal", "AboutYou", "beyondTheRole", "beyondOf", "beyondForReader", "BeyondAnswers", "season.beyond", "joiningWords", "member_joining_words", "JoiningWords"];
 export const namesForbidden = (source: string): string[] => FORBIDDEN.filter((f) => source.includes(f));
 
 /** Every file a companion, the guide, Sera, an agent token, the moon recap or the admin helper can run through. */

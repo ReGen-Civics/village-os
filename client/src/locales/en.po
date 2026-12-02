@@ -529,6 +529,7 @@ msgid "Your letter did not go. Try again."
 msgstr "Your letter did not go. Try again."
 
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, the location question, a choice"
 msgid "I live nearby"
 msgstr "I live nearby"
@@ -913,6 +914,11 @@ msgstr "That date could not be read."
 msgctxt "workbook section heading"
 msgid "The twelve blocks"
 msgstr "The twelve blocks"
+
+#: client/src/components/admin/stage/place.ts
+msgctxt "stage, the view of the village board"
+msgid "Village board"
+msgstr "Village board"
 
 #: client/src/components/circleCard/circleWords.ts
 msgctxt "circle card, no roles"
@@ -5970,6 +5976,7 @@ msgid "Saving..."
 msgstr "Saving..."
 
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, the location question, a choice"
 msgid "I'm planning to move nearby"
 msgstr "I'm planning to move nearby"
@@ -6347,6 +6354,11 @@ msgstr "On chain"
 msgctxt "the Store, the Investors vital: its line, investor answers waiting for a decision"
 msgid "to the investor page. {n} investors wait for an answer."
 msgstr "to the investor page. {n} investors wait for an answer."
+
+#: client/src/components/profile/JoiningWordsSection.tsx
+msgctxt "joining words: start editing"
+msgid "Edit"
+msgstr "Edit"
 
 #. placeholder {0}: weather.seen
 #. placeholder {1}: weather.total || "the"
@@ -10247,6 +10259,7 @@ msgid "No term set"
 msgstr "No term set"
 
 #: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/profile/JoiningWordsSection.tsx
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "about you, the place box under where you live"
 msgid "Your city and country (optional)"
@@ -13039,6 +13052,7 @@ msgid "The vote carried. The Game has begun."
 msgstr "The vote carried. The Game has begun."
 
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, the live here question, a choice"
 msgid "Yes, I'd love to"
 msgstr "Yes, I'd love to"
@@ -17491,6 +17505,11 @@ msgctxt "AdminGate, placeholder"
 msgid "Email"
 msgstr "Email"
 
+#: client/src/components/profile/JoiningWordsSection.tsx
+msgctxt "joining words: a save that failed"
+msgid "That did not save. Try again in a moment."
+msgstr "That did not save. Try again in a moment."
+
 #: client/src/components/admin/stage/stageWords.ts
 msgctxt "stage, hiding the story pages while a page is shown on its own, in one line"
 msgid "Visitors get the welcome page, and every other story page answers not found. Open to visitors on their own: {names}. Your words are kept."
@@ -19001,6 +19020,7 @@ msgid "Your first moon starts lower and follows what you deliver."
 msgstr "Your first moon starts lower and follows what you deliver."
 
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, the live here question, the village's name from the brand"
 msgid "Would you want to live at {village} yourself?"
 msgstr "Would you want to live at {village} yourself?"
@@ -20563,6 +20583,7 @@ msgid "When gathering reminders go out"
 msgstr "When gathering reminders go out"
 
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, years of experience, several"
 msgid "{n} years"
 msgstr "{n} years"
@@ -21448,6 +21469,11 @@ msgstr "Library credits and the library sweep move value, so they are set in the
 msgctxt "live session room: minutesLoading"
 msgid "Reading the minutes"
 msgstr "Reading the minutes"
+
+#: client/src/components/profile/JoiningWordsSection.tsx
+msgctxt "joining words: while saving"
+msgid "Saving..."
+msgstr "Saving..."
 
 #: client/src/components/geneKeys/CircleLines.tsx
 msgctxt "CircleLines, aria-label"
@@ -23295,6 +23321,7 @@ msgid "Nothing published yet."
 msgstr "Nothing published yet."
 
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, the location question"
 msgid "Where do you live?"
 msgstr "Where do you live?"
@@ -23496,6 +23523,11 @@ msgstr "{by} wrote to {name}."
 #: client/src/components/openProposal/RoleCardBridge.tsx
 msgid "Your goals for your first moon in {roleName}"
 msgstr "Your goals for your first moon in {roleName}"
+
+#: client/src/components/profile/JoiningWordsPublic.tsx
+msgctxt "joining words: the public profile's heading"
+msgid "In their own words"
+msgstr "In their own words"
 
 #. placeholder {0}: r?.status ?? "unknown"
 #. placeholder {1}: r?.waitingOn ?? "nothing"
@@ -24605,6 +24637,7 @@ msgid "{waiting, plural, one {# waits on you} other {# wait on you}}"
 msgstr "{waiting, plural, one {# waits on you} other {# wait on you}}"
 
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, years of experience, the slider's top"
 msgid "{EXPERIENCE_MAX} or more years"
 msgstr "{EXPERIENCE_MAX} or more years"
@@ -28891,6 +28924,11 @@ msgstr "an unknown date"
 msgctxt "voice note, deciders"
 msgid "Recording {0}"
 msgstr "Recording {0}"
+
+#: client/src/components/profile/JoiningWordsSection.tsx
+msgctxt "joining words: what this is"
+msgid "What you wrote in your proposal, copied here as yours. Change anything you like: the proposal the village decided on stays as it was."
+msgstr "What you wrote in your proposal, copied here as yours. Change anything you like: the proposal the village decided on stays as it was."
 
 #: client/src/pages/StructureReview.tsx
 msgctxt "StructureReview, h2"
@@ -35888,6 +35926,7 @@ msgid "Your village's own seasons"
 msgstr "Your village's own seasons"
 
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, the live here question, a choice"
 msgid "No, I want to help but not live there"
 msgstr "No, I want to help but not live there"
@@ -38397,6 +38436,11 @@ msgstr "({0}, {1} of {2})"
 msgctxt "role proposal: posted"
 msgid "The posted words"
 msgstr "The posted words"
+
+#: client/src/components/profile/JoiningWordsSection.tsx
+msgctxt "joining words: the section's title"
+msgid "Your words from joining"
+msgstr "Your words from joining"
 
 #: client/src/components/governance/VillageAgreements.tsx
 msgctxt "heading of the adopted agreements list"
@@ -42063,6 +42107,11 @@ msgctxt "circle consent: reasonNeeded"
 msgid "Say why you object, so the circle can talk it through."
 msgstr "Say why you object, so the circle can talk it through."
 
+#: client/src/components/profile/JoiningWordsSection.tsx
+msgctxt "joining words: stop editing"
+msgid "Cancel"
+msgstr "Cancel"
+
 #: client/src/components/YourAgentPanel.tsx
 msgctxt "YourAgentPanel, button"
 msgid "<0/> Revoke"
@@ -44940,6 +44989,7 @@ msgid "Replaces the whole document"
 msgstr "Replaces the whole document"
 
 #: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "about you"
 msgid "Based in"
 msgstr "Based in"
@@ -45649,6 +45699,7 @@ msgid "Open"
 msgstr "Open"
 
 #: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/profile/JoiningWordsSection.tsx
 msgctxt "about you"
 msgid "Languages you work in (optional)"
 msgstr "Languages you work in (optional)"
@@ -48178,6 +48229,7 @@ msgid "{what} · waiting since {since}"
 msgstr "{what} · waiting since {since}"
 
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, the experience question"
 msgid "Years of experience in this kind of work"
 msgstr "Years of experience in this kind of work"
@@ -48801,6 +48853,11 @@ msgstr "What makes this the right group of people to look after it."
 msgctxt "visitor profile: when a declined visitor may ask again"
 msgid "You can ask again from {0}."
 msgstr "You can ask again from {0}."
+
+#: client/src/components/profile/JoiningWordsRead.tsx
+msgctxt "joining words: a part's title"
+msgid "Where you live and your experience"
+msgstr "Where you live and your experience"
 
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, Now: no role accounts"
@@ -52172,6 +52229,11 @@ msgstr "That did not go through. Try again in a moment."
 msgctxt "module conflict-evolution, benefit 4"
 msgid "The founders write it before the Game starts, and after that a change is a vote"
 msgstr "The founders write it before the Game starts, and after that a change is a vote"
+
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Stage to Meeting templates in the Library"
+msgid "Meeting templates are in the Library"
+msgstr "Meeting templates are in the Library"
 
 #: client/src/components/profile/PathsPanel.tsx
 msgctxt "PathsPanel, Link"
@@ -59800,6 +59862,7 @@ msgstr "Their aim"
 #~ msgstr "Done"
 
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, the live here question, a choice"
 msgid "Maybe later"
 msgstr "Maybe later"
@@ -66018,6 +66081,11 @@ msgctxt "approval inbox"
 msgid "Approved"
 msgstr "Approved"
 
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Store to the Investor summary and vault in the Library"
+msgid "The investor page and vault are in the Library"
+msgstr "The investor page and vault are in the Library"
+
 #: client/src/components/sessions/ComingUp.tsx
 msgctxt "sessions coming up, add a rhythm to a circle"
 msgid "Add another meeting"
@@ -66560,6 +66628,7 @@ msgid "Your compensation"
 msgstr "Your compensation"
 
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, years of experience, zero"
 msgid "Under a year"
 msgstr "Under a year"
@@ -73988,6 +74057,11 @@ msgctxt "split control: the total the split adds up to"
 msgid "Total: {totalWords} at {pct}%"
 msgstr "Total: {totalWords} at {pct}%"
 
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Hall to Decisions at the Fire"
+msgid "Changes to decide are at the Fire"
+msgstr "Changes to decide are at the Fire"
+
 #: client/src/pages/YourPath.tsx
 #~ msgctxt "your path, the whole path page"
 #~ msgid "These wait behind the step above. Take them in any order once it is done."
@@ -75250,6 +75324,11 @@ msgctxt "GeneKeys, span"
 msgid "Your time"
 msgstr "Your time"
 
+#: client/src/components/profile/JoiningWordsRead.tsx
+msgctxt "joining words: a part's title"
+msgid "About you"
+msgstr "About you"
+
 #: client/src/components/roleCard/valueExplainerWords.ts
 #~ msgctxt "role card rewards explainer: your agreement"
 #~ msgid "You work as a contractor. Your proposal says what you'll deliver each month and how much of yourself it takes, and that becomes your agreement. Each moon you recap what you delivered, and pay follows what you deliver."
@@ -75889,6 +75968,11 @@ msgstr "That role is not on the chart, so it was left off this proposal."
 msgctxt "the Fire, the door to how roles are going"
 msgid "See how roles are going"
 msgstr "See how roles are going"
+
+#: client/src/components/profile/JoiningWordsSection.tsx
+msgctxt "joining words: the switch for one part"
+msgid "Show this on my public profile"
+msgstr "Show this on my public profile"
 
 #: client/src/components/search/FindAnythingDialog.tsx
 msgctxt "find anything: the search field's name"
@@ -77305,6 +77389,16 @@ msgstr "A percentage here is a share of the members on the roll. This screen doe
 msgctxt "the bell: several notices of one kind batched into a line, kind session_advice_asked"
 msgid "{n} requests for your advice."
 msgstr "{n} requests for your advice."
+
+#: client/src/components/profile/JoiningWordsSection.tsx
+msgctxt "joining words: who sees them"
+msgid "Only you see these until you choose to show a part on your public profile."
+msgstr "Only you see these until you choose to show a part on your public profile."
+
+#: client/src/components/profile/JoiningWordsSection.tsx
+msgctxt "joining words: save the edit"
+msgid "Save my words"
+msgstr "Save my words"
 
 #: client/src/components/admin/MenuPanel.tsx
 #~ msgid "The menu is saved. Members see it on their next page."
@@ -79872,9 +79966,9 @@ msgid "Join the room"
 msgstr "Join the room"
 
 #: client/src/components/admin/stage/place.ts
-msgctxt "stage, the view of the village board"
-msgid "The board"
-msgstr "The board"
+#~ msgctxt "stage, the view of the village board"
+#~ msgid "The board"
+#~ msgstr "The board"
 
 #: client/src/components/fireflyPath/ApplySteps.tsx
 #~ msgctxt "founding application compensation"
@@ -82281,6 +82375,7 @@ msgid "Put back"
 msgstr "Put back"
 
 #: client/src/components/beyond/beyondWords.ts
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "beyond the role: the section's title"
 msgid "Beyond the role"
 msgstr "Beyond the role"
@@ -83941,6 +84036,7 @@ msgid "Come back here and save your keys."
 msgstr "Come back here and save your keys."
 
 #: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "about you"
 msgid "Story with us"
 msgstr "Story with us"
@@ -84119,6 +84215,7 @@ msgid "Holding, new date"
 msgstr "Holding, new date"
 
 #: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/profile/JoiningWordsSection.tsx
 msgctxt "about you"
 msgid "Your story with us, in a line (optional)"
 msgstr "Your story with us, in a line (optional)"
@@ -87255,6 +87352,7 @@ msgid "Blank means no limit. 0 means nobody."
 msgstr "Blank means no limit. 0 means nobody."
 
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, years of experience, one"
 msgid "1 year"
 msgstr "1 year"
@@ -89625,6 +89723,7 @@ msgctxt "module season-places, name"
 msgid "Season places"
 msgstr "Season places"
 
+#: client/src/components/admin/fire/place.ts
 #: client/src/components/admin/hall/place.ts
 msgctxt "admin garden, the Hall's hidden view: a page beside Admin"
 msgid "A page"
@@ -90004,6 +90103,7 @@ msgid "Related roles this role will onboard"
 msgstr "Related roles this role will onboard"
 
 #: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "about you"
 msgid "Languages"
 msgstr "Languages"
@@ -90733,6 +90833,11 @@ msgctxt "binding page reading copy: the button"
 msgid "Read the binding English"
 msgstr "Read the binding English"
 
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Spring to Village health in the Greenhouse"
+msgid "The land's health ledger is in the Greenhouse"
+msgstr "The land's health ledger is in the Greenhouse"
+
 #: client/src/components/power/cardViewWords.ts
 msgctxt "role card rows: how it is filled, the total time"
 msgid "{total} of conversations in all"
@@ -91319,6 +91424,7 @@ msgid "By circle, in words"
 msgstr "By circle, in words"
 
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, the location question, a choice"
 msgid "I don't plan to live nearby"
 msgstr "I don't plan to live nearby"

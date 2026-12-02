@@ -196,6 +196,7 @@ import { forgetMemberSessions } from "./liveSessions";
 import { forgetRoleTensionsFor } from "./roleTensions";
 import { forgetMemberProposals } from "../repos/roleProposals";
 import { forgetConsentMember } from "../repos/circleConsent";
+import { forgetJoiningWords } from "../repos/joiningWords";
 import { openProposalsOfMember } from "../repos/openProposals";
 import { eraseOpenProposal } from "./applicantErasure";
 import { forgetMemberReview } from "../repos/applicationReview";
@@ -1619,6 +1620,17 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
     },
     {
       /*
+       * Their own words from their proposal, kept in their profile (0453,
+       * shared/joiningWords.ts): theirs, so the row goes with them. The
+       * application's own copy follows the application's rules above.
+       */
+      name: "joining-words-after-tombstone",
+      run: async () => {
+        await forgetJoiningWords(pool, target.id);
+      },
+    },
+    {
+      /*
        * Their public applications (open role proposals, 0305; security sweep,
        * 14 Nov 2026): every one made from their real address, and every one
        * whose invitation reached their account. One still waiting is closed
@@ -2573,6 +2585,7 @@ export const BACKFILL_BY_ID: ReadonlySet<string> = new Set([
   "application-review-after-tombstone",
   "role-proposals-after-tombstone",
   "circle-consent-after-tombstone",
+  "joining-words-after-tombstone",
   "open-proposals-after-tombstone",
   "seat-journal-after-tombstone",
   "seat-claims-after-tombstone",
