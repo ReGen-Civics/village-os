@@ -43,6 +43,8 @@
  * No `recordEvent` and no `addActivity`: the rows are the record.
  */
 
+import { keepJoiningWords } from "../repos/joiningWords";
+import { wordsFromProposal } from "../../shared/joiningWords";
 import { ALL_HANDS_VARIABLES, startOf as startOfDay, weekdayIndex, type StartRule } from "../../shared/startDay";
 import { moonTermFor } from "../../shared/openProposalTerm";
 import { activeClock } from "./gratitude-cycles";
@@ -705,6 +707,14 @@ export async function placeOnRoles(
     if (app) await tellOutcome(deps, app, outcome, "open", p.adopterId);
     if (textId) await settleText(settleDepsOf(deps, deps.now), textId);
     if (!first) first = outcome.kind;
+  }
+  // The applicant keeps their own words in their own profile once adopted (the lead, 1 Dec 2026; 0453): About you's
+  // facts and the three answers from the open proposal, copied, every part private. Best effort, never undoing this.
+  // Never an agent's proposal: its account is the member who keeps the agent, and those words are not theirs.
+  if ((first === "seated" || first === "held-full" || first === "later") && !p.proposal.body.agent) {
+    await keepJoiningWords(pool, p.account, wordsFromProposal({ about: p.proposal.body.about }), p.proposal.id).catch((e) =>
+      console.error("[joining-words] could not keep the applicant's words from", p.proposal.id, e instanceof Error ? e.message : e),
+    );
   }
   // NO STAGE GRANT HERE (Rye's ruling: Voice is only for people who signed the
   // membership agreement). A stage grant at Member is an admission

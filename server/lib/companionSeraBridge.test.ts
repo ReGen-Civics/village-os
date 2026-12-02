@@ -24,6 +24,10 @@ vi.mock("../repos/companions", () => ({
     return true;
   },
   recentlyDecidedItems: async () => state.decided,
+  updateCompanion: async (_p: unknown, id: string, patch: { name?: string }) => {
+    const c = state.companions.find((x) => x.id === id);
+    if (c && patch.name) c.name = patch.name;
+  },
 }));
 vi.mock("../repos/memberTaskFeedback", () => ({
   companionPollCursor: async () => state.cursor,
@@ -34,10 +38,11 @@ vi.mock("../repos/memberTaskFeedback", () => ({
 vi.mock("../repos/companionSeraStore", () => ({
   roleLinks: async () => state.links,
   ourRoleIds: async () => state.roles,
+  roleNames: async () => new Map([["village-role", "Water Steward"]]),
   seraRoleIdFor: async (_p: unknown, id: string) => (id === "village-role" ? "11111111-2222-3333-4444-555555555555" : null),
 }));
 
-import { chatViaSera, forgetToldForTest, outcomeOf, runCompanionPoll, sendOutcomes } from "./companionSeraBridge";
+import { chatViaSera, forgetToldForTest, outcomeOf, runCompanionPoll, sendOutcomes, syncCompanionNames } from "./companionSeraBridge";
 
 const ROLE_PAGE = "11111111-2222-3333-4444-555555555555";
 const T = (n: number) => `2026-12-01T10:0${n}:00Z`;
@@ -232,5 +237,27 @@ describe("the chat", () => {
     expect(await chatViaSera({} as any, talk("x"), { ...role, provider: "village" }, "hi", [])).toBeNull();
     expect(await chatViaSera({} as any, talk("x"), { ...role, scope: "personal" as any }, "hi", [])).toBeNull();
     expect(await chatViaSera({} as any, { ...talk("x"), connected: false }, role, "hi", [])).toBeNull();
+  });
+});
+
+describe("naming a role companion after its card's companion", () => {
+  const withIds = (ids: { id: string; externalRef: string | null; agentName: string | null }[]): SeraCompanionLink => ({ ...linkOf([]), roleIdentities: async () => ids });
+  it("names a saberra companion that still carries its role's name, and leaves the rest", async () => {
+    state.companions = [
+      { id: "c-sera", scope: "role", scopeId: "village-role", provider: "saberra", status: "active", name: "Water Steward" },
+      { id: "c-guide", scope: "role", scopeId: "village-role", provider: "village", status: "active", name: "Water Steward" },
+      { id: "c-mine", scope: "role", scopeId: "village-role", provider: "saberra", status: "active", name: "Rivulet" },
+    ];
+    const n = await syncCompanionNames({} as any, withIds([{ id: ROLE_PAGE, externalRef: null, agentName: "Mesa" }]));
+    expect(n).toBe(1);
+    expect(state.companions.map((c) => c.name)).toEqual(["Mesa", "Water Steward", "Rivulet"]);
+  });
+  it("places a card by its External Ref, skips a placeholder name, and is quiet without the method", async () => {
+    state.links = {};
+    state.companions = [{ id: "c-sera", scope: "role", scopeId: "village-role", provider: "saberra", status: "active", name: "Water Steward" }];
+    expect(await syncCompanionNames({} as any, withIds([{ id: "99999999-aaaa-bbbb-cccc-dddddddddddd", externalRef: "village-role", agentName: "Draft" }]))).toBe(0);
+    expect(await syncCompanionNames({} as any, withIds([{ id: "99999999-aaaa-bbbb-cccc-dddddddddddd", externalRef: "village-role", agentName: "Ceiba" }]))).toBe(1);
+    expect(state.companions[0].name).toBe("Ceiba");
+    expect(await syncCompanionNames({} as any, linkOf([]))).toBe(0);
   });
 });
