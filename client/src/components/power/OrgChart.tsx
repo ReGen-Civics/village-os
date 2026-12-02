@@ -103,9 +103,11 @@ export interface OrgChartProps {
   frame?: "page" | "embed";
   /** The headers each read sends: a member's token by default, the admin's sign-in when the Hall hands its own. */
   authHeaders?: () => Record<string, string>;
+  /** Where a role's full page is, for the card's "Edit the whole role" (the Hall's role page); the Map has none. */
+  roleHref?: (roleId: string) => string;
 }
 
-export default function OrgChart({ source = "/api/map", frame = "page", authHeaders = headers }: OrgChartProps = {}) {
+export default function OrgChart({ source = "/api/map", frame = "page", authHeaders = headers, roleHref }: OrgChartProps = {}) {
   const { t } = useLingui();
   const modules = useModules();
   const mapModule = useModule("map");
@@ -396,7 +398,7 @@ export default function OrgChart({ source = "/api/map", frame = "page", authHead
   const empty = !!data && data.circles.length === 0 && data.roles.length === 0;
 
   // The role cards' acts write with this chart's own sign-in and read the picture again when they land.
-  const host = { authHeaders, reload: () => void refetchMap() };
+  const host = { authHeaders, reload: () => void refetchMap(), roleHref };
 
   return (
     <ChartHostContext.Provider value={host}>

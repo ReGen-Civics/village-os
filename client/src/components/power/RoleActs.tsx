@@ -37,7 +37,8 @@ export default function RoleActs({ seat, data, now = new Date() }: { seat: Power
   const viewer = data.viewer;
   const maySeat = viewer.maySeat === true;
   const mayAssign = viewer.mayAssignPower === true;
-  if (!host || seat.isExample || (!maySeat && !mayAssign)) return null;
+  const editHref = host?.roleHref ? host.roleHref(seat.id) : null;
+  if (!host || seat.isExample || (!maySeat && !mayAssign && !editHref)) return null;
 
   const call = chartCall(host, (why) => toast.error(why));
   const holders = (seat.holders ?? []).filter((h): h is PowerHolder & { name: string } => !!h.name);
@@ -138,6 +139,12 @@ export default function RoleActs({ seat, data, now = new Date() }: { seat: Power
             onFailed={(why) => toast.error(why)}
           />
         </div>
+      )}
+
+      {editHref && (
+        <a href={editHref} data-role-edit className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-semibold text-foreground">
+          <Trans context="the org chart's role card, a link to the role's full page where every word is edited">Edit the whole role</Trans>
+        </a>
       )}
 
       {mayAssign && (

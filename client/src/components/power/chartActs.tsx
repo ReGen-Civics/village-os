@@ -12,6 +12,8 @@ export interface ChartHost {
   authHeaders: () => Record<string, string>;
   /** Read the picture again after an act lands. */
   reload: () => void;
+  /** The address of a role's full page, where its every word is edited (the Hall's); absent where there is none. */
+  roleHref?: (roleId: string) => string;
 }
 
 export const ChartHostContext = createContext<ChartHost | null>(null);

@@ -101,3 +101,15 @@ describe("ending a holding", () => {
     expect(screen.getByRole("button", { name: "Unseat Luis" })).toBeTruthy();
   });
 });
+
+describe("the role's full page", () => {
+  it("links to it wherever the chart names one, even for a reader with neither quick act", () => {
+    show({}, host({ roleHref: (id) => `/admin?tab=org-chart&role=${id}` }));
+    expect(screen.getByRole("link", { name: "Edit the whole role" }).getAttribute("href")).toBe("/admin?tab=org-chart&role=water-keeper");
+  });
+
+  it("has no link on the Map, which names no full page", () => {
+    show({ maySeat: true });
+    expect(screen.queryByRole("link", { name: "Edit the whole role" })).toBeNull();
+  });
+});
