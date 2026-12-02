@@ -29,7 +29,9 @@ const src = fs.readFileSync(SERVER, "utf8");
 function handler(method: string, route: string): string {
   // A route mounted on a named handler (`app.get("/api/map", powerChart)`, the one org chart's shared function) is read
   // from that function's own body.
-  const named = new RegExp(`app\\.${method}\\("${route.replace(/\//g, "\\/")}", (\\w+)\\);`).exec(src)?.[1];
+  const mount = `app.${method}("${route}", `;
+  const at = src.indexOf(mount);
+  const named = at < 0 ? undefined : /^(\w+)\);/.exec(src.slice(at + mount.length))?.[1];
   if (named) {
     const start = src.indexOf(`const ${named} = async`);
     expect(start, `${named}, the handler of ${method.toUpperCase()} ${route}, exists in server/index.ts`).toBeGreaterThan(-1);
