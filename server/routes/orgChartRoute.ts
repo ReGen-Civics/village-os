@@ -47,16 +47,23 @@ export function register(app: express.Express, deps: OrgChartRouteDeps): void {
 export interface ChartActs {
   maySeat: boolean;
   mayAssignPower: boolean;
+  /**
+   * The village's roster and the seating ids, which seating and unseating from the card need. NO NEW READ OF PEOPLE
+   * (the coordinator, 2 Dec 2026): a reader gets them only where they can already read both today, and today both are
+   * an admin's alone (`GET /api/admin/players` and `/api/org`'s editing tier ask `isAdmin`). So a seater who is not an
+   * admin keeps exactly today's reads; widening that is the lead's decision, not this file's.
+   */
+  seesRoster: boolean;
 }
 
-export async function chartActs(req: express.Request, deps: Pick<OrgChartRouteDeps, "mayAct">): Promise<ChartActs> {
-  const [seat, assign] = await Promise.all([deps.mayAct(req, "org.seat"), deps.mayAct(req, "power.assign")]);
-  return { maySeat: seat.ok, mayAssignPower: assign.ok };
+export async function chartActs(req: express.Request, deps: Pick<OrgChartRouteDeps, "mayAct" | "isAdmin">): Promise<ChartActs> {
+  const [seat, assign, admin] = await Promise.all([deps.mayAct(req, "org.seat"), deps.mayAct(req, "power.assign"), deps.isAdmin(req)]);
+  return { maySeat: seat.ok, mayAssignPower: assign.ok, seesRoster: seat.ok && admin };
 }
 
-/** The people a seater may pick from, by id and name, and only for a reader who may seat. Never an email or a contact. */
+/** The people a seater may pick from, by id and name, only for a reader who already reads the roster. Never an email. */
 export function seatCandidates(acts: ChartActs, members: ReadonlyArray<{ id: unknown; name?: unknown; status?: unknown }>): Array<{ id: string; name: string }> | undefined {
-  if (!acts.maySeat) return undefined;
+  if (!acts.seesRoster) return undefined;
   return members
     .filter((m) => m && m.id != null && String(m.status ?? "active") !== "left")
     .map((m) => ({ id: String(m.id), name: String(m.name ?? "").trim() || "Member" }))

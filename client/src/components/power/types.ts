@@ -192,7 +192,12 @@ export interface PowerData {
      */
     maySeat?: boolean;
     mayAssignPower?: boolean;
-    /** The people a seater may pick from, by id and name; sent only with `maySeat`. */
+    /**
+     * The roster and the seating ids, which seating and unseating from the card need: sent only to a seater who can
+     * already read both today (an admin), so nobody gains a read of people (routes/orgChartRoute.ts `seesRoster`).
+     */
+    seesRoster?: boolean;
+    /** The people a seater may pick from, by id and name; sent only with `seesRoster`. */
     seatCandidates?: Array<{ id: string; name: string }>;
   };
   vacantHighlight: boolean;
