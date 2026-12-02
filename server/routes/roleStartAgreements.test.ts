@@ -33,7 +33,8 @@ import os from "node:os";
 import path from "node:path";
 import express from "express";
 import type mysql from "mysql2/promise";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { vi, afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { pinEarlyInMoon } from "../testkit/earlyInMoon";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { openInviteId } from "../../shared/openProposalDecide";
 import { letterSourceFrom } from "../../shared/membershipLetter";
@@ -128,6 +129,8 @@ describe.skipIf(!configured)("a role starts only after its agreements, on a real
   };
 
   beforeAll(async () => {
+    // Early in a moon, on any real date: a moon proposal sent in a moon's last week is for the next one (server/testkit/earlyInMoon.ts).
+    pinEarlyInMoon();
     db = await provisionTestDb();
     pool = testPool(db, { connectionLimit: 6 });
     const users = usersRepo(pool);
@@ -221,6 +224,7 @@ describe.skipIf(!configured)("a role starts only after its agreements, on a real
   });
 
   afterAll(async () => {
+    vi.useRealTimers();
     fs.rmSync(documentDir, { recursive: true, force: true });
     await new Promise<void>((resolve) => server?.close(() => resolve()));
     await pool?.end();

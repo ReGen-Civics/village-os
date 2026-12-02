@@ -18,7 +18,8 @@ import os from "node:os";
 import path from "node:path";
 import express from "express";
 import type mysql from "mysql2/promise";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { vi, afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { pinEarlyInMoon } from "../testkit/earlyInMoon";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { escapeHtml } from "../lib/comms/mailer";
@@ -91,6 +92,8 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
   };
 
   beforeAll(async () => {
+    // Early in a moon, on any real date: a moon proposal sent in a moon's last week is for the next one (server/testkit/earlyInMoon.ts).
+    pinEarlyInMoon();
     db = await provisionTestDb();
     pool = testPool(db, { connectionLimit: 8 });
     const have = new Set((await q("SELECT COLUMN_NAME AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'org_roles'")).map((r: any) => String(r.c)));
@@ -159,6 +162,7 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
   });
 
   afterAll(async () => {
+    vi.useRealTimers();
     await new Promise<void>((resolve) => server?.close(() => resolve()));
     await pool?.end();
     await db?.drop();

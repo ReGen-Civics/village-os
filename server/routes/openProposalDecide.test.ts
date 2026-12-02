@@ -41,7 +41,8 @@ import os from "node:os";
 import path from "node:path";
 import express from "express";
 import type mysql from "mysql2/promise";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { vi, afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { pinEarlyInMoon } from "../testkit/earlyInMoon";
 import { loadVariables } from "../lib/variables";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { consentClosesAt, CONSENT_WORDS } from "../../shared/roleProposalConsent";
@@ -120,6 +121,8 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
   const calendar = () => ({ seasons: [NOW_SEASON, NEXT], currentSeasonId: "s-now", timezone: "UTC" });
 
   beforeAll(async () => {
+    // Early in a moon, on any real date: a moon proposal sent in a moon's last week is for the next one (server/testkit/earlyInMoon.ts).
+    pinEarlyInMoon();
     db = await provisionTestDb();
     pool = testPool(db, { connectionLimit: 6 });
     fileDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "proposal-decide-files-"));
@@ -209,6 +212,7 @@ describe.skipIf(!configured)("open role proposals, the decision, on a real schem
   });
 
   afterAll(async () => {
+    vi.useRealTimers();
     await new Promise<void>((resolve) => server?.close(() => resolve()));
     await pool?.end();
     await db?.drop();

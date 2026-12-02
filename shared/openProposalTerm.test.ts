@@ -29,6 +29,15 @@ describe("moonTermFor", () => {
     expect(t.endsOn > "2027-01-01").toBe(true);
     expect(MOON_TERM_MIN_DAYS).toBeGreaterThan(0);
   });
+
+  it("draws the line at exactly the minimum: that many days left is still this moon, a minute fewer is the next (2 Dec 2026)", () => {
+    // The new moon of 9 Dec 2026 is at 00:53 UTC (the first test above). 2 Dec 2026 is the day four suites found the line.
+    const ends = LUNAR_CLOCK.boundsFor(new Date("2026-11-20T00:00:00Z")).endsAt.getTime();
+    const atLine = new Date(ends - MOON_TERM_MIN_DAYS * 86_400_000);
+    expect(moonTermFor(atLine, LUNAR_CLOCK, "UTC").startsOn).toBe("2026-11-09");
+    expect(moonTermFor(new Date(atLine.getTime() + 60_000), LUNAR_CLOCK, "UTC").startsOn).toBe("2026-12-09");
+    expect(moonTermFor(new Date("2026-12-02T01:41:00Z"), LUNAR_CLOCK, "UTC")).toEqual({ kind: "moon", startsOn: "2026-12-09", endsOn: expect.stringMatching(/^2027-01-0/) });
+  });
 });
 
 describe("the words", () => {
