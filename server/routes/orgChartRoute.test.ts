@@ -3,7 +3,7 @@
  * a holder of one of the chart's powers, and a refusal for everyone else that never reaches the map's function.
  */
 import { describe, expect, it, vi } from "vitest";
-import { ORG_CHART_POWERS, mayReadOrgChart, register } from "./orgChartRoute";
+import { ORG_CHART_POWERS, chartActs, mayReadOrgChart, register, seatCandidates } from "./orgChartRoute";
 
 const route = (deps: Parameters<typeof register>[1]) => {
   let handler: any = null;
@@ -44,5 +44,22 @@ describe("who may read the Hall's org chart", () => {
     await shut({}, refused);
     expect(refused.statusCode).toBe(401);
     expect(powerChart).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the role card's acts, by the power each route asks", () => {
+  it("asks org.seat for seating and power.assign for power groups, and nothing else", async () => {
+    const asked: string[] = [];
+    const acts = await chartActs({} as any, { mayAct: async (_r, c) => { asked.push(c); return { ok: c === "power.assign" }; } });
+    expect(acts).toEqual({ maySeat: false, mayAssignPower: true });
+    expect(asked.sort()).toEqual(["org.seat", "power.assign"]);
+  });
+
+  it("hands a seater the people by id and name, sorted, and nobody else anything", () => {
+    const people = [{ id: 2, name: "Ruth", email: "r@example.org" }, { id: 1, name: "Ana" }, { id: 3, name: "" }];
+    expect(seatCandidates({ maySeat: false, mayAssignPower: true }, people)).toBeUndefined();
+    expect(seatCandidates({ maySeat: true, mayAssignPower: false }, people)).toEqual([
+      { id: "1", name: "Ana" }, { id: "3", name: "Member" }, { id: "2", name: "Ruth" },
+    ]);
   });
 });

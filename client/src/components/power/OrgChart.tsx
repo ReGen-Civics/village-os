@@ -73,6 +73,7 @@ import {
   type Selection,
 } from "@/components/power/types";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ChartHostContext } from "@/components/power/chartActs";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -394,7 +395,11 @@ export default function OrgChart({ source = "/api/map", frame = "page", authHead
   // Nothing of the village's own and no examples: said once, never an empty canvas.
   const empty = !!data && data.circles.length === 0 && data.roles.length === 0;
 
+  // The role cards' acts write with this chart's own sign-in and read the picture again when they land.
+  const host = { authHeaders, reload: () => void refetchMap() };
+
   return (
+    <ChartHostContext.Provider value={host}>
     <Frame>
       {/* Print (spec 14): the chrome goes, the picture and the list stay. */}
       <style>{`@media print {
@@ -884,6 +889,7 @@ export default function OrgChart({ source = "/api/map", frame = "page", authHead
         </div>
       </section>
     </Frame>
+    </ChartHostContext.Provider>
   );
 }
 

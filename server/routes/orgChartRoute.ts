@@ -37,3 +37,28 @@ export function register(app: express.Express, deps: OrgChartRouteDeps): void {
     return deps.powerChart(req, res);
   });
 }
+
+/**
+ * THE ACTS A READER MAY TAKE ON THE CHART'S ROLE CARDS, asked of the one capability gate the routes behind them ask:
+ * seating and unseating (`POST /api/admin/org/roles/:id/holders`, `DELETE /api/admin/org/seatings/:id`, `org.seat`) and
+ * a role's power groups (`PUT /api/admin/org-roles/:id/power-groups`, `power.assign`). The card draws an act only when
+ * this says yes, and the route asks again on every write. Absent reads as no.
+ */
+export interface ChartActs {
+  maySeat: boolean;
+  mayAssignPower: boolean;
+}
+
+export async function chartActs(req: express.Request, deps: Pick<OrgChartRouteDeps, "mayAct">): Promise<ChartActs> {
+  const [seat, assign] = await Promise.all([deps.mayAct(req, "org.seat"), deps.mayAct(req, "power.assign")]);
+  return { maySeat: seat.ok, mayAssignPower: assign.ok };
+}
+
+/** The people a seater may pick from, by id and name, and only for a reader who may seat. Never an email or a contact. */
+export function seatCandidates(acts: ChartActs, members: ReadonlyArray<{ id: unknown; name?: unknown; status?: unknown }>): Array<{ id: string; name: string }> | undefined {
+  if (!acts.maySeat) return undefined;
+  return members
+    .filter((m) => m && m.id != null && String(m.status ?? "active") !== "left")
+    .map((m) => ({ id: String(m.id), name: String(m.name ?? "").trim() || "Member" }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}

@@ -194,6 +194,18 @@ describe("the key set per route and tier: everything kept, only the named fields
     for (const k of PACK) expect(mapAsAdmin).not.toHaveProperty(k);
     for (const h of holdersOf(mapAsAdmin)) expect(h).not.toHaveProperty("assignmentId");
   });
+
+  it("the map carries the seating id only to a reader who may seat, with the holders that seating needs", () => {
+    // The one org chart (the lead, 2 Dec 2026): an action follows the power onto the Map. A reader of the map alone
+    // never gets a handle on a person's record.
+    for (const h of holdersOf(projectSeat(role(), HELD, mapSeatTier(true), ctx("map")))) expect(h).not.toHaveProperty("assignmentId");
+    expect(holdersOf(projectSeat(role(), HELD, mapSeatTier(false), ctx("map")))).toEqual([]);
+    // A seater: every seating id, and the holder rows even without map.viewPeople, since seating needs the names.
+    const seater = projectSeat(role(), HELD, mapSeatTier(false, false, true), ctx("map"));
+    expect(holdersOf(seater).map((h) => h.assignmentId)).toEqual(["seating-1", "seating-2", "seating-3"]);
+    // Nothing else of the editing tier rides with it.
+    for (const k of PACK) expect(seater).not.toHaveProperty(k);
+  });
 });
 
 describe("the holder rows on /api/org", () => {
