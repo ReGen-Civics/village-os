@@ -19,11 +19,13 @@ import "./gate.css";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { rankedByVotes, type GateCardsRead } from "@shared/gateCards";
-import { acceptedOnItsPage, INBOUND_COLUMNS, type InboundCard, type InboundColumn, type InboundStep, type InboundTab } from "@shared/gateInbound";
+import { INBOUND_COLUMNS, type InboundCard, type InboundColumn, type InboundStep, type InboundTab } from "@shared/gateInbound";
 import { INVESTOR_INTEREST_FORM } from "@shared/investorInterest";
 import { gameFetch } from "@/lib/gameApi";
 import CardTimeline from "./CardTimeline";
 import CardVotes from "./CardVotes";
+import FormActs from "./FormActs";
+import { isSnoozed } from "@/components/admin/adminSnooze";
 import { openFromBlank } from "./cardDoor";
 
 type View = "ranked" | "kanban";
@@ -51,13 +53,20 @@ export interface InboundBoardProps {
   mayOpen: boolean;
   /** Read the board again, after a vote, a comment or a move. */
   onChanged: () => void;
+  /** The bearer the forms desk's routes take (FormActs.tsx). */
+  token: string;
 }
 
-export default function InboundBoard({ tab, cards, votes, mayMove, mayOpen, onChanged }: InboundBoardProps) {
+export default function InboundBoard({ tab, cards: all, votes, mayMove, mayOpen, onChanged, token }: InboundBoardProps) {
   const { t, i18n } = useLingui();
   const [view, setView] = useState<View>("ranked");
   const [phoneCol, setPhoneCol] = useState<InboundColumn>(INBOUND_COLUMNS[0]);
   const [move, setMove] = useState<Move | null>(null);
+  // Forms put off with Tomorrow or Next week stay out of sight on this device until then, as on the forms desk.
+  const [showLater, setShowLater] = useState(false);
+  const later = all.filter((c) => isSnoozed(c.id));
+  const cards = showLater ? all : all.filter((c) => !isSnoozed(c.id));
+  const putOff = later.length;
   const [live, setLive] = useState("");
   const confirmRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -144,11 +153,9 @@ export default function InboundBoard({ tab, cards, votes, mayMove, mayOpen, onCh
               <Trans context="admin gate inbound, the act that opens the investor page to one person">Let them in</Trans>
             </button>
           ) : null}
-          {!mayMove || c.next ? null : mayOpen && c.status === "in-conversation" && acceptedOnItsPage(c.type) ? (
-            <a className="gate-open" href={page} data-gate-accept-on-page="">
-              <Trans context="admin gate inbound, accepting this form happens on its own page">Accept or decline on its page</Trans>
-            </a>
-          ) : null}
+          {/* The forms desk's acts on the card itself (FormActs.tsx): accepting a membership letter or a request to join,
+              Decline, Tomorrow, Next week, Redirect and Remove, each through the desk's own route and power. */}
+          {mayMove ? <FormActs card={c} first={first} token={token} onSaid={setLive} onChanged={onChanged} /> : null}
         </div>
         {mayMove && c.type === INVESTOR_INTEREST_FORM && c.reached === "unproven" ? (
           <p className="gate-small" data-gate-let-in-unproven={c.id}>
@@ -179,6 +186,16 @@ export default function InboundBoard({ tab, cards, votes, mayMove, mayOpen, onCh
       {move?.letIn ? <LetInPanel move={move} name={nameOf(move.card)} confirmRef={confirmRef} onConfirm={() => void confirm()} onKeep={() => setMove(null)} /> : null}
       {move && !move.letIn ? <InboundMovePanel move={move} name={nameOf(move.card)} step={stepWords[move.to]} confirmRef={confirmRef} onConfirm={() => void confirm()} onKeep={() => setMove(null)} /> : null}
 
+      {later.length ? (
+        <p className="gate-small" data-gate-later={later.length}>
+          {showLater
+            ? t({ message: `Showing ${putOff} put off on this device.`, context: "admin gate inbound, forms put off with Tomorrow or Next week, shown" })
+            : t({ message: `${putOff} put off on this device until later.`, context: "admin gate inbound, forms put off with Tomorrow or Next week, hidden" })}{" "}
+          <button type="button" className="gate-open" aria-pressed={showLater} onClick={() => setShowLater(!showLater)} data-gate-later-show="">
+            {showLater ? <Trans context="admin gate inbound, hide the forms put off">Hide them</Trans> : <Trans context="admin gate inbound, show the forms put off">Show them</Trans>}
+          </button>
+        </p>
+      ) : null}
       {cards.length === 0 ? (
         <p className="gate-note" data-gate-inbound-empty=""><Trans context="admin gate inbound, a tab with nothing waiting">Nothing waits here now.</Trans></p>
       ) : view === "ranked" ? (

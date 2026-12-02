@@ -151,3 +151,13 @@
 .gate-door { flex: none; justify-content: center; min-width: 6rem; padding: 0 1.25rem; border-color: var(--garden-gold, var(--color-notice)); background-color: var(--garden-gold, var(--color-notice)); color: var(--garden-ground, var(--color-background)); font-weight: 600; font-size: 1rem; }
 .gate-door:hover { background-color: var(--garden-gold-lit, var(--garden-gold, var(--color-notice))); }
 .gate-card[data-gate-opens]:not([draggable="true"]) { cursor: pointer; }
+
+/* THE FORMS DESK'S ACTS ON A CARD (FormActs.tsx): a box like the story's, opened full width under the card's row. */
+.gate-decide-body { display: grid; gap: 0.5rem; margin-top: 0.5rem; }
+.gate-decide-why { margin: 0; padding: 0; border: 0; display: grid; gap: 0.375rem; }
+.gate-decide-why label.gate-open { gap: 0.375rem; cursor: pointer; }
+.gate-field { display: grid; gap: 0.25rem; }
+.gate-check { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
+.gate-check > input { width: 1.25rem; height: 1.25rem; }
+.gate-input { min-height: 2.75rem; width: 100%; padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 1px solid var(--garden-line, var(--color-border)); background-color: var(--garden-surface, var(--color-card)); color: inherit; font: inherit; }
+textarea.gate-input { min-height: 5rem; }

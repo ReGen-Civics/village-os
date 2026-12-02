@@ -455,7 +455,7 @@ export default function Board({ token, onOpenView, initialType }: { token: strin
       </div>
 
       {openInbound && !isDeskTab(current) ? (
-        <InboundBoard key={current} tab={current} cards={openInbound} votes={read.votes} mayMove={!!read.inbound?.mayMove} mayOpen={!!read.inbound?.mayOpen} onChanged={() => void load()} />
+        <InboundBoard key={current} tab={current} cards={openInbound} votes={read.votes} mayMove={!!read.inbound?.mayMove} mayOpen={!!read.inbound?.mayOpen} onChanged={() => void load()} token={token} />
       ) : (
       <>
 

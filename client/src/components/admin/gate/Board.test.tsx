@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import Board, { actRequest, movableAct } from "./Board";
 import { offersLetIn } from "./InboundBoard";
 import { TAB_NAMES, TAB_NAMES_CHOSEN } from "./tabNames";
+import { setUndoWaitMs } from "@/components/admin/adminUndo";
 import { APPLICANT_COUNT_HOME, boardOf, mayDropOn, nextStage, noCeilingOf, roleSectionsOf, tabOf } from "./boardModel";
 import { comingInOf, type DeskApplication, type DeskMember } from "./comingInModel";
 import { GATE_ACTS } from "./gateActs";
@@ -273,7 +274,7 @@ describe("the inbound tabs: Questions, Joining and Investors (the lead, 30 Nov 2
     await waitFor(() => expect(container.querySelector('[data-gate-tab="questions"]')).toBeTruthy());
     fireEvent.click(container.querySelector('[data-gate-tab="questions"]') as HTMLElement);
     await waitFor(() => expect(container.querySelector('[data-gate-inbound="questions"]')).toBeTruthy());
-    expect(container.querySelector("[data-gate-move-to], [data-gate-accept-on-page]")).toBeNull();
+    expect(container.querySelector("[data-gate-move-to], [data-gate-decide]")).toBeNull();
     expect(container.querySelector('[data-gate-inbound="questions"] a[href^="/admin?tab=submissions"]')).toBeNull();
     expect(container.querySelector("[data-gate-inbound-no-move]")?.textContent).toContain("Moving a form takes the power over the forms people send");
     // The same tools stand: a vote and the story.
@@ -295,7 +296,7 @@ describe("the inbound tabs: Questions, Joining and Investors (the lead, 30 Nov 2
     expect(again.container.querySelector("[data-gate-role-sections]")).toBeTruthy();
   });
 
-  it("never moves a membership letter to accepted: the card opens its own page for that", async () => {
+  it("never moves a membership letter to accepted: accepting it is the forms desk's act in the card's Decide box", async () => {
     answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: INBOUND, mayMove: true, mayOpen: true });
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
@@ -304,7 +305,7 @@ describe("the inbound tabs: Questions, Joining and Investors (the lead, 30 Nov 2
     await waitFor(() => expect(container.querySelector('[data-gate-inbound="joining"]')).toBeTruthy());
     const jo = container.querySelector('[data-gate-card="sub-1764000000003-jcccc"]') as HTMLElement;
     expect(jo.querySelector("[data-gate-move-to]")).toBeNull();
-    expect(jo.querySelector("[data-gate-accept-on-page]")?.getAttribute("href")).toBe("/admin?tab=submissions&type=membership-508&desk=1");
+    expect(jo.querySelector('[data-gate-decide] [data-gate-decide-act="accept"]')).toBeTruthy();
     // Kanban: the form's own steps as columns.
     fireEvent.click(container.querySelector('[data-gate-board-view="kanban"]') as HTMLElement);
     expect(Array.from(container.querySelectorAll("[data-gate-col]")).map((c) => c.getAttribute("data-gate-col"))).toEqual(["new", "reviewing", "in-conversation"]);
@@ -1143,5 +1144,140 @@ describe("the card opens from its blank space, and its Open is the card's door (
     const name = (k: string) => container.querySelector(`[data-gate-tab="${k}"]`)?.firstChild?.textContent?.trim();
     expect(name("questions")).toBe("Enquiries");
     expect(name("joining")).toBe("Join requests");
+  });
+});
+
+describe("the forms desk's acts on a form's card (the coordinator's audit, 2 Dec 2026)", () => {
+  const form = (id: string, type: string, status: string, name: string, over: Record<string, unknown> = {}) => ({ ref: `sub-${id}`, id, type, name, arrived: "2026-11-20T10:00:00.000Z", status, member: false, next: null, toldOnNext: false, ...over });
+  const LETTER = "1764000000003-jcccc";
+  const JOIN = "1764000000009-jjjjj";
+  const VISIT = "1764000000001-qaaaa";
+  const IVY = "1764000000004-idddd";
+  let sent: Array<{ method: string; url: string; body: unknown }>;
+  beforeEach(() => {
+    sent = [];
+    setUndoWaitMs(1);
+    window.localStorage.clear();
+    answers["/api/admin/gate-cards/inbound"] = () => json({
+      tabs: {
+        questions: [form(VISIT, "visit-inquiry", "new", "Vi Visit", { seraTaskId: "st-77" })],
+        joining: [form(LETTER, "membership-508", "in-conversation", "Jo Join"), form(JOIN, "membership-request", "new", "Ray Request")],
+        investors: [form(IVY, "investor-interest", "reviewing", "Ivy Invest", { reached: "proven" })],
+      },
+      mayMove: true, mayOpen: true,
+    });
+    answers["/api/admin/submissions/hand-targets"] = () => json({ people: [], roles: [{ id: "r-ops", name: "Operations Steward" }] });
+    answers["/api/member-tasks/me/feedback"] = () => json({ on: true });
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url: string | URL | Request, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      if (method !== "GET") {
+        sent.push({ method, url: String(url), body: init?.body ? JSON.parse(String(init.body)) : null });
+        return json({ success: true, sentence: "Saved here, and the reason was sent on to Sera." });
+      }
+      return base(url, init);
+    });
+  });
+  afterEach(() => {
+    setUndoWaitMs(10_000);
+    window.localStorage.clear();
+  });
+  const tab = async (k: string, type: string) => {
+    const r = render(<Board token="t" initialType={type} />);
+    await waitFor(() => expect(r.container.querySelector(`[data-gate-inbound="${k}"]`)).toBeTruthy());
+    return r;
+  };
+  const decide = (container: HTMLElement, id: string) => {
+    const box = container.querySelector(`[data-gate-decide="${id}"]`) as HTMLDetailsElement;
+    box.open = true;
+    return box;
+  };
+  const press = (box: Element, act: string) => fireEvent.click(box.querySelector(`[data-gate-decide-act="${act}"]`) as HTMLElement);
+  const shapes = () => sent.map((c) => `${c.method} ${c.url}`);
+
+  it("accepts a membership letter after the undo wait: the reason route marks it done, then the status route accepts it", async () => {
+    const { container } = await tab("joining", "membership-508");
+    press(decide(container, LETTER), "accept");
+    // Nothing goes before the undo wait ends.
+    expect(sent).toEqual([]);
+    await waitFor(() => expect(shapes()).toEqual([`POST /api/admin/submissions/${LETTER}/handling`, `PUT /api/admin/submissions/${LETTER}/status`]));
+    expect(sent[0].body).toMatchObject({ action: "done", reason: null });
+    expect(sent[1].body).toEqual({ status: "accepted" });
+    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toBe("Done. Jo's form is accepted."));
+  });
+
+  it("answers a request to join through its own route: the invitation on Accept, never a bare status", async () => {
+    const { container } = await tab("joining", "membership-request");
+    press(decide(container, JOIN), "accept");
+    await waitFor(() => expect(shapes()).toEqual([`POST /api/admin/submissions/${JOIN}/handling`, `POST /api/admin/join-requests/${JOIN}/accept`]));
+    cleanup();
+    sent = [];
+    const again = await tab("joining", "membership-request");
+    press(decide(again.container, JOIN), "decline");
+    await waitFor(() => expect(shapes()).toEqual([`POST /api/admin/submissions/${JOIN}/handling`, `POST /api/admin/join-requests/${JOIN}/decline`]));
+  });
+
+  it("Decline marks it done and declines it; Tomorrow puts it out of sight on this device, and Show them brings it back", async () => {
+    const { container } = await tab("questions", "visit-inquiry");
+    press(decide(container, VISIT), "decline");
+    await waitFor(() => expect(shapes()).toEqual([`POST /api/admin/submissions/${VISIT}/handling`, `PUT /api/admin/submissions/${VISIT}/status`]));
+    expect(sent[1].body).toEqual({ status: "declined" });
+    // The Sera task id rides with the reason, so Sera is told as the desk tells it.
+    expect(sent[0].body).toMatchObject({ seraTaskId: "st-77" });
+    cleanup();
+    sent = [];
+    const again = await tab("questions", "visit-inquiry");
+    press(decide(again.container, VISIT), "tomorrow");
+    await waitFor(() => expect(shapes()).toEqual([`PUT /api/admin/submissions/${VISIT}/status`]));
+    expect(sent[0].body).toEqual({ status: "reviewing" });
+    await waitFor(() => expect(again.container.querySelector(`[data-gate-card="sub-${VISIT}"]`)).toBeNull());
+    expect(again.container.querySelector("[data-gate-later]")?.textContent).toContain("1 put off on this device until later.");
+    fireEvent.click(again.container.querySelector("[data-gate-later-show]") as HTMLElement);
+    expect(again.container.querySelector(`[data-gate-card="sub-${VISIT}"]`)).toBeTruthy();
+  });
+
+  it("Remove asks why first and sends nothing before its press; then keeps the reason and deletes the form", async () => {
+    const { container } = await tab("questions", "visit-inquiry");
+    const box = decide(container, VISIT);
+    press(box, "remove");
+    const why = await waitFor(() => box.querySelector('[data-gate-decide-reason="remove"]') as HTMLElement);
+    expect(why.textContent).toContain("Why remove it?");
+    expect(why.textContent).toContain("Sera is told when this is one of Sera's tasks.");
+    fireEvent.click(within(why).getByLabelText("It's a duplicate"));
+    fireEvent.change(why.querySelector("[data-gate-decide-note]") as HTMLElement, { target: { value: "Sent twice." } });
+    expect(sent).toEqual([]);
+    fireEvent.click(why.querySelector('[data-gate-decide-confirm="remove"]') as HTMLElement);
+    await waitFor(() => expect(shapes()).toEqual([`POST /api/admin/submissions/${VISIT}/handling`, `DELETE /api/admin/submissions/${VISIT}`]));
+    expect(sent[0].body).toMatchObject({ action: "remove", reason: "duplicate", note: "Sent twice.", share: true, seraTaskId: "st-77" });
+  });
+
+  it("Redirect waits for a person or a role, then keeps the reason, names who has it and marks it in conversation", async () => {
+    const { container } = await tab("questions", "visit-inquiry");
+    const box = decide(container, VISIT);
+    press(box, "redirect");
+    const why = await waitFor(() => box.querySelector('[data-gate-decide-reason="redirect"]') as HTMLElement);
+    const go = why.querySelector('[data-gate-decide-confirm="redirect"]') as HTMLButtonElement;
+    expect(go.disabled).toBe(true);
+    await waitFor(() => expect(why.querySelector('option[value="r:r-ops"]')).toBeTruthy());
+    fireEvent.change(why.querySelector("[data-gate-decide-to]") as HTMLElement, { target: { value: "r:r-ops" } });
+    expect(go.disabled).toBe(false);
+    fireEvent.click(go);
+    await waitFor(() => expect(shapes()).toEqual([`POST /api/admin/submissions/${VISIT}/handling`, `PUT /api/admin/submissions/${VISIT}/status`]));
+    expect(sent[0].body).toMatchObject({ action: "redirect", reason: "better_for_someone_else", toRoleId: "r-ops" });
+    expect(sent[1].body).toEqual({ status: "in-conversation" });
+  });
+
+  it("an investor's card keeps Let them in for accepting, and offers the rest of the desk's acts", async () => {
+    const { container } = await tab("investors", "investor-interest");
+    const box = container.querySelector(`[data-gate-decide="${IVY}"]`) as HTMLElement;
+    expect(box.querySelector('[data-gate-decide-act="accept"]')).toBeNull();
+    expect(Array.from(box.querySelectorAll("[data-gate-decide-act]")).map((b) => b.getAttribute("data-gate-decide-act"))).toEqual(["decline", "tomorrow", "next-week", "redirect", "remove"]);
+    expect(container.querySelector(`[data-gate-let-in="${IVY}"]`)).toBeTruthy();
+  });
+
+  it("a reader without the power over forms gets no Decide box", async () => {
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: { questions: [form(VISIT, "visit-inquiry", "new", "Vi Visit")], joining: [] }, mayMove: false, mayOpen: false });
+    const { container } = await tab("questions", "visit-inquiry");
+    expect(container.querySelector("[data-gate-decide]")).toBeNull();
   });
 });
