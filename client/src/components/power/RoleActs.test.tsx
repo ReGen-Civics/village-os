@@ -13,7 +13,7 @@ import { ChartHostContext, type ChartHost } from "./chartActs";
 import type { PowerData, PowerSeat } from "./types";
 
 vi.mock("./SeatSomebody", () => ({ SeatSomebody: (p: { members: unknown[] }) => <p data-testid="seat-somebody">{p.members.length} people</p> }));
-vi.mock("@/components/admin/RolePowerGroupsEditor", () => ({ default: () => <p data-testid="power-groups">power groups</p> }));
+vi.mock("./RolePowerGroupsEditor", () => ({ default: () => <p data-testid="power-groups">power groups</p> }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 i18n.loadAndActivate({ locale: "en", messages: {} });

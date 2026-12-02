@@ -102,7 +102,7 @@
   "client/src/components/admin/QuestsTab.tsx": 52,
   "client/src/components/admin/RaisedHandTerm.tsx": 1,
   "client/src/components/admin/RelationsEditor.tsx": 24,
-  "client/src/components/admin/RolePowerGroupsEditor.tsx": 6,
+  "client/src/components/power/RolePowerGroupsEditor.tsx": 6,
   "client/src/components/admin/RoleValueEditor.tsx": 2,
   "client/src/components/admin/SaberraBridgeBoard.tsx": 34,
   "client/src/components/admin/SaberraBridgeQuests.tsx": 3,

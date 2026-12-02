@@ -11,23 +11,24 @@
  * no, so a payload from before this block, or a member with neither power, draws nothing here at all. The routes ask
  * again on every write.
  *
- * The power groups editor is the admin's own, loaded only when the reader may use it, so a member's map never
- * carries it.
+ * The power groups editor is the one the Hall's role page uses, moved beside the chart so a member page may reach it,
+ * and loaded only when the reader may use it, so a member's map never downloads it.
  */
 import { lazy, Suspense, useState } from "react";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { SeatSomebody } from "./SeatSomebody";
 import { chartCall, useChartHost } from "./chartActs";
+import { formatDay } from "@shared/roleSheet";
 import { daysUntil, termEndingSoon, type PowerData, type PowerHolder, type PowerSeat } from "./types";
 
-const RolePowerGroupsEditor = lazy(() => import("@/components/admin/RolePowerGroupsEditor"));
+const RolePowerGroupsEditor = lazy(() => import("./RolePowerGroupsEditor"));
 
 /** The note's window, in days: the map's own amber window (types.ts `termEndingSoon`). */
 export const TERM_NOTE_DAYS = 30;
 
-const dateOf = (iso: string): string =>
-  new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+/** The card's own day ("20 Dec 2026", shared/roleSheet.ts `formatDay`), so the block and the card above it agree. */
+const dateOf = (iso: string): string | null => formatDay(iso);
 
 export default function RoleActs({ seat, data, now = new Date() }: { seat: PowerSeat; data: PowerData; now?: Date }) {
   const { t } = useLingui();
@@ -67,7 +68,7 @@ export default function RoleActs({ seat, data, now = new Date() }: { seat: Power
             const days = daysUntil(h.termEndsAt, now) ?? 0;
             const name = h.name;
             return (
-              <p key={`soon-${h.assignmentId ?? name}`} data-role-term-soon role="note" className="rounded-lg bg-amber-light px-3 py-2 text-xs text-notice">
+              <p key={`soon-${h.assignmentId ?? name}`} data-role-term-soon role="note" className="rounded-lg border border-notice/40 bg-notice/10 px-3 py-2 text-xs text-notice">
                 {days === 0 ? (
                   <Trans context="the org chart's role card, a note: a holder's term ends today">{name}'s term ends today.</Trans>
                 ) : (

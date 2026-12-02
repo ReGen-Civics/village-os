@@ -63,7 +63,7 @@ import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import RelationsEditor from "@/components/admin/RelationsEditor";
 import SeatTermsOfferEditor from "@/components/admin/SeatTermsOfferEditor";
 import RoleValueEditor from "@/components/admin/RoleValueEditor";
-import RolePowerGroupsEditor from "@/components/admin/RolePowerGroupsEditor";
+import RolePowerGroupsEditor from "@/components/power/RolePowerGroupsEditor";
 import RoleHandoverEditor from "@/components/admin/RoleHandoverEditor";
 import RoleCcosEditor from "@/components/admin/RoleCcosEditor";
 import RoleCharacterTags from "@/components/admin/RoleCharacterTags";
