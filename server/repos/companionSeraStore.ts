@@ -28,6 +28,16 @@ export async function ourRoleIds(pool: Pool): Promise<Set<string>> {
   }
 }
 
+/** Every role's name, by our role id: a role companion starts out named after its role. */
+export async function roleNames(pool: Pool): Promise<Map<string, string>> {
+  try {
+    const [rows] = await pool.query<RowDataPacket[]>("SELECT `id`, `name` FROM `org_roles`");
+    return new Map(rows.map((r) => [String(r.id), String(r.name ?? "")]));
+  } catch {
+    return new Map();
+  }
+}
+
 /** 32 hex digits as the dashed page id the service speaks; anything else is not a page id. */
 export function dashedPageId(key: string): string | null {
   const k = String(key ?? "").toLowerCase().replace(/-/g, "");
