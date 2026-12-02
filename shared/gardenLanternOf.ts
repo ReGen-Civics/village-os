@@ -23,13 +23,15 @@ export const LANTERN_OF: Readonly<Record<InboxSource, GardenPlaceKey>> = {
   suggestion: "fire",
   // The ledger puts the waiting keys' co-sign with the decisions (D14); it moved with them to the Fire.
   cosign: "fire",
-  // The Hall: what its own old tabs still hold (the forms desk, feedback, reports, the guide's drafts). Agent requests
-  // stay here until the Macaw Nest takes them (the inventory's Q10, a step of its own).
+  // Feedback and reports need a person to read and act, so they wait at the Fire with the rest of the review work (the
+  // lead, 1 Dec 2026, the rooms audit: "yes"); their rooms moved there too, and the Hall keeps a breadcrumb.
+  feedback: "fire",
+  report: "fire",
+  // The Hall: what its own old tabs still hold (the forms desk, the guide's drafts). Agent requests stay here until the
+  // Macaw Nest takes them (the inventory's Q10, a step of its own).
   agent: "hall",
   assistant: "hall",
-  feedback: "hall",
   form: "hall",
-  report: "hall",
   // The Gate: people, admissions and roles.
   intake: "gate",
   application: "gate",

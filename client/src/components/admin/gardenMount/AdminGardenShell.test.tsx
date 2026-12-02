@@ -288,10 +288,11 @@ describe("the way to the old admin dashboard, and back", () => {
 
 describe("a place can name its door's page and draw its own row (the places rebuilt one by one)", () => {
   it("a lit Hall opens on its first waiting decision's page, old tab keys settled by Admin", () => {
-    inbox = { phase: "ready", decisions: 2, byPlace: { hall: 2 }, firstAt: { hall: "/admin?tab=forum-moderation" } };
-    const { onOpenTab } = show({ settle: (k: string) => (k === "forum-moderation" ? "reports" : k) });
+    // Feedback and reports moved to the Fire (rooms audit, 1 Dec 2026): an old key that settles to a Hall room stands in for the old reports address.
+    inbox = { phase: "ready", decisions: 2, byPlace: { hall: 2 }, firstAt: { hall: "/admin?tab=org-structure" } };
+    const { onOpenTab } = show({ settle: (k: string) => (k === "org-structure" ? "org-chart" : k) });
     fireEvent.click(screen.getByRole("button", { name: /The Hall/ }));
-    expect(onOpenTab).toHaveBeenCalledWith("reports");
+    expect(onOpenTab).toHaveBeenCalledWith("org-chart");
   });
 
   it("a place's first waiting decision made outside Admin leaves the door on the place's own page", () => {
@@ -333,8 +334,8 @@ describe("the quick row: every page of a place one press from the map", () => {
     const library = MENU.flatMap((g) => g.items).find((i) => i.key === "modules")?.label;
     if (DOOR_NEVER_OPENS.has("modules")) expect(roomsOf("greenhouse").map((b) => b.textContent)).not.toContain(library);
     else expect(roomsOf("greenhouse").map((b) => b.textContent)).toContain(library);
-    fireEvent.click(roomsOf("hall").find((b) => b.textContent === "Reports")!);
-    expect(onOpenTab).toHaveBeenCalledWith("reports");
+    fireEvent.click(roomsOf("hall").find((b) => b.textContent === "Players")!); // Feedback and reports moved to the Fire (rooms audit, 1 Dec 2026)
+    expect(onOpenTab).toHaveBeenCalledWith("players");
   });
 });
 

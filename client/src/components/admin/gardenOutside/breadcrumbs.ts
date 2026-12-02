@@ -28,6 +28,9 @@ export interface Breadcrumb {
 export const BREADCRUMBS: readonly Breadcrumb[] = [
   // Rooms audit, move 1: Compare proposals is about people proposing to come in, so it lives at the Gate.
   { in: "hall", tab: "compare", label: msg({ message: "Explore role proposals in the Gate", context: "admin garden, a breadcrumb in the Hall to Compare proposals at the Gate" }) },
+  // Move 3: feedback and reports need a person to read and act, so they wait at the Fire.
+  { in: "hall", tab: "feedback", label: msg({ message: "Read feedback at the Fire", context: "admin garden, a breadcrumb in the Hall to Feedback at the Fire" }) },
+  { in: "hall", tab: "reports", label: msg({ message: "Look at reports at the Fire", context: "admin garden, a breadcrumb in the Hall to Reports at the Fire" }) },
 ];
 
 /** The breadcrumbs drawn in one place, in the table's order. */
