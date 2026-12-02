@@ -283,15 +283,22 @@ export function stoneOfNeed(moduleId: string, needId: string): Placed {
  * the wizard's own, held equal to it by the test, so the road never renames a
  * step a founder already knows.
  */
+/*
+ * ONE SETUP JOURNEY (the lead, 2 Dec 2026, item 40: Make this yours folds into the road, "not just linking in but
+ * folding it into one coherent path"). Each step sits on the stone it belongs to:
+ *   - the guide on Say what it is for (40a), beside the purpose it helps write;
+ *   - Map & styling on Say what it is for too, beside the welcome walk it shapes;
+ *   - Go live's hosting on Host, where the hosting is done.
+ */
 export const WIZARD_STEP_STONES = {
-  guide: { stone: "connect", label: "Bring your agent or guide" },
+  guide: { stone: "purpose", label: "Bring your agent or guide" },
   identity: { stone: "name", label: "Identity" },
   needs: { stone: "purpose", label: "What this village is for" },
   images: { stone: "name", label: "Pictures" },
   numbers: { stone: "money", label: "Numbers" },
   content: { stone: "modules", label: "Content" },
-  map: { stone: "modules", label: "Map & styling" },
-  technical: { stone: "rehearse", label: "Go live" },
+  map: { stone: "purpose", label: "Map & styling" },
+  technical: { stone: "host", label: "Go live" },
 } as const satisfies Record<string, { stone: RoadStoneId; label: string }>;
 
 export type RoadWizardStep = keyof typeof WIZARD_STEP_STONES;

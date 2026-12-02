@@ -23,7 +23,7 @@ describe("what needs this person, place by place", () => {
   });
 
   it("a place is lit exactly when something waits there, dark when nothing does", () => {
-    const n = gardenNeeds(ready({ form: 2, cash: 1 }));
+    const n = gardenNeeds(ready({ agent: 2, cash: 1 }));
     expect(n.lantern.hall).toBe("lit");
     expect(n.lantern.store).toBe("lit");
     expect(n.lantern.gate).toBe("dark");

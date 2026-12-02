@@ -141,6 +141,22 @@ describe.skipIf(!testDbConfigured())("the booking calendar's deliveries, on a re
     expect(rows.map((r: any) => [r.kind, JSON.parse(r.detail_json).action])).toEqual([["booked", "booked"], ["booked", "rescheduled"], ["unbooked", "cancelled"]]);
   });
 
+  // The calendar's first signed test (the lead, 2 Dec 2026): the body on the wire was the object JSON-encoded twice, and
+  // the signature was over those bytes. It is read now, the signature still checked over exactly what was sent.
+  it("a body JSON-encoded twice, signed over the bytes sent, is read; a signature over anything else, or none, is refused", async () => {
+    const p = await proposal({ shortlisted: true });
+    const raw = JSON.stringify(JSON.stringify({ event: " Booked", booking_id: `bk2-${p.id}`, start: "2030-03-01T09:00:00-06:00", email: p.email, ref: p.id }));
+    const send = async (headers: Record<string, string>) => {
+      const res = await fetch(`${base}${CALENDAR_BOOKINGS_PATH}`, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: raw }); // module-review-ok: this suite's own loopback server, not an outbound call
+      return { status: res.status, body: await res.json().catch(() => null) };
+    };
+    // Signed over the object's own text (the inner string) and not the bytes on the wire: refused.
+    expect(await send({ "x-village-signature": `sha256=${sign(JSON.parse(raw) as string)}` })).toMatchObject({ status: 401 });
+    expect(await send({})).toMatchObject({ status: 401 });
+    expect(await send({ "x-village-signature": `sha256=${sign(raw)}` })).toEqual({ status: 200, body: { ok: true, matched: true, recorded: true, flagged: false } });
+    expect(new Date(await bookedAt(p.id)).toISOString()).toBe("2030-03-01T15:00:00.000Z");
+  });
+
   it("the calendar's TEST ref is answered as a test, noted for admins only, and touches no proposal", async () => {
     const before = (await q("SELECT COUNT(*) AS n FROM application_steps"))[0].n;
     const said = (event: string, start: string | null) => ({ event, booking_id: "bk-test-1", ...(start ? { start } : {}), email: "builder@example.test", ref: "TEST" });

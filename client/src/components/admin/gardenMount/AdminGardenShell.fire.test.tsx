@@ -60,13 +60,14 @@ describe("5d: waiting rows with no page open to the person", () => {
 
 describe("5e: the guide's first words", () => {
   it("name the strip's first row and its place", () => {
-    answer = { decisions: 1, byPlace: { hall: 1 }, bySource: { form: 1 }, items: [{ key: "f1", source: "form", summary: "A visit request from Ana", filedAt: null, decideAt: "/admin?tab=submissions" }] };
+    // A form waits at the Fire with All forms (rooms audit, 1 Dec 2026).
+    answer = { decisions: 1, byPlace: { fire: 1 }, bySource: { form: 1 }, items: [{ key: "f1", source: "form", summary: "A visit request from Ana", filedAt: null, decideAt: "/admin?tab=submissions" }] };
     show();
-    expect(needsBriefNow()).toEqual({ first: { full: "First waiting on you: A visit request from Ana, in The Hall.", brief: "A visit request from Ana", door: { tab: "submissions" } }, nothingWaits: false });
+    expect(needsBriefNow()).toEqual({ first: { full: "First waiting on you: A visit request from Ana, in The Fire.", brief: "A visit request from Ana", door: { tab: "submissions" } }, nothingWaits: false });
   });
 
   it("and the band's \"Open the next\" opens that same first thing", () => {
-    answer = { decisions: 1, byPlace: { hall: 1 }, bySource: { form: 1 }, items: [{ key: "f1", source: "form", summary: "A visit request from Ana", filedAt: null, decideAt: "/admin?tab=submissions" }] };
+    answer = { decisions: 1, byPlace: { fire: 1 }, bySource: { form: 1 }, items: [{ key: "f1", source: "form", summary: "A visit request from Ana", filedAt: null, decideAt: "/admin?tab=submissions" }] };
     const onOpenTab = vi.fn();
     render(
       <AdminGardenShell personKey="u1" villageName="Willow Bend" tabs={ADMIN_TABS} launch={null} groups={navGroups(true)} tab={null}
@@ -82,7 +83,7 @@ describe("5e: the guide's first words", () => {
   });
 
   it("the strip says since when a row waits in words, never the stored time stamp (the live village, 29 Nov)", () => {
-    answer = { decisions: 1, byPlace: { hall: 1 }, bySource: { form: 1 }, items: [{ key: "f1", source: "form", summary: "A visit request from Ana", filedAt: "2026-11-02T20:33:35.000Z", decideAt: "/admin?tab=submissions" }] };
+    answer = { decisions: 1, byPlace: { fire: 1 }, bySource: { form: 1 }, items: [{ key: "f1", source: "form", summary: "A visit request from Ana", filedAt: "2026-11-02T20:33:35.000Z", decideAt: "/admin?tab=submissions" }] };
     show();
     const card = document.querySelector<HTMLElement>('[data-need="f1"]')!;
     expect(card.getAttribute("title")).toMatch(/^Since \d{1,2} Nov$|^Since Nov \d{1,2}$/);
@@ -90,7 +91,7 @@ describe("5e: the guide's first words", () => {
   });
 
   it("and a row with no time, or one that is not a time, says nothing about since when", () => {
-    answer = { decisions: 1, byPlace: { hall: 1 }, bySource: { form: 1 }, items: [{ key: "f1", source: "form", summary: "A visit request from Ana", filedAt: "not a time", decideAt: "/admin?tab=submissions" }] };
+    answer = { decisions: 1, byPlace: { fire: 1 }, bySource: { form: 1 }, items: [{ key: "f1", source: "form", summary: "A visit request from Ana", filedAt: "not a time", decideAt: "/admin?tab=submissions" }] };
     show();
     expect(document.querySelector('[data-need="f1"]')?.getAttribute("title")).toBeNull();
   });

@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# needs-native-review: the Stage's investors as two doors, 2026-12-02
+msgctxt "stage, the investors view after the rooms audit"
+msgid "Investors live at the Gate and in the Store"
+msgstr "Las personas inversoras están en el Portal y en el Almacén"
+
+# needs-native-review: the Stage's investors as two doors, 2026-12-02
+msgctxt "stage, the investors view's lede after the rooms audit"
+msgid "Someone new or interested is read and let in at the Gate. Once let in, they are kept in the Store, where a door can be closed."
+msgstr "A quien es nuevo o se interesa se le lee y se le deja entrar en el Portal. Una vez dentro, queda en el Almacén, donde se puede cerrar una puerta."
+
+# needs-native-review: the Stage's investors as two doors, 2026-12-02
+msgctxt "stage, the door to the Gate's Investors tab"
+msgid "New interest, at the Gate"
+msgstr "Interés nuevo, en el Portal"
+
+# needs-native-review: the Stage's investors as two doors, 2026-12-02
+msgctxt "stage, under the door to the Gate's Investors tab"
+msgid "Everyone who asked to read the investor page and waits for an answer."
+msgstr "Todas las personas que pidieron leer la página para inversores y esperan una respuesta."
+
+# needs-native-review: the Stage's investors as two doors, 2026-12-02
+msgctxt "stage, the door to the Store's investors"
+msgid "Let in, in the Store"
+msgstr "Con entrada, en el Almacén"
+
+# needs-native-review: the Stage's investors as two doors, 2026-12-02
+msgctxt "stage, under the door to the Store's investors"
+msgid "Everyone holding a key to the investor page, and the doors closed."
+msgstr "Todas las personas con llave de la página para inversores, y las puertas cerradas."

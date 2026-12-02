@@ -28,7 +28,7 @@
    "file": "routes.json",
    "idForm": "route:<METHOD> <path>",
    "source": "every registration in server/index.ts and server/routes/, read with the TypeScript parser",
-   "count": 1689,
+   "count": 1691,
    "withoutWords": 969
   },
   "setting": {
@@ -49,7 +49,7 @@
    "file": "acts.json",
    "idForm": "act:<admin act id>",
    "source": "ADMIN_ACTS in shared/adminActs.ts",
-   "count": 850,
+   "count": 852,
    "withoutWords": 0
   },
   "notice": {

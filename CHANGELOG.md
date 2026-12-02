@@ -42,6 +42,47 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.45 (2026-12-02)
+
+### What changed for your village
+
+- **The Tower's desk writes to people who proposed for a role.** "Who it goes to" now offers everyone who proposed for a role, the people who proposed for chosen roles (and stages), or people you choose from the proposals. Only people who said yes to letters receive it, the count comes before the send, and only someone holding both the village's letters and the applicant desk can send it.
+- **People accepted before 1.4.42 keep their own proposal words too.** On the first start of this release, each accepted person's own words from their proposal are copied into their profile, every part private. Nothing is overwritten and the proposals do not change. The counts, with no names, are in the admin audit trail.
+- **The Gate's board is easier to work.** The tabs Questions and Joining are now Enquiries and Join requests. Open is each card's main button, and a click on a card's blank space opens it. An investor's card can let them in right there, with one plain question first and the same warning for an address nobody proved.
+- **The Stage's investors become two doors:** new interest at the Gate, those let in at the Store. "Accept or decline on its page" now opens the forms desk instead of looping back to the board.
+- **One setup road, part 1.** The guide and the map's styling move to the Purpose stone, and hosting moves to the Host stone, so each Make this yours step sits on the stone it belongs to.
+- **Fixes.** The voice recorder closes its audio once (it raised "Cannot close a closed AudioContext"). Crash reports keep the whole chunk name and the exact line and column of our own frame, so a crash can be traced to its statement.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. The first start copies accepted people's proposal words into their own profile data, private, once. Going back to 1.4.44 is safe.
+
+---
+
+## 1.4.44 (2026-12-02)
+
+### What changed for your village
+
+- **Make power groups yourself, in plain words.** The Power groups tab in the Hall now lets an admin make a group (a name and what it is for), rename or reword it, and give it powers from a plain-language list you can search ("email" finds the email power). Type a person's name to see what they can do now and where each power comes from. Every change asks one plain question first and sends nothing until the yes. The capability gate stays the one authority; no power changes what it opens.
+- **Your agent can rename a power group too,** only with your Yes in the app and your permission quoted in the audit, never for a group carrying a power on the never list.
+- **The Hall opens on the Org chart.** All forms moves to the Fire, and the forms of people asking in still light the Gate alone, so each form is counted in one place. The Hall and the Gate keep breadcrumbs to it.
+- **The Store is the home for investors who have been let in.** One card per person who holds a key, with when they were let in, what they can read, and "Close the door". New interest stays on the Gate's Investors tab, and letting someone in stays at the Gate.
+- **The booking calendar accepts a delivery sent JSON-encoded twice,** and an event name with stray capitals or spaces. The signature is still checked over the exact bytes sent, before anything is read.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.43 is safe.
+
+---
+
 ## 1.4.43 (2026-12-02)
 
 ### What changed for your village

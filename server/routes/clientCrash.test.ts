@@ -118,6 +118,13 @@ describe("sanitizeCrash", () => {
     expect(c.frames[0]).not.toContain("12345678");
   });
 
+  it("keeps a frame's path only, whatever an older page sent, and the crash line carries the raw frame of ours", () => {
+    const c = sanitizeCrash({ ...GOOD, frames: ["x@https://village.example.test/assets/first-page-CfZwuCSr.js?v=2#top:2:41873"] }, "2026-12-02 abc1234")!;
+    expect(c.frames).toEqual(["x@/assets/first-page-CfZwuCSr.js:2:41873"]);
+    expect(crashLine(c)).toBe("ReferenceError: Cannot access uninitialized variable. (on /propose-a-role, Safari 17 iOS, build 2026-12-02 abc1234, index-B6yHa53f, at /assets/first-page-CfZwuCSr.js:2:41873)");
+    expect(crashLine({ ...c, frames: ["@https://cdn.example.test/w.js:3:4"] })).not.toContain(", at ");
+  });
+
   it("refuses a body that is not a crash report", () => {
     expect(sanitizeCrash(null, "b")).toBeNull();
     expect(sanitizeCrash([GOOD], "b")).toBeNull();
@@ -308,6 +315,7 @@ describe("what emails: ours, or spread; once a day", () => {
     expect(ctx.alert.body).toContain("Browser: Safari iOS (Safari 17 iOS).");
     expect(ctx.alert.body).toContain("Seen once, first ");
     expect(ctx.alert.body).toMatch(/Our code: yes, getSnapshot@\/assets\/VoiceStepMore[\w-]*\.js\./);
+    expect(ctx.alert.body).toContain("Raw frame: /assets/VoiceStepMore-C1.js:1:2345, build ");
   });
 
   it("not ours: one visitor, or one visitor three times, is recorded and not emailed", async () => {

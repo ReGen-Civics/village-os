@@ -83,8 +83,9 @@ export function rowsOnGround(tabs: TabTable, ground: GardenPlaceKey, groups: rea
  */
 export const GROUND_FIRST: Partial<Record<GardenPlaceKey, string>> = {
   fire: "home",
-  // The forms people send, the Hall's oldest queue (a lit Hall opens on its first waiting item instead).
-  hall: "submissions",
+  // The org chart: the Hall is people, roles and powers (the lead, 2 Dec 2026: "let's go with org chart"). A lit Hall
+  // still opens on its first waiting item instead.
+  hall: "org-chart",
   // Who entered the portal and who asked for an invitation: the Gate is the outside knocking since the regroup (Rye,
   // 29 Nov 2026). The org chart moved to the Hall. The Gate's own first view still wins over this.
   gate: "portal-visitors",

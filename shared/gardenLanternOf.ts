@@ -27,11 +27,13 @@ export const LANTERN_OF: Readonly<Record<InboxSource, GardenPlaceKey>> = {
   // lead, 1 Dec 2026, the rooms audit: "yes"); their rooms moved there too, and the Hall keeps a breadcrumb.
   feedback: "fire",
   report: "fire",
-  // The Hall: what its own old tabs still hold (the forms desk, the guide's drafts). Agent requests stay here until the
-  // Macaw Nest takes them (the inventory's Q10, a step of its own).
+  // Every form someone sent waits at the Fire with its room, All forms (the rooms audit, 1 Dec 2026). The forms the
+  // Gate's board holds are claimed by the Gate (gate/place.ts `lights`), so each form is counted in one place.
+  form: "fire",
+  // The Hall: what its own old tabs still hold (the guide's drafts). Agent requests stay here until the Macaw Nest takes
+  // them (the inventory's Q10, a step of its own).
   agent: "hall",
   assistant: "hall",
-  form: "hall",
   // The Gate: people, admissions and roles.
   intake: "gate",
   application: "gate",

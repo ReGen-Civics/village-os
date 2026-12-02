@@ -174,7 +174,10 @@ describe("a door never leaves the garden, and a lit door opens on its waiting wo
     // Feedback and reports moved to the Fire (rooms audit, 1 Dec 2026): an old key settles to Reports in the Fire, and no longer opens in the Hall.
     expect(tabOfDoor("/admin?tab=forum-moderation", "fire", ADMIN_TABS, all, settle)).toBe("reports");
     expect(tabOfDoor("/admin?tab=forum-moderation", "hall", ADMIN_TABS, all, settle)).toBeNull();
-    expect(tabOfDoor("/admin?tab=submissions#x", "hall", ADMIN_TABS, all, settle)).toBe("submissions");
+    // All forms moved to the Fire too (rooms audit, 1 Dec 2026).
+    expect(tabOfDoor("/admin?tab=submissions#x", "fire", ADMIN_TABS, all, settle)).toBe("submissions");
+    expect(tabOfDoor("/admin?tab=submissions#x", "hall", ADMIN_TABS, all, settle)).toBeNull();
+    expect(tabOfDoor("/admin?tab=drafts", "hall", ADMIN_TABS, all, settle)).toBe("drafts");
     // Another place's tab, a page outside Admin, and a tab this person is not shown all open nothing here.
     expect(tabOfDoor("/admin?tab=ledger", "hall", ADMIN_TABS, all, settle)).toBeNull();
     expect(tabOfDoor("/review", "hall", ADMIN_TABS, all, settle)).toBeNull();

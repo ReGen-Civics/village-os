@@ -76,6 +76,9 @@ The same shape is read in the spelling the village's own calendar sends: `event`
 }
 ```
 
+A body that arrives JSON-encoded twice (a JSON string holding the object) is read as the object, and the event is read
+with stray capitals or spaces forgiven (`"Booked "`). The signature is still checked over the exact bytes sent.
+
 A time with an offset is read as the moment it names and kept in UTC. A cancellation may leave out its time: it then
 takes off the time this same booking (by its id) last set.
 

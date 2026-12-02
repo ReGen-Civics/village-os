@@ -65,6 +65,18 @@ describe("the words", () => {
     );
   });
 
+  it("an alert with a raw frame carries it, with the build and entry that served it, after the stable frame", () => {
+    const w = alertWords(
+      { id: "abcdef0123456789", message: "n is null", topFrame: "x@/assets/first-page.js", ours: true, firstSeenAt: NOW, lastSeenAt: NOW, seenCount: 1, emailedAt: null, emailsSent: 1, visitorsInWindow: 1, sightingId: "ccs-x" },
+      { browser: "Safari 15 macOS", route: "/roles" },
+      "ours",
+      { rawFrame: "/assets/first-page-CfZwuCSr.js:2:41873", build: "2026-12-02 abc1234", bundle: "index-B6yHa53f" },
+    );
+    expect(w.body).toContain("Our code: yes, x@/assets/first-page.js. Raw frame: /assets/first-page-CfZwuCSr.js:2:41873, build 2026-12-02 abc1234, entry index-B6yHa53f.");
+    const none = alertWords({ id: "a", message: "m", topFrame: "", ours: false, firstSeenAt: NOW, lastSeenAt: NOW, seenCount: 1, emailedAt: null, emailsSent: 1, visitorsInWindow: 3, sightingId: "s" }, { browser: "x", route: "/" }, "spread", { rawFrame: null, build: "b" });
+    expect(none.body).not.toContain("Raw frame");
+  });
+
   it("a digest lists the most frequent first and says how many more there are", () => {
     const groups = Array.from({ length: 27 }, (_, i) => ({ signatureId: `s${i}`, message: `m${i}`, browser: "Safari iOS", route: "/", count: 27 - i }));
     const w = digestWords(groups);

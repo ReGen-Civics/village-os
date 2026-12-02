@@ -70,13 +70,37 @@ const emailOf = (v: unknown): string | null => {
   return s && s.includes("@") ? s.toLowerCase() : null;
 };
 
+/**
+ * A body JSON-encoded twice: the parsed body is a JSON string that holds the object (the lead, 2 Dec 2026: the village
+ * calendar's first signed test parsed to a string and was refused). Unwrapped at most twice, so a string is never
+ * read without end; anything that is not JSON inside stays the string it was, and reads as no booking. PURE.
+ */
+function unwrapped(v: unknown): unknown {
+  let out = v;
+  for (let i = 0; i < 2 && typeof out === "string"; i++) {
+    try {
+      out = JSON.parse(out);
+    } catch {
+      return out;
+    }
+  }
+  return out;
+}
+
+/** An action as the calendar wrote it, with stray capitals or spaces forgiven ("Booked ", "CANCELLED"). */
+const actionOf = (v: unknown): CalendarAction | null => {
+  const s = typeof v === "string" ? v.trim().toLowerCase() : "";
+  return (CALENDAR_ACTIONS as readonly string[]).includes(s) ? (s as CalendarAction) : null;
+};
+
 /** What a delivery says, or null when it is none of the three shapes. PURE. */
-export function readCalendarDelivery(raw: unknown): CalendarDelivery | null {
+export function readCalendarDelivery(body: unknown): CalendarDelivery | null {
+  const raw = unwrapped(body);
   if (!isObj(raw)) return null;
 
   // Our own generic shape (docs/CALENDAR_BOOKINGS.md), in either spelling: `action`, `bookingId`, `startsAt`, or the
   // one the village's own calendar sends (its builder, 1 Dec 2026): `event`, `booking_id`, `start`.
-  const action = [raw.action, raw.event].find((v): v is CalendarAction => typeof v === "string" && (CALENDAR_ACTIONS as readonly string[]).includes(v));
+  const action = actionOf(raw.action) ?? actionOf(raw.event);
   if (action) {
     const bookingId = str(raw.bookingId) ?? str(raw.booking_id);
     if (!bookingId) return null;

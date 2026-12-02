@@ -35,6 +35,9 @@ export const BREADCRUMBS: readonly Breadcrumb[] = [
   // Move 3: feedback and reports need a person to read and act, so they wait at the Fire.
   { in: "hall", tab: "feedback", label: msg({ message: "Read feedback at the Fire", context: "admin garden, a breadcrumb in the Hall to Feedback at the Fire" }) },
   { in: "hall", tab: "reports", label: msg({ message: "Look at reports at the Fire", context: "admin garden, a breadcrumb in the Hall to Reports at the Fire" }) },
+  // Every form waits at the Fire, in All forms; the Gate's board keeps the forms of people asking in.
+  { in: "hall", tab: "submissions", label: msg({ message: "Forms people sent are at the Fire", context: "admin garden, a breadcrumb in the Hall to All forms at the Fire" }) },
+  { in: "gate", tab: "submissions", label: msg({ message: "Every form, members' included, is at the Fire", context: "admin garden, a breadcrumb in the Gate to All forms at the Fire" }) },
   // The investors rule (the lead, 1 Dec 2026): the Store holds the money and the keys; the page and the files an investor
   // reads are words and documents, in the Library.
   { in: "store", tab: "investor-summary", label: msg({ message: "The investor page and vault are in the Library", context: "admin garden, a breadcrumb in the Store to the Investor summary and vault in the Library" }) },

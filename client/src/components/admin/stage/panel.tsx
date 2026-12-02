@@ -33,7 +33,7 @@ export function View({ view, token, onOpenTab }: PlaceViewProps) {
         ) : view === "visitor" ? (
           <VisitorView words={words} switches={switches} gate={gate} />
         ) : view === "investors" ? (
-          <InvestorsView token={token} words={words} gate={gate} pageServed={switches.state ? brochurePathServed(switches.state, "/investor") : null} />
+          <InvestorsView words={words} gate={gate} pageServed={switches.state ? brochurePathServed(switches.state, "/investor") : null} />
         ) : (
           <FaceView token={token} words={words} switches={switches} onOpenTab={onOpenTab} />
         )}
