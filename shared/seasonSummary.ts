@@ -13,6 +13,7 @@
  * WHAT IS PRIVATE. The member sees all of it. A shared image carries only what
  * the member chose (`SHARE_DEFAULTS`), and cash is off until they turn it on.
  */
+import type { BeyondAnswers } from "./beyondTheRole";
 
 /** A season as the village's calendar writes it (`SeasonEntry` in shared/gameConfig.ts). */
 export interface SummarySeasonInput {
@@ -115,6 +116,12 @@ export interface SeasonSummary {
   badges: SummaryBadge[];
   /** Every season this member can open a summary for, newest first. */
   seasons: Array<{ id: string; name: string; closed: boolean }>;
+  /**
+   * Beyond the role, offered back at the season's end (the lead, 1 Dec 2026): what the member wrote when they
+   * proposed for the roles they held this season, as written. Their own, so only they read it, and it is never in
+   * the picture they share (it sits outside the card). Absent or empty when there is nothing to offer back.
+   */
+  beyond?: Array<{ roles: string[]; answers: BeyondAnswers }>;
 }
 
 /** How many contributions the card shows. */

@@ -22,6 +22,9 @@ export const BEYOND_EN = {
   /** The person's own read-only copy on their proposal's page. */
   ownHeading: "Your words, beyond the role",
   ownLine: "Only the people who decide your proposal, and the people asked about it, read these.",
+  /** Offered back at the season's end, on the member's own season summary (the lead, 1 Dec 2026). */
+  seasonHeading: "What you hoped, beyond the role",
+  seasonFor: (roles: string) => `From your proposal for ${roles}. Only you read this, and it is never in the picture you share.`,
   promptGrow: BEYOND_PROMPTS.grow,
   promptTeam: BEYOND_PROMPTS.team,
   promptLand: BEYOND_PROMPTS.land,
@@ -37,6 +40,8 @@ export const BEYOND_MIRROR: WordMirror<typeof BEYOND_EN> = {
   readerHeading: msg({ message: "In their own words, beyond the role", context: "beyond the role: the reviewers' folded read" }),
   ownHeading: msg({ message: "Your words, beyond the role", context: "beyond the role: the person's own read-only copy" }),
   ownLine: msg({ message: "Only the people who decide your proposal, and the people asked about it, read these.", context: "beyond the role: who reads the person's own answers" }),
+  seasonHeading: msg({ message: "What you hoped, beyond the role", context: "beyond the role: offered back on the member's season summary" }),
+  seasonFor: (roles) => msg({ message: `From your proposal for ${roles}. Only you read this, and it is never in the picture you share.`, context: "beyond the role: offered back on the season summary, the roles it was for" }),
   promptGrow: msg({ message: "What do you want to grow in yourself through this work?", context: "beyond the role: the platform's prompt, grow" }),
   promptTeam: msg({ message: "How would you like to show up for the people beside you, and for how we grow together?", context: "beyond the role: the platform's prompt, team" }),
   promptLand: msg({ message: "What do you hope your work makes possible for the land and the community around us?", context: "beyond the role: the platform's prompt, land" }),

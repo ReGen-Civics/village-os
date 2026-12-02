@@ -19,6 +19,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { SHARE_DEFAULTS, type SeasonSummary, type ShareChoices } from "@shared/seasonSummary";
 import { cardPng, drawSeasonCard, fontsReady, paletteFrom, seasonCardModel } from "@/lib/seasonCard";
 import SeasonSummaryCard from "./SeasonSummaryCard";
+import BeyondTheRoleRead from "@/components/beyond/BeyondTheRoleRead";
 import { markSeasonSeen } from "./seen";
 import { useTokenName } from "@/hooks/useTokenNames";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -150,7 +151,7 @@ export default function SeasonSummarySection() {
         </label>
       )}
 
-      <div ref={cardRef}>
+      <div ref={cardRef} data-season-picture="">
         <SeasonSummaryCard summary={summary} choices={choices} />
       </div>
 
@@ -205,6 +206,11 @@ export default function SeasonSummarySection() {
         </div>
         {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
       </div>
+
+      {/* Beyond the role, offered back (the lead, 1 Dec 2026). OUTSIDE the card's ref, so it is never in the picture. */}
+      {(summary.beyond ?? []).map((b, i) => (
+        <BeyondTheRoleRead key={i} answers={b.answers} mode="season" roles={b.roles} />
+      ))}
     </section>
   );
 }
