@@ -35,6 +35,27 @@ const body = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+describe("Beyond the role on the member door (the lead, 1 Dec 2026)", () => {
+  const beyond = { grow: "  Patience.\nI rush. ", team: "", land: "", gift: "A Friday loaf." };
+  it("keeps the answers exactly as written in the stored answers", () => {
+    const r = parseApplicationInput(body({ answers: { beyond } }));
+    expect(r.ok && r.input.answers?.beyond).toEqual(beyond);
+  });
+  it("an empty section keeps nothing, and the application sends all the same", () => {
+    const r = parseApplicationInput(body({ answers: { beyond: { grow: " ", team: "", land: "", gift: "" } } }));
+    expect(r.ok).toBe(true);
+    expect(r.ok && r.input.answers?.beyond).toBeFalsy();
+    expect(parseApplicationInput(body()).ok).toBe(true);
+  });
+  it("refuses a longer answer with its field, and never cuts it", () => {
+    expect(parseApplicationInput(body({ answers: { beyond: { team: "x".repeat(4001) } } }))).toMatchObject({ ok: false, field: "beyond.team" });
+  });
+  it("reads a stored row's answers as stored, untrimmed, and a row holding only them still has answers", () => {
+    expect(parseApplicationAnswers({ beyond })?.beyond).toEqual(beyond);
+    expect(parseApplicationAnswers({ beyond: { grow: "" } })).toBeNull();
+  });
+});
+
 describe("parseApplicationInput", () => {
   it("reads one to three distinct roles (D3), and an old draft's single seat", () => {
     expect(parseApplicationInput(body()).ok).toBe(true);

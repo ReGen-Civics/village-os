@@ -42,6 +42,26 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.39 (2026-12-01)
+
+### What changed for your village
+
+- **The booking calendar connects.** Deliveries from the outside booking calendar are read in its own field names (`event`, `booking_id`, `start`) as well as the platform's, so a booking, a move and a cancellation reach the applicant's story. A delivery with `ref` "TEST" answers that it was a test and leaves one admin-only line, never a step on anyone's story and never an email. A cancellation clears the time its booking set.
+- **"No pay ceiling set yet"** shows to admins only, on an open paid role's card and its section of the Gate's Roles tab, and opens the card editor at "Total compensation up to".
+- **A page's own share card.** In Admin, Pages, Whole site, each page can carry its own preview title, picture and sentence for when someone shares its link; a blank one falls back to the whole site's. The whole site's share picture now accepts an uploaded picture (it refused every upload before) and still refuses documents.
+- **"Make a proposal"** is the founding proposal page's name in its browser tab and preview.
+- **Beyond the role:** an optional step after the roles on the role proposal and the member's seat proposal, with four questions on the person's own growth, the team, the land and community around them, and gifts beyond the role. Written or spoken, kept as written, never required. Reviewers see the answers folded before the consent round, the person sees their own read-only, and an empty section shows nothing to anyone. Nothing sorts, filters, ranks or scores by them, and no model reads them. A village can reword each question.
+
+### What you must do
+
+Nothing. To give a page its own share card, fill its row in Admin, Pages, Whole site.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.38 is safe; answers to the new questions sit in existing fields the older release passes over.
+
+---
+
 ## 1.4.38 (2026-12-01)
 
 ### What changed for your village

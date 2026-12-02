@@ -3617,6 +3617,50 @@ export const VARIABLES: VariableDef[] = [
     type: "text",
     default: "",
   },
+  {
+    // Beyond the role (shared/beyondTheRole.ts BEYOND_PROMPT_KEYS, the lead, 1 Dec 2026). Empty: the platform's prompt.
+    key: "org.beyond_prompt_grow",
+    // Not "Governance": that category is the governance document's dials table, and these are words, not rules.
+    category: "The village's people",
+    label: "Beyond the role: the prompt about growing through the work",
+    description:
+      "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: What do you want to grow in yourself through this work?",
+    type: "text",
+    default: "",
+  },
+  {
+    // Beyond the role (shared/beyondTheRole.ts BEYOND_PROMPT_KEYS, the lead, 1 Dec 2026). Empty: the platform's prompt.
+    key: "org.beyond_prompt_team",
+    // Not "Governance": that category is the governance document's dials table, and these are words, not rules.
+    category: "The village's people",
+    label: "Beyond the role: the prompt about showing up for the team",
+    description:
+      "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: How would you like to show up for the people beside you, and for how we grow together?",
+    type: "text",
+    default: "",
+  },
+  {
+    // Beyond the role (shared/beyondTheRole.ts BEYOND_PROMPT_KEYS, the lead, 1 Dec 2026). Empty: the platform's prompt.
+    key: "org.beyond_prompt_land",
+    // Not "Governance": that category is the governance document's dials table, and these are words, not rules.
+    category: "The village's people",
+    label: "Beyond the role: the prompt about the land and the community",
+    description:
+      "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: What do you hope your work makes possible for the land and the community around us?",
+    type: "text",
+    default: "",
+  },
+  {
+    // Beyond the role (shared/beyondTheRole.ts BEYOND_PROMPT_KEYS, the lead, 1 Dec 2026). Empty: the platform's prompt.
+    key: "org.beyond_prompt_gift",
+    // Not "Governance": that category is the governance document's dials table, and these are words, not rules.
+    category: "The village's people",
+    label: "Beyond the role: the prompt about a gift beyond the role",
+    description:
+      "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: Is there a gift, craft or idea you'd love to bring beyond this role? A side project, a practice, something you'd start.",
+    type: "text",
+    default: "",
+  },
   // Words every role card shares (the lead, Anchor session of 19 Nov 2026): said once here, drawn on each card,
   // so no card repeats them in its own words. Empty: nothing is drawn.
   {

@@ -148,10 +148,14 @@ describe("the walk", () => {
     expect(walkFor("agreement").map((s) => s.key)).not.toContain("subject");
     // And a type that skips nothing walks all five.
     // A member door skips the type step and keeps About you; a start that carries on a seat asks no references.
-    expect(walkFor("role_application", { door: true }).map((s) => s.key)).toEqual(["subject", "details", "about", "terms", "review"]);
+    // Beyond the role comes after the roles, on the member door only (the lead, 1 Dec 2026).
+    expect(walkFor("role_application", { door: true }).map((s) => s.key)).toEqual(["subject", "beyond", "details", "about", "terms", "review"]);
     expect(walkFor("role_application").map((s) => s.key)).toEqual(["type", "subject", "details", "terms", "review"]);
     // Every other type skips About you.
     for (const t of WIZARD_TYPES.filter((x) => x !== "role_application")) expect(walkFor(t).map((s) => s.key), t).not.toContain("about");
+    // ...and Beyond the role, which a renewal or a season plan carrying on a seat skips too.
+    for (const t of WIZARD_TYPES.filter((x) => x !== "role_application")) expect(walkFor(t).map((s) => s.key), t).not.toContain("beyond");
+    expect(walkFor("role_application").map((s) => s.key)).not.toContain("beyond");
   });
 
   it("steps over a gap in BOTH directions", () => {
@@ -315,5 +319,21 @@ describe("the agreement", () => {
     expect(domain.options!.map((o) => o.value).filter(Boolean)).toEqual([...AGREEMENT_DOMAINS]);
     const short = problemsFor("agreement", { ...answers, title: "x".repeat(AGREEMENT_LIMITS.titleMin - 1), body: "y".repeat(AGREEMENT_LIMITS.bodyMin - 1) });
     expect(short.map((p) => p.field).sort()).toEqual(["body", "title"]);
+  });
+});
+
+describe("Beyond the role on the member door (the lead, 1 Dec 2026)", () => {
+  it("sends the answers as written when any was written, and nothing at all when none was", async () => {
+    const { doorAnswers } = await import("./roleApplicationType");
+    const written = { grow: "  Patience. ", team: "", land: "", gift: "" };
+    expect(doorAnswers({ door: true, beyond: written }).beyond).toEqual(written);
+    expect(doorAnswers({ door: true, beyond: { grow: "  ", team: "", land: "", gift: "" } })).not.toHaveProperty("beyond");
+    expect(doorAnswers({ door: true })).not.toHaveProperty("beyond");
+  });
+  it("its step asks nothing it requires", async () => {
+    const { fieldsFor } = await import("./wizardWalk");
+    const fields = fieldsFor("role_application", "beyond", { door: true });
+    expect(fields.map((f) => f.kind)).toEqual(["beyondTheRole"]);
+    expect(fields.every((f) => !f.required && !f.problem)).toBe(true);
   });
 });

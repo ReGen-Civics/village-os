@@ -84,9 +84,13 @@ export interface FoundingLineupProps {
   sheetRoster?: boolean;
   /** The village's pay shape, for the front's pay mix where a card writes none of its own (the lead, 23 Nov 2026). */
   villagePay?: VillagePay | null;
+  /** The roles whose card sets no pay ceiling, from the list only an admin is sent (the lead, 1 Dec 2026). */
+  noCeiling?: readonly string[];
+  /** After a ceiling is saved from a role's note. */
+  onCeilingSaved?: () => void;
 }
 
-export default function FoundingLineup({ roles, filled, fill = {}, view, onView, shown, onOpen, cardId, orgPreview = null, comingSoon = null, cardSlot = null, heading = null, toBeAdded = {}, onOpenAdded, sheetRoster = true, villagePay = null, laterCount = 0 }: FoundingLineupProps) {
+export default function FoundingLineup({ roles, filled, fill = {}, view, onView, shown, onOpen, cardId, orgPreview = null, comingSoon = null, cardSlot = null, heading = null, toBeAdded = {}, onOpenAdded, sheetRoster = true, villagePay = null, laterCount = 0, noCeiling = [], onCeilingSaved }: FoundingLineupProps) {
   const roleArt = useRoleArt();
   const artOf = (seat: Record<string, any>) => roleArt(seat?.id) ?? characterArtOf(seat);
   const { t, i18n } = useLingui();
@@ -201,6 +205,8 @@ export default function FoundingLineup({ roles, filled, fill = {}, view, onView,
                   cardSlot={cardSlot}
                   onOpen={() => onOpen(id)}
                   cardId={cardId}
+                  noCeiling={noCeiling.includes(id)}
+                  onCeilingSaved={onCeilingSaved}
                 />
               );
             })}

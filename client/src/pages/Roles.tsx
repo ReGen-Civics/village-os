@@ -702,7 +702,7 @@ export default function Roles() {
             <>
               {featuredHidden.length > 0 && beyondLine}
               {/* 1. OPEN ROLES: the founding team's full cards, each role in its own frame, then the roles opening next. */}
-              {featuredVisible.length > 0 && <FoundingTeam lead anchorId={ROLES_SECTIONS.team} roles={featuredVisible} villagePay={founding?.villagePay ?? null} filled={teamFilled} orgPreview={orgPreview} fill={founding?.fill ?? {}} laterCount={openingNext.length} builds={builds} onOpenBuilt={openBuilt} view={lineupView} onView={setLineupView} heading={openHeading} toBeAdded={toBeAdded} sheetRoster={false} comingSoon={teamTimeline} />}
+              {featuredVisible.length > 0 && <FoundingTeam lead anchorId={ROLES_SECTIONS.team} roles={featuredVisible} villagePay={founding?.villagePay ?? null} filled={teamFilled} orgPreview={orgPreview} fill={founding?.fill ?? {}} laterCount={openingNext.length} builds={builds} onOpenBuilt={openBuilt} view={lineupView} onView={setLineupView} heading={openHeading} toBeAdded={toBeAdded} sheetRoster={false} comingSoon={teamTimeline} noCeiling={founding?.noCeiling ?? []} onCeilingSaved={() => setFoundingTries((n) => n + 1)} />}
               {featuredVisible.length === 0 && openingNext.length > 0 && <div className="mx-auto mb-6 max-w-4xl">{openHeading}</div>}
               {openingNext.length > 0 && (
                 <section id="opening-next" aria-labelledby="opening-next-heading" className="mx-auto mb-14 max-w-4xl scroll-mt-24" data-opening-next={openingNext.length}>

@@ -78,6 +78,7 @@ describe("the step done card", () => {
     const line = stepDone("roles");
     expect(await screen.findByRole("heading", { name: line.saved })).toBeTruthy();
     expect(screen.getByText(line.next)).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Each role's words" })).toBeTruthy();
+    // Beyond the role comes after the roles now (the lead, 1 Dec 2026), and says it is optional.
+    expect(screen.getByRole("heading", { name: "Beyond the role" })).toBeTruthy();
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sitePageMeta, spliceHeroPreload, spliceMeta, type ShareCardLookup } from "./pageMeta";
+import { chosenSharePicture, sharePagePath, sitePageMeta, spliceHeroPreload, spliceMeta, type ShareCardLookup } from "./pageMeta";
 import { documentTitle } from "../../shared/pageTitles";
 
 const config = {
@@ -176,5 +176,72 @@ describe("the village's own share card (server/lib/shareCard.ts)", () => {
     const meta = sitePageMeta("/", "https://willow.example", uploaded, null);
     expect(meta.image).toBe("https://willow.example/api/uploads/hero-1a2b.webp");
     expect(meta.imageSize).toBeUndefined();
+  });
+});
+
+describe("a page's own card (Admin, Pages, Whole site, A page's own card)", () => {
+  const uploaded = { ...config, images: { hero: "/api/uploads/hero-1a2b.webp" } };
+  // A card exists for the hero and for the roles picture, each at its own version.
+  const versions: Record<string, string> = { "/api/uploads/hero-1a2b.webp": "abc123", "/api/uploads/roles-card.webp": "r0135" };
+  const lookup: ShareCardLookup = (picture) => versions[picture] ?? null;
+  const content = {
+    "page-site": {
+      share: {
+        description: "A valley that remembers.",
+        pages: [
+          { path: "/roles", title: "Find your role in {village}", image: "/api/uploads/roles-card.webp", description: "Real work on the land. Make a proposal." },
+          { path: "/work-with-us/", image: "", description: "Work beside us on the land." },
+          { path: "/roles", image: "/api/uploads/second.webp", description: "A second row for the same page." },
+        ],
+      },
+    },
+  };
+
+  it("gives the page its own picture, as its own card, and its own sentence", () => {
+    const meta = sitePageMeta("/roles", "https://willow.example", uploaded, content, false, lookup);
+    expect(meta.title).toBe("Find your role in Willowbrook");
+    expect(meta.description).toBe("Real work on the land. Make a proposal.");
+    expect(meta.image).toBe("https://willow.example/api/share-card.jpg?v=r0135&page=%2Froles");
+    expect(meta.imageSize).toEqual({ width: 1200, height: 630 });
+    expect(spliceMeta(SHELL, meta)).toContain('content="https://willow.example/api/share-card.jpg?v=r0135&amp;page=%2Froles"');
+    // The card route asks for the same picture the tag was made from (the first row for the page).
+    expect(chosenSharePicture(uploaded, content, "/roles")).toBe("/api/uploads/roles-card.webp");
+  });
+
+  it("keeps the Whole site picture for a row with no picture, and its address carries no page", () => {
+    const meta = sitePageMeta("/work-with-us", "https://willow.example", uploaded, content, false, lookup);
+    expect(meta.title, "a blank title keeps the page's name").toBe(documentTitle("/work-with-us", "Willowbrook"));
+    expect(meta.description).toBe("Work beside us on the land.");
+    expect(meta.image).toBe("https://willow.example/api/share-card.jpg?v=abc123");
+    expect(chosenSharePicture(uploaded, content, "/work-with-us")).toBe("/api/uploads/hero-1a2b.webp");
+  });
+
+  it("leaves every other page, and a role's own page under /roles, on the Whole site card", () => {
+    for (const p of ["/", "/visit", "/roles/gate-keeper"]) {
+      const meta = sitePageMeta(p, "https://willow.example", uploaded, content, false, lookup);
+      expect(meta.description, p).toBe("A valley that remembers.");
+      expect(meta.image, p).toBe("https://willow.example/api/share-card.jpg?v=abc123");
+    }
+    expect(chosenSharePicture(uploaded, content)).toBe("/api/uploads/hero-1a2b.webp");
+    expect(chosenSharePicture(uploaded, content, "/visit")).toBe("/api/uploads/hero-1a2b.webp");
+  });
+
+  it("never uses a hidden page's own card, which would advertise a page the village does not serve", () => {
+    const meta = sitePageMeta("/roles", "https://willow.example", uploaded, content, true, lookup);
+    expect(meta.title).toBe("Willowbrook");
+    expect(meta.description).toBe("A valley that remembers.");
+    expect(meta.image).not.toContain("page=");
+  });
+
+  it("is exactly the old card for a village with no rows (control)", () => {
+    const before = sitePageMeta("/roles", "https://willow.example", uploaded, { "page-site": { share: { description: "A valley that remembers." } } }, false, lookup);
+    expect(before.description).toBe("A valley that remembers.");
+    expect(before.image).toBe("https://willow.example/api/share-card.jpg?v=abc123");
+  });
+
+  it("matches a row by its path alone", () => {
+    expect(["/roles", "/roles/", "/roles?x=1", "/roles#top", "https://willow.example/roles"].map(sharePagePath)).toEqual(Array(5).fill("/roles"));
+    expect(["/", "https://willow.example/", ""].map(sharePagePath)).toEqual(["/", "/", ""]);
+    expect(["roles", "//evil.example/roles", "mailto:a@b.example", "#roles"].map(sharePagePath)).toEqual(["", "", "", ""]);
   });
 });

@@ -148,6 +148,7 @@ import { isComingSoon, isFutureVenture, isShown } from "../../shared/roleListing
 import { opensAfterFounding } from "../../shared/foundingTeam";
 import { foundingIdsOf, replyMoonsFor } from "../lib/foundingFirst";
 import { gateOf } from "../lib/roleCardProjection";
+import { roleKindOf, trackOf } from "../../shared/roleTracks";
 import { publicTermsOf } from "../../shared/seatTermsOffer";
 import { writtenKeys } from "../../shared/termsWords";
 import { ATTACHMENT_WORDS, PROPOSAL_FILES_MAX, PROPOSAL_FILE_MAX_BYTES } from "../../shared/proposalAttachments";
@@ -449,6 +450,9 @@ export function register(app: Express, deps: Deps): void {
         payShape: cardPay(ceilings.get(r.id) ?? null, villagePayFrom({ shape: stringVar("org.pay_shape"), atRisk: "", note: "" }))?.shape ?? [],
         // The card's own choice of who reads that ceiling (absent: the village decides). Read by `offeredTo`, never sent.
         payVisibility: ceilings.get(r.id)?.payVisibility,
+        // Paid by the card front's own rule (shared/roleTracks.ts `roleKindOf`), for the Gate's "No pay ceiling set
+        // yet", which only an admin is sent. Read by the desk, never sent on the public form (`offeredTo`).
+        paid: roleKindOf({ futureVenture: r.futureVenture, track: trackOf(r.track, deps.stringVar?.("org.default_track") ?? null), publicPay: gateOf(r, deps.stringVar?.("org.default_track") ?? null).pay }, ceilings.get(r.id) ?? null) === "paid",
         // The conversations in the role's order, as its public card shows them (role journey L5), so the
         // form and the board can say what happens next (role audit, 10 Nov 2026). The booking link is
         // not here: it is offered once the address is confirmed (L6).
@@ -499,6 +503,7 @@ export function register(app: Express, deps: Deps): void {
       const out: Partial<typeof r> = { ...r };
       if (!readsCeiling(r, reader)) delete out.payCeiling;
       delete out.payVisibility;
+      delete out.paid;
       return out;
     });
   }
@@ -1122,6 +1127,9 @@ confirmedAt: p.confirmedAt,
             }
           : null,
       })),
+      // NO PAY CEILING SET YET (the lead, 1 Dec 2026): the open paid roles whose card sets no ceiling, named as the
+      // desk names them, for an ADMIN only, who can set it. The welcoming role's people are never sent the list.
+      ...(hearer.admin ? { noCeiling: roles.filter((r) => r.paid && !r.payCeiling && !r.futureVenture).map((r) => ({ roleId: r.id, name: roleName.get(r.id) as string })) } : {}),
       // Whether a recording can be written down now, so the panel draws its buttons (shared/voiceTranscribe.ts).
       transcribeOn: hearer.admin ? (await (deps.storedTranscribe?.providers ?? (() => providersNow(pool)))()).length > 0 : false,
     });
