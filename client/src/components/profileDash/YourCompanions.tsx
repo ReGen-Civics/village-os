@@ -437,6 +437,11 @@ function ChatPanel({ c, consent, onChanged }: { c: CompanionView; consent: Compa
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(Boolean(consent?.given));
+  // The line the chat itself asked for. A member whose guide is Sera, or a role companion set to
+  // the outside service, is asked a different line than the page's village line; agreeing to the
+  // page's line never satisfied the chat, so the member was asked again on every send.
+  const [asked, setAsked] = useState<NonNullable<CompanionsPayload["consent"]>["disclosure"] | null>(null);
+  const line = asked ?? consent?.disclosure ?? null;
 
   useEffect(() => {
     setAgreed(Boolean(consent?.given));
@@ -452,10 +457,18 @@ function ChatPanel({ c, consent, onChanged }: { c: CompanionView; consent: Compa
   }, [c.id]);
 
   const agree = async () => {
-    if (!consent) return;
-    const d = consent.disclosure;
-    const r = await send(`${API}/consent`, "POST", { provider: d.provider, operator: d.operator, source: d.source });
-    if (r.ok) setAgreed(true);
+    if (!line) return;
+    const d = line;
+    const r = await send(`${API}/consent`, "POST", {
+      provider: d.provider,
+      operator: d.operator,
+      source: d.source,
+      ...(d.source === "saberra" ? { companionName: c.name } : {}),
+    });
+    if (r.ok) {
+      setAgreed(true);
+      setAsked(null);
+    }
     else setNote(r.json?.error ?? "That did not save.");
   };
 
@@ -467,6 +480,8 @@ function ChatPanel({ c, consent, onChanged }: { c: CompanionView; consent: Compa
     const r = await send(`${API}/${encodeURIComponent(c.id)}/chat`, "POST", { message: words });
     setBusy(false);
     if (r.status === 409 && r.json?.error === "consent_required") {
+      const want = r.json?.consent;
+      if (want && typeof want.provider === "string") setAsked({ ...want });
       setAgreed(false);
       return;
     }
@@ -494,7 +509,7 @@ function ChatPanel({ c, consent, onChanged }: { c: CompanionView; consent: Compa
         <p className="m-0 text-sm text-muted-foreground"><Trans context="YourCompanions, p">{c.chatEngine} has no key in this village yet, so companions cannot talk in their own words.</Trans></p>
       ) : !agreed ? (
         <div className="flex flex-col gap-2 rounded-xl bg-dash-chip p-3">
-          <p className="m-0 text-[13px] leading-normal text-foreground">{consent.disclosure.sentence}</p>
+          <p className="m-0 text-[13px] leading-normal text-foreground">{(line ?? consent.disclosure).sentence}</p>
           <button type="button" onClick={agree} className={`${BTN_GOLD} self-start`}>
             <Trans context="YourCompanions, button">Yes, that is fine
           </Trans></button>
@@ -759,7 +774,7 @@ function Customize({ data, onSaved, onClose }: { data: CompanionsPayload; onSave
                   className="min-h-11 rounded-lg border border-dash-edge bg-background px-2 text-foreground"
                 >
                   <option value="village">{c.chatEngine}</option>
-                  <option value="saberra">{`${c.outsideEngine}, not connected yet`}</option>
+                  <option value="saberra">{c.outsideConnected ? c.outsideEngine : `${c.outsideEngine}, not connected yet`}</option>
                 </select>
               </label>
             ) : (

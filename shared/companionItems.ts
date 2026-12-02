@@ -538,6 +538,8 @@ export interface CompanionView {
   chatEngine: string;
   /** The outside agent's name as the saberra module gives it, for the engine picker. */
   outsideEngine: string;
+  /** Whether the outside engine is connected in this village, for the engine picker's label. */
+  outsideConnected?: boolean;
   name: string;
   /** "Personal companion", "Treasurer companion", "Pizza oven quest". */
   scopeLine: string;
