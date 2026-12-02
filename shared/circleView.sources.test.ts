@@ -27,6 +27,16 @@ const src = fs.readFileSync(SERVER, "utf8");
 /** The body of one Express handler, from its `app.METHOD("path"` to the
  *  closing `});` at the same indentation. */
 function handler(method: string, route: string): string {
+  // A route mounted on a named handler (`app.get("/api/map", powerChart)`, the one org chart's shared function) is read
+  // from that function's own body.
+  const named = new RegExp(`app\\.${method}\\("${route.replace(/\//g, "\\/")}", (\\w+)\\);`).exec(src)?.[1];
+  if (named) {
+    const start = src.indexOf(`const ${named} = async`);
+    expect(start, `${named}, the handler of ${method.toUpperCase()} ${route}, exists in server/index.ts`).toBeGreaterThan(-1);
+    const stop = src.indexOf("\n  };", start);
+    expect(stop, `${named} has a findable end`).toBeGreaterThan(start);
+    return src.slice(start, stop);
+  }
   const open = src.indexOf(`app.${method}("${route}"`);
   expect(open, `${method.toUpperCase()} ${route} exists in server/index.ts`).toBeGreaterThan(-1);
   const end = src.indexOf("\n  });", open);
@@ -119,7 +129,8 @@ describe("a map edit reaches the database, and so reaches every surface", () => 
 
   it("re-reads the map after a change instead of trusting the local copy", () => {
     const villageMap = fs.readFileSync(
-      path.resolve(__dirname, "../client/src/pages/VillageMap.tsx"),
+      // The map's page draws the one org chart, which holds the wiring (the lead, 2 Dec 2026).
+      path.resolve(__dirname, "../client/src/components/power/OrgChart.tsx"),
       "utf8",
     );
     // `onChanged={refetchMap}` is what makes the picture agree with the
