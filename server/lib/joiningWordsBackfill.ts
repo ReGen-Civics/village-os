@@ -16,7 +16,7 @@
  * the PR that adds it; that is one line in server/index.ts once the counts are approved.
  */
 import type { Pool } from "mysql2/promise";
-import { hasJoiningWords, wordsFromProposal } from "../../shared/joiningWords";
+import { fillEmpty, hasJoiningWords, wordsFromProposal, type JoiningWords } from "../../shared/joiningWords";
 import { adoptedApplicationsForJoining, keepJoiningWords, readJoiningWords } from "../repos/joiningWords";
 import { proposalsForApplications } from "../repos/roleProposals";
 import { adoptedDecidedBefore } from "../repos/openProposals";
@@ -42,19 +42,28 @@ export interface BackfillReport {
 export async function backfillJoiningWords(pool: Pool, members: AccountLookup, opts: { dryRun: boolean }): Promise<BackfillReport> {
   const report: BackfillReport = { dryRun: opts.dryRun, applicationsRead: 0, openProposalsRead: 0, withoutWords: 0, openSkipped: 0, made: 0, filled: 0, unchanged: 0, people: 0 };
   const people = new Set<string>();
-  /** In a dry run, what each person's row would hold, so a second source for them counts as a fill, not a second row. */
-  const planned = new Map<string, boolean>();
-  const keep = async (userId: string, words: ReturnType<typeof wordsFromProposal>, ref: string) => {
+  /**
+   * In a dry run, what each person's row would hold after the sources read so far, so the dry run answers exactly
+   * what the real run then does: a second source for a person fills or leaves alone the row the first would make.
+   */
+  const planned = new Map<string, JoiningWords>();
+  const keep = async (userId: string, words: JoiningWords, ref: string) => {
     if (!hasJoiningWords(words)) {
       report.withoutWords += 1;
       return;
     }
     people.add(userId);
     if (opts.dryRun) {
-      const exists = planned.has(userId) || !!(await readJoiningWords(pool, userId));
-      planned.set(userId, true);
-      if (exists) report.filled += 1;
-      else report.made += 1;
+      const current = planned.get(userId) ?? (await readJoiningWords(pool, userId))?.words;
+      if (!current) {
+        report.made += 1;
+        planned.set(userId, words);
+        return;
+      }
+      const next = fillEmpty(current, words);
+      if (JSON.stringify(next) === JSON.stringify(current)) report.unchanged += 1;
+      else report.filled += 1;
+      planned.set(userId, next);
       return;
     }
     const did = await keepJoiningWords(pool, userId, words, ref);

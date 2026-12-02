@@ -89,11 +89,13 @@ describe.skipIf(!configured)("a person keeps their own words from their proposal
     // Printed for the lead and the coordinator: the counts on this TEST village, before anything ships.
     console.log(`[joining-words backfill, TEST village, dry run] ${JSON.stringify(dry)}`);
     expect(Number((await q("SELECT COUNT(*) AS n FROM member_joining_words"))[0].n)).toBe(Number(before[0].n));
-    expect(dry).toMatchObject({ applicationsRead: 4, openProposalsRead: 3, withoutWords: 1, openSkipped: 2, made: 3, filled: 1, people: 3 });
+    expect(dry).toMatchObject({ applicationsRead: 4, openProposalsRead: 3, withoutWords: 1, openSkipped: 2, made: 3, filled: 0, unchanged: 1, people: 3 });
 
     const run = await backfillJoiningWords(pool, members, { dryRun: false });
     console.log(`[joining-words backfill, TEST village, run] ${JSON.stringify(run)}`);
     expect(run).toMatchObject({ made: 3, people: 3 });
+    // The dry run said exactly what the run then did.
+    expect({ ...run, dryRun: true }).toEqual(dry);
     // Every row private, references never copied, the tombstone and the not-adopted never kept.
     const rows = await q("SELECT user_id, words_json, shown_json FROM member_joining_words ORDER BY user_id");
     expect(rows.map((r) => r.user_id)).toEqual(["u-ana", "u-ben", "u-ola"]);
