@@ -24,6 +24,8 @@ import Automatic from "./Automatic";
 import RecordView from "./Record";
 import WriteDesk, { type WriteDeskProps } from "./WriteDesk";
 import { audienceValue, DEFAULT_AUDIENCE } from "./deskAudience";
+import { pickedOf } from "@shared/comms/letters";
+import DeskDrafts from "./DeskDrafts";
 
 export interface TowerPlaceProps {
   password: string;
@@ -54,6 +56,8 @@ export default function TowerPlace({ password, view, onOpenTab, onOpenView, para
         id: found.id,
         fields: { subject: found.subject, preheader: found.preheader ?? "", bodyMd: found.bodyMd },
         audience: found.audience ? audienceValue(found.audience) : DEFAULT_AUDIENCE,
+        // A letter to applicants opens with the roles, people and stages it was written to.
+        ...(found.audience?.kind === "applicants" ? { picked: pickedOf(found.audience) } : {}),
         note: found.state === "cancelled" ? words.changing : "",
       }
     : null;
@@ -114,6 +118,7 @@ export default function TowerPlace({ password, view, onOpenTab, onOpenView, para
               onOpenConnection={openConnection}
             />
             )}
+            {letters.phase === "ready" && <DeskDrafts letters={letters.body.letters} openId={changing?.id ?? null} words={words} onOpen={(id) => onOpenView("desk", { letter: id })} />}
           </>
         )}
       </div>
