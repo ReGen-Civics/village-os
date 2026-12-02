@@ -42,6 +42,27 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.45 (2026-12-02)
+
+### What changed for your village
+
+- **The Tower's desk writes to people who proposed for a role.** "Who it goes to" now offers everyone who proposed for a role, the people who proposed for chosen roles (and stages), or people you choose from the proposals. Only people who said yes to letters receive it, the count comes before the send, and only someone holding both the village's letters and the applicant desk can send it.
+- **People accepted before 1.4.42 keep their own proposal words too.** On the first start of this release, each accepted person's own words from their proposal are copied into their profile, every part private. Nothing is overwritten and the proposals do not change. The counts, with no names, are in the admin audit trail.
+- **The Gate's board is easier to work.** The tabs Questions and Joining are now Enquiries and Join requests. Open is each card's main button, and a click on a card's blank space opens it. An investor's card can let them in right there, with one plain question first and the same warning for an address nobody proved.
+- **The Stage's investors become two doors:** new interest at the Gate, those let in at the Store. "Accept or decline on its page" now opens the forms desk instead of looping back to the board.
+- **One setup road, part 1.** The guide and the map's styling move to the Purpose stone, and hosting moves to the Host stone, so each Make this yours step sits on the stone it belongs to.
+- **Fixes.** The voice recorder closes its audio once (it raised "Cannot close a closed AudioContext"). Crash reports keep the whole chunk name and the exact line and column of our own frame, so a crash can be traced to its statement.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. The first start copies accepted people's proposal words into their own profile data, private, once. Going back to 1.4.44 is safe.
+
+---
+
 ## 1.4.44 (2026-12-02)
 
 ### What changed for your village
