@@ -12,5 +12,5 @@ msgstr "Editar el rol completo"
 # needs-native-review: the one org chart in the Hall, 2 Dec 2026
 #: client/src/components/admin/OrgChartTab.tsx
 msgctxt "OrgChartTab, the old circle list under the shared chart"
-msgid "The circles as a list"
-msgstr "Los círculos en una lista"
+msgid "The list view: circles, listed roles and links"
+msgstr "La vista de lista: círculos, roles publicados y vínculos"

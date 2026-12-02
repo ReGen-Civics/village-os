@@ -820,7 +820,7 @@ export function OrgChartTab({ password }: { password: string }) {
           </Suspense>
           <details data-org-chart-list className="mt-6">
             <summary className="cursor-pointer min-h-11 inline-flex items-center text-sm font-semibold text-foreground">
-              <Trans context="OrgChartTab, the old circle list under the shared chart">The circles as a list</Trans>
+              <Trans context="OrgChartTab, the old circle list under the shared chart">The list view: circles, listed roles and links</Trans>
             </summary>
             <div className="mt-3">{circlesLevel}</div>
           </details>
