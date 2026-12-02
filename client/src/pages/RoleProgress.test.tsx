@@ -14,7 +14,7 @@ import { I18nProvider } from "@lingui/react";
 import { i18n } from "@lingui/core";
 import type { MeasureRow, Share, StageNowRow } from "@shared/roleMeasures";
 
-const auth = vi.hoisted(() => ({ signedIn: true }));
+const auth = vi.hoisted(() => ({ signedIn: true, role: "member" as string }));
 const gameFetch = vi.hoisted(() => vi.fn());
 const nav = vi.hoisted(() => ({ search: "", navigate: vi.fn() }));
 
@@ -24,10 +24,11 @@ vi.mock("@/lib/gameApi", () => ({
   gameFetch,
   useSeason: () => ({ current: { id: "s2", name: "Rains" }, seasons: [{ id: "s1", name: "Dry" }, { id: "s2", name: "Rains" }] }),
 }));
-vi.mock("@/contexts/AuthContext", () => ({ useOptionalAuth: () => ({ user: auth.signedIn ? { id: "u-1" } : null }) }));
+vi.mock("@/contexts/AuthContext", () => ({ useOptionalAuth: () => ({ user: auth.signedIn ? { id: "u-1", role: auth.role } : null }) }));
 vi.mock("wouter", () => ({
   useSearch: () => nav.search,
   useLocation: () => ["/admin/role-progress", nav.navigate],
+  Redirect: ({ to }: { to: string }) => <div data-testid="redirect" data-to={to} />,
   Link: ({ children, href, ...rest }: any) => (
     <a href={href} {...rest}>
       {children}
@@ -256,3 +257,49 @@ describe("/admin/role-progress", () => {
     expect(reviewHrefFor(1, 1)).toBe("/admin/review");
   });
 });
+
+// FOLDED INTO THE GATE'S BOARD (the lead, 2 Dec 2026): in the garden, an admin or founder lands on the board with "How
+// roles are going" open, filtered to the circle named; a circle's lead keeps this page, and so does the old admin.
+describe("/admin/role-progress folded into the Gate's board", () => {
+  beforeEach(() => {
+    i18n.load("en", {});
+    i18n.activate("en");
+    gameFetch.mockReset();
+    gameFetch.mockResolvedValue(ok());
+  });
+  afterEach(() => {
+    cleanup();
+    auth.role = "member";
+    nav.search = "";
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("in the garden, sends an admin or a founder to the board, with the circle asked for, and reads nothing itself", () => {
+    window.history.replaceState(null, "", "/admin");
+    for (const role of ["admin", "founder"]) {
+      auth.role = role;
+      nav.search = "circle=c-garden";
+      const { getByTestId, unmount } = show();
+      expect(getByTestId("redirect").getAttribute("data-to"), role).toBe("/admin?place=gate&view=board&progress=open&circle=c-garden");
+      unmount();
+    }
+    expect(gameFetch).not.toHaveBeenCalled();
+  });
+
+  it("a circle's lead keeps the page, in the garden or out of it", async () => {
+    window.history.replaceState(null, "", "/admin");
+    auth.role = "member";
+    const { findByTestId, queryByTestId } = show();
+    expect(await findByTestId("progress-right-now")).toBeTruthy();
+    expect(queryByTestId("redirect")).toBeNull();
+  });
+
+  it("an admin in the old admin (the page's own address) keeps the page", async () => {
+    window.history.replaceState(null, "", "/admin/role-progress");
+    auth.role = "admin";
+    const { findByTestId, queryByTestId } = show();
+    expect(await findByTestId("progress-right-now")).toBeTruthy();
+    expect(queryByTestId("redirect")).toBeNull();
+  });
+});
+
