@@ -70,7 +70,7 @@
    "file": "jobs.json",
    "idForm": "job:<name>",
    "source": "every registerJob(...) in the server",
-   "count": 78,
+   "count": 79,
    "withoutWords": 0
   },
   "tool": {
