@@ -42,6 +42,25 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.42 (2026-12-02)
+
+### What changed for your village
+
+- **An accepted person keeps their own words from joining.** When a proposal to join is accepted, the person's own words (where they are based, their languages, their story, the three answers and Beyond the role) are copied into their own profile data. A copy, never a move: the proposal stays exactly as the deciders accepted it. References and the background check stay on the proposal and are never copied.
+- **"Your words from joining" on the person's own profile**, under About you. They can read each part, edit it, and choose part by part what shows on their public profile. Every part starts private.
+- **"In their own words" on a public profile** shows only the parts the person chose to show. A person who shows none draws nothing.
+- Erasure removes the kept words with the rest of the person's data.
+
+### What you must do
+
+Nothing. People accepted before this release have no kept words yet: the step that would copy them is written and tested, and is not switched on.
+
+### Does it touch your data
+
+Yes, add-only. Migration 0453 adds one new table, `member_joining_words`. The previous release never reads it, so going back to 1.4.41 is safe.
+
+---
+
 ## 1.4.41 (2026-12-02)
 
 ### What changed for your village
