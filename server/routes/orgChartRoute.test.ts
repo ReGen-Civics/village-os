@@ -61,5 +61,38 @@ describe("the role card's acts, by the power each route asks", () => {
     expect(seatCandidates({ maySeat: true, mayAssignPower: false }, people)).toEqual([
       { id: "1", name: "Ana" }, { id: "3", name: "Member" }, { id: "2", name: "Ruth" },
     ]);
+
+describe("the Hall's chart shows exactly what the map shows, tier for tier", () => {
+  // The coordinator, 2 Dec 2026: /api/org/chart applies exactly /api/map's privacy. The proof is that it IS /api/map's
+  // function: what a reader gets here is what that same reader gets there, names or no names.
+  const mapPayload = async (req: any, res: any) =>
+    res.json(req.viewPeople ? { roles: [{ id: "r", holders: [{ name: "Luis" }] }] } : { roles: [{ id: "r", holders: [] }] });
+  const read = async (handler: (req: any, res: any) => Promise<unknown>, req: any) => {
+    const r = res();
+    await handler(req, r);
+    return r.body;
+  };
+
+  it("gives a seater without map.viewPeople the same payload, names redacted, as /api/map gives them", async () => {
+    const chart = route({ powerChart: mapPayload, isAdmin: async () => false, mayAct: async (_r, c) => ({ ok: c === "org.seat" }) });
+    const reader = { viewPeople: false };
+    expect(await read(chart, reader)).toEqual(await read(mapPayload, reader));
+    expect(JSON.stringify(await read(chart, reader))).not.toContain("Luis");
+  });
+
+  it("and a reader with map.viewPeople the same names /api/map gives them, no more", async () => {
+    const chart = route({ powerChart: mapPayload, isAdmin: async () => true, mayAct: async () => ({ ok: false }) });
+    const reader = { viewPeople: true };
+    expect(await read(chart, reader)).toEqual(await read(mapPayload, reader));
+  });
+
+  it("is mounted on the very function /api/map is mounted on", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const src = fs.readFileSync(path.resolve(__dirname, "../index.ts"), "utf8");
+    expect(src).toMatch(/app\.get\("\/api\/map", powerChart\);/);
+    expect(src).toMatch(/registerOrgChartRoute\(app, \{ powerChart,/);
+    // And nothing else answers /api/map.
+    expect(src.match(/app\.get\("\/api\/map"/g)?.length).toBe(1);
   });
 });
