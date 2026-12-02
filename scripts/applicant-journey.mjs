@@ -138,9 +138,18 @@ export async function openLink(page, url, { timeout = 30_000, loadMs = 10_000, b
   page.on("domcontentloaded", dcl);
   try {
     let response;
+    // A new tab starts on about:blank. In Firefox, a navigation sent before that blank page has settled can have its
+    // own lifecycle lost: the document arrives whole and the browser never reports it (traced 2 Dec 2026, run 6 of a
+    // local loop: "domcontentloaded" at +0.0s, before the request, then 200 at +0.1s and nothing more).
+    if (page.url() === "about:blank") await page.waitForLoadState("load", { timeout: 5000 }).catch(() => {});
     try {
       response = await page.goto(url, { waitUntil: "domcontentloaded", timeout });
     } catch (e) {
+      // The page may be there although the browser never said so: read it from the page itself, and say so.
+      const here = await page.evaluate(() => ({ href: location.href, ready: document.readyState })).catch(() => null);
+      if (here && here.href === url && here.ready !== "loading") {
+        return { response: null, documentMs: Date.now() - t0, loadMs: null, held: [], unreported: true };
+      }
       const state = await page.evaluate(() => `readyState ${document.readyState}, ${document.querySelectorAll("script").length} script(s), body ${document.body ? document.body.innerText.length : "none"} chars`).catch((x) => `the page could not be read (${String(x?.message ?? x).split("\n")[0].slice(0, 80)})`);
       throw new Error(`${String(e?.message ?? e).split("\n")[0]} opening ${url.replace(base, "").slice(0, 120)}; still loading: ${still().join(" | ") || "nothing"}; the page: ${state}; what happened: ${story.slice(0, 14).join(" > ") || "nothing"}`);
     }
@@ -166,6 +175,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
   /** openLink, and a line when "load" did not come: what was still loading, so a hang names its cause. */
   const openPage = async (pg, url, label) => {
     const r = await openLink(pg, url, { timeout: STEP_MS, base: baseUrl });
+    if (r.unreported) record(label, "navigation unreported", "info", `${url.replace(baseUrl, "").replace(/token=[^&]+/, "token=…").slice(0, 100)}: the page arrived whole, and the browser never reported the navigation`);
     if (r.held.length) record(label, "load held", "info", `${url.replace(baseUrl, "").replace(/token=[^&]+/, "token=…").slice(0, 100)}: the page was drawn after ${(r.documentMs / 1000).toFixed(1)}s, and "load" had not fired 10s later; still loading: ${r.held.join(" | ")}`);
     return r.response;
   };
