@@ -302,10 +302,10 @@ describe("a place can name its door's page and draw its own row (the places rebu
     expect(onOpenTab).toHaveBeenCalledWith("cash-payouts");
   });
 
-  it("the Hall's door opens its list of what waits, never the first tab in the menu's order", () => {
+  it("the Hall's door opens the Org chart, never the first tab in the menu's order (the lead, 2 Dec 2026)", () => {
     const { onOpenTab } = show();
     fireEvent.click(screen.getByRole("button", { name: /The Hall/ }));
-    expect(onOpenTab).toHaveBeenCalledWith("submissions");
+    expect(onOpenTab).toHaveBeenCalledWith("org-chart");
   });
 
   it("a place's own row is drawn in place of the generic one, and the page is still the one handed in", () => {
