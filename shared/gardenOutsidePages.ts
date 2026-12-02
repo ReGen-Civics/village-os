@@ -69,9 +69,10 @@ export interface OutsideMount {
  */
 export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
   {
-    place: "hall",
+    place: "fire",
     pages: [
-      // The Hall's own views are the review list (components/admin/hall/place.ts): not listed again here.
+      // The decision pages wait at the Fire (rooms audit, approved by the lead 1 Dec 2026), beside the review views it
+      // took from the Hall (components/admin/fire/place.ts). Those views are not listed again here.
       { path: "/admin/review", label: "Review" },
       { path: "/admin/proposals", label: "Proposed changes" },
       { path: "/governance/work", label: "Approvals", href: "/governance/work", view: "approvals" },
@@ -79,9 +80,15 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
       { path: "/review/structure/:batchId", label: "Structure review" },
       { path: "/governance/decisions/:id", label: "A decision", ledger: "I6" },
       { path: "/governance/decisions/changes/:id", label: "A change request", ledger: "I7" },
-      { path: "/governance/decisions/drafts/:draftId", label: "An org chart draft", ledger: "I8" },
       // Consent between meetings, a kind of decision drawn by the Decisions page (docs/CIRCLE_CONSENT_DESIGN.md).
       { path: "/governance/consent/:id", label: "A proposal sent for consent" },
+    ],
+  },
+  {
+    place: "hall",
+    pages: [
+      // An org chart draft is drafted in the Hall and decided at the Fire: the draft's own page stays here.
+      { path: "/governance/decisions/drafts/:draftId", label: "An org chart draft", ledger: "I8" },
       { path: "/forum", label: "Forum proposals", href: "/forum", module: "forum", door: true, ledger: "I23" },
       // Who holds what lives in the Hall (the lead, 30 Nov 2026: "powers shouldn't be in the Gate!", "Yes in the Hall").
       // An outside page's garden address names its path, never its place, so every link ever shared lands here now.
@@ -126,6 +133,9 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
       { path: "/season-places/circles", label: "Season places", href: "/season-places/circles", module: "season-places", door: true, ledger: "I14" },
       { path: "/governance/how", label: "Rule changes", href: "/governance/how", door: true, ledger: "I19" },
       { path: "/quests", label: "Quests on the board", href: "/quests", door: true, ledger: "I22" },
+      // The land's regeneration ledger, the same module as the Village health tab here (the rooms audit, approved 1 Dec
+      // 2026). It was the Spring's, whose health is the systems'; the Spring keeps a breadcrumb.
+      { path: "/village-health", label: "Village health", href: "/village-health", door: true, ledger: "I26" },
     ],
   },
   {
@@ -133,21 +143,21 @@ export const GARDEN_OUTSIDE_PAGES: readonly OutsideMount[] = [
     pages: [
       // The Stage draws the board as its own view (its builder's place.ts): the address lands there once that view exists.
       { path: "/project-history", label: "Village board", href: "/project-history", brochure: "/project-history", ledger: "I27", view: "board" },
-      { path: "/sessions", label: "Meeting templates", href: "/sessions", module: "sessions", door: true, ledger: "I25" },
     ],
   },
   {
     place: "library",
-    pages: [{ path: "/governance", label: "Agreements and public lines", href: "/governance", door: true, ledger: "I20" }],
+    pages: [
+      { path: "/governance", label: "Agreements and public lines", href: "/governance", door: true, ledger: "I20" },
+      // Documents are the Library's (the rooms audit, approved 1 Dec 2026); the Stage keeps a breadcrumb.
+      { path: "/sessions", label: "Meeting templates", href: "/sessions", module: "sessions", door: true, ledger: "I25" },
+    ],
   },
   {
     place: "tower",
     pages: [{ path: "/events", label: "Event check-in", href: "/events", module: "events", door: true, ledger: "I21" }],
   },
-  {
-    place: "spring",
-    pages: [{ path: "/village-health", label: "Village health", href: "/village-health", door: true, ledger: "I26" }],
-  },
+
   {
     // The road to launch's own pages (train 152): the Ceiba IS the road, so they stay themselves and its row lists a door.
     place: "ceiba",

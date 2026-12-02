@@ -30,6 +30,9 @@ export const PLACE: PlaceMeta = {
     { key: "batches", label: msg({ message: "Batches", context: "admin garden, the Hall's view: proposal batches" }) },
     { key: "approvals", label: msg({ message: "Approvals", context: "admin garden, the Hall's view: the approvals page" }) },
     { key: "decisions", label: msg({ message: "Decisions", context: "admin garden, the Hall's view: the village's decisions" }) },
+    // The decision pages beside Admin (one decision, a change request, a proposal sent for consent, a structure review),
+    // each opened by its address only (rooms audit, 1 Dec 2026). The same catalogue entry as the Hall's hidden view.
+    { key: "page", label: msg({ message: "A page", context: "admin garden, the Hall's hidden view: a page beside Admin" }), hidden: true },
   ],
   first: "today",
   // Rye, 29 Nov 2026, answering the regroup's second reading ("yes"): the Fire's plaque says "What needs you, and what

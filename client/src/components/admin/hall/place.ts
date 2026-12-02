@@ -3,8 +3,10 @@
  *
  * Its views are the review list's own (Waiting, Held, Decided, Batches), then two pages beside Admin it holds whole:
  * Approvals (/governance/work) and Decisions (/governance/decisions). Any other page beside Admin that belongs to the
- * Hall (one decision, a change request, an org chart draft, a structure review) opens as the hidden view `page`, by
- * its address only: `/admin?place=hall&view=page&page=<its address>`.
+ * Hall (an org chart draft) opens as the hidden view `page`, by its address only:
+ * `/admin?place=hall&view=page&page=<its address>`. The decision pages (one decision, a change request, a proposal sent
+ * for consent, a structure review) wait at the Fire since the rooms audit (1 Dec 2026); their old Hall addresses still
+ * open here, since the Hall keeps this view.
  *
  * With the garden not drawn, a Hall view lands on the review list's own page, with the same view.
  *

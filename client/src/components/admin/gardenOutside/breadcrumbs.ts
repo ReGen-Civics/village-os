@@ -20,7 +20,11 @@ export interface Breadcrumb {
   /** The place the line is drawn in: the room's old home. */
   in: GardenPlaceKey;
   /** The old tab it opens, by its key (shared/adminTabs.ts), wherever that tab lives now. */
-  tab: string;
+  tab?: string;
+  /** Or a door's address (shared/gardenOutsidePages.ts), for a page outside Admin that moved. */
+  href?: string;
+  /** The module a door needs on; an off module draws no breadcrumb. */
+  module?: string;
   /** What the line says. */
   label: MessageDescriptor;
 }
@@ -39,6 +43,11 @@ export const BREADCRUMBS: readonly Breadcrumb[] = [
   // Money. The shelf still switches each module on and off.
   { in: "greenhouse", tab: "exchange-admin", label: msg({ message: "Run the exchange from the Store", context: "admin garden, a breadcrumb in the Greenhouse to the Exchange in the Store" }) },
   { in: "greenhouse", tab: "crowdpool-admin", label: msg({ message: "Run the crowdpool from the Store", context: "admin garden, a breadcrumb in the Greenhouse to the Crowdpool in the Store" }) },
+  // Two doors (the rooms audit, approved 1 Dec 2026): documents to the Library, the land's health to the Greenhouse.
+  { in: "stage", href: "/sessions", module: "sessions", label: msg({ message: "Meeting templates are in the Library", context: "admin garden, a breadcrumb in the Stage to Meeting templates in the Library" }) },
+  // The decision pages wait at the Fire; the Hall keeps the line to them.
+  { in: "hall", href: "/governance/decisions", module: "governance", label: msg({ message: "Changes to decide are at the Fire", context: "admin garden, a breadcrumb in the Hall to Decisions at the Fire" }) },
+  { in: "spring", href: "/village-health", label: msg({ message: "The land's health ledger is in the Greenhouse", context: "admin garden, a breadcrumb in the Spring to Village health in the Greenhouse" }) },
   // The Tower holds mail and the calendar.
   { in: "greenhouse", tab: "calls-admin", label: msg({ message: "Scheduled calls are in the Tower", context: "admin garden, a breadcrumb in the Greenhouse to Calls in the Tower" }) },
 ];
