@@ -255,6 +255,25 @@ export async function itemByDedupeKey(pool: Q, key: string): Promise<ItemRow | n
   return rows[0] ? toItem(rows[0]) : null;
 }
 
+/** Every item that came from one outside record, whoever holds it now. */
+export async function itemsByExternalRef(pool: Q, origin: ItemOrigin, externalRef: string): Promise<ItemRow[]> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    `SELECT ${ITEM_COLS} FROM companion_items WHERE origin = ? AND external_ref = ?`,
+    [origin, externalRef],
+  );
+  return rows.map(toItem);
+}
+
+/** Items from one origin that a member decided in the last `days` days (the outcome sweep reads these). */
+export async function recentlyDecidedItems(pool: Q, origin: ItemOrigin, days: number, limit: number): Promise<ItemRow[]> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    `SELECT ${ITEM_COLS} FROM companion_items WHERE origin = ? AND external_ref IS NOT NULL ` +
+      "AND status IN ('answered','confirmed','declined','expired') AND decided_at > NOW() - INTERVAL ? DAY ORDER BY decided_at LIMIT ?",
+    [origin, days, limit],
+  );
+  return rows.map(toItem);
+}
+
 /** Every item of these companions a member still reads: undecided, and anything decided this week. */
 export async function itemsForCompanions(pool: Q, companionIds: readonly string[], since: string): Promise<ItemRow[]> {
   if (companionIds.length === 0) return [];

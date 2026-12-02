@@ -102,14 +102,58 @@ function sharePicture(shareImage: string, config: SiteConfig): string {
   return (shareImage || config.images?.hero || "").trim();
 }
 
-/** The same choice, from the stored words, for the card route (server/routes/shareCard.ts). */
-export function chosenSharePicture(config: SiteConfig, content: Record<string, unknown> | null): string {
-  const site = resolvePage(SITE_PAGE, content?.[pageSectionKey(SITE_PAGE)], {
+/**
+ * An address reduced to the path a row is matched on: no query, no fragment,
+ * no trailing slash (except `/` itself), and a full address only by its path.
+ * "" for anything that is not a site path, so a row like that matches nothing.
+ */
+export function sharePagePath(raw: string): string {
+  let p = String(raw ?? "").trim();
+  if (/^https?:\/\//i.test(p)) {
+    try {
+      p = new URL(p).pathname;
+    } catch {
+      return "";
+    }
+  }
+  p = p.split(/[?#]/)[0];
+  if (!p.startsWith("/") || p.startsWith("//")) return "";
+  return p.length > 1 ? p.replace(/\/+$/, "") || "/" : p;
+}
+
+interface PageCard {
+  /** The page's own title, or "" for the page's name and the village's. */
+  title: string;
+  /** The page's own picture, or "" to use the Whole site one. */
+  image: string;
+  /** The page's own sentence, or "" to use the Whole site one. */
+  description: string;
+}
+
+/** The row in "A page's own card" for this address, the first one when a founder wrote two. */
+function pageCard(rows: ReadonlyArray<Record<string, string>> | undefined, path: string): PageCard | null {
+  const want = sharePagePath(path);
+  if (!want) return null;
+  const row = (rows ?? []).find((r) => sharePagePath(r.path ?? "") === want);
+  return row ? { title: (row.title ?? "").trim(), image: (row.image ?? "").trim(), description: (row.description ?? "").trim() } : null;
+}
+
+function siteShare(config: SiteConfig, content: Record<string, unknown> | null) {
+  return resolvePage(SITE_PAGE, content?.[pageSectionKey(SITE_PAGE)], {
     village: config.project.name,
     tagline: config.project.tagline ?? "",
     location: config.project.location ?? "",
-  }).share.fields;
-  return sharePicture(site.image, config);
+  }).share;
+}
+
+/**
+ * The same choice, from the stored words, for the card route (server/routes/shareCard.ts):
+ * the page's own picture when `page` has one, else the Whole site share picture, else the homepage picture.
+ */
+export function chosenSharePicture(config: SiteConfig, content: Record<string, unknown> | null, page?: string): string {
+  const share = siteShare(config, content);
+  const own = page ? pageCard(share.lists.pages, page)?.image : "";
+  return own || sharePicture(share.fields.image, config);
 }
 
 /**
@@ -127,6 +171,12 @@ export function chosenSharePicture(config: SiteConfig, content: Record<string, u
  * the card names /api/share-card.jpg, a 1200x630 JPEG made from it, with a
  * `?v=` that changes when the picture does. A picture on another host, a
  * missing file, or no lookup at all keeps the picture's own address.
+ *
+ * A PAGE'S OWN CARD (Admin, Pages, Whole site, "A page's own card") replaces
+ * the picture, the sentence or both for one address. Its card is the same
+ * route with `&page=<path>`, so the route makes the card from that page's
+ * picture; the `v` still changes with the picture. A hidden page never uses
+ * its own card, for the reason above.
  */
 export function sitePageMeta(
   path: string,
@@ -137,17 +187,16 @@ export function sitePageMeta(
   shareCard?: ShareCardLookup,
 ): PageMeta {
   const village = config.project.name;
-  const site = resolvePage(SITE_PAGE, content?.[pageSectionKey(SITE_PAGE)], {
-    village,
-    tagline: config.project.tagline ?? "",
-    location: config.project.location ?? "",
-  }).share.fields;
-  const picture = sharePicture(site.image, config);
+  const share = siteShare(config, content);
+  const site = share.fields;
+  const own = hidden ? null : pageCard(share.lists.pages, path);
+  const picture = own?.image || sharePicture(site.image, config);
   const version = origin && shareCard ? shareCard(picture, origin) : null;
+  const cardPage = own?.image ? `&page=${encodeURIComponent(sharePagePath(path))}` : "";
   return {
-    title: hidden ? village : documentTitle(path, village, { commitment: config.project.commitmentName }),
-    description: trimTo((site.description || config.project.tagline || "").trim()),
-    image: version ? `${origin}${SHARE_CARD_PATH}?v=${encodeURIComponent(version)}` : absolute(picture, origin),
+    title: hidden ? village : own?.title || documentTitle(path, village, { commitment: config.project.commitmentName }),
+    description: trimTo((own?.description || site.description || config.project.tagline || "").trim()),
+    image: version ? `${origin}${SHARE_CARD_PATH}?v=${encodeURIComponent(version)}${cardPage}` : absolute(picture, origin),
     ...(version ? { imageSize: { width: SHARE_CARD_WIDTH, height: SHARE_CARD_HEIGHT }, imageType: "image/jpeg" } : {}),
     url: origin && !hidden ? origin + path : "",
     siteName: village,

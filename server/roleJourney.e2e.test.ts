@@ -22,8 +22,10 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
+import { pathToFileURL } from "url";
 import { spawn, type ChildProcess } from "child_process";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { vi, afterAll, beforeAll, describe, expect, it } from "vitest";
+import { CLOCK_SHIFT_PRELOAD, clockShiftEnv, pinEarlyInMoon } from "./testkit/earlyInMoon";
 import { E2E_BOOT_DEADLINE_MS, provisionTestDb, testDbConfigured, type TestDb, waitForPortFree } from "./db/testDb";
 import { startFakeResend, type FakeResend } from "./testkit/fakeResend";
 
@@ -66,14 +68,18 @@ const state = { founder: "", founderId: "", roleId: "", goalId: "", moonEnds: ""
 
 beforeAll(async () => {
   if (!DB_CONFIGURED) return;
+  // Early in a moon, on any real date, here and in the server it boots: a moon proposal sent in a moon's last week is
+  // for the next one (server/testkit/earlyInMoon.ts).
+  const shift = pinEarlyInMoon();
   if (!fs.existsSync(DIST)) throw new Error(`${DIST} is missing. Run \`pnpm build\` before the role journey test.`);
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "village-role-journey-"));
   testDb = await provisionTestDb();
   fake = await startFakeResend({ apiKey: PROVIDER_KEY });
   await waitForPortFree(PORT);
-  child = spawn(process.execPath, [DIST], {
+  child = spawn(process.execPath, ["--import", pathToFileURL(CLOCK_SHIFT_PRELOAD).href, DIST], {
     env: {
       ...process.env,
+      ...clockShiftEnv(shift),
       NODE_ENV: "production",
       PORT: String(PORT),
       // No background scheduler, for the reason selfMembership.routes.e2e.test.ts gives.
@@ -106,6 +112,7 @@ beforeAll(async () => {
 }, 300_000);
 
 afterAll(async () => {
+  vi.useRealTimers();
   child?.kill();
   await fake?.close();
   await testDb?.drop();

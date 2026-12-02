@@ -99,7 +99,7 @@ describe("My roles", () => {
     expect(cards[1]!.compareDocumentPosition(doors) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(document.querySelectorAll("[data-commitment-field]")).toHaveLength(1);
     const door = document.querySelector("[data-proposing-door]") as HTMLElement;
-    const apply = within(door).getByRole("link", { name: /Apply for a role/ });
+    const apply = within(door).getByRole("link", { name: /Make a proposal for a role/ });
     expect(apply.getAttribute("href")).toContain("type=role_application");
     // Apply is the door's one gold act; the rest are pills.
     expect(door.querySelectorAll(".pc-act")).toHaveLength(1);
@@ -164,7 +164,7 @@ describe("My roles", () => {
     expect(document.querySelector("[data-roles-doors]")).toBeNull();
     // The door follows the empty state directly, and nothing is drawn across no roles.
     expect(empty.nextElementSibling?.hasAttribute("data-proposing-door")).toBe(true);
-    await waitFor(() => expect(within(document.querySelector("[data-proposing-door]") as HTMLElement).getByRole("link", { name: /Apply for a role/ })).toBeTruthy());
+    await waitFor(() => expect(within(document.querySelector("[data-proposing-door]") as HTMLElement).getByRole("link", { name: /Make a proposal for a role/ })).toBeTruthy());
     // "Across my roles" is the one panel the card labels by aria-label; across none it is not drawn.
     expect(document.querySelector("[data-player-card] section.pc-panel[aria-label]")).toBeNull();
   });

@@ -50,6 +50,7 @@ import { runSeraTool, undoSeraAction } from "../lib/seraAgent";
 import { wwwAuthenticate } from "../lib/agentOAuth";
 import { fullAccessFor, fullAccessRecipients, readsOpenFor, recordFullAccessWrite } from "../lib/agentFullAccess";
 import { asPlainMemberHeaders } from "../lib/readAsMember";
+import { readPowerDoorFacts, rememberPowerDoor } from "../lib/agentPowerDoor";
 import { loopbackPathRefused } from "../lib/loopbackPath";
 import { askConfirmation, liveConfirmation, spendConfirmation } from "../repos/agentWriteConfirmations";
 import { AGENT_CONFIRM_HREF, YES_GOOD_FOR_MS } from "../../shared/agentWriteConfirm";
@@ -223,6 +224,9 @@ export function register(app: Express, deps: Deps): void {
           readsOpen: () => readsOpenFor(getPool(), userId),
           recorded: (a) => recordFullAccessWrite(getPool(), { ...a, agentUserId: userId, tokenPrefix: row.prefix }),
           // Who an email send reaches, read fresh at both calls (the lead, 24 Nov 2026).
+          // The power-group door (the lead, 1 Dec 2026): the group and the person, read fresh, and the memory record after.
+          powerFacts: (groupId, uid) => readPowerDoorFacts(getPool(), powerGroups ?? (() => []), groupId, uid),
+          remember: (a) => rememberPowerDoor(getPool(), a),
           recipients: (send, body) => fullAccessRecipients(getPool(), { name: (user as any)?.name ?? null, email: (user as any)?.email ?? null }, send, body),
         },
         // A person's yes, pressed in the app (shared/agentWriteConfirm.ts): asked of this token's holder, and only them.

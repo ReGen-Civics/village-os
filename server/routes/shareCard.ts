@@ -18,8 +18,11 @@ import { cachedShareCard, makeShareCard, shareCardSource } from "../lib/shareCar
 
 export interface ShareCardDeps {
   uploadsDir: string;
-  /** The picture the share card names now: the Whole site share picture, or the homepage picture. */
-  picture(): string;
+  /**
+   * The picture the share card names now for `page` (the `?page=` a page's own card carries):
+   * that page's own picture, else the Whole site share picture, else the homepage picture.
+   */
+  picture(page?: string): string;
   /** This request's own origin, so a full address on this village's host counts as its own upload. */
   origin(req: Request): string;
   /** The guard's three answers: this route refuses when it cannot check (as /api/og/quest/:id does). */
@@ -34,7 +37,10 @@ export function register(app: Express, deps: ShareCardDeps): void {
   // Written out, the same as SHARE_CARD_PATH: the route guards (scripts/check-route-limits.mjs and its
   // neighbours) read a registration's address only as a literal, and a constant would hide this one.
   app.get("/api/share-card.jpg", async (req, res) => {
-    const source = shareCardSource(deps.picture(), deps.origin(req), deps.uploadsDir);
+    // One short site path or nothing: anything else asks for the Whole site card.
+    const asked = typeof req.query.page === "string" ? req.query.page : "";
+    const page = asked.startsWith("/") && !asked.startsWith("//") && asked.length <= 200 ? asked : undefined;
+    const source = shareCardSource(deps.picture(page), deps.origin(req), deps.uploadsDir);
     if (!source) {
       return res.status(404).set("Cache-Control", "no-store").json({ error: "This village has no share picture on its own uploads." });
     }

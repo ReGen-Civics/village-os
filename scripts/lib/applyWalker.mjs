@@ -187,10 +187,22 @@ export async function tapMissed(control, e) {
 }
 
 export async function pressNext(page) {
+  // Whether the press reached the button, counted in the page (signature (d): Firefox pressed an enabled Continue on
+  // Terms and the step stayed, with nothing listed). A click the button never received, and one it did, read differently.
+  const before = await page.evaluate(() => {
+    const w = /** @type {any} */ (window);
+    if (!w.__stoneNextClicks) {
+      w.__stoneNextClicks = 0;
+      document.addEventListener("click", (e) => { if (e.target instanceof Element && e.target.closest("[data-stone-next]")) w.__stoneNextClicks++; }, true);
+    }
+    return w.__stoneNextClicks;
+  }).catch(() => null);
   trail(page, "Continue");
   const next = page.locator("[data-stone-next]").first();
   try {
     await next.click({ timeout: 15000 });
+    const after = await page.evaluate(() => /** @type {any} */ (window).__stoneNextClicks).catch(() => null);
+    if (before !== null && after !== null) trail(page, after > before ? "the button took the click" : "the click never reached the button");
   } catch (e) {
     const where = (await onTopOf(next)) ?? `nowhere: there is no Continue on the page, at ${new URL(page.url()).pathname}, on step ${await stepNow(page).catch(() => "unknown")}, which says: ${(await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300)}`;
     throw new Error(`Continue could not be pressed: the button ${where}. The walk, last first: ${trail(page).slice().reverse().join(" < ")}. Playwright: ${callLog(e)}`);

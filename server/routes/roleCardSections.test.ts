@@ -445,6 +445,24 @@ describe.skipIf(!configured)("the founding sections and the founding team", () =
     for (const k of ["org.founding_team", "org.founding_team_roles"]) await setVar(k, null);
   });
 
+  // NO PAY CEILING SET YET (the lead, 1 Dec 2026): the featured roles with no ceiling go to an ADMIN only. A visitor,
+  // a member, a terms.read reader and the editor's own door (org.decide, not an admin) are never sent the list.
+  it("GET /api/org/founding-team: names the roles with no ceiling to an admin, and to nobody else", async () => {
+    const priced = await rolePricedAt13000();
+    const bare = await seedRole();
+    await setVar("org.founding_team_roles", `${priced}, ${bare.id}`);
+    await setVar("org.founding_team", "true");
+    const team = async (who: string | null) => (await call("GET", "/api/org/founding-team", who)).json;
+    expect((await team("admin-1")).noCeiling).toEqual([bare.id]);
+    holders = new Set(["holder-1"]);
+    for (const who of [null, "guest-1", "member-1", "holder-1"]) expect("noCeiling" in (await team(who))).toBe(false);
+    // CONTROL: the village showing its pay ranges to everyone changes nothing about who is told.
+    await setVar("org.show_pay_ranges", "true");
+    for (const who of [null, "member-1", "holder-1"]) expect("noCeiling" in (await team(who))).toBe(false);
+    holders = new Set();
+    for (const k of ["org.founding_team", "org.founding_team_roles", "org.show_pay_ranges"]) await setVar(k, null);
+  });
+
   it("a card whose only section is its ceiling reads as no sections to a visitor while pay is hidden", async () => {
     const { id } = await seedRole();
     holders = new Set(["holder-1"]);

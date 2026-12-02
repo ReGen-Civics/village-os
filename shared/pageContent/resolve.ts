@@ -16,6 +16,7 @@ import type {
   ResolvedSection,
   SectionSpec,
 } from "./types";
+import { isResizableUpload } from "../uploadVariants";
 
 type Doc = Record<string, unknown>;
 
@@ -138,12 +139,36 @@ function linksIntoTheVault(raw: string): boolean {
   }
 }
 
+/** A picture is a site path or an http(s) address: never `#`, `mailto:` or a protocol-relative `//host`. */
+const PICTURE_OK = /^(\/(?!\/)|https?:\/\/)/i;
+
+/** The path a picture's address names, parsed as the browser would (the vault check reads it the same way). */
+function picturePath(raw: string): string {
+  try {
+    return new URL(raw, "http://village.invalid").pathname;
+  } catch {
+    return "";
+  }
+}
+
 function fieldProblems(field: FieldSpec, value: unknown, where: string): string[] {
   if (typeof value !== "string") return [`${where} must be text.`];
   const problems: string[] = [];
   const n = charCount(value);
   if (n > field.max) problems.push(`${where} is ${n} characters; the most it holds is ${field.max}.`);
-  if (field.kind === "link" && value.trim() !== "" && !LINK_OK.test(value.trim())) {
+  if (field.kind === "link" && field.picture && value.trim() !== "") {
+    /*
+     * A share picture. The vault refusal below caught every upload, so the
+     * Whole site share picture, whose help asks for "any picture you uploaded",
+     * refused every picture anybody had uploaded (found 1 Dec 2026). A picture
+     * (an image file under /api/uploads/) is allowed here; a document is not.
+     */
+    const v = value.trim();
+    if (!PICTURE_OK.test(v)) problems.push(`${where} must start with / or https://.`);
+    else if (linksIntoTheVault(v) && !isResizableUpload(picturePath(v))) {
+      problems.push(`${where} must be a picture you uploaded (.jpg, .png, .webp or .avif), not a document.`);
+    }
+  } else if (field.kind === "link" && value.trim() !== "" && !LINK_OK.test(value.trim())) {
     problems.push(`${where} must start with /, #, https://, http:// or mailto:.`);
   } else if (field.kind === "link" && linksIntoTheVault(value.trim())) {
     // The same refusal the Visit and investor buttons make (vaultLinkProblem,

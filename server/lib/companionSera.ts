@@ -13,10 +13,12 @@
  *      exists, a companion set to the outside engine chats through the village
  *      guide, and the page says so.
  *
- * `NOT_CONNECTED` is the only implementation. Swapping in a real one is this
- * file plus the poll job, and no route or table changes: the records land
- * through `landItem`, the same door the village guide uses, after
- * `recordToLandInput` has applied the refusals below.
+ * `NOT_CONNECTED` is the link a village without the Saberra module gets. `seraLink`
+ * is the real one, over the same MCP client the member task bridge uses. The
+ * records land through `landItem`, the same door the village guide uses, after
+ * `recordToLandInput` has applied the refusals below (the poll is
+ * `companionSeraBridge.ts`). Neither link ever throws into its caller: an
+ * unreadable or refused reply is an empty list, `{ ok: false }` or null.
  *
  * Refused whole, never stored (section 4.1): no source, a fractional amount,
  * an unknown kind, and an email address or phone number in any field except
@@ -29,6 +31,7 @@ import { carriesContact, isDraftKind, MEMBER_ADDRESS, outsideAddressesOf, refusa
 /** One email address and nothing else. */
 const ONE_ADDRESS = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
 import type { LandInput } from "./companions";
+import { callToolJson, openSession, type ClientOptions } from "./saberraClient";
 
 /** One `companion_item` record as the service would serve it. Flat, because its store cannot nest. */
 export interface SeraCompanionItemRecord {
@@ -58,6 +61,9 @@ export interface SeraCompanionItemRecord {
   source_occurred_at?: string | null;
   confidence?: string | null;
   sera_task_id?: string | null;
+  /** The Hub card's External Ref for `scope_ref` / `to_role_ref`: this village's own role id, when set there. */
+  scope_external_ref?: string | null;
+  to_role_external_ref?: string | null;
 }
 
 export type SeraOutcome = "answered" | "confirmed" | "edited_then_confirmed" | "declined" | "expired";
@@ -93,6 +99,19 @@ export interface SeraCompanionLink {
   listItems(since: string | null): Promise<SeraCompanionItemRecord[]>;
   upsertOutcome(outcome: SeraOutcomeUpsert): Promise<{ ok: boolean }>;
   chat(req: SeraChatRequest): Promise<SeraChatReply | null>;
+  /**
+   * Each role's companion name as the service keeps it on the role card (its
+   * Agent Name), with the card's page id and External Ref. Optional: a link
+   * without it simply never names a companion.
+   */
+  roleIdentities?(): Promise<SeraRoleIdentity[]>;
+}
+
+/** One role card's companion identity, as the service reads it. */
+export interface SeraRoleIdentity {
+  id: string;
+  externalRef: string | null;
+  agentName: string | null;
 }
 
 /** The only link there is today. It makes no call and changes nothing. */
@@ -108,6 +127,88 @@ export const NOT_CONNECTED: SeraCompanionLink = {
     return null;
   },
 };
+
+/** Tool names, as the contract spells them. */
+export const SERA_TOOLS = { poll: "list_records", outcome: "upsert_companion_outcome", chat: "companion_chat" } as const;
+
+const PAGE_SIZE = 100;
+/** A poll never reads more than this many pages in one run, so a bug on the far side cannot loop it. */
+const MAX_POLL_PAGES = 20;
+
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
+/**
+ * The real link, over one MCP client. A session opens on first use and is kept
+ * for this link's life. Every method answers the "nothing" value on any
+ * failure, so the caller never has to tell "the service is down" from "the
+ * service had nothing": the next poll simply tries again.
+ */
+export function seraLink(client: ClientOptions): SeraCompanionLink {
+  let session: Promise<string | null> | null = null;
+  const sessionId = () => (session ??= openSession(client).catch(() => null));
+  const call = async (tool: string, args: Record<string, unknown>): Promise<unknown | undefined> => {
+    try {
+      const id = await sessionId();
+      if (!id) return undefined;
+      const r = await callToolJson(client, id, tool, args);
+      return r.ok ? r.value : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  return {
+    connected: true,
+    async listItems(since) {
+      const out: SeraCompanionItemRecord[] = [];
+      let cursor: string | null = null;
+      for (let page = 0; page < MAX_POLL_PAGES; page += 1) {
+        const v = await call(SERA_TOOLS.poll, {
+          entity: "companion_item",
+          page_size: PAGE_SIZE,
+          ...(since ? { since } : {}),
+          ...(cursor ? { cursor } : {}),
+        });
+        if (!isRecord(v) || !Array.isArray(v.records)) return out;
+        for (const r of v.records) if (isRecord(r) && typeof r.id === "string") out.push(r as unknown as SeraCompanionItemRecord);
+        const next: unknown = v.next_cursor;
+        if (typeof next !== "string" || !next) return out;
+        cursor = next;
+      }
+      return out;
+    },
+    async upsertOutcome(outcome) {
+      const v = await call(SERA_TOOLS.outcome, { ...outcome });
+      return { ok: isRecord(v) && v.ok === true };
+    },
+    async chat(req) {
+      const v = await call(SERA_TOOLS.chat, {
+        scope: req.scope,
+        scope_ref: req.scope_ref,
+        message: req.message.slice(0, 1000),
+        history: req.history.slice(-10),
+      });
+      if (!isRecord(v) || typeof v.reply_text !== "string" || !v.reply_text.trim()) return null;
+      return { reply_text: v.reply_text, proposed_items: [] };
+    },
+    async roleIdentities() {
+      const out: SeraRoleIdentity[] = [];
+      let cursor: string | null = null;
+      for (let page = 0; page < 5; page += 1) {
+        const v = await call(SERA_TOOLS.poll, { entity: "role", page_size: PAGE_SIZE, ...(cursor ? { cursor } : {}) });
+        if (!isRecord(v) || !Array.isArray(v.records)) return out;
+        for (const r of v.records) {
+          if (!isRecord(r) || typeof r.id !== "string") continue;
+          const text = (x: unknown) => (typeof x === "string" && x.trim() ? x.trim() : null);
+          out.push({ id: r.id, externalRef: text(r["External Ref"]), agentName: text(r["Agent Name"]) });
+        }
+        const next: unknown = v.next_cursor;
+        if (typeof next !== "string" || !next) return out;
+        cursor = next;
+      }
+      return out;
+    },
+  };
+}
 
 const KIND_MAP: Record<string, DraftKind> = {
   token_payment: "token_payment",

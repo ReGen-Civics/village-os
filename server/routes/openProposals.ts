@@ -53,6 +53,7 @@
  * The desk side asks the gate on `intake.moderate`, as the other public queues do.
  */
 import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard, notTheTeam } from "../lib/applicantDoorGuard";
+import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { isSmokeSubmission, SMOKE_HEADER } from "../lib/smokeTest";
 import crypto from "node:crypto";
 import type { Express, Request, Response } from "express";
@@ -122,10 +123,13 @@ import { deleteReferencesOf, memberReferencesDecidedBefore } from "../repos/appl
 import { stagesOf } from "../lib/applicantOnboarding";
 import { byStageThenDate, inFirstWeek, TRACK_WORDS } from "../../shared/applicantOnboarding";
 import { boolVar, numberVar, rawValue, stringVar } from "../lib/variables";
+import { LETTERS_TICK_VARIABLE, lettersTickWords, lettersYesFrom } from "../../shared/proposalLettersYes";
+import { recordLettersYes } from "../lib/applicantLettersYes";
 import { openBookingLinks, receivedNextLines } from "../lib/applicantStageLetters";
 import { framedLetter, statusLinkFor } from "../lib/applicantUpdates";
 import * as reviewRepo from "../repos/applicationReview";
-import { onboardingRoleId, welcomesPeople as welcomesPeopleNow } from "../lib/onboardingRole";
+import { onboardingRoleId, welcomesPeople as welcomesPeopleNow, welcomesPeopleToRead } from "../lib/onboardingRole";
+import { readsApplicants } from "../lib/applicantReaders";
 import { recordEvent } from "../lib/events";
 import { sendClosedLetters, stampQuietClose, type ClosingDeps } from "../lib/applicantFollowups";
 import { loadEmailVillage } from "../lib/comms/render";
@@ -135,7 +139,7 @@ import { knowUsLinksFrom, NO_KNOW_US_LINKS, type KnowUsLinks } from "../../share
 import { listCalendarItems } from "../lib/calendar";
 import { VARIABLES_BY_KEY } from "../../shared/gameVariables";
 import { languageForNewProposal, languageOf } from "../lib/applicantLanguage";
-import { wordsIn } from "../../shared/applicantWords";
+import { isApplicantLanguage, wordsIn } from "../../shared/applicantWords";
 import { makeApplicantTeller } from "../lib/applicantUpdates";
 import * as store from "../repos/openProposals";
 import { voiceViewerOf } from "../lib/voiceForViewer";
@@ -146,6 +150,7 @@ import { isComingSoon, isFutureVenture, isShown } from "../../shared/roleListing
 import { opensAfterFounding } from "../../shared/foundingTeam";
 import { foundingIdsOf, replyMoonsFor } from "../lib/foundingFirst";
 import { gateOf } from "../lib/roleCardProjection";
+import { roleKindOf, trackOf } from "../../shared/roleTracks";
 import { publicTermsOf } from "../../shared/seatTermsOffer";
 import { writtenKeys } from "../../shared/termsWords";
 import { ATTACHMENT_WORDS, PROPOSAL_FILES_MAX, PROPOSAL_FILE_MAX_BYTES } from "../../shared/proposalAttachments";
@@ -308,6 +313,7 @@ export function register(app: Express, deps: Deps): void {
     if (!p || !sentAt || at.getTime() - sentAt.getTime() > OPEN_CONFIRM_HOURS * 60 * 60_000) return null;
     if (!(await store.confirmKeptAddress(pool, p.id, confirmHash))) return null;
     await alignedAtApplication(p, at);
+    await lettersYesAtConfirm(p, at);
     await tellApplicant(p.id, "confirmed");
     return p;
   }
@@ -447,6 +453,9 @@ export function register(app: Express, deps: Deps): void {
         payShape: cardPay(ceilings.get(r.id) ?? null, villagePayFrom({ shape: stringVar("org.pay_shape"), atRisk: "", note: "" }))?.shape ?? [],
         // The card's own choice of who reads that ceiling (absent: the village decides). Read by `offeredTo`, never sent.
         payVisibility: ceilings.get(r.id)?.payVisibility,
+        // Paid by the card front's own rule (shared/roleTracks.ts `roleKindOf`), for the Gate's "No pay ceiling set
+        // yet", which only an admin is sent. Read by the desk, never sent on the public form (`offeredTo`).
+        paid: roleKindOf({ futureVenture: r.futureVenture, track: trackOf(r.track, deps.stringVar?.("org.default_track") ?? null), publicPay: gateOf(r, deps.stringVar?.("org.default_track") ?? null).pay }, ceilings.get(r.id) ?? null) === "paid",
         // The conversations in the role's order, as its public card shows them (role journey L5), so the
         // form and the board can say what happens next (role audit, 10 Nov 2026). The booking link is
         // not here: it is offered once the address is confirmed (L6).
@@ -497,6 +506,7 @@ export function register(app: Express, deps: Deps): void {
       const out: Partial<typeof r> = { ...r };
       if (!readsCeiling(r, reader)) delete out.payCeiling;
       delete out.payVisibility;
+      delete out.paid;
       return out;
     });
   }
@@ -524,6 +534,8 @@ export function register(app: Express, deps: Deps): void {
       ...(t ? {} : { message: mode === "moon" ? OPEN_WORDS.noCurrentSeason : OPEN_WORDS.noSeason }),
       roles: t ? await offeredTo(req) : [],
       founding: { ...founding(), knowUsLinks: await knowUsLinks() },
+      // The letters tick's words (shared/proposalLettersYes.ts): the village's own, or the platform's.
+      lettersTick: lettersTickWords(stringVar(LETTERS_TICK_VARIABLE)),
     });
   });
 
@@ -831,7 +843,10 @@ export function register(app: Express, deps: Deps): void {
     }
     // The language their emails come in: chosen once, here, by the rule in shared/applicantLanguage.ts.
     const locale = await languageForNewProposal({ getPool, members: deps.members }, { clientLocale: body.locale, email, acceptLanguage: req.headers["accept-language"] });
-    const proposal = { ...parsed.value.body, roles: rolesKept, ...paySplit, ...(card ? { card } : {}), ...(t.term ? { term: t.term } : {}), ...(membership ? { membership } : {}), locale };
+    // The letters tick (the lead, 1 Dec 2026): only an exact `true` is a yes, with the setting's words, the language the form was
+    // read in, and now. Unticked, nothing. It is recorded against the address once the address is confirmed.
+    const lettersYes = lettersYesFrom(body.lettersYes, stringVar(LETTERS_TICK_VARIABLE), isApplicantLanguage(body.locale) ? body.locale : locale, now());
+    const proposal = { ...parsed.value.body, roles: rolesKept, ...paySplit, ...(card ? { card } : {}), ...(t.term ? { term: t.term } : {}), ...(membership ? { membership } : {}), locale, ...(lettersYes ? { lettersYes } : {}) };
     const emailKey = emailKeyOf(email);
     // A release smoke test (server/lib/smokeTest.ts): judged above like any other, then written and removed at once,
     // so the table takes it. No cap is spent, no email goes, and no reviewer can ever list it.
@@ -940,6 +955,15 @@ export function register(app: Express, deps: Deps): void {
     }
   }
 
+  /** A ticked yes to letters, recorded now the address is confirmed (server/lib/applicantLettersYes.ts). Never fails the confirm. */
+  async function lettersYesAtConfirm(p: store.StoredOpenProposal, at: Date): Promise<void> {
+    try {
+      await recordLettersYes(getPool(), p, at);
+    } catch (e) {
+      console.error("[open-proposals] the yes to letters was not recorded", e);
+    }
+  }
+
   app.post("/api/open-proposals/confirm", async (req, res) => {
     if (await overLimit(`open-proposal:confirm:${clientIp(req)}`, 30, 60 * 60_000)) return res.status(429).json({ error: OPEN_WORDS.tooManyOpens });
     const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
@@ -956,6 +980,7 @@ export function register(app: Express, deps: Deps): void {
       return res.json({ confirmed: true, message: OPEN_WORDS.addressConfirmed, statusPath: null, locale: lang, replyMoons, afterFounding: replyMoons === null, ...(steps.length ? { steps } : {}) });
     }
     await alignedAtApplication(confirmed.proposal, at);
+    await lettersYesAtConfirm(confirmed.proposal, at);
     try {
       await tellTheCircle(decide, confirmed);
     } catch (e) {
@@ -1020,6 +1045,8 @@ export function register(app: Express, deps: Deps): void {
    * (Rye, 29 Nov 2026, asked whether the admin desk's voice opens to the same deciders: "Yes"). Starting a transcription
    * stays an admin's. Never an agent: an agent account, or anything through the connector, is refused here
    * even when it holds the role (server/lib/onboardingRole.ts, and `voiceViewerOf`, the voice door's own test).
+   * The holder's own agent through the connector READS the list (the lead, 30 Nov 2026), never its settings, links or
+   * recordings (`welcomesPeopleReading` below, for the list alone).
    */
   const welcomesPeople = async (req: Request): Promise<boolean> => {
     if (!onboardingRoleId()) return false;
@@ -1031,14 +1058,29 @@ export function register(app: Express, deps: Deps): void {
     return welcomesPeopleNow(req, pool, me);
   };
 
+  /** The holder of the onboarding role, for the desk's list alone: a read, so the holder's own agent counts too. */
+  const welcomesPeopleReading = async (req: Request): Promise<boolean> => {
+    if (!onboardingRoleId()) return false;
+    const me = await authedUser(req);
+    return me?.id != null && welcomesPeopleToRead(getPool(), me);
+  };
+
   app.get("/api/admin/open-proposals", async (req, res) => {
-    const welcomer = await welcomesPeople(req);
-    if (!welcomer && !(await guardCapability(req, res, "intake.moderate", notTheTeam(!!(await authedUser(req).catch(() => null)))))) return;
+    // A person's own agent through the connector reads the list as far as that person may (the lead, 30 Nov 2026:
+    // "yes" to "every person's own agent reads what that person may read"). An agent ACCOUNT is refused before this
+    // by the applicant door (applicantDoorGuard), and so is every write through the connector.
+    const welcomer = cameThroughAnAgent(req) ? await welcomesPeopleReading(req) : await welcomesPeople(req);
+    // The welcome guide reads the desk too, read only (Rye, 29 Nov 2026; `applicants.read`, server/lib/applicantReaders.ts):
+    // the list and its recordings, never the settings, the links' acts or a transcription.
+    const guide = !welcomer && (await readsApplicants(req, deps, { connector: true }));
+    if (!welcomer && !guide && !(await guardCapability(req, res, "intake.moderate", notTheTeam(!!(await authedUser(req).catch(() => null)))))) return;
     const pool = getPool();
-    // Their voice plays here for the village's admins and the welcoming role's people, never an agent
-    // (server/lib/voiceForViewer.ts; `welcomesPeople` refuses agents and the connector).
+    // Their voice plays here for the village's admins, the welcoming role's people and the welcome guide, never an
+    // agent account (server/lib/voiceForViewer.ts; `welcomesPeople` and `readsApplicants` refuse agent accounts).
     const hearer = await voiceViewerOf(req, pool, await authedUser(req));
-    const hears = hearer.admin || welcomer;
+    // The recordings reach the person's own agent through the connector as far as the person hears them (the lead, 30 Nov
+    // 2026: "Recordings CAN go through the connector"); an agent ACCOUNT is refused before this by the applicant door.
+    const hears = hearer.admin || welcomer || guide;
     const [s, links, open, adopted, roles] = await Promise.all([settings(), store.listOpenLinks(pool), store.listOpenProposals(pool, ["confirmed"]), store.listRecentlyAdopted(pool), offered()]);
     // ADOPTED PEOPLE STAY IN START UNTIL THEIR FIRST WEEK IS DONE (the lead, 30 Nov 2026; `inFirstWeek`): counted from
     // the start day their letter gave, or the adoption when that cannot be read.
@@ -1103,6 +1145,9 @@ confirmedAt: p.confirmedAt,
             }
           : null,
       })),
+      // NO PAY CEILING SET YET (the lead, 1 Dec 2026): the open paid roles whose card sets no ceiling, named as the
+      // desk names them, for an ADMIN only, who can set it. The welcoming role's people are never sent the list.
+      ...(hearer.admin ? { noCeiling: roles.filter((r) => r.paid && !r.payCeiling && !r.futureVenture).map((r) => ({ roleId: r.id, name: roleName.get(r.id) as string })) } : {}),
       // Whether a recording can be written down now, so the panel draws its buttons (shared/voiceTranscribe.ts).
       transcribeOn: hearer.admin ? (await (deps.storedTranscribe?.providers ?? (() => providersNow(pool)))()).length > 0 : false,
     });
@@ -1192,9 +1237,12 @@ confirmedAt: p.confirmedAt,
   app.get("/api/admin/open-proposals/:id/voice/:noteId", async (req, res) => {
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
-    const welcomer = await welcomesPeople(req);
-    if (!welcomer && !(await guardCapability(req, res, "intake.moderate"))) return;
-    if (!welcomer && !(await voiceViewerOf(req, getPool(), await authedUser(req))).admin) return res.status(404).json({ error: "not_found" });
+    // The person's own agent through the connector hears what the person hears (the lead, 30 Nov 2026).
+    const welcomer = cameThroughAnAgent(req) ? await welcomesPeopleReading(req) : await welcomesPeople(req);
+    // The welcome guide hears them too, a read (server/lib/applicantReaders.ts refuses agent accounts).
+    const listens = welcomer || (await readsApplicants(req, deps));
+    if (!listens && !(await guardCapability(req, res, "intake.moderate"))) return;
+    if (!listens && !(await voiceViewerOf(req, getPool(), await authedUser(req))).admin) return res.status(404).json({ error: "not_found" });
     const id = String(req.params.id ?? "");
     const noteId = String(req.params.noteId ?? "");
     const p = /^op-[0-9a-f]{20}$/.test(id) ? await store.readOpenProposal(getPool(), id) : null;
@@ -1345,7 +1393,7 @@ export async function tidyOpenProposals(pool: Pool, at: Date, fileDir?: string, 
     if (!invite || invite.usedByUserId) continue;
     if (await store.anonymiseOpenProposal(pool, p.id, at)) anonymised += 1;
   }
-  // The member door's applications lose the same three sections at the same age (withdrawn or not adopted).
+  // The member door's applications lose the same three sections, and Beyond the role, at the same age (withdrawn or not adopted).
   const doorCleared = await clearAboutYouDecidedBefore(pool, cutoff);
   // Scores and conversation notes follow the application's retention (role journey L5): cleared with the name and address.
   const cleared = await clearReviewOf(pool, await refsDueForClearing(pool, cutoff), at);

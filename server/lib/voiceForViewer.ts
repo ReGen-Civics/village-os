@@ -6,10 +6,14 @@
  * reads to agents once the Anchor approves AI agents, so that promise has to
  * be kept where the data is served, too:
  *
- *   - An agent never gets them: a call through the connector (it says so with
- *     `x-village-connector`, server/routes/agentMcp.ts) or from an account
- *     marked as an agent's. A person who sends the header only hides them from
- *     themself, so trusting it can never open anything.
+ *   - An agent ACCOUNT never gets them.
+ *   - A person's own agent through the connector (`x-village-connector`,
+ *     server/routes/agentMcp.ts) hears and reads exactly what that person may:
+ *     the lead, 30 Nov 2026, "Recordings CAN go through the connector and my
+ *     agent should be able to see the dictations of the recordings." Every
+ *     door still asks whether the person may hear it at all, and a write
+ *     through the connector is refused before any route (applicantDoorGuard).
+ *     Scarlet's own rule (NEVER_TO_THE_GUIDE) is a different door, unchanged.
  *   - Admin's applications panel plays them to the village's admins
  *     (admin or founder), whom the consent tick names, and to nobody else who
  *     holds `intake.moderate`. The decider page plays them to its deciders.
@@ -19,7 +23,7 @@ import type { Pool } from "mysql2/promise";
 import { isAgentAccount } from "../repos/agentAccounts";
 
 export interface VoiceViewer {
-  /** The caller is an agent, or speaks through the connector. */
+  /** The caller is an agent ACCOUNT. A person's own agent through the connector is that person (the lead, 30 Nov 2026). */
   agent: boolean;
   /** An admin or a founder of this village, and a person. */
   admin: boolean;
@@ -27,7 +31,7 @@ export interface VoiceViewer {
 
 export async function voiceViewerOf(req: { get(name: string): string | undefined }, db: Pool, user: { id?: unknown; role?: unknown } | null | undefined): Promise<VoiceViewer> {
   const id = user?.id != null ? String(user.id) : null;
-  const agent = !!req.get("x-village-connector") || (id ? await isAgentAccount(db, id) : false);
+  const agent = id ? await isAgentAccount(db, id) : false;
   const admin = !agent && (user?.role === "admin" || user?.role === "founder");
   return { agent, admin };
 }

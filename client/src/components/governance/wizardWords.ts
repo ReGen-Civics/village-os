@@ -19,7 +19,7 @@ import { useLingui } from "@/i18n/runtime";
 
 export const WIZARD_WORDS: Readonly<Record<string, MessageDescriptor>> = {
   "Recurring": msg({ message: "Recurring", context: "proposal wizard" }),
-  "Apply for a role": msg({ message: "Apply for a role", context: "proposal wizard" }),
+  "Make a proposal for a role": msg({ message: "Make a proposal for a role", context: "proposal wizard" }),
   "Propose to join the team in one role or up to three, with what you'll have done by the end of the season and the terms you hold them on.": msg({ message: "Propose to join the team in one role or up to three, with what you'll have done by the end of the season and the terms you hold them on.", context: "proposal wizard" }),
   "Your proposal and its terms go to whoever welcomes people into roles, or to the whole village by vote. Every member can read the terms. A vote names the roles, never you or the money.": msg({ message: "Your proposal and its terms go to whoever welcomes people into roles, or to the whole village by vote. Every member can read the terms. A vote names the roles, never you or the money.", context: "proposal wizard" }),
   "Propose and align": msg({ message: "Propose and align", context: "proposal wizard" }),
@@ -36,6 +36,8 @@ export const WIZARD_WORDS: Readonly<Record<string, MessageDescriptor>> = {
   "Each with a \"done when\", so anyone can check it without asking you. Members read this; a vote never shows it.": msg({ message: "Each with a \"done when\", so anyone can check it without asking you. Members read this; a vote never shows it.", context: "proposal wizard" }),
   "Which of the village's goals for the season your work serves": msg({ message: "Which of the village's goals for the season your work serves", context: "proposal wizard" }),
   "About you": msg({ message: "About you", context: "proposal wizard" }),
+  "Beyond the role": msg({ message: "Beyond the role", context: "proposal wizard" }),
+  "Optional, and kept exactly as you write it: how you'd like to grow, show up for the team and the land, and what else you'd love to bring.": msg({ message: "Optional, and kept exactly as you write it: how you'd like to grow, show up for the team and the land, and what else you'd love to bring.", context: "proposal wizard" }),
   "A few facts, up to six references, and how a background check works. Your time zone is on your profile and your earliest start is the first day on the next step, so we don't ask them again.": msg({ message: "A few facts, up to six references, and how a background check works. Your time zone is on your profile and your earliest start is the first day on the next step, so we don't ask them again.", context: "proposal wizard" }),
   "Only the people who decide your proposal see this. No AI reads it.": msg({ message: "Only the people who decide your proposal see this. No AI reads it.", context: "proposal wizard" }),
   "The terms": msg({ message: "The terms", context: "proposal wizard" }),

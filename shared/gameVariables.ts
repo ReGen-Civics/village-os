@@ -3038,11 +3038,30 @@ export const VARIABLES: VariableDef[] = [
     default: "false",
   },
   {
+    // The lead, 1 Dec 2026: the role proposal form's one tick for the village's letters (shared/proposalLettersYes.ts).
+    key: "proposals.letters_tick",
+    category: "The village's people",
+    label: "The words of the letters tick on the role proposal form",
+    description:
+      "The role proposal form and Start a conversation carry one tick, unticked until the applicant ticks it, that says yes to the village's letters. These are its words. A tick records a yes to letters for that address once the address is confirmed, with these words and when; no tick records nothing and never stops a proposal going. Left as it is, the form shows the platform's words in the reader's language. Words you write here are shown as you wrote them, in every language.",
+    type: "text",
+    default: "Yes, send me news and invitations from the village, like open calls and gatherings. I can stop any time.",
+  },
+  {
     key: "org.onboarding_role",
     category: "The village's people",
     label: "The role that sends first replies to applicants",
     description:
       "The role whose holders are reminded to send each applicant a first reply within 3 business days, and are told when an application has not moved for ten days. Paste the role id from the org chart. Leave it empty and the admins are told instead. Reminders only: nothing here adopts or declines anybody.",
+    type: "text",
+    default: "",
+  },
+  {
+    key: "org.community_role",
+    category: "The village's people",
+    label: "The role that decides applicants beside the welcoming role",
+    description:
+      "The role whose holders decide each applicant together with the people holding the role that sends first replies: they read the application in full, move it through its steps, and adopt or decline it, until the village is handed the power to place people in roles, when its vote decides. The desk's settings and links, letter drafts, role cards and the first reply stay with the role that sends first replies. Paste the role id from the org chart. Leave it empty and nobody decides through this setting.",
     type: "text",
     default: "",
   },

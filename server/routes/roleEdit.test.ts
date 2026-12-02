@@ -563,6 +563,28 @@ describe.skipIf(!configured)("Edit this role", () => {
       await variable("");
     });
 
+    it("gives the community role's holder no card door (Rye, 29 Nov 2026: the community role decides applicants; the cards stay the welcoming role's)", async () => {
+      const COMMONER = "commoner-1";
+      USERS[COMMONER] = { id: COMMONER, name: "Cy Commons", role: "member" };
+      await pool.query("INSERT INTO users (id, name, email, password_hash) VALUES (?, ?, ?, 'x')", [COMMONER, "Cy Commons", `${COMMONER}@example.test`]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+      const { id: community } = await seedRole();
+      expect(await seatHolder(pool, community, { userId: COMMONER, seasonId: "s1" })).toMatchObject({ ok: true });
+      await pool.query("INSERT INTO game_variables (config_key, value) VALUES ('org.community_role', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [community]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+      await loadVariables(pool);
+      try {
+        const { id } = await seedRole();
+        expect((await call("GET", "/api/org/role-edit/access", COMMONER)).json.door).toBeNull();
+        expect((await call("GET", `/api/org/role-edit/${id}`, COMMONER)).status).toBe(403);
+        expect((await call("POST", `/api/org/role-edit/${id}`, COMMONER, { words: { aim: "Not hers to write" } })).status).toBe(403);
+        expect((await row(id)).aim).toBe("Old aim");
+        // CONTROL: the welcoming role's holder has the door in the same village.
+        expect((await call("GET", "/api/org/role-edit/access", WELCOMER)).json.door).toBe("card");
+      } finally {
+        await pool.query("INSERT INTO game_variables (config_key, value) VALUES ('org.community_role', '') ON DUPLICATE KEY UPDATE value = VALUES(value)"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+        await loadVariables(pool);
+      }
+    });
+
     it("opens the card door for her, and no door for a member without the role, an agent seated in it, or the connector", async () => {
       const { id } = await seedRole();
       expect((await call("GET", "/api/org/role-edit/access", WELCOMER)).json.door).toBe("card");

@@ -20,6 +20,7 @@ import { INBOX_WORDS, TERM_WORDS, neverProposable, plain, type InboxBody, type I
 import { getDraft as getMapDraft, publishedVersion } from "./mapScene";
 import { hasListingColumn, rolesWithListing } from "../repos/agentProposals";
 import { pageSpecForSection } from "../../shared/pageContent";
+import { pageChanges, plainChanges, rebasePage, rebasePlain, type PlainChanges } from "../../shared/approvalChanges";
 
 /**
  * A page's words named as Admin Pages names the page ("the Team page" for `page-team`), never by its content key (QA
@@ -214,4 +215,60 @@ export async function runRevert(body: InboxBody, run: RouteRunner): Promise<{ ok
   if (!body.revert) return { ok: false, error: INBOX_WORDS.noRevert };
   const a = await run(body.revert);
   return a.status < 300 ? { ok: true } : { ok: false, error: failureWords(a) };
+}
+
+// ── Plain words, and filing again on today's words (6B item 9) ───────────────
+
+/** The content block a page-words proposal names, from its stored call. */
+export function pageCopySection(body: InboxBody): string | null {
+  const m = /^\/api\/admin\/content\/([A-Za-z0-9_-]+)$/.exec(String(body.call?.path ?? ""));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+/** A block's changes in plain words: through its page's spec where one claims it, leaf by leaf otherwise. */
+export function blockChanges(section: string, before: unknown, after: unknown): PlainChanges {
+  const spec = pageSpecForSection(section);
+  return spec ? pageChanges(spec, before, after) : plainChanges(before, after);
+}
+
+/** The same intended edits carried onto today's block. */
+export function blockRebased(section: string, filedAgainst: unknown, proposed: unknown, today: unknown): unknown {
+  const spec = pageSpecForSection(section);
+  return spec ? rebasePage(spec, filedAgainst, proposed, today) : rebasePlain(filedAgainst, proposed, today);
+}
+
+export interface PageCopyView {
+  /** What it was filed to change. */
+  changes: PlainChanges;
+  /** The live words moved since it was filed, so its own route will refuse it as it is. */
+  moved: boolean;
+  /** When moved: what filing it again on today's words would change. Empty when today already says it. */
+  today: PlainChanges | null;
+}
+
+/** How a page-words card reads: what it changes, and, where the live words moved, what filing again would change. */
+export function pageCopyView(body: InboxBody, deps: Pick<FilingDeps, "content" | "contentVersion">): PageCopyView | null {
+  const section = pageCopySection(body);
+  if (!section || !body.call) return null;
+  const filedAgainst = body.revert?.body;
+  const proposed = body.call.body;
+  const changes = blockChanges(section, filedAgainst, proposed);
+  const was = body.call.headers?.["x-content-was"];
+  const live = deps.content(section);
+  const moved = typeof was === "string" && was !== deps.contentVersion(live);
+  return { changes, moved, today: moved ? blockChanges(section, live, blockRebased(section, filedAgainst, proposed, live)) : null };
+}
+
+/**
+ * File a page-words proposal again on today's words: the same edits on the block as it stands now, read against the
+ * page's rules exactly as a first filing is (`filePageCopy`). Nothing is written to the page: the result waits for a
+ * person like any filing.
+ */
+export async function refilePageCopy(deps: FilingDeps, body: InboxBody): Promise<Filing> {
+  const section = pageCopySection(body);
+  if (!section || !body.call) return { ok: false, error: INBOX_WORDS.notRefilable };
+  const live = deps.content(section);
+  const content = blockRebased(section, body.revert?.body, body.call.body, live);
+  if (JSON.stringify(content) === JSON.stringify(live)) return { ok: false, error: INBOX_WORDS.alreadySays };
+  return filePageCopy(deps, { section, content });
 }

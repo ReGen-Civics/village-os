@@ -81,7 +81,8 @@ import type { Express } from "express";
 import type { PoolConnection } from "mysql2/promise";
 import { isVillageHeld, type Capability } from "../../shared/capabilities";
 import { whoMayPutHandToVillage, type HandOpenerRule } from "../../shared/powerHands";
-import { onboardingPeople, onboardingRoleId, welcomingAuthority, withOnboardingPeople } from "../lib/onboardingRole";
+import { readsApplicants } from "../lib/applicantReaders";
+import { applicantDeciderPeople, communityPeople, communityRoleId, deciderAuthority, onboardingPeople, onboardingRoleId, withOnboardingPeople } from "../lib/onboardingRole";
 import {
   ADOPTING_POWER,
   adoptionPath,
@@ -199,6 +200,8 @@ type Deps = Pick<
   AppDeps,
   "authedUser" | "capabilityCtx" | "guardCapability" | "getPool" | "notify" | "notifyAdmins" | "overLimit" | "members" | "firstName"
 > & {
+  /** The one gate's verdict, for the welcome guide's read (`applicants.read`, server/lib/applicantReaders.ts). Absent: nobody reads through it. */
+  mayAct?: AppDeps["mayAct"];
   /** The post office, for the email that goes with a notice. Absent in a deployment with no mail: the bell still rings. */
   postEmail?(email: OutgoingEmail): Promise<PostResult>;
   projectName?(): string;
@@ -295,16 +298,17 @@ export function register(app: Express, deps: Deps): void {
 
   /**
    * Who adopts seats today, and why: the raised-hand door's one rule over `org.seat`, with the people holding the
-   * role that welcomes people beside its live holders (Rye, 29 Nov 2026, server/lib/onboardingRole.ts). Two things
-   * ride on it: `seatAlone`, the rule over `org.seat` by itself, which decides an application whose role proposal
-   * changes roles (that changes the structure, which the welcoming role does not); and `welcomers`, the people
-   * holding the welcoming role, who read every application's substance even where a ballot decides it.
+   * role that welcomes people and the community role beside its live holders (Rye, 29 Nov 2026,
+   * server/lib/onboardingRole.ts, `applicantDeciderPeople`). Two things ride on it: `seatAlone`, the rule over
+   * `org.seat` by itself, which decides an application whose role proposal changes roles (that changes the
+   * structure, which neither role does); and `welcomers`, the people holding the welcoming role alone, who read every
+   * application's substance even where a ballot decides it. The community role reads it where it decides.
    */
   async function adoptionRule(viewer: any, known?: Awaited<ReturnType<typeof capabilityCtx>>): Promise<HandOpenerRule & { seatAlone: HandOpenerRule; welcomers: readonly string[] }> {
     const ctx = known ?? (await capabilityCtx(viewer));
     const seatAlone = whoMayPutHandToVillage(isVillageHeld(ADOPTING_POWER as Capability, ctx.villageHeld), await liveHoldersOf(ADOPTING_POWER));
-    const welcomers = await onboardingPeople(getPool());
-    return { ...withOnboardingPeople(seatAlone, welcomers), seatAlone, welcomers };
+    const [welcomers, deciders] = await Promise.all([onboardingPeople(getPool()), applicantDeciderPeople(getPool())]);
+    return { ...withOnboardingPeople(seatAlone, deciders), seatAlone, welcomers };
   }
 
   /**
@@ -325,13 +329,20 @@ export function register(app: Express, deps: Deps): void {
       }),
     );
     const villageHolds = isVillageHeld(ADOPTING_POWER as Capability, ctx.villageHeld);
-    // The welcoming role adopts beside them (Rye, 29 Nov 2026), named as the rule reads it: while a role holds `org.seat`
-    // live, and when nobody does, until the village is handed the power; never on a proposal that changes roles.
-    const welcomers = !changes && !villageHolds ? (await onboardingPeople(getPool())).filter((id) => id !== candidateId && !live.has(id)) : [];
-    if (welcomers.length) {
-      const roleId = onboardingRoleId();
-      const names = (await Promise.all(welcomers.map((id) => nameOf(id)))).filter((x): x is string => !!x && x.trim() !== "");
-      groups.push({ name: (await listOrgRoles(getPool())).find((r) => r.id === roleId)?.name ?? roleId, holders: names });
+    // The welcoming role and the community role adopt beside them (Rye, 29 Nov 2026), named as the rule reads it: while
+    // a role holds `org.seat` live, and when nobody does, until the village is handed the power; never on a proposal
+    // that changes roles. Somebody in both is named once, under the welcoming role.
+    const welcomers: string[] = [];
+    if (!changes && !villageHolds) {
+      const named = new Set<string>();
+      for (const [roleId, people] of [[onboardingRoleId(), await onboardingPeople(getPool())], [communityRoleId(), await communityPeople(getPool())]] as const) {
+        const here = people.filter((id) => id !== candidateId && !live.has(id) && !named.has(id));
+        if (!here.length) continue;
+        here.forEach((id) => named.add(id));
+        welcomers.push(...here);
+        const names = (await Promise.all(here.map((id) => nameOf(id)))).filter((x): x is string => !!x && x.trim() !== "");
+        groups.push({ name: (await listOrgRoles(getPool())).find((r) => r.id === roleId)?.name ?? roleId, holders: names });
+      }
     }
     return {
       villageHolds,
@@ -451,6 +462,8 @@ export function register(app: Express, deps: Deps): void {
     known?: { ballot: ApplicationBallot | null; seats: SeatForCapacity[]; view: TextView | null; proposal: StoredProposal | null; asks: StoredAsk[]; askRoles: AskRoles },
     /** Who adopts it in this village, in words, while it waits (E8). The one-application read says it; the list does not. */
     whoAdopts: string | null = null,
+    /** The welcome guide's read (`applicants.read`, Rye, 29 Nov 2026): the substance, read only. Never the acts. */
+    readsAll = false,
   ) {
     const pool = getPool();
     const seats = known ? known.seats : await seatsForUpdate(pool, a.seatIds);
@@ -465,8 +478,9 @@ export function register(app: Express, deps: Deps): void {
     const changes = !!proposal && changesRoles(proposal.body);
     // The acts follow the rule that decides this one: `org.seat` alone when it changes roles (server/lib/onboardingRole.ts).
     const rule = ruleIn && changes ? ruleIn.seatAlone : ruleIn;
-    // The reads: the deciders, and the people holding the welcoming role whoever decides it (Rye, 29 Nov 2026).
-    const readsIt = !!viewerId && ((ruleIn?.who === "live-holders" && ruleIn.holders.includes(viewerId)) || !!ruleIn?.welcomers.includes(viewerId));
+    // The reads: the deciders of this one (the community role only where it decides), and the people holding the
+    // welcoming role whoever decides it (Rye, 29 Nov 2026).
+    const readsIt = !!viewerId && (readsAll || (rule?.who === "live-holders" && rule.holders.includes(viewerId)) || !!ruleIn?.welcomers.includes(viewerId));
     const asks = proposal ? (known ? known.asks : ((await asksFor(pool, [proposal.id])).get(proposal.id) ?? [])) : [];
     // The roles the asked hold, by title, for the tally (role proposals PR D). The list reads them once for every row.
     const askRoles = known ? known.askRoles : await askRolesFor(pool, asks);
@@ -877,6 +891,8 @@ export function register(app: Express, deps: Deps): void {
     const candidate = typeof rawCandidate === "string" ? rawCandidate.trim() : null;
     const rule = await adoptionRule(viewer);
     const pool = getPool();
+    // The welcome guide reads every application's substance here, read only (server/lib/applicantReaders.ts).
+    const readsAll = await readsApplicants(req, deps);
     const all = candidate ? await applicationsOfCandidates(pool, [candidate]) : await listApplications(pool);
     const isSelf = candidate !== null && candidate === String(viewer.id);
     const held = isSelf ? await pastSeatingsWithoutApplication(pool, [candidate]) : [];
@@ -898,7 +914,7 @@ export function register(app: Express, deps: Deps): void {
           proposal: proposals.get(a.id) ?? null,
           asks: asks.get(proposals.get(a.id)?.id ?? "") ?? [],
           askRoles,
-        }),
+        }, null, readsAll),
       ),
     );
     if (candidate === null) return res.json({ applications });
@@ -1023,7 +1039,8 @@ export function register(app: Express, deps: Deps): void {
       const changes = !!proposal && changesRoles(proposal.body);
       whoAdopts = whoAdoptsWords({ ...(await adopterFacts(viewer, a.candidateUserId, changes)), changesRoles: changes });
     }
-    const application = await served(a, String(viewer.id), await adoptionRule(viewer), undefined, whoAdopts);
+    // The welcome guide reads its substance, read only (server/lib/applicantReaders.ts); the acts stay with the rule.
+    const application = await served(a, String(viewer.id), await adoptionRule(viewer), undefined, whoAdopts, await readsApplicants(req, deps));
     // Above the role's commitment limit (the lead, 20 Nov 2026): the confirm step, for whoever may adopt it only.
     let overLimit: { ask: string; roles: Array<OverLimitRole & { words: string }> } | null = null;
     if (a.status === "awaiting-holder" && (application as any)?.you?.mayAdopt) {
@@ -1166,8 +1183,8 @@ export function register(app: Express, deps: Deps): void {
     const carrying = rolesCarrying(ADOPTING_POWER);
     const seatedIn = loadRoleHolders().find((h) => h.userId === actorId && carrying.some((r) => r.id === h.roleId))?.roleId ?? "badge";
     const pool = getPool();
-    // Decided through the welcoming role alone (Rye, 29 Nov 2026): the record names that role.
-    const welcoming = await welcomingAuthority(pool, actorId, await liveHoldersOf(ADOPTING_POWER));
+    // Decided through the welcoming role or the community role alone (Rye, 29 Nov 2026): the record names that role.
+    const welcoming = await deciderAuthority(pool, actorId, await liveHoldersOf(ADOPTING_POWER));
     const now = new Date();
     const tz = seatCalendar().timezone || "UTC";
     let draftId: string | null = null;

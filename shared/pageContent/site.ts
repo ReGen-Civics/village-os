@@ -39,9 +39,67 @@ export const SITE_PAGE: PageSpec = {
           label: "Picture address",
           help: "The address of any picture you uploaded. It is cropped to the share size, 1200 by 630, automatically. Leave blank to use your homepage picture.",
           kind: "link",
+          picture: true,
           max: 500,
           default: "",
           optional: true,
+        },
+      ],
+      lists: [
+        {
+          /*
+           * ONE PAGE'S OWN CARD (the lead, 1 Dec 2026). A link to /roles drew
+           * the same picture and sentence as a link to the homepage. A row
+           * here gives one address its own picture and sentence; a blank box
+           * in a row keeps the Whole site answer above, and no rows at all is
+           * every village's starting point, so nothing changes until a
+           * village writes one. Read by server/lib/pageMeta.ts.
+           */
+          key: "pages",
+          label: "A page's own card",
+          help: "Give one page its own title, picture and sentence when its link is shared. Anything left blank uses the card above, and the page's own name for the title.",
+          itemLabel: "Page card",
+          titleKey: "path",
+          maxItems: 24,
+          fields: [
+            {
+              key: "path",
+              label: "Page address",
+              help: "The page's address on this site, like /roles or /work-with-us. Use / for the homepage.",
+              kind: "link",
+              max: 120,
+              default: "",
+            },
+            {
+              key: "title",
+              label: "Title",
+              help: "The bold line under the picture. Leave blank to use the page's name and your village's name.",
+              kind: "text",
+              max: 70,
+              default: "",
+              optional: true,
+            },
+            {
+              key: "image",
+              label: "Picture address",
+              help: "A picture you uploaded, cropped to 1200 by 630 automatically. Upload one made at 1200 by 630 to keep every word on it in view.",
+              kind: "link",
+              picture: true,
+              max: 500,
+              default: "",
+              optional: true,
+            },
+            {
+              key: "description",
+              label: "One sentence about this page",
+              help: "Shown under the page's name in the preview. Search engines show about 155 characters.",
+              kind: "long",
+              max: 160,
+              default: "",
+              optional: true,
+            },
+          ],
+          default: [],
         },
       ],
     },

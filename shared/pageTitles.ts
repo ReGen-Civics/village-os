@@ -145,7 +145,7 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   "/governance/decisions/changes": "Change request",
   "/decisions": "Decisions",
   "/propose": "Make a proposal",
-  "/propose-a-role": "Apply", // the founding application (QA P1-17); without it the prefix read "Start a proposal"
+  "/propose-a-role": "Make a proposal", // the founding application (QA P1-17: without a key the prefix read "Start a proposal"); its own heading reads "Make a proposal: <role>", and the lead's word is proposal, never apply (1 Dec 2026)
   "/role-applications": "Role proposal",
   "/open-proposals": "A proposed role", // somebody with no account proposed it (0305)
   "/reset": "A fresh start", // clears this device's copy of the site (client/src/pages/Reset.tsx)

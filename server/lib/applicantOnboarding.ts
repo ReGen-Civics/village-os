@@ -103,19 +103,26 @@ export interface Standing {
   isInterviewer: boolean;
   /** The roles the viewer holds now, to tell which references they own. */
   roles: Set<string>;
+  /**
+   * The welcome guide's read (`applicants.read`, Rye, 29 Nov 2026; server/lib/applicantReaders.ts): reads everything a
+   * reviewer reads, and no act. Set only by a READ door that asked the gate; `standingOf` never sets it, so every act
+   * here, which asks `standingOf` itself, refuses a guide by construction.
+   */
+  guide: boolean;
 }
 
 export async function standingOf(deps: ReviewDeps, ref: string, viewerId: string): Promise<Standing> {
   const pool = deps.getPool();
   const own = await isApplicant(deps, ref, viewerId);
   const recused = (await review.recusedUsers(pool, ref)).includes(viewerId);
-  // The placers: the live holders of `org.seat` and the people holding the welcoming role (server/lib/onboardingRole.ts).
+  // The placers: the live holders of `org.seat` and the people deciding beside them, the welcoming role and the
+  // community role (server/lib/onboardingRole.ts).
   const holdsPower = !own && (await applicationDeciders(deps)).includes(viewerId);
   const asked = kindOfRef(ref) === "open" ? ((await asksFor(pool, [ref])).get(ref) ?? []).some((a) => a.userId === viewerId) : false;
   const isFinalCall = !own && (await finalCallHolders(pool)).includes(viewerId);
   const roles = new Set(await review.rolesHeldBy(pool, viewerId));
   const isInterviewer = !own && (isFinalCall || (await review.interviewsOf(pool, ref)).some((i) => roles.has(i.roleId)));
-  return { isApplicant: own, recused, isReviewer: !own && (holdsPower || asked), holdsPower, isFinalCall, isInterviewer, roles };
+  return { isApplicant: own, recused, isReviewer: !own && (holdsPower || asked), holdsPower, isFinalCall, isInterviewer, roles, guide: false };
 }
 
 /** The reference rule's reader, from a standing ("Interviewers + placers"). */
@@ -456,7 +463,8 @@ async function guideItemsOf(deps: Pick<ReviewDeps, "getPool">, ref: string): Pro
 
 /** The guide and the notes the viewer may read, or null when they may not use it. Notes only: nothing is scored or ranked. */
 async function guideFor(deps: ReviewDeps, ref: string, s: Standing, viewerId: string): Promise<GuideView | null> {
-  if (kindOfRef(ref) !== "open" || !mayUseGuide(referenceReader(s))) return null;
+  // The welcome guide reads it; writing a note on it asks `standingOf` again (`saveGuideNote`), which never sets `guide`.
+  if (kindOfRef(ref) !== "open" || !(mayUseGuide(referenceReader(s)) || s.guide)) return null;
   const items = await guideItemsOf(deps, ref);
   if (!items) return null;
   const stored = (await guideRepo.guideNotesOf(deps.getPool(), ref)).filter((n) => items.some((i) => i.key === n.key));
@@ -542,20 +550,22 @@ export interface Walkthrough {
  * interviews on it: they get the same 404 as a stranger. The applicant always
  * gets null.
  */
-export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: string): Promise<Walkthrough | null> {
+export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: string, opts: { guide?: boolean; interviewer?: boolean } = {}): Promise<Walkthrough | null> {
   const pool = deps.getPool();
   const steps = await review.stepsOf(pool, ref);
   // A member's own application walks only its references here, and only when it asks for them: a first long-term
   // role, or one whose references were already asked for (the lead, 19 Nov 2026). The rest stays on its own page.
   const member = !steps.some((x) => x.kind === "confirmed") ? await memberApplicationFacts(pool, ref) : null;
   if (!steps.some((x) => x.kind === "confirmed") && !(member && (member.firstRole || steps.some((x) => x.kind === "refs_asked")))) return null;
-  const s = await standingOf(deps, ref, viewerId);
+  const standing = await standingOf(deps, ref, viewerId);
+  // The welcome guide (`applicants.read`, asked by the route): read only, never their own, never once they stepped out.
+  const s: Standing = { ...standing, guide: !!opts.guide && !standing.isApplicant && !standing.recused };
   if (s.isApplicant) return null;
   const stored = await repo.referencesOf(pool, ref);
   const owned = stored.filter((r) => ownsReference(s, r, viewerId));
   const interviews = await review.interviewsOf(pool, ref);
   const interviewer = interviews.some((i) => s.roles.has(i.roleId));
-  if (!s.isReviewer && !s.isFinalCall && !interviewer) return null;
+  if (!s.isReviewer && !s.isFinalCall && !interviewer && !s.guide) return null;
   void owned;
 
   const decidedStep = steps.find((x) => x.kind === "decided");
@@ -599,7 +609,7 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
     track.next = `${track.next} They start ${weekdayName(weekdayOfIso(start.iso), "en")} ${wordsIn("en").day(start.iso)}: ${START_RULE_WORDS[start.rule](day)}.${buddyName ? ` Their buddy is ${buddyName}.` : ""}`;
   }
 
-  const readsAll = mayReadReference({ ...referenceReader(s), isApplicant: false });
+  const readsAll = s.guide || mayReadReference({ ...referenceReader(s), isApplicant: false });
   const visible = s.recused || !readsAll ? [] : stored;
   const ownerIds = visible.map((r) => r.ownerUserId).filter((u): u is string => !!u);
   const ownerNames = new Map<string, string>();
@@ -637,16 +647,17 @@ export async function walkthroughFor(deps: ReviewDeps, ref: string, viewerId: st
     },
     roles: mayAssign ? await review.activeRoles(pool) : [],
     members: s.holdsPower && !s.recused && open ? await review.membersHoldingRoles(pool) : [],
-    scorecards: await scorecardsFor(deps, ref, viewerId),
+    scorecards: await scorecardsFor(deps, ref, viewerId, { guide: s.guide, interviewer: s.guide && !!opts.interviewer }),
     guide: await guideFor(deps, ref, s, viewerId),
     conversations: await conversationNotesFor(deps, ref, s, viewerId, interviews),
     reflections: await reflectionsFor(deps, ref, s, interviews),
-    ...(await versionsView(deps, ref, s.isReviewer || s.isFinalCall)),
+    ...(await versionsView(deps, ref, s.isReviewer || s.isFinalCall || s.guide)),
     roleNames: { followup: followRole ? (names.get(followRole) ?? null) : null, finalCall: finalRole ? (names.get(finalRole) ?? null) : null, anchorCircle: await review.anchorCircleName(pool) },
     you: {
       // D1: the first reply's own gate, mirrored (server/routes/applicationReview.ts `first-reply`): the role named in
       // `org.onboarding_role`, or the power to fill roles, and never the applicant. Offered only while it is the act.
-      mayFirstReply: !member && track.primary === "first_reply" && !s.isApplicant && (s.holdsPower || (await isOnboardingPerson(pool, viewerId))),
+      // Never the community role for deciding beside them (Rye, 29 Nov 2026): the first reply stays the welcoming role's.
+      mayFirstReply: !member && track.primary === "first_reply" && !s.isApplicant && ((await deps.liveHoldersOf("org.seat")).includes(viewerId) || (await isOnboardingPerson(pool, viewerId))),
       mayShortlist: !member && open && s.holdsPower && !s.recused && shortlist === null && reviewStageOf(steps) !== "review" && reviewStageOf(steps) !== "not_invited",
       // The same people, the same rule as `reopenShortlist`: a "no", nothing decided.
       mayReopenShortlist: !member && open && s.holdsPower && !s.recused && !s.isApplicant && shortlist === "no" && !steps.some((x) => x.kind === "decided"),
@@ -768,7 +779,8 @@ async function reflectionsFor(deps: ReviewDeps, ref: string, s: Standing, interv
 /** Each conversation this viewer may read, with its notes, oldest first. Never for the applicant or anyone who stepped out. */
 async function conversationNotesFor(deps: ReviewDeps, ref: string, s: Standing, viewerId: string, interviews: review.StoredInterview[]): Promise<ConversationNotesView[]> {
   if (s.isApplicant || s.recused) return [];
-  const readable = interviews.filter((i) => readsConversation(s, i.roleId));
+  // The welcome guide reads every conversation's notes, and books, writes and removes nothing.
+  const readable = interviews.filter((i) => readsConversation(s, i.roleId) || s.guide);
   if (!readable.length) return [];
   const pool = deps.getPool();
   const stored = await notesRepo.conversationNotesOf(pool, ref);
@@ -786,7 +798,7 @@ async function conversationNotesFor(deps: ReviewDeps, ref: string, s: Standing, 
     state: i.state,
     // The call's date and time when somebody said it ("I've booked it"), and whether it may still be set or corrected.
     bookedAt: i.bookedAt ? i.bookedAt.toISOString() : null,
-    mayBook: i.state === "open",
+    mayBook: i.state === "open" && readsConversation(s, i.roleId),
     zone: stringVar(ALL_HANDS_VARIABLES.zone).trim(),
     notes: stored
       .filter((n) => n.interviewId === i.id)
@@ -805,14 +817,23 @@ async function conversationNotesFor(deps: ReviewDeps, ref: string, s: Standing, 
   }));
 }
 
+/**
+ * The interviewer's own notes (Rye, 29 Nov 2026, asked whether interviewer-badge holders also write their interview
+ * notes and scores: "Yes"). `interviewer`: the route asked `writesAsInterviewer` (server/lib/applicantReaders.ts), a
+ * person holding `applicants.read`, never through the connector, never an agent account. It writes the holder's OWN
+ * note on any conversation of an application that is not their own; `standingOf` never sets it.
+ */
+export type InterviewerWrite = { interviewer?: boolean };
+
 /** The conversation a note is added to, when the viewer may write there. */
-async function writableConversation(deps: ReviewDeps, ref: string, viewerId: string, interviewId: number): Promise<{ ok: true; interview: review.StoredInterview } | Refusal> {
+async function writableConversation(deps: ReviewDeps, ref: string, viewerId: string, interviewId: number, opts: InterviewerWrite = {}): Promise<{ ok: true; interview: review.StoredInterview } | Refusal> {
   const pool = deps.getPool();
   const interview = await review.interviewById(pool, interviewId);
   if (!interview || interview.ref !== ref) return refuse(404, "not_found", NOTES_WORDS.notFound);
   const s = await standingOf(deps, ref, viewerId);
+  const interviewer = !!opts.interviewer && !s.isApplicant && !s.recused;
   // Anybody who may not read this conversation gets the same 404 as a stranger (QA round 1).
-  if (!readsConversation(s, interview.roleId)) return refuse(404, "not_found", NOTES_WORDS.notFound);
+  if (!readsConversation(s, interview.roleId) && !interviewer) return refuse(404, "not_found", NOTES_WORDS.notFound);
   // A decided application takes no new note or booked date, and a conversation not yet opened has none (QA round 5).
   if ((await review.stepsOf(pool, ref)).some((x) => x.kind === "decided")) return refuse(409, "decided", NOTES_WORDS.decided);
   if (interview.state === "waiting") return refuse(409, "not_open", NOTES_WORDS.notOpen);
@@ -820,8 +841,8 @@ async function writableConversation(deps: ReviewDeps, ref: string, viewerId: str
 }
 
 /** A written note on one conversation. The other readers get a bell notice; the applicant never does. */
-export async function addConversationText(deps: ReviewDeps, ref: string, viewerId: string, interviewId: number, raw: unknown): Promise<{ ok: true; id: number } | Refusal> {
-  const at = await writableConversation(deps, ref, viewerId, interviewId);
+export async function addConversationText(deps: ReviewDeps, ref: string, viewerId: string, interviewId: number, raw: unknown, opts: InterviewerWrite = {}): Promise<{ ok: true; id: number } | Refusal> {
+  const at = await writableConversation(deps, ref, viewerId, interviewId, opts);
   if (!at.ok) return at;
   const read = readNoteBody(raw);
   if (!read.ok) return refuse(400, read.error, read.error === "empty" ? NOTES_WORDS.empty : NOTES_WORDS.tooLong);
@@ -831,8 +852,8 @@ export async function addConversationText(deps: ReviewDeps, ref: string, viewerI
 }
 
 /** Whether the viewer may add a file to one conversation, checked before its bytes are stored. */
-export async function mayAddConversationFile(deps: ReviewDeps, ref: string, viewerId: string, interviewId: number): Promise<{ ok: true } | Refusal> {
-  const at = await writableConversation(deps, ref, viewerId, interviewId);
+export async function mayAddConversationFile(deps: ReviewDeps, ref: string, viewerId: string, interviewId: number, opts: InterviewerWrite = {}): Promise<{ ok: true } | Refusal> {
+  const at = await writableConversation(deps, ref, viewerId, interviewId, opts);
   return at.ok ? { ok: true } : at;
 }
 
@@ -843,8 +864,9 @@ export async function addConversationFile(
   viewerId: string,
   interviewId: number,
   f: { kind: ConversationNoteKind; fileName: string; originalName: string },
+  opts: InterviewerWrite = {},
 ): Promise<{ ok: true; id: number } | Refusal> {
-  const at = await writableConversation(deps, ref, viewerId, interviewId);
+  const at = await writableConversation(deps, ref, viewerId, interviewId, opts);
   if (!at.ok) return at;
   if (f.kind === "text" || !CONVERSATION_NOTE_KINDS.includes(f.kind)) return refuse(400, "kind", NOTES_WORDS.wrongType);
   const id = await notesRepo.addConversationNote(deps.getPool(), { ref, interviewId, authorUserId: viewerId, kind: f.kind, body: null, fileName: f.fileName, originalName: f.originalName.slice(0, 255), at: deps.now() });
@@ -853,19 +875,21 @@ export async function addConversationFile(
 }
 
 /** The author takes their note or file off. */
-export async function removeConversationNote(deps: ReviewDeps, ref: string, viewerId: string, id: number): Promise<{ ok: true } | Refusal> {
+export async function removeConversationNote(deps: ReviewDeps, ref: string, viewerId: string, id: number, opts: InterviewerWrite = {}): Promise<{ ok: true } | Refusal> {
   const pool = deps.getPool();
   const note = await notesRepo.conversationNoteById(pool, ref, id);
   if (!note) return refuse(404, "not_found", NOTES_WORDS.notFound);
   // A non-reader learns nothing, not even that the note exists; a reader who did not write it is told why.
   const interview = await review.interviewById(pool, note.interviewId);
-  if (!interview || !readsConversation(await standingOf(deps, ref, viewerId), interview.roleId)) return refuse(404, "not_found", NOTES_WORDS.notFound);
+  const s = await standingOf(deps, ref, viewerId);
+  const interviewer = !!opts.interviewer && !s.isApplicant && !s.recused;
+  if (!interview || (!readsConversation(s, interview.roleId) && !interviewer)) return refuse(404, "not_found", NOTES_WORDS.notFound);
   if (!mayRemoveNote(note.authorUserId, viewerId)) return refuse(403, "not_yours", NOTES_WORDS.notYours);
   return (await notesRepo.removeConversationNote(pool, ref, id, viewerId)) ? { ok: true } : refuse(404, "not_found", NOTES_WORDS.notFound);
 }
 
 /** One note's file for a reader who may read its conversation, or null for anybody else (the same 404 as a stranger). */
-export async function conversationFileFor(deps: ReviewDeps, ref: string, viewerId: string, id: number): Promise<{ fileName: string; originalName: string } | null> {
+export async function conversationFileFor(deps: ReviewDeps, ref: string, viewerId: string, id: number, opts: { guide?: boolean } = {}): Promise<{ fileName: string; originalName: string; kind: string } | null> {
   const pool = deps.getPool();
   const note = await notesRepo.conversationNoteById(pool, ref, id);
   if (!note || !note.fileName) return null;
@@ -874,8 +898,10 @@ export async function conversationFileFor(deps: ReviewDeps, ref: string, viewerI
   const s = await standingOf(deps, ref, viewerId);
   // Its own readers; or, for a voice reflection, a later conversation's holder (the lead, 27 Nov 2026).
   const later = holdsLaterRole(s, interview, await review.interviewsOf(pool, ref));
-  if (!readsConversation(s, interview.roleId) && !mayHearReflection({ isApplicant: s.isApplicant, recused: s.recused, holdsLaterConversationRole: later }, note.kind)) return null;
-  return { fileName: note.fileName, originalName: note.originalName ?? "file" };
+  // The welcome guide (`applicants.read`, asked by the route) reads every file, never on their own application.
+  const guide = !!opts.guide && !s.isApplicant && !s.recused;
+  if (!guide && !readsConversation(s, interview.roleId) && !mayHearReflection({ isApplicant: s.isApplicant, recused: s.recused, holdsLaterConversationRole: later }, note.kind)) return null;
+  return { fileName: note.fileName, originalName: note.originalName ?? "file", kind: String(note.kind) };
 }
 
 /**

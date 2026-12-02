@@ -124,6 +124,9 @@ export const LEDGER_SOURCE_PAYS_A_CONTRIBUTION: Readonly<Record<string, boolean>
   // permission a waitlist sign-up's yes to letters becomes when a person sends
   // the waitlist letter (server/routes/roleWaitlistLetters.ts). It moves no value.
   role_waitlist: false,
+  // NOT A LEDGER SOURCE either: the `source` of the email permission a role proposal's ticked yes to letters becomes
+  // once the address is confirmed (server/lib/applicantLettersYes.ts, the lead, 1 Dec 2026). It moves no value.
+  role_proposal: false,
 };
 
 /** The sources that count, for the one query that asks. */
