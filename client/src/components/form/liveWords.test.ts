@@ -41,14 +41,22 @@ class FakeContext {
       connect() {},
     };
   }
-  close() {}
+  // As Chrome and Edge do: a close answers a promise, and a close on a closed context rejects.
+  close() {
+    closes += 1;
+    if (state === "closed") return Promise.reject(new Error("Cannot close a closed AudioContext."));
+    state = "closed";
+    return Promise.resolve();
+  }
 }
+let closes = 0;
 
 beforeEach(() => {
   vi.useFakeTimers();
   level = 0;
   state = "running";
   resumes = 0;
+  closes = 0;
   pulled = false;
   vi.stubGlobal("AudioContext", FakeContext);
 });
@@ -59,6 +67,14 @@ afterEach(() => {
 });
 
 describe("watchForStarvation", () => {
+  it("stopping the watch twice closes its context once (Cannot close a closed AudioContext, 2 Dec 2026)", async () => {
+    const stop = watchForStarvation({} as MediaStream, 2000, () => {});
+    stop();
+    stop();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(closes).toBe(1);
+  });
+
   it("trips once when the recording reads as digital silence for its time", () => {
     const starved = vi.fn();
     const stop = watchForStarvation({} as MediaStream, 2000, starved);
