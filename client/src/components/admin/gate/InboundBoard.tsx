@@ -26,7 +26,9 @@ const firstOf = (name: string): string => name.trim().split(/\s+/)[0] || name;
 const byArrival = (a: InboundCard, b: InboundCard) => (a.arrived ?? "").localeCompare(b.arrived ?? "") || a.ref.localeCompare(b.ref);
 
 /** The form's own page: the forms desk, on this kind. */
-export const formPage = (type: string): string => `/admin?tab=submissions&type=${encodeURIComponent(type)}`;
+// `desk=1`: the forms desk itself, filtered to this kind. Without it the Gate serves the address and opens this board
+// again, so "Accept or decline on its page" led back here (gardenMount/placeKit.ts `viewForTab`).
+export const formPage = (type: string): string => `/admin?tab=submissions&type=${encodeURIComponent(type)}&desk=1`;
 
 export interface InboundBoardProps {
   tab: InboundTab;

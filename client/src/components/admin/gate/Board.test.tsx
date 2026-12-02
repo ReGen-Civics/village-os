@@ -302,7 +302,7 @@ describe("the inbound tabs: Questions, Joining and Investors (the lead, 30 Nov 2
     await waitFor(() => expect(container.querySelector('[data-gate-inbound="joining"]')).toBeTruthy());
     const jo = container.querySelector('[data-gate-card="sub-1764000000003-jcccc"]') as HTMLElement;
     expect(jo.querySelector("[data-gate-move-to]")).toBeNull();
-    expect(jo.querySelector("[data-gate-accept-on-page]")?.getAttribute("href")).toBe("/admin?tab=submissions&type=membership-508");
+    expect(jo.querySelector("[data-gate-accept-on-page]")?.getAttribute("href")).toBe("/admin?tab=submissions&type=membership-508&desk=1");
     // Kanban: the form's own steps as columns.
     fireEvent.click(container.querySelector('[data-gate-board-view="kanban"]') as HTMLElement);
     expect(Array.from(container.querySelectorAll("[data-gate-col]")).map((c) => c.getAttribute("data-gate-col"))).toEqual(["new", "reviewing", "in-conversation"]);
