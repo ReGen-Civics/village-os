@@ -2,7 +2,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import crypto from "node:crypto";
 import { pathJourney } from "../../../shared/comms/defaults/journeys";
-import type { LetterAudience } from "../../../shared/comms/letters";
+import { APPLICANT_STAGES, type ApplicantStage, type LetterAudience } from "../../../shared/comms/letters";
+import { insertOpenProposal } from "../../repos/openProposals";
+import { letterApplicants } from "../../repos/letterApplicants";
+import { upsertSuppression } from "../../repos/commsSuppressions";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../../db/testDb";
 import { upsertContact } from "../../repos/commsContacts";
 import { applyReportStatus, insertMessage, markSent, requeueFailed } from "../../repos/commsMessages";
@@ -379,5 +382,91 @@ describe.skipIf(!configured)("letters, against a provisioned schema", () => {
     expect(out.windowDays).toBe(7);
     // Its first-step rule is the paths lane's; with no answer it is "not measured", never a zero.
     expect(out.nextStepRule).toBe("resident_first_step_done");
+  });
+});
+
+/**
+ * A LETTER TO PEOPLE WHO PROPOSED FOR A ROLE (the lead, 1 Dec 2026). Only a yes to letters reaches anybody; the
+ * preview counts who is left out, and how many of those stopped everything but essential mail; a withdrawn, an
+ * unconfirmed, an anonymised and an agent's proposal are never in the group at all.
+ */
+describe.skipIf(!configured)("a letter to people who proposed for a role", () => {
+  const ROLE_A = "applicant-letters-role-a";
+  const ROLE_B = "applicant-letters-role-b";
+  let n = 0;
+
+  /** A proposal for these roles, at this status, from this address; a yes to letters on the address when `letters`. */
+  async function proposal(email: string, opts: { roles?: string[]; status?: string; letters?: boolean; shortlist?: "yes" | "no"; anonymised?: boolean; agent?: boolean; name?: string } = {}): Promise<string> {
+    n += 1;
+    const id = `op-${String(n).padStart(20, "a")}`;
+    const body: any = { roles: (opts.roles ?? [ROLE_A]).map((roleId) => ({ roleId, note: "" })), why: "To tend the water.", aim: "Keep the springs clear.", ...(opts.agent ? { agent: { agentUserId: "u-agent", keeperUserId: "u-keeper" } } : {}) };
+    await insertOpenProposal(pool, { id, name: opts.name ?? `Applicant ${n}`, email, emailKey: email, targetSeasonId: null, body, confirmHash: `h-${id}`, linkId: null, now: new Date(Date.now() + n * 1000) });
+    await exec("UPDATE open_role_proposals SET status = ? WHERE id = ?", [opts.status ?? "confirmed", id]);
+    if (opts.anonymised) await exec("UPDATE open_role_proposals SET anonymised_at = NOW() WHERE id = ?", [id]);
+    if (opts.shortlist) await exec("INSERT INTO application_steps (application_ref, kind, subject, detail_json) VALUES (?, 'shortlist', '', ?)", [id, JSON.stringify({ answer: opts.shortlist })]);
+    if (opts.letters) {
+      const { id: contactId } = await upsertContact(pool, { id: `ct_applicant_${n}`, emailKey: email, email, name: null, userId: null, source: "test", timezone: null });
+      await upsertPermission(pool, { contactId, kind: "letters", state: "yes", basis: "asked", source: "role_proposal", evidence: { words: "Yes, send me news" } });
+    }
+    return id;
+  }
+
+  const all = (stages: ApplicantStage[] = []): LetterAudience => ({ kind: "applicants", pick: "all", roleIds: [], refs: [], stages: stages.length ? stages : [...APPLICANT_STAGES] });
+  let refs: Record<string, string> = {};
+
+  beforeAll(async () => {
+    if (!configured) return;
+    refs = {
+      yes: await proposal("app-yes@example.test", { letters: true, name: "Iris Yes" }),
+      noConsent: await proposal("app-none@example.test", { name: "Noor None" }),
+      stopped: await proposal("app-stopped@example.test", { letters: true, name: "Sam Stopped" }),
+      shortlisted: await proposal("app-short@example.test", { letters: true, shortlist: "yes", roles: [ROLE_B], name: "Tao Short" }),
+      accepted: await proposal("app-adopted@example.test", { letters: true, status: "adopted", roles: [ROLE_B], name: "Uma Accepted" }),
+      declined: await proposal("app-declined@example.test", { letters: true, status: "declined", name: "Vic Declined" }),
+      withdrawn: await proposal("app-withdrawn@example.test", { letters: true, status: "withdrawn", name: "Wes Withdrawn" }),
+      unconfirmed: await proposal("app-unconfirmed@example.test", { letters: true, status: "unconfirmed", name: "Xia Unconfirmed" }),
+      erased: await proposal("app-erased@example.test", { letters: true, status: "declined", anonymised: true, name: "Yan Erased" }),
+      agent: await proposal("app-agent@example.test", { letters: true, agent: true, name: "Zed Agent" }),
+    };
+    await upsertSuppression(pool, { emailKey: "app-stopped@example.test", reason: "unsubscribed_all", detail: null, createdBy: null });
+  });
+
+  it("lists only confirmed, accepted and declined proposals, never a withdrawn, unconfirmed, erased or agent's one, in the order they arrived", async () => {
+    const listed = await letterApplicants(pool);
+    const mine = listed.filter((p) => Object.values(refs).includes(p.ref)).map((p) => p.ref);
+    expect(mine).toEqual([refs.yes, refs.noConsent, refs.stopped, refs.shortlisted, refs.accepted, refs.declined]);
+    const stage = (ref: string) => listed.find((p) => p.ref === ref)?.stage;
+    expect([stage(refs.yes), stage(refs.shortlisted), stage(refs.accepted), stage(refs.declined)]).toEqual(["received", "shortlisted", "accepted", "declined"]);
+  });
+
+  it("reaches only those who said yes to letters, and says how many were left out and how many stopped everything", async () => {
+    const r = await resolveAudience(deps(), all());
+    const reached = r.recipients.map((c) => c.emailKey).filter((k) => k.startsWith("app-")).sort();
+    expect(reached).toEqual(["app-adopted@example.test", "app-declined@example.test", "app-short@example.test", "app-yes@example.test"]);
+    // No consent means not reached; an unsubscribed address is left out and counted as such.
+    expect(reached).not.toContain("app-none@example.test");
+    expect(reached).not.toContain("app-stopped@example.test");
+    expect(r.inGroup).toBeGreaterThanOrEqual(6);
+    expect(r.leftOut).toBe(r.inGroup - r.recipients.length);
+    expect(r.stopped).toBeGreaterThanOrEqual(1);
+    // Never the withdrawn, unconfirmed, erased or agent's proposal, though each address said yes.
+    for (const k of ["app-withdrawn@example.test", "app-unconfirmed@example.test", "app-erased@example.test", "app-agent@example.test"]) expect(reached).not.toContain(k);
+  });
+
+  it("takes the chosen roles, the chosen people and the chosen stages", async () => {
+    const byRole = await resolveAudience(deps(), { kind: "applicants", pick: "roles", roleIds: [ROLE_B], refs: [], stages: [...APPLICANT_STAGES] });
+    expect(byRole.recipients.map((c) => c.emailKey).sort()).toEqual(["app-adopted@example.test", "app-short@example.test"]);
+    const byName = await resolveAudience(deps(), { kind: "applicants", pick: "people", roleIds: [], refs: [refs.yes, refs.noConsent, refs.withdrawn], stages: [...APPLICANT_STAGES] });
+    // The withdrawn one is never in the group, even chosen by name; the one without consent is in the group, not reached.
+    expect(byName.inGroup).toBe(2);
+    expect(byName.recipients.map((c) => c.emailKey)).toEqual(["app-yes@example.test"]);
+    const shortlisted = await resolveAudience(deps(), all(["shortlisted"]));
+    expect(shortlisted.recipients.map((c) => c.emailKey)).toEqual(["app-short@example.test"]);
+  });
+
+  it("previews with the count and the left out, as every letter does", async () => {
+    const { p } = await previewed({ kind: "applicants", pick: "people", roleIds: [], refs: [refs.yes, refs.noConsent, refs.stopped], stages: [...APPLICANT_STAGES] });
+    expect(p).toMatchObject({ count: 1, inGroup: 3, leftOut: 2, stopped: 1, names: ["app-yes@example.test"] });
+    expect(p.confirmToken).toBeTruthy();
   });
 });

@@ -41,7 +41,7 @@
  */
 import { Suspense, useEffect, useId, useState, type ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, GroundsHome, useGardenPanelWidth, ReturnToGarden, type NeedsItem, SeeOldAdmin, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
+import { Desk, GARDEN_PLACES, GARDEN_PLACE_KEYS, Garden, GardenFrame, GroundsHome, GroundsBack, useGardenPanelWidth, ReturnToGarden, type NeedsItem, SeeOldAdmin, StatusBand, useGardenLens, usePlaceNames, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import type { NavGroup } from "@/components/admin/adminNavGroups";
 import { useLanterns } from "./useLanterns";
 import { gardenNeeds } from "./needs";
@@ -342,6 +342,14 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const parts = usePlaceParts(ground);
   const Rail = parts?.Rail ?? null;
   const PlaceDock = parts?.Dock ?? null;
+  // THE WAY BACK holds the top-left corner of every place (the lead, 1 Dec 2026): one row above the place, outside the
+  // rail and the work, so a place's rail (the Store's, which a phone draws under the work) can never move it. It is the
+  // place's first stop for the keyboard.
+  const back = ground ? (
+    <div className="p-4 pb-0 sm:p-6 sm:pb-0" data-garden-back-row="">
+      <GroundsBack onHome={onHome} />
+    </div>
+  ) : null;
   // Inside a place that draws its own views, the header names the place (and the view open), never an old tab.
   const placeTitle = ground && (ownRow || openView || views.length > 0)
     ? { name: openView ? `${placeName}: ${viewLabel}` : placeName, help: PLACE_META[ground]?.subtitle ? words(PLACE_META[ground]!.subtitle!) : i18n._(GARDEN_PLACES[ground].holds) }
@@ -373,9 +381,6 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
         ) : (
           <section aria-labelledby={`${rowLabel}-name`} className="flex flex-col gap-4 p-4 sm:p-6" data-garden-place={ground}>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <button type="button" onClick={onHome} className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-3 text-sm font-medium text-foreground" data-garden-home-door="">
-                <Trans context="admin garden, back to home">The grounds</Trans>
-              </button>
               <div className="min-w-0">
                 {/* Admin's header holds the page's first heading (the open page's name), so the place is the second. */}
                 <h2 id={`${rowLabel}-name`} className="font-display text-2xl leading-tight text-foreground">{placeName}</h2>
@@ -464,6 +469,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
     <div className="min-h-screen" data-admin-garden="">
       {typeof header === "function" ? header(placeTitle, folded ? band : undefined) : header}
       <GardenFrame band={folded && typeof header === "function" ? undefined : band} {...(find ? {} : { dock: dock ?? <GuideSlot />, dockState: dock ? "docked" : guideAt })}>
+        {back}
         {find ? (
         <div style={{ ["--kit-sticky-top" as string]: "10rem", ["--kit-panel-top" as string]: "10rem" }} data-garden-kit="">
         <KitPage

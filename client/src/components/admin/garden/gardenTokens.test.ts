@@ -129,6 +129,11 @@ const PAIRS: Pair[] = [
   ["an error on a tile", "warn", "raised", TEXT],
   ["held or done on a panel", "living", "surface", TEXT],
   ["held or done on a tile", "living", "raised", TEXT],
+  // The way back to the grounds (the lead, 1 Dec 2026): its words on its own solid fill, and the fill against what it
+  // stands on, so the control reads as a shape on the place's ground and on the band.
+  ["the way back's words on its fill", "way-ink", "way", TEXT],
+  ["the way back's fill on the ground", "way", "ground", MARK],
+  ["the way back's fill on the band", "way", "band", MARK],
   // A place closed to you (Rye, 28 Nov 2026): its plaque is the cold wood, and everything on it is measured there.
   ["a closed place's name, and its 'Closed to you', on the cold wood", "closed-ink", "closed-wood", TEXT],
   ["a closed place's latch on the cold wood", "closed-ink", "closed-wood", MARK],

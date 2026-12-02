@@ -1,0 +1,16 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=utf-8\n"
+
+# needs-native-review: rooms audit, move 1, 1 Dec 2026
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Hall to Compare proposals at the Gate"
+msgid "Explore role proposals in the Gate"
+msgstr "Explore las propuestas de rol en el Portal"
+
+# needs-native-review: rooms audit, move 1, 1 Dec 2026
+#: client/src/components/admin/gardenOutside/OutsideRow.tsx
+msgctxt "admin garden, a place's breadcrumbs"
+msgid "Rooms that moved to another place"
+msgstr "Salas que se mudaron a otro lugar"

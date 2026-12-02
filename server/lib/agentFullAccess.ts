@@ -23,6 +23,7 @@ import { anchorCircleId } from "../../shared/circlePicker";
 import { FULL_ACCESS_DOC, parseFullAccessDoc, type FullAccessDoc, type FullAccessRecipients, type FullAccessSendKind } from "../../shared/agentFullAccess";
 import { lettersRecipients } from "../../shared/roleWaitlistLetters";
 import { contactsByIds, letterById, recipientsOf } from "../repos/commsLetters";
+import { isApplicantAudience } from "../../shared/comms/letters";
 import { messageDetail } from "../repos/commsMessages";
 import { activeEnrollmentCounts } from "../repos/commsOverview";
 import { waitlistForRole } from "../repos/roleWaitlist";
@@ -67,6 +68,8 @@ export interface FullAccessWriteRecord {
   approvalNote: string;
   /** For an email send, who it goes to as the preview named them. */
   recipients?: FullAccessRecipients | null;
+  /** For a power-group write (the lead, 1 Dec 2026): the group, power and person in plain words. */
+  what?: string;
   /** Who pressed Yes in the app, and when (shared/agentWriteConfirm.ts). Absent: no person confirmed it in the app. */
   confirmed?: { userId: string; at: string };
 }
@@ -78,7 +81,7 @@ export interface FullAccessWriteRecord {
 export const FULL_ACCESS_MARK = "made by an agent, whose holder's yes is the agent's statement until a person confirms it";
 
 export async function recordFullAccessWrite(pool: Pool, a: FullAccessWriteRecord): Promise<void> {
-  const to = a.recipients ? ` Sent to ${a.recipients.to.slice(0, 200)} (${a.recipients.count}).` : "";
+  const to = (a.recipients ? ` Sent to ${a.recipients.to.slice(0, 200)} (${a.recipients.count}).` : "") + (a.what ? ` ${a.what.slice(0, 400)}` : "");
   await recordEvent(pool, {
     kind: "audit",
     // The approval is what the agent typed, and the agent minted and spent the confirm token itself, so the line says
@@ -120,6 +123,8 @@ export async function fullAccessRecipients(
     case "letter": {
       const letter = await letterById(pool, send.params.id ?? "");
       if (!letter || letter.recipientCount < 1) return null;
+      // A letter to applicants names nobody to an agent: a person chooses and sends it (server/routes/commsLetters.ts).
+      if (isApplicantAudience(letter.audience)) return { to: `the ${letter.recipientCount} people who proposed for a role in this letter's audience`, count: letter.recipientCount, names: [] };
       const pending = await recipientsOf(pool, letter.id, "pending");
       const named = await contactsByIds(pool, pending.slice(0, 20).map((r) => r.contactId).filter((x): x is string => !!x));
       return { to: `the ${letter.recipientCount} people in this letter's audience, as its last preview fixed it`, count: letter.recipientCount, names: named.map(nameOf) };

@@ -1,0 +1,34 @@
+# needs-native-review: first pass, the agent's power-group door, 1 Dec 2026
+#. placeholder {0}: c.detail.power.group
+#: client/src/components/governance/work/AgentConfirmations.tsx
+msgctxt "your work: agent's yes, the power group"
+msgid "Power group: {0}"
+msgstr "Grupo de poder: {0}"
+
+# needs-native-review: first pass, the agent's power-group door, 1 Dec 2026
+#. placeholder {0}: c.detail.power.adds.join("; ")
+#: client/src/components/governance/work/AgentConfirmations.tsx
+msgctxt "your work: agent's yes, powers given"
+msgid "Gives it: {0}"
+msgstr "Le da: {0}"
+
+# needs-native-review: first pass, the agent's power-group door, 1 Dec 2026
+#. placeholder {0}: c.detail.power.removes.join("; ")
+#: client/src/components/governance/work/AgentConfirmations.tsx
+msgctxt "your work: agent's yes, powers taken away"
+msgid "Takes away: {0}"
+msgstr "Le quita: {0}"
+
+# needs-native-review: first pass, the agent's power-group door, 1 Dec 2026
+#. placeholder {0}: c.detail.power.person
+#: client/src/components/governance/work/AgentConfirmations.tsx
+msgctxt "your work: agent's yes, a holder taken out"
+msgid "Takes out: {0}"
+msgstr "Saca a: {0}"
+
+# needs-native-review: first pass, the agent's power-group door, 1 Dec 2026
+#. placeholder {0}: c.detail.power.person
+#: client/src/components/governance/work/AgentConfirmations.tsx
+msgctxt "your work: agent's yes, a holder added"
+msgid "Adds as holder: {0}"
+msgstr "Suma como titular a: {0}"

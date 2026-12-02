@@ -34,8 +34,9 @@ describe("5a: the Fire", () => {
 
 describe("5b: blocked rows", () => {
   it("light their place and count at the Fire, though they are not decisions", () => {
-    // A blocked feedback row stands in for any kind of a place other than the Fire (org chart drafts are the Fire's own).
-    const n = gardenNeeds(read({ blockedBySource: { feedback: 2 } }));
+    // A blocked raised hand stands in for any kind of a place other than the Fire (org chart drafts are the Fire's own;
+    // Feedback and reports moved to the Fire (rooms audit, 1 Dec 2026)).
+    const n = gardenNeeds(read({ blockedBySource: { hand: 2 } }));
     const lit = Object.entries(n.lantern).filter(([p, s]) => s === "lit" && p !== "fire").map(([p]) => p);
     expect(lit).toEqual(["hall"]);
     expect(n.fire.waiting).toBe(2);
@@ -51,7 +52,7 @@ describe("5c: a queue that did not load", () => {
   });
 
   it("but a place where something it can see waits is lit", () => {
-    const n = gardenNeeds(read({ decisions: 1, bySource: { feedback: 1 }, byPlace: { hall: 1 }, failedSources: ["form"] }));
+    const n = gardenNeeds(read({ decisions: 1, bySource: { hand: 1 }, byPlace: { hall: 1 }, failedSources: ["form"] }));
     expect(n.lantern.hall).toBe("lit");
   });
 

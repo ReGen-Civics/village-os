@@ -25,6 +25,7 @@ import { storedVoiceOf, type StoredVoice } from "./voiceNotes";
 import { payAskOf, readPayAsk, type PayAsk } from "./commitmentRange";
 import { proposalSplitOf, type ProposalSplit } from "./proposalSplitStored";
 import { applicantSteps, cleanNote, isApplicantLanguage, wordsIn, type ApplicantLanguage } from "./applicantWords";
+import { lettersYesOf, type LettersYes } from "./proposalLettersYes";
 import { termOf, type OpenProposalTerm } from "./openProposalTerm";
 import { cardOf, parseCard, type OpenProposalCard } from "./openProposalCard";
 import { counterOfferOf, type CounterOffer } from "./counterOffer";
@@ -232,6 +233,11 @@ export interface OpenProposalBody {
    * their commitment, worked by the server, beside what they proposed. For the deciders; the contract sets the pay.
    */
   paySplit?: ProposalSplit;
+  /**
+   * A ticked yes to the village's letters (the lead, 1 Dec 2026, shared/proposalLettersYes.ts): the words shown, the
+   * language and when, written by the server. Recorded against the address once it is confirmed. Absent: unticked.
+   */
+  lettersYes?: LettersYes;
 }
 
 export interface OpenProposalInput {
@@ -293,6 +299,7 @@ export function openBodyOf(raw: unknown): OpenProposalBody {
     ...(storedVoiceOf(o.voice) ? { voice: storedVoiceOf(o.voice) as StoredVoice } : {}),
     ...(payAskOf(o.payAsk) ? { payAsk: payAskOf(o.payAsk) as PayAsk } : {}),
     ...(proposalSplitOf(o.paySplit) ? { paySplit: proposalSplitOf(o.paySplit) as ProposalSplit } : {}),
+    ...(lettersYesOf(o.lettersYes) ? { lettersYes: lettersYesOf(o.lettersYes) as LettersYes } : {}),
   };
 }
 

@@ -22,6 +22,7 @@
 import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { seasonSummaryFor, type SummaryCalendar } from "../repos/seasonSummary";
+import { beyondOfSeason } from "../lib/beyondBack";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool"> & {
   /** The village's calendar: `seasonState` in server/index.ts. */
@@ -46,6 +47,7 @@ export function register(app: Express, deps: Deps): void {
       raw || null,
     );
     if (!summary && raw) return res.status(404).json({ error: "No season by that id has begun." });
-    res.json({ summary });
+    // Beyond the role, offered back: the asker's own words, never anybody else's (server/lib/beyondBack.ts).
+    res.json({ summary: summary ? { ...summary, beyond: await beyondOfSeason(getPool(), String(user.id), summary.season.id) } : summary });
   });
 }

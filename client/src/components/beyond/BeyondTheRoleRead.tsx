@@ -12,7 +12,17 @@ import { BEYOND_KEYS, type BeyondAnswers } from "@shared/beyondTheRole";
 import { useBeyondWords } from "./beyondWords";
 import { useBeyondPrompts } from "./useBeyondPrompts";
 
-export default function BeyondTheRoleRead({ answers, mode }: { answers: BeyondAnswers | null | undefined; mode: "reviewer" | "own" }) {
+export default function BeyondTheRoleRead({
+  answers,
+  mode,
+  roles = [],
+}: {
+  answers: BeyondAnswers | null | undefined;
+  /** `season`: offered back on the member's own season summary, outside the picture they share. */
+  mode: "reviewer" | "own" | "season";
+  /** The roles the proposal was for (the season mode names them). */
+  roles?: readonly string[];
+}) {
   const w = useBeyondWords();
   const prompts = useBeyondPrompts();
   const written = answers ? BEYOND_KEYS.filter((k) => answers[k].trim() !== "") : [];
@@ -27,6 +37,17 @@ export default function BeyondTheRoleRead({ answers, mode }: { answers: BeyondAn
       ))}
     </div>
   );
+  if (mode === "season") {
+    return (
+      <section className="grid gap-3 rounded-2xl bg-card p-5 text-card-foreground shadow-sm" data-beyond-read="season">
+        <div className="grid gap-1">
+          <h3 className="font-display text-lg text-card-foreground">{w.seasonHeading}</h3>
+          <p className="text-sm text-muted-foreground">{w.seasonFor(roles.join(", "))}</p>
+        </div>
+        {list}
+      </section>
+    );
+  }
   if (mode === "own") {
     return (
       <section className="grid gap-3 rounded-xl border border-border bg-card p-4 text-foreground" data-beyond-read="own">

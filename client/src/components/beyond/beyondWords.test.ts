@@ -5,7 +5,7 @@ import { BEYOND_EN, BEYOND_MIRROR, beyondWords, platformPrompt } from "./beyondW
 
 describe("Beyond the role's words in the reader's language", () => {
   it("draws exactly the English, and every entry goes through the catalog", () => {
-    expectMirrorMatches(BEYOND_EN, BEYOND_MIRROR, {});
+    expectMirrorMatches(BEYOND_EN, BEYOND_MIRROR, { seasonFor: [["Seed Keeper"], ["Seed Keeper, Welcome Keeper"]] });
   });
   it("the platform's prompts are the server's, word for word", () => {
     const w = beyondWords();

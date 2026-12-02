@@ -42,7 +42,9 @@ describe("where a lit place's door opens", () => {
       item("report", "/admin?tab=forum-moderation", "2026-11-10T00:00:00Z"),
       item("cash", "/governance/treasury#cash", "2026-11-25T00:00:00Z", "2026-12-01T00:00:00Z"),
     ]);
-    expect(first.hall).toBe("/admin?tab=forum-moderation");
+    // Feedback and reports moved to the Fire (rooms audit, 1 Dec 2026): the report waits at the Fire, so the Hall's first is the form.
+    expect(first.fire).toBe("/admin?tab=forum-moderation");
+    expect(first.hall).toBe("/admin?tab=submissions");
     expect(first.store).toBe("/governance/treasury#cash");
   });
 

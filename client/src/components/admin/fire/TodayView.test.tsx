@@ -15,12 +15,12 @@ function serve(body: unknown, status = 200) {
 }
 
 const BODY = {
-  items: [it_("form", 1, "/admin?tab=submissions"), it_("feedback", 2, "/admin"), it_("cash", 3, "/governance/treasury#cash"), { ...it_("application", 4, "/role-applications/4"), touchesPerson: true }],
-  sections: ["form", "feedback", "cash", "application"].map((source) => ({ source, state: "ok", count: 1 })),
+  items: [it_("form", 1, "/admin?tab=submissions"), it_("assistant", 2, "/admin"), it_("cash", 3, "/governance/treasury#cash"), { ...it_("application", 4, "/role-applications/4"), touchesPerson: true }],
+  sections: ["form", "assistant", "cash", "application"].map((source) => ({ source, state: "ok", count: 1 })),
   counts: { decisions: 3, applications: 1, blocked: 0, unknown: [], waiting: 4 },
   byPlace: { hall: 2, store: 1 },
   firstAt: {},
-  bySource: { form: 1, feedback: 1, cash: 1 },
+  bySource: { form: 1, assistant: 1, cash: 1 },
   // What the route sends beside it: the application waiting on this person lights the Gate by its kind's name alone.
   blockedBySource: {},
   listedSources: ["application"],
@@ -47,8 +47,8 @@ describe("Today", () => {
     expect(container.querySelector("[data-fire-next]")?.getAttribute("data-fire-next")).toBe("form:1");
     fireEvent.click(container.querySelector("[data-fire-next] button")!);
     expect(pushed).toEqual(["/admin?tab=submissions"]);
-    // The feedback row opens the Feedback tab, never the bare admin.
-    expect(container.querySelector('[data-fire-row="feedback:2"] [data-fire-door]')?.getAttribute("data-fire-door")).toBe("/admin?tab=feedback");
+    // The guide's drafts row opens its tab, never the bare admin. (Feedback and reports moved to the Fire (rooms audit, 1 Dec 2026); the guide's drafts stay a Hall kind.)
+    expect(container.querySelector('[data-fire-row="assistant:2"] [data-fire-door]')?.getAttribute("data-fire-door")).toBe("/admin?tab=drafts");
     push.mockRestore();
   });
 
