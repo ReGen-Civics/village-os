@@ -124,8 +124,15 @@ export default function StoneControls({ stone, token, view, isFounder, onChanged
     window.location.assign(`/admin?tab=${encodeURIComponent(tab)}`);
   }, []);
 
+  // ONE PROGRESS (item 40): the road counts each Make this yours step on its stone by the wizard's own measure, so the
+  // block says how far this stone's steps are, from the very items the road holds.
+  const counted = (view.stones?.find((s) => s.id === stone)?.items ?? []).filter((it) => it.source === "wizard" && it.state !== "door");
+  const doneHere = counted.filter((it) => it.state === "done").length;
+  const wizardTitle = counted.length
+    ? t({ message: `Make this yours: ${doneHere} of ${counted.length} done here`, context: "road to launch, the Setup Wizard's steps on a stone, with how many are done" })
+    : t({ message: "Make this yours", context: "road to launch, the Setup Wizard's steps on a stone" });
   const wizard = steps ? (
-    <Block title={t({ message: "Make this yours", context: "road to launch, the Setup Wizard's steps on a stone" })} testId="wizard">
+    <Block title={wizardTitle} testId="wizard">
       {/* The wizard draws on Admin's own light sheet, as it does on the Setup tab. */}
       <div className="admin-root sheet-night rounded-2xl p-4" data-road-wizard={steps.join(" ")}>
         <SetupWizard password={token} onOpenTab={openTab} only={steps} wordsOn={stone} />

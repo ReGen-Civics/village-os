@@ -46,6 +46,7 @@
  *
  * PURE. Every input is a fact a route read (server/routes/road.ts).
  */
+import type { SetupRow } from "../../shared/setupMeasure";
 import type { LaunchFacts } from "../../shared/launchFacts";
 import {
   ROAD_STONE_IDS,
@@ -91,6 +92,12 @@ export interface RoadViewInput {
    * signs. Absent, the Claim stone says nothing about them.
    */
   you?: { member: boolean; commitment: string } | null;
+  /**
+   * Make this yours, measured (shared/setupMeasure.ts `measureSetup`, the wizard's own measure) from the stored brand
+   * document: each step's state on its stone, so the road and the wizard can never disagree (the one setup road, item
+   * 40). Absent, each step is a door, as before.
+   */
+  wizard?: readonly SetupRow[] | null;
 }
 
 /** Which stone a pre-flight condition is a fact about. The three left out are the card's own, on the vote. */
@@ -206,18 +213,25 @@ function needItem(m: RoadModule, n: SetupNeed): RoadItem {
   };
 }
 
-function wizardItems(): RoadItem[] {
+/** A measured step's state on the road: done, still to do, or not known; a step nobody measured stays a door. */
+function wizardState(row: SetupRow | undefined): RoadItemState {
+  if (!row) return "door";
+  return row.state === "done" ? "done" : row.state === "todo" ? "open" : "unknown";
+}
+
+function wizardItems(wizard?: readonly SetupRow[] | null): RoadItem[] {
   return ROAD_WIZARD_STEPS.map((step) => {
     const at = stoneOfWizardStep(step);
+    const row = wizard?.find((r) => r.key === step);
     return {
       source: "wizard" as const,
       id: step,
       stone: at.stone,
       placed: at.placed,
       title: WIZARD_STEP_STONES[step].label,
-      state: "door" as const,
+      state: wizardState(row),
       blocks: false,
-      detail: "",
+      detail: row && row.blank.length > 0 ? `Still blank: ${row.blank.join(", ")}` : "",
       fixAt: "/admin?tab=setup",
       weight: "optional" as const,
       fields: Object.keys(WIZARD_FIELD_STEPS).filter((f) => WIZARD_FIELD_STEPS[f] === step),
@@ -226,7 +240,7 @@ function wizardItems(): RoadItem[] {
 }
 
 /** Every item of the four sources, each on its stone. Order: rows, wizard steps, seeds, needs. */
-export function roadItems(input: Pick<RoadViewInput, "rows" | "map" | "modules">): RoadItem[] {
+export function roadItems(input: Pick<RoadViewInput, "rows" | "map" | "modules" | "wizard">): RoadItem[] {
   const rows = new Map(input.rows.map((r) => [r.id, r]));
   const on = (lifecycle: string) => lifecycle !== "off";
 
@@ -244,7 +258,7 @@ export function roadItems(input: Pick<RoadViewInput, "rows" | "map" | "modules">
 
   const needs = input.modules.filter((m) => on(m.lifecycle)).flatMap((m) => (m.setupNeeds ?? []).map((n) => needItem(m, n)));
 
-  return [...input.rows.map(rowItem), ...wizardItems(), ...seeds, ...needs];
+  return [...input.rows.map(rowItem), ...wizardItems(input.wizard), ...seeds, ...needs];
 }
 
 export function roadView(input: RoadViewInput, lang: CarryLang = "en"): RoadView {

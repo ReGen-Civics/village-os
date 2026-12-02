@@ -6,6 +6,7 @@
  * needs. Only the states are invented. So a row, a seed or a need added
  * tomorrow walks through these tests without anybody adding it here.
  */
+import { measureSetup } from "../../shared/setupMeasure";
 import { describe, expect, it } from "vitest";
 import { LAUNCH_REQUIREMENTS } from "../../shared/launchRequirements";
 import { MODULES } from "../../shared/modules";
@@ -297,5 +298,31 @@ describe("THE READER'S OWN SIGNING, on the Claim stone (a founder plays by the s
 
   it("with no reader, the Claim stone says nothing about anybody", () => {
     expect(roadView(input()).stones.find((s) => s.id === "claim")!.conditions.map((c) => c.id)).toEqual(["claimed"]);
+  });
+});
+
+describe("ONE PROGRESS (the one setup road, item 40): each Make this yours step measured on its stone", () => {
+  const filledName = { project: { name: "Riverbend", tagline: "By the river", memberName: "neighbour", location: "The valley", footerBlurb: "Come by." }, images: {}, setup: { numbers: true } };
+
+  it("takes each step's state from the wizard's own measure of the stored brand", () => {
+    const steps = roadItems({ ...input(), wizard: measureSetup(filledName as any) }).filter((it) => it.source === "wizard");
+    const state = (id: string) => steps.find((s) => s.id === id)?.state;
+    expect(state("identity")).toBe("done");
+    expect(state("images")).toBe("open");
+    // A ticked step, which the wizard counts by the founder's own tick.
+    expect(state("numbers")).toBe("done");
+    // Nothing measured and nothing ticked: not known, never "to do".
+    expect(state("technical")).toBe("unknown");
+    expect(steps.find((s) => s.id === "images")?.detail).toMatch(/^Still blank: /);
+  });
+
+  it("a brand that could not be read leaves every step unknown, and no measure at all leaves the doors as they were", () => {
+    expect(roadItems({ ...input(), wizard: measureSetup(null) }).filter((it) => it.source === "wizard").every((s) => s.state === "unknown")).toBe(true);
+    expect(roadItems(input()).filter((it) => it.source === "wizard").every((s) => s.state === "door")).toBe(true);
+  });
+
+  it("never blocks a stone: the steps are counted, not held against the vote", () => {
+    const view = roadView({ ...input(), wizard: measureSetup({ project: {}, images: {}, setup: {} } as any) });
+    for (const stone of view.stones) for (const it of stone.items.filter((i) => i.source === "wizard")) expect(it.blocks).toBe(false);
   });
 });
