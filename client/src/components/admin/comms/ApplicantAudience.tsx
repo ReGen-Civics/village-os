@@ -9,7 +9,7 @@
  */
 import { useMemo, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { APPLICANT_STAGES, type ApplicantPick, type ApplicantStage } from "@shared/comms/letters";
+import { APPLICANT_STAGES, type ApplicantPick, type ApplicantPicked, type ApplicantStage } from "@shared/comms/letters";
 import MicInput from "@/components/form/MicInput";
 import type { ApplicantChoices } from "./lettersApi";
 
@@ -17,11 +17,7 @@ const chip = "inline-flex min-h-11 items-center gap-1 rounded-full border px-3 t
 const off = `${chip} border-border bg-card text-foreground`;
 const on = `${chip} border-foreground bg-foreground text-background`;
 
-export interface ApplicantPicked {
-  roleIds: string[];
-  refs: string[];
-  stages: ApplicantStage[];
-}
+export type { ApplicantPicked };
 
 /** A list with one value added or taken away. */
 export function toggled<T>(list: readonly T[], v: T): T[] {

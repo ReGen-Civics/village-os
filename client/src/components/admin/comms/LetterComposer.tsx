@@ -16,8 +16,7 @@
  */
 import { lazy, Suspense, useState } from "react";
 import type { ApplicantPick, LetterAudience } from "@shared/comms/letters";
-import { CONFIRM_MINUTES, LETTER_LIMITS } from "@shared/comms/letters";
-import type { ApplicantPicked } from "./ApplicantAudience";
+import { applicantAudienceFrom, CONFIRM_MINUTES, LETTER_LIMITS, NO_PICK, pickedOf, type ApplicantPicked } from "@shared/comms/letters";
 import {
   createLetter,
   localToIso,
@@ -58,11 +57,7 @@ const applicantPickOf = (c: AudienceChoice): ApplicantPick | null => (c.startsWi
 /** The audience on screen, or null when its choice is not made yet. */
 export function audienceOf(choice: AudienceChoice, pathId: string, eventId: string, picked: ApplicantPicked): LetterAudience | null {
   const pick = applicantPickOf(choice);
-  if (pick) {
-    if (pick === "roles" && picked.roleIds.length === 0) return null;
-    if (pick === "people" && picked.refs.length === 0) return null;
-    return { kind: "applicants", pick, roleIds: pick === "roles" ? [...picked.roleIds].sort() : [], refs: pick === "people" ? [...picked.refs].sort() : [], stages: picked.stages };
-  }
+  if (pick) return applicantAudienceFrom(pick, picked);
   if (choice === "members" || choice === "everyone") return { kind: choice };
   if (choice === "path") return pathId ? { kind: "path", pathId } : null;
   if (choice === "gathering") return eventId ? { kind: "gathering", eventId } : null;
@@ -128,7 +123,7 @@ export default function LetterComposer({
   const [bodyMd, setBodyMd] = useState(letter?.bodyMd ?? "");
   const [kind, setKind] = useState<AudienceChoice>(choiceOf(letter?.audience));
   const saved = letter?.audience?.kind === "applicants" ? letter.audience : null;
-  const [picked, setPicked] = useState<ApplicantPicked>({ roleIds: saved?.roleIds ?? [], refs: saved?.refs ?? [], stages: saved && saved.stages.length < 4 ? saved.stages : [] });
+  const [picked, setPicked] = useState<ApplicantPicked>(saved ? pickedOf(saved) : NO_PICK);
   const applicants = choices.applicants ?? null;
   // A letter to applicants, opened by somebody the letters read sent no applicant choices: they may not change it.
   const applicantsLocked = !!saved && !applicants;

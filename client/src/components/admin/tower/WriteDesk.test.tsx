@@ -35,13 +35,13 @@ const preview = (over: Partial<PreviewAnswer> = {}): PreviewAnswer => ({
 });
 
 type Call = { url: string; method: string; body: any };
-function server(answerPreview: PreviewAnswer) {
+function server(answerPreview: PreviewAnswer, letters: LettersAnswer = LETTERS) {
   const calls: Call[] = [];
   const fetchSpy = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : null });
     const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
-    if (url.endsWith("/admin/comms/letters") && method === "GET") return reply(LETTERS);
+    if (url.endsWith("/admin/comms/letters") && method === "GET") return reply(letters);
     if (url.endsWith("/admin/comms/letters") && method === "POST") return reply({ letter: { id: ID, state: "draft" } }, 201);
     if (url.endsWith(`/letters/${ID}`) && method === "PUT") return reply({ letter: { id: ID, state: "draft" } });
     if (url.endsWith("/preview")) return reply(answerPreview);
@@ -145,5 +145,90 @@ describe("the one grouped choice", () => {
     await screen.findByText("It goes to 1 person: Ada.");
     expect(calls.find((c) => c.method === "POST" && c.url.endsWith("/admin/comms/letters"))!.body.audience).toEqual({ kind: "path", pathId: "p-builders" });
     expect(screen.getByRole("button", { name: "Send to 1 person now" })).toBeTruthy();
+  });
+});
+
+/** The letters read as it answers a person who holds the applicant desk as well as the village's letters. */
+const WITH_APPLICANTS: LettersAnswer = {
+  ...LETTERS,
+  choices: {
+    ...LETTERS.choices,
+    applicants: {
+      roles: [{ id: "role-springs", name: "Spring Keeper", count: 2 }],
+      people: [
+        { ref: "op-b", name: "Ben Park", roles: ["Spring Keeper"], stage: "received" },
+        { ref: "op-a", name: "Ana Rios", roles: ["Spring Keeper"], stage: "shortlisted" },
+      ],
+    },
+  },
+};
+
+describe("people who proposed for a role, at the desk (the lead, 2 Dec 2026)", () => {
+  const open = async (letters: LettersAnswer, params: Record<string, string> = {}) => {
+    render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} params={params} />);
+    await screen.findByRole("option", { name: "Builders" });
+  };
+  const write = () => {
+    fireEvent.change(screen.getByLabelText("Subject"), { target: { value: "An evening at the springs" } });
+    fireEvent.change(screen.getByLabelText("The letter"), { target: { value: "Come on Saturday." } });
+  };
+
+  it("draws no applicant audience for a person the read sent no applicant choices", async () => {
+    server(preview());
+    await open(LETTERS);
+    expect(screen.queryByRole("option", { name: "Everyone who proposed for a role" })).toBeNull();
+    expect(document.querySelector("[data-applicant-audience]")).toBeNull();
+  });
+
+  it("writes to people who proposed for chosen roles at chosen stages, says a missing role first, and counts who stopped everything", async () => {
+    const calls = server(preview({ count: 1, names: ["Ana Rios"], leftOut: 1, stopped: 1 }), WITH_APPLICANTS);
+    await open(WITH_APPLICANTS);
+    write();
+    fireEvent.change(screen.getByLabelText("Who it goes to"), { target: { value: "applicants:roles" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check who it reaches" }));
+    expect(await screen.findByText("Choose at least one role.")).toBeTruthy();
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+    fireEvent.click(await screen.findByRole("button", { name: "Spring Keeper · 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Shortlisted" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check who it reaches" }));
+    await screen.findByText("It goes to 1 person: Ana Rios.");
+    expect(screen.getByText("Of those, 1 asked for essential mail only.")).toBeTruthy();
+    expect(calls.find((c) => c.method === "POST" && c.url.endsWith("/admin/comms/letters"))!.body.audience).toEqual({ kind: "applicants", pick: "roles", roleIds: ["role-springs"], refs: [], stages: ["shortlisted"] });
+    // The press is the person's, after the count, as for every letter.
+    expect(screen.getByRole("button", { name: "Send to 1 person now" })).toBeTruthy();
+  });
+
+  it("chooses people by name, in the order their proposals arrived", async () => {
+    const calls = server(preview({ count: 1, names: ["Ana Rios"], leftOut: 0 }), WITH_APPLICANTS);
+    await open(WITH_APPLICANTS);
+    write();
+    fireEvent.change(screen.getByLabelText("Who it goes to"), { target: { value: "applicants:people" } });
+    const listed = () => Array.from(document.querySelectorAll("[data-applicant-ref]")).map((el) => el.getAttribute("data-applicant-ref"));
+    await waitFor(() => expect(listed()).toEqual(["op-b", "op-a"]));
+    fireEvent.click(document.querySelector("[data-applicant-ref='op-a']") as Element);
+    fireEvent.click(screen.getByRole("button", { name: "Check who it reaches" }));
+    await screen.findByText("It goes to 1 person: Ana Rios.");
+    expect(calls.find((c) => c.method === "POST" && c.url.endsWith("/admin/comms/letters"))!.body.audience).toEqual({ kind: "applicants", pick: "people", roleIds: [], refs: ["op-a"], stages: [] });
+  });
+
+  it("opens a saved letter to applicants with its roles chosen, and shows it as locked to a person without the applicant desk", async () => {
+    const saved = { id: ID, subject: "Springs", preheader: null, bodyMd: "Saturday.", layout: "plain", audience: { kind: "applicants", pick: "roles", roleIds: ["role-springs"], refs: [], stages: ["received", "shortlisted", "accepted", "declined"] }, audienceLabel: "People who proposed for Spring Keeper", state: "draft", createdAt: "2026-12-01T09:00:00.000Z", scheduledFor: null, sentAt: null, recipientCount: 0, numbers: null } as any;
+    server(preview(), { ...WITH_APPLICANTS, letters: [saved] });
+    await open(WITH_APPLICANTS, { letter: ID });
+    await waitFor(() => expect((screen.getByLabelText("Who it goes to") as HTMLSelectElement).value).toBe("applicants:roles"));
+    expect((await screen.findByRole("button", { name: "Spring Keeper · 2" })).getAttribute("aria-pressed")).toBe("true");
+    cleanup();
+    server(preview(), { ...LETTERS, letters: [saved] });
+    await open(LETTERS, { letter: ID });
+    await waitFor(() => expect((screen.getByLabelText("Who it goes to") as HTMLSelectElement).disabled).toBe(true));
+    expect(document.querySelector("[data-tower-applicants-locked]")).not.toBeNull();
+  });
+
+  it("answers the same applicant audience the Letters room answers", () => {
+    expect(audienceFrom("applicants:all")).toEqual({ kind: "applicants", pick: "all", roleIds: [], refs: [], stages: [] });
+    expect(audienceFrom("applicants:roles")).toBeNull();
+    expect(audienceFrom("applicants:roles", { roleIds: ["r-2", "r-1"], refs: [], stages: [] })).toEqual({ kind: "applicants", pick: "roles", roleIds: ["r-1", "r-2"], refs: [], stages: [] });
+    expect(audienceValue({ kind: "applicants", pick: "people", roleIds: [], refs: ["op-a"], stages: [] })).toBe("applicants:people");
+    expect(audienceFrom("applicants:best")).toBeNull();
   });
 });

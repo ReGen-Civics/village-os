@@ -141,6 +141,31 @@ export function isApplicantAudience(a: LetterAudience | null | undefined): a is 
   return a?.kind === "applicants";
 }
 
+/** What a person chose for an applicant audience, before it is one: roles, people and stages (none means every stage). */
+export interface ApplicantPicked {
+  roleIds: readonly string[];
+  refs: readonly string[];
+  stages: readonly ApplicantStage[];
+}
+
+/**
+ * The applicant audience a pick and its choices name, or null while the pick still needs a role or a person. The one
+ * rule both writing places use (the Letters room and the Tower's desk). PURE.
+ */
+export function applicantAudienceFrom(pick: ApplicantPick, picked: ApplicantPicked): ApplicantAudience | null {
+  if (pick === "roles" && picked.roleIds.length === 0) return null;
+  if (pick === "people" && picked.refs.length === 0) return null;
+  return { kind: "applicants", pick, roleIds: pick === "roles" ? [...picked.roleIds].sort() : [], refs: pick === "people" ? [...picked.refs].sort() : [], stages: [...picked.stages] };
+}
+
+/** Nothing chosen yet: no role, no person, every stage. */
+export const NO_PICK: ApplicantPicked = { roleIds: [], refs: [], stages: [] };
+
+/** The pick an applicant audience was made from, to open it again. Every stage reads as none chosen. PURE. */
+export function pickedOf(a: ApplicantAudience): ApplicantPicked {
+  return { roleIds: a.roleIds, refs: a.refs, stages: a.stages.length < APPLICANT_STAGES.length ? a.stages : [] };
+}
+
 /** A sorted list of distinct ids from posted JSON, or null when one is not an id or there are too many. */
 function idList(raw: unknown, max: number): string[] | null {
   if (raw === undefined || raw === null) return [];
