@@ -27,6 +27,7 @@ import NotListedChip from "@/components/NotListedChip";
 import { ComingSoonChip } from "@/components/ComingSoon";
 import SeatAction from "./SeatAction";
 import SeatHistory from "./SeatHistory";
+import RoleActs from "./RoleActs";
 import SeatTradingCard from "./SeatTradingCard";
 import { applyHrefFor, guardedAction, termsSlotFor } from "./SeatTermsSlot";
 import type { PowerCircle, PowerData, PowerSeat } from "./types";
@@ -82,6 +83,8 @@ export default function MapSeatCard({
           </a>
         </p>
       )}
+      {/* What this reader may do here, by the powers they hold; nothing for anyone without one (the one org chart). */}
+      <RoleActs seat={seat} data={data} />
       {!seat.isExample && (
         <div className="mt-4 border-t border-border pt-3">
           <SeatHistory roleId={seat.id} canSeePeople={data.viewer.viewPeople} />
