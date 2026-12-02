@@ -112,6 +112,10 @@ export const INTERNAL = new Set([
   // that does nothing except make the reuse check reject a valid value.
   "JWT_SECRET",
   "SESSION_SECRET",
+  // Set by one e2e harness alone (server/roleJourney.e2e.test.ts) and read only by the test preload it starts the built
+  // server with (server/testkit/clockShift.mjs, node --import): it moves that throwaway server's clock to early in a
+  // moon (server/testkit/earlyInMoon.ts). Production never loads the preload, so on a village it does nothing.
+  "TEST_CLOCK_SHIFT_MS",
 ]);
 
 /**
