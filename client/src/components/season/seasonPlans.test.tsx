@@ -250,7 +250,7 @@ describe("your own season", () => {
     );
     expect(
       screen
-        .getByRole("link", { name: "Apply for a role" })
+        .getByRole("link", { name: "Make a proposal for a role" })
         .getAttribute("href")
     ).toBe("/propose?type=role_application&season=s-next");
     expect(screen.getByText("Open until 31 March 2027.")).toBeTruthy();
@@ -283,10 +283,10 @@ describe("your own season", () => {
     render(<MySeason />);
     expect(
       await screen.findByText(
-        "Applying for a role opens at the member rung. Once you reach it, you can apply here."
+        "Proposing for a role opens at the member rung. Once you reach it, you can make a proposal here."
       )
     ).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Apply for a role" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Make a proposal for a role" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Propose a role" })).toBeNull();
   });
 

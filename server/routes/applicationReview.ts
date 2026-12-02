@@ -8,6 +8,7 @@
  *   GET  /api/governance/applications/:ref/status              the applicant's page, signed in
  *   POST /api/application-status/:ref/split?token=             the applicant asks for the conversations over days (D30)
  *   POST /api/application-status/:ref/new-invitation?token=    the applicant's invitation expired: tell the holders, never reissue
+ *   POST /api/application-status/:ref/erase?token=             "Erase my details": the member erasure's own path, for one proposal
  *   POST /api/application-status/link-again                   "send me my link again": mailed to the address on file only
  *   POST /api/governance/applications/:ref/split               the same, signed in as the applicant or a holder
  *   GET  /api/governance/applications/:ref/scorecards          what this reader may read, and what they may write
@@ -49,6 +50,7 @@ import {
 } from "../lib/applicationReview";
 import { decideRule, placeOnRoles } from "../lib/openProposalDecide";
 import { welcomesPeople } from "../lib/onboardingRole";
+import { readsApplicants, writesAsInterviewer } from "../lib/applicantReaders";
 import { addressAccount } from "../lib/applicantAccount";
 import { askForNewInvitation } from "../lib/applicantFollowups";
 import { registerJob } from "../lib/scheduler";
@@ -56,6 +58,7 @@ import { boolVar, stringVar } from "../lib/variables";
 import * as repo from "../repos/applicationReview";
 import * as store from "../repos/openProposals";
 import type { DecideRouteDeps } from "./openProposalDecide";
+import { eraseOpenProposal } from "../lib/applicantErasure";
 import { framedLetter, makeApplicantTeller, statusLinkFor } from "../lib/applicantUpdates";
 import { addressProblem } from "../../shared/comms/address";
 import { limiterAddressKey } from "../../shared/openProposals";
@@ -160,6 +163,42 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     if (!ref || !(await isApplicant(work, ref, String(viewer.id)))) return res.status(404).json(NOT_HERE);
     const out = await withdrawApplication(work, ref);
     out.ok ? res.json({ success: true }) : res.status(out.status).json({ error: out.error });
+  });
+
+  // ── The applicant erases their details (the lead, 30 Nov 2026) ─────────────
+  /* "Erase my details", asked once on the page. The same path a member's whole erasure takes for each of their
+     applications (server/lib/applicantErasure.ts): closed if it still waits, anonymised, its files, recordings and the
+     review's words gone. A proposal still waiting is stamped decided as withdrawn first, so the record says it closed
+     by the applicant's own hand. No letter goes: the address is among what is erased. The link stops opening the page
+     after this, which then reads as closed and cleared. */
+  const eraseOwn = async (ref: string) => {
+    const at = now();
+    const p = await store.readOpenProposal(getPool(), ref);
+    // Nothing left to erase: the details are already gone (the page then reads as closed).
+    if (!p || (await store.isAnonymised(getPool(), ref))) return false;
+    const steps = await repo.stepsOf(getPool(), ref);
+    if (p.status === "confirmed" && steps.some((s) => s.kind === "confirmed") && !steps.some((s) => s.kind === "decided")) {
+      await repo.stampStep(getPool(), { ref, kind: "decided", at, detail: { how: "withdrawn", byApplicant: true, erased: true } });
+    }
+    await eraseOpenProposal(getPool(), ref, at, deps.proposalFileDir);
+    return true;
+  };
+
+  app.post("/api/application-status/:ref/erase", async (req, res) => {
+    const ref = refOf(req);
+    const token = typeof req.query.token === "string" ? req.query.token.slice(0, TOKEN_MAX) : "";
+    if (await overLimit(`application-erase:${deps.clientIp ? deps.clientIp(req) : "x"}`, 10, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    if (!ref || kindOfRef(ref) !== "open" || !token || !(await statusByToken(work, ref, token))) return res.status(404).json(NOT_HERE);
+    (await eraseOwn(ref)) ? res.json({ success: true }) : res.status(404).json(NOT_HERE);
+  });
+
+  app.post("/api/governance/applications/:ref/erase", async (req, res) => {
+    const viewer = await authedUser(req);
+    if (!viewer) return res.status(401).json({ error: "auth_required" });
+    if (await overLimit(`application-erase:${String(viewer.id)}`, 10, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
+    const ref = refOf(req);
+    if (!ref || kindOfRef(ref) !== "open" || !(await isApplicant(work, ref, String(viewer.id)))) return res.status(404).json(NOT_HERE);
+    (await eraseOwn(ref)) ? res.json({ success: true }) : res.status(404).json(NOT_HERE);
   });
 
   // ── Send it to the anchor circle (ruling 7, the lead, 27 Nov 2026) ────────
@@ -358,7 +397,8 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     if (!viewer) return;
     if (await overLimit(`application-scorecards:${String(viewer.id)}`, 120, 10 * MINUTE)) return res.status(429).json({ error: "too_many" });
     const ref = refOf(req);
-    const view = ref ? await scorecardsFor(work, ref, String(viewer.id)) : null;
+    // The welcome guide reads every scorecard, read only (`applicants.read`, server/lib/applicantReaders.ts).
+    const view = ref ? await scorecardsFor(work, ref, String(viewer.id), { guide: await readsApplicants(req, deps), interviewer: await writesAsInterviewer(req, deps) }) : null;
     // The applicant and a stranger get the same answer: nothing is here.
     if (!view) return res.status(404).json(NOT_HERE);
     res.set("Cache-Control", "no-store").json({ scorecards: view, words: view.mayRead ? null : REVIEW_WORDS.mayNotRead });
@@ -371,7 +411,8 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     const ref = refOf(req);
     const interviewId = Number(req.params.id);
     if (!ref || !Number.isInteger(interviewId) || interviewId < 1) return res.status(404).json(NOT_HERE);
-    const out = await submitScore(work, { ref, interviewId, scorerId: String(viewer.id), body: req.body });
+    // The interviewer badge writes its holder's own scorecard (Rye, 29 Nov 2026: "Yes"): a person, never the connector.
+    const out = await submitScore(work, { ref, interviewId, scorerId: String(viewer.id), body: req.body, interviewer: await writesAsInterviewer(req, deps) });
     if (!out.ok) return res.status(out.status).json({ error: out.error, ...(out.field ? { field: out.field } : {}) });
     res.json({ success: true, scoresIn: out.scoresIn });
   });
@@ -466,7 +507,7 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
   // ── Shortlist, references, follow-ups and the final call (server/routes/applicantOnboarding.ts) ──
   // The conversations' files (0444) sit beside the proposals' private files, outside the public uploads volume.
   const noteFilesDir = deps.proposalFileDir ? path.join(path.dirname(deps.proposalFileDir), "private-conversation-notes") : undefined;
-  registerApplicantOnboarding(app, { work, authedUser, guardCapability, overLimit, clientIp: deps.clientIp, noteFilesDir, mailReady: deps.mailReady });
+  registerApplicantOnboarding(app, { work, authedUser, guardCapability, overLimit, clientIp: deps.clientIp, noteFilesDir, mailReady: deps.mailReady, mayAct: deps.mayAct });
 
   // ── The clock: reminders only ─────────────────────────────────────────────
   registerJob(REVIEW_CLOCK_JOB, CLOCK_EVERY_MS, async () => {

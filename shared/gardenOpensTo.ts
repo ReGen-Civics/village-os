@@ -16,10 +16,18 @@ export interface PlaceOpening {
   powers: readonly string[];
   /** A role whose people the place opens to: "onboarding" is the village's welcoming role (`org.onboarding_role`). */
   role?: "onboarding";
+  /** Opens to every admitted member, power or none (never an agent account: `gardenFor` refuses those first). */
+  everyone?: true;
   /** Where its door leads: the place's own view, inside /admin. */
   door: string;
 }
 
 export const PLACE_OPENS_TO: Partial<Record<AdminPlace, PlaceOpening>> = {
-  gate: { powers: ["intake.moderate"], role: "onboarding", door: "/admin?place=gate&view=coming-in" },
+  gate: { powers: ["intake.moderate"], role: "onboarding", door: "/admin?place=gate&view=board" },
+  // THE FIRE, for every member (the lead, 30 Nov 2026: "Anyone should be able to open the fire and the 'for you' would be
+  // based on what powers they have and what's actually for them (which could be nothing). Then there could be a 'apply
+  // for admin or other powers if you want more to do here'"). Its door is Today, read from the review list's one read,
+  // which answers each person only the rows they may decide, which may be none; then Today offers the way to ask for a
+  // power or a role. The six powers stay named for the record of Q12; `everyone` is what opens it.
+  fire: { powers: ["org.seat", "power.assign", "operator.accounts", "intake.moderate", "org.decide", "operator.config"], everyone: true, door: "/admin?place=fire&view=today" },
 };

@@ -25,7 +25,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { enterPortal } from "./browser-smoke.mjs";
-import { fillStep, gapsShown, stepNow, walkAndSend } from "./lib/applyWalker.mjs";
+import { fillStep, gapsShown, stepNow, walkAndSend, pressNext, tapMissed } from "./lib/applyWalker.mjs";
 
 const STEP_MS = 30_000;
 
@@ -100,7 +100,7 @@ async function whatIsDrawn(page) {
     .catch((e) => ({ entrance: false, h1: "", lang: "", text: `(could not read the page: ${String(e?.message ?? e).slice(0, 120)})` }));
 }
 
-export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log = console.log, only = null }) {
+export async function applicantJourney({ pw, baseUrl, mail, token, roleId, adminToken = null, log = console.log, only = null }) {
   const results = [];
   const record = (profile, check, status, detail) => {
     results.push({ profile, check, status, detail });
@@ -137,7 +137,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
     try {
       await journeyFor(p, n);
     } catch (e) {
-      record(p.label, "journey", "failed", `crashed: ${String(e?.stack ?? e).split("\n").slice(0, 3).join(" | ").slice(0, 400)}`);
+      record(p.label, "journey", "failed", `crashed: ${String(e?.message ?? e).split("\n").slice(0, 2).join(" | ").slice(0, 1500)}`);
     } finally {
       await browser.close().catch(() => {});
     }
@@ -161,8 +161,8 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
           return;
         }
         // The draft of an earlier walk in this context would fill the step: this page is fresh.
-        await page.locator("[data-stone-next]").first().click();
-        await page.locator("[data-stone-next]").first().click();
+        await pressNext(page);
+        await pressNext(page);
         const gaps = await gapsShown(page);
         const focus = await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || "");
         if ((await stepNow(page)) === "about" && gaps.length) record(p.label, "validation", "passed", `Continue on an empty About you stayed and listed: ${gaps.slice(0, 4).join(" / ")}; the cursor is on ${focus}`);
@@ -213,7 +213,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
         },
       });
       if (walked.ended !== "sent") {
-        record(p.label, "apply", "failed", `the walk ended ${walked.ended} after ${walked.walked.join(", ")}; the page listed: ${walked.gaps.slice(0, 6).join(" / ") || "nothing"}; drawn: ${JSON.stringify(await whatIsDrawn(page))}`);
+        record(p.label, "apply", "failed", `the walk ended ${walked.ended} after ${walked.walked.join(", ")}; the page listed: ${walked.gaps.slice(0, 6).join(" / ") || "nothing"}; ${walked.why ?? ""}; drawn: ${JSON.stringify(await whatIsDrawn(page))}`);
         return;
       }
       if (walked.heldAtReview?.length) record(p.label, "after the refresh", "info", `Review held the send until: ${walked.heldAtReview.join(" / ")}`);
@@ -241,6 +241,13 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
           return;
         }
         const statusHref = await cp.locator("[data-status-link]").first().getAttribute("href").catch(() => null);
+        // The three questions reach the reviewers' desk read (the Gate's card reads it), as the walker answered them.
+        if (adminToken) {
+          const desk = await fetch(`${baseUrl}/api/admin/open-proposals`, { headers: { Authorization: `Bearer ${adminToken}` } }).then((r) => r.json()).catch(() => null);
+          const row = (desk?.proposals ?? []).find((x) => x && x.name === who.name);
+          const ok = !!row && row.location?.choice === "nearby" && typeof row.experienceYears === "number" && row.wouldLive === "yes";
+          record(p.label, "desk shows the three answers", ok ? "passed" : "failed", row ? `location ${JSON.stringify(row.location)}, years ${row.experienceYears}, would live ${row.wouldLive}` : "the proposal is not on the desk");
+        }
         record(p.label, "confirm", "passed", `"${drawn.h1}"; a status link ${statusHref ? "is" : "is NOT"} on the screen`);
         // The same link opened again, as a person does from their mail a day later to find where things stand.
         {
@@ -301,6 +308,22 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
           const withdrawLetter = await waitForLetter(mail, who.email, (l) => /withdr|retir/i.test(`${l.subject}`), 4000);
           // One receipt (the lead, 30 Nov 2026).
           record(p.label, "withdraw letter", withdrawLetter ? "passed" : "failed", withdrawLetter ? `"${withdrawLetter.subject}"` : `no letter says the withdrawal was received (${lettersBefore} letter(s) to the address in all)`);
+          // Erasing their details (the lead, 30 Nov 2026): asked once, and then the link reads as closed and cleared.
+          const erase = sp.locator("[data-erase-open]").first();
+          if (!(await erase.count())) record(p.label, "erase", "failed", "the status page offers no way to erase the details");
+          else {
+            await erase.click();
+            await sp.locator("[data-erase-yes]").first().click();
+            const cleared = await sp.locator("[data-closed-link]").first().waitFor({ timeout: STEP_MS }).then(() => true, () => false);
+            const now = await whatIsDrawn(sp);
+            // Then the link opens nothing of theirs: the review keeps no link hash once cleared (clearReviewOf), so the
+            // letter's link reads as one that matches nothing, and a signed link as closed. Either way, no step and no act.
+            await sp.reload({ waitUntil: "load" });
+            await sp.waitForTimeout(1500);
+            const left = await sp.locator("[data-application-step], [data-withdraw-open], [data-erase-open]").count();
+            const after = await whatIsDrawn(sp);
+            record(p.label, "erase", cleared && left === 0 ? "passed" : "failed", `at once: ${now.text.slice(0, 120)}; after a reload: ${after.text.slice(0, 120)}${left ? ` (still drawn: ${left} of their steps or acts)` : ""}`);
+          }
         } finally {
           await fresh2.close().catch(() => {});
         }
@@ -396,7 +419,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
         const page = await ctx.newPage();
         await page.goto(`${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}`, { waitUntil: "load", timeout: STEP_MS });
         await page.locator("[data-open-proposal]").first().waitFor({ timeout: STEP_MS });
-        await page.locator("[data-stone-next]").first().click();
+        await pressNext(page);
         await fillStep(page, who);
         const button = page.locator("[data-save-later-button]:visible").first();
         if (!(await button.count())) {
@@ -461,13 +484,32 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, log =
         if (!(await t.inputValue().catch(() => "x"))) await t.fill("Test answer from the applicant journey suite. Never a real offer.").catch(() => {});
       }
       for (const c of await form.locator("input[type=checkbox]:visible").all()) await c.check().catch(() => {});
+      // The three questions on every proposal: the first choice of each, and the years slider moved by its own input
+      // event. Never a forced press or a page-level key: on the iPhone WebKit profile both land somewhere else (the
+      // walker's tick() in scripts/lib/applyWalker.mjs says why).
+      for (const q of ["location", "wouldLive"]) {
+        const r = form.locator(`[data-place-question="${q}"] input[type=radio]`).first();
+        const plain = await r.check({ timeout: 3000 }).then(() => true, () => false);
+        if (!plain && !(await r.isChecked().catch(() => false))) await r.evaluate((el) => el.click()).catch(() => {});
+      }
+      const years = form.locator('[data-place-question="experienceYears"] input[type=range]').first();
+      if (await years.count()) {
+        await years
+          .evaluate((el) => {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(el, "1");
+            el.dispatchEvent(new Event("input", { bubbles: true }));
+            el.dispatchEvent(new Event("change", { bubbles: true }));
+          })
+          .catch(() => {});
+      }
       // The forms of reciprocity are toggles drawn as buttons in a grid: the first one, as a person would choose one.
       // A choice is a button with its title and its description; the microphone buttons beside the fields are not.
       const choice = form.locator("button[type=button]:has(span.font-semibold):has(p)").first();
-      await choice.click().catch(() => {});
+      // A tap that cannot land is a defect for a person too, so its reason is kept (#2142 went red here with it thrown away).
+      const missed = await choice.click({ timeout: 15000 }).then(() => "", (e) => tapMissed(choice, e));
       // Since #2073 each choice says whether it is pressed; before it, a screen reader heard nothing.
       const pressed = await choice.getAttribute("aria-pressed").catch(() => null);
-      record(p.label, "work with us choice", pressed === "true" ? "passed" : pressed === null ? "known" : "failed", `the chosen form of reciprocity reads aria-pressed=${pressed}`);
+      record(p.label, "work with us choice", pressed === "true" ? "passed" : pressed === null ? "known" : "failed", `the chosen form of reciprocity reads aria-pressed=${pressed}${missed ? `; the tap did not land: ${missed}` : ""}`);
       await form.locator("button[type=submit]").first().click();
       await wp.waitForTimeout(2500);
       const still = (await wp.locator("#work-name").count()) > 0;

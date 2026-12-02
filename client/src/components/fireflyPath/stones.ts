@@ -39,6 +39,9 @@ export function stoneOfField(field: string | null | undefined): number {
     case "checkConsent":
     case "references":
     case "about":
+    case "location":
+    case "experienceYears":
+    case "wouldLive":
     case "links":
     case "files":
     case "selfKnowledge":

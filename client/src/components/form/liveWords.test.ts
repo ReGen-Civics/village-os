@@ -8,11 +8,23 @@
  * remembered for the page.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DIGITAL_SILENCE, LIVE_START_MS, engineSilent, forgetEngineSilent, startLiveWords, watchForStarvation } from "./dictation";
+import { DIGITAL_SILENCE, LIVE_START_MS, LOST_MS, NOTHING_YET_MS, engineSilent, forgetEngineSilent, startLiveWords, watchForStarvation } from "./dictation";
 
 let level = 0;
 let state = "running";
+let resumes = 0;
+let pulled = false;
+/** A stream with one audio track, as getUserMedia gives it. */
+const streamOf = (track: { muted?: boolean; label?: string }) => ({ getAudioTracks: () => [{ muted: false, label: "", ...track }] }) as unknown as MediaStream;
 class FakeContext {
+  destination = { isDestination: true };
+  resume() {
+    resumes += 1;
+    return Promise.resolve();
+  }
+  createGain() {
+    return { gain: { value: 1 }, connect: (to: any) => void (to?.isDestination && (pulled = true)), disconnect() {} };
+  }
   get state() {
     return state;
   }
@@ -26,6 +38,7 @@ class FakeContext {
         buf.fill(0);
         buf[7] = level;
       },
+      connect() {},
     };
   }
   close() {}
@@ -35,6 +48,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   level = 0;
   state = "running";
+  resumes = 0;
+  pulled = false;
   vi.stubGlobal("AudioContext", FakeContext);
 });
 afterEach(() => {
@@ -56,17 +71,65 @@ describe("watchForStarvation", () => {
     stop();
   });
 
-  it("says the microphone itself gives nothing when the silence goes on as long again", () => {
-    const starved = vi.fn();
-    const dead = vi.fn();
-    watchForStarvation({} as MediaStream, 2000, starved, dead);
+  // WHAT THE SILENCE MEANS (the lead, 1 Dec 2026: "We hear no sound from your microphone" at 0:07 on a working one).
+  it("a microphone that never gave a sample says so after NOTHING_YET_MS, naming the device the browser chose", () => {
+    const silence = vi.fn();
+    watchForStarvation(streamOf({ label: "MacBook Pro Microphone" }), 2000, () => {}, silence);
+    vi.advanceTimersByTime(NOTHING_YET_MS - 500);
+    expect(silence).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(750);
+    expect(silence).toHaveBeenCalledWith("nothingYet", "MacBook Pro Microphone");
+    vi.advanceTimersByTime(30_000);
+    expect(silence).toHaveBeenCalledTimes(1);
+  });
+
+  it("a pause after speech is never a dead microphone: the line waits LOST_MS, and says it was heard", () => {
+    const silence = vi.fn();
+    level = 0.2;
+    watchForStarvation(streamOf({ label: "Headset" }), 2000, () => {}, silence);
+    vi.advanceTimersByTime(3000);
+    // The noise suppressor gives exact zeros while they pause: the old rule called this dead at four seconds.
+    level = 0;
+    vi.advanceTimersByTime(LOST_MS - 500);
+    expect(silence).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(750);
+    expect(silence).toHaveBeenCalledWith("lost", "Headset");
+  });
+
+  it("CONTROL: speech coming back before LOST_MS says nothing", () => {
+    const silence = vi.fn();
+    level = 0.2;
+    watchForStarvation(streamOf({}), 2000, () => {}, silence);
+    vi.advanceTimersByTime(1000);
+    level = 0;
+    vi.advanceTimersByTime(LOST_MS - 2000);
+    level = 0.2;
+    vi.advanceTimersByTime(30_000);
+    expect(silence).not.toHaveBeenCalled();
+  });
+
+  it("a muted track is said as muted, read from the track itself, even where the level cannot be read", () => {
+    const silence = vi.fn();
+    state = "suspended";
+    const stream = streamOf({ muted: true, label: "USB Mic" });
+    watchForStarvation(stream, 2000, () => {}, silence);
     vi.advanceTimersByTime(2250);
-    expect(starved).toHaveBeenCalledTimes(1);
-    expect(dead).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(2000);
-    expect(dead).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(5000);
-    expect(dead).toHaveBeenCalledTimes(1);
+    expect(silence).toHaveBeenCalledWith("muted", "USB Mic");
+    vi.stubGlobal("AudioContext", undefined);
+    const again = vi.fn();
+    watchForStarvation(streamOf({ muted: true }), 2000, () => {}, again);
+    vi.advanceTimersByTime(2250);
+    expect(again).toHaveBeenCalledWith("muted", null);
+  });
+
+  it("asks a suspended context to run once, and counts nothing until it does; pulls the analyser to the output", () => {
+    state = "suspended";
+    const silence = vi.fn();
+    watchForStarvation(streamOf({}), 2000, () => {}, silence);
+    vi.advanceTimersByTime(20_000);
+    expect(resumes).toBe(1);
+    expect(silence).not.toHaveBeenCalled();
+    expect(pulled).toBe(true);
   });
 
   it("never trips on a quiet room: a real microphone's noise is above digital silence", () => {

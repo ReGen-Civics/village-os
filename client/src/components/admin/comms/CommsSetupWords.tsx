@@ -130,13 +130,13 @@ export function ReplyToEditor(props: EditorProps) {
         label={t({ message: "Core Team (Steward)", context: "CommsSetupWords, label" })}
         value={cfg.steward}
         onChange={(v) => setCfg({ ...cfg, steward: v })}
-        hint={`Receives ${pathName("steward", "Village Steward")} applications, and replies to the ${pathName("steward", "Village Steward")} path.`}
+        hint={`Receives ${pathName("steward", "Village Steward")} proposals, and replies to the ${pathName("steward", "Village Steward")} path.`}
       />
       <EmailField
         label={t({ message: "Resident", context: "CommsSetupWords, label" })}
         value={cfg.resident}
         onChange={(v) => setCfg({ ...cfg, resident: v })}
-        hint={`Receives ${pathName("resident", "Resident")} applications and waitlist signups, and replies to the ${pathName("resident", "Resident")} path.`}
+        hint={`Receives ${pathName("resident", "Resident")} proposals and waitlist signups, and replies to the ${pathName("resident", "Resident")} path.`}
       />
       <SaveBar
         count={held ? changedKeys<Record<string, unknown>>({ ...held }, { ...cfg }).length : 0}

@@ -14,6 +14,8 @@
  *   POST /api/approval-inbox/:id/decline
  *   POST /api/approval-inbox/:id/revert       put an approved one back, where its route allows
  *   POST /api/approval-inbox/approve-batch    approve several, one after another, each through its own route
+ *   POST /api/approval-inbox/:id/refile       page words whose live words moved: the same edits filed again on today's
+ *                                             words, as a NEW waiting proposal (the old one closes). Nothing is applied.
  *
  * APPROVING NEVER BYPASSES A ROUTE. The call runs over the loopback with the
  * APPROVER's own authorization, so the route's gates answer for them. A
@@ -29,8 +31,8 @@ import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { recordEvent } from "../lib/events";
 import { listDrafts } from "../lib/orgDrafts";
-import { fileListing, fileMapPublish, filePageCopy, fileSetting, pageCopyShown, runApproval, runRevert, type Filing, type FilingDeps, type RouteRunner } from "../lib/approvalInbox";
-import { addProposal, decideProposal, expireOld, listInboxDecided, listInboxWaiting, proposalById, type StoredProposal } from "../repos/agentProposals";
+import { fileListing, fileMapPublish, filePageCopy, fileSetting, pageCopyShown, pageCopyView, refilePageCopy, runApproval, runRevert, type Filing, type FilingDeps, type RouteRunner } from "../lib/approvalInbox";
+import { addProposal, decideProposal, expireOld, resolveProposal, listInboxDecided, listInboxWaiting, proposalById, type StoredProposal } from "../repos/agentProposals";
 import { APPROVAL_INBOX_READERS, EXPIRES_AFTER_MS, INBOX_WORDS, expiresAt, isExpired, type InboxBody, type InboxCall } from "../../shared/approvalInbox";
 import { loopbackPathRefused } from "../lib/loopbackPath";
 import { publishRefusal } from "../lib/publishIsAPerson";
@@ -75,13 +77,19 @@ export function register(app: Express, deps: Deps): void {
     return user;
   }
 
+  /** Whether this signed-in member may open the inbox: an admin, or a holder of one of its powers. */
+  async function opensInbox(req: any, user: any): Promise<boolean> {
+    if (await isAdmin(req)) return true;
+    const uid = String(user.id);
+    for (const cap of READERS) if ((await liveHoldersOf(cap)).includes(uid)) return true;
+    return false;
+  }
+
   /** The signed-in member who may open the inbox, or null after answering 401. */
   async function reader(req: any, res: any) {
     const user = await signedIn(req, res);
     if (!user) return null;
-    if (await isAdmin(req)) return user;
-    const uid = String(user.id);
-    for (const cap of READERS) if ((await liveHoldersOf(cap)).includes(uid)) return user;
+    if (await opensInbox(req, user)) return user;
     res.status(401).json({ error: "auth_required", message: "Nothing waits for you here." });
     return null;
   }
@@ -140,6 +148,8 @@ export function register(app: Express, deps: Deps): void {
     // Page words filed before they named the page carry its content key: they read with the page's name (QA pass 1).
     const title = p.kind === "page_copy" ? pageCopyShown(p.title) : p.title;
     const words = body?.words ?? { what: title, before: "", after: p.body ?? "" };
+    // Page words read as what changes, field by field (6B item 9): the stored block never reaches a person.
+    const view = p.kind === "page_copy" && body ? pageCopyView(body, deps.filing()) : null;
     return {
       id: p.id,
       kind: p.kind,
@@ -153,6 +163,9 @@ export function register(app: Express, deps: Deps): void {
       // When it left the list, for a close that writes no decision (a seating done by hand, a lapse).
       resolvedAt: p.resolvedAt,
       state: p.status,
+      ...(view ? { plain: view.changes, ...(p.status === "waiting" ? { moved: view.moved, today: view.today } : {}) } : {}),
+      // A proposal closed by filing it again names the one that took its place.
+      ...(typeof body?.facts?.refiledAs === "string" ? { refiledAs: body.facts.refiledAs } : {}),
     };
   };
 
@@ -223,6 +236,8 @@ export function register(app: Express, deps: Deps): void {
       const from = String(body.facts?.from ?? p.effectiveFrom ?? "");
       if (from && from > today()) return { status: 409, body: { error: "future", message: INBOX_WORDS.futureSeating(from) } };
     }
+    // Page words whose live words moved since filing: the route would refuse it, so say why and what to do, plainly.
+    if (p.kind === "page_copy" && pageCopyView(body, deps.filing())?.moved) return { status: 409, body: { error: "moved", message: INBOX_WORDS.moved } };
     const out = await runApproval(pool, body, p.kind, run);
     if (!out.ok) return { status: 409, body: { error: "refused", message: out.error } };
     const decided: InboxBody = { ...body, decision: { state: "approved", by: uid, at: new Date().toISOString(), result: out.result } };
@@ -285,6 +300,39 @@ export function register(app: Express, deps: Deps): void {
     if (!(await decideProposal(pool, p.id, "waiting", "declined", uid, decided))) return res.status(409).json({ error: "not_waiting", message: INBOX_WORDS.notWaiting });
     await audit(pool, uid, "declined", p.title, p.id);
     res.json({ success: true });
+  });
+
+  /**
+   * FILE AGAIN ON TODAY'S WORDS (6B item 9). For the person who filed it (their connector files as them), or a person
+   * who decides proposals here. The same intended edits, carried onto the block as it stands now, are filed as a new
+   * waiting proposal in the filer's name, read against the page's rules like any filing; the old one closes as
+   * dismissed and names the new one. Nothing is applied: the new proposal waits for an Approve like any other.
+   */
+  app.post("/api/approval-inbox/:id/refile", async (req, res) => {
+    const user = await signedIn(req, res);
+    if (!user) return;
+    const uid = String(user.id);
+    if (await overLimit(`agent-proposal:${uid}`, 30, 10 * 60_000)) return res.status(429).json({ error: "too_many" });
+    const pool = getPool();
+    const p = await proposalById(pool, String(req.params.id ?? ""));
+    if (!p || p.kind === "letter") return res.status(404).json({ error: "not_found", message: INBOX_WORDS.gone });
+    if (p.proposedBy !== uid && !(await opensInbox(req, user))) return res.status(403).json({ error: "forbidden", message: INBOX_WORDS.notYours });
+    if (p.kind !== "page_copy") return res.status(400).json({ error: "refused", message: INBOX_WORDS.notRefilable });
+    if (p.status !== "waiting") return res.status(409).json({ error: "not_waiting", message: INBOX_WORDS.notWaiting });
+    const body = parseBody(p.body);
+    if (!body) return res.status(409).json({ error: "unreadable", message: "That proposal cannot be read. Decline it and ask for it again." });
+    const f = await refilePageCopy(withPool(), body);
+    if (!f.ok) return res.status(400).json({ error: "refused", message: f.error });
+    const newBody = { ...f.body, facts: { ...(f.body.facts ?? {}), refiledFrom: p.id, refiledBy: uid } };
+    const newId = await addProposal(pool, { kind: f.kind, proposedBy: p.proposedBy, roleId: f.roleId ?? null, title: f.title, body: JSON.stringify(newBody) });
+    const closed = JSON.stringify({ ...body, facts: { ...(body.facts ?? {}), refiledAs: newId } });
+    if (!(await decideProposal(pool, p.id, "waiting", "dismissed", uid, closed))) {
+      // Somebody decided the old one in between: the new filing is withdrawn, so the same edits never wait twice.
+      await resolveProposal(pool, newId, "dismissed", uid);
+      return res.status(409).json({ error: "not_waiting", message: INBOX_WORDS.notWaiting });
+    }
+    await audit(pool, uid, "filed again on today's words", p.title, p.id);
+    res.json({ success: true, id: newId, applied: false, expiresAt: expiresAt(new Date()).toISOString(), message: "Nothing was changed. The same edits wait on today's words for a person to approve." });
   });
 
   app.post("/api/approval-inbox/:id/revert", async (req, res) => {

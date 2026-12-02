@@ -54,7 +54,7 @@ const roleRow = (id: string, name: string, filled: boolean) => ({
   holderCards: filled ? [{ href: `/profile/cai#role-${id}`, label: "See their card", ariaLabel: `See the card of who holds ${name}` }] : [],
   holderLine: filled ? "Held by Cai" : null,
   applyHref: filled ? null : `/propose?seat=${id}`,
-  applyLabel: "Apply for this role",
+  applyLabel: "Make a proposal for this role",
 });
 
 const cardWith = (roles: unknown[] | "empty") => ({

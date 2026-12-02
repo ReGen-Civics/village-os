@@ -22,7 +22,7 @@ export function View({ view, params, onOpenTab, onOpenView }: PlaceViewProps) {
   if (view !== "today") return <ReviewView view={view} params={params} onOpenView={onOpenView} base={FIRE_BASE} />;
   return (
     <FireFrame>
-      <TodayView onOpenTab={onOpenTab} />
+      <TodayView onOpenTab={onOpenTab} onOpenView={(v) => onOpenView(v)} />
     </FireFrame>
   );
 }

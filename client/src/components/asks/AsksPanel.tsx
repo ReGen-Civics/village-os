@@ -15,6 +15,7 @@
  * nothing. A read that FAILED says so with a retry, because an empty list
  * would claim nothing waits.
  */
+import ConsentAsksCard from "@/components/consent/ConsentAsksCard";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { toast } from "sonner";
@@ -353,6 +354,12 @@ export default function AsksPanel() {
   const dropWaiting = (id: string) => setData((d) => (d ? { ...d, waitingOnYou: d.waitingOnYou.filter((a) => a.id !== id) } : d));
 
   return (
+    <>
+    {/* Consent asked of the anchor circle between meetings (docs/CIRCLE_CONSENT_DESIGN.md), and "Send for consent".
+        It reads its own route and stays out of the way when nothing waits and the member cannot send. */}
+    <div className="mb-5 empty:hidden">
+      <ConsentAsksCard />
+    </div>
     <section aria-labelledby="asks-h" className="space-y-5 rounded-3xl border border-border bg-card p-5 sm:p-6" data-asks>
       <h2 id="asks-h" className="font-display text-xl font-bold text-card-foreground">
         <Trans context="AsksPanel, h2">Asked of you
@@ -393,5 +400,6 @@ export default function AsksPanel() {
       </div>
       <AskSomeone onSent={() => void load()} />
     </section>
+    </>
   );
 }

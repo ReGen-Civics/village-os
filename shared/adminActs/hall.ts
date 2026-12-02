@@ -1,6 +1,7 @@
 /**
- * THE HALL: review. Everything waiting for somebody to decide it: the review list, what a connector or an agent
- * proposed, forms and requests to join, reports, drafts, and second signatures.
+ * THE HALL: forms and requests to join, reports, the guide's drafts, and the drafting of org chart changes. The review
+ * list, the connector's changes, publishing an org chart draft, structure review and second signatures moved to the
+ * Fire (6B; Rye, 29 Nov 2026: "the Fire weaves in everything that's in the Hall right now"), ids unchanged.
  *
  * AND THE VILLAGE'S ORGANISATION (Rye, 29 Nov 2026: "the Hall is all about organising the village, players, accounts,
  * powers, etc."): Players, Power groups, the handover, the org chart, Role discovery, the Art library and Voting
@@ -11,99 +12,9 @@
 import { DELETE, POST, PUT, bool, choice, date, list, long, num, person, role, text, inPlace } from "./types";
 
 const REVIEW = "/admin/review";
-const CHANGES = "/admin/proposals";
 
 export const HALL_ACTS = inPlace("hall", [
-  // ── The review list ──────────────────────────────────────────────────────
-  {
-    id: "hall.review.waiting", parity: ["B2"], path: REVIEW, power: "signed-in",
-    title: "Review: what is waiting",
-    help: "Every queue as one list: what waits on you to decide, oldest first.",
-    synonyms: ["review", "waiting", "queue", "inbox", "decide", "to review"],
-  },
-  {
-    id: "hall.review.held", parity: ["B5"], path: REVIEW, power: "admin",
-    title: "Review: what is held",
-    help: "Changes held back from going live until somebody releases or clears them.",
-    synonyms: ["held", "on hold", "held changes", "paused changes"],
-  },
-  {
-    id: "hall.review.decided", parity: ["B6", "B8"], path: REVIEW, power: "admin",
-    title: "Review: what was decided",
-    help: "What was accepted or put aside, and by whom.",
-    synonyms: ["decided", "history", "accepted", "put aside", "past decisions"],
-  },
-  {
-    id: "hall.review.find", parity: ["B1"], path: REVIEW, power: "signed-in",
-    title: "Find a review item by its code",
-    help: "Type a code such as B-71 or B-71.2 to open that batch or that one change.",
-    synonyms: ["find by code", "code", "batch code", "change code", "look up"],
-  },
-
-  // ── What a connector or an agent proposed ────────────────────────────────
-  {
-    id: "hall.changes.accept", parity: ["B3", "B7"], path: CHANGES, power: "admin",
-    title: "Accept proposed changes",
-    help: "Accept the changes you selected. Each one runs through its own page's door as you.",
-    synonyms: ["accept", "approve changes", "bulk accept", "agent proposals", "connector changes"],
-    route: POST("/api/admin/proposals/accept"),
-    fields: [list("items", "The changes to accept")],
-  },
-  {
-    id: "hall.changes.discard", parity: ["B3", "B7"], path: CHANGES, power: "admin",
-    title: "Put proposed changes aside",
-    help: "Put aside the changes you selected. Nothing live moves.",
-    synonyms: ["discard", "reject changes", "put aside", "dismiss"],
-    route: POST("/api/admin/proposals/discard"),
-    fields: [list("ids", "The changes to put aside")],
-  },
-  {
-    id: "hall.changes.edit", parity: ["B3", "B7"], path: CHANGES, power: "admin",
-    title: "Edit a proposed change before accepting it",
-    help: "Change the proposed words in place. The difference is kept so the next proposal learns from it.",
-    synonyms: ["edit proposal", "tweak", "change the text", "draft"],
-    route: PUT("/api/admin/proposals/:id/draft"),
-    fields: [long("body", "The change as you want it")],
-  },
-  {
-    id: "hall.changes.put-back", parity: ["B3", "B7"], path: CHANGES, power: "admin",
-    title: "Put a decided change back to waiting",
-    help: "Return a change that was put aside or failed to the waiting list.",
-    synonyms: ["put back", "reopen", "undo discard", "restore proposal"],
-    route: POST("/api/admin/proposals/:id/put-back"),
-  },
-  {
-    id: "hall.changes.release-held", parity: ["B5"], path: REVIEW, power: "admin",
-    title: "Release a held change",
-    help: "Let a held change go ahead.",
-    synonyms: ["release", "unhold", "let through"],
-    route: POST("/api/admin/proposals/held/:id/release"),
-  },
-  {
-    id: "hall.changes.clear-held", parity: ["B5"], path: REVIEW, power: "admin",
-    title: "Clear a held change",
-    help: "Drop a held change without applying it.",
-    synonyms: ["clear held", "drop held", "remove held"],
-    route: POST("/api/admin/proposals/held/:id/clear"),
-  },
-
-  // ── Org chart drafts ─────────────────────────────────────────────────────
-  {
-    id: "hall.org-drafts.publish", parity: ["B4"], path: REVIEW, power: "admin", holder: "org.decide",
-    title: "Publish an org chart draft",
-    help: "Put a drafted change to circles and roles straight onto the chart.",
-    synonyms: ["publish draft", "org draft", "chart draft", "apply draft"],
-    route: POST("/api/admin/org/drafts/:id/publish"),
-    // She may help with the draft. Publishing it is a person's press (server/lib/orgDraftDecide.ts, `publishOrgDraft`).
-    personPresses: true, because: "publishing",
-    tells: {
-      notices: ["role_access", "role_appointed"],
-      line: "Each person seated by the draft gets a notice that they took up the role. Where the draft ends somebody's role, the holders of the role that gives each access get a notice to take it back, or every admin does where nobody holds that role. The person whose role ends gets no notice, and nobody else does.",
-    },
-    // A draft that retires a circle sweeps what the circle holds, after the commit (`applyCircleStatusChanges`). The
-    // amount and where it goes are read when a person asks (server/lib/guidePress.ts), never typed here.
-    moves: { sources: ["circle_treasury_dormant"] },
-  },
+  // ── Org chart drafts: drafted, withdrawn and reverted here; PUBLISHED at the Fire (6B, Q11) ──
   {
     id: "hall.org-drafts.withdraw", parity: ["B4"], path: REVIEW, power: "admin", holder: "org.decide",
     title: "Withdraw an org chart draft",
@@ -251,30 +162,6 @@ export const HALL_ACTS = inPlace("hall", [
     fields: [long("note", "Why")],
   },
 
-  // ── Structure review and second signatures ───────────────────────────────
-  {
-    id: "hall.structure.accept", parity: ["H4"], path: "/review", power: "intake.moderate",
-    title: "Accept structure changes from a sync",
-    help: "Accept the circles and roles a sync proposed, one batch at a time, after a dry run.",
-    synonyms: ["structure review", "sync", "batch", "circles and roles", "dry run"],
-    route: POST("/api/review/batches/:batchId/structure/accept"),
-    fields: [list("ids", "The changes to accept")],
-    partial: true,
-  },
-  {
-    id: "hall.keys.cosign", parity: ["D14"], path: "/setup-game", power: "admin",
-    title: "Co-sign a production key",
-    help: "Give the second signature a production key waits for. It takes a second admin, signed in as themselves.",
-    synonyms: ["co-sign", "second signature", "production key", "waiting keys", "sign key"],
-    route: POST("/api/admin/planting-requests/:id/cosign"),
-  },
-  {
-    id: "hall.keys.decline", parity: ["D15"], path: "/setup-game", power: "admin",
-    title: "Decline a production key",
-    help: "Refuse a production key that waits for a second signature.",
-    synonyms: ["decline key", "refuse key", "object to key"],
-    route: POST("/api/admin/planting-requests/:id/decline"),
-  },
   // ── Players ──────────────────────────────────────────────────────────────
   {
     id: "gate.players.set-stage", tab: "players", power: "admin", holder: "operator.accounts",

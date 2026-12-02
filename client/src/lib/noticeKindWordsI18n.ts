@@ -143,6 +143,14 @@ export const KIND_WORDS_MSG: Readonly<Record<string, Pair>> = {
     blurb: msg({ message: "A member of the circle objected to your role proposal, so it goes to the circle's next meeting.", context: "the bell: why a notice of this kind matters, kind role_proposal_objection" }),
     many: msg({ message: "{n} objections to your role proposals.", context: "the bell: several notices of one kind batched into a line, kind role_proposal_objection" }),
   },
+  "consent_ask": {
+    blurb: msg({ message: "A proposal asks your circle to consent between meetings. Consent, advise, object or ask for a call before the window closes.", context: "the bell: why a notice of this kind matters, kind consent_ask" }),
+    many: msg({ message: "{n} proposals ask your circle to consent.", context: "the bell: several notices of one kind batched into a line, kind consent_ask" }),
+  },
+  "consent_update": {
+    blurb: msg({ message: "News on a proposal sent to your circle for consent: an objection, a call asked for, or its outcome.", context: "the bell: why a notice of this kind matters, kind consent_update" }),
+    many: msg({ message: "{n} updates on proposals sent for consent.", context: "the bell: several notices of one kind batched into a line, kind consent_update" }),
+  },
   "open_role_proposal_consent_ask": {
     blurb: msg({ message: "Somebody from outside the village proposes to hold roles in a circle you hold a role in. Consent or object within 2 business days.", context: "the bell: why a notice of this kind matters, kind open_role_proposal_consent_ask" }),
     many: msg({ message: "{n} role proposals from outside the village ask your circle to consent.", context: "the bell: several notices of one kind batched into a line, kind open_role_proposal_consent_ask" }),

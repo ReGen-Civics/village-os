@@ -42,6 +42,67 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.38 (2026-12-01)
+
+### What changed for your village
+
+- **Open votes reach the people who can vote.** Governance's "waiting for your voice" listed no open vote at all, because it looked for a ballot status ballots never carry. It now lists them under "Voting now".
+- **The Fire is one list, for every member.** Each person sees only what is theirs to act on, which may be nothing. Vitals: "Waiting on you", "Due in the next 48 hours", "Waiting on others" and "Decided this week", each a door. Rooms show only to someone who can act in them. Under the all clear, "Want more to do here? Ask for a power or a role" opens the village's guide with the ask already typed: the guide names the powers or roles that fit and links where to ask. It never grants anything.
+- **Approval cards say what changes, in plain words,** one sentence per change, with nothing that does not change. When the live words moved since a change was filed, the card says so and offers "file again on today's words": a new waiting proposal with the same edits, applied only when a person approves it.
+- **Pay at the top of a role card:** "Up to $X a month", with the cash and token amounts, from the card's own pay ceiling and only to readers the card's pay setting allows. A card with no ceiling shows no amount.
+- **Every proposal waits at the Gate,** a member's as much as anyone's. A person's own agent reads and hears what that person may: the voice on an application, its dictations, and a conversation's recording. Agent accounts and connector writes stay refused at the applicant door.
+- **"Erase my details"** on the applicant's own page: the same erasure steps a member's erasure runs.
+- **"Make a proposal"** in place of "apply" across the members' pages.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.37 is safe.
+
+---
+
+## 1.4.37 (2026-12-01)
+
+### What changed for your village
+
+- **Link previews show their picture.** A link to the village shared on LinkedIn, WhatsApp or iMessage drew a blank picture, because the visitor entrance refused the share card to the previewer. The share card now passes the entrance, and nothing else does. A link already shared keeps its old preview until the site refetches it (LinkedIn's Post Inspector does this).
+- **One recorder for every voice box.** The microphone on every text box records the same way as the voice card: live words where the browser has them, and the village's speech server writes the words down when you stop ("Your words are in the box"). The "we hear no sound" warning now says which case it is (the microphone is muted, nothing heard yet from a named microphone, or the sound was lost) and never stops the recording.
+- **A safer dependency:** the `ws` library that `viem` brings in moves to 8.23.1 (GHSA-37g9-w4hg-h9qr, memory exhaustion through unbounded pong replies).
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.36 is safe.
+
+---
+
+## 1.4.36 (2026-12-01)
+
+### What changed for your village
+
+- **A circle consents between meetings.** Send a proposal to the anchor circle for consent: each person says yes, a concern or an objection within the window (48 hours by default, a dial). Silence after the window counts as consent, unless the proposal was marked **High priority** when sent, which also needs at least one person's yes. Kinds the village tags as never-by-silence never close on silence. A trial dial (on by default) keeps anything from binding while the village tries it, and an optional daily digest gathers what waits.
+- **The Gate is one board.** "The board" and "Coming in" are one place with tabs and counts: Roles, Ventures, Questions, Investors and Joining. Roles sit in role sections in vote order, the Kanban shows one column at a time on a phone, the filters sit in one chip row with the rest behind "More filters", and an empty tab says "Nothing waits here now." Questions, Investors and Joining hold the forms people send from outside, with the same votes, comments and story as a proposal; Investors shows only to admins and founders. A forms-desk link opens the board only for a kind of form the board holds; everything else stays in the Hall's "All forms".
+- **Three new questions** on the role proposal, a member's seat proposal and Work with us: where you live, your years of experience, and whether you would live here. Reviewers read them on the card.
+- **"Make a proposal" on the admin screens**, where they said "apply".
+- **A shareable address in a language:** adding `?lang=es` to a link opens it in Spanish.
+- **The front door loads less:** the first page's scripts are about 55 KB smaller.
+
+### What you must do
+
+Nothing. The consent between meetings starts in trial, so nothing binds until the village turns the trial off.
+
+### Does it touch your data
+
+Yes: migration 0452 adds three new tables for consent proposals, answers and their record. It only adds; going back to 1.4.35 is safe, and the older release leaves the new tables alone.
+
+---
+
 ## 1.4.35 (2026-11-30)
 
 ### What changed for your village
