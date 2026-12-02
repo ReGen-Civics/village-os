@@ -124,9 +124,11 @@ export default function RoleActs({ seat, data, now = new Date() }: { seat: Power
               })}
             </ul>
           )}
-          <p className="text-xs text-muted-foreground">
-            <Trans context="the org chart's role card, under the terms: the history is below">They stay in the record, and the role's history below shows every change.</Trans>
-          </p>
+          {seesRoster && (
+            <p className="text-xs text-muted-foreground">
+              <Trans context="the org chart's role card, under the terms: the history is below">They stay in the record, and the role's history below shows every change.</Trans>
+            </p>
+          )}
         </div>
       )}
 
