@@ -42,6 +42,24 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.43 (2026-12-02)
+
+### What changed for your village
+
+- **A companion chat no longer asks for consent on every message.** A member whose guide is Sera, or whose role companion uses the outside engine, was asked Sera's consent line again after each "Yes, that is fine". The yes now answers the line the chat asked for, and it sticks.
+- **The Seed Vault: you can see your backups run.** Each backup job sends the village a short note after every run, and the Host stone shows the notes as two seed jars, the code host copy and the offsite copy. A job a host marks as passed while it died at its first line now shows. It uses the backup token you already have; there is no new secret. The runbook has a new section, "The Seed Vault: backup heartbeats".
+- **Build tools updated**, including terser 5.51.4, which closes a medium alert about source code leaking through source maps. It touched only the build, never a running village.
+
+### What you must do
+
+Nothing. To see your backup jars fill, point your backup jobs at the heartbeat (docs/RUNBOOK.md, "The Seed Vault").
+
+### Does it touch your data
+
+No migration. The Seed Vault keeps its notes in one settings document. Going back to 1.4.42 is safe.
+
+---
+
 ## 1.4.42 (2026-12-02)
 
 ### What changed for your village
