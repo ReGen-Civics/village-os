@@ -141,6 +141,7 @@ import { register as registerPlayersRoutes } from "./routes/players";
 import { register as registerTreasuryRoutes } from "./routes/treasury";
 import { register as registerOrgAccountRoutes } from "./routes/orgAccounts";
 import { register as registerGroupAdminRoutes } from "./routes/groupAdmin";
+import { register as registerPowerGroupCreate } from "./routes/powerGroupCreate";
 import { villagePowerRows } from "./lib/villagePowers";
 import { GUIDANCE_WORDS, POWER_FAMILIES } from "../shared/powerBoard";
 import { adminOrRouteHolder, routePower } from "./lib/operatorRoutes";
@@ -16972,6 +16973,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   // live rows on every read so a rung falls with nothing written anywhere.
   registerPathLadderRoutes(app, { authedUser, getPool, lapseContext, isAdmin, members });
   registerGroupAdminRoutes(app, { isAdmin, getPool, members, rolesRepo, loadRoleHolders: loadPowerHoldings });
+  registerPowerGroupCreate(app, { authedUser, capabilityCtx, liveHoldersOf, getPool, rolesRepo }); // make a power group, born empty (server/routes/powerGroupCreate.ts)
   registerSeatPowerGroupRoutes(app, { isAdmin, getPool, members, rolesRepo, loadRoleHolders, lapseContext, seatGrants, addActivity, authedUser, capabilityCtx, liveHoldersOf });
   registerVouchRoutes(app, { authedUser, getPool, members, guardCapability, stageOf, recordStageEvent });
 
