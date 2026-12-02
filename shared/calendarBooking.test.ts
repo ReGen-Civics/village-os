@@ -21,6 +21,22 @@ describe("readCalendarDelivery", () => {
     expect(readCalendarDelivery({ event: "booked", ref: REF })).toBeNull();
   });
 
+  // THE CALENDAR'S FIRST SIGNED TEST (the lead, 2 Dec 2026): its body arrived JSON-encoded twice, a string holding the
+  // object, and was refused. Both are read now, and an event with stray capitals or spaces with them.
+  it("reads a body JSON-encoded twice, and an event with stray capitals or spaces", () => {
+    const sent = { event: "booked", booking_id: "bk-2", start: "2026-12-03T09:00:00-06:00", email: "a@example.test", ref: "TEST" };
+    const want = { action: "booked", bookingId: "bk-2", startsAt: "2026-12-03T15:00:00.000Z", email: "a@example.test", ref: null, test: true };
+    // What JSON.parse gives back for a body encoded twice: a string, and then (inside it) the object.
+    expect(readCalendarDelivery(JSON.stringify(sent))).toEqual(want);
+    // Three times over is one too many: a string still, so no booking.
+    expect(readCalendarDelivery(JSON.stringify(JSON.stringify(JSON.stringify(sent))))).toBeNull();
+    for (const event of ["Booked", " booked ", "BOOKED\n"]) expect(readCalendarDelivery({ ...sent, event }), event).toEqual(want);
+    expect(readCalendarDelivery({ ...sent, event: " Cancelled " })).toMatchObject({ action: "cancelled" });
+    expect(readCalendarDelivery({ ...sent, event: "BOOKING_CREATED" })).toBeNull();
+    // A string that is no JSON, or JSON that is no object, is no booking.
+    for (const body of ["booked", "not json {", "42", "null", JSON.stringify(["booked"])]) expect(readCalendarDelivery(body), body).toBeNull();
+  });
+
   it("reads Cal.com's shape, its three events, and the ref from metadata or a booking question", () => {
     const base = { payload: { uid: "u1", startTime: "2026-12-03T15:00:00Z", attendees: [{ email: "ana@example.test", name: "Ana" }], metadata: { ref: REF } } };
     expect(readCalendarDelivery({ triggerEvent: "BOOKING_CREATED", ...base })).toMatchObject({ action: "booked", bookingId: "u1", ref: REF, email: "ana@example.test" });
