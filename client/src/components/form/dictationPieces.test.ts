@@ -27,8 +27,15 @@ class FakeContext {
       },
     };
   }
-  close() {}
+  // As Chrome and Edge do: a close answers a promise, and a close on a closed context rejects.
+  close() {
+    closes++;
+    if (this.state === "closed") return Promise.reject(new Error("Cannot close a closed AudioContext."));
+    this.state = "closed";
+    return Promise.resolve();
+  }
 }
+let closes = 0;
 
 const recorders: FakeRecorder[] = [];
 let log: string[] = [];
@@ -67,6 +74,7 @@ const door: PieceDoor = { path: "/api/open-proposals/voice-transcribe", link: "t
 beforeEach(() => {
   vi.useFakeTimers();
   level = 0.3;
+  closes = 0;
   recorders.length = 0;
   log = [];
   sent = [];
@@ -183,6 +191,20 @@ describe("startPieces", () => {
     await flush();
     expect(sent).toEqual([]);
     expect(await q.finish()).toBeNull();
+  });
+
+  it("a take finished and then cancelled, as the shared recorder does with an empty take, closes its meter once", async () => {
+    // useVoiceRecorder: run.finish(), and when the take came back empty, cancel() too. The second close used to reach
+    // ctx.close() again, whose rejection nobody handled: "Cannot close a closed AudioContext." (2 Dec 2026).
+    const p = startPieces({} as MediaStream, door)!;
+    await vi.advanceTimersByTimeAsync(2000);
+    const r = p.finish();
+    p.cancel();
+    await flush();
+    await r;
+    p.cancel();
+    await flush();
+    expect(closes).toBe(1);
   });
 
   it("answers null where the browser cannot record", () => {

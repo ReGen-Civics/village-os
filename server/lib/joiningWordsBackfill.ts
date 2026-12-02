@@ -12,8 +12,11 @@
  *            is written, and no existing word in a row is overwritten
  *   AGAIN    idempotent: a second run makes nothing and fills nothing
  *
- * `dryRun` reads and counts and writes nothing: the counts the lead asked for before it ships. NOT wired to boot in
- * the PR that adds it; that is one line in server/index.ts once the counts are approved.
+ * `dryRun` reads and counts and writes nothing: the counts the lead asked for before it ships.
+ *
+ * AT BOOT (the lead said yes on 2 Dec 2026, item 24): `keepJoiningWordsForEveryone` runs once per instance under
+ * `JOINING_WORDS_BACKFILL` (server/index.ts `runOnce`), after the port is bound, and logs its counts. A failure logs
+ * and boot carries on; a repeat is harmless, because a row is only made or its empty parts filled.
  */
 import type { Pool } from "mysql2/promise";
 import { fillEmpty, hasJoiningWords, wordsFromProposal, type JoiningWords } from "../../shared/joiningWords";
@@ -21,6 +24,7 @@ import { adoptedApplicationsForJoining, keepJoiningWords, readJoiningWords } fro
 import { proposalsForApplications } from "../repos/roleProposals";
 import { adoptedDecidedBefore } from "../repos/openProposals";
 import { addressAccount, type AccountLookup } from "./applicantAccount";
+import { recordEvent } from "./events";
 
 export interface BackfillReport {
   dryRun: boolean;
@@ -93,4 +97,28 @@ export async function backfillJoiningWords(pool: Pool, members: AccountLookup, o
 
   report.people = people.size;
   return report;
+}
+
+/** The runOnce id: once per instance. */
+export const JOINING_WORDS_BACKFILL = "joining-words-backfill-2026-12-02";
+
+/** The one line of counts, for the deploy log and the audit trail alike. Counts only: never a name, an id or a word. */
+export function backfillCountsLine(r: BackfillReport): string {
+  return (
+    `Joining words kept for people accepted before this release: ${r.made} kept, ${r.filled} filled, ${r.unchanged} unchanged, for ${r.people} people ` +
+    `(${r.applicationsRead} applications and ${r.openProposalsRead} open proposals read, ${r.withoutWords} without words, ${r.openSkipped} open skipped). Every part private.`
+  );
+}
+
+/**
+ * The boot run: the real run, then its counts twice, so a village can read them without the host's deploy log
+ * (the coordinator, 2 Dec 2026): one log line, and one admin-only health event (kind `audit`, entity type
+ * `joining_words_backfill`), which the admin audit trail (`GET /api/admin/audit`) lists newest first.
+ */
+export async function keepJoiningWordsForEveryone(pool: Pool, members: AccountLookup, log: (line: string) => void = console.log): Promise<BackfillReport> {
+  const r = await backfillJoiningWords(pool, members, { dryRun: false });
+  const line = backfillCountsLine(r);
+  log(`[startup] ${line}`);
+  await recordEvent(pool, { kind: "audit", text: line, actorUserId: null, actorKind: "system", entityType: "joining_words_backfill", entityRef: JOINING_WORDS_BACKFILL, audience: "admin" });
+  return r;
 }

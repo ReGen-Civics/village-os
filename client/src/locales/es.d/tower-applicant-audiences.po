@@ -1,0 +1,58 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the Tower's desk, letters to people who proposed for a role, 2 Dec 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, a group of audiences"
+msgid "People who proposed for a role"
+msgstr "Personas que hicieron una propuesta para un rol"
+
+# needs-native-review: the Tower's desk, letters to people who proposed for a role, 2 Dec 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, an audience"
+msgid "Everyone who proposed for a role"
+msgstr "Todas las personas que hicieron una propuesta para un rol"
+
+# needs-native-review: the Tower's desk, letters to people who proposed for a role, 2 Dec 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, an audience"
+msgid "People who proposed for chosen roles"
+msgstr "Quienes hicieron una propuesta para los roles elegidos"
+
+# needs-native-review: the Tower's desk, letters to people who proposed for a role, 2 Dec 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, an audience"
+msgid "People I choose from the proposals"
+msgstr "Personas que elijo de las propuestas"
+
+# needs-native-review: the Tower's desk, letters to people who proposed for a role, 2 Dec 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, an applicant audience with no role chosen"
+msgid "Choose at least one role."
+msgstr "Elige al menos un rol."
+
+# needs-native-review: the Tower's desk, letters to people who proposed for a role, 2 Dec 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, an applicant audience with nobody chosen"
+msgid "Choose at least one person from the proposals."
+msgstr "Elige al menos una persona de las propuestas."
+
+# needs-native-review: the Tower's desk, letters to people who proposed for a role, 2 Dec 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, a letter to applicants opened without the applicant desk"
+msgid "This letter is for people who proposed for a role. Only a person who holds the applicant desk as well as the village's letters can change it or send it."
+msgstr "Esta carta es para personas que hicieron una propuesta para un rol. Solo puede cambiarla o enviarla una persona que tenga el escritorio de solicitudes además de las cartas de la aldea."
+
+# needs-native-review: the Tower's desk, letters to people who proposed for a role, 2 Dec 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, a letter to applicants opened without the applicant desk, brief"
+msgid "For applicants: needs the applicant desk."
+msgstr "Para solicitantes: necesita el escritorio de solicitudes."
+
+# needs-native-review: the Tower's desk, letters to people who proposed for a role, 2 Dec 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, of those left out, how many stopped all but essential mail"
+msgid "Of those, {n} asked for essential mail only."
+msgstr "De ellas, {n} pidieron solo el correo esencial."

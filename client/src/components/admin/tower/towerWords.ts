@@ -117,6 +117,18 @@ export function useTowerWords() {
     whoEveryone: t({ message: "Everyone who said yes to letters", context: "the Tower, the desk, an audience" }),
     whoPath: t({ message: "People on a path", context: "the Tower, the desk, a group of audiences" }),
     whoGathering: t({ message: "People who came to a gathering", context: "the Tower, the desk, a group of audiences" }),
+    // The lead, 2 Dec 2026: letters to people who proposed for a role, at the desk too (shared/comms/letters.ts).
+    whoApplicants: t({ message: "People who proposed for a role", context: "the Tower, the desk, a group of audiences" }),
+    whoApplicantsAll: t({ message: "Everyone who proposed for a role", context: "the Tower, the desk, an audience" }),
+    whoApplicantsRoles: t({ message: "People who proposed for chosen roles", context: "the Tower, the desk, an audience" }),
+    whoApplicantsPeople: t({ message: "People I choose from the proposals", context: "the Tower, the desk, an audience" }),
+    needRole: t({ message: "Choose at least one role.", context: "the Tower, the desk, an applicant audience with no role chosen" }),
+    needPerson: t({ message: "Choose at least one person from the proposals.", context: "the Tower, the desk, an applicant audience with nobody chosen" }),
+    applicantsLocked: say(
+      t({ message: "This letter is for people who proposed for a role. Only a person who holds the applicant desk as well as the village's letters can change it or send it.", context: "the Tower, the desk, a letter to applicants opened without the applicant desk" }),
+      t({ message: "For applicants: needs the applicant desk.", context: "the Tower, the desk, a letter to applicants opened without the applicant desk, brief" }),
+    ),
+    stopped: (n: number) => t({ message: `Of those, ${n} asked for essential mail only.`, context: "the Tower, the desk, of those left out, how many stopped all but essential mail" }),
     gatheringOn: (title: string, day: string) => t({ message: `${title}, ${day}`, context: "the Tower, the desk, one gathering as an audience" }),
     whoHint: say(
       t({ message: "Letters reach only people who said yes to them. The next step counts them, and nothing is sent.", context: "the Tower, the desk, the audience hint" }),

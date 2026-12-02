@@ -87,7 +87,17 @@ export interface InboundCard {
   next: InboundStep | null;
   /** Whether the person is told when it moves to `next` (a member, and a move that has words). */
   toldOnNext: boolean;
+  /**
+   * An investor interest form only (the Investors tab, an admin's or a founder's alone): how the person reached the
+   * village, the server's own key-holder test (shared/investorInterest.ts `namesAHolder`). "Let them in" is offered for
+   * an account or an address the entrance proved, never for an address nobody proved: that key would open the page to
+   * nobody (the lead, 2 Dec 2026: "Let them in" on the Gate card too).
+   */
+  reached?: InvestorReached;
 }
+
+/** How an investor reached the village: by their account, from an address the entrance proved, or one nobody proved. */
+export type InvestorReached = "account" | "proven" | "unproven";
 
 /** `GET /api/admin/gate-cards/inbound`: the cards by tab, each tab only for a reader who may read it. */
 export interface InboundRead {
