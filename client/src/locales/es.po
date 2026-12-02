@@ -628,6 +628,7 @@ msgstr "Tu carta no salió. Inténtalo de nuevo."
 
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, the location question, a choice"
 msgid "I live nearby"
 msgstr "Vivo cerca"
@@ -7051,6 +7052,7 @@ msgstr "Guardando..."
 
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, the location question, a choice"
 msgid "I'm planning to move nearby"
 msgstr "Planeo mudarme cerca"
@@ -7492,6 +7494,12 @@ msgstr "En cadena"
 msgctxt "the Store, the Investors vital: its line, investor answers waiting for a decision"
 msgid "to the investor page. {n} investors wait for an answer."
 msgstr "a la página de inversionistas. {n} inversionistas esperan respuesta."
+
+# needs-native-review: words from joining, on the profile (the lead, 1 Dec 2026)
+#: client/src/components/profile/JoiningWordsSection.tsx
+msgctxt "joining words: start editing"
+msgid "Edit"
+msgstr "Editar"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: weather.seen
@@ -12081,6 +12089,7 @@ msgstr "Sin plazo definido"
 
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/profile/JoiningWordsSection.tsx
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "about you, the place box under where you live"
 msgid "Your city and country (optional)"
@@ -15360,6 +15369,7 @@ msgstr "La votación salió adelante. El Juego ha comenzado."
 
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, the live here question, a choice"
 msgid "Yes, I'd love to"
 msgstr "Sí, me encantaría"
@@ -20608,6 +20618,12 @@ msgctxt "AdminGate, placeholder"
 msgid "Email"
 msgstr "Correo electrónico"
 
+# needs-native-review: words from joining, on the profile (the lead, 1 Dec 2026)
+#: client/src/components/profile/JoiningWordsSection.tsx
+msgctxt "joining words: a save that failed"
+msgid "That did not save. Try again in a moment."
+msgstr "No se guardó. Inténtelo de nuevo en un momento."
+
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
 msgctxt "stage, hiding the story pages while a page is shown on its own, in one line"
@@ -22396,6 +22412,7 @@ msgstr "Su primera luna empieza más abajo y sigue lo que usted entrega."
 
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, the live here question, the village's name from the brand"
 msgid "Would you want to live at {village} yourself?"
 msgstr "¿Querría vivir en {village} usted?"
@@ -24241,6 +24258,7 @@ msgstr "Cuándo salen los recordatorios de encuentros"
 
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, years of experience, several"
 msgid "{n} years"
 msgstr "{n} años"
@@ -25282,6 +25300,12 @@ msgstr ""
 msgctxt "live session room: minutesLoading"
 msgid "Reading the minutes"
 msgstr "Leyendo el acta"
+
+# needs-native-review: words from joining, on the profile (the lead, 1 Dec 2026)
+#: client/src/components/profile/JoiningWordsSection.tsx
+msgctxt "joining words: while saving"
+msgid "Saving..."
+msgstr "Guardando..."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/geneKeys/CircleLines.tsx
@@ -27453,6 +27477,7 @@ msgstr "Todavía no hay nada publicado."
 
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, the location question"
 msgid "Where do you live?"
 msgstr "¿Dónde vive?"
@@ -27690,6 +27715,12 @@ msgstr "{by} escribió a {name}."
 #: client/src/components/openProposal/RoleCardBridge.tsx
 msgid "Your goals for your first moon in {roleName}"
 msgstr "Sus metas para su primera luna en “{roleName}”"
+
+# needs-native-review: words from joining, on the profile (the lead, 1 Dec 2026)
+#: client/src/components/profile/JoiningWordsPublic.tsx
+msgctxt "joining words: the public profile's heading"
+msgid "In their own words"
+msgstr "En sus propias palabras"
 
 #. placeholder {0}: r?.status ?? "unknown"
 #. placeholder {1}: r?.waitingOn ?? "nothing"
@@ -28989,6 +29020,7 @@ msgstr "{waiting, plural, one {# te espera} other {# te esperan}}"
 
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, years of experience, the slider's top"
 msgid "{EXPERIENCE_MAX} or more years"
 msgstr "{EXPERIENCE_MAX} años o más"
@@ -34049,6 +34081,12 @@ msgstr "una fecha desconocida"
 msgctxt "voice note, deciders"
 msgid "Recording {0}"
 msgstr "Grabación {0}"
+
+# needs-native-review: words from joining, on the profile (the lead, 1 Dec 2026)
+#: client/src/components/profile/JoiningWordsSection.tsx
+msgctxt "joining words: what this is"
+msgid "What you wrote in your proposal, copied here as yours. Change anything you like: the proposal the village decided on stays as it was."
+msgstr "Lo que escribió en su propuesta, copiado aquí como suyo. Cambie lo que quiera: la propuesta que decidió la aldea queda como estaba."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/StructureReview.tsx
@@ -42307,6 +42345,7 @@ msgstr "Las temporadas propias de su aldea"
 
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, the live here question, a choice"
 msgid "No, I want to help but not live there"
 msgstr "No, quiero ayudar pero sin vivir allí"
@@ -45277,6 +45316,12 @@ msgstr "({0}, {1} de {2})"
 msgctxt "role proposal: posted"
 msgid "The posted words"
 msgstr "Las palabras publicadas"
+
+# needs-native-review: words from joining, on the profile (the lead, 1 Dec 2026)
+#: client/src/components/profile/JoiningWordsSection.tsx
+msgctxt "joining words: the section's title"
+msgid "Your words from joining"
+msgstr "Sus palabras al unirse"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/governance/VillageAgreements.tsx
@@ -49600,6 +49645,12 @@ msgctxt "circle consent: reasonNeeded"
 msgid "Say why you object, so the circle can talk it through."
 msgstr "Diga por qué objeta, para que el círculo pueda conversarlo."
 
+# needs-native-review: words from joining, on the profile (the lead, 1 Dec 2026)
+#: client/src/components/profile/JoiningWordsSection.tsx
+msgctxt "joining words: stop editing"
+msgid "Cancel"
+msgstr "Cancelar"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/YourAgentPanel.tsx
 msgctxt "YourAgentPanel, button"
@@ -52993,6 +53044,7 @@ msgid "Replaces the whole document"
 msgstr "Reemplaza todo el documento"
 
 #: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "about you"
 msgid "Based in"
 msgstr "Vive en"
@@ -53826,6 +53878,7 @@ msgstr "Abrir"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/profile/JoiningWordsSection.tsx
 msgctxt "about you"
 msgid "Languages you work in (optional)"
 msgstr "Idiomas en los que trabaja (opcional)"
@@ -56813,6 +56866,7 @@ msgstr ""
 
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, the experience question"
 msgid "Years of experience in this kind of work"
 msgstr "Años de experiencia en este tipo de trabajo"
@@ -57544,6 +57598,12 @@ msgstr "Qué hace de este el grupo indicado de personas para cuidarlo."
 msgctxt "visitor profile: when a declined visitor may ask again"
 msgid "You can ask again from {0}."
 msgstr "Puede volver a pedirla a partir del {0}."
+
+# needs-native-review: words from joining, on the profile (the lead, 1 Dec 2026)
+#: client/src/components/profile/JoiningWordsRead.tsx
+msgctxt "joining words: a part's title"
+msgid "Where you live and your experience"
+msgstr "Dónde vive y su experiencia"
 
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, Now: no role accounts"
@@ -70509,6 +70569,7 @@ msgstr "Su propósito"
 
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, the live here question, a choice"
 msgid "Maybe later"
 msgstr "Quizás más adelante"
@@ -78520,6 +78581,7 @@ msgstr "Su compensación"
 
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, years of experience, zero"
 msgid "Under a year"
 msgstr "Menos de un año"
@@ -88759,6 +88821,12 @@ msgctxt "GeneKeys, span"
 msgid "Your time"
 msgstr "Su hora"
 
+# needs-native-review: words from joining, on the profile (the lead, 1 Dec 2026)
+#: client/src/components/profile/JoiningWordsRead.tsx
+msgctxt "joining words: a part's title"
+msgid "About you"
+msgstr "Sobre usted"
+
 #: client/src/components/roleCard/valueExplainerWords.ts
 #~ msgctxt "role card rewards explainer: your agreement"
 #~ msgid "You work as a contractor. Your proposal says what you'll deliver each month and how much of yourself it takes, and that becomes your agreement. Each moon you recap what you delivered, and pay follows what you deliver."
@@ -89517,6 +89585,12 @@ msgstr "Ese rol no está en el organigrama, así que quedó fuera de esta propue
 msgctxt "the Fire, the door to how roles are going"
 msgid "See how roles are going"
 msgstr ""
+
+# needs-native-review: words from joining, on the profile (the lead, 1 Dec 2026)
+#: client/src/components/profile/JoiningWordsSection.tsx
+msgctxt "joining words: the switch for one part"
+msgid "Show this on my public profile"
+msgstr "Mostrar esto en mi perfil público"
 
 # needs-native-review: Find anything, 27 Nov 2026
 #: client/src/components/search/FindAnythingDialog.tsx
@@ -91200,6 +91274,18 @@ msgstr "Un porcentaje aquí es una parte de los miembros en la lista. Esta panta
 msgctxt "the bell: several notices of one kind batched into a line, kind session_advice_asked"
 msgid "{n} requests for your advice."
 msgstr "{n} pedidos de consejo para usted."
+
+# needs-native-review: words from joining, on the profile (the lead, 1 Dec 2026)
+#: client/src/components/profile/JoiningWordsSection.tsx
+msgctxt "joining words: who sees them"
+msgid "Only you see these until you choose to show a part on your public profile."
+msgstr "Solo usted ve esto hasta que elija mostrar una parte en su perfil público."
+
+# needs-native-review: words from joining, on the profile (the lead, 1 Dec 2026)
+#: client/src/components/profile/JoiningWordsSection.tsx
+msgctxt "joining words: save the edit"
+msgid "Save my words"
+msgstr "Guardar mis palabras"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/MenuPanel.tsx
@@ -97093,6 +97179,7 @@ msgstr "Devolver"
 
 # needs-native-review: Beyond the role (the lead, 1 Dec 2026)
 #: client/src/components/beyond/beyondWords.ts
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "beyond the role: the section's title"
 msgid "Beyond the role"
 msgstr "Más allá del rol"
@@ -99024,6 +99111,7 @@ msgid "Come back here and save your keys."
 msgstr "Vuelva aquí y guarde sus llaves."
 
 #: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "about you"
 msgid "Story with us"
 msgstr "Historia con nosotros"
@@ -99237,6 +99325,7 @@ msgstr "En sus manos, nueva fecha"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/profile/JoiningWordsSection.tsx
 msgctxt "about you"
 msgid "Your story with us, in a line (optional)"
 msgstr "Su historia con nosotros, en una línea (opcional)"
@@ -102945,6 +103034,7 @@ msgstr "En blanco significa sin límite. 0 significa nadie."
 
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, years of experience, one"
 msgid "1 year"
 msgstr "1 año"
@@ -106176,6 +106266,7 @@ msgid "Related roles this role will onboard"
 msgstr "Roles relacionados que este rol incorporará"
 
 #: client/src/components/openProposal/AboutYou.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "about you"
 msgid "Languages"
 msgstr "Idiomas"
@@ -107738,6 +107829,7 @@ msgstr "Por círculo, en palabras"
 
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/openProposal/PlaceQuestions.tsx
+#: client/src/components/profile/JoiningWordsRead.tsx
 msgctxt "proposal form, the location question, a choice"
 msgid "I don't plan to live nearby"
 msgstr "No planeo vivir cerca"
