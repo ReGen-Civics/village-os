@@ -68,6 +68,8 @@ export interface FullAccessWriteRecord {
   approvalNote: string;
   /** For an email send, who it goes to as the preview named them. */
   recipients?: FullAccessRecipients | null;
+  /** For a power-group write (the lead, 1 Dec 2026): the group, power and person in plain words. */
+  what?: string;
   /** Who pressed Yes in the app, and when (shared/agentWriteConfirm.ts). Absent: no person confirmed it in the app. */
   confirmed?: { userId: string; at: string };
 }
@@ -79,7 +81,7 @@ export interface FullAccessWriteRecord {
 export const FULL_ACCESS_MARK = "made by an agent, whose holder's yes is the agent's statement until a person confirms it";
 
 export async function recordFullAccessWrite(pool: Pool, a: FullAccessWriteRecord): Promise<void> {
-  const to = a.recipients ? ` Sent to ${a.recipients.to.slice(0, 200)} (${a.recipients.count}).` : "";
+  const to = (a.recipients ? ` Sent to ${a.recipients.to.slice(0, 200)} (${a.recipients.count}).` : "") + (a.what ? ` ${a.what.slice(0, 400)}` : "");
   await recordEvent(pool, {
     kind: "audit",
     // The approval is what the agent typed, and the agent minted and spent the confirm token itself, so the line says
