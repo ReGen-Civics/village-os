@@ -14,6 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Board, { actRequest, movableAct } from "./Board";
+import { offersLetIn } from "./InboundBoard";
 import { APPLICANT_COUNT_HOME, boardOf, mayDropOn, nextStage, noCeilingOf, roleSectionsOf, tabOf } from "./boardModel";
 import { comingInOf, type DeskApplication, type DeskMember } from "./comingInModel";
 import { GATE_ACTS } from "./gateActs";
@@ -966,5 +967,74 @@ describe("the count is the Gate board's alone", () => {
     };
     walk(src);
     expect(found.sort()).toEqual(["components/admin/gate/Board.tsx", "components/admin/gate/boardModel.ts"]);
+  });
+});
+
+// LET THEM IN ON THE GATE'S INVESTORS CARD (the lead, 2 Dec 2026: "yes have this be in the gate too"): the desk's own
+// route and power, one plain question before the press, nothing sent until yes, never for an address nobody proved.
+describe("Let them in, on an investor's card", () => {
+  const investor = (id: string, name: string, reached: "account" | "proven" | "unproven", status = "reviewing") => ({
+    ref: `sub-${id}`, id, type: "investor-interest", name, arrived: "2026-11-20T10:00:00.000Z", status, member: reached === "account",
+    next: status === "new" ? "reviewing" : status === "reviewing" ? "in-conversation" : null, toldOnNext: false, reached,
+  });
+  const IVY = "1764000000004-idddd";
+  const LEE = "1764000000006-ieeee";
+  let puts: Array<{ url: string; body: unknown }>;
+  const open = async (mayMove = true) => {
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: { investors: [investor(IVY, "Ivy Invest", "proven"), investor(LEE, "Lee Moss", "unproven", "new")] }, mayMove, mayOpen: true });
+    const r = render(<Board token="t" initialType="investor-interest" />);
+    await waitFor(() => expect(r.container.querySelector('[data-gate-inbound="investors"]')).toBeTruthy());
+    return r;
+  };
+  beforeEach(() => {
+    puts = [];
+    for (const id of [IVY, LEE]) {
+      answers[`/api/admin/submissions/${id}/status`] = (init) => {
+        puts.push({ url: `/api/admin/submissions/${id}/status`, body: JSON.parse(String(init?.body ?? "null")) });
+        return json({ success: true });
+      };
+    }
+  });
+
+  it("asks once, plainly, and sends the desk's own accepted only on the yes", async () => {
+    const { container } = await open();
+    fireEvent.click(container.querySelector(`[data-gate-let-in="${IVY}"]`) as HTMLElement);
+    const panel = container.querySelector('[data-gate-move-panel="let-in"]') as HTMLElement;
+    expect(panel.querySelector("h4")?.textContent).toBe("Let Ivy Invest read the whole investor page?");
+    expect(panel.textContent).toContain("from the address the entrance proved");
+    expect(panel.textContent).toContain("Nothing else opens: no account, no invitation, no email.");
+    expect(panel.textContent).toContain("Ivy is not sent a message.");
+    expect(puts).toEqual([]);
+    fireEvent.click(panel.querySelector("[data-gate-confirm]") as HTMLElement);
+    await waitFor(() => expect(puts).toEqual([{ url: `/api/admin/submissions/${IVY}/status`, body: { status: "accepted" } }]));
+    await waitFor(() => expect(container.querySelector("[data-gate-live]")?.textContent).toContain("Ivy can read the investor page now."));
+  });
+
+  it("Not now sends nothing", async () => {
+    const { container } = await open();
+    fireEvent.click(container.querySelector(`[data-gate-let-in="${IVY}"]`) as HTMLElement);
+    fireEvent.click(container.querySelector('[data-gate-move-panel="let-in"] [data-gate-keep]') as HTMLElement);
+    expect(container.querySelector('[data-gate-move-panel="let-in"]')).toBeNull();
+    expect(puts).toEqual([]);
+  });
+
+  it("never offers it for an address nobody proved, and says why", async () => {
+    const { container } = await open();
+    expect(container.querySelector(`[data-gate-let-in="${LEE}"]`)).toBeNull();
+    expect(container.querySelector(`[data-gate-let-in-unproven="${LEE}"]`)?.textContent).toContain("open the page to nobody");
+    expect(container.querySelector(`[data-gate-let-in-unproven="${IVY}"]`)).toBeNull();
+  });
+
+  it("a reader without the desk's power gets neither the press nor the warning", async () => {
+    const { container } = await open(false);
+    expect(container.querySelector("[data-gate-let-in], [data-gate-let-in-unproven]")).toBeNull();
+  });
+
+  it("is an investor interest form's alone: no other card offers it", () => {
+    const card = (type: string, reached?: "account" | "proven") => ({ ...investor("x", "X", "proven"), type, reached });
+    expect(offersLetIn(card("investor-interest", "account") as any)).toBe(true);
+    expect(offersLetIn(card("investor-interest", "proven") as any)).toBe(true);
+    expect(offersLetIn({ ...card("investor-interest"), reached: "unproven" } as any)).toBe(false);
+    for (const type of ["investor", "membership-request", "contact"]) expect(offersLetIn(card(type, "account") as any), type).toBe(false);
   });
 });
