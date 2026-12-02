@@ -8,6 +8,9 @@ import type { Pool } from "mysql2/promise";
 import type { BridgeAnswer } from "@shared/seraBridgeBoard";
 import { notesRelease, outboxCounts, syncRecord } from "./memberTaskFeedback";
 import { parseSyncLast } from "@shared/seraSyncHealth";
+import { orgRoleForSera } from "@shared/seraRoleLink";
+import { pageKey } from "@shared/seraWaiting";
+import { seatIdFor } from "@shared/structurePlan";
 
 type Row = Record<string, unknown>;
 
@@ -88,13 +91,47 @@ export async function bridgeFeedback(pool: Pool, have: Set<string>): Promise<Bri
   };
 }
 
-/** The first waiting Needs Owner tasks, with the role's name when the library's role id is one of ours. */
-async function needsOwnerItems(pool: Pool): Promise<{ title: string; role: string | null }[]> {
+/**
+ * The first waiting Needs Owner tasks, with the role's name when the library's role id means one of ours.
+ * Sera's role id is its own page id, not ours (#2164): it is placed by `orgRoleForSera`, through the
+ * links people made on the differences page (`saberra_links`) first, never by a raw id join.
+ */
+async function needsOwnerItems(pool: Pool, have: Set<string>): Promise<{ title: string; role: string | null }[]> {
   const [rows] = await pool.query(
-    "SELECT q.`title`, q.`sera_role_id` AS rid, r.`name` AS rname FROM `member_task_import_queue` q LEFT JOIN `org_roles` r ON r.`id` = q.`sera_role_id` " +
+    "SELECT q.`title`, q.`sera_role_id` AS rid FROM `member_task_import_queue` q " +
       "WHERE q.`status` = 'waiting' ORDER BY q.`created_at` DESC LIMIT 10",
   );
-  return (rows as Row[]).map((r) => ({ title: String(r.title ?? ""), role: r.rid ? (r.rname ? String(r.rname) : "a role in Sera") : null }));
+  const items = rows as Row[];
+  const names = await seraRoleNames(pool, have, items.map((r) => (r.rid ? String(r.rid) : "")));
+  return items.map((r) => ({ title: String(r.title ?? ""), role: r.rid ? (names.get(String(r.rid)) ?? "a role in Sera") : null }));
+}
+
+/** Sera role id to our role's name, for the ids given; an id that places nowhere is left out. */
+async function seraRoleNames(pool: Pool, have: Set<string>, seraRoleIds: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const ids = Array.from(new Set(seraRoleIds.filter(Boolean)));
+  if (!ids.length || !have.has("org_roles")) return out;
+  const roleLinks: Record<string, string> = {};
+  if (have.has("saberra_links")) {
+    const [links] = await pool.query("SELECT `page_key`, `our_id` FROM `saberra_links` WHERE `subject_kind` = 'role'");
+    for (const l of links as Row[]) roleLinks[String(l.page_key)] = String(l.our_id);
+  }
+  const candidates = new Set<string>();
+  for (const id of ids) {
+    candidates.add(id);
+    candidates.add(seatIdFor(id, id));
+    const linked = roleLinks[pageKey(id)];
+    if (linked) candidates.add(linked);
+  }
+  const list = Array.from(candidates);
+  const [roles] = await pool.query(`SELECT \`id\`, \`name\` FROM \`org_roles\` WHERE \`id\` IN (${list.map(() => "?").join(",")})`, list);
+  const nameOf = new Map((roles as Row[]).map((r) => [String(r.id), String(r.name ?? r.id)]));
+  const ours = new Set(nameOf.keys());
+  for (const id of ids) {
+    const role = orgRoleForSera(id, roleLinks, ours);
+    if (role) out.set(id, nameOf.get(role)!);
+  }
+  return out;
 }
 
 export async function bridgeReading(pool: Pool, listDefault: boolean): Promise<Omit<BridgeAnswer, "connection">> {
@@ -107,6 +144,8 @@ export async function bridgeReading(pool: Pool, listDefault: boolean): Promise<O
     "member_task_bridge",
     "member_task_prefs",
     "external_proposals",
+    "org_roles",
+    "saberra_links",
   ]);
   const lists = await bridgeLists(pool, have, listDefault);
   const feedback = await bridgeFeedback(pool, have);
@@ -117,7 +156,7 @@ export async function bridgeReading(pool: Pool, listDefault: boolean): Promise<O
     ? {
         ready: true,
         waiting: n((await one(pool, "SELECT COUNT(*) AS n FROM `member_task_import_queue` WHERE `status` = 'waiting'")).n),
-        items: await needsOwnerItems(pool),
+        items: await needsOwnerItems(pool, have),
       }
     : { ready: false, waiting: 0 };
   const sync = have.has("member_task_bridge") ? parseSyncLast(await syncRecord(pool).catch(() => null)) : null;
