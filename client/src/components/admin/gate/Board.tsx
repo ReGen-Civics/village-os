@@ -35,7 +35,8 @@ import { gardenRead, readyData } from "@/components/admin/gardenMount/gardenRead
 import { KitTells } from "@/components/kit/KitAct";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { gameFetch, useGameConfig } from "@/lib/gameApi";
-import { boardOf, mayDropOn, nextStage, roleSectionsOf, tabOf, type DeskTab } from "./boardModel";
+import { boardOf, mayDropOn, nextStage, noCeilingOf, roleSectionsOf, tabOf, type DeskTab } from "./boardModel";
+import NoCeilingNote from "@/components/roleEdit/NoCeilingNote";
 import { inboundTabOf, type InboundCard, type InboundRead as InboundBody, type InboundTab } from "@shared/gateInbound";
 import InboundBoard from "./InboundBoard";
 
@@ -62,7 +63,7 @@ import { readLetterAnswer, readMailReadiness, type MailReadiness } from "@shared
 import { actForPrimary, letterLine, mayPress, toldFor, type ActFacts, type ActPower, type GateAct } from "./gateActs";
 
 /** `votes` is people's votes on the cards (server/routes/gateCards.ts), or null when that read failed: the board still works, unranked. */
-type Read = { phase: "loading" } | { phase: "failed" } | { phase: "refused" } | { phase: "ready"; model: ComingIn; membersOk: boolean; votes: GateCardsRead | null; desk: ReadonlyMap<string, DeskFacts>; inbound: InboundRead | null };
+type Read = { phase: "loading" } | { phase: "failed" } | { phase: "refused" } | { phase: "ready"; model: ComingIn; membersOk: boolean; votes: GateCardsRead | null; desk: ReadonlyMap<string, DeskFacts>; inbound: InboundRead | null; noCeiling: ReadonlyMap<string, string> };
 
 /** What the desk says of one proposal for the filters (shared/gateFilters.ts). Anything it does not say stays null. */
 type DeskFacts = Omit<GateCardFacts, "stage" | "arrived" | "votedByMe" | "comments"> & { place: string };
@@ -185,8 +186,13 @@ export default function Board({ token, onOpenView, initialType }: { token: strin
       const v = (b as Record<string, unknown> | null)?.[key];
       return Array.isArray(v) ? v : null;
     };
+    // The open paid roles with no pay ceiling, sent to an admin only (`noCeilingOf`); empty for anyone else.
+    let noCeiling: ReadonlyMap<string, string> = new Map();
     const [desk, mine, members, votes, inbound] = await Promise.all([
-      gardenRead(`${API_BASE}/admin/open-proposals`, h, listOf("proposals")),
+      gardenRead(`${API_BASE}/admin/open-proposals`, h, (b) => {
+        noCeiling = noCeilingOf(b);
+        return listOf("proposals")(b);
+      }),
       gardenRead(`${API_BASE}/governance/waiting-on-me`, h, (b) => (b && typeof b === "object" && !Array.isArray(b) && Object.keys(b).length > 0 ? b : null)),
       gardenRead(`${API_BASE}/governance/role-applications`, h, listOf("applications")),
       gardenRead(`${API_BASE}/admin/gate-cards`, h, (b) => (b && typeof b === "object" && (b as GateCardsRead).cards && typeof (b as GateCardsRead).cards === "object" ? (b as GateCardsRead) : null)),
@@ -209,6 +215,7 @@ export default function Board({ token, onOpenView, initialType }: { token: strin
       model: comingInOf((readyData(desk) ?? []) as DeskApplication[], yoursOf(mineBody), membersOk ? (members.data as DeskMember[]) : [], memberYoursOf(mineBody), null),
       desk: deskFactsOf((readyData(desk) ?? []) as unknown[]),
       inbound: inbound.phase === "ready" ? (inbound.data as InboundRead) : null,
+      noCeiling,
     });
   }, [token]);
   useEffect(() => {
@@ -500,6 +507,7 @@ export default function Board({ token, onOpenView, initialType }: { token: strin
                     {mine ? <> · <span data-gate-role-yours={mine}>{t({ message: `${mine} wait on you`, context: "admin gate board, how many of this role's proposals wait on the reader" })}</span></> : null}
                   </span>
                 </h4>
+                {sec.role && read.noCeiling.has(sec.role) ? <NoCeilingNote roleId={read.noCeiling.get(sec.role) as string} onSaved={() => void load()} /> : null}
                 <ol className="gate-ranked gate-ranked-two">{sec.cards.map(cardOf)}</ol>
               </section>
             );

@@ -115,6 +115,38 @@ describe("start a conversation (idea 14)", () => {
     });
     // Nothing of the full application rides along.
     expect(posted[0].body.card).toBeUndefined();
+    // The letters tick starts unticked, and unticked sends no yes (the lead, 1 Dec 2026).
+    expect(posted[0].body.lettersYes).toBeUndefined();
+  });
+
+  it("the letters tick: unticked until ticked, in the platform's words, and a tick sends a yes (the lead, 1 Dec 2026)", async () => {
+    window.history.pushState({}, "", "/propose-a-role?role=r-host&way=talk");
+    serve();
+    render(<ProposeARole />);
+    await screen.findByRole("heading", { level: 1, name: "Start a conversation" });
+    const tick = screen.getByLabelText("Yes, send me news and invitations from the village, like open calls and gatherings. I can stop any time.") as HTMLInputElement;
+    expect(tick.checked).toBe(false);
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Rowan" } });
+    fireEvent.change(screen.getByLabelText("Your email"), { target: { value: "rowan@example.test" } });
+    fireEvent.change(screen.getByLabelText("Why you, and why this role, in a few lines"), { target: { value: "Ten years welcoming people." } });
+    fireEvent.click(tick);
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(await screen.findByRole("heading", { name: "Check your email" })).toBeTruthy();
+    expect(posted[0].body.lettersYes).toBe(true);
+  });
+
+  it("the letters tick shows a village's own words as it wrote them", async () => {
+    window.history.pushState({}, "", "/propose-a-role?role=r-host&way=talk");
+    const own = (FORM as any).lettersTick;
+    (FORM as any).lettersTick = "Yes, write to me about the springs.";
+    try {
+      serve();
+      render(<ProposeARole />);
+      await screen.findByRole("heading", { level: 1, name: "Start a conversation" });
+      expect((screen.getByLabelText("Yes, write to me about the springs.") as HTMLInputElement).checked).toBe(false);
+    } finally {
+      (FORM as any).lettersTick = own;
+    }
   });
 
   it("says a problem under the field it names, where focus goes, and marks a role not open yet (applicant QA, 20 Nov 2026)", async () => {

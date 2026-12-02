@@ -29,6 +29,14 @@
  * the snapshot) through `guardCapability`, which carries the break-glass and
  * the public record; a look through `mayStillSee`.
  *
+ * A LETTER TO PEOPLE WHO PROPOSED FOR A ROLE (the lead, 1 Dec 2026) asks more,
+ * on every route that touches one, whether its audience is posted or stored:
+ * the same gate for `intake.moderate` as well, because the picker lists
+ * applicants by name; and a person, because an agent may draft the words but
+ * never choose who gets them or send them. A request through the connector or
+ * an agent token is refused `person_only`, an agent account `agent_account`.
+ * The picker's names are in the list only for a person who holds both.
+ *
  * ── THE JOB ─────────────────────────────────────────────────────────────────
  *
  * `comms-letters` runs every minute on the scheduler: it picks up any send
@@ -36,7 +44,10 @@
  * "Run now" drives it as `{ job: "letters" }` (server/routes/comms.ts).
  */
 import type { Express, Request, Response } from "express";
-import { DEFAULT_LETTERS_PER_DAY, LETTERS_EVERY_MS, LETTERS_JOB, readLetterDraft } from "../../shared/comms/letters";
+import { DEFAULT_LETTERS_PER_DAY, isApplicantAudience, LETTERS_EVERY_MS, LETTERS_JOB, readLetterDraft, type LetterAudience } from "../../shared/comms/letters";
+import { cameThroughAnAgent } from "../lib/adminUncapped";
+import { isAgentAccount } from "../repos/agentAccounts";
+import { letterApplicants, roleNamesOf } from "../repos/letterApplicants";
 import { villagePathChoices } from "../lib/villagePaths";
 import type { AppDeps } from "../lib/appDeps";
 import { journeyStatus } from "../lib/comms/journeyDefinitions";
@@ -60,11 +71,18 @@ import { effectiveLifecycle, requireModule } from "../lib/modules";
 import { registerJob } from "../lib/scheduler";
 import { numberVar } from "../lib/variables";
 import { villageTimezone } from "../lib/villageReaders";
-import { gatheringChoices, lettersWindow } from "../repos/commsLetters";
+import { gatheringChoices, letterById, lettersWindow } from "../repos/commsLetters";
 
 type Deps = Pick<AppDeps, "authedUser" | "guardCapability" | "mayStillSee" | "getPool" | "commsPostOffice" | "members">;
 
 const REFUSAL = { status: 403, body: { error: "Sending the village's letters is an appointment" } };
+/** The words of the applicant audiences' refusals. */
+export const APPLICANT_LETTER_WORDS = {
+  intake: "A letter to people who proposed for a role needs the applicant desk as well as the village's letters.",
+  personOnly: "A person chooses who a letter to applicants goes to, and sends it. An agent may draft the words.",
+  agentAccount: "An agent account never chooses or sends a letter to applicants.",
+} as const;
+const INTAKE_REFUSAL = { status: 403, body: { error: APPLICANT_LETTER_WORDS.intake } };
 const ID = /^ltr_[a-f0-9]{24}$/;
 const JOURNEY_KEY = /^[a-z][a-z0-9_.-]{0,99}$/;
 
@@ -112,6 +130,49 @@ export function register(app: Express, deps: Deps): void {
     return true;
   }
 
+  /**
+   * A letter whose audience names applicants: a person, holding the applicant desk as well. True when the request may
+   * go on; every other audience goes on as it always did.
+   */
+  async function mayTouchApplicants(req: Request, res: Response, ...audiences: Array<LetterAudience | null | undefined>): Promise<boolean> {
+    if (!audiences.some((a) => isApplicantAudience(a))) return true;
+    if (cameThroughAnAgent(req)) {
+      res.status(403).json({ error: "person_only", message: APPLICANT_LETTER_WORDS.personOnly });
+      return false;
+    }
+    const user = await authedUser(req);
+    if (user?.id != null && (await isAgentAccount(getPool(), String(user.id)).catch(() => true))) {
+      res.status(403).json({ error: "agent_account", message: APPLICANT_LETTER_WORDS.agentAccount });
+      return false;
+    }
+    return guardCapability(req, res, "intake.moderate", INTAKE_REFUSAL);
+  }
+
+  /** The stored letter's audience, for the routes that act on one by its id. */
+  async function storedAudience(id: string): Promise<LetterAudience | null> {
+    return (await letterById(getPool(), id))?.audience ?? null;
+  }
+
+  /**
+   * The applicant audiences' choices: each role with how many proposed for it, and each person by name with their
+   * roles and stage, in the order they arrived. Only for a person who holds the applicant desk too; nobody else sees
+   * an applicant's name here.
+   */
+  async function applicantChoices(req: Request): Promise<{ roles: Array<{ id: string; name: string; count: number }>; people: Array<{ ref: string; name: string; roles: string[]; stage: string }> } | null> {
+    if (cameThroughAnAgent(req)) return null;
+    const user = await authedUser(req);
+    if (user?.id == null || (await isAgentAccount(getPool(), String(user.id)).catch(() => true))) return null;
+    if (!(await mayStillSee(req, "intake.moderate"))) return null;
+    const all = await letterApplicants(getPool());
+    const counts = new Map<string, number>();
+    for (const p of all) for (const r of p.roleIds) counts.set(r, (counts.get(r) ?? 0) + 1);
+    const names = await roleNamesOf(getPool(), Array.from(counts.keys()));
+    return {
+      roles: Array.from(counts.entries()).filter(([id]) => names.has(id)).map(([id, count]) => ({ id, name: names.get(id) as string, count })).sort((a, b) => a.name.localeCompare(b.name)),
+      people: all.map((p) => ({ ref: p.ref, name: p.name, roles: p.roleIds.map((r) => names.get(r)).filter((x): x is string => !!x), stage: p.stage })),
+    };
+  }
+
   /** The letter id from the path, refused with a 404 when it is not one. */
   function idFrom(req: Request, res: Response): string | null {
     const id = String(req.params.id ?? "");
@@ -125,12 +186,14 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/admin/comms/letters", moduleGate, async (req, res) => {
     if (!(await mayLook(req, res))) return;
     const pool = getPool();
-    const [history, gatherings, window] = await Promise.all([letterHistory(letters), gatheringChoices(pool), lettersWindow(pool)]);
+    const [history, gatherings, window, applicants] = await Promise.all([letterHistory(letters), gatheringChoices(pool), lettersWindow(pool), applicantChoices(req)]);
     res.json({
       letters: history,
       choices: {
         paths: villagePathChoices(),
         gatherings,
+        // Absent for anybody who may not choose applicants: the screen draws no applicant audience for them.
+        ...(applicants ? { applicants } : {}),
       },
       limit: { perDay: perDayDial(), today: window.today, minutesSinceLast: window.minutesSinceLast },
       ready: deps.commsPostOffice.hasApiKey() && deps.commsPostOffice.sender() !== "",
@@ -141,6 +204,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await guardCapability(req, res, "comms.manage", REFUSAL))) return;
     const read = readLetterDraft(req.body);
     if ("problems" in read) return res.status(400).json({ error: read.problems[0], problems: read.problems });
+    if (!(await mayTouchApplicants(req, res, read.draft.audience))) return;
     const user = await authedUser(req);
     const letter = await createLetter(letters, read.draft, String(user?.id ?? "admin"));
     res.json({ letter: { id: letter.id, state: letter.state } });
@@ -152,6 +216,7 @@ export function register(app: Express, deps: Deps): void {
     if (!id) return;
     const read = readLetterDraft(req.body);
     if ("problems" in read) return res.status(400).json({ error: read.problems[0], problems: read.problems });
+    if (!(await mayTouchApplicants(req, res, read.draft.audience, await storedAudience(id)))) return;
     const saved = await saveLetter(letters, id, read.draft);
     if (!saved.ok) return res.status(saved.status).json({ error: saved.error });
     res.json({ letter: { id: saved.letter.id, state: saved.letter.state } });
@@ -161,6 +226,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await guardCapability(req, res, "comms.manage", REFUSAL))) return;
     const id = idFrom(req, res);
     if (!id) return;
+    if (!(await mayTouchApplicants(req, res, await storedAudience(id)))) return;
     const user = await authedUser(req);
     const answer = await previewLetter(letters, id, { name: user?.name ?? null });
     if (!answer.ok) return res.status(answer.status).json({ error: answer.error });
@@ -171,6 +237,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await guardCapability(req, res, "comms.manage", REFUSAL))) return;
     const id = idFrom(req, res);
     if (!id) return;
+    if (!(await mayTouchApplicants(req, res, await storedAudience(id)))) return;
     const user = await authedUser(req);
     const answer = await testLetter(letters, id, { email: String(user?.email ?? ""), name: user?.name ?? null, userId: user?.id ?? null });
     if (!answer.ok) return res.status(answer.status).json({ error: answer.error });
@@ -181,6 +248,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await guardCapability(req, res, "comms.manage", REFUSAL))) return;
     const id = idFrom(req, res);
     if (!id) return;
+    if (!(await mayTouchApplicants(req, res, await storedAudience(id)))) return;
     const b = req.body ?? {};
     const answer = await sendLetter(letters, id, { confirmToken: b.confirmToken, sendKey: b.idempotencyKey, scheduledFor: b.scheduledFor });
     if (!answer.ok) return res.status(answer.status).json({ error: answer.error });
@@ -196,6 +264,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await guardCapability(req, res, "comms.manage", REFUSAL))) return;
     const id = idFrom(req, res);
     if (!id) return;
+    if (!(await mayTouchApplicants(req, res, await storedAudience(id)))) return;
     const answer = await cancelLetter(letters, id);
     if (!answer.ok) return res.status(answer.status).json({ error: answer.error });
     res.json({ state: "cancelled" });
@@ -205,6 +274,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await guardCapability(req, res, "comms.manage", REFUSAL))) return;
     const id = idFrom(req, res);
     if (!id) return;
+    if (!(await mayTouchApplicants(req, res, await storedAudience(id)))) return;
     const answer = await moveLetter(letters, id, req.body?.scheduledFor);
     if (!answer.ok) return res.status(answer.status).json({ error: answer.error });
     res.json({ state: "scheduled", scheduledFor: new Date(answer.scheduledFor * 1000).toISOString() });

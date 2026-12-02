@@ -333,7 +333,7 @@ export default function SearchBar({
               >
                 {askAnswer.match.name}
               </button>
-              {askAnswer.vacant && <span className="text-amber-700"><Trans context="SearchBar, span">, and nobody holds this yet. Apply for this role.</Trans></span>}
+              {askAnswer.vacant && <span className="text-amber-700"><Trans context="SearchBar, span">, and nobody holds this yet. Make a proposal for this role.</Trans></span>}
               {askAnswer.contact && <span><Trans context="SearchBar, span">, talk to {askAnswer.contact.name}.</Trans></span>}
             </p>
           )}

@@ -68,7 +68,7 @@ import { isVillageHeld, type Capability } from "../../shared/capabilities";
 import { civilDateKey } from "../../shared/lunar";
 import { agreedTerms, greetingName, OPEN_NOTICE_WORDS, openInviteId, openProposalHref, proposalOfInvite } from "../../shared/openProposalDecide";
 import { whoMayPutHandToVillage, type HandOpenerRule } from "../../shared/powerHands";
-import { onboardingPeople, withOnboardingPeople } from "./onboardingRole";
+import { applicantDeciderPeople, withOnboardingPeople } from "./onboardingRole";
 import { CONSENT_WORDS, consentClosesAt } from "../../shared/roleProposalConsent";
 import { ADOPTING_POWER, parseApplicationInput } from "../../shared/seatApplications";
 import type { ProposalGoal } from "../../shared/proposalGoals";
@@ -122,16 +122,17 @@ export { ownAccountOf } from "./applicantAccount";
  * WHO MAY ADOPT OR DECLINE AT THE DOOR TODAY (Rye, 2026-10-31, sheet 24a): the
  * raised-hand rule over `org.seat`, read the way the member door reads it. A
  * role holds it and somebody sits in it live: those holders, and beside them
- * the people holding the role that welcomes people (Rye, 29 Nov 2026,
- * server/lib/onboardingRole.ts). The village holds it, or nobody holds it
- * live: nobody, at the door (`adoptRefusal`), and the welcoming role does not
- * take that ballot from the village.
+ * the people holding the role that welcomes people and the community role
+ * (Rye, 29 Nov 2026, server/lib/onboardingRole.ts). Nobody holds it live
+ * before any hand-off: those people decide. The village holds it: nobody at
+ * the door (`adoptRefusal`), and neither role takes that ballot from the
+ * village.
  */
 export async function decideRule(deps: Pick<DecideDeps, "getPool" | "liveHoldersOf">): Promise<HandOpenerRule> {
   const pool = deps.getPool();
   const held = await villageHeldCapabilities(pool);
   const rule = whoMayPutHandToVillage(isVillageHeld(ADOPTING_POWER as Capability, held), await deps.liveHoldersOf(ADOPTING_POWER));
-  return withOnboardingPeople(rule, await onboardingPeople(pool));
+  return withOnboardingPeople(rule, await applicantDeciderPeople(pool));
 }
 
 /** The proposal's roles by id, with their names and circles, as they read now. */

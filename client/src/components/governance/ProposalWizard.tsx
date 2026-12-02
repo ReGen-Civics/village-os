@@ -470,7 +470,7 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
               href={`/role-applications/${encodeURIComponent(published.id)}`}
               className="inline-flex min-h-[44px] items-center rounded-lg bg-notice px-5 text-sm font-semibold text-background hover:bg-notice/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-              <Trans context="ProposalWizard, Link">Open the application
+              <Trans context="ProposalWizard, Link">Open the proposal
             </Trans></Link>
           )}
           <button

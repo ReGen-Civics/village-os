@@ -19,7 +19,7 @@ import { useLingui } from "@/i18n/runtime";
 
 export const WIZARD_WORDS: Readonly<Record<string, MessageDescriptor>> = {
   "Recurring": msg({ message: "Recurring", context: "proposal wizard" }),
-  "Apply for a role": msg({ message: "Apply for a role", context: "proposal wizard" }),
+  "Make a proposal for a role": msg({ message: "Make a proposal for a role", context: "proposal wizard" }),
   "Propose to join the team in one role or up to three, with what you'll have done by the end of the season and the terms you hold them on.": msg({ message: "Propose to join the team in one role or up to three, with what you'll have done by the end of the season and the terms you hold them on.", context: "proposal wizard" }),
   "Your proposal and its terms go to whoever welcomes people into roles, or to the whole village by vote. Every member can read the terms. A vote names the roles, never you or the money.": msg({ message: "Your proposal and its terms go to whoever welcomes people into roles, or to the whole village by vote. Every member can read the terms. A vote names the roles, never you or the money.", context: "proposal wizard" }),
   "Propose and align": msg({ message: "Propose and align", context: "proposal wizard" }),

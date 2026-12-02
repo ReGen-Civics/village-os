@@ -44,3 +44,19 @@ export function readTrack(raw: unknown): Track | null {
 export function trackOf(own: unknown, villageDefault: unknown): Track | null {
   return readTrack(own) ?? readTrack(villageDefault);
 }
+
+/**
+ * A role's kind on its card's front: its track when it has one (the village's default read in), else paid when the
+ * card says it is paid or names its pay. A venture and an AI role have none. The card's front (frontWords.ts
+ * `frontKind`) and the Gate's "No pay ceiling set yet" (server/routes/openProposals.ts) read this one rule.
+ */
+export function roleKindOf(
+  role: { futureVenture?: boolean | null; track?: unknown; publicPay?: unknown } | null | undefined,
+  sections: { paid?: boolean; payCeiling?: unknown } | null | undefined,
+): "paid" | "volunteer" | null {
+  if (!role || role.futureVenture === true) return null;
+  const track = readTrack(role.track);
+  if (track === "volunteer") return "volunteer";
+  if (track) return PAID_TRACKS.includes(track) ? "paid" : null;
+  return sections?.paid === true || !!sections?.payCeiling || !!role.publicPay ? "paid" : null;
+}

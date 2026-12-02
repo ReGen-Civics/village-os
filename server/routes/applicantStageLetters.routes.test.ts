@@ -18,7 +18,8 @@ import os from "node:os";
 import path from "node:path";
 import express from "express";
 import type mysql from "mysql2/promise";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { vi, afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { pinEarlyInMoon } from "../testkit/earlyInMoon";
 import type { OutgoingEmail, PostResult } from "../../shared/comms/contracts";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { escapeHtml } from "../lib/comms/mailer";
@@ -91,6 +92,8 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
   };
 
   beforeAll(async () => {
+    // Early in a moon, on any real date: a moon proposal sent in a moon's last week is for the next one (server/testkit/earlyInMoon.ts).
+    pinEarlyInMoon();
     db = await provisionTestDb();
     pool = testPool(db, { connectionLimit: 8 });
     const have = new Set((await q("SELECT COLUMN_NAME AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'org_roles'")).map((r: any) => String(r.c)));
@@ -159,6 +162,7 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
   });
 
   afterAll(async () => {
+    vi.useRealTimers();
     await new Promise<void>((resolve) => server?.close(() => resolve()));
     await pool?.end();
     await db?.drop();
@@ -507,6 +511,24 @@ describe.skipIf(!configured)("the applicant's next-step letters and the 90-day c
     expect((await call("GET", `/api/application-status/${id}?token=${encodeURIComponent(link.searchParams.get("token") as string)}`)).status).toBe(200);
     // CONTROL: an address that is not one is refused for its shape alone.
     expect((await call("POST", "/api/application-status/link-again", { email: "not an address" })).status).toBe(400);
+  });
+
+  it("ERASE MY DETAILS (the lead, 30 Nov 2026): by their link, the member erasure's own path for one proposal; the link then reads as closed", async () => {
+    const id = await confirmed("erase-me@example.test");
+    state.fresh.length = 0;
+    const out = await call("POST", `/api/application-status/${id}/erase?token=${statusToken(id)}`, {});
+    expect(out.status, out.text).toBe(200);
+    const row = (await q("SELECT status, name, email, email_key, anonymised_at FROM open_role_proposals WHERE id = ?", [id]))[0];
+    expect([row.status, row.name, row.email, row.email_key, row.anonymised_at != null]).toEqual(["withdrawn", null, null, null, true]);
+    // The record says it closed by the applicant's own hand.
+    const decided = (await q("SELECT detail_json FROM application_steps WHERE application_ref = ? AND kind = 'decided'", [id])) as any[];
+    expect(decided.map((d) => JSON.parse(String(d.detail_json)))).toEqual([{ how: "withdrawn", byApplicant: true, erased: true }]);
+    // No letter: the address is among what went.
+    expect(state.fresh).toEqual([]);
+    expect((await call("GET", `/api/application-status/${id}?token=${statusToken(id)}`)).status).toBe(410);
+    // Again, and a stranger: nothing more happens.
+    expect((await call("POST", `/api/application-status/${id}/erase?token=${statusToken(id)}`, {})).status).toBe(404);
+    expect((await call("POST", `/api/application-status/${id}/erase?token=nope`, {})).status).toBe(404);
   });
 
   it("THE TEAM'S REFERENCES (the lead): claim one, the standard questions, mark it done; the applicant sees only reached or not", async () => {

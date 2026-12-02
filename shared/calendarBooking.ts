@@ -29,7 +29,16 @@ export interface CalendarDelivery {
   email: string | null;
   /** The proposal's ref, as our link carried it (`op-…`). */
   ref: string | null;
+  /**
+   * The calendar's own test (`ref=TEST`, any case): a delivery its builder sends to prove the connection. It is never
+   * matched to a proposal, never stamped on a story and never mailed: the village notes it in the admin audit trail
+   * and answers `test: true` (server/lib/calendarBookings.ts).
+   */
+  test: boolean;
 }
+
+/** The ref a calendar's builder sends to test the connection (`ref=TEST`). */
+export const TEST_REF = "TEST";
 
 /** The header our signature rides in: `sha256=<hex>` of an HMAC-SHA256 over the exact bytes sent. */
 export const SIGNATURE_HEADER = "x-village-signature";
@@ -54,6 +63,8 @@ const refOf = (v: unknown): string | null => {
   const s = answer(v);
   return s && /^op-[0-9a-f]{20}$/.test(s) ? s : null;
 };
+/** Whether a ref says this is the calendar's own test (`TEST`, any case). */
+const isTestRef = (v: unknown): boolean => answer(v)?.toUpperCase() === TEST_REF;
 const emailOf = (v: unknown): string | null => {
   const s = answer(v);
   return s && s.includes("@") ? s.toLowerCase() : null;
@@ -63,11 +74,13 @@ const emailOf = (v: unknown): string | null => {
 export function readCalendarDelivery(raw: unknown): CalendarDelivery | null {
   if (!isObj(raw)) return null;
 
-  // Our own generic shape (docs/CALENDAR_BOOKINGS.md).
-  if (typeof raw.action === "string" && (CALENDAR_ACTIONS as readonly string[]).includes(raw.action)) {
-    const bookingId = str(raw.bookingId);
+  // Our own generic shape (docs/CALENDAR_BOOKINGS.md), in either spelling: `action`, `bookingId`, `startsAt`, or the
+  // one the village's own calendar sends (its builder, 1 Dec 2026): `event`, `booking_id`, `start`.
+  const action = [raw.action, raw.event].find((v): v is CalendarAction => typeof v === "string" && (CALENDAR_ACTIONS as readonly string[]).includes(v));
+  if (action) {
+    const bookingId = str(raw.bookingId) ?? str(raw.booking_id);
     if (!bookingId) return null;
-    return { action: raw.action as CalendarAction, bookingId, startsAt: iso(raw.startsAt), email: emailOf(raw.email), ref: refOf(raw.ref) };
+    return { action, bookingId, startsAt: iso(raw.startsAt) ?? iso(raw.start), email: emailOf(raw.email), ref: refOf(raw.ref), test: isTestRef(raw.ref) };
   }
 
   // Cal.com: { triggerEvent, payload: { uid, startTime, attendees: [{ email }], metadata: { ref }, responses } }.
@@ -80,7 +93,7 @@ export function readCalendarDelivery(raw: unknown): CalendarDelivery | null {
     const responses = isObj(p.responses) ? p.responses : {};
     const metadata = isObj(p.metadata) ? p.metadata : {};
     const attendee = Array.isArray(p.attendees) && isObj(p.attendees[0]) ? p.attendees[0] : {};
-    return { action, bookingId, startsAt: iso(p.startTime), email: emailOf(attendee.email) ?? emailOf(responses.email), ref: refOf(metadata.ref) ?? refOf(responses.ref) };
+    return { action, bookingId, startsAt: iso(p.startTime), email: emailOf(attendee.email) ?? emailOf(responses.email), ref: refOf(metadata.ref) ?? refOf(responses.ref), test: isTestRef(metadata.ref) || isTestRef(responses.ref) };
   }
 
   // Calendly: { event: "invitee.created" | "invitee.canceled", payload: { email, uri, scheduled_event, tracking, rescheduled } }.
@@ -95,7 +108,7 @@ export function readCalendarDelivery(raw: unknown): CalendarDelivery | null {
     const tracking = isObj(p.tracking) ? p.tracking : {};
     // A reschedule cancels the old invitee (rescheduled: true) and creates a new one; the new one is the booking.
     const action: CalendarAction = canceled ? (p.rescheduled === true ? "rescheduled" : "cancelled") : "booked";
-    return { action, bookingId, startsAt: iso(scheduled.start_time), email: emailOf(p.email), ref: refOf(tracking.utm_content) ?? refOf(p.ref) };
+    return { action, bookingId, startsAt: iso(scheduled.start_time), email: emailOf(p.email), ref: refOf(tracking.utm_content) ?? refOf(p.ref), test: isTestRef(tracking.utm_content) || isTestRef(p.ref) };
   }
 
   return null;

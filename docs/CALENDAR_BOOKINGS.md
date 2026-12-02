@@ -63,6 +63,29 @@ The village reads three shapes. The first is ours; the other two are the calenda
 - `email`: the address the booking was made with. Required.
 - `ref`: the proposal's id, as our link carried it. Required.
 
+The same shape is read in the spelling the village's own calendar sends: `event` for `action`, `booking_id` for
+`bookingId` and `start` for `startsAt`, as in:
+
+```json
+{
+  "event": "rescheduled",
+  "booking_id": "the same id across a move",
+  "start": "2026-12-03T09:00:00-06:00",
+  "email": "the address the person booked with",
+  "ref": "op-0123456789abcdef0123"
+}
+```
+
+A time with an offset is read as the moment it names and kept in UTC. A cancellation may leave out its time: it then
+takes off the time this same booking (by its id) last set.
+
+### Testing the connection
+
+A delivery whose `ref` is `TEST` (any case), signed like any other, is the calendar's own test. It is answered
+`{ "ok": true, "matched": false, "test": true }` and noted in the admin record (`GET /api/admin/audit`, admins only) as
+"Booking calendar test delivery", with its action, the calendar's id and the time. It is never matched to a
+proposal, never shown on anybody's story, and never sends an email. The address it carried is not kept.
+
 ### Cal.com
 
 `triggerEvent` is `BOOKING_CREATED`, `BOOKING_RESCHEDULED` or `BOOKING_CANCELLED`; from `payload`, the village reads

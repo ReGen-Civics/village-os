@@ -25,6 +25,8 @@ import { ArrowRight } from "lucide-react";
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CHIP_SOFT, HINT, LINK, TICK, TILE } from "@/components/journey/look";
 import { byArrival } from "@/components/governance/deciderOrder";
 import { draftPageHref } from "@shared/orgDraftView";
+import type { PlainChanges } from "@shared/approvalChanges";
+import ApprovalChanges from "./ApprovalChanges";
 
 interface Card {
   id: string;
@@ -41,6 +43,14 @@ interface Card {
   changes?: number;
   /** When a decided one left the list, for a close that writes no decision (done by hand, lapsed). */
   resolvedAt?: string | null;
+  /** Page words: what it changes, field by field, in place of the stored block (6B item 9). */
+  plain?: PlainChanges;
+  /** Page words whose live words moved since filing: its own route would refuse it as it is. */
+  moved?: boolean;
+  /** When moved: what filing it again on today's words would change (empty: today already says it). */
+  today?: PlainChanges | null;
+  /** A proposal closed by filing it again: the one that took its place. */
+  refiledAs?: string;
 }
 
 const DRAFT_PREFIX = "draft:";
@@ -115,6 +125,20 @@ export default function ApprovalInbox({
   useEffect(() => {
     void load();
   }, [load]);
+
+  /** File page words again on today's words: a new waiting proposal with the same edits. Nothing is applied. */
+  const refile = async (id: string) => {
+    setBusy(id);
+    try {
+      const r = await fetch(`/api/approval-inbox/${encodeURIComponent(id)}/refile`, { method: "POST", headers: headers(), body: "{}" });
+      const d = (await r.json().catch(() => ({}))) as { message?: string };
+      if (!r.ok) toast.error(d.message ?? t`That could not be done`);
+      else toast.success(t({ message: `Filed again on today's words. It waits here to be approved.`, context: "approval inbox" }));
+    } finally {
+      setBusy(null);
+      void load();
+    }
+  };
 
   const post = async (id: string, action: "approve" | "decline" | "revert") => {
     setBusy(id);
@@ -224,7 +248,7 @@ export default function ApprovalInbox({
             <li key={c.id} className={`${TILE} sm:p-5 ${soon ? "border-notice/60" : ""}`} data-testid={`inbox-${c.id}`}>
               <label className="flex min-h-11 items-start gap-3">
                 {/* A draft with no change has nothing to approve, so nothing to tick either. */}
-                {waiting.length > 1 && !(isDraft && changes === 0) && (
+                {waiting.length > 1 && !(isDraft && changes === 0) && !c.moved && (
                   <input type="checkbox" className={`${TICK} mt-1`} checked={!!picked[c.id]} onChange={(e) => setPicked((p) => ({ ...p, [c.id]: e.target.checked }))} aria-label={c.title} />
                 )}
                 <span className="font-display text-lg font-bold text-card-foreground">{c.title}</span>
@@ -237,20 +261,53 @@ export default function ApprovalInbox({
                   </span>
                 ) : null}
               </p>
-              <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-                <div className={INSET}>
-                  <dt className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                    <Trans context="approval inbox">Now</Trans>
-                  </dt>
-                  <dd className="whitespace-pre-line break-words text-foreground">{c.words.before}</dd>
+              {c.plain ? (
+                <div className="mt-3 space-y-3">
+                  <div className={INSET}>
+                    <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                      <Trans context="approval inbox: page words, field by field">What changes</Trans>
+                    </p>
+                    <ApprovalChanges plain={c.plain} testId={`plain-${c.id}`} />
+                  </div>
+                  {c.moved ? (
+                    <div className={`${INSET} border-notice/60`} data-testid={`moved-${c.id}`}>
+                      <p className="text-sm text-foreground">
+                        <Trans context="approval inbox: page words moved since filing">The page's words changed after this was filed, so it cannot be approved as it is.</Trans>
+                      </p>
+                      {c.today && c.today.changes.length ? (
+                        <>
+                          <p className="mt-2 text-xs font-semibold uppercase tracking-widest text-notice">
+                            <Trans context="approval inbox: page words moved since filing">Filed again on today's words, it would change</Trans>
+                          </p>
+                          <ApprovalChanges plain={c.today} testId={`today-${c.id}`} />
+                          <p className={`${HINT} mt-2`}>
+                            <Trans context="approval inbox: page words moved since filing">Filing again makes a new proposal that waits here. Nothing changes on the page until somebody approves it.</Trans>
+                          </p>
+                        </>
+                      ) : (
+                        <p className={`${HINT} mt-2`}>
+                          <Trans context="approval inbox: page words moved since filing">Today's words already say this. Decline it: nothing is left to change.</Trans>
+                        </p>
+                      )}
+                    </div>
+                  ) : null}
                 </div>
-                <div className={`${INSET} border-notice/60`}>
-                  <dt className="text-xs font-semibold uppercase tracking-widest text-notice">
-                    <Trans context="approval inbox">If you approve</Trans>
-                  </dt>
-                  <dd className="whitespace-pre-line break-words text-foreground">{c.words.after}</dd>
-                </div>
-              </dl>
+              ) : (
+                <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+                  <div className={INSET}>
+                    <dt className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                      <Trans context="approval inbox">Now</Trans>
+                    </dt>
+                    <dd className="whitespace-pre-line break-words text-foreground">{c.words.before}</dd>
+                  </div>
+                  <div className={`${INSET} border-notice/60`}>
+                    <dt className="text-xs font-semibold uppercase tracking-widest text-notice">
+                      <Trans context="approval inbox">If you approve</Trans>
+                    </dt>
+                    <dd className="whitespace-pre-line break-words text-foreground">{c.words.after}</dd>
+                  </div>
+                </dl>
+              )}
               {isDraft ? (
                 <p className={`${HINT} mt-2 flex flex-wrap items-center gap-x-3 gap-y-1`}>
                   <span data-testid={`draft-changes-${c.id}`}>
@@ -264,7 +321,13 @@ export default function ApprovalInbox({
               ) : null}
               <div className="mt-3 flex flex-wrap gap-2">
                 {/* A draft with no change in it has nothing to publish: only Decline, as the connector card had. */}
-                {isDraft && changes === 0 ? null : (
+                {c.moved ? (
+                  c.today && c.today.changes.length ? (
+                    <button type="button" className={BTN_PRIMARY} disabled={busy !== null} onClick={() => void refile(c.id)} data-testid={`refile-${c.id}`}>
+                      <Trans context="approval inbox: page words moved since filing">File again on today's words</Trans>
+                    </button>
+                  ) : null
+                ) : isDraft && changes === 0 ? null : (
                   <button type="button" className={waiting.length === 1 ? BTN_PRIMARY : BTN_NOTICE} disabled={busy !== null} onClick={() => void post(c.id, "approve")}>
                     <Trans context="approval inbox">Approve</Trans>
                   </button>
@@ -292,7 +355,13 @@ export default function ApprovalInbox({
               <li key={c.id} className="border-t border-border pt-3 text-sm" data-testid={`decided-${c.id}`}>
                 <p className="text-foreground">{c.title}</p>
                 <p className={`${HINT} flex flex-wrap items-center gap-2`}>
-                  {DECIDED_WORDS[c.state] ? <span className={CHIP_SOFT}>{i18n._(DECIDED_WORDS[c.state])}</span> : null}
+                  {c.refiledAs ? (
+                    <span className={CHIP_SOFT}>
+                      <Trans context="approval inbox: a decided proposal">Filed again on today's words</Trans>
+                    </span>
+                  ) : DECIDED_WORDS[c.state] ? (
+                    <span className={CHIP_SOFT}>{i18n._(DECIDED_WORDS[c.state])}</span>
+                  ) : null}
                   {c.decision ? <span>{day(c.decision.at)}</span> : c.resolvedAt ? <span>{day(c.resolvedAt)}</span> : null}
                 </p>
                 {c.state === "approved" && c.canRevert && (

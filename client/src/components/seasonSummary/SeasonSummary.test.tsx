@@ -15,7 +15,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { SeasonSummary } from "@shared/seasonSummary";
 import { SHARE_DEFAULTS } from "@shared/seasonSummary";
 
-vi.mock("@/lib/gameApi", () => ({ authToken: () => "a-session" }));
+vi.mock("@/lib/gameApi", () => ({ authToken: () => "a-session", gameFetch: async () => ({ ok: false, json: async () => ({}) }) }));
 vi.mock("@/hooks/useTokenNames", () => ({ useTokenName: () => "Thanks" }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "usr-wren", name: "Wren Alder" } }) }));
 
@@ -120,5 +120,36 @@ describe("the after-turn prompt", () => {
     markSeasonSeen("usr-wren", "s-dry");
     expect(shouldOffer(SUMMARY, "usr-wren", new Date("2026-09-05T00:00:00Z"))).toBe(false);
     expect(shouldOffer(SUMMARY, "usr-other", new Date("2026-09-05T00:00:00Z"))).toBe(true);
+  });
+});
+
+describe("Beyond the role, offered back at the season's end (the lead, 1 Dec 2026)", () => {
+  const WITH = { ...SUMMARY, beyond: [{ roles: ["Water Keeper"], answers: { grow: "Patience,  honestly.", team: "", land: "", gift: "A Friday loaf." } }] };
+
+  it("is never in the picture the member shares", () => {
+    for (const c of [SHARE_DEFAULTS, { earnings: true, gratitude: true, cash: true }]) {
+      expect(JSON.stringify(seasonCardModel(WITH, c, "Thanks"))).not.toMatch(/Friday loaf|Patience|beyond the role/i);
+    }
+  });
+
+  it("offers the member's own words back below the card, outside what the picture captures", async () => {
+    serve(WITH);
+    render(<SeasonSummarySection />);
+    const block = await screen.findByRole("heading", { name: "What you hoped, beyond the role" });
+    const section = block.closest("[data-beyond-read='season']") as HTMLElement;
+    expect(section.textContent).toContain("From your proposal for Water Keeper.");
+    expect(section.textContent).toContain("A Friday loaf.");
+    // The card's own wrapper is what the picture is drawn from; the block is not inside it.
+    const picture = document.querySelector("[data-season-picture]") as HTMLElement;
+    expect(picture.textContent).toContain("Wren's season");
+    expect(picture.contains(section)).toBe(false);
+    expect(picture.textContent).not.toContain("Friday loaf");
+  });
+
+  it("draws nothing to offer back when the season holds none", async () => {
+    serve(SUMMARY);
+    render(<SeasonSummarySection />);
+    await screen.findByText("Wren's season");
+    expect(document.querySelector("[data-beyond-read]")).toBeNull();
   });
 });

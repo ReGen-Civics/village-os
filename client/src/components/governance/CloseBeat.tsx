@@ -176,8 +176,8 @@ export default function CloseBeat({
 
       {fixedWords ? (
         <p className="mt-4 text-sm text-muted-foreground leading-relaxed">
-          <Trans context="CloseBeat, p">The record keeps fixed words for a role application, so it never names the member who applied. Members read the
-          application on its own page.
+          <Trans context="CloseBeat, p">The record keeps fixed words for a role proposal, so it never names the member who applied. Members read the
+          proposal on its own page.
         </Trans></p>
       ) : (
       <div className="mt-4">

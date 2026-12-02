@@ -54,6 +54,8 @@ import { weekAhead } from "../lib/villageReaders";
 import { listBudgets } from "../lib/resources";
 import { treasuryTokenFor } from "../lib/circleTreasury";
 import { saberraAgentName, saberraGuideReach } from "../lib/saberraGuide";
+import { chatViaSera, companionPollJob, connectSeraLink } from "../lib/companionSeraBridge";
+import { registerJob } from "../lib/scheduler";
 import { companionGuideOf } from "../../shared/guideChoice";
 import {
   answerQuestion,
@@ -198,6 +200,9 @@ export function register(app: Express, deps: Deps): void {
       villageName: v.name,
     };
   };
+
+  // The service's items for role companions set to it, pulled every 15 minutes; silent until the Saberra module is connected.
+  registerJob("companion-sera-poll", 15 * 60 * 1000, () => companionPollJob(env()));
 
   const words: Words = {
     tokenAmount: (slug, minor) => `${fromLedgerUnits(slug, minor)} ${tokenDef(slug)?.name ?? slug}`,
@@ -497,6 +502,17 @@ export function register(app: Express, deps: Deps): void {
       return res.status(429).json({ error: "That is a lot of chat for one hour. Pick it up in a little while." });
     }
     const e = env();
+    // A role companion set to the outside service asks it first, under that service's own consent line,
+    // and the village guide answers below when it has nothing (the page says so).
+    if (c.scope === "role" && c.provider === "saberra" && consentFor(user.prefs, saberraDisclosure(c.name))) {
+      const prior = (await repo.recentMessages(getPool(), c.id, uid, CHAT_HISTORY)).map((m) => ({ speaker: m.speaker, text: m.body }));
+      const said = await chatViaSera(getPool(), connectSeraLink(), c, text, prior.slice(-10));
+      if (said) {
+        await repo.addMessage(getPool(), { companionId: c.id, ownerUserId: uid, speaker: "member", engine: "saberra", body: text });
+        await repo.addMessage(getPool(), { companionId: c.id, ownerUserId: uid, speaker: "companion", engine: "saberra", body: said });
+        return res.json({ messages: await repo.recentMessages(getPool(), c.id, uid, 40), engine: engineName("saberra", e), drafted: null, refusal: null });
+      }
+    }
     // WHO TALKS (2026-11-09): the member's own guide. Sera now has a guide road
     // (server/lib/seraGuideCall.ts), so a member who chose her, in a village
     // whose connection answers, talks through her, under her own consent line.

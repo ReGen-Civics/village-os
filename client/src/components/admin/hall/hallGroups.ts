@@ -20,9 +20,20 @@ export const HALL_GROUPS: readonly HallGroup[] = ["decide", "needs", "asked", "a
 const ASKED: ReadonlySet<string> = new Set(["vote", "consent", "change", "hand", "tension", "task", "handoff", "vouch"]);
 const NEEDS: ReadonlySet<string> = new Set(["erasure"]);
 
+/**
+ * The places whose kinds the review list draws as its own (6B, Q12): the Hall's old tabs' kinds and the review work the
+ * Fire took, since the list itself is drawn in the Fire. Anything else is "elsewhere".
+ */
+export const REVIEW_LIST_PLACES = ["fire", "hall"] as const;
+
+/** Whether a kind is the review list's own: it lights the Fire or the Hall. */
+export function onTheReviewList(source: InboxSource): boolean {
+  return REVIEW_LIST_PLACES.some((p) => lightsOf(p).includes(source));
+}
+
 export function hallGroupOf(source: InboxSource): HallGroup {
   if ((LISTED_NOT_COUNTED as readonly string[]).includes(source)) return "applications";
-  if (!lightsOf("hall").includes(source)) return "elsewhere";
+  if (!onTheReviewList(source)) return "elsewhere";
   if (ASKED.has(source)) return "asked";
   if (NEEDS.has(source)) return "needs";
   return "decide";

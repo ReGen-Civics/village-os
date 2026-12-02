@@ -26,9 +26,10 @@ import { escapeHtml } from "../lib/comms/mailer";
 import { loadVariables } from "../lib/variables";
 import { createOrgRole, seatHolder } from "../lib/orgChart";
 import { usersRepo } from "../repos/users";
-import { clearReviewOf, forgetMemberReview } from "../repos/applicationReview";
+import { clearReviewOf, forgetMemberReview, insertScores } from "../repos/applicationReview";
 import { register } from "./openProposals";
 import { signLink } from "../lib/comms/links";
+import { badgeGate, giveBadge } from "../testkit/badgeGate";
 
 const configured = testDbConfigured();
 if (!configured) console.warn("[conversationNotes] TEST_DATABASE_URL not set - DB cases SKIPPED. A skip is not a pass.");
@@ -127,6 +128,8 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
       stageOf: async () => "guest",
       recordStageEvent: async () => {},
       sessionsOn: () => false,
+      // The one gate as server/index.ts feeds it, for the "Welcome guide / interviewer" badge (server/testkit/badgeGate.ts).
+      mayAct: badgeGate(() => pool, () => state.viewer),
     } as any);
     server = http.createServer(app);
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -404,5 +407,175 @@ describe.skipIf(!configured)("conversation notes, on a real schema", () => {
     // By the role only since the lead's answer (27 Nov 2026): no holder is named at all.
     expect(String(booking.label ?? "")).not.toContain(IA.name.split(" ")[0]);
     expect(booking.label).toBe("Operations Role");
+  });
+
+  /*
+   * THE INTERVIEWER BADGE WRITES ITS HOLDER'S OWN NOTES AND SCORES (Rye, 29 Nov 2026, asked "Should interviewer-badge
+   * holders also write their interview notes and scores? Accepting and declining would stay with the operations and
+   * community roles.": "Yes"). GUIDE holds the badge and no role in the application; BADGED_AGENT is an agent account
+   * given the same badge. A person only: never through the connector, never an agent account, never a decision.
+   */
+  describe("the interviewer badge writes its holder's own notes and scores (Rye, 29 Nov 2026)", () => {
+    const GUIDE = person("u-cn-guide", "Gale Guide");
+    const BADGED_AGENT = person("u-cn-badged-agent", "Oro Badge");
+    const viaConnector = async (method: string, p: string, body: unknown, as: string) => {
+      state.viewer = as;
+      try {
+        const res = await fetch(`${base}${p}`, { method, headers: { "x-village-connector": "1", "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }); // module-review-ok: a test calling its own local server, never an outside host
+        return { status: res.status, text: await res.text() };
+      } finally {
+        state.viewer = null;
+      }
+    };
+    const criteriaOf = async (id: string, as: string) => (await call("GET", `${app(id)}/scorecards`, undefined, as)).body.scorecards.criteria as Array<{ id: string }>;
+    const scoreBody = (criteria: Array<{ id: string }>) => ({ entries: criteria.map((c) => ({ criterionId: c.id, level: "solid", evidence: "Heard it." })), gut: { answer: "yes", note: "" } });
+    const scorersOf = async (id: string) => (await q("SELECT DISTINCT scorer_user_id AS s FROM application_scores WHERE application_ref = ?", [id])).map((r: any) => String(r.s));
+
+    beforeAll(async () => {
+      const users = usersRepo(pool);
+      for (const p of [GUIDE, BADGED_AGENT]) await users.add({ id: p.id, name: p.name, email: p.email, passwordHash: "x", emailVerifiedAt: "2026-01-01T00:00:00.000Z", paths: [] } as any);
+      await q("UPDATE users SET is_agent = 1 WHERE id = ?", [BADGED_AGENT.id]);
+      await giveBadge(pool, "b-cn-guide", ["applicants.read"], [GUIDE.id, BADGED_AGENT.id], FOUNDER.id);
+    });
+
+    it("writes, files and takes off their own note; never another interviewer's", async () => {
+      const id = await confirmed("guide-notes@example.test");
+      const iv = await interviewOf(id);
+      expect((await call("POST", `${app(id)}/interviews/${iv}/notes`, { body: SECRET }, IA.id)).status).toBe(200);
+      const theirs = (await notesOf(id))[0];
+      const mine = await call("POST", `${app(id)}/interviews/${iv}/notes`, { body: "Warm, clear about the books." }, GUIDE.id);
+      expect(mine.status, mine.text).toBe(200);
+      expect((await sendFile(`${app(id)}/interviews/${iv}/notes`, "transcript", "guide-call.txt", "My words.", GUIDE.id)).status).toBe(200);
+      expect((await notesOf(id)).filter((r: any) => r.author_user_id === GUIDE.id)).toHaveLength(2);
+      // Another interviewer's note is not hers to take off; her own is.
+      expect((await call("DELETE", `${app(id)}/conversation-notes/${theirs.id}`, undefined, GUIDE.id)).status).toBe(403);
+      expect((await call("DELETE", `${app(id)}/conversation-notes/${mine.body.id}`, undefined, GUIDE.id)).status).toBe(200);
+      expect((await notesOf(id)).map((r: any) => r.id)).toContain(theirs.id);
+      // CONTROL: a member without the badge writes nothing here.
+      expect((await call("POST", `${app(id)}/interviews/${iv}/notes`, { body: "x" }, OUTSIDER.id)).status).toBe(404);
+    });
+
+    it("writes their own scorecard on the open conversation, once; each interviewer writes their own; a member without the badge is refused", async () => {
+      const id = await confirmed("guide-score@example.test");
+      const iv = await interviewOf(id);
+      const card = await call("GET", `${app(id)}/scorecards`, undefined, GUIDE.id);
+      expect(card.body.scorecards.mayScore).toMatchObject({ interviewId: iv });
+      const criteria = await criteriaOf(id, GUIDE.id);
+      // CONTROL: the member without the badge, holding no role in it, is not an interviewer.
+      expect((await call("POST", `${app(id)}/interviews/${iv}/score`, scoreBody(criteria), OUTSIDER.id)).status).toBe(403);
+      const scored = await call("POST", `${app(id)}/interviews/${iv}/score`, scoreBody(criteria), GUIDE.id);
+      expect(scored.status, scored.text).toBe(200);
+      expect(await scorersOf(id)).toEqual([GUIDE.id]);
+      // Never twice: her card is written once.
+      expect((await call("POST", `${app(id)}/interviews/${iv}/score`, scoreBody(criteria), GUIDE.id)).status).toBe(409);
+      // Each interviewer writes their own (Rye, 30 Nov 2026: "yes and we see each others"): the role's interviewer,
+      // who has not scored, sees only their own card, then writes it beside hers and sees both.
+      expect((await call("GET", `${app(id)}/scorecards`, undefined, IA.id)).body.scorecards.interviews[0].entries).toBeNull();
+      const theirs = await call("POST", `${app(id)}/interviews/${iv}/score`, scoreBody(criteria), IA.id);
+      expect(theirs.status, theirs.text).toBe(200);
+      expect((await scorersOf(id)).sort()).toEqual([GUIDE.id, IA.id].sort());
+      expect((await call("GET", `${app(id)}/scorecards`, undefined, IA.id)).body.scorecards.interviews[0].entries).toHaveLength(criteria.length * 2);
+    });
+
+    it("scores alone: while she may score the open conversation and has not, the welcome guide's key shows her only her own card there", async () => {
+      const id = await confirmed("guide-alone@example.test");
+      const iv = await interviewOf(id);
+      const criteria = await criteriaOf(id, GUIDE.id);
+      // Another interviewer's card already on the open conversation (written as the badge records one: no stage moves).
+      await insertScores(pool, id, iv, IA.id, criteria.map((c) => ({ criterionId: c.id, level: "solid", evidence: "Heard it." })) as any, new Date());
+      const before = (await call("GET", `${app(id)}/scorecards`, undefined, GUIDE.id)).body.scorecards;
+      expect(before.mayScore).toMatchObject({ interviewId: iv });
+      expect(before.interviews[0].entries).toBeNull();
+      expect((await call("POST", `${app(id)}/interviews/${iv}/score`, scoreBody(criteria), GUIDE.id)).status).toBe(200);
+      // Once hers is in, she sees the others'.
+      const after = (await call("GET", `${app(id)}/scorecards`, undefined, GUIDE.id)).body.scorecards;
+      expect(after.interviews[0].entries).toHaveLength(criteria.length * 2);
+    });
+
+    it("decides nothing: no shortlist, references, final conversation, booking, first reply, adopt, decline or terms", async () => {
+      const id = await confirmed("guide-decides@example.test");
+      const iv = await interviewOf(id);
+      const tries = [
+        await call("POST", `${app(id)}/shortlist`, { answer: "yes" }, GUIDE.id),
+        await call("POST", `${app(id)}/references/ask`, {}, GUIDE.id),
+        await call("POST", `${app(id)}/final-conversation`, {}, GUIDE.id),
+        await call("POST", `${app(id)}/interviews/${iv}/booked`, { at: "2036-01-05T10:00" }, GUIDE.id),
+        await call("POST", `${app(id)}/first-reply`, {}, GUIDE.id),
+        await call("POST", `/api/governance/open-proposals/${id}/adopt`, {}, GUIDE.id),
+        await call("POST", `/api/governance/open-proposals/${id}/decline`, {}, GUIDE.id),
+        await call("POST", `/api/governance/open-proposals/${id}/terms`, { expectedRevision: 0 }, GUIDE.id),
+      ];
+      for (const r of tries) expect([403, 404], r.text).toContain(r.status);
+      const kinds = (await q("SELECT kind FROM application_steps WHERE application_ref = ?", [id])).map((r: any) => String(r.kind));
+      for (const k of ["shortlist", "first_reply", "refs_asked", "decided"]) expect(kinds, k).not.toContain(k);
+      expect((await q("SELECT booked_at FROM application_interviews WHERE id = ?", [iv]))[0].booked_at).toBeNull();
+    });
+
+    it("through the connector her own agent reads the walkthrough and writes nothing; an agent account with the badge writes and reads nothing", async () => {
+      const id = await confirmed("guide-connector@example.test");
+      const iv = await interviewOf(id);
+      const criteria = await criteriaOf(id, GUIDE.id);
+      // Her own agent reads the walkthrough as far as she may (the lead, 30 Nov 2026: "yes" to "every person's own agent
+      // reads what that person may read") ...
+      expect((await viaConnector("GET", `${app(id)}/walkthrough`, undefined, GUIDE.id)).status).toBe(200);
+      // Every write through it is refused: a note, and a scorecard.
+      // main's applicant door refuses a write through the connector before the route (person_only).
+      expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/notes`, { body: "From my agent." }, GUIDE.id)).status).toBe(403);
+      expect((await viaConnector("POST", `${app(id)}/interviews/${iv}/score`, scoreBody(criteria), GUIDE.id)).status).toBe(403);
+      // An agent account with the badge is refused at the applicant door (agent_account), read or write.
+      expect((await call("POST", `${app(id)}/interviews/${iv}/notes`, { body: "An agent's note." }, BADGED_AGENT.id)).status).toBe(403);
+      expect((await call("POST", `${app(id)}/interviews/${iv}/score`, scoreBody(criteria), BADGED_AGENT.id)).status).toBe(403);
+      expect((await call("GET", `${app(id)}/walkthrough`, undefined, BADGED_AGENT.id)).status).toBe(403);
+      expect(await notesOf(id)).toEqual([]);
+      expect(await scorersOf(id)).toEqual([]);
+    });
+
+    it("reads every conversation's notes and files, and others' scorecards; a member without the badge and an agent account with it read none of it", async () => {
+      const id = await confirmed("guide-reads@example.test");
+      const iv = await interviewOf(id);
+      expect((await call("POST", `${app(id)}/interviews/${iv}/notes`, { body: SECRET }, IA.id)).status).toBe(200);
+      expect((await sendFile(`${app(id)}/interviews/${iv}/notes`, "transcript", "ia-call.txt", "Every word Iva heard.", IA.id)).status).toBe(200);
+      const criteria = await criteriaOf(id, IA.id);
+      expect((await call("POST", `${app(id)}/interviews/${iv}/score`, scoreBody(criteria), IA.id)).status).toBe(200);
+
+      const walk = await call("GET", `${app(id)}/walkthrough`, undefined, GUIDE.id);
+      expect(walk.status, walk.text).toBe(200);
+      const conv = walk.body.walkthrough.conversations.find((c: any) => c.interviewId === iv);
+      expect(conv.notes.map((n: any) => n.body)).toContain(SECRET);
+      // Reading the conversation is not keeping its date.
+      expect(conv.mayBook).toBe(false);
+      expect(walk.body.walkthrough.you).toMatchObject({ mayShortlist: false, mayAskReferences: false, mayAddFinal: false, maySendToCircle: false, mayStartNow: false, mayFirstReply: false, holdsPower: false });
+      const href = conv.notes.find((n: any) => n.fileName === "ia-call.txt").fileHref as string;
+      const file = await call("GET", href, undefined, GUIDE.id);
+      expect(file.status).toBe(200);
+      expect(file.text).toBe("Every word Iva heard.");
+      // Others' scorecards, which she wrote none of.
+      const cards = await call("GET", `${app(id)}/scorecards`, undefined, GUIDE.id);
+      expect(cards.body.scorecards.mayRead).toBe(true);
+      expect(cards.body.scorecards.interviews[0].entries).not.toBeNull();
+      expect(walk.body.walkthrough.scorecards.mayRead).toBe(true);
+
+      // CONTROL: a member without the badge, and an agent account with it, read none of it.
+      // (An agent account is refused at the applicant door, 403, before the route; a member without the badge, 404.)
+      for (const who of [OUTSIDER.id, BADGED_AGENT.id]) {
+        const refused = who === BADGED_AGENT.id ? 403 : 404;
+        expect((await call("GET", `${app(id)}/walkthrough`, undefined, who)).status, who).toBe(refused);
+        expect((await call("GET", href, undefined, who)).status, who).toBe(refused);
+        const theirs = await call("GET", `${app(id)}/scorecards`, undefined, who);
+        if (who === BADGED_AGENT.id) { expect(theirs.status, who).toBe(403); continue; }
+        expect(theirs.body.scorecards.mayRead, who).toBe(false);
+        expect(theirs.body.scorecards.interviews[0].entries, who).toBeNull();
+      }
+      // Her own agent through the connector reads a conversation's file as she may (the lead, 30 Nov 2026) ...
+      const viaAgent = await viaConnector("GET", href, undefined, GUIDE.id);
+      expect(viaAgent.status).toBe(200);
+      expect(viaAgent.text).toBe("Every word Iva heard.");
+      // ... and a recording too (the lead, 30 Nov 2026: "Recordings CAN go through the connector").
+      expect((await sendFile(`${app(id)}/interviews/${iv}/notes`, "recording", "ia-call.webm", "RIFFwebm", IA.id)).status).toBe(200);
+      const rec = (await call("GET", `${app(id)}/walkthrough`, undefined, GUIDE.id)).body.walkthrough.conversations.find((c: any) => c.interviewId === iv).notes.find((n: any) => n.fileName === "ia-call.webm");
+      expect(rec?.fileHref, "the recording is listed to her").toBeTruthy();
+      expect((await call("GET", rec.fileHref, undefined, GUIDE.id)).status).toBe(200);
+      expect((await viaConnector("GET", rec.fileHref, undefined, GUIDE.id)).status).toBe(200);
+    });
   });
 });

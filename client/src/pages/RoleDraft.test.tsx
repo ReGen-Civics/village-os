@@ -279,7 +279,7 @@ describe("the draft", () => {
     fireEvent.click(within(card("Gardener")).getByRole("button", { name: "Select Gardener" }));
     fireEvent.click(within(card("Cook")).getByRole("button", { name: "Select Cook" }));
     const tray = screen.getByRole("complementary", { name: "Your selection" });
-    expect(within(tray).getByRole("link", { name: /Apply for these 2 roles/ }).getAttribute("href")).toBe("/propose?type=role_application&seat=garden&seat=cook&from=%2Froles%2Fdraft");
+    expect(within(tray).getByRole("link", { name: /Make a proposal for these 2 roles/ }).getAttribute("href")).toBe("/propose?type=role_application&seat=garden&seat=cook&from=%2Froles%2Fdraft");
   });
 
   it("offers no Apply to a visitor while applications are closed, and keeps the selection", async () => {

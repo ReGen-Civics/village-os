@@ -363,7 +363,7 @@ function SeatApplication() {
             <BreathingLoader label={t({ message: "Reading the proposal", context: "SeatApplication, label" })} />
           </div>
         )}
-        {state === "missing" && <p className="mt-6 text-foreground"><Trans context="SeatApplication, p">There is no application at this address.</Trans></p>}
+        {state === "missing" && <p className="mt-6 text-foreground"><Trans context="SeatApplication, p">There is no proposal at this address.</Trans></p>}
         {state === "error" && (
           <p role="alert" className="mt-6 text-destructive">
             {error}

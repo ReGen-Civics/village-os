@@ -38,7 +38,7 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
   let base = "";
   let targetPort = 0;
   let role = "";
-  const state = { viewer: null as string | null, holders: [] as string[], day: "2026-12-01", answer: 200 };
+  const state = { viewer: null as string | null, holders: [] as string[], day: "2026-12-01", answer: 200, live: SECTION as Record<string, string> };
   const hits: Array<{ method: string; path: string; auth: string; body: any; was: string | undefined }> = [];
 
   const q = (sql: string, args: unknown[] = []) => pool.query<any[]>(sql, args).then(([rows]) => rows); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
@@ -86,8 +86,9 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
         variable: (key: string) => (key === "org.start_after_open" ? { key, label: "Start after open", value: "7" } : key === "payments.cap" ? { key, label: "Payment cap", value: "10" } : null),
         module: (id: string) => (id === "gathering" ? { id, name: "Gatherings", core: false, lifecycle: "off", sellsToken: false } : id === "stays" ? { id, name: "Stays", core: false, lifecycle: "off", sellsToken: true } : null),
         openTerm: async () => "season",
-        content: (section: string) => (section === "home" ? SECTION : undefined),
-        contentVersion: () => "v1",
+        content: (section: string) => (section === "home" ? state.live : undefined),
+        // The block as filed reads "v1"; once the live words move, the version moves with them.
+        contentVersion: (v: unknown) => (JSON.stringify(v) === JSON.stringify(SECTION) ? "v1" : `v-${JSON.stringify(v)}`),
         pageProblem: (_s: string, body: any) => (body?.headline === "" ? "A headline is needed." : null),
       }),
     } as any);
@@ -108,6 +109,7 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
     state.holders = [];
     state.answer = 200;
     state.day = "2026-12-01";
+    state.live = SECTION;
     hits.length = 0;
     await q("DELETE FROM agent_proposals");
     await q("DELETE FROM org_draft_changes");
@@ -330,5 +332,71 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
     // Control: the person's own press runs the draft's route.
     expect((await call("POST", `/api/approval-inbox/${id}/approve`, {}, ADMIN.id)).status).toBe(200);
     expect(hits.map((h) => h.path)).toEqual([`/api/org/drafts/${filed.body.draftId}/publish-by-power`]);
+  });
+
+  // ── 6B item 9: plain words, and filing again on today's words ────────────────
+
+  it("a page-words card says what changes field by field, and never carries the stored block as its words", async () => {
+    state.live = { headline: "Welcome home", lede: "A village by the sea" };
+    const id = (await call("POST", "/api/agent-proposals/page-copy", { section: "home", content: { headline: "Welcome back", lede: "A village by the sea" } }, ANA.id)).body.id as string;
+    state.holders = [BEN.id];
+    const card = (await call("GET", "/api/approval-inbox", undefined, BEN.id)).body.waiting.find((c: any) => c.id === id);
+    // Only the headline changed, so only the headline is said; the unchanged lede is left out.
+    expect(card.plain).toEqual({ changes: [{ kind: "field", where: "", field: "headline", from: "Welcome home", to: "Welcome back" }], more: 0 });
+    expect(card.moved).toBe(false);
+    expect(card.today).toBeNull();
+  });
+
+  it("when the live words moved, Approve says so plainly and runs no route, and the card shows what filing again would change", async () => {
+    const id = (await call("POST", "/api/agent-proposals/page-copy", { section: "home", content: { headline: "Welcome back" } }, ANA.id)).body.id as string;
+    // Somebody edits the page in the meantime: a new line under the headline.
+    state.live = { headline: "Welcome home", lede: "Now with a garden" };
+    const r = await call("POST", `/api/approval-inbox/${id}/approve`, {}, ADMIN.id);
+    expect(r.status).toBe(409);
+    expect(r.body.error).toBe("moved");
+    expect(r.body.message).toMatch(/File it again on today's words/);
+    expect(hits).toHaveLength(0);
+    expect((await proposalById(pool, id))?.status).toBe("waiting");
+    const card = (await call("GET", "/api/approval-inbox", undefined, ADMIN.id)).body.waiting.find((c: any) => c.id === id);
+    expect(card.moved).toBe(true);
+    // Today's lede stays; only the proposal's own edit is carried over.
+    expect(card.today.changes).toEqual([{ kind: "field", where: "", field: "headline", from: "Welcome home", to: "Welcome back" }]);
+  });
+
+  it("files again on today's words: a new waiting proposal with the same edits on today's block, the old one closed, nothing applied", async () => {
+    const id = (await call("POST", "/api/agent-proposals/page-copy", { section: "home", content: { headline: "Welcome back" } }, ANA.id)).body.id as string;
+    state.live = { headline: "Welcome home", lede: "Now with a garden" };
+    const r = await call("POST", `/api/approval-inbox/${id}/refile`, {}, ANA.id);
+    expect(r.status).toBe(200);
+    expect(r.body.applied).toBe(false);
+    expect(hits).toHaveLength(0);
+    const old = await proposalById(pool, id);
+    expect(old?.status).toBe("dismissed");
+    expect(JSON.parse(old!.body!).facts.refiledAs).toBe(r.body.id);
+    const fresh = await proposalById(pool, r.body.id);
+    expect(fresh).toMatchObject({ status: "waiting", kind: "page_copy", proposedBy: ANA.id });
+    const body = JSON.parse(fresh!.body!);
+    expect(body.call.body).toEqual({ headline: "Welcome back", lede: "Now with a garden" });
+    expect(body.facts).toMatchObject({ refiledFrom: id, refiledBy: ANA.id });
+    // The new one is filed against today's words, so it approves through the page's own route.
+    const ok = await call("POST", `/api/approval-inbox/${r.body.id}/approve`, {}, ADMIN.id);
+    expect(ok.status).toBe(200);
+    expect(hits[0]).toMatchObject({ method: "PUT", path: "/api/admin/content/home", body: { headline: "Welcome back", lede: "Now with a garden" } });
+    expect(hits[0].was).toBe(`v-${JSON.stringify(state.live)}`);
+    const decided = (await call("GET", "/api/approval-inbox", undefined, ADMIN.id)).body.decided.find((c: any) => c.id === id);
+    expect(decided.refiledAs).toBe(r.body.id);
+  });
+
+  it("only the filer or a person who decides here may file again, only page words, and not when today already says it", async () => {
+    const id = (await call("POST", "/api/agent-proposals/page-copy", { section: "home", content: { headline: "Welcome back" } }, ANA.id)).body.id as string;
+    state.live = { headline: "Welcome home", lede: "Now with a garden" };
+    expect((await call("POST", `/api/approval-inbox/${id}/refile`, {}, CAL.id)).status).toBe(403);
+    expect((await call("POST", `/api/approval-inbox/${id}/refile`, {}, null)).status).toBe(401);
+    expect((await call("POST", `/api/approval-inbox/${await fileSetting()}/refile`, {}, ANA.id)).status).toBe(400);
+    state.live = { headline: "Welcome back", lede: "Now with a garden" };
+    const same = await call("POST", `/api/approval-inbox/${id}/refile`, {}, ADMIN.id);
+    expect(same.status).toBe(400);
+    expect(same.body.message).toMatch(/already say/);
+    expect((await proposalById(pool, id))?.status).toBe("waiting");
   });
 });

@@ -19,8 +19,10 @@ describe("the Hall's one number", () => {
     const r = read({ form: 5, claim: 1, feedback: 2, report: 1, exit: 1 });
     const count = hallCount(r);
     // Narrowed by the needs reader's own union (shared/gardenLanterns.ts PlaceWaits), never cast, so it follows that type.
-    const hall = gardenNeeds(r).waits.hall;
-    expect(count.here).toBe(hall.known ? hall.waiting.length : -1);
+    // The review list's own work is the Hall's plaque and the Fire's (6B, Q12: finished work is decided at the Fire).
+    const { hall, fire } = gardenNeeds(r).waits;
+    expect(count.here).toBe(hall.known && fire.known ? hall.waiting.length + fire.waiting.length : -1);
+    expect(count.here).toBe(9);
     expect(count.here + count.elsewhere).toBe(r.phase === "ready" ? r.decisions : -1);
     expect(count.kinds.map((k) => k.source)).not.toContain("exit");
     expect(count.kinds.find((k) => k.source === "form")?.count).toBe(5);

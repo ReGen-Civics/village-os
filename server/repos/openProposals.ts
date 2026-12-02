@@ -411,6 +411,7 @@ export const ANONYMISE_REMOVES = [
   "$.pieceSuggestions",
   "$.voice",
   "$.selfKnowledge",
+  "$.lettersYes",
   "$.payAsk",
   "$.paySplit",
   // Each role's own price ask and split on a proposal naming several roles (the lead, 17 Nov 2026). A path that is

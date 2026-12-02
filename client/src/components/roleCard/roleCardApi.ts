@@ -28,6 +28,8 @@ export interface FoundingTeamAnswer {
   fill: Record<string, RoleFill>;
   /** Land tours and potlucks are running (`org.tours_resumed`, shared/toursPaused.ts); false while paused or unread. */
   toursResumed?: boolean;
+  /** The featured roles whose card sets no pay ceiling, sent to an ADMIN only (the lead, 1 Dec 2026); absent for anyone else. */
+  noCeiling?: string[];
   /**
    * True when the read itself failed (a 500, a 429, no connection). The answer
    * is still the section off, so no page waits on it, but a page that leads
@@ -114,7 +116,7 @@ export async function readFoundingTeam(): Promise<FoundingTeamAnswer> {
       const read = readSections(d?.sections?.[id]);
       if (read.ok) sections[id] = read.value;
     }
-    return { on: d?.on === true && roleIds.length > 0, roleIds, names, sections, showPayRanges: d?.showPayRanges === true, villagePay: payOf(d?.villagePay), otherWays: otherWaysOf(d?.otherWays), team: teamOf(d?.team), fill: fillOf(d?.fill), toursResumed: d?.toursResumed === true };
+    return { on: d?.on === true && roleIds.length > 0, roleIds, names, sections, showPayRanges: d?.showPayRanges === true, villagePay: payOf(d?.villagePay), otherWays: otherWaysOf(d?.otherWays), team: teamOf(d?.team), fill: fillOf(d?.fill), toursResumed: d?.toursResumed === true, ...(Array.isArray(d?.noCeiling) ? { noCeiling: d.noCeiling.filter((x: unknown): x is string => typeof x === "string" && roleIds.includes(x)) } : {}) };
   } catch {
     return FAILED;
   }
