@@ -202,7 +202,7 @@ describe("a place: the tab's home, its pages, and the page itself", () => {
 
   it("the way back goes to the grounds", () => {
     const { onHome } = show({ tab: "ledger" });
-    fireEvent.click(screen.getByRole("button", { name: "The grounds" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to the grounds" }));
     expect(onHome).toHaveBeenCalledOnce();
   });
 

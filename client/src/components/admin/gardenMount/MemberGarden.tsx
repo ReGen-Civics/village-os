@@ -13,7 +13,7 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Suspense, useEffect, useState } from "react";
-import { GARDEN_EXIT, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, StatusBand, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
+import { GARDEN_EXIT, GARDEN_PLACE_KEYS, Garden, GardenFrame, Grounds, GroundsBack, StatusBand, type GardenPlaceKey, type GardenPlaceState } from "@/components/admin/garden";
 import { VIEW_HOMES } from "@shared/gardenHomes";
 import { lazyPart, viewAddress, viewsOf, type OpenView, type PlaceViewProps, type PlaceWords } from "./placeKit";
 
@@ -129,9 +129,8 @@ export default function MemberGarden({ personKey, villageName, places, doors, on
         <GardenFrame band={band}>
           {View && view ? (
             <section className="flex flex-col gap-4 p-4 sm:p-6" data-member-place={view.place}>
-              <a href="/admin" className={GARDEN_EXIT} data-garden-home-door="">
-                <Trans context="member garden, back to the grounds from a place">The grounds</Trans>
-              </a>
+              {/* The way back, the same control in the same corner of every place (garden/GroundsBack.tsx). */}
+              <GroundsBack href="/admin" />
               <MemberPlaceViews view={view} />
               <Suspense fallback={null}>
                 <View view={view.view} params={view.params} token={token} onOpenTab={(tab) => window.location.assign(`/admin?tab=${encodeURIComponent(tab)}`)} onOpenView={memberOpenView(view.place)} />
