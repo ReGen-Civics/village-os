@@ -10,6 +10,7 @@ import { I18nProvider } from "@lingui/react";
 import { i18n } from "@lingui/core";
 import { ADMIN_TABS, tabEntry } from "@shared/adminTabs";
 import { GARDEN_PLACE_KEYS } from "@shared/gardenArt";
+import { LANTERN_OF } from "@shared/gardenLanternOf";
 import { BREADCRUMBS, breadcrumbsIn } from "./breadcrumbs";
 import OutsideRow from "./OutsideRow";
 
@@ -26,6 +27,15 @@ describe("the breadcrumb table", () => {
       expect(tab!.place, `${b.tab} has left ${b.in}`).not.toBe(b.in);
       expect((GARDEN_PLACE_KEYS as readonly string[]).includes(b.in)).toBe(true);
     }
+  });
+
+  it("puts Feedback and Reports at the Fire, rooms and lanterns together, with breadcrumbs in the Hall", () => {
+    // A room and the lantern that says it waits move together, or the Hall would light for work it no longer holds.
+    expect(tabEntry("feedback")?.place).toBe("fire");
+    expect(tabEntry("reports")?.place).toBe("fire");
+    expect(LANTERN_OF.feedback).toBe("fire");
+    expect(LANTERN_OF.report).toBe("fire");
+    expect(breadcrumbsIn("hall").map((b) => b.tab)).toEqual(expect.arrayContaining(["feedback", "reports"]));
   });
 
   it("puts Compare proposals at the Gate, and leaves its breadcrumb in the Hall", () => {
