@@ -23,6 +23,7 @@ it is the part that saves the other forty.
 6a. [Taking the whole village with you](#taking-the-whole-village-with-you)
 7. [The backup is red](#the-backup-is-red)
 8. [Turning on the uploads backup](#turning-on-the-uploads-backup)
+8a. [The Seed Vault: backup heartbeats](#the-seed-vault-backup-heartbeats)
 9. [The two minute check, once a week](#the-two-minute-check-once-a-week)
 10. [Who to call, and what to write down](#who-to-call-and-what-to-write-down)
 11. [What this runbook has actually been tested against](#what-this-runbook-has-actually-been-tested-against)
@@ -586,6 +587,56 @@ If it fails with a 503, step 2 did not take, usually because the service was
 not redeployed after the variable was added.
 
 ---
+
+## The Seed Vault: backup heartbeats
+
+A backup job can fail without anyone seeing it: a host may mark a scheduled run a
+success while the job died at its first line. The Seed Vault closes that gap.
+After every run, each backup job sends the village one small note, and the Host
+stone shows the notes as two seed jars: the **GitHub copy** (the scheduled
+workflow) and the **offsite copy** (a second job that stores away from the code
+host). A jar with no kept night in 30 hours says so, with the fix.
+
+The note also proves the backup drill. When a job reports a passing restore
+drill within 36 hours, the launch row "Take one backup and restore it once"
+turns green on its own, and it dims again when the notes stop. A founder's
+manual confirm still works.
+
+**The note carries no data.** It is the copy's name, whether the run kept its
+seeds, whether the drill opened them, a few counts and a link to the run log.
+The server refuses anything else.
+
+### Switching it on
+
+You need the `BACKUP_EXPORT_TOKEN` the uploads backup already uses
+([Turning on the uploads backup](#turning-on-the-uploads-backup)). There is no
+new secret.
+
+At the end of each backup job, after its drill, send:
+
+```bash
+curl -sS -o /dev/null -w '%{http_code}' -X POST   -H "x-backup-export-token: $BACKUP_EXPORT_TOKEN"   -H "content-type: application/json"   "$VILLAGE_ORIGIN/api/admin/backup/heartbeat"   -d '{"copy":"github","ok":true,"drillPassed":true,"at":"2026-12-02T09:40:00Z",
+       "counts":{"mysqlTables":312,"uploadsFiles":88},
+       "runUrl":"https://github.com/<org>/<repo>/actions/runs/<id>"}'
+```
+
+| Field | Rule |
+|---|---|
+| `copy` | `github` or `offsite` |
+| `ok`, `drillPassed` | true or false |
+| `at` | when the run finished, ISO-8601 |
+| `step` | only when `ok` is false: the step that failed, up to 80 characters |
+| `counts` | optional whole numbers: `mysqlTables`, `postgresTables`, `uploadsFiles`, `repos` |
+| `runUrl` | optional `https` link to the run log, up to 300 characters |
+
+A good note answers `204`. `401` is the wrong token, `503` is no token set on
+the village, `400` names the field it refused. A village on an older release
+answers `404`. Treat any of these as a warning in the job, never a failure:
+the backup itself is what matters, and the note only reports it.
+
+Send a failure note from the job's failure path too (`"ok":false` with the
+`step`), so the jar names the step instead of waiting 30 hours to say a night
+was missed.
 
 ## The two minute check, once a week
 
