@@ -570,6 +570,15 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
       const founder = await call("GET", "/api/admin/gate-cards/inbound", undefined, FOUNDER.id);
       expect(founder.body.tabs.investors.map((c: any) => c.ref)).toEqual(["sub-1764000000004-idddd"]);
       expect(founder.body).toMatchObject({ mayMove: true, mayOpen: true });
+      // How each investor reached the village, so "Let them in" is offered only where a key would open the page (the
+      // lead, 2 Dec 2026): an address nobody proved, one the entrance proved, and an account. Only on investor interest.
+      expect(founder.body.tabs.investors[0].reached).toBe("unproven");
+      await q("INSERT INTO submissions (id, type, status, data, user_id, user_name, submitted_at) VALUES (?, 'investor-interest', 'new', ?, NULL, NULL, '2026-11-21 10:00:00')", ["1764000000006-ieeee", JSON.stringify({ name: "Paz Proven", identity: "visitor", provenEmail: "paz@example.test" })]);
+      await add("1764000000007-iffff", "investor-interest", "new", OUTSIDER.id, "Ola Account");
+      const reached = (await call("GET", "/api/admin/gate-cards/inbound", undefined, FOUNDER.id)).body.tabs.investors.map((c: any) => [c.name, c.reached]);
+      expect(Object.fromEntries(reached)).toEqual({ "Ivy Invest": "unproven", "Paz Proven": "proven", "Ola Account": "account" });
+      expect("reached" in founder.body.tabs.questions[0]).toBe(false);
+      await q("DELETE FROM submissions WHERE id IN ('1764000000006-ieeee', '1764000000007-iffff')");
       expect((await call("GET", "/api/admin/gate-cards/inbound", undefined, AGENT.id)).status).toBe(403);
       expect((await call("GET", "/api/admin/gate-cards/inbound", undefined, OUTSIDER.id)).status).toBe(403);
 

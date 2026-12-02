@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 /**
- * THE INVESTOR DOOR AND THE VISITOR'S LIST (design STAGE.md 2.7 and 2.4; round two, steps 4 and 5).
+ * THE STAGE'S INVESTORS AND THE VISITOR'S LIST (design STAGE.md 2.7 and 2.4; the rooms audit, 1 and 2 Dec 2026).
  *
- * Letting someone in asks once, with the kit's full panel, and sends nothing until the yes; it goes through the desk's
- * own route as the person. An answer from an address nobody proved is never offered "Let them in". Closing the door
- * runs at once with what it does said above it. The key holder test is the server's own.
+ * The Stage's investors view is two doors now: new interest at the Gate's board, on its Investors tab; everyone let in
+ * in the Store's investors room. Letting someone in and closing a door live in those places, not here. The key holder
+ * test and the groups are pure and stay here, read by the Store's room.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 
 let config: Record<string, unknown> | null = null;
 vi.mock("@/lib/gameApi", async (original) => ({
@@ -74,36 +74,28 @@ describe("who holds a key", () => {
   });
 });
 
-describe("the investor door", () => {
-  it("lets someone in only after the ask, with the full panel, through the desk's own route", async () => {
-    const { container } = await (async () => {
-      const r = draw("investors");
-      await waitFor(() => expect(r.container.querySelector('[data-stage-investor="a"]')).toBeTruthy());
-      return r;
-    })();
-    // The unproven answer is never offered the act, and says what to do instead.
-    const lee = container.querySelector('[data-stage-investor="c"]') as HTMLElement;
-    expect(within(lee).queryByRole("button", { name: "Let them in" })).toBeNull();
-    expect(lee.textContent).toMatch(/confirm their email with the code/);
-    fireEvent.click(container.querySelector('[data-stage-let-in="a"]') as HTMLElement);
-    const ask = screen.getByRole("dialog", { name: "Let Mara Field read the whole investor page?" });
-    expect(ask.textContent).toMatch(/Nothing else opens: no account, no invitation, no email\./);
-    expect(ask.textContent).toMatch(/Who is told/);
-    expect(ask.querySelector("[data-kit-act='lets-in']")).toBeTruthy();
-    expect(calls).toHaveLength(0);
-    fireEvent.click(within(ask).getByRole("button", { name: "Yes, let them in" }));
-    await waitFor(() => expect(calls).toHaveLength(1));
-    expect(calls[0]).toMatchObject({ method: "PUT", body: { status: "accepted" } });
-    expect(calls[0].url).toMatch(/\/api\/admin\/submissions\/a\/status$/);
+describe("the Stage's investors, two doors (the rooms audit, 2 Dec 2026)", () => {
+  it("names the Gate for new interest and the Store for everyone let in, and reads no answer itself", async () => {
+    const { container } = draw("investors");
+    const gate = container.querySelector('[data-stage-investors-door="gate"]') as HTMLAnchorElement;
+    const store = container.querySelector('[data-stage-investors-door="store"]') as HTMLAnchorElement;
+    expect(gate.getAttribute("href")).toBe("/admin?place=gate&view=board&type=investor-interest");
+    expect(store.getAttribute("href")).toBe("/admin?place=store&view=investors");
+    // Nothing to decide here: no let-in, no close, and the answers are never read.
+    expect(container.querySelector("[data-stage-let-in], [data-stage-close], [data-stage-close-key]")).toBeNull();
+    const asked = (vi.mocked(fetch).mock.calls as Array<[string]>).map(([u]) => String(u));
+    expect(asked.some((u) => u.includes("/admin/submissions") || u.includes("/admin/investor-access"))).toBe(false);
   });
 
-  it("closes a door at once, with what it does said above the press", async () => {
+  it("opens a door inside Admin, the address changing as a person's own move", async () => {
     const { container } = draw("investors");
-    await waitFor(() => expect(container.querySelector('[data-stage-close="d"]')).toBeTruthy());
-    expect(container.textContent).toMatch(/They can no longer read the investor page\./);
-    expect(container.textContent).toMatch(/Read from the answers you accepted\./);
-    fireEvent.click(container.querySelector('[data-stage-close="d"]') as HTMLElement);
-    await waitFor(() => expect(calls[0]?.body).toEqual({ status: "declined" }));
+    const heard: string[] = [];
+    const listen = () => heard.push(window.location.pathname + window.location.search);
+    window.addEventListener("popstate", listen);
+    fireEvent.click(container.querySelector('[data-stage-investors-door="store"]') as HTMLElement);
+    window.removeEventListener("popstate", listen);
+    expect(heard).toEqual(["/admin?place=store&view=investors"]);
+    window.history.replaceState(null, "", "/");
   });
 
   it("says plainly when the story pages hide the investor page from everyone", async () => {
@@ -138,24 +130,6 @@ describe("who holds a key, read from the keys (Rye, 30 Nov 2026)", () => {
     expect(g.fromKeys).toBe(false);
     expect(g.holding.map((p) => p.id)).toEqual(["d"]);
     expect(g.keysAlone).toEqual([]);
-  });
-
-  it("closes a key with no answer behind it through the key's own route, with what it does said above the press", async () => {
-    keys = [KEY({ key: "user:u9", userId: "u9", name: "Ola Brook" })];
-    const first = draw("investors");
-    await waitFor(() => expect(first.container.querySelector('[data-stage-close-key="user:u9"]')).toBeTruthy());
-    expect(first.container.textContent).toMatch(/with the key since closed/);
-    cleanup();
-    keys = [KEY({ key: "user:u9", userId: "u9", name: "Ola Brook" }), KEY({ key: "visitor:abc", kind: "visitor", emailKey: "i@x.test", submissionId: "d" })];
-    const { container } = draw("investors");
-    await waitFor(() => expect(container.querySelector('[data-stage-close-key="user:u9"]')).toBeTruthy());
-    expect(container.textContent).toMatch(/Ola Brook, let in on 2026-11-15/);
-    expect(container.textContent).toMatch(/no accepted answer behind them/);
-    expect(container.textContent).toMatch(/Read from the keys themselves\./);
-    fireEvent.click(container.querySelector('[data-stage-close-key="user:u9"]') as HTMLElement);
-    await waitFor(() => expect(calls).toHaveLength(1));
-    expect(calls[0].method).toBe("DELETE");
-    expect(calls[0].url).toMatch(/\/api\/admin\/investor-access\/user%3Au9$/);
   });
 });
 
