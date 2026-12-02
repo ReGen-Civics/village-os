@@ -4,8 +4,8 @@
  * Three kinds of door, each a way to a page that already exists behind its own gate:
  *
  *   rooms    the Admin tabs that follow this module, DERIVED from TAB_MODULE (shared/adminTabModules.ts), never typed
- *   places   the garden place its work belongs to (the Tower for mail, the Store for money, the Gate for powers, the
- *            Hall for reports), from the design's table
+ *   places   the garden place its work belongs to (the Tower for mail, the Store for money, the Hall for powers and
+ *            reports, the Gate for door requests), from the design's table and the regroup (6B)
  *   pages    a page of its own outside Admin (the map editor, the season's places), from the same table
  *
  * Value tools (library credits and sweep, stay corrections) are the Store's: the leaf says so in a line and draws no
@@ -26,8 +26,11 @@ export const MODULE_PLACE: Partial<Record<string, GardenPlaceKey>> = {
   resources: "store",
   "funding-rounds": "store",
   "moon-review": "store",
-  governance: "gate",
-  canvas: "gate",
+  // Powers, seats and the governance canvas are the Hall's since the regroup (6B steps 2 and 3; Rye, 29 Nov 2026: "the
+  // Hall is all about organising the village, players, accounts, powers, etc."). Door requests stay at the Gate (the
+  // inventory's Q9, 30 Nov: "Go with the rest of your suggestions").
+  governance: "hall",
+  canvas: "hall",
   rites: "gate",
   forum: "hall",
 };
