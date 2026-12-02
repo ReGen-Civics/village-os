@@ -10,12 +10,12 @@ msgctxt "garden place, what it holds"
 msgid "What needs you, and what was decided"
 msgstr "Lo que lo necesita a usted, y lo que se decidió"
 
-# needs-native-review: the Gate's plaque line (6B step 7), 2026-11-30
+# needs-native-review: the Gate's plaque line (6B step 7; the lead, 1 Dec 2026), 2026-12-02
 #: client/src/components/admin/garden/places.ts
 #: client/src/components/admin/gate/place.ts
 msgctxt "garden place, what it holds"
-msgid "Everyone proposing to join or work with the village"
-msgstr "Todas las personas que proponen unirse o trabajar con la aldea"
+msgid "Everyone asking to come in"
+msgstr "Todas las personas que piden entrar"
 
 # needs-native-review: where a person from the roster opens, now the Hall (6B step 7), 2026-11-30
 #: client/src/components/admin/search/AdminSearch.tsx
