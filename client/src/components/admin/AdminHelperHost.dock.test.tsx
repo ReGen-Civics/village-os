@@ -114,7 +114,7 @@ describe("the dial on", () => {
     expect(first).not.toMatch(/nothing (needs|waits|is waiting)|deadline|lapse|Welcome/i);
     // Her second paragraph is true to what this build lets her read.
     expect(within(dock).getByTestId("guide-reads").textContent).toBe(
-      "I read settings, help text and the shape of the org chart. I don't read applications, proposals, interviews, terms or pay, and I take no part in choosing people for roles. I don't move money.",
+      "I read settings, help text and the shape of the org chart. I don't read proposals, interviews, terms or pay, and I take no part in choosing people for roles. I don't move money.",
     );
     // Under her name: who answers, as the status says it (no lent key here).
     expect(within(dock).getByTestId("guide-who-answers").textContent).toBe("Sol is answering, on Claude with your village's own Anthropic key.");

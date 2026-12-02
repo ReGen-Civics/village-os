@@ -23,7 +23,7 @@ export interface PlaceOpening {
 }
 
 export const PLACE_OPENS_TO: Partial<Record<AdminPlace, PlaceOpening>> = {
-  gate: { powers: ["intake.moderate"], role: "onboarding", door: "/admin?place=gate&view=coming-in" },
+  gate: { powers: ["intake.moderate"], role: "onboarding", door: "/admin?place=gate&view=board" },
   // THE FIRE, for every member (the lead, 30 Nov 2026: "Anyone should be able to open the fire and the 'for you' would be
   // based on what powers they have and what's actually for them (which could be nothing). Then there could be a 'apply
   // for admin or other powers if you want more to do here'"). Its door is Today, read from the review list's one read,

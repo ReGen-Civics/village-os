@@ -11,7 +11,7 @@ This describes a FRESH village: what a village standing up a new instance holds 
 <!-- written by a person: generated -->
 This file is generated. `scripts/generate-governance-doc.mjs` reads the engine, the subject registry, the dials, the capability tables, the module definition, the clock and the route registrations, works out the facts, and writes the whole document. `scripts/check-governance-doc.mjs` regenerates it and fails the build when the committed text and the code have come apart.
 
-It describes the sources at fingerprint `7b7eb0ef11fd5ecc`, which regenerating reproduces.
+It describes the sources at fingerprint `3fac77aca0d031f1`, which regenerating reproduces.
 
 <!-- written by a person: editing -->
 Editing this file by hand does not hold. Change the code, then run:
@@ -197,11 +197,14 @@ The dials a village holds, with the ring that says who may move each one and the
 | `governance.subject_mint_rule_unity_pct` | Minting rule changes: unity floor | `open` | `0` | 0 to 100 % | when it is written |
 | `governance.nonhuman_in_quorum` | Roles speaking for other beings count toward quorum | `open` | `false` | boolean | when it is written |
 | `governance.absent_cycles` | Cycles of silence before a role leaves the count | `open` | `3` | 1 to 24 cycles | when it is written |
+| `consent.trial` | Consent between meetings runs as a trial | `open` | `true` | boolean | when it is written |
+| `consent.window_hours` | Hours the anchor circle has to answer a proposal | `open` | `48` | 1 to 336 hours | when it is written |
+| `consent.daily_digest` | A daily notice of the proposals waiting on a member's answer | `open` | `false` | boolean | when it is written |
 
 <!-- written by a person: dialsStorage -->
 Only CHANGED values are stored. An absent row means the platform default in the table above, so a fresh village starts with every one of these and no rows at all.
 
-12 settings across the whole registry wait for a cycle close instead of applying when they are written: `cycle.mode`, `economy.voice_claim_threshold`, `economy.equity_claim_threshold`, `economy.claims_week_days`, `economy.claims_week_starts`, `gratitude.base_budget`, `gratitude.pool_per_cycle`, `gratitude.pool_token`, `gratitude.full_sends_per_cycle`, `feed.heart_amount`, `feed.max_hearts_per_recipient_per_cycle`, `ledger.admin_mint_cycle_cap`. The per-stage sending multipliers carry the same timing through their own override, one for each rung of the ladder. None of the 54 settings above is one of them, so every governance dial takes effect the moment it is written.
+12 settings across the whole registry wait for a cycle close instead of applying when they are written: `cycle.mode`, `economy.voice_claim_threshold`, `economy.equity_claim_threshold`, `economy.claims_week_days`, `economy.claims_week_starts`, `gratitude.base_budget`, `gratitude.pool_per_cycle`, `gratitude.pool_token`, `gratitude.full_sends_per_cycle`, `feed.heart_amount`, `feed.max_hearts_per_recipient_per_cycle`, `ledger.admin_mint_cycle_cap`. The per-stage sending multipliers carry the same timing through their own override, one for each rung of the ladder. None of the 57 settings above is one of them, so every governance dial takes effect the moment it is written.
 
 ## What each kind of decision asks
 
@@ -506,13 +509,14 @@ What a village publishes, read from the route registrations. The door on each ro
 | GET | `/api/governance/agreements` | signed in | none |
 | POST | `/api/governance/agreements` | signed in | none |
 | POST | `/api/governance/applications/:ref/booked` | signed in | none |
-| DELETE | `/api/governance/applications/:ref/conversation-notes/:id` | anyone, including a stranger | none |
+| DELETE | `/api/governance/applications/:ref/conversation-notes/:id` | could not derive | none |
 | GET | `/api/governance/applications/:ref/conversation-notes/:id/file` | signed in | none |
+| POST | `/api/governance/applications/:ref/erase` | signed in | none |
 | POST | `/api/governance/applications/:ref/final-conversation` | anyone, including a stranger | none |
 | POST | `/api/governance/applications/:ref/first-reply` | signed in | none |
 | POST | `/api/governance/applications/:ref/guide-notes` | anyone, including a stranger | none |
 | POST | `/api/governance/applications/:ref/interviews/:id/booked` | anyone, including a stranger | none |
-| POST | `/api/governance/applications/:ref/interviews/:id/notes` | anyone, including a stranger | none |
+| POST | `/api/governance/applications/:ref/interviews/:id/notes` | could not derive | none |
 | POST | `/api/governance/applications/:ref/interviews/:id/score` | signed in | none |
 | POST | `/api/governance/applications/:ref/proposal` | signed in | none |
 | POST | `/api/governance/applications/:ref/recuse` | signed in | none |
@@ -602,7 +606,7 @@ What a village publishes, read from the route registrations. The door on each ro
 | GET | `/api/governance/weights` | signed in | none |
 | GET | `/api/governance/wizard` | signed in | none |
 
-113 routes: 99 under the governance prefix and 14 under the mechanics prefix. 21 of them answer a stranger, 5 ask for a named power, and 0 could not be classified from the code by this reader.
+114 routes: 100 under the governance prefix and 14 under the mechanics prefix. 19 of them answer a stranger, 5 ask for a named power, and 2 could not be classified from the code by this reader.
 
 The routes that answer a stranger are the village's public record. At the module's `public` lifecycle a stranger reads the ballot list, one decision and the objection lineage as titles, counts, tallies, dials and status. Who voted, how, who has not voted yet, who objected and the document itself are for signed-in members, and ruling 22, still staged, is about what members read.
 
@@ -1176,7 +1180,7 @@ The same facts, for anything that would sooner parse than read. Regenerated with
 
 ```json
 {
-  "commit": "7b7eb0ef11fd5ecc",
+  "commit": "3fac77aca0d031f1",
   "module": {
     "id": "governance",
     "shipsAs": "off",
@@ -2086,6 +2090,39 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "max": 24,
       "choices": null,
       "applyTiming": "instant"
+    },
+    {
+      "key": "consent.trial",
+      "label": "Consent between meetings runs as a trial",
+      "ring": "open",
+      "type": "boolean",
+      "default": "true",
+      "min": null,
+      "max": null,
+      "choices": null,
+      "applyTiming": "instant"
+    },
+    {
+      "key": "consent.window_hours",
+      "label": "Hours the anchor circle has to answer a proposal",
+      "ring": "open",
+      "type": "integer",
+      "default": "48",
+      "min": 1,
+      "max": 336,
+      "choices": null,
+      "applyTiming": "instant"
+    },
+    {
+      "key": "consent.daily_digest",
+      "label": "A daily notice of the proposals waiting on a member's answer",
+      "ring": "open",
+      "type": "boolean",
+      "default": "false",
+      "min": null,
+      "max": null,
+      "choices": null,
+      "applyTiming": "instant"
     }
   ],
   "cycleApplyKeys": [
@@ -2335,7 +2372,7 @@ The same facts, for anything that would sooner parse than read. Regenerated with
     {
       "method": "DELETE",
       "path": "/api/governance/applications/:ref/conversation-notes/:id",
-      "door": "anyone, including a stranger",
+      "door": "could not derive",
       "capability": null,
       "file": "server/routes/applicantOnboarding.ts"
     },
@@ -2345,6 +2382,13 @@ The same facts, for anything that would sooner parse than read. Regenerated with
       "door": "signed in",
       "capability": null,
       "file": "server/routes/applicantOnboarding.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/governance/applications/:ref/erase",
+      "door": "signed in",
+      "capability": null,
+      "file": "server/routes/applicationReview.ts"
     },
     {
       "method": "POST",
@@ -2377,7 +2421,7 @@ The same facts, for anything that would sooner parse than read. Regenerated with
     {
       "method": "POST",
       "path": "/api/governance/applications/:ref/interviews/:id/notes",
-      "door": "anyone, including a stranger",
+      "door": "could not derive",
       "capability": null,
       "file": "server/routes/applicantOnboarding.ts"
     },
@@ -3620,7 +3664,7 @@ The tables and columns the rules above rest on. The generator checks every one a
 | `delegations.accepted_at` | a delegation carries a choice only once the delegate accepts it |
 | `role_holder_terms` | a term survives an unrelated appointment |
 
-Checked against the 307 migration files in `drizzle/`.
+Checked against the 308 migration files in `drizzle/`.
 
 ## What this file is made from
 

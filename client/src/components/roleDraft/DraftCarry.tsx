@@ -142,14 +142,14 @@ export default function DraftCarry({
         </p>
       )}
       {adoptedNames && <p className="mt-3 text-sm font-semibold">{t`Adopted, and yours from the start of next season: ${adoptedNames}.`}</p>}
-      {appliedNames && <p className="mt-3 text-sm">{t`Already in your application: ${appliedNames}.`}</p>}
+      {appliedNames && <p className="mt-3 text-sm">{t`Already in your proposal: ${appliedNames}.`}</p>}
       {open.length > 0 && propose && (
         <div className="mt-3">
           <p className="text-sm">
             {named.length ? t`The roles you selected: ${roleList}.` : t`You selected roles before you joined.`}
           </p>
           <Link href={propose} className={`mt-2 ${BTN_PRIMARY}`}>
-            {member ? t`Apply for the roles you selected` : t`Apply with your selection`}
+            {member ? t`Make a proposal for the roles you selected` : t`Make a proposal with your selection`}
           </Link>
         </div>
       )}

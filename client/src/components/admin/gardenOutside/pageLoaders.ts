@@ -16,6 +16,8 @@ export const OUTSIDE_PAGE_LOADERS: Readonly<Record<string, Page>> = {
   "/governance/decisions/:id": lazy(() => import("@/pages/Decision")),
   "/governance/decisions/changes/:id": lazy(() => import("@/pages/ChangeRequest")),
   "/governance/decisions/drafts/:draftId": lazy(() => import("@/pages/OrgDraft")),
+  // Consent between meetings: the Decisions page draws it by its address (pages/Decisions.tsx).
+  "/governance/consent/:id": lazy(() => import("@/pages/Decisions")),
   "/admin/role-progress": lazy(() => import("@/pages/RoleProgress")),
   "/open-proposals/:id": lazy(() => import("@/pages/OpenProposal")),
   "/open-proposals/:id/references": lazy(() => import("@/pages/ApplicationReferences")),

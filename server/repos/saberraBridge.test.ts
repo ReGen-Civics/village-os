@@ -25,7 +25,7 @@ describe("the bridge reading", () => {
   it("counts lists, feedback, the review queue and Needs Owner", async () => {
     const r = await bridgeReading(
       fakePool(
-        ["member_tasks", "member_task_access", "sera_person_links", "member_task_import_queue", "member_task_outbox", "member_task_bridge", "member_task_prefs", "external_proposals"],
+        ["member_tasks", "member_task_access", "sera_person_links", "member_task_import_queue", "member_task_outbox", "member_task_bridge", "member_task_prefs", "external_proposals", "org_roles", "saberra_links"],
         [
           [/SELECT DISTINCT `user_id` FROM `sera_person_links`\) l/, [{ name: "Ana", on_: 1, imported: 33, last_at: new Date("2026-11-02T20:00:00Z") }]],
           [/member_task_prefs/, [{ n: 2 }]],
@@ -36,7 +36,9 @@ describe("the bridge reading", () => {
           [/member_task_outbox/, [{ kind: "feedback", status: "sent", n: 4 }, { kind: "feedback", status: "queued", n: 2 }, { kind: "feedback", status: "failed", n: 1 }, { kind: "note", status: "held", n: 3 }]],
           [/member_task_bridge/, [{ value: "held" }]],
           [/external_proposals/, [{ n: 5 }]],
-          [/LEFT JOIN `org_roles`/, [{ title: "Fix the pump", rid: "r-1", rname: "Water steward" }, { title: "Paint", rid: "sera-x", rname: null }, { title: "Sweep", rid: null, rname: null }]],
+          [/ORDER BY q\.`created_at`/, [{ title: "Fix the pump", rid: "r-1" }, { title: "Paint", rid: "sera-x" }, { title: "Sweep", rid: null }, { title: "Draft the charter", rid: "1A2B3C4D-0000-4000-8000-00000000ABCD" }]],
+          [/FROM `saberra_links`/, [{ page_key: "1a2b3c4d00004000800000000000abcd", our_id: "role-legal" }]],
+          [/FROM `org_roles`/, [{ id: "r-1", name: "Water steward" }, { id: "role-legal", name: "Legal steward" }]],
           [/member_task_import_queue/, [{ n: 2 }]],
         ],
       ),
@@ -47,6 +49,6 @@ describe("the bridge reading", () => {
     expect(r.feedback).toEqual({ ready: true, sent: 4, queued: 2, failed: 1, notesHeld: 3, notesReleased: false, membersOff: 2 });
     expect(r.lists.people).toEqual([{ name: "Ana", listOn: true, imported: 33, lastImportAt: "2026-11-02T20:00:00.000Z", lastSyncedAt: null }]);
     expect(r.reviewQueue.waiting).toBe(5);
-    expect(r.needsOwner).toEqual({ ready: true, waiting: 2, items: [{ title: "Fix the pump", role: "Water steward" }, { title: "Paint", role: "a role in Sera" }, { title: "Sweep", role: null }] });
+    expect(r.needsOwner).toEqual({ ready: true, waiting: 2, items: [{ title: "Fix the pump", role: "Water steward" }, { title: "Paint", role: "a role in Sera" }, { title: "Sweep", role: null }, { title: "Draft the charter", role: "Legal steward" }] });
   });
 });

@@ -48,6 +48,7 @@ export type AssistantMode =
   | "card"
   | "adminHelper"
   | "fieldHelp"
+  | "powerHelp"
   | "translate"
   | "find";
 
@@ -116,6 +117,9 @@ export const ASSISTANT_MODES: Record<AssistantMode, ModeSpec> = {
   // their voice. Its own bucket, so drafting a profile never spends the
   // journal's day. No tools: it sees only the box and the conversation.
   fieldHelp: { audience: "member", dailyBudget: 200, maxTokens: 1200, toolCalls: 0 },
+  // "Want more to do here?" on the Fire (server/routes/powerGuide.ts): a member says what they want to do and the guide
+  // names the powers or roles that fit, from the member's own catalogue. No tools: she never grants anything.
+  powerHelp: { audience: "member", dailyBudget: 150, maxTokens: 900, toolCalls: 0 },
   // Machine drafts of the village's own words in another language
   // (server/routes/contentTranslations.ts). Off unless the server says so
   // (CONTENT_MACHINE_DRAFTS=on); a holder of the power asks, a page at a time.

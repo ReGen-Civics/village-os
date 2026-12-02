@@ -134,7 +134,7 @@ export const FIRE_ACTS = inPlace("fire", [
   },
   {
     id: "fire.today.role-applications", parity: ["A1", "G30"], tab: "home", power: "admin",
-    title: "Role applications waiting",
+    title: "Role proposals waiting",
     help: "Role applications that wait for an answer. They are listed on Home and never folded into a count.",
     synonyms: ["applications", "applicants", "role applications", "who applied"],
   },

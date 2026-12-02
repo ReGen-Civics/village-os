@@ -562,6 +562,9 @@ function Router() {
           /profile/characters precedes /profile/:handle — wouter takes the first
           match, and a :id above the list would swallow it. */}
       <Route path="/governance/decisions" component={Decisions} />
+      {/* Consent between meetings, a kind of decision: Decisions draws it from its own chunk (pages/Decisions.tsx).
+          /governance/consent/new is the form; proposal ids start "cp". */}
+      <Route path="/governance/consent/:id" component={Decisions} />
       {/* One org chart draft, before and after, with its revisions and the acts its decide answer allows. */}
       <Route path="/governance/decisions/drafts/:draftId" component={OrgDraft} />
       {/* One change request, before :id for the same reason. The bare list address goes to its section. */}

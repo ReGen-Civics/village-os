@@ -658,7 +658,7 @@ const smallVerdicts = new Map<string, SmallGroup | null>();
  *     guard refuses that) or into chunks /roles and /propose-a-role load, which
  *     put 501 to 512 KB on /roles where this rule alone gives 362.
  */
-const KEY_ROUTE_SPEC = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "scripts", "route-first-view.json"), "utf8")) as { everyPage?: string[]; routes: Array<{ page: string }> };
+const KEY_ROUTE_SPEC = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "scripts", "route-first-view.json"), "utf8")) as { everyPage?: string[]; routes: Array<{ path: string; page: string }> };
 /** The key pages, and the lazy pieces the shell draws on every page (the root strip), as forward-slash paths. */
 const KEY_ROUTE_PAGES: string[] = [...KEY_ROUTE_SPEC.routes.map((r) => r.page), ...(KEY_ROUTE_SPEC.everyPage ?? [])].map((p) => path.resolve(import.meta.dirname, p).replace(/\\/g, "/"));
 /** Every module a key route's page reaches by static imports, worked out once per build like `eagerModules`. */
@@ -1179,7 +1179,7 @@ function lazyGroupPlan(g: {
       if (m.importers.some((by) => NATURAL_KIT.test(by))) continue;
       const into = new Set(m.importers.map(groupOf));
       const name = into.size === 1 ? Array.from(into)[0] : undefined;
-      if (!name || name.startsWith("keyset-") || name === "icons" || name === "shell-libs" || name === "natural") continue;
+      if (!name || name.startsWith("keyset-") || name === "icons" || name === "icons-shell" || name === "shell-libs" || name === "natural") continue;
       extra.set(id, name);
       changed = true;
     }
@@ -1409,10 +1409,71 @@ function isFirstPageSource(id: string, getModuleInfo: GetModuleInfo, getModuleId
   );
 }
 
+/**
+ * The lucide glyphs the shell and the front doors draw, as module ids. Read from the sources themselves: the modules
+ * the entry, the `everyPage` pieces and the "/" route pages of scripts/route-first-view.json reach by static import (our
+ * own files; a package's imports are not followed), the names each imports from "lucide-react", and the barrel's
+ * own `export { default as Name } from './icons/x.mjs'` lines to turn a name into the glyph's module. Walking the
+ * graph alone cannot tell: every import of "lucide-react" goes through the barrel, which re-exports every glyph.
+ */
+let frontDoorIconIds: Set<string> | null = null;
+function frontDoorIcons(getModuleInfo: GetModuleInfo, getModuleIds: () => IterableIterator<string>): Set<string> {
+  if (frontDoorIconIds) return frontDoorIconIds;
+  const root = import.meta.dirname;
+  const spec = JSON.parse(fs.readFileSync(path.resolve(root, "scripts", "route-first-view.json"), "utf8")) as { everyPage?: string[]; routes: Array<{ path: string; page: string }> };
+  const ids = Array.from(getModuleIds());
+  const starts = [...ids.filter((m) => getModuleInfo(m)?.isEntry), ...[...(spec.everyPage ?? []), ...spec.routes.filter((r) => r.path.split(" ")[0] === "/").map((r) => r.page)].map((p) => path.resolve(root, p))];
+  const seen = new Set<string>();
+  const stack = [...starts];
+  while (stack.length) {
+    const m = stack.pop() as string;
+    if (seen.has(m) || m.includes("node_modules") || m.startsWith("\0")) continue;
+    seen.add(m);
+    for (const dep of getModuleInfo(m)?.importedIds ?? []) stack.push(dep);
+  }
+  const names = new Set<string>();
+  for (const m of seen) {
+    const code = getModuleInfo(m)?.code ?? "";
+    for (const list of code.matchAll(/import\s*\{([^}]*)\}\s*from\s*["']lucide-react["']/g)) {
+      for (const part of list[1].split(",")) {
+        const name = part.trim().split(/\s+as\s+/)[0]?.trim();
+        if (name) names.add(name);
+      }
+    }
+  }
+  frontDoorIconIds = new Set();
+  const barrel = ids.find((m) => /lucide-react\/dist\/esm\/lucide-react\.m?js$/.test(m));
+  const barrelInfo = barrel ? getModuleInfo(barrel) : null;
+  if (!barrel || !barrelInfo?.code) return frontDoorIconIds;
+  const glyphOf = new Map<string, string>();
+  for (const dep of barrelInfo.importedIds) {
+    const file = /\/icons\/([^/]+)\.m?js$/.exec(dep)?.[1];
+    if (file) glyphOf.set(file, dep);
+  }
+  for (const line of barrelInfo.code.matchAll(/export\s*\{([^}]*)\}\s*from\s*["']\.\/icons\/([^"']+)\.m?js["']/g)) {
+    const exported = line[1].split(",").map((p) => p.trim().split(/\s+as\s+/)[1]?.trim());
+    if (!exported.some((n) => n && names.has(n))) continue;
+    const glyph = glyphOf.get(line[2]);
+    if (glyph) frontDoorIconIds.add(glyph);
+  }
+  return frontDoorIconIds;
+}
+
 function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () => IterableIterator<string>): string | undefined {
   if (isFirstPageSource(id, getModuleInfo, getModuleIds)) return "first-page";
   const adminOnly = adminOnlySet(getModuleInfo, getModuleIds);
-  if (id.includes("lucide-react")) return "icons";
+  /*
+   * THE FRONT DOORS' ICONS, APART FROM THE REST (front door headroom, 30 Nov 2026). One "icons" chunk made every
+   * first page fetch every glyph the app draws (231 of them): the front door ("/ (story pages off)") sat at 226.0 of
+   * its 226 KB, 19.5 KB of it icons, of which it draws 22. The glyphs the shell and the front doors draw
+   * (frontDoorIcons: the entry, every `everyPage` piece and the "/" routes of scripts/route-first-view.json) and
+   * lucide's own plumbing ride "icons-shell"; every other glyph stays grouped in "icons", loaded with the first route
+   * that draws one. Measured: the front door 226.0 to 210.2 KB, and every key route lighter (/ 241.7 to 225.9,
+   * /steward 269.1 to 253.3, /roles 368.0 to 361.9, /propose-a-role 309.1 to 302.9). Taking every key route's glyphs
+   * into "icons-shell" was measured too and gave the front door only 9.8 KB, because the role signs' animals rode
+   * along. Two files, so the block-charged total gains one block and none of the eighty the grouping removed.
+   */
+  if (id.includes("lucide-react")) return !/\/icons\//.test(id) || frontDoorIcons(getModuleInfo, getModuleIds).has(id) ? "icons-shell" : "icons";
   // The text-box standard, one chunk: see TEXT_BOX_STANDARD.
   if (TEXT_BOX_STANDARD.test(id)) return "text-box";
   /*

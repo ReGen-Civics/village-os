@@ -155,16 +155,16 @@ export const GARDEN_VITALS: readonly VitalDeclaration[] = [
   {
     id: "gate.yourMove",
     place: "gate",
-    label: "Applications",
+    label: "Proposals",
     counts: "The applications whose next act is this person's, once each, and the day the oldest arrived.",
-    door: { place: "gate", view: "coming-in" },
+    door: { place: "gate", view: "board" },
     reads: ["waiting"],
     sees: APPLICANT_ROOM,
     applicant: true,
     answeredBy: "server",
   },
   // The Gate's lantern counts invitations and intake asks: it is held to the applicant homes as well, to be safe.
-  waitingHere("gate", { place: "gate", view: "coming-in" }, true),
+  waitingHere("gate", { place: "gate", view: "board" }, true),
   {
     id: "store.purse",
     place: "store",

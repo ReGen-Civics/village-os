@@ -92,7 +92,7 @@ export const SEASON_WORDS = {
         : status === "waitlisted"
           ? `${circle} is on the season's waitlist. It counts among the circles taking part when a place opens.`
           : `${circle} has not proposed to take part in this season yet, so it is not counted among the circles taking part.`,
-  yourApplication: "Your application",
+  yourApplication: "Your proposal",
   anyCircle: "Any circle",
   anyCircleLine: "Whoever picks for any circle can pick you.",
   circleLine: (c: CrewCircle) =>
@@ -100,8 +100,8 @@ export const SEASON_WORDS = {
       .filter(Boolean)
       .join(" · "),
   wordsLabel: "What you bring this season (optional)",
-  apply: "Apply for this season",
-  update: "Update my application",
+  apply: "Make a proposal for this season",
+  update: "Update my proposal",
   withdraw: "Withdraw",
   stepApplied: "Applied",
   stepAppliedLine: "sent",
@@ -109,7 +109,7 @@ export const SEASON_WORDS = {
   stepPicksLine: "from everyone who applied",
   stepIn: "You're in",
   stepInLine: "this season",
-  fresh: "Every season starts fresh. Next season, apply again and that season's pickers choose again.",
+  fresh: "Every season starts fresh. Next season, make a proposal again and that season's pickers choose again.",
   youPick: (circle: string) => `You pick for ${circle}`,
   spots: "Spots this season (blank for no limit)",
   saveSpots: "Save",
@@ -139,7 +139,7 @@ export const SEASON_WORDS = {
   propose: (circle: string) => `Propose ${circle}`,
   nextSeason: "Next season's teams",
   nextSeasonLine: "Every season starts fresh. Apply, and each circle's picker chooses that season's team from everyone who applied.",
-  applyCta: "Apply for the season",
+  applyCta: "Make a proposal for the season",
   pathTitle: (role: string) => `${role}'s path`,
   pathLine: "What it asks first.",
   failed: "That did not go through. Try again.",
@@ -162,7 +162,7 @@ export const PATH_WORDS = {
   paid: "Paid",
   nothingAsked: "This role asks for nothing first. Apply when you're ready.",
   seeCircles: "See every circle this season",
-  applyNow: "Apply now",
+  applyNow: "Make a proposal now",
 } as const;
 
 /** A price in the village's own currency (Admin, Make This Yours), written the reader's way; a bare figure while the village names none. */

@@ -24,7 +24,12 @@ import { sourceText } from "@/components/reviewInbox/sourceWords";
 import type { GardenPlaceKey } from "@shared/gardenArt";
 import { opensInAdmin, WHOLE_LIST } from "./fireDoorOf";
 import { fireList, type FireRow } from "./fireList";
+import { FIRE_BANDS, LIST_PLACES, bandOf, fireBands, roomsFor, type FireBand, type FirePointer, type FireRoom } from "./fireBands";
 import { useFireRead } from "./useFireRead";
+import FireAsk from "./FireAsk";
+import { useFireTiles, type TileRead } from "./useFireTiles";
+import { scrollBehavior } from "@/components/natural/scrollBehavior";
+import { DECIDED_DOOR, WAITING_ON_OTHERS_DOOR } from "@shared/fireTiles";
 
 /** How many rows of Needs you show before "Show the rest" (FIRE.md 2.4: 12 on a desktop). */
 export const FIRST_ROWS = 12;
@@ -174,13 +179,6 @@ function Sentence({ lit, unknown }: { lit: GardenPlaceKey[]; unknown: GardenPlac
         <p className={STATEMENT} data-fire-sentence="clear">
           <Trans context="the Fire, the all clear">The village is quiet. Nothing needs you.</Trans>
         </p>
-        {/* The lead, 30 Nov 2026: anyone opens the Fire, and with nothing for them "there could be a 'apply for admin or
-            other powers if you want more to do here'". The raised-hand path on /powers is the existing way to ask. */}
-        <p className="fire-ask" data-fire-ask="">
-          <a href="/powers">
-            <Trans context="the Fire, the door to ask for a power or a role when nothing waits">Want more to do here? Ask for a power or a role</Trans>
-          </a>
-        </p>
       </>
     );
   }
@@ -191,12 +189,139 @@ function Sentence({ lit, unknown }: { lit: GardenPlaceKey[]; unknown: GardenPlac
   );
 }
 
-export default function TodayView({ onOpenTab }: { onOpenTab: (tab: string) => void }) {
+function useChipWords(): Record<"all" | FireBand | "due", string> {
+  const { t } = useLingui();
+  return {
+    all: t({ message: "All", context: "the Fire, a filter of the one list: everything" }),
+    yours: t({ message: "Yours", context: "the Fire, a filter of the one list: a person's own tasks, tensions and handoffs" }),
+    review: t({ message: "To review", context: "the Fire, a filter of the one list: changes, drafts, forms and reports" }),
+    sign: t({ message: "To sign", context: "the Fire, a filter of the one list: approvals, votes and consents" }),
+    due: t({ message: "Due soon", context: "the Fire, a filter of the one list: what lapses within 48 hours" }),
+  };
+}
+
+function useBandWords(): Record<FireBand, { name: string; holds: string }> {
+  const { t } = useLingui();
+  return {
+    yours: { name: t({ message: "Yours", context: "the Fire, a band of the one list" }), holds: t({ message: "tasks, tensions and handoffs", context: "the Fire, what the Yours band holds" }) },
+    review: { name: t({ message: "To review", context: "the Fire, a band of the one list" }), holds: t({ message: "changes, drafts, forms and reports", context: "the Fire, what the To review band holds" }) },
+    sign: { name: t({ message: "To sign or approve", context: "the Fire, a band of the one list" }), holds: t({ message: "approvals, votes and consents", context: "the Fire, what the To sign band holds" }) },
+  };
+}
+
+/**
+ * THE VITALS (6D's D1, the lead's answers of 30 Nov 2026). Each is a door. Waiting on you, by band, opens the list; what
+ * is due within 48 hours (in place of "the oldest", which the lead asked to replace) filters it to those rows. Both read
+ * the list's own rows. Waiting on others and Decided this week (6B item 5) each read what the member already reads on
+ * their own pages (./useFireTiles.ts) and open where those things live.
+ */
+function Vitals({ needs, due, onDue, onWaiting, open }: { needs: readonly FireRow[]; due: readonly FireRow[]; onDue: () => void; onWaiting: () => void; open: (a: string) => void }) {
+  const { t } = useLingui();
+  const { others, decided } = useFireTiles();
+  const mine = needs.filter((r) => LIST_PLACES.includes(r.place));
+  const by = (b: FireBand) => mine.filter((r) => bandOf(r.item.source) === b).length;
+  const yours = by("yours");
+  const review = by("review");
+  const sign = by("sign");
+  return (
+    <section className="fire-vitals" aria-label={t({ message: "What waits here, at a glance", context: "the Fire, the vitals' name for a screen reader" })} data-fire-vitals="">
+      <button type="button" className="fire-tile" onClick={onWaiting} data-fire-vital="waiting">
+        <span className="fire-tile-label">
+          <Trans context="the Fire, a vital: how many wait on this person here">Waiting on you</Trans>
+        </span>
+        <span className="fire-tile-n">{mine.length}</span>
+        <span className={HINT}>
+          <Trans context="the Fire, the waiting vital split by band">{yours} yours, {review} to review, {sign} to sign</Trans>
+        </span>
+      </button>
+      <button type="button" className="fire-tile" onClick={onDue} data-fire-vital="due">
+        <span className="fire-tile-label">
+          <Trans context="the Fire, a vital: what lapses within 48 hours">Due in the next 48 hours</Trans>
+        </span>
+        <span className="fire-tile-n">{due.length}</span>
+        <span className={HINT}>
+          {due.length > 0 ? (
+            <Trans context="the Fire, the due vital's door">Show them</Trans>
+          ) : (
+            <Trans context="the Fire, the due vital when nothing lapses soon">Nothing lapses in the next two days.</Trans>
+          )}
+        </span>
+      </button>
+      <ReadTile read={others} vital="others" door={WAITING_ON_OTHERS_DOOR} open={open} label={t({ message: "Waiting on others", context: "the Fire, a vital: what this member brought that waits on somebody else" })} hint={t({ message: "What you brought, and where each stands", context: "the Fire, the waiting-on-others vital's door" })} />
+      <ReadTile read={decided} vital="decided" door={DECIDED_DOOR} open={open} label={t({ message: "Decided this week", context: "the Fire, a vital: village votes closed in the last seven days" })} hint={t({ message: "What the village has decided", context: "the Fire, the decided-this-week vital's door" })} />
+    </section>
+  );
+}
+
+/** A vital read from another page's read: its number, or "didn't load"; drawn not at all when the read is not this person's. */
+function ReadTile({ read, vital, door, open, label, hint }: { read: TileRead; vital: string; door: string; open: (a: string) => void; label: string; hint: string }) {
+  if (read.state === "refused") return null;
+  return (
+    <button type="button" className="fire-tile" onClick={() => open(door)} data-fire-vital={vital} data-fire-vital-state={read.state}>
+      <span className="fire-tile-label">{label}</span>
+      <span className="fire-tile-n">{read.state === "ok" ? read.n : "-"}</span>
+      <span className={HINT}>{read.state === "failed" ? <Trans context="the Fire, a vital whose read failed">Didn't load. Open it to see.</Trans> : hint}</span>
+    </button>
+  );
+}
+
+/** Another place's waiting work, as one row: it opens that place's first row where it is decided (the act stays home). */
+function Pointer({ pointer, open }: { pointer: FirePointer; open: (a: string) => void }) {
+  const name = usePlaceName();
+  const place = name(pointer.place);
+  const count = pointer.count ?? 0;
+  return (
+    <li className="fire-pointer" data-fire-pointer={pointer.place}>
+      <span>
+        <Trans context="the Fire, a pointer row: the place where the work waits">At {place}:</Trans>{" "}
+        {pointer.count === null ? (
+          <Trans context="the Fire, a pointer row to another place, with no number">something waits on your move.</Trans>
+        ) : (
+          <Plural context="the Fire, a pointer row to another place, with how many wait there" value={count} one="one thing waits on you." other="# things wait on you." />
+        )}
+      </span>
+      <button type="button" className={BTN_SECONDARY} onClick={() => open(pointer.door)} data-fire-door={pointer.door}>
+        <Trans context="the Fire, the pointer row's door">Open {place}</Trans>
+      </button>
+    </li>
+  );
+}
+
+/** The Fire's rooms, each with what it is for, in the order a person works (the lead, 30 Nov 2026). */
+function Rooms({ onOpenTab, onOpenView, shown }: { onOpenTab: (tab: string) => void; onOpenView?: (view: string) => void; shown: readonly FireRoom[] }) {
+  const { t } = useLingui();
+  const rooms: { key: FireRoom; name: string; line: string; go: () => void }[] = [
+    { key: "held", name: t({ message: "Held", context: "the Fire, a room" }), line: t({ message: "Suggestions held before anyone saw them", context: "the Fire, what the Held room is for" }), go: () => onOpenView?.("held") },
+    { key: "batches", name: t({ message: "Batches", context: "the Fire, a room" }), line: t({ message: "Changes the connector sent together", context: "the Fire, what the Batches room is for" }), go: () => onOpenView?.("batches") },
+    { key: "approvals", name: t({ message: "Approvals", context: "the Fire, a room" }), line: t({ message: "Everything waiting for a signature", context: "the Fire, what the Approvals room is for" }), go: () => onOpenView?.("approvals") },
+    { key: "decisions", name: t({ message: "Decisions", context: "the Fire, a room" }), line: t({ message: "The village's decisions and votes", context: "the Fire, what the Decisions room is for" }), go: () => onOpenView?.("decisions") },
+    { key: "decided", name: t({ message: "Decided", context: "the Fire, a room" }), line: t({ message: "What was decided here", context: "the Fire, what the Decided room is for" }), go: () => onOpenView?.("decided") },
+    { key: "home", name: t({ message: "Home", context: "the Fire, a room" }), line: t({ message: "This device's switches, the tour, areas and connections", context: "the Fire, what the Home room is for" }), go: () => onOpenTab("home") },
+  ];
+  // Only the rooms this person can act in (roomsFor, from the same read as the list); none, and the row is not drawn.
+  const theirs = rooms.filter((r) => shown.includes(r.key) && (r.key === "home" || onOpenView));
+  if (theirs.length === 0) return null;
+  return (
+    <nav aria-label={t({ message: "Rooms", context: "the Fire, its rooms" })} className="fire-rooms" data-fire-rooms="">
+      {theirs.map((r) => (
+        <button key={r.key} type="button" className="fire-room" onClick={r.go} data-fire-room={r.key} {...(r.key === "home" ? { "data-fire-home": "" } : {})}>
+          <span className="fire-room-name">{r.name}</span>
+          <span className="fire-room-line">{r.line}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+export default function TodayView({ onOpenTab, onOpenView }: { onOpenTab: (tab: string) => void; onOpenView?: (view: string) => void }) {
   const { t } = useLingui();
   const { read, again } = useFireRead();
   const open = useOpen();
   const [all, setAll] = useState(false);
+  const [band, setBand] = useState<"all" | FireBand | "due">("all");
   const list = fireList(read.lanterns, read.answer);
+  const chipWords = useChipWords();
+  const bandWords = useBandWords();
 
   if (list.phase === "loading") {
     return (
@@ -218,8 +343,8 @@ export default function TodayView({ onOpenTab }: { onOpenTab: (tab: string) => v
     );
   }
 
-  const rest = list.needs.slice(1);
-  const shown = all ? rest : rest.slice(0, FIRST_ROWS - 1);
+  const split = fireBands(list.needs, Date.now());
+  const inBand = (row: FireRow): boolean => (band === "due" ? split.due.includes(row) : band !== "all" && LIST_PLACES.includes(row.place) && bandOf(row.item.source) === band);
   return (
     <div className="fire-today space-y-6" data-fire-today="ready" data-fire-agree={list.agrees ? "true" : "false"} data-fire-lit={list.lit.join(" ")}>
       <header className="space-y-2">
@@ -230,27 +355,65 @@ export default function TodayView({ onOpenTab }: { onOpenTab: (tab: string) => v
         </p>
       </header>
 
-      {list.next ? <NextCard row={list.next} open={open} /> : null}
+      <Vitals
+        needs={list.needs}
+        due={split.due}
+        onDue={() => setBand("due")}
+        onWaiting={() => {
+          setBand("all");
+          document.getElementById("fire-needs")?.scrollIntoView?.({ behavior: scrollBehavior(), block: "start" });
+        }}
+        open={open}
+      />
 
-      {rest.length > 0 ? (
+      {list.next && (band === "all" || inBand(list.next)) ? <NextCard row={list.next} open={open} /> : null}
+
+      {list.needs.length > 0 ? (
         <section aria-labelledby="fire-needs" className="space-y-3" data-fire-needs="">
-          <div>
+          <div className="fire-needs-head">
             <h3 id="fire-needs" className="font-display text-xl text-foreground">
               <Trans context="the Fire, the list of everything else that needs you">Needs you</Trans>
             </h3>
-            <p className={HINT}>
-              <Trans context="the Fire, the list's lede">Everything else that waits on your press, in the list's one order. Each one opens where it is decided.</Trans>
-            </p>
+            <div className="fire-chips" role="group" aria-label={t({ message: "Show", context: "the Fire, the filters of the one list" })}>
+              {(["all", "yours", "review", "sign", "due"] as const).map((b) => (
+                <button key={b} type="button" className="fire-chip" aria-pressed={band === b} onClick={() => setBand(b)} data-fire-chip={b}>
+                  {chipWords[b]}
+                </button>
+              ))}
+            </div>
           </div>
-          <ul className="space-y-2">
-            {shown.map((row) => (
-              <Row key={row.item.key} row={row} open={open} />
-            ))}
-          </ul>
-          {!all && rest.length > shown.length ? (
-            <button type="button" className={BTN_SECONDARY} onClick={() => setAll(true)} data-fire-rest="">
-              <Trans context="the Fire, show the rows past the first twelve">Show the rest</Trans>
-            </button>
+          <p className={HINT}>
+            <Trans context="the Fire, the list's lede">Everything else that waits on your press, in the list's one order. Each one opens where it is decided.</Trans>
+          </p>
+          {FIRE_BANDS.map((b) => {
+            const rows = split.bands[b].filter((r) => r.item.key !== list.next?.item.key && (band === "all" || band === b || (band === "due" && split.due.includes(r))));
+            if (rows.length === 0) return null;
+            const shownRows = all ? rows : rows.slice(0, FIRST_ROWS);
+            return (
+              <div key={b} className="fire-band space-y-2" data-fire-band={b}>
+                <h4 className="fire-band-head">
+                  <span className={`fire-dot fire-dot-${b}`} aria-hidden="true" />
+                  {bandWords[b].name} <span className={HINT}>{bandWords[b].holds}</span>
+                </h4>
+                <ul className="space-y-2">
+                  {shownRows.map((row) => (
+                    <Row key={row.item.key} row={row} open={open} />
+                  ))}
+                </ul>
+                {!all && rows.length > shownRows.length ? (
+                  <button type="button" className={BTN_SECONDARY} onClick={() => setAll(true)} data-fire-rest="">
+                    <Trans context="the Fire, show the rows past the first twelve">Show the rest</Trans>
+                  </button>
+                ) : null}
+              </div>
+            );
+          })}
+          {band === "all" && split.pointers.length > 0 ? (
+            <ul className="space-y-2" data-fire-pointers="">
+              {split.pointers.map((p) => (
+                <Pointer key={p.place} pointer={p} open={open} />
+              ))}
+            </ul>
           ) : null}
         </section>
       ) : null}
@@ -277,7 +440,7 @@ export default function TodayView({ onOpenTab }: { onOpenTab: (tab: string) => v
         <section aria-labelledby="fire-applications" className="space-y-3" data-fire-applications="">
           <div>
             <h3 id="fire-applications" className="font-display text-xl text-foreground">
-              <Trans context="the Fire, applications listed apart">Applications</Trans>
+              <Trans context="the Fire, applications listed apart">Proposals</Trans>
             </h3>
             <p className={HINT}>
               <Trans context="the Fire, the applications' lede">Listed in the order they arrived. Nobody here is scored, ranked or counted. Each opens on its own page.</Trans>
@@ -294,12 +457,14 @@ export default function TodayView({ onOpenTab }: { onOpenTab: (tab: string) => v
         </section>
       ) : null}
 
+      <Rooms onOpenTab={onOpenTab} onOpenView={onOpenView} shown={roomsFor(read.answer?.sections ?? [])} />
+
+      {/* For every member, whatever waits (the lead, 1 Dec 2026): ask the guide which power or role fits. */}
+      <FireAsk />
+
       <nav aria-label={t({ message: "More at the Fire", context: "the Fire, the doors at the foot of Today" })} className="fire-foot" data-fire-foot="">
         <button type="button" className={BTN_SECONDARY} onClick={() => open(WHOLE_LIST)}>
           <Trans context="the Fire, the door to the whole review list">Open the whole review list</Trans>
-        </button>
-        <button type="button" className={BTN_SECONDARY} onClick={() => onOpenTab("home")} data-fire-home="">
-          <Trans context="the Fire, the door to Home: device switches, tour, areas, connections">Home: switches, tour, areas and connections</Trans>
         </button>
         <button type="button" className={BTN_SECONDARY} onClick={again} data-fire-again="">
           <Trans context="the Fire, read the list again">Read again</Trans>
