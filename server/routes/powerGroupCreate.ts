@@ -136,7 +136,7 @@ export function register(app: Express, deps: Deps): void {
     if (idx === -1) return res.status(404).json({ error: "Group not found" });
     if (all[idx].isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     if (all[idx].id === STEWARD_ROLE_ID) {
-      return res.status(409).json({ error: "The Steward seat is the village's. Its name and purpose change by the village's own vote.", code: "steward_seat_is_the_villages" });
+      return res.status(409).json({ error: "The Steward role is the village's. Its name and purpose change by the village's own vote.", code: "steward_seat_is_the_villages" });
     }
     const out = groupWordsOf(req.body, all[idx], all);
     if (!out.ok) return res.status(out.status).json(out.body);

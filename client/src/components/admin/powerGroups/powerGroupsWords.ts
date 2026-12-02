@@ -21,7 +21,7 @@ export function usePowerGroupsWords() {
     newGroup: t({ message: "New power group", context: "power groups, the act that makes a group" }),
     groupLine: (powers: number, people: number) =>
       t({ message: `${powers} powers · ${people} people`, context: "power groups, a group's line in the list" }),
-    seatLine: t({ message: "The village's seat", context: "power groups, the Steward seat's line in the list" }),
+    seatLine: t({ message: "The village's own role", context: "power groups, the Steward role's line in the list" }),
     exampleLine: t({ message: "Example", context: "power groups, an example group's line" }),
 
     make: {
@@ -39,7 +39,7 @@ export function usePowerGroupsWords() {
       edit: t({ message: "Rename or reword", context: "power groups, opens the group's words" }),
       save: t({ message: "Save the words", context: "power groups, saves the group's words" }),
       saved: t({ message: "Saved, and on the record.", context: "power groups, after saving the words" }),
-      seatOnly: t({ message: "This is the village's Steward seat. Its words, its veto and who sits in it change by the village's vote.", context: "power groups, the Steward seat" }),
+      seatOnly: t({ message: "This is the village's Steward role. Its words, its veto and who holds it change by the village's vote.", context: "power groups, the Steward role" }),
       floor: (stage: string) => t({ message: `Asks for the ${stage} stage`, context: "power groups, a group's stage floor" }),
       adminAccess: t({ message: "Admin access: whoever holds this group can open the admin panel while they hold it.", context: "power groups, the admin access switch" }),
     },
@@ -52,9 +52,9 @@ export function usePowerGroupsWords() {
       take: (label: string) => t({ message: `Take away: ${label}`, context: "power groups, the button that takes a power off a group" }),
       noMatch: t({ message: "No power answers that. Try another word.", context: "power groups, an empty power search" }),
       cantGo: t({ message: "Can't go on a group from here", context: "power groups, the heading over unavailable powers" }),
-      seatOnly: t({ message: "Only the Steward seat holds this. The village gives it by seating a steward with a vote.", context: "power groups, why the veto can't go on a group" }),
+      seatOnly: t({ message: "Only the Steward role holds this. The village gives it by electing a steward with a vote.", context: "power groups, why the veto can't go on a group" }),
       notYours: t({ message: "You don't hold this yourself, so you can't give it. Somebody who holds it can.", context: "power groups, why a power can't be given by this person" }),
-      review: (n: number) => t({ message: `Review ${n} change(s)`, context: "power groups, opens the confirm for chosen powers" }),
+      review: t({ message: "Review and confirm", context: "power groups, opens the confirm for chosen powers" }),
       clear: t({ message: "Clear", context: "power groups, clears the chosen powers" }),
     },
 

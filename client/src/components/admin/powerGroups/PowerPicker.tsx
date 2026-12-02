@@ -5,6 +5,7 @@
  * a group from here stays in the list, under "Can't go on a group from here", with the reason in a sentence: nothing
  * is hidden silently. Ticking changes nothing yet; the page asks first.
  */
+import MicInput from "@/components/form/MicInput";
 import { useId, useMemo, useState } from "react";
 import { FIELD, HINT, LABEL, QUIET, TICK } from "@/components/journey/look";
 import { groupedChoices, matches, type PowerChoice } from "./powerChoices";
@@ -30,7 +31,7 @@ export default function PowerPicker({ choices, carried, chosen, onToggle, words 
   return (
     <div className="pg-picker" data-pg-picker="">
       <label htmlFor={id} className={LABEL}>{w.give}</label>
-      <input id={id} type="search" className={FIELD} value={query} placeholder={w.giveHint} onChange={(e) => setQuery(e.target.value)} />
+      <MicInput id={id} type="search" className={FIELD} value={query} placeholder={w.giveHint} onChange={(e) => setQuery(e.target.value)} />
       {open.length === 0 && closed.length === 0 ? <p className={HINT}>{w.noMatch}</p> : null}
       {open.map((g) => (
         <section key={g.family} className="pg-family" aria-label={g.title}>

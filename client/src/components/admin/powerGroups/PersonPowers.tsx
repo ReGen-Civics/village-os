@@ -6,6 +6,8 @@
  * deciding source of each power), with each group they hold named. "Give them a power" still lands the power on a
  * group: one of theirs, or a new one made for it, and the page's one confirm asks before anything is sent.
  */
+import MicInput from "@/components/form/MicInput";
+import GrowingTextField from "@/components/form/GrowingTextField";
 import { useEffect, useId, useMemo, useState } from "react";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, EYEBROW, FIELD, H2, HINT, LABEL, QUIET } from "@/components/journey/look";
@@ -133,9 +135,9 @@ export default function PersonPowers({ person, groups, choices, password, words,
             {target === "new" ? (
               <>
                 <label htmlFor={nameId} className={LABEL}>{w.newName}</label>
-                <input id={nameId} className={FIELD} value={newName} onChange={(e) => setNewName(e.target.value)} />
+                <MicInput id={nameId} className={FIELD} value={newName} onChange={(e) => setNewName(e.target.value)} />
                 <label htmlFor={purposeId} className={LABEL}>{words.make.purpose}</label>
-                <textarea id={purposeId} className={FIELD} rows={2} value={newPurpose} onChange={(e) => setNewPurpose(e.target.value)} />
+                <GrowingTextField id={purposeId} className={FIELD} rows={2} value={newPurpose} onChange={(e) => setNewPurpose(e.target.value)} />
                 <p className={HINT}>{words.make.purposeHint}</p>
               </>
             ) : null}
@@ -154,7 +156,7 @@ export default function PersonPowers({ person, groups, choices, password, words,
                 )
               }
             >
-              {words.powers.review(chosen.size)}
+              {words.powers.review}
             </button>
           </div>
         </div>

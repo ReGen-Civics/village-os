@@ -29,6 +29,8 @@
  * once (./powerGroups/AskOnce.tsx) and the server records it. The gate stays the one authority: this page calls the
  * routes and shows their refusals in their own words.
  */
+import MicInput from "@/components/form/MicInput";
+import GrowingTextField from "@/components/form/GrowingTextField";
 import { useState, useEffect, useCallback, useId, useMemo } from "react";
 import { toast } from "sonner";
 import { CAPABILITY_CONSEQUENCE } from "@shared/draftKinds";
@@ -443,7 +445,7 @@ export default function GameRolesTab({ password }: { password: string }) {
       <div className="pg-layout">
         <nav className="pg-rail" aria-label={w.groups}>
           <label htmlFor={searchId} className={LABEL}>{w.find}</label>
-          <input id={searchId} type="search" className={FIELD} value={query} placeholder={w.findHint} onChange={(e) => setQuery(e.target.value)} data-pg-search="" />
+          <MicInput id={searchId} type="search" className={FIELD} value={query} placeholder={w.findHint} onChange={(e) => setQuery(e.target.value)} data-pg-search="" />
           {peopleFound.length > 0 ? (
             <section aria-label={w.people} className="pg-rail-block">
               <h3 className="pg-family-title">{w.people}</h3>
@@ -472,9 +474,9 @@ export default function GameRolesTab({ password }: { password: string }) {
             <section className={CARD} aria-label={w.make.heading} data-pg-make="">
               <h3 className={H2}>{w.make.heading}</h3>
               <label htmlFor={nameId} className={LABEL}>{w.make.name}</label>
-              <input id={nameId} className={FIELD} value={makeName} onChange={(e) => setMakeName(e.target.value)} />
+              <MicInput id={nameId} className={FIELD} value={makeName} onChange={(e) => setMakeName(e.target.value)} />
               <label htmlFor={purposeId} className={LABEL}>{w.make.purpose}</label>
-              <textarea id={purposeId} className={FIELD} rows={3} value={makePurpose} onChange={(e) => setMakePurpose(e.target.value)} />
+              <GrowingTextField id={purposeId} className={FIELD} rows={3} value={makePurpose} onChange={(e) => setMakePurpose(e.target.value)} />
               <p className={HINT}>{w.make.purposeHint}</p>
               <p className={HINT}>{w.make.starts}</p>
               {makeRefused ? <p role="alert" className="pg-ask-refused">{makeRefused}</p> : null}
@@ -500,9 +502,9 @@ export default function GameRolesTab({ password }: { password: string }) {
                 {editing ? (
                   <>
                     <label htmlFor={nameId} className={LABEL}>{w.make.name}</label>
-                    <input id={nameId} className={FIELD} value={editName} onChange={(e) => setEditName(e.target.value)} />
+                    <MicInput id={nameId} className={FIELD} value={editName} onChange={(e) => setEditName(e.target.value)} />
                     <label htmlFor={purposeId} className={LABEL}>{w.make.purpose}</label>
-                    <textarea id={purposeId} className={FIELD} rows={3} value={editPurpose} onChange={(e) => setEditPurpose(e.target.value)} />
+                    <GrowingTextField id={purposeId} className={FIELD} rows={3} value={editPurpose} onChange={(e) => setEditPurpose(e.target.value)} />
                     <div className="pg-row-wrap">
                       <button type="button" className={BTN_SECONDARY} onClick={() => setEditing(false)}>{w.make.cancel}</button>
                       <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => void saveWords()}>{w.about.save}</button>
@@ -545,9 +547,13 @@ export default function GameRolesTab({ password }: { password: string }) {
                     <>
                       <PowerPicker choices={choices} carried={carried} chosen={chosen} onToggle={toggle} words={w} />
                       {chosen.size > 0 ? (
-                        <div className="pg-row-wrap pg-sticky">
+                        <div className="pg-row-wrap pg-sticky" data-pg-chosen="">
+                          {/* What is ticked stays in sight when the search moves on to another word. */}
+                          {Array.from(chosen).map((c) => (
+                            <span key={c} className={CHIP_SOFT}>{powerPhrase(label(c))}</span>
+                          ))}
                           <button type="button" className={BTN_SECONDARY} onClick={() => setChosen(new Set())}>{w.powers.clear}</button>
-                          <button type="button" className={BTN_PRIMARY} onClick={() => askFor({ groupId: group.id, newGroup: null, seat: null, add: Array.from(chosen), remove: [] })} data-pg-review="">{w.powers.review(chosen.size)}</button>
+                          <button type="button" className={BTN_PRIMARY} onClick={() => askFor({ groupId: group.id, newGroup: null, seat: null, add: Array.from(chosen), remove: [] })} data-pg-review="">{w.powers.review}</button>
                         </div>
                       ) : null}
                     </>
