@@ -59,6 +59,7 @@ export const LIVE_VIEW_ADMIN_REFUSED: Readonly<Record<string, string>> = {
  * "it is fine" is not a reason.
  */
 export const LIVE_VIEW_ADMIN_WAIVED: Readonly<Record<string, string>> = {
+  "/api/admin/backup/seed-vault": "the backup check-in status: times, pass or fail, the failed step and counts; never data, never a key",
   "/api/platform/info": "the public handshake every page reads; its answer names the village, release and modules, and carries no key and no key state (a launch check later in the same file reads one)",
   "/api/platform/module-usage": "a usage report signed with the village key; the answer carries the signature, never the key",
   "/api/profile/alignments/:id/receipt": "the holder's own signed receipt and the village's PUBLIC key block, never the private key",
