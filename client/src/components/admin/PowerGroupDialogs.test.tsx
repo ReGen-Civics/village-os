@@ -92,7 +92,8 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
 const writes = () => calls.filter((c) => c.method !== "GET");
 const openTab = async () => {
   render(<GameRolesTab password="t" />);
-  await screen.findByText("Steward Circle");
+  // The group's name is on its line in the list and over its page (the Power groups page, 1 Dec 2026).
+  await screen.findAllByText("Steward Circle");
 };
 
 describe("removing somebody from a power group", () => {

@@ -42,6 +42,26 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.44 (2026-12-02)
+
+### What changed for your village
+
+- **Make power groups yourself, in plain words.** The Power groups tab in the Hall now lets an admin make a group (a name and what it is for), rename or reword it, and give it powers from a plain-language list you can search ("email" finds the email power). Type a person's name to see what they can do now and where each power comes from. Every change asks one plain question first and sends nothing until the yes. The capability gate stays the one authority; no power changes what it opens.
+- **Your agent can rename a power group too,** only with your Yes in the app and your permission quoted in the audit, never for a group carrying a power on the never list.
+- **The Hall opens on the Org chart.** All forms moves to the Fire, and the forms of people asking in still light the Gate alone, so each form is counted in one place. The Hall and the Gate keep breadcrumbs to it.
+- **The Store is the home for investors who have been let in.** One card per person who holds a key, with when they were let in, what they can read, and "Close the door". New interest stays on the Gate's Investors tab, and letting someone in stays at the Gate.
+- **The booking calendar accepts a delivery sent JSON-encoded twice,** and an event name with stray capitals or spaces. The signature is still checked over the exact bytes sent, before anything is read.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.43 is safe.
+
+---
+
 ## 1.4.43 (2026-12-02)
 
 ### What changed for your village

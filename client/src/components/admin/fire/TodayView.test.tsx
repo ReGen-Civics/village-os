@@ -18,7 +18,7 @@ const BODY = {
   items: [it_("form", 1, "/admin?tab=submissions"), it_("assistant", 2, "/admin"), it_("cash", 3, "/governance/treasury#cash"), { ...it_("application", 4, "/role-applications/4"), touchesPerson: true }],
   sections: ["form", "assistant", "cash", "application"].map((source) => ({ source, state: "ok", count: 1 })),
   counts: { decisions: 3, applications: 1, blocked: 0, unknown: [], waiting: 4 },
-  byPlace: { hall: 2, store: 1 },
+  byPlace: { fire: 1, hall: 1, store: 1 },
   firstAt: {},
   bySource: { form: 1, assistant: 1, cash: 1 },
   // What the route sends beside it: the application waiting on this person lights the Gate by its kind's name alone.
@@ -41,9 +41,10 @@ describe("Today", () => {
     await waitFor(() => expect(container.querySelector('[data-fire-today="ready"]')).not.toBeNull());
     const root = container.querySelector("[data-fire-today]")!;
     expect(root.getAttribute("data-fire-agree")).toBe("true");
-    // The places a row stands in, the Gate's application among them; the Fire, lit for all of them, is not counted.
-    expect(root.getAttribute("data-fire-lit")).toBe("hall gate store");
-    expect(container.querySelector('[data-fire-sentence="lit"]')?.textContent).toContain("3 places need you.");
+    // The places a row stands in, the Gate's application among them. The form waits at the Fire itself since All forms
+    // moved there (rooms audit, 1 Dec 2026), so the Fire is one of them, as it already was for feedback and reports.
+    expect(root.getAttribute("data-fire-lit")).toBe("fire hall gate store");
+    expect(container.querySelector('[data-fire-sentence="lit"]')?.textContent).toContain("4 places need you.");
     expect(container.querySelector("[data-fire-next]")?.getAttribute("data-fire-next")).toBe("form:1");
     fireEvent.click(container.querySelector("[data-fire-next] button")!);
     expect(pushed).toEqual(["/admin?tab=submissions"]);

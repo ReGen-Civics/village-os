@@ -1,0 +1,94 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+msgctxt "the Store, Investors: who is told when a door closes"
+msgid "Nobody is sent a message. They find the page closed on their next visit."
+msgstr "No se envía ningún mensaje. Encontrarán la página cerrada en su próxima visita."
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+msgctxt "the Store, Investors: the day a key holder asked, when the keys could not be read"
+msgid "Asked on {0}."
+msgstr "Lo pidió el {0}."
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+msgctxt "the Store, Investors: a section"
+msgid "Doors closed"
+msgstr "Puertas cerradas"
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+msgctxt "the Store, Investors: where the new interest tile goes"
+msgid "Open Investors at the Gate"
+msgstr "Abrir Inversionistas en el Portal"
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+msgctxt "the Store, Investors: a section"
+msgid "Who has been let in"
+msgstr "Quién ha sido admitido"
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+msgctxt "the Store, Investors: the lede"
+msgid "Everyone let in to the investor page lives here: since when, what they can read, and closing the door. Someone new or interested lives at the Gate."
+msgstr "Aquí vive cada persona admitida en la página de inversionistas: desde cuándo, qué puede leer y cerrar la puerta. Quien es nuevo o está interesado vive en el Portal."
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+msgctxt "the Store, Investors: the day a key was opened"
+msgid "Let in on {0}."
+msgstr "Admitido el {0}."
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+msgctxt "the Store, Investors: what a key holder may read when the page is not kept"
+msgid "Can read: the whole investor page, as every reader can while it is open."
+msgstr "Puede leer: toda la página de inversionistas, como cualquier lector mientras esté abierta."
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+msgctxt "the Store, Investors: after closing the door"
+msgid "The door is closed for {0}."
+msgstr "La puerta está cerrada para {0}."
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+msgctxt "the Store, Investors: closing the door failed"
+msgid "The door was not closed. Nothing changed."
+msgstr "La puerta no se cerró. No cambió nada."
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+msgctxt "the Store, Investors: a button"
+msgid "Hide their answers"
+msgstr "Ocultar sus respuestas"
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+msgctxt "the Store, Investors: a person whose key was closed"
+msgid "Was let in; the key has since been closed"
+msgstr "Fue admitido; desde entonces su llave se cerró"
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+msgctxt "the Store, Investors: a person let in"
+msgid "Holds a key"
+msgstr "Tiene una llave"
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+msgctxt "the Store, Investors: under who has been let in"
+msgid "Everyone holding a key now, the oldest key first. Read from the keys themselves, the same read the Gate and the Stage use. Someone new or interested is read and let in at the Gate."
+msgstr "Todas las personas que tienen una llave ahora, la llave más antigua primero. Se lee de las propias llaves, la misma lectura que usan el Portal y el Escenario. Quien es nuevo o está interesado se lee y se admite en el Portal."
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+msgctxt "the Store, Investors: what a key holder may read"
+msgid "Can read: the investor page, the summary and the packet."
+msgstr "Puede leer: la página de inversionistas, el resumen y el paquete."
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+msgctxt "the Store, Investors: a button"
+msgid "Read their answers"
+msgstr "Leer sus respuestas"
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+msgctxt "the Store, Investors: what closing the door does"
+msgid "They can no longer read the investor page. Letting them in again asks first, at the Gate."
+msgstr "Ya no pueden leer la página de inversionistas. Volver a admitirlos pregunta primero, en el Portal."
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+msgctxt "the Store, Investors: the act that takes a key back"
+msgid "Close the door for {first}"
+msgstr "Cerrar la puerta para {first}"

@@ -54,9 +54,10 @@ describe("Power groups: the stage floor, as a read", () => {
   });
 
   it("control: a holder at the floor is drawn as before", async () => {
-    const { container, findByText } = render(<GameRolesTab password="tok" />);
-    const even = await findByText("Even Rung", { exact: false });
-    expect(even.closest("[data-below-floor]")).toBeNull();
+    const { container, findAllByText } = render(<GameRolesTab password="tok" />);
+    // The name is on the holder's chip and in "what each person can do"; neither is marked.
+    const even = await findAllByText("Even Rung", { exact: false });
+    for (const el of even) expect(el.closest("[data-below-floor]")).toBeNull();
     expect(container.textContent).toContain("Even Rung");
   });
 });

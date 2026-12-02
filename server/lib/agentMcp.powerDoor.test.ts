@@ -29,6 +29,7 @@ const out = (r: any) => r.result.structuredContent;
 const PERMISSION = { approvedBy: "The lead", approvalNote: "Yes, you have my permission: give Garden Keepers the power to tell the village's story." };
 const GIVE = { summary: "Give Garden Keepers the power to tell the village's story.", method: "PUT", path: "/api/admin/roles/g-garden/capabilities", body: { capabilities: ["event.manage", "story.tell"], ...PERMISSION } };
 const MAKE = { summary: "Make a new power group, Garden Keepers, for the shared gardens.", method: "POST", path: "/api/admin/roles", body: { name: "Garden Keepers", purpose: "Tend the shared gardens and their tools.", ...PERMISSION } };
+const WORDS = { summary: "Rename Garden Keepers to Garden Tenders.", method: "PUT", path: "/api/admin/roles/g-garden/words", body: { name: "Garden Tenders", ...PERMISSION } };
 const SEAT = { summary: "Make Ana Lopez a holder of Garden Keepers.", method: "POST", path: "/api/admin/roles/g-garden/holders", body: { userId: "u-ana", action: "add", ...PERMISSION } };
 
 const GARDEN: PowerDoorFacts["group"] = { found: true, id: "g-garden", name: "Garden Keepers", capabilities: ["event.manage"], grantsAdmin: false, isExample: false };
@@ -90,7 +91,7 @@ async function both(h: ReturnType<typeof holder>, args: Record<string, unknown>)
 }
 
 describe("the door's writes wait for the holder's Yes in the app", () => {
-  for (const [name, args] of [["make a group", MAKE], ["give a group a power", GIVE], ["add a holder", SEAT], ["take a holder out", { ...SEAT, body: { ...SEAT.body, action: "remove" } }]] as const) {
+  for (const [name, args] of [["make a group", MAKE], ["rename a group", WORDS], ["give a group a power", GIVE], ["add a holder", SEAT], ["take a holder out", { ...SEAT, body: { ...SEAT.body, action: "remove" } }]] as const) {
     it(`${name}: nothing is written while the Yes waits, after a No, or on a server that cannot ask`, async () => {
       for (const pressed of ["waiting", "no", "unwired"] as const) {
         const h = holder({ pressed });
@@ -133,6 +134,40 @@ describe("the door's writes wait for the holder's Yes in the app", () => {
     const r = out(await h.call({ ...GIVE, body: { capabilities: ["event.manage", "story.tell"] } }));
     expect(r.detail.code).toBe("full_access_refused");
     expect(h.yes.rows).toEqual([]);
+    expect(h.calls).toEqual([]);
+  });
+});
+
+describe("renaming a group", () => {
+  it("writes once the holder pressed Yes, naming the old and new name, with the permission in the audit and the memory", async () => {
+    const h = holder({ pressed: "waiting" });
+    const first = out(await h.call(WORDS));
+    expect(first.power.sentence).toBe("Renames the power group Garden Keepers to Garden Tenders. Its powers and holders stay as they are.");
+    expect(h.yes.detailOf(h.yes.rows[0]!.id)).toEqual({ power: first.power });
+    h.yes.press(h.yes.rows[0]!.id, true);
+    const second = out(await h.call({ ...WORDS, confirmToken: first.confirmToken }));
+    expect(second.written).toBe(true);
+    expect(h.order).toEqual(["audit", "dispatch PUT /api/admin/roles/g-garden/words", "memory"]);
+    expect(h.calls[0]!.body).toEqual({ name: "Garden Tenders" });
+    expect(h.memory[0]).toMatchObject({ target: "g-garden", changed: ["words"], approvedBy: "The lead", approvalNote: PERMISSION.approvalNote });
+  });
+
+  it("refuses words carrying powers, a never-list name, or a group carrying a never-list power, with the Yes", async () => {
+    for (const [body, group] of [[{ name: "Garden Tenders", capabilities: ["event.manage"] }, GARDEN], [{ name: "Treasury Keepers" }, GARDEN], [{ name: "Garden Tenders" }, { ...GARDEN, capabilities: ["steward.veto"] }]] as const) {
+      const h = holder({ pressed: "yes", group });
+      const r = out(await h.call({ ...WORDS, body: { ...body, ...PERMISSION } }));
+      expect(r.detail?.code, JSON.stringify(body)).toMatch(/power_door_refused|full_access_refused/);
+      expect(h.yes.rows).toEqual([]);
+      expect(h.calls).toEqual([]);
+    }
+  });
+
+  it("is asked again when the group was renamed between the two calls", async () => {
+    const h = holder({ pressed: "yes" });
+    const first = out(await h.call(WORDS));
+    h.state.group = { ...GARDEN, name: "Garden Crew" };
+    const second = out(await h.call({ ...WORDS, confirmToken: first.confirmToken }));
+    expect(second.written).toBeUndefined();
     expect(h.calls).toEqual([]);
   });
 });
@@ -230,7 +265,7 @@ describe("a group that changed between the two calls", () => {
 
 describe("any other agent", () => {
   it("is refused as before, and nothing is asked", async () => {
-    for (const args of [MAKE, GIVE, SEAT]) {
+    for (const args of [MAKE, WORDS, GIVE, SEAT]) {
       const h = holder({ full: false });
       const r = out(await h.call(args));
       expect(["always_a_person", "not_allowed"]).toContain(r.detail?.code);

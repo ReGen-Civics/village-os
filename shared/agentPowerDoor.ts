@@ -11,8 +11,9 @@
  *                                   server/routes/powerGroupCreate.ts, landing in the same train)
  *   give a group its powers         PUT  /api/admin/roles/:id/capabilities
  *   add or remove a group's holder  POST /api/admin/roles/:id/holders   (action add or remove)
- * Renaming a group has no admin route yet, so the door has nothing to reach for it. The door opens no route of its own
- * and adds nothing the admin routes do not already allow a person.
+ *   rename a group or reword it     PUT  /api/admin/roles/:id/words   { name?, purpose? }   (the power-groups lane's
+ *                                   route, 2 Dec 2026; the id never changes)
+ * The door opens no route of its own and adds nothing the admin routes do not already allow a person.
  *
  * WHAT EVERY ONE NEEDS: the holder's Yes, pressed in the app on exactly this write (shared/agentWriteConfirm.ts, as
  * for every full-access write), naming the group, each power and the person in plain words (`powerDoorDetail`);
@@ -29,13 +30,14 @@
 import { isFloorCapability } from "./agentAdmin";
 import { CAPABILITY_LABELS, type Capability } from "./capabilities";
 
-export type PowerDoorKind = "group_create" | "group_power" | "group_holder";
+export type PowerDoorKind = "group_create" | "group_power" | "group_holder" | "group_words";
 
 /** The power-group writes the door opens, by route. */
 export const POWER_DOOR_ROUTES: ReadonlyArray<{ method: "PUT" | "POST"; path: string; kind: PowerDoorKind; label: string }> = [
   { method: "POST", path: "/api/admin/roles", kind: "group_create", label: "Make a power group, with no powers and nobody in it" },
   { method: "PUT", path: "/api/admin/roles/:id/capabilities", kind: "group_power", label: "Give a power group its powers" },
   { method: "POST", path: "/api/admin/roles/:id/holders", kind: "group_holder", label: "Add or remove a holder of a power group" },
+  { method: "PUT", path: "/api/admin/roles/:id/words", kind: "group_words", label: "Rename a power group, or reword what it is for" },
 ];
 
 const SEGMENT = /^[A-Za-z0-9._~-]+$/;
@@ -86,6 +88,7 @@ export const POWER_DOOR_WORDS = {
   noGroup: "There is no power group by that id, so nothing was written.",
   example: "That power group is a standing example, so nothing was written.",
   createShape: "Send name and purpose only: a new group is born with no powers and nobody in it, and gets its powers and holders as their own steps.",
+  wordsShape: "Send a new name, a new purpose, or both, and nothing else: a group's words never carry its powers or its holders.",
   createWords: "A new group's name or purpose names the veto, the break-glass, the admin panel, secrets, money, erasure or the agent accounts. A person makes that group in the app.",
   never: (labels: string) => `The agent never gives or takes away ${labels}, whatever the permission. A person does it in the app.`,
   carries: (group: string) => `${group} carries a power the agent never touches (the veto, the break-glass, the admin panel, secrets, money, erasure or the agent accounts), so a person changes it in the app.`,
@@ -124,6 +127,19 @@ export function createAsk(body: unknown): { name: string; purpose: string } | nu
   return { name: b.name.replace(/\s+/g, " ").trim().slice(0, 120), purpose: b.purpose.trim().slice(0, 2000) };
 }
 
+/** A group's new words, or null when the body is not a name, a purpose, or both, and nothing else. Pure. */
+export function wordsAsk(body: unknown): { name: string | null; purpose: string | null } | null {
+  const b = body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
+  if (!b || Object.keys(b).some((k) => !CREATE_FIELDS.includes(k))) return null;
+  if (b.name !== undefined && typeof b.name !== "string") return null;
+  if (b.purpose !== undefined && typeof b.purpose !== "string") return null;
+  if (typeof b.name !== "string" && typeof b.purpose !== "string") return null;
+  return {
+    name: typeof b.name === "string" ? b.name.replace(/\s+/g, " ").trim().slice(0, 120) : null,
+    purpose: typeof b.purpose === "string" ? b.purpose.trim().slice(0, 2000) : null,
+  };
+}
+
 /** Why the door refuses this write, or null when it may go on to the person's Yes. Pure. */
 export function powerDoorProblem(kind: PowerDoorKind, body: unknown, facts: PowerDoorFacts | null, holderId: string | null): string | null {
   // A new group needs no facts: it is born empty, and the route itself refuses the steward's name and a duplicate.
@@ -138,6 +154,12 @@ export function powerDoorProblem(kind: PowerDoorKind, body: unknown, facts: Powe
   if (!g.found) return POWER_DOOR_WORDS.noGroup;
   if (g.isExample) return POWER_DOOR_WORDS.example;
   if (g.grantsAdmin || g.capabilities.some(isPowerDoorNever)) return POWER_DOOR_WORDS.carries(g.name || g.id);
+  if (kind === "group_words") {
+    const ask = wordsAsk(body);
+    if (!ask) return POWER_DOOR_WORDS.wordsShape;
+    if (NEVER_GROUP_WORDS.test(`${ask.name ?? ""} ${ask.purpose ?? ""}`)) return POWER_DOOR_WORDS.createWords;
+    return null;
+  }
   if (kind === "group_power") {
     const caps = requestedCaps(body);
     if (!caps) return POWER_DOOR_WORDS.shape;
@@ -171,6 +193,20 @@ export function powerDoorDetail(kind: PowerDoorKind, body: unknown, facts: Power
   }
   if (!facts) return { group: "", adds: [], removes: [], person: null, action: null, sentence: "" };
   const group = facts.group.name || facts.group.id;
+  if (kind === "group_words") {
+    const ask = wordsAsk(body) ?? { name: null, purpose: null };
+    const renamed = ask.name !== null && ask.name !== group;
+    // The purpose's own closing mark comes off, so the sentence ends once.
+    const purpose = ask.purpose === null ? null : ask.purpose.replace(/[.!?]+$/, "");
+    const what = renamed && purpose !== null
+      ? `Renames the power group ${group} to ${ask.name}, and rewords what it is for: ${purpose}`
+      : renamed
+        ? `Renames the power group ${group} to ${ask.name}`
+        : purpose !== null
+          ? `Rewords what the power group ${group} is for: ${purpose}`
+          : `Leaves the power group ${group} as it is`;
+    return { group, adds: [], removes: [], person: null, action: null, sentence: `${what}. Its powers and holders stay as they are.` };
+  }
   if (kind === "group_power") {
     const caps = requestedCaps(body) ?? [];
     const before = new Set(facts.group.capabilities);
@@ -189,6 +225,7 @@ export function powerDoorDetail(kind: PowerDoorKind, body: unknown, facts: Power
 export function powerDoorEcho(facts: PowerDoorFacts): Record<string, unknown> {
   return {
     group: facts.group.id,
+    name: facts.group.name,
     carries: [...facts.group.capabilities].sort(),
     grantsAdmin: facts.group.grantsAdmin,
     ...(facts.person ? { person: facts.person.id, personIsAgent: facts.person.isAgent } : {}),
@@ -197,4 +234,4 @@ export function powerDoorEcho(facts: PowerDoorFacts): Record<string, unknown> {
 
 /** The floor's line for the agent, in plain words: what this door opens, and what it never does. */
 export const POWER_DOOR_KEPT =
-  "Power groups: the agent helps build them only with your Yes in the app on each change and your permission quoted in the chat, and only by making a group, giving a group its powers or adding or removing a holder. It never gives or takes away the steward's veto, the break-glass, the admin panel, a secrets power, a money or pay power, erasure, or a power over the agent accounts or their tokens; never touches a group that carries one; and never makes an agent account a holder, its own included. It may make a new group too, born with no powers and nobody in it. Renaming a group is not open yet.";
+  "Power groups: the agent helps build them only with your Yes in the app on each change and your permission quoted in the chat, and only by making a group, renaming or rewording one, giving a group its powers or adding or removing a holder. It never gives or takes away the steward's veto, the break-glass, the admin panel, a secrets power, a money or pay power, erasure, or a power over the agent accounts or their tokens; never touches a group that carries one; and never makes an agent account a holder, its own included. A new group is born with no powers and nobody in it, and a group's words never carry its powers or holders.";
