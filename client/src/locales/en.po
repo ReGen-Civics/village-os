@@ -94,6 +94,11 @@ msgctxt "MapChipsPanel, p"
 msgid "The bar carries only the moon. Add a chip to put a number beside it."
 msgstr "The bar carries only the moon. Add a chip to put a number beside it."
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, a copy that has never sent a note"
+msgid "No note from this copy yet. Switch on its heartbeat with the runbook's steps."
+msgstr "No note from this copy yet. Switch on its heartbeat with the runbook's steps."
+
 #: client/src/components/admin/ProtocolsEditor.tsx
 msgctxt "admin protocols editor"
 msgid "Archive"
@@ -6723,6 +6728,12 @@ msgstr "My work"
 msgctxt "admin compare"
 msgid "The deliverables they would hold"
 msgstr "The deliverables they would hold"
+
+#. placeholder {0}: jar.failedStep
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the newest run failed, naming its step"
+msgid "The last run stopped at {0}. Open the run log and fix that step."
+msgstr "The last run stopped at {0}. Open the run log and fix that step."
 
 #: client/src/components/budgets/BudgetEditor.tsx
 msgctxt "budget line error"
@@ -15338,6 +15349,12 @@ msgctxt "NeedsSetupStep, button"
 msgid "Open the six screens"
 msgstr "Open the six screens"
 
+#. placeholder {0}: when(jar.lastKeptAt)
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, when this copy last kept the seeds"
+msgid "Kept {0}. The drill opened the seeds."
+msgstr "Kept {0}. The drill opened the seeds."
+
 #: client/src/components/admin/ProtocolsEditor.tsx
 msgctxt "admin protocols editor"
 msgid "Photo at the top of a run (optional)"
@@ -21790,6 +21807,11 @@ msgstr "This is the last of the {0} powers. Once it crosses, this village looks 
 msgid "What would it change?"
 msgstr "What would it change?"
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, while it is read"
+msgid "Reading the Seed Vault."
+msgstr "Reading the Seed Vault."
+
 #: client/src/components/governance/now/NowView.tsx
 msgctxt "governance now: heading"
 msgid "What you brought"
@@ -25089,6 +25111,11 @@ msgstr "{name} has room for 1 person, and that place is filled"
 msgctxt "module builder journey"
 msgid "The repository"
 msgstr "The repository"
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the village's own count of kept nights in the current moon"
+msgid "{best}/{nights} nights kept this moon"
+msgstr "{best}/{nights} nights kept this moon"
 
 #: client/src/components/companionWelcome/CompanionWelcome.tsx
 msgctxt "companion welcome"
@@ -30298,6 +30325,11 @@ msgstr "What I decide on my own"
 msgctxt "admin helper panel"
 msgid "I read settings, help text and the shape of the org chart. I never read proposals, interviews, terms or pay, and I can't help with choosing people for roles. Money stays with you too."
 msgstr "I read settings, help text and the shape of the org chart. I never read proposals, interviews, terms or pay, and I can't help with choosing people for roles. Money stays with you too."
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the read failed"
+msgid "The Seed Vault did not load. Reload to try again."
+msgstr "The Seed Vault did not load. Reload to try again."
 
 #: client/src/components/profile/HandoffRespondRow.tsx
 msgctxt "task handed to a role"
@@ -43789,6 +43821,11 @@ msgctxt "ProposalWizard, p"
 msgid "What publishing does"
 msgstr "What publishing does"
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, lore line"
+msgid "A village that can replant its seeds can lose a season and still keep its story."
+msgstr "A village that can replant its seeds can lose a season and still keep its story."
+
 #: client/src/components/roleProposal/AgentProposalForm.tsx
 msgctxt "agent proposal"
 msgid "The role"
@@ -56457,6 +56494,11 @@ msgstr "Build partner's name"
 msgctxt "roles page intro, one circle for now"
 msgid "For now the {0} holds the whole village. Other circles grow only if and when the work needs them."
 msgstr "For now the {0} holds the whole village. Other circles grow only if and when the work needs them."
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the link to the backup job's run log"
+msgid "Open the run log"
+msgstr "Open the run log"
 
 #: client/src/components/search/FindAnythingDialog.tsx
 msgctxt "find anything: what it searches"
@@ -71236,6 +71278,11 @@ msgctxt "NeedsPanel, button"
 msgid "Take on all ten"
 msgstr "Take on all ten"
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the backup kept beside the code"
+msgid "The GitHub copy"
+msgstr "The GitHub copy"
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, p"
 msgid "The village toolbox: links out to where things happen. The Hypha card is managed by the DHO address setting, not here."
@@ -74172,6 +74219,11 @@ msgctxt "the Store, where a figure was read"
 msgid "the ledger"
 msgstr "the ledger"
 
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the Host stone's backup heartbeats"
+msgid "The Seed Vault"
+msgstr "The Seed Vault"
+
 #: client/src/pages/OrgDraft.tsx
 msgctxt "draft page: who must act"
 msgid "Whoever holds the power to change the org chart."
@@ -76157,6 +76209,11 @@ msgstr "● member"
 msgctxt "the Tower, the desk, when: at a time"
 msgid "At a time"
 msgstr "At a time"
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, no kept night in the last 30 hours"
+msgid "Last night's seeds did not reach this copy. Open the run log to find the step."
+msgstr "Last night's seeds did not reach this copy. Open the run log to find the step."
 
 #: client/src/pages/ApplicationStatus.tsx
 #~ msgid "Here is our new wording beside what you answered. Settings we did not change stay as you accepted them."
@@ -80868,6 +80925,11 @@ msgstr "{0, plural, one {# photo ready.} other {# photos ready.}}"
 msgctxt "roles page goals"
 msgid "Show fewer goals"
 msgstr "Show fewer goals"
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the backup kept away from the code host"
+msgid "The offsite copy"
+msgstr "The offsite copy"
 
 #. placeholder {0}: j.subjectRef
 #. placeholder {1}: day(j.enrolledAt)
@@ -87158,6 +87220,11 @@ msgstr "Nothing is on the board yet."
 msgctxt "JourneyDetail, button"
 msgid "Walk through"
 msgstr "Walk through"
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the link to the runbook section on heartbeats"
+msgid "The heartbeat steps"
+msgstr "The heartbeat steps"
 
 #: client/src/pages/GovernanceTreasury.tsx
 msgctxt "treasury: the desks this reader does not hold"
