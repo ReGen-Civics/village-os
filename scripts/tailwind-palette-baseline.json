@@ -80,7 +80,7 @@
     "client/src/components/admin/RestorativeInAgreement.tsx": 4,
     "client/src/components/admin/RoleCcosEditor.tsx": 12,
     "client/src/components/admin/RoleHandoverEditor.tsx": 11,
-    "client/src/components/admin/RolePowerGroupsEditor.tsx": 10,
+    "client/src/components/power/RolePowerGroupsEditor.tsx": 10,
     "client/src/components/admin/RoleValueEditor.tsx": 7,
     "client/src/components/admin/SaberraBridgeBoard.tsx": 8,
     "client/src/components/admin/SaberraBridgeQuests.tsx": 29,
@@ -267,7 +267,7 @@
     "client/src/pages/ToolsHub.tsx": 3,
     "client/src/pages/Training.tsx": 20,
     "client/src/pages/VillageHealth.tsx": 3,
-    "client/src/pages/VillageMap.tsx": 1,
+    "client/src/components/power/OrgChart.tsx": 1,
     "client/src/pages/Visit.tsx": 27,
     "client/src/pages/Wallet.tsx": 8,
     "client/src/pages/WorkWithUs.tsx": 31
