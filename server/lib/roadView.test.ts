@@ -258,15 +258,17 @@ describe("seeds, needs and the wizard's steps", () => {
 
   it("the wizard's eight steps are doors on their stones, each with the boxes drawn in it", () => {
     const steps = roadItems(input()).filter((it) => it.source === "wizard");
+    // One setup journey (the lead, 2 Dec 2026, item 40): the guide and Map & styling on Say what it is for (40a), and
+    // Go live's hosting on Host.
     expect(steps.map((s) => [s.id, s.stone, s.state])).toEqual([
-      ["guide", "connect", "door"],
+      ["guide", "purpose", "door"],
       ["identity", "name", "door"],
       ["needs", "purpose", "door"],
       ["images", "name", "door"],
       ["numbers", "money", "door"],
       ["content", "modules", "door"],
-      ["map", "modules", "door"],
-      ["technical", "rehearse", "door"],
+      ["map", "purpose", "door"],
+      ["technical", "host", "door"],
     ]);
     expect(steps.find((s) => s.id === "identity")?.fields).toContain("project.name");
     expect(steps.find((s) => s.id === "images")?.fields).toContain("images.logo");
