@@ -12,10 +12,13 @@ import { useEffect, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { Pencil } from "lucide-react";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, FIELD, H2, HINT, LABEL, TICK } from "@/components/journey/look";
+import GrowingText from "@/components/sessions/GrowingText";
+import MicInput from "@/components/form/MicInput";
 import PlaceQuestions, { type PlaceValue } from "@/components/openProposal/PlaceQuestions";
 import { useBeyondPrompts } from "@/components/beyond/useBeyondPrompts";
 import { gameFetch } from "@/lib/gameApi";
-import { BEYOND_KEYS } from "@shared/beyondTheRole";
+import { BEYOND_KEYS, BEYOND_MAX } from "@shared/beyondTheRole";
+import { ABOUT_STORY_MAX } from "@shared/proposalAbout";
 import { JOINING_PARTS, hasJoiningWords, joiningShownOf, joiningWordsOf, partHasWords, type JoiningPart, type JoiningShown, type JoiningWords } from "@shared/joiningWords";
 import { JoiningPartRead, usePartTitles } from "./JoiningWordsRead";
 
@@ -120,13 +123,24 @@ export default function JoiningWordsSection() {
                 ).map(([k, label]) => (
                   <label key={k} className="grid gap-1">
                     <span className={LABEL}>{label}</span>
-                    <input value={draft.about[k]} onChange={(e) => setDraft({ ...draft, about: { ...draft.about, [k]: e.target.value } })} className={FIELD} data-joining-field={`about.${k}`} />
+                    <MicInput value={draft.about[k]} onChange={(e) => setDraft({ ...draft, about: { ...draft.about, [k]: e.target.value } })} className={FIELD} data-joining-field={`about.${k}`} />
                   </label>
                 ))}
-                <label className="grid gap-1">
-                  <span className={LABEL}>{t({ message: "Your story with us, in a line (optional)", context: "about you" })}</span>
-                  <textarea value={draft.about.story} rows={3} onChange={(e) => setDraft({ ...draft, about: { ...draft.about, story: e.target.value } })} className={FIELD} data-joining-field="about.story" />
-                </label>
+                <div className="grid gap-1">
+                  <span className={LABEL} aria-hidden="true">
+                    {t({ message: "Your story with us, in a line (optional)", context: "about you" })}
+                  </span>
+                  <GrowingText
+                    id="joining-about-story"
+                    label={t({ message: "Your story with us, in a line (optional)", context: "about you" })}
+                    placeholder=""
+                    value={draft.about.story}
+                    onValue={(v) => setDraft({ ...draft, about: { ...draft.about, story: v } })}
+                    max={ABOUT_STORY_MAX}
+                    minRows={3}
+                    mic
+                  />
+                </div>
               </div>
             ) : part === "place" ? (
               <PlaceQuestions
@@ -137,10 +151,12 @@ export default function JoiningWordsSection() {
             ) : (
               <div className="grid gap-3">
                 {BEYOND_KEYS.map((k) => (
-                  <label key={k} className="grid gap-1">
-                    <span className={LABEL}>{prompts[k]}</span>
-                    <textarea value={draft.beyond[k]} rows={3} onChange={(e) => setDraft({ ...draft, beyond: { ...draft.beyond, [k]: e.target.value } })} className={FIELD} data-joining-field={`beyond.${k}`} />
-                  </label>
+                  <div key={k} className="grid gap-1">
+                    <span className={LABEL} aria-hidden="true">
+                      {prompts[k]}
+                    </span>
+                    <GrowingText id={`joining-beyond-${k}`} label={prompts[k]} placeholder="" value={draft.beyond[k]} onValue={(v) => setDraft({ ...draft, beyond: { ...draft.beyond, [k]: v } })} max={BEYOND_MAX} minRows={3} mic />
+                  </div>
                 ))}
               </div>
             )}
