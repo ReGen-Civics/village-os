@@ -341,3 +341,16 @@ export async function syncRecord(db: Queryable): Promise<string | null> {
   const [rows] = await db.query<RowDataPacket[]>("SELECT `value` FROM `member_task_bridge` WHERE `setting` = 'member_sync_last'");
   return rows.length ? String(rows[0].value) : null;
 }
+
+/** Where the companion-item poll last read to (an ISO time), kept beside the other bridge settings. */
+export async function companionPollCursor(db: Queryable): Promise<string | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT `value` FROM `member_task_bridge` WHERE `setting` = 'companion_poll_since'");
+  return rows.length && String(rows[0].value).trim() ? String(rows[0].value) : null;
+}
+
+export async function setCompanionPollCursor(db: Queryable, iso: string): Promise<void> {
+  await db.query(
+    "INSERT INTO `member_task_bridge` (`setting`, `value`) VALUES ('companion_poll_since', ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)",
+    [iso.slice(0, 64)],
+  );
+}
