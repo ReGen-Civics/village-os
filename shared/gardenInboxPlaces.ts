@@ -46,7 +46,7 @@ export { LANTERN_OF };
 /**
  * The decisions waiting, by kind: the one count's own rule (not listed-only, not blocked), each source once. A form is
  * counted twice over: under "form" (every form, as every reader of the total had it) and under "form:<its type>", so a
- * place can light for one type of form alone (the Stage for an investor interest form). Who may read it is unchanged.
+ * place can light for one type of form alone (the Gate for every outside form its board holds). Who may read it is unchanged.
  */
 export function decisionsBySource(all: readonly Pick<InboxItem, "source" | "blocked" | "kind">[]): Record<string, number> {
   const out: Record<string, number> = {};

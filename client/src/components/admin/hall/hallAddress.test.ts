@@ -23,8 +23,9 @@ describe("the Hall's addresses, once the Fire holds the review views (6B step 4)
     expect(viewFromSearch("?place=hall")).toEqual({ place: "fire", view: "waiting", params: {} });
   });
 
-  it("the Fire declares the six views beside Today, which stays its door", () => {
-    expect(FIRE.views?.map((v) => v.key)).toEqual(["today", ...REVIEW_VIEWS]);
+  it("the Fire declares the six views beside Today, which stays its door, and a hidden page view for the decision pages", () => {
+    expect(FIRE.views?.map((v) => v.key)).toEqual(["today", ...REVIEW_VIEWS, "page"]);
+    expect(FIRE.views?.find((v) => v.key === "page")?.hidden).toBe(true);
     expect(firstView("fire")).toBe("today");
   });
 

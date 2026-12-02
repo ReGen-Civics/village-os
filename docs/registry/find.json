@@ -943,7 +943,7 @@
 {"word":"masterplan","ids":["route:DELETE /api/map/masterplan","route:GET /api/map/masterplan","route:POST /api/map/masterplan","setting:doc.map-masterplan"]},
 {"word":"match","ids":["act:dial.introductions.match_floor","act:dial.introductions.retention_days","route:GET /api/badges/match","route:POST /api/saberra/person-match/backfill","setting:dial.introductions.match_floor","setting:dial.introductions.retention_days"]},
 {"word":"matches","ids":["page:/introductions"]},
-{"word":"material","ids":["module:library","setting:module.library"]},
+{"word":"material","ids":["act:tab.library-admin","module:library","setting:module.library"]},
 {"word":"materials","ids":["page:/library"]},
 {"word":"matrix","ids":["route:DELETE /api/canvas/decision-matrix/rows/:id","route:GET /api/canvas/decision-matrix","route:GET /api/canvas/decision-matrix/rows","route:GET /api/canvas/public/decision-matrix","route:POST /api/canvas/decision-matrix/rows","route:PUT /api/canvas/decision-matrix/rows/:id"]},
 {"word":"max","ids":["act:dial.badges.max_featured","act:dial.companions.max_questions_per_day","act:dial.exchange.price_change_max_pct","act:dial.exchange.swap_max_receive_per_order","act:dial.feed.max_hearts_per_recipient_per_cycle","act:dial.feed.max_post_length","act:dial.hiddenmap.basemap_max_zoom","act:dial.hiddenmap.photo_max_mb","act:dial.map.photo_max_mb","act:dial.messaging.max_members","act:dial.org.voice_clips_max","act:dial.payments.donation_max_usd","act:dial.redemption.max_per_member_per_cycle","act:dial.redemption.max_per_request","act:dial.redemption.max_village_per_cycle","act:dial.stay.max_purchase_nights","act:dial.village.pulse_max_entries"]},
