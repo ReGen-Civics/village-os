@@ -16,6 +16,7 @@
  * the page keeps or drops, as before.
  */
 import { pickType, fileEndingOf, VOICE_BITS_PER_SECOND } from "./dictation";
+import { closeAudioContext } from "@/lib/closeAudio";
 
 /** About how long one piece runs before it looks for a quiet moment to end. */
 export const PIECE_SECONDS = 30;
@@ -98,10 +99,10 @@ function levelOf(stream: MediaStream): { peak: () => number | null; close: () =>
       close: () => {
         try {
           src.disconnect();
-          ctx.close();
         } catch {
-          /* already closed */
+          /* already disconnected */
         }
+        closeAudioContext(ctx);
       },
     };
   } catch {
@@ -223,6 +224,7 @@ export function startPieces(stream: MediaStream, door: PieceDoor): Pieces | null
   }, 100);
 
   const close = () => {
+    if (ended) return;
     ended = true;
     window.clearInterval(tick);
     meter?.close();
