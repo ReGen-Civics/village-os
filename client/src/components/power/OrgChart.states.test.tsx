@@ -64,7 +64,7 @@ describe("the shared org chart, embedded in a place", () => {
   });
 
   it("as the Map's page, reads nothing while the map module is off", () => {
-    const fetch = vi.fn(async () => new Response("{}", { status: 404 }));
+    const fetch = vi.fn(async (_url: string) => new Response("{}", { status: 404 }));
     vi.stubGlobal("fetch", fetch);
     render(<I18nProvider i18n={i18n}><OrgChart /></I18nProvider>);
     expect(screen.getByTestId("module-door")).toBeTruthy();
