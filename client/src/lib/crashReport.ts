@@ -21,7 +21,7 @@
  */
 
 import { isStaleBuildMessage } from "@shared/staleBuild";
-import { isPageNoise } from "@shared/crashNoise";
+import { isPageNoise, scrubFrame } from "@shared/crashNoise";
 
 export type CrashSource = "boundary" | "error" | "rejection";
 
@@ -89,7 +89,8 @@ export function topFrames(stack: string | undefined, message: string): string[] 
     .map((l) => l.trim())
     .filter((l) => l && l !== message && !l.endsWith(`: ${message}`) && l !== `Error: ${message}`)
     .slice(0, FRAMES_MAX)
-    .map((l) => scrub(framePath(l)).slice(0, FRAME_MAX));
+    // The line and column after `.js:` survive the scrub, so a crash can be found in its build (shared/crashNoise.ts).
+    .map((l) => scrubFrame(framePath(l), scrub).slice(0, FRAME_MAX));
 }
 
 /** The browser's family, major version and platform, from the user agent: nothing finer. */
