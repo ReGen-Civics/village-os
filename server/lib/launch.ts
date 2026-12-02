@@ -48,6 +48,8 @@ import { CLOSING_CHECK_KEY, closingLaunchCheck } from "./closingPolicy";
 import { villageSecretsLaunchCheck } from "./secrets";
 import { LAUNCH_PROOFS } from "./launchProofs";
 import { unpricedSeatsLaunchCheck } from "./cashOwed";
+import { SEED_VAULT_DOC_KEY, backupDrillFromNotes, type SeedVaultDoc } from "../../shared/seedVault";
+import { BACKUP_DRILL_ROW } from "../../shared/roadStones";
 
 /**
  * The one `checkKey` this file resolves by name. It is a constant so the
@@ -437,6 +439,19 @@ export async function launchStatus(pool: Pool, deps: LaunchDeps): Promise<Launch
 
     if (req.checkKey.startsWith("manual:")) {
       const confirm = state.manualConfirms[req.id];
+      /*
+       * THE BACKUP DRILL, PROVED BY THE BACKUP JOBS THEMSELVES (the Seed Vault, shared/seedVault.ts).
+       * A job that ran its restore drill in the last 36 hours turns the row green with no human
+       * confirm, and the row dims again when the notes stop. A human confirm still wins, so a village
+       * whose jobs send no notes keeps the door it always had.
+       */
+      if (!confirm && req.id === BACKUP_DRILL_ROW) {
+        const kept = backupDrillFromNotes(await readConfigDocument<SeedVaultDoc>(pool, SEED_VAULT_DOC_KEY), new Date());
+        if (kept) {
+          items.push({ ...req, state: "ok", detail: kept });
+          continue;
+        }
+      }
       items.push({
         ...req,
         state: confirm ? "ok" : "missing",

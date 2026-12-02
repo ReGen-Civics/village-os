@@ -856,6 +856,7 @@ import { guardedFetchJson } from "./lib/toolcheck";
 import { register as registerTokenEditRoutes } from "./routes/tokenEdit";
 import { register as registerVillageExportRoutes } from "./routes/villageExport";
 import { register as registerSigningKeyRoutes } from "./routes/signingKey";
+import { register as registerSeedVaultRoutes } from "./routes/seedVault";
 import { ensureQaViewersGroup, grantCashPayToTreasury, grantMoonReviewKeys, MOON_REVIEW_GRANTS, POT_STEWARD_GRANTS, ROLE_PAY_GRANTS, seedStarterRoles, STEWARD_CIRCLE_GRANTS } from "./lib/starterRoles";
 import { handTokenMintOverFor0112, handTokenMintToStewardsAndTreasury, type TokenMintHandoverDeps } from "./lib/tokenMintHandover"; // Rye, 2026-11-15
 import { endAgentReach, withAgentReachEnded } from "./lib/agentTokens"; // a new password and an admin's revoke end what the agent holds too
@@ -7624,6 +7625,7 @@ async function startServer() {
   // The whole village as one SQL file, for whoever runs the deployment (R071).
   // Gated by ADMIN_PASSWORD alone, audited and announced; server/routes/villageExport.ts.
   registerSigningKeyRoutes(app, { isAdmin, authedUser, adminActor, getPool, notify, members, isPresent: (m: any) => isPresentMember(m, AUTH_TOKEN_SECRET) }); // R069: rotate the village signing key from Admin; two signers after launch
+  registerSeedVaultRoutes(app, { isAdmin, getPool, overLimit, clientIp, secretEquals });
   registerVillageExportRoutes(app, {
     getPool, notify, members, overLimit, clientIp, secretEquals,
     adminPassword: () => (adminPasswordIsUsable ? ADMIN_PASSWORD : null),
