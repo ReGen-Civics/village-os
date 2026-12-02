@@ -4425,6 +4425,11 @@ msgctxt "the village guide's name while the village has not named it, read by me
 msgid "the village guide"
 msgstr "the village guide"
 
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, letting an investor in: not now"
+msgid "Not now"
+msgstr "Not now"
+
 #: client/src/components/sessions/HarvestPlant.tsx
 msgctxt "friday harvest, the line under the read back"
 msgid "Nothing is marked as failed. What did not grow goes back to Monday's soil."
@@ -4583,9 +4588,9 @@ msgid "Loading the visitors."
 msgstr "Loading the visitors."
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the investors view's lede"
-msgid "Everyone who asked to read the investor page, in the order they asked. Nobody here is scored, ranked or counted."
-msgstr "Everyone who asked to read the investor page, in the order they asked. Nobody here is scored, ranked or counted."
+#~ msgctxt "stage, the investors view's lede"
+#~ msgid "Everyone who asked to read the investor page, in the order they asked. Nobody here is scored, ranked or counted."
+#~ msgstr "Everyone who asked to read the investor page, in the order they asked. Nobody here is scored, ranked or counted."
 
 #. placeholder {0}: d.pending.email
 #: client/src/components/AccountEmailsPanel.tsx
@@ -4632,9 +4637,9 @@ msgid "Your reason helps Organisational Memory learn what to send you. A note st
 msgstr "Your reason helps Organisational Memory learn what to send you. A note stays in the village until notes are released, and emails and phone numbers are taken out before it ever leaves."
 
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, the tab of requests to join the village"
-msgid "Joining"
-msgstr "Joining"
+#~ msgctxt "admin gate board, the tab of requests to join the village"
+#~ msgid "Joining"
+#~ msgstr "Joining"
 
 #: client/src/pages/TodayCard.tsx
 msgctxt "today's card: the draw button while it pulls"
@@ -5327,9 +5332,9 @@ msgid "Retry"
 msgstr "Retry"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, how an investor reached the village"
-msgid "by their account,"
-msgstr "by their account,"
+#~ msgctxt "stage, how an investor reached the village"
+#~ msgid "by their account,"
+#~ msgstr "by their account,"
 
 #. placeholder {0}: v.version
 #. placeholder {1}: whenLabel(v.createdAt)
@@ -7700,9 +7705,9 @@ msgid "You changed this answer, so we left it as you wrote it. The written-down 
 msgstr "You changed this answer, so we left it as you wrote it. The written-down words go with your clip, and you can add them to the answer."
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, an investors group"
-msgid "Holding a key"
-msgstr "Holding a key"
+#~ msgctxt "stage, an investors group"
+#~ msgid "Holding a key"
+#~ msgstr "Holding a key"
 
 #: client/src/pages/RoleDraft.tsx
 msgid "See the places and their open roles on the Living Map"
@@ -8287,6 +8292,11 @@ msgctxt "moon recap: MOON_WORDS: takeBack"
 msgid "Take back"
 msgstr "Take back"
 
+#: client/src/components/admin/stage/stageWords.ts
+msgctxt "stage, the door to the Store's investors"
+msgid "Let in, in the Store"
+msgstr "Let in, in the Store"
+
 #: client/src/pages/RoleDraft.tsx
 #~ msgctxt "role draft next"
 #~ msgid "Select a role to propose"
@@ -8503,6 +8513,11 @@ msgctxt "game variable category"
 msgid "Data lifecycle"
 msgstr "Data lifecycle"
 
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, an audience"
+msgid "Everyone who proposed for a role"
+msgstr "Everyone who proposed for a role"
+
 #: client/src/components/roleCard/rewardWords.ts
 msgctxt "role card commitment label"
 msgid "Part time or fractional, contract"
@@ -8565,6 +8580,11 @@ msgstr "Hear again"
 msgctxt "Profile, h2"
 msgid "About you"
 msgstr "About you"
+
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, letting an investor in failed"
+msgid "That did not go through. {first} is not let in yet."
+msgstr "That did not go through. {first} is not let in yet."
 
 #: client/src/components/admin/ArtLibraryTab.tsx
 msgctxt "admin art library: the paintings section"
@@ -8830,6 +8850,11 @@ msgstr "I'll take it"
 msgctxt "PeopleLock, Link"
 msgid "Sign in to see who holds them"
 msgstr "Sign in to see who holds them"
+
+#: client/src/components/admin/gate/tabNames.ts
+msgctxt "admin gate board, the tab of requests to join the village"
+msgid "Becoming a member"
+msgstr "Becoming a member"
 
 #: client/src/components/governance/applicationChecks.ts
 msgctxt "role application: a drafted part"
@@ -9436,9 +9461,9 @@ msgid "Listen to {role}'s reflection"
 msgstr "Listen to {role}'s reflection"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, how an investor reached the village"
-msgid "from an address nobody proved,"
-msgstr "from an address nobody proved,"
+#~ msgctxt "stage, how an investor reached the village"
+#~ msgid "from an address nobody proved,"
+#~ msgstr "from an address nobody proved,"
 
 #: client/src/pages/ProposeARole.tsx
 #~ msgctxt "open proposal stone"
@@ -12055,6 +12080,11 @@ msgctxt "PurposeStatementPanel, what the save bar saves"
 msgid "the purpose statement"
 msgstr "the purpose statement"
 
+#: client/src/components/admin/stage/stageWords.ts
+msgctxt "stage, the investors view after the rooms audit"
+msgid "Investors live at the Gate and in the Store"
+msgstr "Investors live at the Gate and in the Store"
+
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: copied"
 msgid "Copied."
@@ -12130,6 +12160,11 @@ msgstr "{n} actions from live sessions are held by you or your roles."
 msgctxt "greenhouse propose, can it be undone"
 msgid "Yes. You can withdraw it until its vote opens."
 msgstr "Yes. You can withdraw it until its vote opens."
+
+#: client/src/components/admin/stage/stageWords.ts
+msgctxt "stage, under the door to the Store's investors"
+msgid "Everyone holding a key to the investor page, and the doors closed."
+msgstr "Everyone holding a key to the investor page, and the doors closed."
 
 #. placeholder {0}: d.default || "blank"
 #: client/src/pages/Mint.tsx
@@ -12666,9 +12701,9 @@ msgid "Goes {when}."
 msgstr "Goes {when}."
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, an accepted investor whose key was closed"
-msgid "Their answer still says yes, and their key is closed. To let them in again, move the answer to no on the desk, then let them in here."
-msgstr "Their answer still says yes, and their key is closed. To let them in again, move the answer to no on the desk, then let them in here."
+#~ msgctxt "stage, an accepted investor whose key was closed"
+#~ msgid "Their answer still says yes, and their key is closed. To let them in again, move the answer to no on the desk, then let them in here."
+#~ msgstr "Their answer still says yes, and their key is closed. To let them in again, move the answer to no on the desk, then let them in here."
 
 #: client/src/components/admin/PurposeStatementPanel.tsx
 msgctxt "PurposeStatementPanel, p"
@@ -12910,9 +12945,9 @@ msgid "Hidden map"
 msgstr "Hidden map"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the act that takes a key back"
-msgid "Close the door for {first}"
-msgstr "Close the door for {first}"
+#~ msgctxt "stage, the act that takes a key back"
+#~ msgid "Close the door for {first}"
+#~ msgstr "Close the door for {first}"
 
 #: client/src/components/search/FindAnythingDialog.tsx
 msgctxt "find anything: ask the guide, the row's words"
@@ -13599,6 +13634,11 @@ msgctxt "role application: check"
 msgid "{head} and {last} are still a draft from Sera. Edit them or press \"Keep this\", then send."
 msgstr "{head} and {last} are still a draft from Sera. Edit them or press \"Keep this\", then send."
 
+#: client/src/components/admin/stage/stageWords.ts
+msgctxt "stage, the investors view's lede after the rooms audit"
+msgid "Someone new or interested is read and let in at the Gate. Once let in, they are kept in the Store, where a door can be closed."
+msgstr "Someone new or interested is read and let in at the Gate. Once let in, they are kept in the Store, where a door can be closed."
+
 #: client/src/components/admin/SetupWizard.tsx
 msgctxt "Admin, title"
 msgid "Map & styling"
@@ -13687,9 +13727,9 @@ msgid "Make a proposal for this role"
 msgstr "Make a proposal for this role"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, an investors group"
-msgid "Accepted, with the key since closed"
-msgstr "Accepted, with the key since closed"
+#~ msgctxt "stage, an investors group"
+#~ msgid "Accepted, with the key since closed"
+#~ msgstr "Accepted, with the key since closed"
 
 #: client/src/components/canvas/CanvasFrameSay.tsx
 msgctxt "heading in the Say frame of the conflict block"
@@ -13990,6 +14030,11 @@ msgstr "Copy link"
 msgctxt "module automation, description"
 msgid "The weekly call becomes assigned work, not content distribution: recordings in, transcripts kept, an AI synthesis whose every task suggestion carries a verbatim quote and timestamp (or is dropped), published to the forum by a human, with suggestions routed to the roles they name. Nothing publishes or applies itself."
 msgstr "The weekly call becomes assigned work, not content distribution: recordings in, transcripts kept, an AI synthesis whose every task suggestion carries a verbatim quote and timestamp (or is dropped), published to the forum by a human, with suggestions routed to the roles they name. Nothing publishes or applies itself."
+
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, a letter to applicants opened without the applicant desk"
+msgid "This letter is for people who proposed for a role. Only a person who holds the applicant desk as well as the village's letters can change it or send it."
+msgstr "This letter is for people who proposed for a role. Only a person who holds the applicant desk as well as the village's letters can change it or send it."
 
 #: client/src/components/canvas/CanvasWorkbookSheet.tsx
 msgctxt "workbook section heading"
@@ -15051,6 +15096,11 @@ msgstr "How you're chosen"
 #~ msgctxt "founding application review: the price"
 #~ msgid "The suggested price, {0}"
 #~ msgstr "The suggested price, {0}"
+
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, a letter to applicants opened without the applicant desk, brief"
+msgid "For applicants: needs the applicant desk."
+msgstr "For applicants: needs the applicant desk."
 
 #: client/src/components/admin/greenhouse/moduleNames.ts
 #: client/src/components/modules/moduleWords.ts
@@ -17200,6 +17250,11 @@ msgstr "Every place on the land as a living invitation, from the first idea to a
 #~ msgid "This season's goals, held by the whole village. Each circle is one goal, and moss spreads into it when we reach it together."
 #~ msgstr "This season's goals, held by the whole village. Each circle is one goal, and moss spreads into it when we reach it together."
 
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, an audience"
+msgid "People I choose from the proposals"
+msgstr "People I choose from the proposals"
+
 #: client/src/components/admin/watchtower/VitalsView.tsx
 msgctxt "the Sun Watchtower, mail: the messages module is off"
 msgid "Off"
@@ -17245,9 +17300,9 @@ msgid "Badge created"
 msgstr "Badge created"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, how an investor reached the village"
-msgid "from an address the entrance proved,"
-msgstr "from an address the entrance proved,"
+#~ msgctxt "stage, how an investor reached the village"
+#~ msgid "from an address the entrance proved,"
+#~ msgstr "from an address the entrance proved,"
 
 #: client/src/pages/Roles.tsx
 msgctxt "roles page, other ways to join"
@@ -19537,9 +19592,9 @@ msgid "Replace your village's Anthropic key"
 msgstr "Replace your village's Anthropic key"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, a key with no answer: who holds it and since when"
-msgid "{who}, let in on {day}"
-msgstr "{who}, let in on {day}"
+#~ msgctxt "stage, a key with no answer: who holds it and since when"
+#~ msgid "{who}, let in on {day}"
+#~ msgstr "{who}, let in on {day}"
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable entrance.look_minutes, description"
@@ -19677,9 +19732,9 @@ msgid "Proposed"
 msgstr "Proposed"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, after closing the door"
-msgid "Thanks. The door is closed for {name}."
-msgstr "Thanks. The door is closed for {name}."
+#~ msgctxt "stage, after closing the door"
+#~ msgid "Thanks. The door is closed for {name}."
+#~ msgstr "Thanks. The door is closed for {name}."
 
 #: client/src/components/roleCard/WaitlistLetter.tsx
 msgctxt "waitlist letter: the drafted body"
@@ -20764,9 +20819,9 @@ msgid "Ask"
 msgstr "Ask"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the ask before letting someone in"
-msgid "Let {name} read the whole investor page?"
-msgstr "Let {name} read the whole investor page?"
+#~ msgctxt "stage, the ask before letting someone in"
+#~ msgid "Let {name} read the whole investor page?"
+#~ msgstr "Let {name} read the whole investor page?"
 
 #: client/src/components/fireflyPath/limitProblems.ts
 msgctxt "founding application check, a box over its limit"
@@ -25177,6 +25232,11 @@ msgctxt "WizardField, span"
 msgid "to"
 msgstr "to"
 
+#: client/src/components/admin/gate/tabNames.ts
+msgctxt "admin gate board, the tab of questions, visit requests and offers people sent"
+msgid "Enquiries"
+msgstr "Enquiries"
+
 #: client/src/components/admin/powerGroups/powerGroupsWords.ts
 msgctxt "power groups, the button that takes a power off a group"
 msgid "Take away: {label}"
@@ -26873,9 +26933,9 @@ msgid "Our wording: {0}"
 msgstr "Our wording: {0}"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the investors view"
-msgid "Who asked to read the investor page"
-msgstr "Who asked to read the investor page"
+#~ msgctxt "stage, the investors view"
+#~ msgid "Who asked to read the investor page"
+#~ msgstr "Who asked to read the investor page"
 
 #: client/src/pages/gameMechanicsDialWords4.ts
 msgctxt "game variable org.beyond_prompt_land, label"
@@ -34146,9 +34206,9 @@ msgid "For mature villages only"
 msgstr "For mature villages only"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, opens an investor's answers"
-msgid "Read their answers"
-msgstr "Read their answers"
+#~ msgctxt "stage, opens an investor's answers"
+#~ msgid "Read their answers"
+#~ msgstr "Read their answers"
 
 #: client/src/pages/ChangeRequest.tsx
 msgctxt "the reader started this change request"
@@ -34173,6 +34233,11 @@ msgstr "The village's other raisings"
 msgctxt "map circle card, a venture to build and run"
 msgid "future venture"
 msgstr "future venture"
+
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, an applicant audience with nobody chosen"
+msgid "Choose at least one person from the proposals."
+msgstr "Choose at least one person from the proposals."
 
 #: client/src/components/openProposal/decideWords.ts
 msgctxt "open proposal decide: declinedEmailed"
@@ -34798,6 +34863,11 @@ msgstr "Every goal"
 msgctxt "sera pay"
 msgid "Open this role's pay"
 msgstr "Open this role's pay"
+
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, letting an investor in: how, by their account"
+msgid "They read it signed in to their own account."
+msgstr "They read it signed in to their own account."
 
 #: client/src/components/budgets/BudgetEditor.tsx
 msgctxt "budget desk"
@@ -35756,6 +35826,11 @@ msgstr "Which rung of the ladder grants \"proposal.open\" by progression alone. 
 msgctxt "Admin, placeholder"
 msgid "Description"
 msgstr "Description"
+
+#: client/src/components/admin/gate/tabNames.ts
+msgctxt "admin gate board, the tab of questions, visit requests and offers people sent"
+msgid "Visits & questions"
+msgstr "Visits & questions"
 
 #: client/src/components/QuestActions.tsx
 msgctxt "quest page: take back work turned in, until it is paid"
@@ -40477,6 +40552,11 @@ msgctxt "voice invite: start a recording"
 msgid "Record"
 msgstr "Record"
 
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, an investor answer from an address nobody proved"
+msgid "This form came from an address nobody has proved, so letting it in would open the page to nobody. Ask them to confirm their email with the code, and send the form again."
+msgstr "This form came from an address nobody has proved, so letting it in would open the page to nobody. Ask them to confirm their email with the code, and send the form again."
+
 #: client/src/components/profileDash/QuestsDoor.tsx
 msgctxt "profile My work: the member's quests could not be read"
 msgid "Your quests did not load."
@@ -41005,6 +41085,11 @@ msgctxt "the bell: several notices of one kind batched into a line, kind ask"
 msgid "{n} asks moved."
 msgstr "{n} asks moved."
 
+#: client/src/components/admin/gate/tabNames.ts
+msgctxt "admin gate board, the tab of requests to join the village"
+msgid "Join requests"
+msgstr "Join requests"
+
 #: client/src/components/valuation/PricingDesk.tsx
 msgctxt "pricing desk"
 msgid "Written"
@@ -41201,6 +41286,11 @@ msgstr "A member's proposal opens on its own page for now. <0>Open it</0>"
 msgctxt "game variable unit"
 msgid "vouches"
 msgstr "vouches"
+
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, said after letting an investor in"
+msgid "Thanks. {first} can read the investor page now. They are kept in the Store from here."
+msgstr "Thanks. {first} can read the investor page now. They are kept in the Store from here."
 
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the key can do everything"
@@ -44504,9 +44594,9 @@ msgid "Ask the village"
 msgstr "Ask the village"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, keys with no answer"
-msgid "These keys have no accepted answer behind them, for example because the answer was deleted."
-msgstr "These keys have no accepted answer behind them, for example because the answer was deleted."
+#~ msgctxt "stage, keys with no answer"
+#~ msgid "These keys have no accepted answer behind them, for example because the answer was deleted."
+#~ msgstr "These keys have no accepted answer behind them, for example because the answer was deleted."
 
 #: client/src/components/setupGame/SpringPackets.tsx
 msgctxt "SpringPackets, a"
@@ -46036,9 +46126,9 @@ msgid "Name a role"
 msgstr "Name a role"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, an investors group"
-msgid "Asking to come in"
-msgstr "Asking to come in"
+#~ msgctxt "stage, an investors group"
+#~ msgid "Asking to come in"
+#~ msgstr "Asking to come in"
 
 #: client/src/components/comms/HostRecapPanel.tsx
 msgctxt "HostRecapPanel, button"
@@ -46297,9 +46387,9 @@ msgid "Sent to the circle"
 msgstr "Sent to the circle"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the act that opens the investor page to one person"
-msgid "Let them in"
-msgstr "Let them in"
+#~ msgctxt "stage, the act that opens the investor page to one person"
+#~ msgid "Let them in"
+#~ msgstr "Let them in"
 
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, automatic lede"
@@ -46500,6 +46590,11 @@ msgstr "No account is marked as an agent's yet. Mark one in Players, Agent accou
 msgctxt "week strip, an empty day"
 msgid "Nothing on this day."
 msgstr "Nothing on this day."
+
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, an applicant audience with no role chosen"
+msgid "Choose at least one role."
+msgstr "Choose at least one role."
 
 #: client/src/pages/RoleProgress.tsx
 msgctxt "role progress, a stage"
@@ -47520,9 +47615,9 @@ msgid "Back to your profile"
 msgstr "Back to your profile"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, what closing the door does"
-msgid "They can no longer read the investor page. Letting them in again asks first."
-msgstr "They can no longer read the investor page. Letting them in again asks first."
+#~ msgctxt "stage, what closing the door does"
+#~ msgid "They can no longer read the investor page. Letting them in again asks first."
+#~ msgstr "They can no longer read the investor page. Letting them in again asks first."
 
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "work with us: the other two of the four ways to build"
@@ -47974,6 +48069,11 @@ msgstr "Free tier, fast, Spanish and English. Needs the Groq key below."
 msgctxt "Mail settings, test button"
 msgid "Send me a test"
 msgstr "Send me a test"
+
+#: client/src/components/admin/stage/stageWords.ts
+msgctxt "stage, under the door to the Gate's Investors tab"
+msgid "Everyone who asked to read the investor page and waits for an answer."
+msgstr "Everyone who asked to read the investor page and waits for an answer."
 
 #: client/src/pages/Quests.tsx
 msgctxt "Quests, h2"
@@ -50698,9 +50798,9 @@ msgid "{0}, confidence {1}"
 msgstr "{0}, confidence {1}"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the investor list failed"
-msgid "The investor answers didn't load. Reload to try again."
-msgstr "The investor answers didn't load. Reload to try again."
+#~ msgctxt "stage, the investor list failed"
+#~ msgid "The investor answers didn't load. Reload to try again."
+#~ msgstr "The investor answers didn't load. Reload to try again."
 
 #: client/src/components/tasks/taskWords.ts
 msgctxt "task board: cancel"
@@ -51280,9 +51380,9 @@ msgid "Discussion"
 msgstr "Discussion"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the let in ask"
-msgid "signed in with their account"
-msgstr "signed in with their account"
+#~ msgctxt "stage, the let in ask"
+#~ msgid "signed in with their account"
+#~ msgstr "signed in with their account"
 
 #: client/src/components/journal/GuidePanel.tsx
 msgctxt "GuidePanel, label"
@@ -52564,6 +52664,11 @@ msgstr "Crews form around the bigger quests"
 msgctxt "treasury: hero, a member"
 msgid "The village's cash, in the open"
 msgstr "The village's cash, in the open"
+
+#: client/src/components/admin/gate/tabNames.ts
+msgctxt "admin gate board, the tab of questions, visit requests and offers people sent"
+msgid "Visits & enquiries"
+msgstr "Visits & enquiries"
 
 #: client/src/pages/StructureReview.tsx
 msgid "Another role with this name already updates {liveName}"
@@ -57326,9 +57431,9 @@ msgid "Name"
 msgstr "Name"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, nobody let in"
-msgid "Nobody holds a key to the investor page yet."
-msgstr "Nobody holds a key to the investor page yet."
+#~ msgctxt "stage, nobody let in"
+#~ msgid "Nobody holds a key to the investor page yet."
+#~ msgstr "Nobody holds a key to the investor page yet."
 
 #: client/src/config/navWords.ts
 msgctxt "site menu"
@@ -59840,9 +59945,9 @@ msgid "Harvest weighed and recorded in Village Health, withdrawn readings left o
 msgstr "Harvest weighed and recorded in Village Health, withdrawn readings left out."
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the let in ask"
-msgid "They see its summary, terms and questions, and can ask for the packet."
-msgstr "They see its summary, terms and questions, and can ask for the packet."
+#~ msgctxt "stage, the let in ask"
+#~ msgid "They see its summary, terms and questions, and can ask for the packet."
+#~ msgstr "They see its summary, terms and questions, and can ask for the packet."
 
 #: client/src/components/gratitude/MoonsPast.tsx
 msgctxt "MoonsPast, h2"
@@ -60706,6 +60811,11 @@ msgstr "Roles"
 msgid "The date it comes back for review"
 msgstr "The date it comes back for review"
 
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, letting an investor in: the press"
+msgid "Yes, let them in"
+msgstr "Yes, let them in"
+
 #: client/src/pages/Events.tsx
 msgctxt "calendar day panel: place in the moon"
 msgid "day {lunarDay} of {moonLength}"
@@ -61213,9 +61323,9 @@ msgid "Take this change out."
 msgstr "Take this change out."
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, after letting someone in"
-msgid "Thanks. {name} can read the investor page now."
-msgstr "Thanks. {name} can read the investor page now."
+#~ msgctxt "stage, after letting someone in"
+#~ msgid "Thanks. {name} can read the investor page now."
+#~ msgstr "Thanks. {name} can read the investor page now."
 
 #: client/src/pages/OpenProposal.tsx
 msgid "A note for the applicant (they will see this)"
@@ -62070,9 +62180,9 @@ msgstr "I'd like to do more here. I want to "
 #~ msgstr "Apply with your draft"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, an investors group"
-msgid "Holding a key with no answer behind it"
-msgstr "Holding a key with no answer behind it"
+#~ msgctxt "stage, an investors group"
+#~ msgid "Holding a key with no answer behind it"
+#~ msgstr "Holding a key with no answer behind it"
 
 #: client/src/components/VentureAccountsCard.tsx
 msgctxt "venture redemption"
@@ -62964,9 +63074,9 @@ msgid "Waiting on others"
 msgstr "Waiting on others"
 
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, the tab of questions and requests people sent"
-msgid "Questions"
-msgstr "Questions"
+#~ msgctxt "admin gate board, the tab of questions and requests people sent"
+#~ msgid "Questions"
+#~ msgstr "Questions"
 
 #: client/src/components/governance/SettingHistory.tsx
 msgctxt "SettingHistory, aria-label"
@@ -64397,9 +64507,9 @@ msgid "Setup step"
 msgstr "Setup step"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, where the key holders are read from"
-msgid "Read from the answers you accepted."
-msgstr "Read from the answers you accepted."
+#~ msgctxt "stage, where the key holders are read from"
+#~ msgid "Read from the answers you accepted."
+#~ msgstr "Read from the answers you accepted."
 
 #: client/src/components/sessions/sessionWords.ts
 msgctxt "live sessions: carriedBacklog"
@@ -64917,9 +65027,9 @@ msgid "My Profile ({0})"
 msgstr "My Profile ({0})"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the let in ask: who is told"
-msgid "Nobody is sent a message. {first} finds the whole page open on their next visit."
-msgstr "Nobody is sent a message. {first} finds the whole page open on their next visit."
+#~ msgctxt "stage, the let in ask: who is told"
+#~ msgid "Nobody is sent a message. {first} finds the whole page open on their next visit."
+#~ msgstr "Nobody is sent a message. {first} finds the whole page open on their next visit."
 
 #: client/src/components/admin/SeraLinkPanel.tsx
 msgctxt "SeraLinkPanel, p"
@@ -65323,9 +65433,9 @@ msgid "Answered"
 msgstr "Answered"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the let in ask"
-msgid "Nothing else opens: no account, no invitation, no email."
-msgstr "Nothing else opens: no account, no invitation, no email."
+#~ msgctxt "stage, the let in ask"
+#~ msgid "Nothing else opens: no account, no invitation, no email."
+#~ msgstr "Nothing else opens: no account, no invitation, no email."
 
 #: client/src/components/admin/OrgChartTab.tsx
 msgctxt "circle standing"
@@ -66262,9 +66372,9 @@ msgid "including {n} roles inside {name}"
 msgstr "including {n} roles inside {name}"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, an investors group"
-msgid "Accepted, with nobody to let in"
-msgstr "Accepted, with nobody to let in"
+#~ msgctxt "stage, an investors group"
+#~ msgid "Accepted, with nobody to let in"
+#~ msgstr "Accepted, with nobody to let in"
 
 #: client/src/components/admin/dock/dockWords.tsx
 msgctxt "guide dock, a prepared change waits to be saved"
@@ -67363,9 +67473,9 @@ msgid "Moon reviews"
 msgstr "Moon reviews"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, an unproven investor answer"
-msgid "This form came from an address nobody has proved, so letting it in would open the page to nobody. Ask them to confirm their email with the code, and send the form again."
-msgstr "This form came from an address nobody has proved, so letting it in would open the page to nobody. Ask them to confirm their email with the code, and send the form again."
+#~ msgctxt "stage, an unproven investor answer"
+#~ msgid "This form came from an address nobody has proved, so letting it in would open the page to nobody. Ask them to confirm their email with the code, and send the form again."
+#~ msgstr "This form came from an address nobody has proved, so letting it in would open the page to nobody. Ask them to confirm their email with the code, and send the form again."
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable guide.voice, label"
@@ -68905,9 +69015,9 @@ msgstr "A short note on why (shown in the draft's history)"
 #~ msgstr "Six steps, and no account needed."
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, nobody asking"
-msgid "The Stage is quiet. No investor is asking to come in."
-msgstr "The Stage is quiet. No investor is asking to come in."
+#~ msgctxt "stage, nobody asking"
+#~ msgid "The Stage is quiet. No investor is asking to come in."
+#~ msgstr "The Stage is quiet. No investor is asking to come in."
 
 #: client/src/pages/GovernanceNow.tsx
 #: client/src/pages/GovernanceTreasury.tsx
@@ -69707,6 +69817,11 @@ msgstr "Their ask was above {ROLE_PAY_CAP_PCT}% of the listed price, so it is he
 msgctxt "the Tower, the one-line connection state, not connected, one step left"
 msgid "Mail is not connected yet, so nothing leaves the village. 1 step is left."
 msgstr "Mail is not connected yet, so nothing leaves the village. 1 step is left."
+
+#: client/src/components/admin/gate/tabNames.ts
+msgctxt "admin gate board, the tab of requests to join the village"
+msgid "Membership"
+msgstr "Membership"
 
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, this week, change a scheduled letter's words"
@@ -74613,9 +74728,9 @@ msgid "How it ends"
 msgstr "How it ends"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, an investors group"
-msgid "Answered no"
-msgstr "Answered no"
+#~ msgctxt "stage, an investors group"
+#~ msgid "Answered no"
+#~ msgstr "Answered no"
 
 #: client/src/components/voice/TalkItOut.tsx
 msgctxt "talk it out: quick start button"
@@ -74957,6 +75072,11 @@ msgctxt "health metric members_total, label"
 msgid "Members"
 msgstr "Members"
 
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, letting an investor in: the question"
+msgid "Let {name} read the whole investor page?"
+msgstr "Let {name} read the whole investor page?"
+
 #: client/src/components/admin/GameRolesTab.tsx
 msgctxt "GameRolesTab, toast"
 msgid "Removed"
@@ -75109,9 +75229,9 @@ msgid "Suggested options"
 msgstr "Suggested options"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the let in ask"
-msgid "from the address the entrance proved"
-msgstr "from the address the entrance proved"
+#~ msgctxt "stage, the let in ask"
+#~ msgid "from the address the entrance proved"
+#~ msgstr "from the address the entrance proved"
 
 #: client/src/components/places/PhotoReportsPanel.tsx
 #~ msgctxt "PhotoReportsPanel, h2"
@@ -75569,9 +75689,9 @@ msgid "A standing example. Its posted rates are here to show what the module doe
 msgstr "A standing example. Its posted rates are here to show what the module does, and nothing you do to them takes effect. Add your own room to clear the examples."
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the investors view's lede, brief"
-msgid "In the order they asked."
-msgstr "In the order they asked."
+#~ msgctxt "stage, the investors view's lede, brief"
+#~ msgid "In the order they asked."
+#~ msgstr "In the order they asked."
 
 #: client/src/components/admin/gate/ComingIn.tsx
 #~ msgctxt "admin gate, the card's door"
@@ -76146,9 +76266,9 @@ msgid "Rated equity, in words"
 msgstr "Rated equity, in words"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, where the key holders are read from"
-msgid "Read from the keys themselves."
-msgstr "Read from the keys themselves."
+#~ msgctxt "stage, where the key holders are read from"
+#~ msgid "Read from the keys themselves."
+#~ msgstr "Read from the keys themselves."
 
 #: client/src/components/admin/gate/Board.tsx
 msgctxt "admin gate board, the section of proposals that name no role"
@@ -76679,10 +76799,20 @@ msgctxt "ProfileImport, span"
 msgid "{0}, {1} line{2}"
 msgstr "{0}, {1} line{2}"
 
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, letting an investor in: how, by a proven address"
+msgid "They read it from the address the entrance proved."
+msgstr "They read it from the address the entrance proved."
+
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: circleLine, a circle and its purpose"
 msgid "{circle}: {purpose}"
 msgstr "{circle}: {purpose}"
+
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, a group of audiences"
+msgid "People who proposed for a role"
+msgstr "People who proposed for a role"
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.letter_team, label"
@@ -77598,6 +77728,11 @@ msgctxt "DecisionOutcome, p"
 msgid "What changed"
 msgstr "What changed"
 
+#: client/src/components/admin/stage/stageWords.ts
+msgctxt "stage, the door to the Gate's Investors tab"
+msgid "New interest, at the Gate"
+msgstr "New interest, at the Gate"
+
 #: client/src/components/admin/hall/HallArrangement.tsx
 msgctxt "admin garden, the Hall's group"
 msgid "Asked of you"
@@ -77834,6 +77969,11 @@ msgstr "See the builders' pool ↗"
 #~ msgctxt "portal entrance: name field"
 #~ msgid "Your name"
 #~ msgstr "Your name"
+
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, of those left out, how many stopped all but essential mail"
+msgid "Of those, {n} asked for essential mail only."
+msgstr "Of those, {n} asked for essential mail only."
 
 #: client/src/components/admin/comms/CommsPeople.tsx
 msgctxt "CommsPeople, button"
@@ -78314,9 +78454,9 @@ msgid "<0/>Leave"
 msgstr "<0/>Leave"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the let in ask's yes"
-msgid "Yes, let them in"
-msgstr "Yes, let them in"
+#~ msgctxt "stage, the let in ask's yes"
+#~ msgid "Yes, let them in"
+#~ msgstr "Yes, let them in"
 
 #: client/src/pages/Bootstrap.tsx
 msgctxt "Bootstrap, placeholder"
@@ -80561,9 +80701,9 @@ msgid "You confirm your email within 48 hours."
 msgstr "You confirm your email within 48 hours."
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, when an investor asked"
-msgid "asked on {day}"
-msgstr "asked on {day}"
+#~ msgctxt "stage, when an investor asked"
+#~ msgid "asked on {day}"
+#~ msgstr "asked on {day}"
 
 #: client/src/components/RewardMoment.tsx
 msgctxt "RewardMoment, button"
@@ -80605,6 +80745,11 @@ msgstr "Download the map as PNG"
 msgctxt "game variable governance.steward_veto_tiers, description"
 msgid "Every decision carries a size: routine, structural, or constitutional. This names the sizes a steward may stop inside the window before a decision lands, and a veto needs the decision to be in reach on both this list and the one above. The default is constitutional on its own, so the role can pause the changes that reshape the village and leaves the smaller ones alone. Write them separated by commas, or write all. Leave it empty and no steward can stop anything, which is a healthy village and not a broken one. Changing this is priced at the top tier and no steward can stop the change, because a role that could veto an edit to its own limits would have none."
 msgstr "Every decision carries a size: routine, structural, or constitutional. This names the sizes a steward may stop inside the window before a decision lands, and a veto needs the decision to be in reach on both this list and the one above. The default is constitutional on its own, so the role can pause the changes that reshape the village and leaves the smaller ones alone. Write them separated by commas, or write all. Leave it empty and no steward can stop anything, which is a healthy village and not a broken one. Changing this is priced at the top tier and no steward can stop the change, because a role that could veto an edit to its own limits would have none."
+
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, letting an investor in: nothing else opens"
+msgid "Nothing else opens: no account, no invitation, no email."
+msgstr "Nothing else opens: no account, no invitation, no email."
 
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module session-card, for whom"
@@ -82554,9 +82699,9 @@ msgid "That didn't go through. Try again."
 msgstr "That didn't go through. Try again."
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, a key with no answer whose member has no name"
-msgid "A member account"
-msgstr "A member account"
+#~ msgctxt "stage, a key with no answer whose member has no name"
+#~ msgid "A member account"
+#~ msgstr "A member account"
 
 #: client/src/components/admin/AdminSeraLink.tsx
 msgctxt "AdminSeraLink, a"
@@ -84822,6 +84967,11 @@ msgstr "ready to rewild"
 msgctxt "game variable village.satellite_provider, choice esri-open, label"
 msgid "Esri World Imagery, no key"
 msgstr "Esri World Imagery, no key"
+
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, an audience"
+msgid "People who proposed for chosen roles"
+msgstr "People who proposed for chosen roles"
 
 #: client/src/components/pay/PaySteps.tsx
 msgctxt "pay page, button"
@@ -88803,9 +88953,9 @@ msgid "Structural changes: unity floor"
 msgstr "Structural changes: unity floor"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, a refused decision with no sentence"
-msgid "The server did not say why."
-msgstr "The server did not say why."
+#~ msgctxt "stage, a refused decision with no sentence"
+#~ msgid "The server did not say why."
+#~ msgstr "The server did not say why."
 
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module forum, benefit 1"
@@ -90050,9 +90200,9 @@ msgid "Saved the agent paths."
 msgstr "Saved the agent paths."
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, who is told when a door closes"
-msgid "Nobody is sent a message. They find the page closed on their next visit."
-msgstr "Nobody is sent a message. They find the page closed on their next visit."
+#~ msgctxt "stage, who is told when a door closes"
+#~ msgid "Nobody is sent a message. They find the page closed on their next visit."
+#~ msgstr "Nobody is sent a message. They find the page closed on their next visit."
 
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: why a notice of this kind matters, kind redemption_confirmed"
@@ -93990,6 +94140,11 @@ msgctxt "live sessions: saved"
 msgid "Saved. The {name} circle has its meeting rhythm."
 msgstr "Saved. The {name} circle has its meeting rhythm."
 
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, letting an investor in: who is told"
+msgid "{first} is not sent a message. They find the page open on their next visit."
+msgstr "{first} is not sent a message. They find the page open on their next visit."
+
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, needs you could not be read, brief"
 msgid "Unknown."
@@ -94354,6 +94509,11 @@ msgstr "The circle map"
 msgctxt "consent between meetings: a kind that always needs a clear yes"
 msgid "Legal"
 msgstr "Legal"
+
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, the act that opens the investor page to one person"
+msgid "Let them in"
+msgstr "Let them in"
 
 #: client/src/components/proposals/ChangeCard.tsx
 msgctxt "proposed changes"
@@ -96033,9 +96193,9 @@ msgid "Kept on your phone. It sends when you're back in signal."
 msgstr "Kept on your phone. It sends when you're back in signal."
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the let in ask: how they are known"
-msgid "They read it {by}."
-msgstr "They read it {by}."
+#~ msgctxt "stage, the let in ask: how they are known"
+#~ msgid "They read it {by}."
+#~ msgstr "They read it {by}."
 
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: a row, what it is"
@@ -98845,9 +99005,9 @@ msgid "A draft from this queue cannot publish"
 msgstr "A draft from this queue cannot publish"
 
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the investor list refused"
-msgid "The investor answers open to admins. Ask an admin to let someone in."
-msgstr "The investor answers open to admins. Ask an admin to let someone in."
+#~ msgctxt "stage, the investor list refused"
+#~ msgid "The investor answers open to admins. Ask an admin to let someone in."
+#~ msgstr "The investor answers open to admins. Ask an admin to let someone in."
 
 #: client/src/pages/ChangeRequest.tsx
 msgctxt "pick which change a note is about"

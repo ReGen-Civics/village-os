@@ -5214,6 +5214,12 @@ msgctxt "the village guide's name while the village has not named it, read by me
 msgid "the village guide"
 msgstr "la guía de la aldea"
 
+# needs-native-review: "Let them in" on the Gate's investor card, 2026-12-02
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, letting an investor in: not now"
+msgid "Not now"
+msgstr "Ahora no"
+
 #: client/src/components/sessions/HarvestPlant.tsx
 msgctxt "friday harvest, the line under the read back"
 msgid "Nothing is marked as failed. What did not grow goes back to Monday's soil."
@@ -5398,9 +5404,9 @@ msgstr "Cargando los visitantes."
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the investors view's lede"
-msgid "Everyone who asked to read the investor page, in the order they asked. Nobody here is scored, ranked or counted."
-msgstr "Todas las personas que pidieron leer la página de inversores, en el orden en que lo pidieron. Aquí nadie recibe puntuación, puesto ni recuento."
+#~ msgctxt "stage, the investors view's lede"
+#~ msgid "Everyone who asked to read the investor page, in the order they asked. Nobody here is scored, ranked or counted."
+#~ msgstr "Todas las personas que pidieron leer la página de inversores, en el orden en que lo pidieron. Aquí nadie recibe puntuación, puesto ni recuento."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: account email addresses, 24 Nov 2026
@@ -5456,9 +5462,9 @@ msgstr "Su motivo ayuda a la Memoria Organizacional a saber qué enviarle. Una n
 
 # needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, the tab of requests to join the village"
-msgid "Joining"
-msgstr "Unirse"
+#~ msgctxt "admin gate board, the tab of requests to join the village"
+#~ msgid "Joining"
+#~ msgstr "Unirse"
 
 # needs-native-review: Pull a card, today's card, 27 Nov 2026
 #: client/src/pages/TodayCard.tsx
@@ -6287,9 +6293,9 @@ msgstr "Reintentar"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, how an investor reached the village"
-msgid "by their account,"
-msgstr "con su cuenta,"
+#~ msgctxt "stage, how an investor reached the village"
+#~ msgid "by their account,"
+#~ msgstr "con su cuenta,"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: v.version
@@ -9083,9 +9089,9 @@ msgstr "Cambió esta respuesta, así que la dejamos como la escribió. Las palab
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, an investors group"
-msgid "Holding a key"
-msgstr "Tienen llave"
+#~ msgctxt "stage, an investors group"
+#~ msgid "Holding a key"
+#~ msgstr "Tienen llave"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/pages/RoleDraft.tsx
@@ -9767,6 +9773,12 @@ msgctxt "moon recap: MOON_WORDS: takeBack"
 msgid "Take back"
 msgstr "Retirar"
 
+# needs-native-review: the Stage's investors as two doors, 2026-12-02
+#: client/src/components/admin/stage/stageWords.ts
+msgctxt "stage, the door to the Store's investors"
+msgid "Let in, in the Store"
+msgstr "Con entrada, en el Almacén"
+
 #: client/src/pages/RoleDraft.tsx
 #~ msgctxt "role draft next"
 #~ msgid "Select a role to propose"
@@ -10025,6 +10037,12 @@ msgctxt "game variable category"
 msgid "Data lifecycle"
 msgstr "Ciclo de vida de los datos"
 
+# needs-native-review: the Tower's desk, letters to people who proposed for a role, 2 Dec 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, an audience"
+msgid "Everyone who proposed for a role"
+msgstr "Todas las personas que hicieron una propuesta para un rol"
+
 #: client/src/components/roleCard/rewardWords.ts
 msgctxt "role card commitment label"
 msgid "Part time or fractional, contract"
@@ -10095,6 +10113,12 @@ msgstr "Escuchar de nuevo"
 msgctxt "Profile, h2"
 msgid "About you"
 msgstr "Sobre usted"
+
+# needs-native-review: "Let them in" on the Gate's investor card, 2026-12-02
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, letting an investor in failed"
+msgid "That did not go through. {first} is not let in yet."
+msgstr "No se pudo. {first} todavía no tiene entrada."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/ArtLibraryTab.tsx
@@ -10405,6 +10429,12 @@ msgstr "Yo la tomo"
 msgctxt "PeopleLock, Link"
 msgid "Sign in to see who holds them"
 msgstr "Inicie sesión para ver quién los tiene"
+
+# needs-native-review: the Gate board's form tab names, 2026-12-02
+#: client/src/components/admin/gate/tabNames.ts
+msgctxt "admin gate board, the tab of requests to join the village"
+msgid "Becoming a member"
+msgstr "Hacerse miembro"
 
 # needs-native-review: role application checks, usted, 2026-11-26
 #: client/src/components/governance/applicationChecks.ts
@@ -11111,9 +11141,9 @@ msgstr "Escuchar la reflexión de {role}"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, how an investor reached the village"
-msgid "from an address nobody proved,"
-msgstr "desde una dirección que nadie comprobó,"
+#~ msgctxt "stage, how an investor reached the village"
+#~ msgid "from an address nobody proved,"
+#~ msgstr "desde una dirección que nadie comprobó,"
 
 #: client/src/pages/ProposeARole.tsx
 #~ msgctxt "open proposal stone"
@@ -14199,6 +14229,12 @@ msgctxt "PurposeStatementPanel, what the save bar saves"
 msgid "the purpose statement"
 msgstr "la declaración de propósito"
 
+# needs-native-review: the Stage's investors as two doors, 2026-12-02
+#: client/src/components/admin/stage/stageWords.ts
+msgctxt "stage, the investors view after the rooms audit"
+msgid "Investors live at the Gate and in the Store"
+msgstr "Las personas inversoras están en el Portal y en el Almacén"
+
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: copied"
@@ -14287,6 +14323,12 @@ msgstr "{n} acciones de sesiones en vivo están a cargo suyo o de sus roles."
 msgctxt "greenhouse propose, can it be undone"
 msgid "Yes. You can withdraw it until its vote opens."
 msgstr ""
+
+# needs-native-review: the Stage's investors as two doors, 2026-12-02
+#: client/src/components/admin/stage/stageWords.ts
+msgctxt "stage, under the door to the Store's investors"
+msgid "Everyone holding a key to the investor page, and the doors closed."
+msgstr "Todas las personas con llave de la página para inversores, y las puertas cerradas."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: d.default || "blank"
@@ -14910,9 +14952,9 @@ msgstr "Sale {when}."
 
 # needs-native-review: the Stage's investor keys, 30 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, an accepted investor whose key was closed"
-msgid "Their answer still says yes, and their key is closed. To let them in again, move the answer to no on the desk, then let them in here."
-msgstr "Su respuesta todavía dice sí, y su llave está cerrada. Para dejarle entrar de nuevo, pasa la respuesta a no en el escritorio y luego déjale entrar aquí."
+#~ msgctxt "stage, an accepted investor whose key was closed"
+#~ msgid "Their answer still says yes, and their key is closed. To let them in again, move the answer to no on the desk, then let them in here."
+#~ msgstr "Su respuesta todavía dice sí, y su llave está cerrada. Para dejarle entrar de nuevo, pasa la respuesta a no en el escritorio y luego déjale entrar aquí."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/PurposeStatementPanel.tsx
@@ -15197,9 +15239,9 @@ msgstr "Mapa escondido"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the act that takes a key back"
-msgid "Close the door for {first}"
-msgstr "Cerrar la puerta a {first}"
+#~ msgctxt "stage, the act that takes a key back"
+#~ msgid "Close the door for {first}"
+#~ msgstr "Cerrar la puerta a {first}"
 
 # needs-native-review: Find anything, 27 Nov 2026
 #: client/src/components/search/FindAnythingDialog.tsx
@@ -16013,6 +16055,12 @@ msgctxt "role application: check"
 msgid "{head} and {last} are still a draft from Sera. Edit them or press \"Keep this\", then send."
 msgstr "{head} y {last}: siguen siendo un borrador de Sera. Edítelos o pulse \"Quedarme con esto\" y luego envíe."
 
+# needs-native-review: the Stage's investors as two doors, 2026-12-02
+#: client/src/components/admin/stage/stageWords.ts
+msgctxt "stage, the investors view's lede after the rooms audit"
+msgid "Someone new or interested is read and let in at the Gate. Once let in, they are kept in the Store, where a door can be closed."
+msgstr "A quien es nuevo o se interesa se le lee y se le deja entrar en el Portal. Una vez dentro, queda en el Almacén, donde se puede cerrar una puerta."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/SetupWizard.tsx
 msgctxt "Admin, title"
@@ -16118,9 +16166,9 @@ msgstr "Haga una propuesta para este rol"
 
 # needs-native-review: the Stage's investor keys, 30 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, an investors group"
-msgid "Accepted, with the key since closed"
-msgstr "Aceptado, con la llave cerrada después"
+#~ msgctxt "stage, an investors group"
+#~ msgid "Accepted, with the key since closed"
+#~ msgstr "Aceptado, con la llave cerrada después"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/canvas/CanvasFrameSay.tsx
@@ -16473,6 +16521,12 @@ msgstr "Copiar enlace"
 msgctxt "module automation, description"
 msgid "The weekly call becomes assigned work, not content distribution: recordings in, transcripts kept, an AI synthesis whose every task suggestion carries a verbatim quote and timestamp (or is dropped), published to the forum by a human, with suggestions routed to the roles they name. Nothing publishes or applies itself."
 msgstr "La llamada semanal se vuelve trabajo asignado, sin quedarse en contenido para repartir: entran las grabaciones, se guardan las transcripciones, y una síntesis con IA donde cada tarea sugerida lleva una cita textual y su marca de tiempo (o se descarta), que una persona publica en el foro, con las sugerencias dirigidas a los roles que nombran. Nada se publica ni se aplica solo."
+
+# needs-native-review: the Tower's desk, letters to people who proposed for a role, 2 Dec 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, a letter to applicants opened without the applicant desk"
+msgid "This letter is for people who proposed for a role. Only a person who holds the applicant desk as well as the village's letters can change it or send it."
+msgstr "Esta carta es para personas que hicieron una propuesta para un rol. Solo puede cambiarla o enviarla una persona que tenga el escritorio de solicitudes además de las cartas de la aldea."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/canvas/CanvasWorkbookSheet.tsx
@@ -17715,6 +17769,12 @@ msgstr "Cómo se elige"
 #~ msgctxt "founding application review: the price"
 #~ msgid "The suggested price, {0}"
 #~ msgstr "El precio sugerido, {0}"
+
+# needs-native-review: the Tower's desk, letters to people who proposed for a role, 2 Dec 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, a letter to applicants opened without the applicant desk, brief"
+msgid "For applicants: needs the applicant desk."
+msgstr "Para solicitantes: necesita el escritorio de solicitudes."
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/admin/greenhouse/moduleNames.ts
@@ -20252,6 +20312,12 @@ msgstr "Cada lugar de la tierra como una invitación viva, desde la primera idea
 #~ msgid "This season's goals, held by the whole village. Each circle is one goal, and moss spreads into it when we reach it together."
 #~ msgstr "Las metas de esta temporada, sostenidas por todo el pueblo. Cada círculo es una meta, y el musgo crece en ella cuando la alcanzamos juntos."
 
+# needs-native-review: the Tower's desk, letters to people who proposed for a role, 2 Dec 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, an audience"
+msgid "People I choose from the proposals"
+msgstr "Personas que elijo de las propuestas"
+
 # needs-native-review: the Sun Watchtower, mail, 29 Nov 2026
 #: client/src/components/admin/watchtower/VitalsView.tsx
 msgctxt "the Sun Watchtower, mail: the messages module is off"
@@ -20307,9 +20373,9 @@ msgstr "Insignia creada"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, how an investor reached the village"
-msgid "from an address the entrance proved,"
-msgstr "desde una dirección que la entrada comprobó,"
+#~ msgctxt "stage, how an investor reached the village"
+#~ msgid "from an address the entrance proved,"
+#~ msgstr "desde una dirección que la entrada comprobó,"
 
 #: client/src/pages/Roles.tsx
 msgctxt "roles page, other ways to join"
@@ -23022,9 +23088,9 @@ msgstr "Reemplace la clave de Anthropic de su aldea"
 
 # needs-native-review: the Stage's investor keys, 30 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, a key with no answer: who holds it and since when"
-msgid "{who}, let in on {day}"
-msgstr "{who}, con acceso desde el {day}"
+#~ msgctxt "stage, a key with no answer: who holds it and since when"
+#~ msgid "{who}, let in on {day}"
+#~ msgstr "{who}, con acceso desde el {day}"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
@@ -23184,9 +23250,9 @@ msgstr "Propuesto"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, after closing the door"
-msgid "Thanks. The door is closed for {name}."
-msgstr "Gracias. La puerta está cerrada para {name}."
+#~ msgctxt "stage, after closing the door"
+#~ msgid "Thanks. The door is closed for {name}."
+#~ msgstr "Gracias. La puerta está cerrada para {name}."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/roleCard/WaitlistLetter.tsx
@@ -24469,9 +24535,9 @@ msgstr "Preguntar"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the ask before letting someone in"
-msgid "Let {name} read the whole investor page?"
-msgstr "¿Dejar que {name} lea toda la página de inversores?"
+#~ msgctxt "stage, the ask before letting someone in"
+#~ msgid "Let {name} read the whole investor page?"
+#~ msgstr "¿Dejar que {name} lea toda la página de inversores?"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/fireflyPath/limitProblems.ts
@@ -29666,6 +29732,12 @@ msgctxt "WizardField, span"
 msgid "to"
 msgstr "a"
 
+# needs-native-review: the Gate board's form tab names, 2026-12-02
+#: client/src/components/admin/gate/tabNames.ts
+msgctxt "admin gate board, the tab of questions, visit requests and offers people sent"
+msgid "Enquiries"
+msgstr "Consultas"
+
 # needs-native-review: the Power groups page, 1 Dec 2026
 #: client/src/components/admin/powerGroups/powerGroupsWords.ts
 msgctxt "power groups, the button that takes a power off a group"
@@ -31668,9 +31740,9 @@ msgstr "Nuestra redacción: {0}"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the investors view"
-msgid "Who asked to read the investor page"
-msgstr "Quién pidió leer la página de inversores"
+#~ msgctxt "stage, the investors view"
+#~ msgid "Who asked to read the investor page"
+#~ msgstr "Quién pidió leer la página de inversores"
 
 # needs-native-review: Beyond the role, the village's own prompt (the lead, 1 Dec 2026)
 #: client/src/pages/gameMechanicsDialWords4.ts
@@ -40252,9 +40324,9 @@ msgstr "Solo para aldeas maduras"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, opens an investor's answers"
-msgid "Read their answers"
-msgstr "Leer sus respuestas"
+#~ msgctxt "stage, opens an investor's answers"
+#~ msgid "Read their answers"
+#~ msgstr "Leer sus respuestas"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/ChangeRequest.tsx
@@ -40283,6 +40355,12 @@ msgstr "Las otras recaudaciones de la aldea"
 msgctxt "map circle card, a venture to build and run"
 msgid "future venture"
 msgstr "emprendimiento futuro"
+
+# needs-native-review: the Tower's desk, letters to people who proposed for a role, 2 Dec 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, an applicant audience with nobody chosen"
+msgid "Choose at least one person from the proposals."
+msgstr "Elige al menos una persona de las propuestas."
 
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/openProposal/decideWords.ts
@@ -41014,6 +41092,12 @@ msgstr "Todas las metas"
 msgctxt "sera pay"
 msgid "Open this role's pay"
 msgstr "Abrir el pago de este rol"
+
+# needs-native-review: "Let them in" on the Gate's investor card, 2026-12-02
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, letting an investor in: how, by their account"
+msgid "They read it signed in to their own account."
+msgstr "La lee con la sesión iniciada en su propia cuenta."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/budgets/BudgetEditor.tsx
@@ -42148,6 +42232,12 @@ msgstr "Qué peldaño de la escalera otorga \"proposal.open\" solo por progresi�
 msgctxt "Admin, placeholder"
 msgid "Description"
 msgstr "Descripción"
+
+# needs-native-review: the Gate board's form tab names, 2026-12-02
+#: client/src/components/admin/gate/tabNames.ts
+msgctxt "admin gate board, the tab of questions, visit requests and offers people sent"
+msgid "Visits & questions"
+msgstr "Visitas y preguntas"
 
 # needs-native-review: quest card 2, take back work turned in, 2026-11-27
 #: client/src/components/QuestActions.tsx
@@ -47728,6 +47818,12 @@ msgctxt "voice invite: start a recording"
 msgid "Record"
 msgstr "Grabar"
 
+# needs-native-review: "Let them in" on the Gate's investor card, 2026-12-02
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, an investor answer from an address nobody proved"
+msgid "This form came from an address nobody has proved, so letting it in would open the page to nobody. Ask them to confirm their email with the code, and send the form again."
+msgstr "Este formulario llegó desde una dirección que nadie ha comprobado, así que darle entrada no abriría la página a nadie. Pídele que confirme su correo con el código y que envíe el formulario de nuevo."
+
 # needs-native-review: the portal's next moves, QA round 1, 27 Nov 2026
 #: client/src/components/profileDash/QuestsDoor.tsx
 msgctxt "profile My work: the member's quests could not be read"
@@ -48344,6 +48440,12 @@ msgctxt "the bell: several notices of one kind batched into a line, kind ask"
 msgid "{n} asks moved."
 msgstr "{n} pedidos avanzaron."
 
+# needs-native-review: the Gate board's form tab names, 2026-12-02
+#: client/src/components/admin/gate/tabNames.ts
+msgctxt "admin gate board, the tab of requests to join the village"
+msgid "Join requests"
+msgstr "Solicitudes para unirse"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/valuation/PricingDesk.tsx
 msgctxt "pricing desk"
@@ -48575,6 +48677,12 @@ msgstr "La propuesta de un miembro se abre por ahora en su propia página. <0>Á
 msgctxt "game variable unit"
 msgid "vouches"
 msgstr "respaldos"
+
+# needs-native-review: "Let them in" on the Gate's investor card, 2026-12-02
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, said after letting an investor in"
+msgid "Thanks. {first} can read the investor page now. They are kept in the Store from here."
+msgstr "Gracias. {first} ya puede leer la página para inversores. Desde ahora queda en el Almacén."
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -52459,9 +52567,9 @@ msgstr "Preguntar a la aldea"
 
 # needs-native-review: the Stage's investor keys, 30 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, keys with no answer"
-msgid "These keys have no accepted answer behind them, for example because the answer was deleted."
-msgstr "Estas llaves no tienen una respuesta aceptada detrás, por ejemplo porque la respuesta se borró."
+#~ msgctxt "stage, keys with no answer"
+#~ msgid "These keys have no accepted answer behind them, for example because the answer was deleted."
+#~ msgstr "Estas llaves no tienen una respuesta aceptada detrás, por ejemplo porque la respuesta se borró."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/setupGame/SpringPackets.tsx
@@ -54272,9 +54380,9 @@ msgstr "Nombrar un rol"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, an investors group"
-msgid "Asking to come in"
-msgstr "Piden entrar"
+#~ msgctxt "stage, an investors group"
+#~ msgid "Asking to come in"
+#~ msgstr "Piden entrar"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/comms/HostRecapPanel.tsx
@@ -54581,9 +54689,9 @@ msgstr "Enviado al círculo"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the act that opens the investor page to one person"
-msgid "Let them in"
-msgstr "Dejarlos pasar"
+#~ msgctxt "stage, the act that opens the investor page to one person"
+#~ msgid "Let them in"
+#~ msgstr "Dejarlos pasar"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -54825,6 +54933,12 @@ msgstr ""
 msgctxt "week strip, an empty day"
 msgid "Nothing on this day."
 msgstr "Nada este día."
+
+# needs-native-review: the Tower's desk, letters to people who proposed for a role, 2 Dec 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, an applicant audience with no role chosen"
+msgid "Choose at least one role."
+msgstr "Elige al menos un rol."
 
 # needs-native-review: how roles are going, its own page, 27 Nov 2026
 #: client/src/pages/RoleProgress.tsx
@@ -56027,9 +56141,9 @@ msgstr "Volver a su perfil"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, what closing the door does"
-msgid "They can no longer read the investor page. Letting them in again asks first."
-msgstr "Ya no podrán leer la página de inversores. Dejarlos pasar de nuevo pregunta antes."
+#~ msgctxt "stage, what closing the door does"
+#~ msgid "They can no longer read the investor page. Letting them in again asks first."
+#~ msgstr "Ya no podrán leer la página de inversores. Dejarlos pasar de nuevo pregunta antes."
 
 # needs-native-review: work with us intake, usted, 2026-11-30
 #: client/src/pages/WorkWithUs.tsx
@@ -56568,6 +56682,12 @@ msgstr "Nivel gratuito, rápido, español e inglés. Necesita la clave de Groq d
 msgctxt "Mail settings, test button"
 msgid "Send me a test"
 msgstr "Enviarme una prueba"
+
+# needs-native-review: the Stage's investors as two doors, 2026-12-02
+#: client/src/components/admin/stage/stageWords.ts
+msgctxt "stage, under the door to the Gate's Investors tab"
+msgid "Everyone who asked to read the investor page and waits for an answer."
+msgstr "Todas las personas que pidieron leer la página para inversores y esperan una respuesta."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Quests.tsx
@@ -59765,9 +59885,9 @@ msgstr "{0}, confianza {1}"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the investor list failed"
-msgid "The investor answers didn't load. Reload to try again."
-msgstr "No se cargaron las respuestas de inversores. Recarga para intentarlo de nuevo."
+#~ msgctxt "stage, the investor list failed"
+#~ msgid "The investor answers didn't load. Reload to try again."
+#~ msgstr "No se cargaron las respuestas de inversores. Recarga para intentarlo de nuevo."
 
 # needs-native-review: the task board, 26 Nov 2026
 #: client/src/components/tasks/taskWords.ts
@@ -60454,9 +60574,9 @@ msgstr "Conversación"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the let in ask"
-msgid "signed in with their account"
-msgstr "con su cuenta iniciada"
+#~ msgctxt "stage, the let in ask"
+#~ msgid "signed in with their account"
+#~ msgstr "con su cuenta iniciada"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/journal/GuidePanel.tsx
@@ -61970,6 +62090,12 @@ msgstr "Se forman equipos alrededor de las misiones más grandes"
 msgctxt "treasury: hero, a member"
 msgid "The village's cash, in the open"
 msgstr "El efectivo de la aldea, a la vista"
+
+# needs-native-review: the Gate board's form tab names, 2026-12-02
+#: client/src/components/admin/gate/tabNames.ts
+msgctxt "admin gate board, the tab of questions, visit requests and offers people sent"
+msgid "Visits & enquiries"
+msgstr "Visitas y consultas"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/StructureReview.tsx
@@ -67579,9 +67705,9 @@ msgstr "Nombre"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, nobody let in"
-msgid "Nobody holds a key to the investor page yet."
-msgstr "Nadie tiene todavía una llave de la página de inversores."
+#~ msgctxt "stage, nobody let in"
+#~ msgid "Nobody holds a key to the investor page yet."
+#~ msgstr "Nadie tiene todavía una llave de la página de inversores."
 
 # needs-native-review: the site menu, 26 Nov 2026
 #: client/src/config/navWords.ts
@@ -70539,9 +70665,9 @@ msgstr "Cosecha pesada y registrada en Salud de la aldea, sin las lecturas retir
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the let in ask"
-msgid "They see its summary, terms and questions, and can ask for the packet."
-msgstr "Ven su resumen, sus términos y sus preguntas, y pueden pedir el dossier."
+#~ msgctxt "stage, the let in ask"
+#~ msgid "They see its summary, terms and questions, and can ask for the packet."
+#~ msgstr "Ven su resumen, sus términos y sus preguntas, y pueden pedir el dossier."
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/gratitude/MoonsPast.tsx
@@ -71559,6 +71685,12 @@ msgstr "Roles"
 msgid "The date it comes back for review"
 msgstr "La fecha en que vuelve a revisión"
 
+# needs-native-review: "Let them in" on the Gate's investor card, 2026-12-02
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, letting an investor in: the press"
+msgid "Yes, let them in"
+msgstr "Sí, darle entrada"
+
 #: client/src/pages/Events.tsx
 msgctxt "calendar day panel: place in the moon"
 msgid "day {lunarDay} of {moonLength}"
@@ -72160,9 +72292,9 @@ msgstr "Quitar este cambio."
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, after letting someone in"
-msgid "Thanks. {name} can read the investor page now."
-msgstr "Gracias. {name} ya puede leer la página de inversores."
+#~ msgctxt "stage, after letting someone in"
+#~ msgid "Thanks. {name} can read the investor page now."
+#~ msgstr "Gracias. {name} ya puede leer la página de inversores."
 
 #: client/src/pages/OpenProposal.tsx
 msgid "A note for the applicant (they will see this)"
@@ -73174,9 +73306,9 @@ msgstr "Me gustaría hacer más aquí. Quiero "
 
 # needs-native-review: the Stage's investor keys, 30 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, an investors group"
-msgid "Holding a key with no answer behind it"
-msgstr "Con llave y sin respuesta detrás"
+#~ msgctxt "stage, an investors group"
+#~ msgid "Holding a key with no answer behind it"
+#~ msgstr "Con llave y sin respuesta detrás"
 
 # needs-native-review: new words, 24 Nov 2026
 #: client/src/components/VentureAccountsCard.tsx
@@ -74233,9 +74365,9 @@ msgstr "Esperando a otros"
 
 # needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, the tab of questions and requests people sent"
-msgid "Questions"
-msgstr "Preguntas"
+#~ msgctxt "admin gate board, the tab of questions and requests people sent"
+#~ msgid "Questions"
+#~ msgstr "Preguntas"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/governance/SettingHistory.tsx
@@ -75924,9 +76056,9 @@ msgstr "Paso de preparación"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, where the key holders are read from"
-msgid "Read from the answers you accepted."
-msgstr "Leído de las respuestas que aceptaste."
+#~ msgctxt "stage, where the key holders are read from"
+#~ msgid "Read from the answers you accepted."
+#~ msgstr "Leído de las respuestas que aceptaste."
 
 # needs-native-review: the live sessions pages and the meeting rhythm, 26 Nov 2026
 #: client/src/components/sessions/sessionWords.ts
@@ -76538,9 +76670,9 @@ msgstr "Mi perfil ({0})"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the let in ask: who is told"
-msgid "Nobody is sent a message. {first} finds the whole page open on their next visit."
-msgstr "No se envía ningún mensaje. {first} encuentra toda la página abierta en su próxima visita."
+#~ msgctxt "stage, the let in ask: who is told"
+#~ msgid "Nobody is sent a message. {first} finds the whole page open on their next visit."
+#~ msgstr "No se envía ningún mensaje. {first} encuentra toda la página abierta en su próxima visita."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/SeraLinkPanel.tsx
@@ -77025,9 +77157,9 @@ msgstr "Respondidas"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the let in ask"
-msgid "Nothing else opens: no account, no invitation, no email."
-msgstr "No se abre nada más: ni cuenta, ni invitación, ni correo."
+#~ msgctxt "stage, the let in ask"
+#~ msgid "Nothing else opens: no account, no invitation, no email."
+#~ msgstr "No se abre nada más: ni cuenta, ni invitación, ni correo."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/OrgChartTab.tsx
@@ -78141,9 +78273,9 @@ msgstr "incluidos {n} roles dentro de {name}"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, an investors group"
-msgid "Accepted, with nobody to let in"
-msgstr "Aceptadas, sin nadie a quien dejar pasar"
+#~ msgctxt "stage, an investors group"
+#~ msgid "Accepted, with nobody to let in"
+#~ msgstr "Aceptadas, sin nadie a quien dejar pasar"
 
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/dockWords.tsx
@@ -79445,9 +79577,9 @@ msgstr "Revisiones de luna"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, an unproven investor answer"
-msgid "This form came from an address nobody has proved, so letting it in would open the page to nobody. Ask them to confirm their email with the code, and send the form again."
-msgstr "Este formulario llegó desde una dirección que nadie ha comprobado, así que aceptarlo no abriría la página a nadie. Pídeles que confirmen su correo con el código y que vuelvan a enviar el formulario."
+#~ msgctxt "stage, an unproven investor answer"
+#~ msgid "This form came from an address nobody has proved, so letting it in would open the page to nobody. Ask them to confirm their email with the code, and send the form again."
+#~ msgstr "Este formulario llegó desde una dirección que nadie ha comprobado, así que aceptarlo no abriría la página a nadie. Pídeles que confirmen su correo con el código y que vuelvan a enviar el formulario."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
@@ -81261,9 +81393,9 @@ msgstr "Una nota breve sobre el porqué (se muestra en el historial del borrador
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, nobody asking"
-msgid "The Stage is quiet. No investor is asking to come in."
-msgstr "El Escenario está en calma. Ningún inversor pide entrar."
+#~ msgctxt "stage, nobody asking"
+#~ msgid "The Stage is quiet. No investor is asking to come in."
+#~ msgstr "El Escenario está en calma. Ningún inversor pide entrar."
 
 # needs-native-review: one name per page, 27 Nov 2026
 #: client/src/pages/GovernanceNow.tsx
@@ -82199,6 +82331,12 @@ msgstr "Su propuesta superaba el {ROLE_PAY_CAP_PCT}% del precio publicado, así 
 msgctxt "the Tower, the one-line connection state, not connected, one step left"
 msgid "Mail is not connected yet, so nothing leaves the village. 1 step is left."
 msgstr "El correo aún no está conectado, así que nada sale de la aldea. Queda 1 paso."
+
+# needs-native-review: the Gate board's form tab names, 2026-12-02
+#: client/src/components/admin/gate/tabNames.ts
+msgctxt "admin gate board, the tab of requests to join the village"
+msgid "Membership"
+msgstr "Membresía"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -87992,9 +88130,9 @@ msgstr "Cómo termina"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, an investors group"
-msgid "Answered no"
-msgstr "Respondidas con un no"
+#~ msgctxt "stage, an investors group"
+#~ msgid "Answered no"
+#~ msgstr "Respondidas con un no"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/voice/TalkItOut.tsx
@@ -88399,6 +88537,12 @@ msgctxt "health metric members_total, label"
 msgid "Members"
 msgstr "Miembros"
 
+# needs-native-review: "Let them in" on the Gate's investor card, 2026-12-02
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, letting an investor in: the question"
+msgid "Let {name} read the whole investor page?"
+msgstr "¿Dejar que {name} lea toda la página para inversores?"
+
 # needs-native-review: the Power groups toast says what is still true after a removal, 28 Nov 2026
 #: client/src/components/admin/GameRolesTab.tsx
 msgctxt "GameRolesTab, toast"
@@ -88577,9 +88721,9 @@ msgstr "Opciones sugeridas"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the let in ask"
-msgid "from the address the entrance proved"
-msgstr "desde la dirección que la entrada comprobó"
+#~ msgctxt "stage, the let in ask"
+#~ msgid "from the address the entrance proved"
+#~ msgstr "desde la dirección que la entrada comprobó"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/places/PhotoReportsPanel.tsx
@@ -89115,9 +89259,9 @@ msgstr "Un ejemplo fijo. Sus tarifas publicadas están aquí para mostrar lo que
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the investors view's lede, brief"
-msgid "In the order they asked."
-msgstr "En el orden en que lo pidieron."
+#~ msgctxt "stage, the investors view's lede, brief"
+#~ msgid "In the order they asked."
+#~ msgstr "En el orden en que lo pidieron."
 
 # needs-native-review: the Gate's first page, 28 Nov 2026
 #: client/src/components/admin/gate/ComingIn.tsx
@@ -89791,9 +89935,9 @@ msgstr "Participación valorada, en palabras"
 
 # needs-native-review: the Stage's investor keys, 30 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, where the key holders are read from"
-msgid "Read from the keys themselves."
-msgstr "Leído de las llaves mismas."
+#~ msgctxt "stage, where the key holders are read from"
+#~ msgid "Read from the keys themselves."
+#~ msgstr "Leído de las llaves mismas."
 
 # needs-native-review: the one Gate board, 30 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
@@ -90419,11 +90563,23 @@ msgctxt "ProfileImport, span"
 msgid "{0}, {1} line{2}"
 msgstr "{0}, {1} línea{2}"
 
+# needs-native-review: "Let them in" on the Gate's investor card, 2026-12-02
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, letting an investor in: how, by a proven address"
+msgid "They read it from the address the entrance proved."
+msgstr "La lee desde la dirección que comprobó la entrada."
+
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: circleLine, a circle and its purpose"
 msgid "{circle}: {purpose}"
 msgstr "{circle}: {purpose}"
+
+# needs-native-review: the Tower's desk, letters to people who proposed for a role, 2 Dec 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, a group of audiences"
+msgid "People who proposed for a role"
+msgstr "Personas que hicieron una propuesta para un rol"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
@@ -91515,6 +91671,12 @@ msgctxt "DecisionOutcome, p"
 msgid "What changed"
 msgstr "Lo que cambió"
 
+# needs-native-review: the Stage's investors as two doors, 2026-12-02
+#: client/src/components/admin/stage/stageWords.ts
+msgctxt "stage, the door to the Gate's Investors tab"
+msgid "New interest, at the Gate"
+msgstr "Interés nuevo, en el Portal"
+
 #: client/src/components/admin/hall/HallArrangement.tsx
 msgctxt "admin garden, the Hall's group"
 msgid "Asked of you"
@@ -91795,6 +91957,12 @@ msgstr "Ver el fondo de constructores ↗"
 #~ msgctxt "portal entrance: name field"
 #~ msgid "Your name"
 #~ msgstr "Tu nombre"
+
+# needs-native-review: the Tower's desk, letters to people who proposed for a role, 2 Dec 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, of those left out, how many stopped all but essential mail"
+msgid "Of those, {n} asked for essential mail only."
+msgstr "De ellas, {n} pidieron solo el correo esencial."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/CommsPeople.tsx
@@ -92357,9 +92525,9 @@ msgstr "<0/>Salir"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the let in ask's yes"
-msgid "Yes, let them in"
-msgstr "Sí, dejarlos pasar"
+#~ msgctxt "stage, the let in ask's yes"
+#~ msgid "Yes, let them in"
+#~ msgstr "Sí, dejarlos pasar"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Bootstrap.tsx
@@ -95021,9 +95189,9 @@ msgstr "Confirma su correo dentro de 48 horas."
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, when an investor asked"
-msgid "asked on {day}"
-msgstr "lo pidió el {day}"
+#~ msgctxt "stage, when an investor asked"
+#~ msgid "asked on {day}"
+#~ msgstr "lo pidió el {day}"
 
 # needs-native-review: first pass, shell, 24 Nov 2026
 #: client/src/components/RewardMoment.tsx
@@ -95073,6 +95241,12 @@ msgstr "Descargar el mapa como PNG"
 msgctxt "game variable governance.steward_veto_tiers, description"
 msgid "Every decision carries a size: routine, structural, or constitutional. This names the sizes a steward may stop inside the window before a decision lands, and a veto needs the decision to be in reach on both this list and the one above. The default is constitutional on its own, so the role can pause the changes that reshape the village and leaves the smaller ones alone. Write them separated by commas, or write all. Leave it empty and no steward can stop anything, which is a healthy village and not a broken one. Changing this is priced at the top tier and no steward can stop the change, because a role that could veto an edit to its own limits would have none."
 msgstr "Cada decisión tiene un tamaño: rutinaria, estructural o constitucional. Esto indica los tamaños que una persona custodia puede detener dentro de la ventana antes de que una decisión entre en vigor, y un veto necesita que la decisión esté a su alcance tanto en esta lista como en la de arriba. El valor predeterminado es solo constitucional, así que el rol puede pausar los cambios que transforman la aldea y deja en paz los más pequeños. Escríbalos separados por comas, o escriba all. Déjelo vacío y ninguna persona custodia puede detener nada, lo cual es una aldea sana, y nada en ella está roto. Cambiar esto se valora en el nivel más alto y ninguna persona custodia puede detener el cambio, porque un rol que pudiera vetar una edición de sus propios límites no tendría ninguno."
+
+# needs-native-review: "Let them in" on the Gate's investor card, 2026-12-02
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, letting an investor in: nothing else opens"
+msgid "Nothing else opens: no account, no invitation, no email."
+msgstr "No se abre nada más: ni cuenta, ni invitación, ni correo."
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
@@ -97378,9 +97552,9 @@ msgstr "No se pudo enviar. Inténtelo de nuevo."
 
 # needs-native-review: the Stage's investor keys, 30 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, a key with no answer whose member has no name"
-msgid "A member account"
-msgstr "Una cuenta de miembro"
+#~ msgctxt "stage, a key with no answer whose member has no name"
+#~ msgid "A member account"
+#~ msgstr "Una cuenta de miembro"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/AdminSeraLink.tsx
@@ -100045,6 +100219,12 @@ msgstr "listo para volver a lo silvestre"
 msgctxt "game variable village.satellite_provider, choice esri-open, label"
 msgid "Esri World Imagery, no key"
 msgstr "Esri World Imagery, sin clave"
+
+# needs-native-review: the Tower's desk, letters to people who proposed for a role, 2 Dec 2026
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, an audience"
+msgid "People who proposed for chosen roles"
+msgstr "Quienes hicieron una propuesta para los roles elegidos"
 
 # needs-native-review: new words, 23 Nov 2026
 #: client/src/components/pay/PaySteps.tsx
@@ -104736,9 +104916,9 @@ msgstr "Cambios estructurales: piso de unidad"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, a refused decision with no sentence"
-msgid "The server did not say why."
-msgstr "El servidor no dijo por qué."
+#~ msgctxt "stage, a refused decision with no sentence"
+#~ msgid "The server did not say why."
+#~ msgstr "El servidor no dijo por qué."
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
@@ -106202,9 +106382,9 @@ msgstr "Se guardaron los caminos del agente."
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, who is told when a door closes"
-msgid "Nobody is sent a message. They find the page closed on their next visit."
-msgstr "No se envía ningún mensaje. Encuentran la página cerrada en su próxima visita."
+#~ msgctxt "stage, who is told when a door closes"
+#~ msgid "Nobody is sent a message. They find the page closed on their next visit."
+#~ msgstr "No se envía ningún mensaje. Encuentran la página cerrada en su próxima visita."
 
 # needs-native-review: the bell, 26 Nov 2026
 #: client/src/lib/noticeKindWordsI18n.ts
@@ -110840,6 +111020,12 @@ msgctxt "live sessions: saved"
 msgid "Saved. The {name} circle has its meeting rhythm."
 msgstr "Guardado. El círculo {name} tiene su ritmo de reuniones."
 
+# needs-native-review: "Let them in" on the Gate's investor card, 2026-12-02
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, letting an investor in: who is told"
+msgid "{first} is not sent a message. They find the page open on their next visit."
+msgstr "A {first} no se le envía ningún mensaje. Encuentra la página abierta en su próxima visita."
+
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, needs you could not be read, brief"
@@ -111274,6 +111460,12 @@ msgstr "El mapa de círculos"
 msgctxt "consent between meetings: a kind that always needs a clear yes"
 msgid "Legal"
 msgstr "Legal"
+
+# needs-native-review: "Let them in" on the Gate's investor card, 2026-12-02
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, the act that opens the investor page to one person"
+msgid "Let them in"
+msgstr "Darle entrada"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/proposals/ChangeCard.tsx
@@ -113240,9 +113432,9 @@ msgstr "Guardado en su teléfono. Se envía cuando vuelva a tener señal."
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the let in ask: how they are known"
-msgid "They read it {by}."
-msgstr "La leen {by}."
+#~ msgctxt "stage, the let in ask: how they are known"
+#~ msgid "They read it {by}."
+#~ msgstr "La leen {by}."
 
 # needs-native-review: the rows of /admin/review, 25 Nov 2026
 #: client/src/components/reviewInbox/sourceWords.ts
@@ -116559,9 +116751,9 @@ msgstr "Un borrador de esta cola no se puede publicar"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
-msgctxt "stage, the investor list refused"
-msgid "The investor answers open to admins. Ask an admin to let someone in."
-msgstr "Las respuestas de inversores se abren a los admins. Pide a un admin que deje pasar a alguien."
+#~ msgctxt "stage, the investor list refused"
+#~ msgid "The investor answers open to admins. Ask an admin to let someone in."
+#~ msgstr "Las respuestas de inversores se abren a los admins. Pide a un admin que deje pasar a alguien."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/ChangeRequest.tsx
