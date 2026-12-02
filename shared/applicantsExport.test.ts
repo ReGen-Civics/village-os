@@ -1,21 +1,21 @@
 /**
- * The applicants spreadsheet's file rules (shared/applicantsExport.ts): exactly seven columns, a byte order mark so a
+ * The applicants spreadsheet's file rules (shared/applicantsExport.ts): exactly eight columns, a byte order mark so a
  * Spanish name opens as written, every cell quoted, and a cell that starts like a formula made text.
  */
 import { describe, expect, it } from "vitest";
 import { APPLICANTS_EXPORT_COLUMNS, applicantsCsv, csvCell, exportFileName, exportRoleOf, joiningStepWords, stageWords, type ApplicantExportRow } from "./applicantsExport";
 
-const ROW: ApplicantExportRow = { name: "Inés Peña", email: "ines@example.test", proposedFor: "Spring Keeper", kind: "role", stage: "Received", proposedOn: "2026-11-30", letters: true };
+const ROW: ApplicantExportRow = { name: "Inés Peña", email: "ines@example.test", proposedFor: "Spring Keeper", kind: "role", stage: "Received", proposedOn: "2026-11-30", letters: true, alreadyMember: false };
 
 describe("the applicants file", () => {
-  it("starts with a byte order mark and has exactly the seven columns, then one line per row", () => {
-    const csv = applicantsCsv([ROW, { ...ROW, name: "Ben", letters: false }]);
+  it("starts with a byte order mark and has exactly the eight columns, then one line per row", () => {
+    const csv = applicantsCsv([ROW, { ...ROW, name: "Ben", letters: false, alreadyMember: true }]);
     expect(csv.charCodeAt(0)).toBe(0xfeff);
     const lines = csv.slice(1).split("\r\n");
-    expect(lines[0]).toBe('"name","email","proposed_for","kind","stage","proposed_on","letters"');
-    expect(APPLICANTS_EXPORT_COLUMNS).toHaveLength(7);
-    expect(lines[1]).toBe('"Inés Peña","ines@example.test","Spring Keeper","role","Received","2026-11-30","yes"');
-    expect(lines[2]).toContain('"no"');
+    expect(lines[0]).toBe('"name","email","proposed_for","kind","stage","proposed_on","letters","already_member"');
+    expect(APPLICANTS_EXPORT_COLUMNS).toHaveLength(8);
+    expect(lines[1]).toBe('"Inés Peña","ines@example.test","Spring Keeper","role","Received","2026-11-30","yes","no"');
+    expect(lines[2]).toMatch(/"no","yes"$/);
     expect(lines).toHaveLength(4); // header, two rows, and the final line end
     expect(lines[3]).toBe("");
   });

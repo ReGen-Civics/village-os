@@ -59,3 +59,42 @@ export async function accountsForExport(pool: Pool, ids: readonly string[]): Pro
   const [rows] = await pool.query<RowDataPacket[]>("SELECT id, email, is_agent FROM users WHERE id IN (?)", [[...ids]]);
   return new Map(rows.map((r) => [String(r.id), { email: String(r.email ?? ""), agent: Number(r.is_agent) === 1 }]));
 }
+
+export interface SeatApplicationForExport {
+  id: string;
+  candidateUserId: string;
+  name: string;
+  email: string;
+  agent: boolean;
+  roleIds: string[];
+  status: string;
+  createdAt: Date | null;
+}
+
+/** Members' applications for roles, with their account's name and address, oldest first. */
+export async function seatApplicationsForExport(pool: Pool): Promise<SeatApplicationForExport[]> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    "SELECT sa.id, sa.candidate_user_id, sa.seat_ids, sa.status, sa.created_at, u.name, u.email, u.is_agent " +
+      "FROM seat_applications sa JOIN users u ON u.id = sa.candidate_user_id ORDER BY sa.created_at, sa.id",
+  );
+  return rows.map((r) => {
+    let ids: unknown = r.seat_ids;
+    if (typeof ids === "string") {
+      try {
+        ids = JSON.parse(ids);
+      } catch {
+        ids = [];
+      }
+    }
+    return {
+      id: String(r.id),
+      candidateUserId: String(r.candidate_user_id),
+      name: String(r.name ?? "").trim(),
+      email: String(r.email ?? "").trim(),
+      agent: Number(r.is_agent) === 1,
+      roleIds: Array.isArray(ids) ? Array.from(new Set(ids.map(String).filter(Boolean))) : [],
+      status: String(r.status ?? ""),
+      createdAt: r.created_at ? new Date(r.created_at) : null,
+    };
+  });
+}

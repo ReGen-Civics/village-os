@@ -4,8 +4,8 @@
  * server's (server/routes/applicantsExport.ts): admins and founders, a person, never an agent.
  *
  * It asks for the role choices first, and draws NOTHING when that is refused, so a reader who may not download sees no
- * button at all. The file carries names, addresses, what each person proposed for, its kind, its stage, the day and
- * whether they said yes to letters; never an answer, a reference, a note or a vote.
+ * button at all. The file carries names, addresses, what each person proposed for, its kind, its stage, the day,
+ * whether they said yes to letters and whether they are already a member; never an answer, a reference, a note or a vote.
  */
 import { useEffect, useId, useState } from "react";
 import { useLingui } from "@lingui/react/macro";

@@ -16,7 +16,7 @@ function serve(rolesOk: boolean) {
     vi.fn(async (url: string) => {
       calls.push(url);
       if (url.endsWith("/roles")) return rolesOk ? { ok: true, json: async () => ({ roles: [{ id: "role-springs", name: "Spring Keeper" }] }) } : { ok: false, json: async () => ({}) };
-      return { ok: true, headers: { get: () => 'attachment; filename="applicants-2026-12-02.csv"' }, blob: async () => new Blob(["﻿name"]) };
+      return { ok: true, headers: { get: () => 'attachment; filename="applicants-2026-12-02.csv"' }, blob: async () => new Blob(["\uFEFFname"]) };
     }),
   );
   URL.createObjectURL = vi.fn(() => "blob:x");

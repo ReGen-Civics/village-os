@@ -3,8 +3,10 @@
  * for now just a csv file for the list would be great"). The pure half: the columns, the words, the file's safety.
  * The read is server/repos/applicantsExport.ts; the door is server/routes/applicantsExport.ts.
  *
- *   ONE ROW PER PERSON PER PROPOSAL   a proposal for a role, a pitch for a future venture, or a joining form
- *   SEVEN COLUMNS, NOTHING ELSE       never an answer, a reference, the background check, a note, a vote or a score
+ *   ONE ROW PER PERSON PER PROPOSAL   a proposal for a role from outside, a pitch for a future venture, a member's
+ *                                     application for a role, or a joining form (the coordinator, 2 Dec 2026: the
+ *                                     list is complete, and `already_member` tells members apart)
+ *   EIGHT COLUMNS, NOTHING ELSE       never an answer, a reference, the background check, a note, a vote or a score
  *   LETTERS                           yes only when the address has a yes to letters on file NOW, the answer every
  *                                     letter's count already reads: a person who stopped letters reads no
  *   IN ARRIVAL ORDER                  nothing here ranks, sorts by merit or suggests anybody
@@ -14,7 +16,7 @@
  */
 import { TRACK_WORDS, type TrackStage } from "./applicantOnboarding";
 
-export const APPLICANTS_EXPORT_COLUMNS = ["name", "email", "proposed_for", "kind", "stage", "proposed_on", "letters"] as const;
+export const APPLICANTS_EXPORT_COLUMNS = ["name", "email", "proposed_for", "kind", "stage", "proposed_on", "letters", "already_member"] as const;
 
 export const APPLICANT_EXPORT_KINDS = ["role", "venture", "joining form"] as const;
 export type ApplicantExportKind = (typeof APPLICANT_EXPORT_KINDS)[number];
@@ -29,6 +31,8 @@ export interface ApplicantExportRow {
   /** The day it was sent, YYYY-MM-DD (UTC), or empty when unknown. */
   proposedOn: string;
   letters: boolean;
+  /** An accepted member of the village now (server/lib/applicantAccount.ts `isAcceptedMember`). */
+  alreadyMember: boolean;
 }
 
 /** A proposal's stage in words: its step on the Gate's track, or how it ended. */
@@ -58,8 +62,9 @@ export function csvCell(value: string): string {
 /** The whole file: a byte order mark, the header, one line per row, CRLF line ends. PURE. */
 export function applicantsCsv(rows: readonly ApplicantExportRow[]): string {
   const lines = [APPLICANTS_EXPORT_COLUMNS.map(csvCell).join(",")];
-  for (const r of rows) lines.push([r.name, r.email, r.proposedFor, r.kind, r.stage, r.proposedOn, r.letters ? "yes" : "no"].map(csvCell).join(","));
-  return `﻿${lines.join("\r\n")}\r\n`;
+  const yn = (b: boolean) => (b ? "yes" : "no");
+  for (const r of rows) lines.push([r.name, r.email, r.proposedFor, r.kind, r.stage, r.proposedOn, yn(r.letters), yn(r.alreadyMember)].map(csvCell).join(","));
+  return `\uFEFF${lines.join("\r\n")}\r\n`;
 }
 
 const ROLE_ID = /^[A-Za-z0-9_.:-]{1,64}$/;

@@ -1,7 +1,7 @@
 /**
  * THE APPLICANTS SPREADSHEET'S DOOR (the lead, 2 Dec 2026; shared/applicantsExport.ts says what is in it).
  *
- *   GET /api/admin/applicants-export          the file, text/csv; ?role=<id> for one role's proposals only
+ *   GET /api/admin/applicants-export          the file, text/csv; ?role=<id> for one role's proposals and applications
  *   GET /api/admin/applicants-export/roles    the roles a proposal names, the Comms Tower's applicant choices
  *
  * WHO: admins and founders, the gate the submissions export uses (`isAdmin`), and only a person. An agent never reads
@@ -19,7 +19,12 @@ import { recordEvent } from "../lib/events";
 import { listOrgRoles } from "../lib/orgChart";
 import { isAgentAccount } from "../repos/agentAccounts";
 import { stageFactsOf } from "../repos/applicationReview";
-import { accountsForExport, joiningFormsForExport, proposalsForExport } from "../repos/applicantsExport";
+import { accountsForExport, joiningFormsForExport, proposalsForExport, seatApplicationsForExport } from "../repos/applicantsExport";
+import { usersRepo } from "../repos/users";
+import { isAcceptedMember } from "../lib/applicantAccount";
+import { isExampleUser } from "../lib/examples";
+import { isTombstone } from "../lib/oauthAccounts";
+import { STATUS_WORDS } from "../../shared/seatApplications";
 import { letterApplicants, roleNamesOf } from "../repos/letterApplicants";
 import { contactsWithLettersYes } from "../repos/commsLetters";
 import { stageAt } from "../../shared/applicationStageTiming";
@@ -46,16 +51,44 @@ export const APPLICANTS_EXPORT_WORDS = {
 const day = (d: Date | null) => (d && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : "");
 const tombstone = (email: string) => email.toLowerCase().endsWith("@anonymized.invalid");
 
-/** Every row, in arrival order: proposals, then joining forms. `roleId` keeps one role's proposals and no form. */
+/**
+ * Every row, in arrival order: outside proposals, members' applications and joining forms together. `roleId` keeps
+ * one role's proposals and applications, and no form.
+ *
+ * An outside proposal the village accepted writes a member's application for its roles (server/lib/openProposalDecide.ts
+ * `placeOnRoles`), with no column linking the two. So a member's application for roles the same person's accepted
+ * proposal already names is that proposal's placement, and is left out: one row per person per proposal.
+ */
 export async function applicantRows(pool: Pool, roleId: string | null, now: Date): Promise<ApplicantExportRow[]> {
-  const [proposals, roles, yes] = await Promise.all([proposalsForExport(pool), listOrgRoles(pool), contactsWithLettersYes(pool)]);
+  const [proposals, seatApps, roles, yes] = await Promise.all([proposalsForExport(pool), seatApplicationsForExport(pool), listOrgRoles(pool), contactsWithLettersYes(pool)]);
   const roleById = new Map(roles.map((r) => [r.id, r]));
   const lettersYes = new Set(yes.map((c) => c.emailKey));
-  const rows: ApplicantExportRow[] = [];
+  const people = usersRepo(pool);
+  const memberByKey = new Map<string, boolean>();
+  /** Whether this address is an accepted member of the village now; never an example or a tombstone. */
+  const memberOf = async (email: string): Promise<boolean> => {
+    const key = emailKeyOf(email);
+    const known = memberByKey.get(key);
+    if (known !== undefined) return known;
+    const m: any = await people.byEmail(email).catch(() => null);
+    const member = !!m && !isExampleUser(m) && !isTombstone({ email: String(m.email ?? "") }) && (await isAcceptedMember(m, pool).catch(() => false));
+    memberByKey.set(key, member);
+    return member;
+  };
+  const named = (ids: readonly string[]) => ids.map((id) => roleById.get(id)).filter((r): r is NonNullable<typeof r> => !!r);
+  const out: Array<{ at: number; row: ApplicantExportRow }> = [];
+  const push = (at: Date | null, row: ApplicantExportRow) => out.push({ at: at && !Number.isNaN(at.getTime()) ? at.getTime() : 0, row });
+
+  const placed = new Map<string, Set<string>>();
   for (const p of proposals) {
+    if (p.status === "adopted") {
+      const key = emailKeyOf(p.email);
+      const roleSet = placed.get(key) ?? new Set<string>();
+      for (const id of p.roleIds) roleSet.add(id);
+      placed.set(key, roleSet);
+    }
     if (roleId && !p.roleIds.includes(roleId)) continue;
-    const named = p.roleIds.map((id) => roleById.get(id)).filter((r): r is NonNullable<typeof r> => !!r);
-    const venture = named.some((r) => r.futureVenture === true);
+    const rs = named(p.roleIds);
     let stage: string;
     if (p.status === "adopted") stage = stageWords("start");
     else if (p.status === "declined" || p.status === "withdrawn") stage = stageWords(p.status);
@@ -63,29 +96,63 @@ export async function applicantRows(pool: Pool, roleId: string | null, now: Date
       const facts = await stageFactsOf(pool, p.id).catch(() => null);
       stage = stageWords(facts ? stageAt(facts, now.getTime()) : "received");
     }
-    rows.push({
+    push(p.createdAt, {
       name: p.name,
       email: p.email,
-      proposedFor: named.map((r) => r.name).join("; "),
-      kind: venture ? "venture" : "role",
+      proposedFor: rs.map((r) => r.name).join("; "),
+      kind: rs.some((r) => r.futureVenture === true) ? "venture" : "role",
       stage,
       proposedOn: day(p.createdAt),
       letters: lettersYes.has(emailKeyOf(p.email)),
+      alreadyMember: await memberOf(p.email),
     });
   }
-  if (roleId) return rows;
-  const forms = await joiningFormsForExport(pool);
-  const accounts = await accountsForExport(pool, Array.from(new Set(forms.map((f) => f.userId).filter((x): x is string => !!x))));
-  for (const f of forms) {
-    const account = f.userId ? accounts.get(f.userId) : undefined;
-    if (account?.agent) continue;
-    const given = typeof f.data.email === "string" ? f.data.email.trim() : "";
-    const email = given || account?.email || "";
-    if (!email || tombstone(email)) continue;
-    const name = typeof f.data.name === "string" && f.data.name.trim() ? f.data.name.trim() : (f.userName ?? "");
-    rows.push({ name, email, proposedFor: formKindWords(f.type), kind: "joining form", stage: joiningStepWords(f.status), proposedOn: day(f.submittedAt), letters: lettersYes.has(emailKeyOf(email)) });
+
+  for (const a of seatApps) {
+    if (a.agent || !a.email || tombstone(a.email)) continue;
+    if (roleId && !a.roleIds.includes(roleId)) continue;
+    const fromProposal = placed.get(emailKeyOf(a.email));
+    if (fromProposal && a.roleIds.length > 0 && a.roleIds.every((id) => fromProposal.has(id))) continue;
+    const rs = named(a.roleIds);
+    push(a.createdAt, {
+      name: a.name,
+      email: a.email,
+      proposedFor: rs.map((r) => r.name).join("; "),
+      kind: rs.some((r) => r.futureVenture === true) ? "venture" : "role",
+      stage: (STATUS_WORDS as Record<string, string>)[a.status] ?? a.status,
+      proposedOn: day(a.createdAt),
+      letters: lettersYes.has(emailKeyOf(a.email)),
+      alreadyMember: await memberOf(a.email),
+    });
   }
-  return rows;
+
+  if (!roleId) {
+    const forms = await joiningFormsForExport(pool);
+    const accounts = await accountsForExport(pool, Array.from(new Set(forms.map((f) => f.userId).filter((x): x is string => !!x))));
+    for (const f of forms) {
+      const account = f.userId ? accounts.get(f.userId) : undefined;
+      if (account?.agent) continue;
+      const given = typeof f.data.email === "string" ? f.data.email.trim() : "";
+      const email = given || account?.email || "";
+      if (!email || tombstone(email)) continue;
+      const name = typeof f.data.name === "string" && f.data.name.trim() ? f.data.name.trim() : (f.userName ?? "");
+      push(f.submittedAt, {
+        name,
+        email,
+        proposedFor: formKindWords(f.type),
+        kind: "joining form",
+        stage: joiningStepWords(f.status),
+        proposedOn: day(f.submittedAt),
+        letters: lettersYes.has(emailKeyOf(email)),
+        alreadyMember: await memberOf(email),
+      });
+    }
+  }
+  // Arrival order across all three, stable within the same moment. Nothing else orders anybody.
+  return out
+    .map((x, i) => ({ ...x, i }))
+    .sort((a, b) => a.at - b.at || a.i - b.i)
+    .map((x) => x.row);
 }
 
 export function register(app: Express, deps: ApplicantsExportDeps): void {

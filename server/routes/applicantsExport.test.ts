@@ -2,8 +2,9 @@
  * THE APPLICANTS SPREADSHEET ON ITS ROUTE (the lead, 2 Dec 2026), over a provisioned schema. The handlers are called
  * directly; `isAdmin` is a fake that answers from each person's role, as the real gate would.
  *
- *   - an admin gets the file: exactly the seven columns, one row per person per proposal, in arrival order, never an
- *     unconfirmed, anonymised or agent's proposal, and letters read from the post office's answer now
+ *   - an admin gets the file: exactly the eight columns, one row per person per proposal, in arrival order, never an
+ *     unconfirmed, anonymised or agent's proposal, letters read from the post office's answer now, members' own
+ *     applications marked already a member, and an accepted outsider's placement never a second row
  *   - a formula-shaped name is made text
  *   - a role filter keeps that role's proposals and no joining form
  *   - signed out 401; a member who is not an admin 403; an agent account and the connector 403, before anything is read
@@ -30,7 +31,9 @@ const ADMIN = { id: "u-admin", name: "Ada Admin", email: "ada@example.test", rol
 const MEMBER = { id: "u-member", name: "Mo Member", email: "mo@example.test", role: "member" };
 const BOT = { id: "u-bot", name: "Ops agent", email: "bot@example.test", role: "admin" };
 const JOINER = { id: "u-joiner", name: "Jo Joiner", email: "jo@example.test", role: "member" };
-const PEOPLE = [ADMIN, MEMBER, BOT, JOINER];
+/** An outsider the village accepted: their proposal made them an account and a member's application for its roles. */
+const FORMULA = { id: "u-formula", name: "Formula Person", email: "formula@example.test", role: "member" };
+const PEOPLE = [ADMIN, MEMBER, BOT, JOINER, FORMULA];
 
 function setup() {
   const handlers = new Map<string, Handler>();
@@ -85,6 +88,13 @@ async function proposal(name: string, email: string, status: string, roleIds: st
   return id;
 }
 
+async function seatApplication(id: string, who: string, roleIds: string[], status: string, at: string): Promise<void> {
+  await pool.query( // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    "INSERT INTO seat_applications (id, candidate_user_id, proposed_by, seat_ids, settings_json, settings_hash, term_ends_at, status, created_at) VALUES (?, ?, ?, ?, '{}', 'h', '2027-06-01 00:00:00', ?, ?)",
+    [id, who, who, JSON.stringify(roleIds), status, at],
+  );
+}
+
 async function lettersYes(email: string): Promise<void> {
   const c = await upsertContact(pool, { id: `ct_${email.replace(/\W/g, "")}`, emailKey: email, email, name: null, userId: null, source: "test", timezone: null });
   await upsertPermission(pool, { contactId: c.id, kind: "letters", state: "yes", basis: "asked", source: "test", evidence: {} });
@@ -94,7 +104,7 @@ beforeAll(async () => {
   if (!configured) return;
   db = await provisionTestDb();
   pool = testPool(db, { connectionLimit: 4 });
-  for (const p of PEOPLE) await usersRepo(pool).add({ id: p.id, name: p.name, email: p.email, passwordHash: "x", paths: [] } as any);
+  for (const p of PEOPLE) await usersRepo(pool).add({ id: p.id, name: p.name, email: p.email, passwordHash: "x", paths: [], ...(p === MEMBER ? { membershipGranted: true } : {}) } as any);
   await pool.query("UPDATE users SET is_agent = 1 WHERE id = ?", [BOT.id]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
   await pool.query("INSERT INTO org_roles (id, name, seats) VALUES ('role-springs', 'Spring Keeper', 1), ('role-bakery', 'Bakery Founder', 1)"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
   await pool.query("UPDATE org_roles SET future_venture = 1 WHERE id = 'role-bakery'"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
@@ -106,6 +116,9 @@ beforeAll(async () => {
   await proposal("Kept By Agent", "keeper@example.test", "confirmed", ["role-springs"], { agent: true });
   await pool.query("INSERT INTO submissions (id, type, status, data, user_id, user_name, submitted_at) VALUES (?, 'membership-request', 'reviewing', ?, ?, ?, '2026-11-20 10:00:00')", ["sub-join-1", JSON.stringify({ name: "Jo Joiner" }), JOINER.id, JOINER.name]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
   await pool.query("INSERT INTO submissions (id, type, status, data, submitted_at) VALUES ('sub-q-1', 'contact', 'new', ?, '2026-11-21 10:00:00')", [JSON.stringify({ name: "Not A Joiner", email: "question@example.test" })]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+  // A member's own application for a role, and the application an accepted outsider's adoption wrote for theirs.
+  await seatApplication("sa-member-1", MEMBER.id, ["role-springs"], "awaiting-holder", "2026-11-10 09:00:00");
+  await seatApplication("sa-placed-1", FORMULA.id, ["role-springs"], "awaiting-holder", "2026-11-04 09:00:00");
   await lettersYes("ines@example.test");
   await lettersYes("jo@example.test");
 });
@@ -115,10 +128,10 @@ afterAll(async () => {
   await db?.drop();
 });
 
-const lines = (csv: string) => csv.replace(/^﻿/, "").split("\r\n").filter(Boolean);
+const lines = (csv: string) => csv.replace(/^\uFEFF/, "").split("\r\n").filter(Boolean);
 
 describe.skipIf(!configured)("the applicants spreadsheet, on its route", () => {
-  it("an admin gets exactly the seven columns, one row per person per proposal, in arrival order, nothing private", async () => {
+  it("an admin gets exactly the eight columns, one row per person per proposal, in arrival order, nothing private", async () => {
     const { call } = setup();
     const r = await call(APPLICANTS_EXPORT_PATH, ADMIN.id);
     expect(r.status, JSON.stringify(r.body)).toBe(200);
@@ -126,12 +139,14 @@ describe.skipIf(!configured)("the applicants spreadsheet, on its route", () => {
     expect(r.headers["content-disposition"]).toBe('attachment; filename="applicants-2026-12-02.csv"');
     expect(String(r.body).charCodeAt(0)).toBe(0xfeff);
     expect(lines(r.body)).toEqual([
-      '"name","email","proposed_for","kind","stage","proposed_on","letters"',
-      '"Inés Peña","ines@example.test","Spring Keeper","role","Received","2026-11-01","yes"',
-      // A formula-shaped name is made text.
-      '"\'=HYPERLINK(""http://x"",""click"")","formula@example.test","Spring Keeper","role","Start","2026-11-02","no"',
-      '"Bo Baker","bo@example.test","Bakery Founder","venture","Declined","2026-11-03","no"',
-      '"Jo Joiner","jo@example.test","Membership request","joining form","Reviewing","2026-11-20","yes"',
+      '"name","email","proposed_for","kind","stage","proposed_on","letters","already_member"',
+      '"Inés Peña","ines@example.test","Spring Keeper","role","Received","2026-11-01","yes","no"',
+      // A formula-shaped name is made text. Their adoption's own application (4 Nov) is this proposal, never a second row.
+      '"\'=HYPERLINK(""http://x"",""click"")","formula@example.test","Spring Keeper","role","Start","2026-11-02","no","no"',
+      '"Bo Baker","bo@example.test","Bakery Founder","venture","Declined","2026-11-03","no","no"',
+      // A member's own application: the list is complete, and the last column tells them apart.
+      '"Mo Member","mo@example.test","Spring Keeper","role","Waiting for a role holder","2026-11-10","no","yes"',
+      '"Jo Joiner","jo@example.test","Membership request","joining form","Reviewing","2026-11-20","yes","no"',
     ]);
     // Never an answer, the unconfirmed, the erased, an agent's proposal, or a question form.
     for (const absent of ["A private answer", "una@example.test", "eve@example.test", "keeper@example.test", "question@example.test"]) expect(r.body).not.toContain(absent);
@@ -140,7 +155,10 @@ describe.skipIf(!configured)("the applicants spreadsheet, on its route", () => {
   it("a role filter keeps that role's proposals and no joining form", async () => {
     const { call } = setup();
     const r = await call(APPLICANTS_EXPORT_PATH, ADMIN.id, { query: { role: "role-bakery" } });
-    expect(lines(r.body).slice(1)).toEqual(['"Bo Baker","bo@example.test","Bakery Founder","venture","Declined","2026-11-03","no"']);
+    expect(lines(r.body).slice(1)).toEqual(['"Bo Baker","bo@example.test","Bakery Founder","venture","Declined","2026-11-03","no","no"']);
+    // A member's application for the role is in its list; no joining form is.
+    const springs = lines((await call(APPLICANTS_EXPORT_PATH, ADMIN.id, { query: { role: "role-springs" } })).body).slice(1);
+    expect(springs.map((l) => l.split('","')[1])).toEqual(["ines@example.test", "formula@example.test", "mo@example.test"]);
     expect((await call(APPLICANTS_EXPORT_PATH, ADMIN.id, { query: { role: "not a role!" } })).status).toBe(400);
     // The role choices are the Comms Tower's: the roles a proposal names.
     const roles = await call(`${APPLICANTS_EXPORT_PATH}/roles`, ADMIN.id);
@@ -175,7 +193,7 @@ describe.skipIf(!configured)("the applicants spreadsheet, on its route", () => {
     await call(APPLICANTS_EXPORT_PATH, MEMBER.id);
     const [events]: any = await pool.query("SELECT kind, text, actor_user_id, entity_ref, audience FROM health_events WHERE entity_type = 'applicants_export' ORDER BY at, id"); // module-review-ok: the stored rows, read back raw from the scratch schema this suite provisioned
     expect(events).toEqual([
-      { kind: "audit", text: "Applicants list downloaded: 4 row(s), every role and joining form.", actor_user_id: ADMIN.id, entity_ref: "all", audience: "admin" },
+      { kind: "audit", text: "Applicants list downloaded: 5 row(s), every role and joining form.", actor_user_id: ADMIN.id, entity_ref: "all", audience: "admin" },
       { kind: "audit", text: "Applicants list downloaded: 1 row(s), one role (role-bakery).", actor_user_id: ADMIN.id, entity_ref: "role-bakery", audience: "admin" },
     ]);
     expect(JSON.stringify(events)).not.toContain("@");
