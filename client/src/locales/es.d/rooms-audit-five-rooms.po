@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=utf-8\n"
+
+# needs-native-review: rooms audit, five rooms to their homes, 2 Dec 2026
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Hall to the Art library in the Library"
+msgid "Role card pictures are in the Library"
+msgstr "Las imágenes de las tarjetas de rol están en la Biblioteca"
+
+# needs-native-review: rooms audit, five rooms to their homes, 2 Dec 2026
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Greenhouse to Badges in the Hall"
+msgid "What badges let people do is in the Hall"
+msgstr "Lo que las insignias permiten hacer está en el Salón"
+
+# needs-native-review: rooms audit, five rooms to their homes, 2 Dec 2026
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Greenhouse to the Exchange in the Store"
+msgid "Run the exchange from the Store"
+msgstr "Gestione el intercambio desde el Almacén"
+
+# needs-native-review: rooms audit, five rooms to their homes, 2 Dec 2026
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Greenhouse to the Crowdpool in the Store"
+msgid "Run the crowdpool from the Store"
+msgstr "Gestione el fondo colectivo desde el Almacén"
+
+# needs-native-review: rooms audit, five rooms to their homes, 2 Dec 2026
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Greenhouse to Calls in the Tower"
+msgid "Scheduled calls are in the Tower"
+msgstr "Las llamadas programadas están en la Torre"

@@ -31,6 +31,16 @@ export const BREADCRUMBS: readonly Breadcrumb[] = [
   // Move 3: feedback and reports need a person to read and act, so they wait at the Fire.
   { in: "hall", tab: "feedback", label: msg({ message: "Read feedback at the Fire", context: "admin garden, a breadcrumb in the Hall to Feedback at the Fire" }) },
   { in: "hall", tab: "reports", label: msg({ message: "Look at reports at the Fire", context: "admin garden, a breadcrumb in the Hall to Reports at the Fire" }) },
+  // The unsure moves the lead approved (1 Dec 2026), each to its most likely home.
+  // Pictures are the Library's word, and these are the paintings on the role cards.
+  { in: "hall", tab: "art-library", label: msg({ message: "Role card pictures are in the Library", context: "admin garden, a breadcrumb in the Hall to the Art library in the Library" }) },
+  // A badge can carry powers, through the one capability gate.
+  { in: "greenhouse", tab: "badges-admin", label: msg({ message: "What badges let people do is in the Hall", context: "admin garden, a breadcrumb in the Greenhouse to Badges in the Hall" }) },
+  // Money. The shelf still switches each module on and off.
+  { in: "greenhouse", tab: "exchange-admin", label: msg({ message: "Run the exchange from the Store", context: "admin garden, a breadcrumb in the Greenhouse to the Exchange in the Store" }) },
+  { in: "greenhouse", tab: "crowdpool-admin", label: msg({ message: "Run the crowdpool from the Store", context: "admin garden, a breadcrumb in the Greenhouse to the Crowdpool in the Store" }) },
+  // The Tower holds mail and the calendar.
+  { in: "greenhouse", tab: "calls-admin", label: msg({ message: "Scheduled calls are in the Tower", context: "admin garden, a breadcrumb in the Greenhouse to Calls in the Tower" }) },
 ];
 
 /** The breadcrumbs drawn in one place, in the table's order. */

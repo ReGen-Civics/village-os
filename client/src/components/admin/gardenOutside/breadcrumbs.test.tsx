@@ -38,6 +38,14 @@ describe("the breadcrumb table", () => {
     expect(breadcrumbsIn("hall").map((b) => b.tab)).toEqual(expect.arrayContaining(["feedback", "reports"]));
   });
 
+  it("puts the five unsure rooms in their most likely homes, each with its breadcrumb (the lead, 1 Dec 2026)", () => {
+    const homes = { "art-library": ["library", "hall"], "badges-admin": ["hall", "greenhouse"], "exchange-admin": ["store", "greenhouse"], "crowdpool-admin": ["store", "greenhouse"], "calls-admin": ["tower", "greenhouse"] } as const;
+    for (const [tab, [home, left]] of Object.entries(homes)) {
+      expect(tabEntry(tab)?.place, tab).toBe(home);
+      expect(breadcrumbsIn(left).map((b) => b.tab), `${tab} breadcrumb in ${left}`).toContain(tab);
+    }
+  });
+
   it("puts Compare proposals at the Gate, and leaves its breadcrumb in the Hall", () => {
     expect(ADMIN_TABS.find((t) => t.key === "compare")?.place).toBe("gate");
     expect(breadcrumbsIn("hall").map((b) => b.tab)).toContain("compare");
