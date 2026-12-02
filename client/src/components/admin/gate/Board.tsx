@@ -59,6 +59,8 @@ import BoardFilters from "./BoardFilters";
 import CardFace, { type CardFaceFacts } from "./CardFace";
 import CardTimeline from "./CardTimeline";
 import WriteLetter from "./WriteLetter";
+import { openFromBlank } from "./cardDoor";
+import { TAB_NAMES, TAB_NAMES_CHOSEN } from "./tabNames";
 import { readLetterAnswer, readMailReadiness, type MailReadiness } from "@shared/letterAnswer";
 import { actForPrimary, letterLine, mayPress, toldFor, type ActFacts, type ActPower, type GateAct } from "./gateActs";
 
@@ -136,7 +138,7 @@ export function actRequest(act: GateAct, ref: string): { path: string; body: Rec
 export const movableAct = (act: GateAct | null): act is GateAct => !!act && act.kind === "sends";
 
 export default function Board({ token, onOpenView, initialType }: { token: string; onOpenView?: (view: string, params?: Readonly<Record<string, string>>) => void; /** A form's kind named by the address (`type=`): the board opens on the tab that holds it. */ initialType?: string }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const stageWords = useTrackStageWords();
   const cfg = useGameConfig();
   const village = String(cfg?.project?.name ?? "").trim() || t({ message: "the village", context: "admin gate board, the village's name when it is not known" });
@@ -351,9 +353,9 @@ export default function Board({ token, onOpenView, initialType }: { token: strin
   const tabWords: Record<BoardTab, string> = {
     roles: t({ message: "Roles", context: "admin gate board, the tab of proposals for a role" }),
     ventures: t({ message: "Ventures", context: "admin gate board, the tab of pitches for a future venture" }),
-    questions: t({ message: "Questions", context: "admin gate board, the tab of questions and requests people sent" }),
+    questions: i18n._(TAB_NAMES[TAB_NAMES_CHOSEN].questions),
     investors: t({ message: "Investors", context: "admin gate board, the tab of investors' interest" }),
-    joining: t({ message: "Joining", context: "admin gate board, the tab of requests to join the village" }),
+    joining: i18n._(TAB_NAMES[TAB_NAMES_CHOSEN].joining),
   };
   // A FILTER ONLY (U12): it hides cards and never reorders them; people's votes stay the only ranking.
   const stamped = read.votes?.lastStep ?? {};
@@ -593,14 +595,16 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, fa
       className="gate-card"
       data-gate-card={chip.ref}
       data-yours={chip.yours ? "" : undefined}
+      data-gate-opens=""
       draggable={movable && !still}
       onDragStart={(e) => {
         e.dataTransfer?.setData("text/plain", chip.ref);
         onDragStart();
       }}
       onDragEnd={onDragEnd}
+      onClick={openFromBlank}
     >
-      <p className="gate-card-name">{chip.name}</p>
+      <CardHead name={chip.name} door={door} first={first} />
       {chip.roles.length ? <p className="gate-card-line">{roles}</p> : null}
       <p className="gate-card-line">
         {chip.arrived ? <Trans context="admin gate board, a card's arrival">Arrived {when}</Trans> : null}
@@ -628,9 +632,19 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, fa
             </button>
           </details>
         ) : null}
-        <a className="gate-open" {...door} aria-label={t({ message: `Open ${first}'s proposal`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
       </div>
     </li>
+  );
+}
+
+/** A card's head: the name, and the card's one door, its primary act, where the eye lands (cardDoor.ts). */
+function CardHead({ name, door, first }: { name: string; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; first: string }) {
+  const { t } = useLingui();
+  return (
+    <div className="gate-card-head">
+      <p className="gate-card-name">{name}</p>
+      <a className="gate-open gate-door" {...door} data-gate-door="" aria-label={t({ message: `Open ${first}'s proposal`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
+    </div>
   );
 }
 
@@ -640,13 +654,12 @@ function MemberCard({ chip, door, votes }: { chip: MemberChip; door: { href: str
   const first = chip.firstName;
   const roles = list(chip.roles);
   return (
-    <li className="gate-card" data-gate-card={chip.ref}>
-      <p className="gate-card-name">{chip.name}</p>
+    <li className="gate-card" data-gate-card={chip.ref} data-gate-opens="" onClick={openFromBlank}>
+      <CardHead name={chip.name} door={door} first={first} />
       {chip.roles.length ? <p className="gate-card-line">{roles}</p> : null}
       <div className="gate-card-row" role="group" aria-label={t({ message: `What you can do with ${first}'s card`, context: "admin gate board, a card's row of actions" })}>
         <CardVotes cardRef={chip.ref} first={first} tag={chip.statusWords} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} />
         <CardTimeline cardRef={chip.ref} first={first} waitingOn={chip.whoShort} yours={chip.yours} door={door} decide={decideDoor(door)} />
-        <a className="gate-open" {...door} aria-label={t({ message: `Open ${first}'s proposal`, context: "admin gate board, a card's door" })}><Trans context="admin gate board, a card's door, short">Open</Trans></a>
       </div>
     </li>
   );

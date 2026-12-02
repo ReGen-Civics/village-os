@@ -24,6 +24,7 @@ import { INVESTOR_INTEREST_FORM } from "@shared/investorInterest";
 import { gameFetch } from "@/lib/gameApi";
 import CardTimeline from "./CardTimeline";
 import CardVotes from "./CardVotes";
+import { openFromBlank } from "./cardDoor";
 
 type View = "ranked" | "kanban";
 /** A move one step on, or letting an investor in (`accepted`, the desk's own act). */
@@ -116,8 +117,16 @@ export default function InboundBoard({ tab, cards, votes, mayMove, mayOpen, onCh
     const first = firstOf(name);
     const page = formPage(c.type);
     return (
-      <li key={c.ref} className="gate-card" data-gate-card={c.ref}>
-        <p className="gate-card-name">{name}</p>
+      <li key={c.ref} className="gate-card" data-gate-card={c.ref} data-gate-opens={mayOpen ? "" : undefined} onClick={mayOpen ? openFromBlank : undefined}>
+        {/* The card's one door, its primary act, beside the name (cardDoor.ts); a click on the card's blank space opens it too. */}
+        <div className="gate-card-head">
+          <p className="gate-card-name">{name}</p>
+          {mayOpen ? (
+            <a className="gate-open gate-door" href={page} data-gate-door="" aria-label={t({ message: `Open ${first}'s form`, context: "admin gate inbound, a card's door" })}>
+              <Trans context="admin gate board, a card's door, short">Open</Trans>
+            </a>
+          ) : null}
+        </div>
         <p className="gate-card-line">
           {kindWords[c.type] ?? c.type}
           {c.arrived ? <> · <Trans context="admin gate inbound, a card's arrival">Arrived {when(c.arrived)}</Trans></> : null}
@@ -138,11 +147,6 @@ export default function InboundBoard({ tab, cards, votes, mayMove, mayOpen, onCh
           {!mayMove || c.next ? null : mayOpen && c.status === "in-conversation" && acceptedOnItsPage(c.type) ? (
             <a className="gate-open" href={page} data-gate-accept-on-page="">
               <Trans context="admin gate inbound, accepting this form happens on its own page">Accept or decline on its page</Trans>
-            </a>
-          ) : null}
-          {mayOpen ? (
-            <a className="gate-open" href={page} aria-label={t({ message: `Open ${first}'s form`, context: "admin gate inbound, a card's door" })}>
-              <Trans context="admin gate board, a card's door, short">Open</Trans>
             </a>
           ) : null}
         </div>

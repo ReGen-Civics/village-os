@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# needs-native-review: the Gate board's form tab names, 2026-12-02
+msgctxt "admin gate board, the tab of questions, visit requests and offers people sent"
+msgid "Visits & questions"
+msgstr "Visitas y preguntas"
+
+# needs-native-review: the Gate board's form tab names, 2026-12-02
+msgctxt "admin gate board, the tab of requests to join the village"
+msgid "Membership"
+msgstr "Membresía"
+
+# needs-native-review: the Gate board's form tab names, 2026-12-02
+msgctxt "admin gate board, the tab of questions, visit requests and offers people sent"
+msgid "Enquiries"
+msgstr "Consultas"
+
+# needs-native-review: the Gate board's form tab names, 2026-12-02
+msgctxt "admin gate board, the tab of requests to join the village"
+msgid "Join requests"
+msgstr "Solicitudes para unirse"
+
+# needs-native-review: the Gate board's form tab names, 2026-12-02
+msgctxt "admin gate board, the tab of questions, visit requests and offers people sent"
+msgid "Visits & enquiries"
+msgstr "Visitas y consultas"
+
+# needs-native-review: the Gate board's form tab names, 2026-12-02
+msgctxt "admin gate board, the tab of requests to join the village"
+msgid "Becoming a member"
+msgstr "Hacerse miembro"

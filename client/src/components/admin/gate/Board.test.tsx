@@ -15,6 +15,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Board, { actRequest, movableAct } from "./Board";
 import { offersLetIn } from "./InboundBoard";
+import { TAB_NAMES, TAB_NAMES_CHOSEN } from "./tabNames";
 import { APPLICANT_COUNT_HOME, boardOf, mayDropOn, nextStage, noCeilingOf, roleSectionsOf, tabOf } from "./boardModel";
 import { comingInOf, type DeskApplication, type DeskMember } from "./comingInModel";
 import { GATE_ACTS } from "./gateActs";
@@ -663,7 +664,9 @@ describe("people's votes, comments and the step's tag", () => {
     expect(rows).toHaveLength(1);
     const row = rows[0];
     for (const part of ["[data-gate-vote=up]", "[data-gate-vote=down]", "[data-gate-comments-open]", "[data-gate-write]", "[data-gate-story]"]) expect(row.querySelector(part), part).not.toBeNull();
-    expect(row.querySelector(".gate-open[aria-label^='Open ']")).not.toBeNull();
+    // The Open is the card's own door at its head, out of the row (the lead, 2 Dec 2026).
+    expect(row.querySelector("[data-gate-door]")).toBeNull();
+    expect(card.querySelector(".gate-card-head [data-gate-door]")?.getAttribute("aria-label")).toBe("Open Cy's proposal");
   });
 
   it("the board's explanation is open on the first read and folded after it, in this browser only", async () => {
@@ -1036,5 +1039,109 @@ describe("Let them in, on an investor's card", () => {
     expect(offersLetIn(card("investor-interest", "proven") as any)).toBe(true);
     expect(offersLetIn({ ...card("investor-interest"), reached: "unproven" } as any)).toBe(false);
     for (const type of ["investor", "membership-request", "contact"]) expect(offersLetIn(card(type, "account") as any), type).toBe(false);
+  });
+});
+
+describe("the card opens from its blank space, and its Open is the card's door (the lead, 2 Dec 2026)", () => {
+  const form = (ref: string, type: string, status: string, name: string) => ({ ref, id: ref.slice(4), type, name, arrived: "2026-11-20T10:00:00.000Z", status, member: false, next: status === "new" ? "reviewing" : null, toldOnNext: false });
+  const QUINN = "sub-1764000000001-qaaaa";
+  const inbound = (mayOpen: boolean) => {
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: { questions: [form(QUINN, "visit-inquiry", "new", "Quinn Ask")], joining: [] }, mayMove: true, mayOpen });
+  };
+  const opened = async (mayOpen = true) => {
+    inbound(mayOpen);
+    const r = render(<Board token="t" initialType="visit-inquiry" />);
+    await waitFor(() => expect(r.container.querySelector('[data-gate-inbound="questions"]')).toBeTruthy());
+    return r;
+  };
+  /** Every press of the card's door, held so jsdom does not try to leave the page. */
+  const doorPresses = (card: Element) => {
+    const pressed: Array<{ ctrl: boolean }> = [];
+    card.querySelector("[data-gate-door]")?.addEventListener("click", (e) => {
+      e.preventDefault();
+      pressed.push({ ctrl: (e as MouseEvent).ctrlKey });
+    });
+    return pressed;
+  };
+
+  it("opens a proposal from a click on the card's blank space, as its Open does, inside Admin", async () => {
+    const asked: Array<[string, unknown]> = [];
+    const { container } = render(<Board token="t" onOpenView={(view, params) => asked.push([view, params])} />);
+    await screen.findByText("Cy Late");
+    const card = container.querySelector('[data-gate-card="op-p3"]') as HTMLElement;
+    fireEvent.click(card);
+    expect(asked).toEqual([["application", { id: "op-p3" }]]);
+    // The name and the card's lines are blank space too.
+    fireEvent.click(card.querySelector(".gate-card-name") as HTMLElement);
+    expect(asked).toHaveLength(2);
+  });
+
+  it("does only the inner thing when the click lands on a button, a link or a box inside the card", async () => {
+    const asked: string[] = [];
+    const { container } = render(<Board token="t" onOpenView={(view) => asked.push(view)} />);
+    await screen.findByText("Cy Late");
+    const card = container.querySelector('[data-gate-card="op-p3"]') as HTMLElement;
+    fireEvent.click(card.querySelector("[data-gate-vote=up]") as HTMLElement);
+    fireEvent.click(card.querySelector("[data-gate-story-open]") as HTMLElement);
+    fireEvent.click(card.querySelector("[data-gate-write-open]") as HTMLElement);
+    expect(asked).toEqual([]);
+    // Inside a box that is open, a click on its blank space stays in the box.
+    const story = card.querySelector("[data-gate-story]") as HTMLDetailsElement;
+    story.open = true;
+    fireEvent.click(story);
+    expect(asked).toEqual([]);
+    // The door itself opens once, never twice.
+    fireEvent.click(card.querySelector("[data-gate-door]") as HTMLElement);
+    expect(asked).toEqual(["application"]);
+  });
+
+  it("a member's proposal opens from its blank space too", async () => {
+    const asked: Array<[string, unknown]> = [];
+    const { container } = render(<Board token="t" onOpenView={(view, params) => asked.push([view, params])} />);
+    await screen.findAllByText("Cal Member");
+    fireEvent.click(container.querySelector('[data-gate-card="sa-m1"]') as HTMLElement);
+    expect(asked).toEqual([["application", { id: "sa-m1" }]]);
+  });
+
+  it("a form's card presses its door from blank space, keeps a held key, and never from its moves", async () => {
+    const { container } = await opened();
+    const card = container.querySelector(`[data-gate-card="${QUINN}"]`) as HTMLElement;
+    const pressed = doorPresses(card);
+    fireEvent.click(card);
+    fireEvent.click(card, { ctrlKey: true });
+    expect(pressed).toEqual([{ ctrl: false }, { ctrl: true }]);
+    fireEvent.click(card.querySelector('[data-gate-move-to="reviewing"]') as HTMLElement);
+    expect(pressed).toHaveLength(2);
+    expect(container.querySelector('[data-gate-move-panel="confirm"]')).toBeTruthy();
+  });
+
+  it("the door is the card's first stop and its one Open: keyboard and screen readers meet it once", async () => {
+    const { container } = await opened();
+    const card = container.querySelector(`[data-gate-card="${QUINN}"]`) as HTMLElement;
+    const door = card.querySelector("[data-gate-door]") as HTMLAnchorElement;
+    expect(card.getAttribute("tabindex")).toBeNull();
+    expect(card.querySelector("a[href], button, summary")).toBe(door);
+    expect(within(card).getAllByRole("link", { name: /^Open/ })).toEqual([door]);
+    expect(door.getAttribute("aria-label")).toBe("Open Quinn's form");
+    expect(door.getAttribute("href")).toBe("/admin?tab=submissions&type=visit-inquiry&desk=1");
+  });
+
+  it("a reader the form's page refuses gets no door and a card that opens nothing", async () => {
+    const { container } = await opened(false);
+    const card = container.querySelector(`[data-gate-card="${QUINN}"]`) as HTMLElement;
+    expect(card.querySelector("[data-gate-door]")).toBeNull();
+    expect(card.hasAttribute("data-gate-opens")).toBe(false);
+    fireEvent.click(card);
+  });
+
+  it("names the two form tabs from the one words file, and the old keys and addresses still open them", async () => {
+    expect(TAB_NAMES_CHOSEN).toBe("B");
+    expect(Object.keys(TAB_NAMES)).toEqual(["A", "B", "C"]);
+    answers["/api/admin/gate-cards/inbound"] = () => json({ tabs: { questions: [form(QUINN, "visit-inquiry", "new", "Quinn Ask")], joining: [form("sub-1764000000003-jcccc", "membership-request", "new", "Jo Join")] }, mayMove: true, mayOpen: true });
+    const { container } = render(<Board token="t" initialType="membership-request" />);
+    await waitFor(() => expect(container.querySelector('[data-gate-inbound="joining"]')).toBeTruthy());
+    const name = (k: string) => container.querySelector(`[data-gate-tab="${k}"]`)?.firstChild?.textContent?.trim();
+    expect(name("questions")).toBe("Enquiries");
+    expect(name("joining")).toBe("Join requests");
   });
 });
