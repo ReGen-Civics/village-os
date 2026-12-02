@@ -1000,6 +1000,12 @@ msgstr "Las Sesiones en vivo están desactivadas, así que la objeción espera e
 #~ msgid "How the seat fee works"
 #~ msgstr "Cómo funciona la cuota del puesto"
 
+# needs-native-review: Beyond the role, the village's own prompt (the lead, 1 Dec 2026)
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable org.beyond_prompt_team, label"
+msgid "Beyond the role: the prompt about showing up for the team"
+msgstr "Más allá del rol: la pregunta sobre cómo estar para el equipo"
+
 #: client/src/pages/RoleDraft.tsx
 #~ msgid "Your draft holds three. Take one off to draft another."
 #~ msgstr ""
@@ -5954,6 +5960,12 @@ msgctxt "game variable governance.proposal_support_threshold, description"
 msgid "How many members must support a mechanics proposal in-game before it can be taken to the binding vote. The sensing step: proposals gather perspectives here first, and only what the village actually wants reaches a ballot. Where that ballot happens is set by how village-wide ballots decide, on this village's own dials or in your Hypha space. 0 turns the gate off, and any open proposal can go straight to the vote."
 msgstr "Cuántos miembros deben apoyar una propuesta de mecánicas dentro del juego antes de que se pueda llevar a la votación vinculante. El paso de sondeo: las propuestas reúnen perspectivas aquí primero, y solo lo que la aldea quiere de verdad llega a una votación. Dónde ocurre esa votación lo define cómo deciden las votaciones de toda la aldea, en los diales propios de esta aldea o en su espacio de Hypha. 0 apaga este filtro, y cualquier propuesta abierta puede ir directo a votación."
 
+# needs-native-review: Beyond the role (the lead, 1 Dec 2026)
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: the hint inside each answer box"
+msgid "Optional"
+msgstr "Opcional"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/journey/EconomicsView.tsx
 msgctxt "settlement table column"
@@ -10184,6 +10196,12 @@ msgctxt "the Tower, this week, the ask before cancelling a queued email"
 msgid "Cancel this email? It will not be sent, and this cannot be undone."
 msgstr "¿Cancelar este correo? No se enviará, y esto no se puede deshacer."
 
+# needs-native-review: admin-only line on a paid role's card with no pay ceiling, 2026-12-01
+#: client/src/components/roleEdit/NoCeilingNote.tsx
+msgctxt "role card, admin only: this paid role's card has no pay ceiling"
+msgid "No pay ceiling set yet"
+msgstr "Aún no hay un tope de pago"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/valuation/ValuationReceipt.tsx
 msgctxt "valuation receipt"
@@ -11576,6 +11594,12 @@ msgstr "Esperando a la Tesorería"
 #: client/src/pages/RoleDraft.tsx
 msgid "We could not load the open roles just now. Refresh the page to try again, or see them on the Roles page."
 msgstr "No pudimos cargar los roles abiertos en este momento. Recargue la página para intentar de nuevo, o mírelos en la página de Roles."
+
+# needs-native-review: Beyond the role (the lead, 1 Dec 2026)
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: the section's lede"
+msgid "Your proposal already says how your work serves the role. This part is for the rest of you: how you'd like to grow, how you'd show up for the team and the land, and what else you'd love to bring. Answer any you like, in writing or by voice."
+msgstr "Su propuesta ya dice cómo su trabajo sirve al rol. Esta parte es para el resto de usted: cómo le gustaría crecer, cómo estaría para el equipo y la tierra, y qué más le encantaría aportar. Responda las que quiera, por escrito o con su voz."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/EventsAdminPanel.tsx
@@ -17657,6 +17681,12 @@ msgstr "Pegue el archivo de su perfil de ReGen Civics"
 msgctxt "constitution law \"Every token is accounted for, always\", plain"
 msgid "All value in the village lives on one ledger where every movement has a source and a destination, and the books must balance to zero at every boot. If they ever don't, the village refuses to open until a human looks. Balances are recomputed from the record, never adjusted by hand."
 msgstr "Todo el valor de la aldea vive en un solo libro mayor donde cada movimiento tiene un origen y un destino, y las cuentas deben sumar cero en cada arranque. Si alguna vez no cuadran, la aldea se niega a abrir hasta que una persona lo revise. Los saldos se recalculan a partir del registro, nunca se ajustan a mano."
+
+# needs-native-review: Beyond the role (the lead, 1 Dec 2026)
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: the platform's prompt, gift"
+msgid "Is there a gift, craft or idea you'd love to bring beyond this role? A side project, a practice, something you'd start."
+msgstr "¿Hay un don, un oficio o una idea que le encantaría aportar más allá de este rol? Un proyecto paralelo, una práctica, algo que empezaría."
 
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
@@ -31388,6 +31418,12 @@ msgstr "Nuestra redacción: {0}"
 msgctxt "stage, the investors view"
 msgid "Who asked to read the investor page"
 msgstr "Quién pidió leer la página de inversores"
+
+# needs-native-review: Beyond the role, the village's own prompt (the lead, 1 Dec 2026)
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable org.beyond_prompt_land, label"
+msgid "Beyond the role: the prompt about the land and the community"
+msgstr "Más allá del rol: la pregunta sobre la tierra y la comunidad"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/CashPayoutsTab.tsx
@@ -46001,6 +46037,12 @@ msgctxt "the Tower, the connection line's read failed, brief"
 msgid "Connection didn't load. Retry."
 msgstr "La conexión no se cargó. Reintentar."
 
+# needs-native-review: Beyond the role (the lead, 1 Dec 2026)
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: the platform's prompt, grow"
+msgid "What do you want to grow in yourself through this work?"
+msgstr "¿Qué quiere hacer crecer en usted a través de este trabajo?"
+
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: openProposalsHint"
@@ -58988,6 +59030,12 @@ msgctxt "founding application step"
 msgid "Your value"
 msgstr "Su valor"
 
+# needs-native-review: Beyond the role (the lead, 1 Dec 2026)
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: it is optional"
+msgid "All of this is optional. Your proposal sends the same with or without it."
+msgstr "Todo esto es opcional. Su propuesta se envía igual con o sin ello."
+
 #: client/src/pages/ProposeARole.tsx
 #~ msgctxt "open proposal why starter"
 #~ msgid "What I have tended before:"
@@ -59269,6 +59317,12 @@ msgstr "No se pudo leer una de sus metas."
 msgctxt "admin compare"
 msgid "By {0}"
 msgstr "Para el {0}"
+
+# needs-native-review: Beyond the role, the village's own prompt (the lead, 1 Dec 2026)
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable org.beyond_prompt_land, description"
+msgid "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: What do you hope your work makes possible for the land and the community around us?"
+msgstr "Se muestra en Más allá del rol, la parte opcional de la propuesta de un miembro para un rol, después de elegir los roles. Escriba la redacción propia de su aldea, por ejemplo nombrando su lugar. Si la deja vacía, se muestra la pregunta de la plataforma, en el idioma de quien lee: ¿Qué espera que su trabajo haga posible para la tierra y la comunidad a nuestro alrededor?"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/ReserveHome.tsx
@@ -67754,6 +67808,12 @@ msgctxt "founding card piece, short"
 msgid "Decides"
 msgstr "Decide"
 
+# needs-native-review: Beyond the role (the lead, 1 Dec 2026)
+#: client/src/components/governance/wizardWords.ts
+msgctxt "proposal wizard"
+msgid "Beyond the role"
+msgstr "Más allá del rol"
+
 #: client/src/components/roleCard/ShapeTheRole.tsx
 msgctxt "shape the role"
 msgid "Open the role card"
@@ -71399,6 +71459,12 @@ msgstr "Ver los roles que abren después"
 msgctxt "roles page: the coming-soon roles and their waitlist"
 msgid "Leave your details and we will write when a role you like opens."
 msgstr "Deje sus datos y le escribiremos cuando abra un rol que le guste."
+
+# needs-native-review: Beyond the role (the lead, 1 Dec 2026)
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: the platform's prompt, team"
+msgid "How would you like to show up for the people beside you, and for how we grow together?"
+msgstr "¿Cómo le gustaría estar para las personas a su lado, y para cómo crecemos juntos?"
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
 msgctxt "greenhouse shelf heading, brief"
@@ -78718,6 +78784,12 @@ msgctxt "game variable nav.excluded, description"
 msgid "Addresses that never take a place on the bar, for the village or for a member's own place, however often they are visited. Separate them with commas or new lines."
 msgstr "Direcciones que nunca ocupan un lugar en la barra, ni para la aldea ni para el espacio propio de un miembro, por más que se visiten. Sepárelas con comas o con saltos de línea."
 
+# needs-native-review: Beyond the role (the lead, 1 Dec 2026)
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: the person's own read-only copy"
+msgid "Your words, beyond the role"
+msgstr "Sus palabras, más allá del rol"
+
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, the record's heading"
 msgid "What agents did"
@@ -79713,6 +79785,12 @@ msgctxt "StartTheGame, nobody can open the vote: no founder, the village is issu
 msgid "Nobody can open this vote today. Opening it is a founder's act, and nobody in this village holds the founder role. Only a founder can give that role, so nobody can be made one now, and changing who the launch asks does not change who may open it."
 msgstr "Hoy nadie puede abrir esta votación. Abrirla le corresponde a una persona fundadora, y nadie en esta aldea tiene el rol de fundación. Solo una persona fundadora puede dar ese rol, así que ahora nadie puede recibirlo, y cambiar a quién pregunta el lanzamiento no cambia quién puede abrirla."
 
+# needs-native-review: Beyond the role, the village's own prompt (the lead, 1 Dec 2026)
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable org.beyond_prompt_gift, description"
+msgid "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: Is there a gift, craft or idea you'd love to bring beyond this role? A side project, a practice, something you'd start."
+msgstr "Se muestra en Más allá del rol, la parte opcional de la propuesta de un miembro para un rol, después de elegir los roles. Escriba la redacción propia de su aldea, por ejemplo nombrando su lugar. Si la deja vacía, se muestra la pregunta de la plataforma, en el idioma de quien lee: ¿Hay un don, un oficio o una idea que le encantaría aportar más allá de este rol? Un proyecto paralelo, una práctica, algo que empezaría."
+
 # needs-native-review: the Library, 29 Nov 2026
 #: client/src/components/admin/library/libraryWords.ts
 msgctxt "library find, how many results, brief"
@@ -80085,6 +80163,12 @@ msgstr "Es un nombramiento. Pregunte a quien administra."
 msgctxt "the Store, a room's line"
 msgid "Issue a token by hand, and sign a grant."
 msgstr "Emitir un token a mano y firmar una concesión."
+
+# needs-native-review: Beyond the role (the lead, 1 Dec 2026)
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: answers are kept as written"
+msgid "Kept exactly as you wrote them"
+msgstr "Se guardan exactamente como las escribió"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/asks/AsksPanel.tsx
@@ -82953,6 +83037,12 @@ msgctxt "moon recap: THANKS_WORDS: sendGratitude"
 msgid "Send gratitude"
 msgstr "Enviar gratitud"
 
+# needs-native-review: Beyond the role (the lead, 1 Dec 2026)
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: the reviewers' folded read"
+msgid "In their own words, beyond the role"
+msgstr "En sus propias palabras, más allá del rol"
+
 #: client/src/pages/GratitudeWall.tsx
 msgctxt "thanks composer: close after sending"
 msgid "Back to the wall"
@@ -83951,6 +84041,12 @@ msgctxt "loading the Decision Matrix"
 msgid "Reading the matrix"
 msgstr "Leyendo la matriz"
 
+# needs-native-review: admin-only press into the card editor's ceiling field, 2026-12-01
+#: client/src/components/roleEdit/NoCeilingNote.tsx
+msgctxt "role card, admin only: opens the card editor on the pay ceiling field"
+msgid "Set it in the card editor: Total compensation up to"
+msgstr "Fíjalo en el editor de la tarjeta: Compensación total hasta"
+
 # needs-native-review: how the menu is used (admin), 27 Nov 2026
 #: client/src/components/admin/MenuUseTab.tsx
 msgctxt "admin, how the menu is used: what is not recorded"
@@ -84455,6 +84551,12 @@ msgstr "Qué ficha pondera los votos cuando el modo de peso es ficha. Solo se pu
 msgctxt "MapChipsPanel, button"
 msgid "Put back the five examples"
 msgstr "Volver a poner los cinco ejemplos"
+
+# needs-native-review: the same line inside the card editor, 2026-12-01
+#: client/src/components/roleEdit/SectionsFields.tsx
+msgctxt "role editor: an admin opened it to set the missing pay ceiling"
+msgid "No pay ceiling set yet"
+msgstr "Aún no hay un tope de pago"
 
 # needs-native-review: new words, 24 Nov 2026
 #: client/src/components/fireflyPath/SaveLater.tsx
@@ -85090,6 +85192,12 @@ msgstr "No se pudo leer en este momento quién tiene una llave."
 msgctxt "consent between meetings: the proposal page"
 msgid "Why"
 msgstr "Por qué"
+
+# needs-native-review: Beyond the role, the village's own prompt (the lead, 1 Dec 2026)
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable org.beyond_prompt_gift, label"
+msgid "Beyond the role: the prompt about a gift beyond the role"
+msgstr "Más allá del rol: la pregunta sobre un don más allá del rol"
 
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
@@ -90976,6 +91084,12 @@ msgctxt "founding application review, several roles"
 msgid "Commitment: {eachRole}. {allPct}% in all"
 msgstr "Compromiso: {eachRole}. {allPct}% en total"
 
+# needs-native-review: Beyond the role (the lead, 1 Dec 2026)
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: the platform's prompt, land"
+msgid "What do you hope your work makes possible for the land and the community around us?"
+msgstr "¿Qué espera que su trabajo haga posible para la tierra y la comunidad a nuestro alrededor?"
+
 # needs-native-review: the live sessions pages and the meeting rhythm, 26 Nov 2026
 #: client/src/components/sessions/sessionWords.ts
 msgctxt "live sessions: toolSent"
@@ -96711,6 +96825,12 @@ msgstr "Carta de rechazo: ofrecer próximos pasos"
 msgctxt "approval inbox"
 msgid "Put back"
 msgstr "Devolver"
+
+# needs-native-review: Beyond the role (the lead, 1 Dec 2026)
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: the section's title"
+msgid "Beyond the role"
+msgstr "Más allá del rol"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/JourneyWalk.tsx
@@ -110196,6 +110316,12 @@ msgctxt "moon recap: ITEM_VISIBILITY_WORDS: members"
 msgid "Members"
 msgstr "Miembros"
 
+# needs-native-review: Beyond the role, the village's own prompt (the lead, 1 Dec 2026)
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable org.beyond_prompt_grow, description"
+msgid "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: What do you want to grow in yourself through this work?"
+msgstr "Se muestra en Más allá del rol, la parte opcional de la propuesta de un miembro para un rol, después de elegir los roles. Escriba la redacción propia de su aldea, por ejemplo nombrando su lugar. Si la deja vacía, se muestra la pregunta de la plataforma, en el idioma de quien lee: ¿Qué quiere hacer crecer en usted a través de este trabajo?"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Circles.tsx
 msgctxt "Circles, div"
@@ -112015,6 +112141,12 @@ msgstr "Guardar este presupuesto"
 msgctxt "the Tower, the desk's lede, brief"
 msgid "Write, check, send."
 msgstr "Escribir, comprobar, enviar."
+
+# needs-native-review: Beyond the role (the lead, 1 Dec 2026)
+#: client/src/components/beyond/beyondWords.ts
+msgctxt "beyond the role: who reads the person's own answers"
+msgid "Only the people who decide your proposal, and the people asked about it, read these."
+msgstr "Solo las personas que deciden su propuesta, y las personas consultadas sobre ella, leen esto."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/OwedPostings.tsx
@@ -115846,6 +115978,12 @@ msgctxt "SwapCard, button"
 msgid "<0/> {0} how this rate has moved"
 msgstr "<0/> {0} cómo ha cambiado este tipo de cambio"
 
+# needs-native-review: Beyond the role, the village's own prompt (the lead, 1 Dec 2026)
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable org.beyond_prompt_grow, label"
+msgid "Beyond the role: the prompt about growing through the work"
+msgstr "Más allá del rol: la pregunta sobre crecer a través del trabajo"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: c.getAt
 #: client/src/pages/Admin.tsx
@@ -116256,6 +116394,12 @@ msgstr ""
 msgctxt "the ink stamp across a quest that is an example of the work to come"
 msgid "Example"
 msgstr "Ejemplo"
+
+# needs-native-review: Beyond the role (the lead, 1 Dec 2026)
+#: client/src/components/governance/wizardWords.ts
+msgctxt "proposal wizard"
+msgid "Optional, and kept exactly as you write it: how you'd like to grow, show up for the team and the land, and what else you'd love to bring."
+msgstr "Opcional, y se guarda exactamente como lo escriba: cómo le gustaría crecer, estar para el equipo y la tierra, y qué más le encantaría aportar."
 
 # needs-native-review: Pull a card, QA round 1, 27 Nov 2026
 #: client/src/pages/TodayCard.tsx
@@ -117727,6 +117871,12 @@ msgstr "Contraseña"
 msgctxt "module name"
 msgid "Rites"
 msgstr "Ritos"
+
+# needs-native-review: Beyond the role, the village's own prompt (the lead, 1 Dec 2026)
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable org.beyond_prompt_team, description"
+msgid "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: How would you like to show up for the people beside you, and for how we grow together?"
+msgstr "Se muestra en Más allá del rol, la parte opcional de la propuesta de un miembro para un rol, después de elegir los roles. Escriba la redacción propia de su aldea, por ejemplo nombrando su lugar. Si la deja vacía, se muestra la pregunta de la plataforma, en el idioma de quien lee: ¿Cómo le gustaría estar para las personas a su lado, y para cómo crecemos juntos?"
 
 # needs-native-review: first pass, shell, 24 Nov 2026
 #: client/src/components/NotificationBell.tsx
