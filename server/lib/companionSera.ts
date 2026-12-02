@@ -99,6 +99,19 @@ export interface SeraCompanionLink {
   listItems(since: string | null): Promise<SeraCompanionItemRecord[]>;
   upsertOutcome(outcome: SeraOutcomeUpsert): Promise<{ ok: boolean }>;
   chat(req: SeraChatRequest): Promise<SeraChatReply | null>;
+  /**
+   * Each role's companion name as the service keeps it on the role card (its
+   * Agent Name), with the card's page id and External Ref. Optional: a link
+   * without it simply never names a companion.
+   */
+  roleIdentities?(): Promise<SeraRoleIdentity[]>;
+}
+
+/** One role card's companion identity, as the service reads it. */
+export interface SeraRoleIdentity {
+  id: string;
+  externalRef: string | null;
+  agentName: string | null;
 }
 
 /** The only link there is today. It makes no call and changes nothing. */
@@ -176,6 +189,23 @@ export function seraLink(client: ClientOptions): SeraCompanionLink {
       });
       if (!isRecord(v) || typeof v.reply_text !== "string" || !v.reply_text.trim()) return null;
       return { reply_text: v.reply_text, proposed_items: [] };
+    },
+    async roleIdentities() {
+      const out: SeraRoleIdentity[] = [];
+      let cursor: string | null = null;
+      for (let page = 0; page < 5; page += 1) {
+        const v = await call(SERA_TOOLS.poll, { entity: "role", page_size: PAGE_SIZE, ...(cursor ? { cursor } : {}) });
+        if (!isRecord(v) || !Array.isArray(v.records)) return out;
+        for (const r of v.records) {
+          if (!isRecord(r) || typeof r.id !== "string") continue;
+          const text = (x: unknown) => (typeof x === "string" && x.trim() ? x.trim() : null);
+          out.push({ id: r.id, externalRef: text(r["External Ref"]), agentName: text(r["Agent Name"]) });
+        }
+        const next: unknown = v.next_cursor;
+        if (typeof next !== "string" || !next) return out;
+        cursor = next;
+      }
+      return out;
     },
   };
 }
