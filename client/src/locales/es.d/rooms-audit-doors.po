@@ -1,0 +1,16 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=utf-8\n"
+
+# needs-native-review: rooms audit, two doors to their homes, 2 Dec 2026
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Stage to Meeting templates in the Library"
+msgid "Meeting templates are in the Library"
+msgstr "Las plantillas de reunión están en la Biblioteca"
+
+# needs-native-review: rooms audit, two doors to their homes, 2 Dec 2026
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Spring to Village health in the Greenhouse"
+msgid "The land's health ledger is in the Greenhouse"
+msgstr "El registro de la salud de la tierra está en el Invernadero"

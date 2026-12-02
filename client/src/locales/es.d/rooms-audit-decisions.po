@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=utf-8\n"
+
+# needs-native-review: rooms audit, the decision pages to the Fire, 2 Dec 2026
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Hall to Decisions at the Fire"
+msgid "Changes to decide are at the Fire"
+msgstr "Los cambios por decidir están en el Fuego"
