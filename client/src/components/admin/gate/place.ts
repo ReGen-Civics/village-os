@@ -46,6 +46,5 @@ export const PLACE: PlaceMeta = {
   // The Hall's "All forms" (the old tab `submissions`) stays the full list; a link to it for a kind the board holds
   // (`?tab=submissions&type=contact`) opens the board on that kind's tab (the coordinator, 30 Nov 2026, ruling 4 (b)).
   serves: { submissions: { view: "board", types: INBOUND_TABS.flatMap((t) => INBOUND_TYPES[t]) } },
-  // The lead, 1 Dec 2026 (rooms audit): the Gate's plaque says "Everyone asking to come in". The same catalogue entry as garden/places.ts.
-  subtitle: msg({ message: "Everyone asking to come in", context: "garden place, what it holds" }),
+  subtitle: msg({ message: "Everyone proposing to join or work with the village", context: "admin gate, the plaque's line" }),
 };
