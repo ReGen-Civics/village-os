@@ -8,6 +8,11 @@
  *   letters in code   `GET /api/admin/comms/letter-previews` (applicant letters, join answers, the footer)
  *   when it last went `GET /api/admin/comms/messages?origin=<origin>` (the newest email of each origin)
  *
+ * A LETTER WRITTEN IN CODE can be seen as it arrives and sent to yourself here, as the Words room's samples allow (the
+ * lead's audit, 2 Dec 2026): the same two routes (`GET` and `POST /api/admin/comms/letter-previews[/send]`), the
+ * letter in a sandboxed frame with no permissions, and the test going only to the signed-in person's own address,
+ * which the server reads itself.
+ *
  * The one switch is a journey's, over today's route (`POST .../journeys/:key/state`). Turn on keeps the full panel
  * (what this does, who is told); Turn off is one line with "more". The village's other emails have no switch of their
  * own today, and the shelf says so. Words open in the Words room, where today's editor is, unchanged.
@@ -17,7 +22,7 @@ import { BTN_NOTICE, BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, H2, HINT, LEDE, LI
 import { KitAct } from "@/components/kit/KitAct";
 import { whenOf } from "@/components/admin/comms/commsSettingsApi";
 import { setJourneyOn, type JourneySummary } from "@/components/admin/comms/journeysApi";
-import type { SampleLetter, WordsList } from "@/components/admin/comms/wordsApi";
+import { sendSampleLetters, type SampleLetter, type WordsList } from "@/components/admin/comms/wordsApi";
 import TowerRefused from "./TowerRefused";
 import { refusedRead, useRead } from "./towerReads";
 import type { TowerWords } from "./towerWords";
@@ -91,6 +96,36 @@ function JourneyRow({ j, password, words, onChanged, onOpenTab }: { j: JourneySu
         <button type="button" onClick={() => onOpenTab("comms-words")} className={door}>{words.editWords}</button>
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    </li>
+  );
+}
+
+/** One letter written in code: its name, its subject, the letter as it arrives, and a test to yourself. */
+function CodeLetterRow({ l, password, words }: { l: SampleLetter; password: string; words: TowerWords }) {
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState("");
+  const test = async () => {
+    setBusy(true);
+    setSaid("");
+    const a = await sendSampleLetters(password, [l.id]);
+    setBusy(false);
+    if (!a.ok) return setSaid(a.error);
+    setSaid(a.body.results.every((r) => r.status === "sent") ? words.testSent(a.body.sentTo) : words.testNotSent);
+  };
+  return (
+    <li className={`${TILE} space-y-2`} data-tower-auto="code">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-semibold text-foreground">{l.label}</p>
+          <p className={HINT}>{l.subject}</p>
+        </div>
+        <button type="button" disabled={busy} onClick={() => void test()} className={BTN_SECONDARY} data-tower-code-test={l.id}>{busy ? words.autoSending : words.autoSendMe}</button>
+      </div>
+      <details className="rounded-lg border border-border">
+        <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium text-foreground">{words.seeIt}</summary>
+        <iframe title={l.label} sandbox="" srcDoc={l.html} loading="lazy" className="block h-96 w-full rounded-b-lg border-t border-border bg-card" />
+      </details>
+      <p role="status" aria-live="polite" className="text-sm text-foreground">{said}</p>
     </li>
   );
 }
@@ -180,12 +215,7 @@ export default function Automatic({ password, words, onOpenTab }: AutomaticProps
           <h3 className={EYEBROW}>{words.autoCode}</h3>
           <p className={HINT}>{words.autoCodeLine}</p>
           <ul className="space-y-2">
-            {codeLetters.map((l) => (
-              <li key={l.id} className={TILE} data-tower-auto="code">
-                <p className="font-semibold text-foreground">{l.label}</p>
-                <p className={HINT}>{l.subject}</p>
-              </li>
-            ))}
+            {codeLetters.map((l) => <CodeLetterRow key={l.id} l={l} password={password} words={words} />)}
           </ul>
           <button type="button" onClick={() => onOpenTab("comms-words")} className={BTN_SECONDARY}>{words.editWords}</button>
         </div>
