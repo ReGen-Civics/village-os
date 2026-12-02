@@ -48,12 +48,25 @@ describe("who sees the acts", () => {
   });
 
   it("a seater sees terms and history, the seating control and an unseat per holding, and no power groups", () => {
-    const { container } = show({ maySeat: true, seatCandidates: [{ id: "noa", name: "Noa" }] });
+    const { container } = show({ maySeat: true, seesRoster: true, seatCandidates: [{ id: "noa", name: "Noa" }] });
     expect(container.querySelector("[data-role-terms]")).not.toBeNull();
     expect(screen.getByTestId("seat-somebody").textContent).toBe("1 people");
     expect(screen.getByRole("button", { name: "Unseat Luis" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Unseat Mara" })).toBeTruthy();
     expect(container.querySelector("[data-role-power-groups]")).toBeNull();
+  });
+
+  it("a seater who does not already read the roster gains no new read: no seating control, no unseat, no seating ids", () => {
+    // No seating ids reach this reader, so the holders carry none.
+    const seat = { ...SEAT, holders: SEAT.holders.map(({ assignmentId: _a, ...h }) => h) };
+    const { container } = show({ maySeat: true, viewPeople: true }, host(), seat);
+    expect(container.querySelector("[data-role-seat]")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Unseat/ })).toBeNull();
+    // What they already see on the map, the holders' terms, they still see.
+    expect(container.querySelector("[data-role-terms]")).not.toBeNull();
+    cleanup();
+    // Without map.viewPeople they see no holder, so there is no terms list to draw either.
+    expect(show({ maySeat: true, viewPeople: false }, host(), { ...seat, holders: [] }).container.querySelector("[data-role-acts]")).toBeNull();
   });
 
   it("a holder of power.assign sees the power groups and nothing of seating", async () => {
@@ -72,7 +85,7 @@ describe("who sees the acts", () => {
 
 describe("terms", () => {
   it("notes a term ending within 30 days, and only that one", () => {
-    const { container } = show({ maySeat: true });
+    const { container } = show({ maySeat: true, seesRoster: true });
     const notes = Array.from(container.querySelectorAll("[data-role-term-soon]")).map((n) => n.textContent);
     expect(notes).toEqual(["Luis's term ends in 12 days."]);
   });
@@ -83,7 +96,7 @@ describe("ending a holding", () => {
     const fetch = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
     vi.stubGlobal("fetch", fetch);
     const h = host();
-    show({ maySeat: true }, h);
+    show({ maySeat: true, seesRoster: true }, h);
     fireEvent.click(screen.getByRole("button", { name: "Unseat Luis" }));
     expect(fetch).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "End Luis's holding" }));
@@ -94,7 +107,7 @@ describe("ending a holding", () => {
   it("keeps the holding when the reader steps back", () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
-    show({ maySeat: true });
+    show({ maySeat: true, seesRoster: true });
     fireEvent.click(screen.getByRole("button", { name: "Unseat Luis" }));
     fireEvent.click(screen.getByRole("button", { name: "Keep" }));
     expect(fetch).not.toHaveBeenCalled();

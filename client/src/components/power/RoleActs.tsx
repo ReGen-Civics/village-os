@@ -37,7 +37,11 @@ export default function RoleActs({ seat, data, now = new Date() }: { seat: Power
   const viewer = data.viewer;
   const maySeat = viewer.maySeat === true;
   const mayAssign = viewer.mayAssignPower === true;
-  if (!host || seat.isExample || (!maySeat && !mayAssign)) return null;
+  // Seating and unseating need the roster and the seating ids, sent only to a seater who can already read them.
+  const seesRoster = maySeat && viewer.seesRoster === true;
+  // Terms are about the holders, so they show where this reader already sees who holds the role.
+  const seesTerms = maySeat && (viewer.viewPeople || seesRoster);
+  if (!host || seat.isExample || (!seesTerms && !seesRoster && !mayAssign)) return null;
 
   const call = chartCall(host, (why) => toast.error(why));
   const holders = (seat.holders ?? []).filter((h): h is PowerHolder & { name: string } => !!h.name);
@@ -59,7 +63,7 @@ export default function RoleActs({ seat, data, now = new Date() }: { seat: Power
         <Trans context="the org chart's role card, the heading over what this reader may do">Your acts on this role</Trans>
       </h3>
 
-      {maySeat && (
+      {seesTerms && (
         <div data-role-terms className="space-y-1.5">
           <h4 className="text-sm font-semibold text-foreground">
             <Trans context="the org chart's role card, a section heading">Terms and history</Trans>
@@ -125,7 +129,7 @@ export default function RoleActs({ seat, data, now = new Date() }: { seat: Power
         </div>
       )}
 
-      {maySeat && (
+      {seesRoster && (
         <div data-role-seat>
           <SeatSomebody
             roleId={seat.id}

@@ -50,17 +50,36 @@ describe("who may read the Hall's org chart", () => {
 describe("the role card's acts, by the power each route asks", () => {
   it("asks org.seat for seating and power.assign for power groups, and nothing else", async () => {
     const asked: string[] = [];
-    const acts = await chartActs({} as any, { mayAct: async (_r, c) => { asked.push(c); return { ok: c === "power.assign" }; } });
-    expect(acts).toEqual({ maySeat: false, mayAssignPower: true });
+    const acts = await chartActs({} as any, { isAdmin: async () => false, mayAct: async (_r, c) => { asked.push(c); return { ok: c === "power.assign" }; } });
+    expect(acts).toEqual({ maySeat: false, mayAssignPower: true, seesRoster: false });
     expect(asked.sort()).toEqual(["org.seat", "power.assign"]);
   });
 
-  it("hands a seater the people by id and name, sorted, and nobody else anything", () => {
+  it("gives the roster only to a seater who reads it today: an admin, as GET /api/admin/players and /api/org's editing tier do", async () => {
+    const seat = async (_r: any, c: string) => ({ ok: c === "org.seat" });
+    expect((await chartActs({} as any, { isAdmin: async () => false, mayAct: seat })).seesRoster).toBe(false);
+    expect((await chartActs({} as any, { isAdmin: async () => true, mayAct: seat })).seesRoster).toBe(true);
+    // An admin the gate refuses org.seat (a key the village holds) seats nobody, so reads no roster here either.
+    expect((await chartActs({} as any, { isAdmin: async () => true, mayAct: async () => ({ ok: false }) })).seesRoster).toBe(false);
+  });
+
+  it("is held to today's reads by the routes that give them: both ask for an admin and nothing else", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const players = fs.readFileSync(path.resolve(__dirname, "./players.ts"), "utf8");
+    expect(players).toMatch(/app\.get\("\/api\/admin\/players", async \(req, res\) => \{\s*if \(!\(await isAdmin\(req\)\)\) return res\.status\(401\)/);
+    const index = fs.readFileSync(path.resolve(__dirname, "../index.ts"), "utf8");
+    expect(index).toMatch(/editing: admin, terms:/);
+  });
+
+  it("hands the roster by id and name, sorted, and only with seesRoster", () => {
     const people = [{ id: 2, name: "Ruth", email: "r@example.org" }, { id: 1, name: "Ana" }, { id: 3, name: "" }];
-    expect(seatCandidates({ maySeat: false, mayAssignPower: true }, people)).toBeUndefined();
-    expect(seatCandidates({ maySeat: true, mayAssignPower: false }, people)).toEqual([
+    expect(seatCandidates({ maySeat: true, mayAssignPower: true, seesRoster: false }, people)).toBeUndefined();
+    expect(seatCandidates({ maySeat: true, mayAssignPower: false, seesRoster: true }, people)).toEqual([
       { id: "1", name: "Ana" }, { id: "3", name: "Member" }, { id: "2", name: "Ruth" },
     ]);
+  });
+});
 
 describe("the Hall's chart shows exactly what the map shows, tier for tier", () => {
   // The coordinator, 2 Dec 2026: /api/org/chart applies exactly /api/map's privacy. The proof is that it IS /api/map's

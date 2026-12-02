@@ -650,7 +650,7 @@ describe("the terms tier: no termsOffer below the member rung", () => {
   it("both handlers ask the one gate for terms.read, and nothing else decides it", () => {
     expect(handler("get", "/api/map")).toMatch(
       // The third argument is the seating tier (the one org chart, 2 Dec 2026), which the gate's own org.seat answer decides.
-      /mapSeatTier\(viewPeople, !!viewerCapCtx && hasCapability\("terms\.read", viewerCapCtx\), acts\.maySeat\)/,
+      /mapSeatTier\(viewPeople, !!viewerCapCtx && hasCapability\("terms\.read", viewerCapCtx\), acts\.seesRoster\)/,
     );
     expect(handler("get", "/api/org")).toMatch(/terms: viewerCtx \? hasCapability\("terms\.read", viewerCtx\) : false/);
     // Never the guest-rung key standing in for it.

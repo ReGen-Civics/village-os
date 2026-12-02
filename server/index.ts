@@ -10030,7 +10030,7 @@ async function startServer() {
   const powerChart = async (req: express.Request, res: express.Response) => {
     const viewer = await authedUser(req);
     const admin = await isAdmin(req);
-    const acts = await chartActs(req, { mayAct }); // what this reader may do on a role card: the one org chart (routes/orgChartRoute.ts)
+    const acts = await chartActs(req, { mayAct, isAdmin }); // what this reader may do on a role card: the one org chart (routes/orgChartRoute.ts)
     let viewPeople = admin;
     let viewerCapCtx: Awaited<ReturnType<typeof capabilityCtx>> | null = null;
     if (viewer) {
@@ -10040,7 +10040,7 @@ async function startServer() {
     if (!viewer && !boolVar("map.public_structure")) {
       return res.status(401).json({ error: "auth_required", message: "Sign in to see the village map" });
     }
-    const allMembers = viewPeople || acts.maySeat ? await members.all() : [];
+    const allMembers = viewPeople || acts.seesRoster ? await members.all() : [];
     const nameOf = (id: string) => firstName(allMembers.find((u: any) => u.id === id)?.name ?? "Member");
     const quests = boolVar("map.show_quests") ? await questsRepo.all() : [];
 
@@ -10088,7 +10088,7 @@ async function startServer() {
 
     // ONE seat object, shared with `/api/org` (server/lib/seatProjection.ts).
     const mapListing = listingViewerFor({ admin, capCtx: viewerCapCtx, userId: viewer?.id, assignments: orgAssignments });
-    const roles = projectSeats(orgRoles, orgAssignments, mapSeatTier(viewPeople, !!viewerCapCtx && hasCapability("terms.read", viewerCapCtx), acts.maySeat), {
+    const roles = projectSeats(orgRoles, orgAssignments, mapSeatTier(viewPeople, !!viewerCapCtx && hasCapability("terms.read", viewerCapCtx), acts.seesRoster), {
       route: "map", listing: mapListing, cardGate: boolVar("org.apply_needs_complete_card"), cardWords: cardWordsFrom(orgRoles, circlesRepo.all() as Array<{ id: string; name: string }>, { firstConversationRole: stringVar("org.first_conversation_role"), paidConsentCircle: stringVar("org.paid_consent_circle"), defaultTrack: stringVar("org.default_track") }), now: new Date(), nameOf, firstName, avatarOf: (id) => avatarByUser.get(id) ?? null,
       heldTerms: viewerCapCtx && hasCapability("terms.read", viewerCapCtx) ? await heldTermsFor(getPool(), orgAssignments, { timezone: seatCalendar().timezone || "UTC", nameOf }) : undefined, payRules: viewerCapCtx && hasCapability("terms.read", viewerCapCtx) ? await rulesFor(getPool(), "role.cycle") : undefined, payBadges: viewerCapCtx && hasCapability("terms.read", viewerCapCtx) ? await payBadgeBoosts(getPool(), await dormantBadgeIds()).catch(() => []) : undefined,
     });
