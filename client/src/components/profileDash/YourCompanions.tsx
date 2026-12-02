@@ -774,7 +774,7 @@ function Customize({ data, onSaved, onClose }: { data: CompanionsPayload; onSave
                   className="min-h-11 rounded-lg border border-dash-edge bg-background px-2 text-foreground"
                 >
                   <option value="village">{c.chatEngine}</option>
-                  <option value="saberra">{`${c.outsideEngine}, not connected yet`}</option>
+                  <option value="saberra">{c.outsideConnected ? c.outsideEngine : `${c.outsideEngine}, not connected yet`}</option>
                 </select>
               </label>
             ) : (
