@@ -135,13 +135,60 @@ export function isCrashLineNoise(text: string, oursMessage: (bareMessage: string
 /**
  * One frame with the build taken out: the content hash of the chunk (`index-B6yHa53f.js` reads `index.js`) and the
  * line and column, which move with every release. What is left is which function, in which of our files.
+ *
+ * The hash is the chunk name's LAST eight characters after a hyphen (Rollup's default, and every chunk this build
+ * names), so a hyphenated name keeps all of itself: `first-page-CfZwuCSr.js` reads `first-page.js` (crash-signature
+ * fix, 2 Dec 2026). The rule before cut the name at its FIRST hyphen, so `first-page` read `first` and every
+ * `keyset-<pages>` chunk read `keyset`, one signature for crashes in different files. The hash may hold hyphens
+ * itself (`index-B3WVS-_-.js`), which is why the name is matched greedily and the hash by its length.
  */
 export function stableFrame(frame: string | undefined): string {
   return String(frame ?? "")
     .trim()
-    .replace(/(\/assets\/[\w.]+?)-[\w-]{6,}(\.js)/g, "$1$2")
+    .replace(/(\/assets\/[\w.-]+)-[\w-]{8}(\.js)/g, "$1$2")
     .replace(/:\d+(?::\d+)?(?=\)?$)/, "")
     .slice(0, 200);
+}
+
+/** A frame's place in our bundle as the browser gave it: path with the chunk's hash, line and column. */
+const OUR_PLACE = /\/assets\/[\w.-]+\.js(?::\d+){1,2}/;
+
+/**
+ * THE RAW FRAME, for a person mapping a crash to a statement (2 Dec 2026). The first frame from our own bundle, reduced
+ * to its file (hash kept), line and column: `/assets/first-page-CfZwuCSr.js:2:41873`. The signature drops all three so
+ * one bug stays one signature across releases; this keeps them, beside the build that served them, so the statement
+ * can be found in that build's chunk. Only a path, a line and a column: no origin, no query, no hash fragment, nothing
+ * about the visitor. Null when no frame is ours or none carries a line.
+ */
+export function rawOurFrame(frames: readonly string[]): string | null {
+  for (const f of frames) {
+    const m = OUR_PLACE.exec(String(f ?? ""));
+    if (m) return m[0].slice(0, 120);
+  }
+  return null;
+}
+
+/**
+ * A frame scrubbed of personal shapes, except its SOURCE POSITIONS (2 Dec 2026). The scrubbers turn any run of five
+ * or more digits into `<number>`, and almost every column in a minified one-line chunk has five digits, so the column
+ * a person needs to find the statement was the first thing lost. The digits right after `.js:` are a line and a
+ * column, never anybody's details, so only they are kept; everything else in the frame is scrubbed as before.
+ */
+export function scrubFrame(frame: string, scrub: (text: string) => string): string {
+  return String(frame ?? "")
+    .split(/(\.js(?::\d+){1,2})/)
+    .map((part, i) => (i % 2 ? part : scrub(part)))
+    .join("");
+}
+
+/**
+ * A frame's URLs reduced to their paths, with any query or fragment taken off: what the page does (crashReport.ts,
+ * `framePath`) done again on the server, because a tab running an older bundle sends whatever it sends.
+ */
+export function framePathsOnly(frame: string): string {
+  return String(frame ?? "")
+    .replace(/(?:https?|blob|webpack|file):\/\/[^/\s)]*/g, "")
+    .replace(/([^\s?#()]+)[?#][^\s:)]*/g, "$1");
 }
 
 /** The message with what varies between visitors taken out: numbers, and the scrubber's markers stay as they are. */

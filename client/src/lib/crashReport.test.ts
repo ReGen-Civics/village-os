@@ -62,6 +62,17 @@ describe("buildCrashReport", () => {
     expect(r.frames.join("\n")).not.toContain("village.example");
   });
 
+  it("keeps a frame's five-digit column, which a minified chunk almost always has, and still scrubs a long number elsewhere (2 Dec 2026)", () => {
+    const err = new ReferenceError("Cannot access uninitialized variable.");
+    err.stack = "Mn@https://village.example/assets/first-page-CfZwuCSr.js:2:41873\nq@https://village.example/assets/x-B6yHa53f.js:12345:6";
+    const r = buildCrashReport(err, "error", env);
+    expect(r.frames[0]).toBe("Mn@/assets/first-page-CfZwuCSr.js:2:41873");
+    expect(r.frames[1]).toBe("q@/assets/x-B6yHa53f.js:12345:6");
+    const other = new Error("x");
+    other.stack = "at f4111111111111111 (/assets/y-B6yHa53f.js:1:2)";
+    expect(buildCrashReport(other, "error", env).frames[0]).not.toContain("4111111111111111");
+  });
+
   it("caps the message", () => {
     expect(buildCrashReport(new Error("a ".repeat(500)), "error", env).message.length).toBeLessThanOrEqual(MESSAGE_MAX);
   });

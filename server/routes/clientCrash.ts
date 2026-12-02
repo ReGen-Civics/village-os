@@ -47,7 +47,7 @@ import type { Pool } from "mysql2/promise";
 import { recentEvents, recordEvent } from "../lib/events";
 import { reportError } from "../lib/errors";
 import { isStaleBuildMessage } from "../../shared/staleBuild";
-import { isCrashLineNoise, isCrashNoise, isRecordedNoise, mentionsInjectedGlobal, messagesOfCrashLine } from "../../shared/crashNoise";
+import { framePathsOnly, isCrashLineNoise, scrubFrame, isCrashNoise, isRecordedNoise, mentionsInjectedGlobal, messagesOfCrashLine, rawOurFrame } from "../../shared/crashNoise";
 import { alertWords, decideEmail, digestWords, readTriageDials, visitorDigest } from "../lib/crashTriage";
 import { claimEmail, digestGroups, markDigested, oursMessages, recordSighting, signatureViews, sweepSightings } from "../repos/clientCrashes";
 
@@ -85,11 +85,21 @@ const SCRUBS: Array<[RegExp, string]> = [
   [/\b\d{5,}\b/g, "<number>"],
 ];
 
+function scrubText(text: string): string {
+  let out = text;
+  for (const [re, mark] of SCRUBS) out = out.replace(re, mark);
+  return out;
+}
+
 function clean(v: unknown, max: number): string {
   if (typeof v !== "string") return "";
-  let out = v.replace(/[\u0000-\u001f\u007f]/g, " ");
-  for (const [re, mark] of SCRUBS) out = out.replace(re, mark);
-  return out.slice(0, max);
+  return scrubText(v.replace(/[\u0000-\u001f\u007f]/g, " ")).slice(0, max);
+}
+
+/** A frame: paths only, scrubbed, its line and column kept (`scrubFrame`). */
+function cleanFrame(v: unknown, max: number): string {
+  if (typeof v !== "string") return "";
+  return scrubFrame(framePathsOnly(v.replace(/[\u0000-\u001f\u007f]/g, " ")), scrubText).slice(0, max);
 }
 
 /** The report as stored, or null when the body is not a crash report. Unknown fields are dropped, never kept. */
@@ -106,7 +116,8 @@ export function sanitizeCrash(body: unknown, build: string, now: Date = new Date
     source,
     message,
     name: clean(b.name, 40),
-    frames: (Array.isArray(b.frames) ? b.frames : []).slice(0, 5).map((f) => clean(f, 200)).filter(Boolean),
+    // Paths only: an older page may send a frame's whole URL, and its query string is not ours to keep.
+    frames: (Array.isArray(b.frames) ? b.frames : []).slice(0, 5).map((f) => cleanFrame(f, 200)).filter(Boolean),
     route: clean(b.route, 200).split(/[?#]/)[0] || "/",
     bundle: clean(b.bundle, 60).replace(/[^\w-]/g, ""),
     browser: clean(b.browser, 40),
@@ -115,9 +126,14 @@ export function sanitizeCrash(body: unknown, build: string, now: Date = new Date
   };
 }
 
-/** One line for the audit trail and the alert: what broke, where, on which browser and build. */
+/**
+ * One line for the audit trail and Village Health's crash list: what broke, where, on which browser and build, and,
+ * when our code was running, the raw frame (`rawOurFrame`: file with its hash, line and column) so the statement can be
+ * found in that build. It stays inside the closing parenthesis, which `messagesOfCrashLine` reads the message up to.
+ */
 export function crashLine(c: StoredCrash): string {
-  return `${c.name ? `${c.name}: ` : ""}${c.message} (on ${c.route}, ${c.browser}, build ${c.build}${c.bundle ? `, ${c.bundle}` : ""})`.slice(0, 600);
+  const raw = rawOurFrame(c.frames);
+  return `${c.name ? `${c.name}: ` : ""}${c.message} (on ${c.route}, ${c.browser}, build ${c.build}${c.bundle ? `, ${c.bundle}` : ""}${raw ? `, at ${raw}` : ""})`.slice(0, 600);
 }
 
 /**
@@ -263,11 +279,12 @@ export function register(app: Express, deps: Deps): void {
       if (!verdict.email) return;
       const number = await claimEmail(deps.getPool(), state, d, at);
       if (number === null) return; // another report took this window's email
-      const words = alertWords({ ...state, emailsSent: number, emailedAt: at }, sighting, verdict.why);
+      const rawFrame = rawOurFrame(crash.frames);
+      const words = alertWords({ ...state, emailsSent: number, emailedAt: at }, sighting, verdict.why, { rawFrame, build: crash.build, bundle: crash.bundle });
       const err = Object.assign(new Error(crash.message), { name: crash.name || "Error", stack: [`${crash.name || "Error"}: ${crash.message}`, ...crash.frames.map((f) => `    ${f}`)].join("\n") });
       await report(err, {
         where: `browser on ${crash.route}`,
-        detail: { source: crash.source, browser: crash.browser, build: crash.build, bundle: crash.bundle, at: crash.at, signature: state.id, seen: state.seenCount, ours: state.ours },
+        detail: { source: crash.source, browser: crash.browser, build: crash.build, bundle: crash.bundle, rawFrame, at: crash.at, signature: state.id, seen: state.seenCount, ours: state.ours },
         alert: { ...words, dedupeKey: `client-crash:${state.id}:${number}` },
       });
     } catch (e) {
