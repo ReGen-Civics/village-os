@@ -13,7 +13,10 @@ export { i18n as gatePlaceRuntime } from "@lingui/core";
  * is never the door, and is opened by its address, `/admin?place=gate&view=application&id=op-<id>`.
  *
  * The lantern: every kind the platform's table puts at the Gate (shared/gardenLanternOf.ts), read from that table so the
- * two cannot drift, and quest ideas sent as a form (`form:quest-proposal`), which the table cannot name.
+ * two cannot drift; quest ideas sent as a form (`form:quest-proposal`), which the table cannot name; and every outside
+ * form the board's inbound tabs hold (shared/gateInbound.ts: questions, joining and investors), read from those tabs so
+ * the lantern and the board cannot drift (the lead's rooms audit, 1 Dec 2026: a new investor is the Gate's; once let in,
+ * the Store's). Each such form is counted here and nowhere else (gardenMount/needs.ts `claimedFormTypes`).
  */
 import { msg } from "@lingui/core/macro";
 import type { PlaceMeta } from "@/components/admin/gardenMount/placeKit";
@@ -28,10 +31,14 @@ import { LANTERN_OF } from "@shared/gardenLanternOf";
  */
 export const QUEST_IDEA_FORM_LIGHT = "form:quest-proposal" as const;
 
-/** What lights the Gate: every kind the platform's table puts here, and quest ideas sent as a form. */
+/** Every outside form type the board's inbound tabs hold, as a light (`form:<type>`). */
+export const INBOUND_FORM_LIGHTS: readonly `form:${string}`[] = INBOUND_TABS.flatMap((t) => INBOUND_TYPES[t]).map((t) => `form:${t}` as const);
+
+/** What lights the Gate: every kind the platform's table puts here, quest ideas sent as a form, and every inbound form. */
 const GATE_LIGHTS: readonly (InboxSource | `form:${string}`)[] = [
   ...(Object.keys(LANTERN_OF) as InboxSource[]).filter((s) => LANTERN_OF[s] === "gate"),
   QUEST_IDEA_FORM_LIGHT,
+  ...INBOUND_FORM_LIGHTS,
 ];
 
 export const PLACE: PlaceMeta = {

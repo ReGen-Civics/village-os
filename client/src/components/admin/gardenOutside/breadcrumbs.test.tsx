@@ -11,6 +11,7 @@ import { i18n } from "@lingui/core";
 import { ADMIN_TABS, tabEntry } from "@shared/adminTabs";
 import { GARDEN_PLACE_KEYS } from "@shared/gardenArt";
 import { LANTERN_OF } from "@shared/gardenLanternOf";
+import { GARDEN_OUTSIDE_PAGES } from "@shared/gardenOutsidePages";
 import { BREADCRUMBS, breadcrumbsIn } from "./breadcrumbs";
 import OutsideRow from "./OutsideRow";
 
@@ -22,10 +23,19 @@ afterEach(cleanup);
 describe("the breadcrumb table", () => {
   it("points every breadcrumb at a real tab that lives somewhere else", () => {
     for (const b of BREADCRUMBS) {
-      const tab = tabEntry(b.tab);
-      expect(tab, `${b.tab} is a tab`).toBeDefined();
-      expect(tab!.place, `${b.tab} has left ${b.in}`).not.toBe(b.in);
       expect((GARDEN_PLACE_KEYS as readonly string[]).includes(b.in)).toBe(true);
+      // Exactly one of a tab or a door.
+      expect(!!b.tab !== !!b.href, `${b.label.id ?? b.tab ?? b.href} names a tab or a door`).toBe(true);
+      if (b.tab) {
+        const tab = tabEntry(b.tab);
+        expect(tab, `${b.tab} is a tab`).toBeDefined();
+        expect(tab!.place, `${b.tab} has left ${b.in}`).not.toBe(b.in);
+      } else {
+        // A door breadcrumb names a page some OTHER place lists now.
+        const home = GARDEN_OUTSIDE_PAGES.find((m) => m.pages.some((p) => p.href === b.href));
+        expect(home, `${b.href} is a page with an address`).toBeDefined();
+        expect(home!.place, `${b.href} has left ${b.in}`).not.toBe(b.in);
+      }
     }
   });
 
@@ -58,6 +68,14 @@ const show = (place: "hall" | "gate", canOpen: (k: string) => boolean, onOpenTab
 };
 
 describe("a breadcrumb in its place's row", () => {
+  it("links a moved door from the place it left (Meeting templates from the Stage, Village health from the Spring)", () => {
+    show("stage" as never, () => true);
+    expect(screen.getByRole("link", { name: /Meeting templates are in the Library/ }).getAttribute("href")).toBe("/sessions");
+    cleanup();
+    show("spring" as never, () => true);
+    expect(screen.getByRole("link", { name: /The land's health ledger is in the Greenhouse/ }).getAttribute("href")).toBe("/village-health");
+  });
+
   it("opens Compare proposals from the Hall, where it lives now", () => {
     const open = show("hall", () => true);
     fireEvent.click(screen.getByRole("button", { name: /Explore role proposals in the Gate/ }));
@@ -72,5 +90,22 @@ describe("a breadcrumb in its place's row", () => {
   it("is not drawn in the place the room moved to", () => {
     show("gate", () => true);
     expect(screen.queryByRole("button", { name: /Explore role proposals/ })).toBeNull();
+  });
+});
+
+describe("the decision pages' breadcrumb", () => {
+  it("links the Hall to Decisions, which waits at the Fire", () => {
+    render(<I18nProvider i18n={i18n}><OutsideRow place="hall" current={null} onOpenTab={vi.fn()} canOpen={() => true} /></I18nProvider>);
+    expect(screen.getByRole("link", { name: /Changes to decide are at the Fire/ }).getAttribute("href")).toBe("/governance/decisions");
+  });
+});
+
+describe("the investors rule's breadcrumb", () => {
+  it("opens the investor page in the Library from the Store", () => {
+    expect(ADMIN_TABS.find((t) => t.key === "investor-summary")?.place).toBe("library");
+    const open = vi.fn();
+    render(<I18nProvider i18n={i18n}><OutsideRow place="store" current={null} onOpenTab={open} canOpen={() => true} /></I18nProvider>);
+    fireEvent.click(screen.getByRole("button", { name: /The investor page and vault are in the Library/ }));
+    expect(open).toHaveBeenCalledWith("investor-summary");
   });
 });

@@ -67,8 +67,13 @@ describe("the outside pages", () => {
   });
 
   it("finds the place of an address, with its parts", () => {
-    expect(outsidePageAt("/admin/review?kind=claim")?.place).toBe("hall");
-    expect(outsidePageAt("/review/structure/abc")?.place).toBe("hall");
+    // The decision pages wait at the Fire (the rooms audit, 1 Dec 2026); an org chart draft is drafted in the Hall.
+    expect(outsidePageAt("/admin/review?kind=claim")?.place).toBe("fire");
+    expect(outsidePageAt("/review/structure/abc")?.place).toBe("fire");
+    expect(outsidePageAt("/governance/decisions/42")?.place).toBe("fire");
+    expect(outsidePageAt("/governance/decisions/changes/42")?.place).toBe("fire");
+    expect(outsidePageAt("/governance/consent/42")?.place).toBe("fire");
+    expect(outsidePageAt("/governance/decisions/drafts/d1")?.place).toBe("hall");
     expect(outsidePageAt("/open-proposals/12#terms")?.place).toBe("gate");
     // The Module Library is a door: the Greenhouse's own builder draws it in place.
     expect(outsidePageAt("/modules/forum")).toBeNull();
@@ -82,12 +87,17 @@ describe("the outside pages", () => {
 
   it("lists in a row only the pages that open on their own", () => {
     // Who holds what is the Hall's (the lead, 30 Nov 2026: "powers shouldn't be in the Gate!").
-    expect(outsideRow("hall").map((p) => p.href)).toEqual(["/governance/work", "/governance/decisions", "/forum", "/powers", "/map/circles"]);
+    expect(outsideRow("hall").map((p) => p.href)).toEqual(["/forum", "/powers", "/map/circles"]);
+    expect(outsideRow("fire").map((p) => p.href)).toEqual(["/governance/work", "/governance/decisions"]);
     expect(outsideRow("gate").map((p) => p.href)).not.toContain("/powers");
     expect(outsideRow("gate").map((p) => p.href)).not.toContain("/map/circles");
     // The page's own garden address still lands: it names the path, and the path now answers with the Hall.
     expect(outsidePageAt("/powers")?.place).toBe("hall");
-    expect(outsideRow("stage").map((p) => p.href)).toEqual(["/project-history", "/sessions"]);
+    // Meeting templates moved to the Library and Village health to the Greenhouse (the rooms audit, 1 Dec 2026).
+    expect(outsideRow("stage").map((p) => p.href)).toEqual(["/project-history"]);
+    expect(outsideRow("library").map((p) => p.href)).toContain("/sessions");
+    expect(outsideRow("greenhouse").map((p) => p.href)).toContain("/village-health");
+    expect(outsideRow("spring")).toEqual([]);
   });
 
   it("keeps a door a door: a member's page is listed in its place and never drawn inside it", () => {
