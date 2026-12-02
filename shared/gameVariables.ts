@@ -3038,6 +3038,16 @@ export const VARIABLES: VariableDef[] = [
     default: "false",
   },
   {
+    // The lead, 1 Dec 2026: the role proposal form's one tick for the village's letters (shared/proposalLettersYes.ts).
+    key: "proposals.letters_tick",
+    category: "The village's people",
+    label: "The words of the letters tick on the role proposal form",
+    description:
+      "The role proposal form and Start a conversation carry one tick, unticked until the applicant ticks it, that says yes to the village's letters. These are its words. A tick records a yes to letters for that address once the address is confirmed, with these words and when; no tick records nothing and never stops a proposal going. Left as it is, the form shows the platform's words in the reader's language. Words you write here are shown as you wrote them, in every language.",
+    type: "text",
+    default: "Yes, send me news and invitations from the village, like open calls and gatherings. I can stop any time.",
+  },
+  {
     key: "org.onboarding_role",
     category: "The village's people",
     label: "The role that sends first replies to applicants",

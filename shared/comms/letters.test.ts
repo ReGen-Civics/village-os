@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  APPLICANT_STAGES,
   audienceLabel,
+  isApplicantAudience,
   capProblem,
   letterCanonical,
   LETTER_GAP_MINUTES,
@@ -31,6 +33,38 @@ describe("letter audiences", () => {
     expect(audienceLabel({ kind: "members" })).toBe("Members who said yes to letters");
     expect(audienceLabel({ kind: "path", pathId: "resident" }, { path: "Resident" })).toBe("People on the Resident path");
     expect(audienceLabel({ kind: "gathering", eventId: "e" }, { gathering: "Supper" })).toBe("People who came to Supper");
+  });
+});
+
+describe("a letter to people who proposed for a role (the lead, 1 Dec 2026)", () => {
+  it("keeps only the fields of its pick, sorted, so two equal audiences hash the same", () => {
+    expect(parseLetterAudience({ kind: "applicants", pick: "roles", roleIds: ["r-2", "r-1", "r-2"], refs: ["op-x"], stages: ["declined", "received"] })).toEqual({
+      kind: "applicants",
+      pick: "roles",
+      roleIds: ["r-1", "r-2"],
+      refs: [],
+      stages: ["received", "declined"],
+    });
+    expect(parseLetterAudience({ kind: "applicants", pick: "people", refs: ["op-b", "op-a"] })).toEqual({ kind: "applicants", pick: "people", roleIds: [], refs: ["op-a", "op-b"], stages: [...APPLICANT_STAGES] });
+    expect(parseLetterAudience({ kind: "applicants", pick: "all" })).toEqual({ kind: "applicants", pick: "all", roleIds: [], refs: [], stages: [...APPLICANT_STAGES] });
+    expect(isApplicantAudience(parseLetterAudience({ kind: "applicants", pick: "all" }))).toBe(true);
+    expect(isApplicantAudience({ kind: "everyone" })).toBe(false);
+  });
+
+  it("refuses a pick with nothing chosen, an unknown stage or pick, and an id that is not one", () => {
+    expect(parseLetterAudience({ kind: "applicants", pick: "roles", roleIds: [] })).toBeNull();
+    expect(parseLetterAudience({ kind: "applicants", pick: "people" })).toBeNull();
+    expect(parseLetterAudience({ kind: "applicants", pick: "all", stages: ["ranked"] })).toBeNull();
+    expect(parseLetterAudience({ kind: "applicants", pick: "best" })).toBeNull();
+    expect(parseLetterAudience({ kind: "applicants", pick: "people", refs: ["has spaces"] })).toBeNull();
+    expect(parseLetterAudience({ kind: "applicants", pick: "people", refs: Array.from({ length: 501 }, (_, i) => `op-${i}`) })).toBeNull();
+  });
+
+  it("is named by its roles or its count, and never names a person", () => {
+    const people = { kind: "applicants" as const, pick: "people" as const, roleIds: [], refs: ["op-a", "op-b"], stages: [...APPLICANT_STAGES] };
+    expect(audienceLabel(people)).toBe("2 people chosen from the proposals");
+    expect(audienceLabel({ kind: "applicants", pick: "roles", roleIds: ["r-1"], refs: [], stages: ["received", "shortlisted"] }, { roles: ["Spring Keeper"] })).toBe("People who proposed for Spring Keeper (received, shortlisted)");
+    expect(audienceLabel({ kind: "applicants", pick: "all", roleIds: [], refs: [], stages: [...APPLICANT_STAGES] })).toBe("Everyone who proposed for a role");
   });
 });
 

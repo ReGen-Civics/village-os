@@ -9,7 +9,7 @@
  */
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import type { ConditionKey, StopKey } from "@shared/comms/contracts";
-import type { LetterAudience, LetterLayout, LetterState } from "@shared/comms/letters";
+import type { ApplicantStage, LetterAudience, LetterLayout, LetterState } from "@shared/comms/letters";
 import type { VoiceFinding } from "@shared/comms/voiceLint";
 
 export interface LetterNumbers {
@@ -40,9 +40,20 @@ export interface LetterView {
   numbers: LetterNumbers;
 }
 
+/** Each role with how many proposed for it, and each person in the order they arrived. */
+export interface ApplicantChoices {
+  roles: Array<{ id: string; name: string; count: number }>;
+  people: Array<{ ref: string; name: string; roles: string[]; stage: ApplicantStage }>;
+}
+
 export interface LettersAnswer {
   letters: LetterView[];
-  choices: { paths: Array<{ id: string; label: string }>; gatherings: Array<{ id: string; title: string; startsAt: string }> };
+  choices: {
+    paths: Array<{ id: string; label: string }>;
+    gatherings: Array<{ id: string; title: string; startsAt: string }>;
+    /** The applicant audiences' choices, sent only to a person who holds the applicant desk too (server/routes/commsLetters.ts). */
+    applicants?: ApplicantChoices;
+  };
   limit: { perDay: number; today: number; minutesSinceLast: number | null };
   ready: boolean;
 }
@@ -60,6 +71,8 @@ export interface PreviewAnswer {
   names: string[];
   inGroup: number;
   leftOut: number;
+  /** Of those left out, how many asked for essential mail only. Absent from a server before applicant letters. */
+  stopped?: number;
   note: string | null;
   sampleFor: string;
   subject: string;
