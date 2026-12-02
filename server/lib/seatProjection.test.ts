@@ -464,6 +464,18 @@ const lib = fs.readFileSync(path.join(ROOT, "server/lib/seatProjection.ts"), "ut
 
 /** The body of one Express handler, from `app.METHOD("path"` to the closing `});` at its indentation. */
 function handler(method: string, route: string): string {
+  // A route mounted on a named handler (`app.get("/api/map", powerChart)`, the one org chart's shared function) is read
+  // from that function's own body.
+  const mount = `app.${method}("${route}", `;
+  const at = src.indexOf(mount);
+  const named = at < 0 ? undefined : /^(\w+)\);/.exec(src.slice(at + mount.length))?.[1];
+  if (named) {
+    const start = src.indexOf(`const ${named} = async`);
+    expect(start, `${named}, the handler of ${method.toUpperCase()} ${route}, exists in server/index.ts`).toBeGreaterThan(-1);
+    const stop = src.indexOf("\n  };", start);
+    expect(stop, `${named} has a findable end`).toBeGreaterThan(start);
+    return src.slice(start, stop);
+  }
   const open = src.indexOf(`app.${method}("${route}"`);
   expect(open, `${method.toUpperCase()} ${route} exists in server/index.ts`).toBeGreaterThan(-1);
   const end = src.indexOf("\n  });", open);

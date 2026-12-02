@@ -426,7 +426,7 @@
   "client/src/pages/VerifyEmail.tsx": 8,
   "client/src/pages/VillageEmail.tsx": 21,
   "client/src/pages/VillageHealth.tsx": 34,
-  "client/src/pages/VillageMap.tsx": 24,
+  "client/src/components/power/OrgChart.tsx": 24,
   "client/src/pages/VillageWelcome.tsx": 4,
   "client/src/pages/Visit.tsx": 12,
   "client/src/pages/Wallet.tsx": 26,

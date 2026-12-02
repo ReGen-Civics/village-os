@@ -163,6 +163,7 @@ import { recentMintRequests } from "./repos/adminMintRequests";
 import { newMintRuleProblem } from "./lib/mintRuleCreate"; // a new minting rule by vote, checked at raise
 import { register as registerSeasonRoutes } from "./routes/seasons";
 import { register as registerCircleRoutes } from "./routes/circles";
+import { register as registerOrgChartRoute } from "./routes/orgChartRoute";
 import { register as registerReviewRoutes } from "./routes/review";
 import { register as registerHoldersRoutes } from "./routes/holders";
 import { register as registerSaberraRoutes } from "./routes/saberra";
@@ -10028,12 +10029,8 @@ async function startServer() {
     };
   }
 
-  /**
-   * The one map payload. Tiers: anonymous visitors get STRUCTURE only —
-   * circles, role titles, seat counts, never names — and only while
-   * map.public_structure allows it; members with map.viewPeople see holders.
-   */
-  app.get("/api/map", async (req, res) => {
+  /** The one map payload, and the Hall's org chart (routes/orgChartRoute.ts). Visitors get STRUCTURE only, while map.public_structure allows; map.viewPeople sees holders. */
+  const powerChart = async (req: express.Request, res: express.Response) => {
     const viewer = await authedUser(req);
     const admin = await isAdmin(req);
     let viewPeople = admin;
@@ -10152,7 +10149,9 @@ async function startServer() {
       vacantHighlight: boolVar("map.vacant_highlight"),
       conciergeEnabled: boolVar("map.concierge_enabled") && numberVar("map.contact_daily_cap") >= 0,
     });
-  });
+  };
+  app.get("/api/map", powerChart);
+  registerOrgChartRoute(app, { powerChart, isAdmin, mayAct });
 
   // The circle admin routes, and the rules for where a circle may sit, live in
   // server/routes/circles.ts.

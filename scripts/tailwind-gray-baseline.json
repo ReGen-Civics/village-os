@@ -15,6 +15,6 @@
     "client/src/pages/Mint.tsx": 35,
     "client/src/pages/PublicProfile.tsx": 6,
     "client/src/pages/Register.tsx": 14,
-    "client/src/pages/VillageMap.tsx": 2
+    "client/src/components/power/OrgChart.tsx": 2
   }
 }

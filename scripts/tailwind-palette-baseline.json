@@ -267,7 +267,7 @@
     "client/src/pages/ToolsHub.tsx": 3,
     "client/src/pages/Training.tsx": 20,
     "client/src/pages/VillageHealth.tsx": 3,
-    "client/src/pages/VillageMap.tsx": 1,
+    "client/src/components/power/OrgChart.tsx": 1,
     "client/src/pages/Visit.tsx": 27,
     "client/src/pages/Wallet.tsx": 8,
     "client/src/pages/WorkWithUs.tsx": 31
