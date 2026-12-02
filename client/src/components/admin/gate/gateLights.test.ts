@@ -37,14 +37,16 @@ describe("what lights the Gate", () => {
     expect(n.lantern.hall).toBe("dark");
   });
 
-  it("a quest idea sent as a form lights the Gate alone, and the Hall keeps a form no Gate tab holds; each counted once", () => {
+  it("a quest idea sent as a form lights the Gate alone, and the Fire keeps a form no Gate tab holds; each counted once", () => {
     const only = gardenNeeds(read({ form: 1, [QUEST_IDEA_FORM_LIGHT]: 1 }));
     expect(only.lantern.gate).toBe("lit");
     expect(only.lantern.hall).toBe("dark");
     expect(only.fire.waiting).toBe(1);
     const both = gardenNeeds(read({ form: 2, [QUEST_IDEA_FORM_LIGHT]: 1, "form:work-with-us": 1 }));
     expect(both.lantern.gate).toBe("lit");
-    expect(both.lantern.hall).toBe("lit");
+    // Every other form waits at the Fire with All forms (the rooms audit, 1 Dec 2026).
+    expect(both.lantern.fire).toBe("lit");
+    expect(both.lantern.hall).toBe("dark");
     expect(both.fire.waiting).toBe(2);
   });
 });

@@ -15,7 +15,7 @@ const read = (over: Partial<Ready> = {}): Lanterns => ({
 
 describe("5a: the Fire", () => {
   it("is lit when another place is lit, though nothing of its own waits", () => {
-    const n = gardenNeeds(read({ decisions: 1, byPlace: { hall: 1 }, bySource: { form: 1 } }));
+    const n = gardenNeeds(read({ decisions: 1, byPlace: { hall: 1 }, bySource: { agent: 1 } }));
     expect(n.lantern.hall).toBe("lit");
     expect(n.lantern.fire).toBe("lit");
     expect(n.fire.waiting).toBe(1);
@@ -26,7 +26,7 @@ describe("5a: the Fire", () => {
   });
 
   it("is unknown, never dark, when nothing is lit and a place could not say", () => {
-    const n = gardenNeeds(read({ failedSources: ["form"] }));
+    const n = gardenNeeds(read({ failedSources: ["agent"] }));
     expect(n.lantern.hall).toBe("unknown");
     expect(n.lantern.fire).toBe("unknown");
   });
@@ -46,13 +46,13 @@ describe("5b: blocked rows", () => {
 
 describe("5c: a queue that did not load", () => {
   it("leaves its place unknown, and says the place is not quiet", () => {
-    const n = gardenNeeds(read({ failedSources: ["form"] }));
+    const n = gardenNeeds(read({ failedSources: ["agent"] }));
     expect(n.lantern.hall).toBe("unknown");
     expect(n.fire.unknown).toContain("hall");
   });
 
   it("but a place where something it can see waits is lit", () => {
-    const n = gardenNeeds(read({ decisions: 1, bySource: { hand: 1 }, byPlace: { hall: 1 }, failedSources: ["form"] }));
+    const n = gardenNeeds(read({ decisions: 1, bySource: { hand: 1 }, byPlace: { hall: 1 }, failedSources: ["agent"] }));
     expect(n.lantern.hall).toBe("lit");
   });
 

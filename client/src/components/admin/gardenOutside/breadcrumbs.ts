@@ -31,6 +31,9 @@ export const BREADCRUMBS: readonly Breadcrumb[] = [
   // Move 3: feedback and reports need a person to read and act, so they wait at the Fire.
   { in: "hall", tab: "feedback", label: msg({ message: "Read feedback at the Fire", context: "admin garden, a breadcrumb in the Hall to Feedback at the Fire" }) },
   { in: "hall", tab: "reports", label: msg({ message: "Look at reports at the Fire", context: "admin garden, a breadcrumb in the Hall to Reports at the Fire" }) },
+  // Every form waits at the Fire, in All forms; the Gate's board keeps the forms of people asking in.
+  { in: "hall", tab: "submissions", label: msg({ message: "Forms people sent are at the Fire", context: "admin garden, a breadcrumb in the Hall to All forms at the Fire" }) },
+  { in: "gate", tab: "submissions", label: msg({ message: "Every form, members' included, is at the Fire", context: "admin garden, a breadcrumb in the Gate to All forms at the Fire" }) },
   // The unsure moves the lead approved (1 Dec 2026), each to its most likely home.
   // Pictures are the Library's word, and these are the paintings on the role cards.
   { in: "hall", tab: "art-library", label: msg({ message: "Role card pictures are in the Library", context: "admin garden, a breadcrumb in the Hall to the Art library in the Library" }) },
