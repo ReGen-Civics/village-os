@@ -94,6 +94,11 @@ msgctxt "MapChipsPanel, p"
 msgid "The bar carries only the moon. Add a chip to put a number beside it."
 msgstr "The bar carries only the moon. Add a chip to put a number beside it."
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, a copy that has never sent a note"
+msgid "No note from this copy yet. Switch on its heartbeat with the runbook's steps."
+msgstr "No note from this copy yet. Switch on its heartbeat with the runbook's steps."
+
 #: client/src/components/admin/ProtocolsEditor.tsx
 msgctxt "admin protocols editor"
 msgid "Archive"
@@ -104,6 +109,11 @@ msgstr "Archive"
 msgctxt "season page"
 msgid "What happens to {0}"
 msgstr "What happens to {0}"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the search's people heading"
+msgid "People"
+msgstr "People"
 
 #: client/src/pages/ConsentNew.tsx
 #: client/src/pages/ConsentProposal.tsx
@@ -1206,6 +1216,11 @@ msgctxt "about you"
 msgid "Give at least two references. We prefer three, and you can add up to six. Each needs a name, how you know them, and an email or phone number."
 msgstr "Give at least two references. We prefer three, and you can add up to six. Each needs a name, how you know them, and an email or phone number."
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a power from a badge"
+msgid "a badge"
+msgstr "a badge"
+
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: MY_MOON_WORDS: taskScore"
 msgid "Task score"
@@ -1378,6 +1393,11 @@ msgstr "What goes on the board, where anyone can read it. Take out anything that
 msgctxt "game variable progression.multiplier.co-creator, description"
 msgid "Multiplies the base Gratitude sending allowance for members at the Co-Creator stage, so a member here gives this many times 'Base sending allowance per cycle' each cycle. Set it to 0 and members at this stage cannot send yet. It moves the per-person ceiling too, because that is a share of the allowance this produces. Works with: 'Base sending allowance per cycle' and 'Share of an allowance any one person can receive', both under Gratitude."
 msgstr "Multiplies the base Gratitude sending allowance for members at the Co-Creator stage, so a member here gives this many times 'Base sending allowance per cycle' each cycle. Set it to 0 and members at this stage cannot send yet. It moves the per-person ceiling too, because that is a share of the allowance this produces. Works with: 'Base sending allowance per cycle' and 'Share of an allowance any one person can receive', both under Gratitude."
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the make form's heading"
+msgid "Make a power group"
+msgstr "Make a power group"
 
 #: client/src/components/priorities/TeamWeek.tsx
 msgid "Change yours on your profile"
@@ -1713,6 +1733,11 @@ msgctxt "guide dock, her greeting to someone whose name the page does not have, 
 msgid "Hi."
 msgstr "Hi."
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a group to put the power on"
+msgid "{name} ({n} people)"
+msgstr "{name} ({n} people)"
+
 #: client/src/components/admin/watchtower/VitalsView.tsx
 msgctxt "the Sun Watchtower, a vital: a broken connection or failed letters waiting on you"
 msgid "Mail troubles"
@@ -1925,6 +1950,11 @@ msgstr "Pick your path <0/>"
 msgctxt "ProfileTabs: the member's own tab"
 msgid "Today"
 msgstr "Today"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, who holds the group, many"
+msgid "{n} people hold it: {names}."
+msgstr "{n} people hold it: {names}."
 
 #: client/src/pages/rites/Welcome.tsx
 msgctxt "rites"
@@ -2210,6 +2240,11 @@ msgstr "The needs shelf"
 msgctxt "GoLiveCard, p"
 msgid "Examples are showing here. Replace or remove them before going live, or they go live too."
 msgstr "Examples are showing here. Replace or remove them before going live, or they go live too."
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the search's label"
+msgid "Find a group or a person"
+msgstr "Find a group or a person"
 
 #: client/src/components/proposalDrafts/AskSera.tsx
 msgctxt "sera draft mark"
@@ -2796,9 +2831,9 @@ msgid "The stop was not lifted. {0}"
 msgstr "The stop was not lifted. {0}"
 
 #: client/src/components/admin/store/InvestorsRoom.tsx
-msgctxt "the Store, Investors: where keys are decided"
-msgid "A key is let in or closed on the Stage's Investors view."
-msgstr "A key is let in or closed on the Stage's Investors view."
+#~ msgctxt "the Store, Investors: where keys are decided"
+#~ msgid "A key is let in or closed on the Stage's Investors view."
+#~ msgstr "A key is let in or closed on the Stage's Investors view."
 
 #. placeholder {0}: names.join(", ")
 #: client/src/components/admin/tower/towerWords.ts
@@ -3051,6 +3086,11 @@ msgctxt "the Tower, automatic did not load, brief"
 msgid "Didn't load. Retry."
 msgstr "Didn't load. Retry."
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, opens the confirm for chosen powers"
+msgid "Review and confirm"
+msgstr "Review and confirm"
+
 #: client/src/pages/Roles.tsx
 #~ msgctxt "roles page"
 #~ msgid "Explore Our Circles"
@@ -3160,6 +3200,11 @@ msgstr "Who holds it"
 msgctxt "Breadcrumb, button"
 msgid "showing {0} · clear"
 msgstr "showing {0} · clear"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, why a power can't be given by this person"
+msgid "You don't hold this yourself, so you can't give it. Somebody who holds it can."
+msgstr "You don't hold this yourself, so you can't give it. Somebody who holds it can."
 
 #: client/src/components/admin/dock/dockSuggestions.ts
 msgctxt "guide dock, a suggested request on the road to launch"
@@ -4831,6 +4876,11 @@ msgctxt "ResourcesAdminPanel, p"
 msgid "The resources module is off. Turn it on under Module Library and this tab becomes the place to declare who may spend what, with whose approval, paid from where, and where the money comes from."
 msgstr "The resources module is off. Turn it on under Module Library and this tab becomes the place to declare who may spend what, with whose approval, paid from where, and where the money comes from."
 
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: who is told when a door closes"
+msgid "Nobody is sent a message. They find the page closed on their next visit."
+msgstr "Nobody is sent a message. They find the page closed on their next visit."
+
 #: client/src/components/admin/gate/gateActs.ts
 msgctxt "admin gate, who is told after a shortlist: the applicant, by email, only once the references are asked for and any first conversation is written up"
 msgid "{told}, once the references are asked for and any first conversation is written up"
@@ -5896,9 +5946,9 @@ msgid "{n} tasks you handed on were declined."
 msgstr "{n} tasks you handed on were declined."
 
 #: client/src/components/admin/store/InvestorsRoom.tsx
-msgctxt "the Store, Investors: where a tile goes"
-msgid "Open new interest"
-msgstr "Open new interest"
+#~ msgctxt "the Store, Investors: where a tile goes"
+#~ msgid "Open new interest"
+#~ msgstr "Open new interest"
 
 #: client/src/components/canvas/ConflictAgreementPublic.tsx
 msgctxt "button that opens the conflict agreement editor to propose a change"
@@ -6404,9 +6454,9 @@ msgid "Sent to {0} people."
 msgstr "Sent to {0} people."
 
 #: client/src/components/admin/GameRolesTab.tsx
-msgctxt "GameRolesTab, p"
-msgid "Add and remove the people in each power group. Each group's stage floor still applies, and a group is one of the two ways a member gains capabilities."
-msgstr "Add and remove the people in each power group. Each group's stage floor still applies, and a group is one of the two ways a member gains capabilities."
+#~ msgctxt "GameRolesTab, p"
+#~ msgid "Add and remove the people in each power group. Each group's stage floor still applies, and a group is one of the two ways a member gains capabilities."
+#~ msgstr "Add and remove the people in each power group. Each group's stage floor still applies, and a group is one of the two ways a member gains capabilities."
 
 #: client/src/pages/Entrance.tsx
 msgctxt "portal entrance: the privacy list, the code by email, shown only while the village sends codes"
@@ -6588,9 +6638,9 @@ msgstr "Planted"
 
 #. placeholder {0}: r.minStage
 #: client/src/components/admin/GameRolesTab.tsx
-msgctxt "GameRolesTab, span"
-msgid "stage ≥ {0}"
-msgstr "stage ≥ {0}"
+#~ msgctxt "GameRolesTab, span"
+#~ msgid "stage ≥ {0}"
+#~ msgstr "stage ≥ {0}"
 
 #: client/src/components/admin/greenhouse/moduleNames.ts
 #: client/src/components/modules/moduleWords.ts
@@ -6723,6 +6773,12 @@ msgstr "My work"
 msgctxt "admin compare"
 msgid "The deliverables they would hold"
 msgstr "The deliverables they would hold"
+
+#. placeholder {0}: jar.failedStep
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the newest run failed, naming its step"
+msgid "The last run stopped at {0}. Open the run log and fix that step."
+msgstr "The last run stopped at {0}. Open the run log and fix that step."
 
 #: client/src/components/budgets/BudgetEditor.tsx
 msgctxt "budget line error"
@@ -9076,6 +9132,11 @@ msgstr "Link {0}: what it is"
 #~ msgid "{a} and {b}"
 #~ msgstr "{a} and {b}"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, after saving the words"
+msgid "Saved, and on the record."
+msgstr "Saved, and on the record."
+
 #: client/src/components/WalkEditorPanel.tsx
 msgctxt "WalkEditorPanel, label"
 msgid "Welcome"
@@ -11147,6 +11208,11 @@ msgstr "Your business, your experience and what you invest in it."
 msgctxt "place page"
 msgid "Add a photo"
 msgstr "Add a photo"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, an example group's line"
+msgid "Example"
+msgstr "Example"
 
 #: client/src/components/fireflyPath/applyWordsT.ts
 msgctxt "voice invite"
@@ -14038,9 +14104,9 @@ msgid "Show it when they come on"
 msgstr "Show it when they come on"
 
 #: client/src/components/admin/store/InvestorsRoom.tsx
-msgctxt "the Store, Investors: the lede"
-msgid "Who holds a key to the investor page, and what an investor may see. New interest is read and decided where it arrives."
-msgstr "Who holds a key to the investor page, and what an investor may see. New interest is read and decided where it arrives."
+#~ msgctxt "the Store, Investors: the lede"
+#~ msgid "Who holds a key to the investor page, and what an investor may see. New interest is read and decided where it arrives."
+#~ msgstr "Who holds a key to the investor page, and what an investor may see. New interest is read and decided where it arrives."
 
 #: client/src/pages/Roles.tsx
 msgctxt "roles page: required roles beyond the reader's percent, several"
@@ -14529,6 +14595,11 @@ msgstr "Find a role, a circle, or a person"
 msgctxt "Badges, button"
 msgid "Remove"
 msgstr "Remove"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, who holds the group, none"
+msgid "Nobody holds it yet."
+msgstr "Nobody holds it yet."
 
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, Now: a heading"
@@ -15022,9 +15093,9 @@ msgid "Season goals"
 msgstr "Season goals"
 
 #: client/src/components/admin/GameRolesTab.tsx
-msgctxt "GameRolesTab, h2"
-msgid "Power groups"
-msgstr "Power groups"
+#~ msgctxt "GameRolesTab, h2"
+#~ msgid "Power groups"
+#~ msgstr "Power groups"
 
 #: client/src/components/fireflyPath/StoneBar.tsx
 msgctxt "founding application send"
@@ -15337,6 +15408,12 @@ msgstr "{reached} of {0} reached"
 msgctxt "NeedsSetupStep, button"
 msgid "Open the six screens"
 msgstr "Open the six screens"
+
+#. placeholder {0}: when(jar.lastKeptAt)
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, when this copy last kept the seeds"
+msgid "Kept {0}. The drill opened the seeds."
+msgstr "Kept {0}. The drill opened the seeds."
 
 #: client/src/components/admin/ProtocolsEditor.tsx
 msgctxt "admin protocols editor"
@@ -16000,9 +16077,9 @@ msgid "This cycle is still open, so these numbers are still moving."
 msgstr "This cycle is still open, so these numbers are still moving."
 
 #: client/src/components/admin/GameRolesTab.tsx
-msgctxt "GameRolesTab, p"
-msgid "No power groups yet."
-msgstr "No power groups yet."
+#~ msgctxt "GameRolesTab, p"
+#~ msgid "No power groups yet."
+#~ msgstr "No power groups yet."
 
 #: client/src/components/admin/ProtocolsEditor.tsx
 msgctxt "admin protocols editor"
@@ -16308,6 +16385,11 @@ msgstr "You asked: {askedList}. Only you see this list."
 msgid "Added. It is private: only you can read it."
 msgstr "Added. It is private: only you can read it."
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the list heading"
+msgid "Groups"
+msgstr "Groups"
+
 #: client/src/components/power/CircleLabel.tsx
 msgctxt "CircleLabel, text"
 msgid "forming"
@@ -16327,6 +16409,11 @@ msgstr "{agent} lists a figure in US dollars. This village sets pay in {currency
 msgctxt "visitor profile: an application's status"
 msgid "Withdrawn"
 msgstr "Withdrawn"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a failed read"
+msgid "The groups didn't load. Reload to try again."
+msgstr "The groups didn't load. Reload to try again."
 
 #. placeholder {0}: comms?.settings.domain || "your web address"
 #: client/src/components/setupGame/SpringPlot.tsx
@@ -17377,6 +17464,12 @@ msgctxt "circle card, back to circles"
 msgid "All circles"
 msgstr "All circles"
 
+#. placeholder {0}: dayText(one.asked.slice(0, 10), locale)
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: the day a key holder asked, when the keys could not be read"
+msgid "Asked on {0}."
+msgstr "Asked on {0}."
+
 #: client/src/components/profileDash/YourCompanions.tsx
 msgctxt "YourCompanions, button"
 msgid "Customize this section"
@@ -17922,6 +18015,11 @@ msgctxt "Admin, li"
 msgid "Prepaid credits can be a regulated product (gift-card and escheatment law in some places). This is the point to ask a lawyer, not after."
 msgstr "Prepaid credits can be a regulated product (gift-card and escheatment law in some places). This is the point to ask a lawyer, not after."
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the purpose field's hint"
+msgid "One or two sentences. It becomes the group's own description."
+msgstr "One or two sentences. It becomes the group's own description."
+
 #: client/src/components/sessions/rhythmWords.ts
 msgctxt "live sessions: setRhythm"
 msgid "Set a meeting rhythm"
@@ -18006,6 +18104,11 @@ msgstr "Submit for next season"
 msgctxt "module menu place: the entry's name field"
 msgid "In the menu as"
 msgstr "In the menu as"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, after making a group"
+msgid "{name} is made. Give it powers and people below."
+msgstr "{name} is made. Give it powers and people below."
 
 #: client/src/components/admin/AdminHeader.tsx
 msgctxt "admin header, on the garden's grounds"
@@ -18959,6 +19062,11 @@ msgctxt "prosperity packet form: the build field's hint"
 msgid "A business, a service, a craft: a few lines is plenty."
 msgstr "A business, a service, a craft: a few lines is plenty."
 
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: a section"
+msgid "Doors closed"
+msgstr "Doors closed"
+
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable progression.unlock.mechanics.propose, description"
 msgid "Which rung of the ladder grants \"mechanics.propose\" by progression alone. Roles and badges can still grant it at any stage; \"never by stage\" makes it role/badge-only. This is the constitution's parameter table, so move rungs deliberately."
@@ -19486,6 +19594,11 @@ msgstr "How it ended"
 msgctxt "game variable progression.unlock.map.photograph, label"
 msgid "Stage that unlocks: map.photograph"
 msgstr "Stage that unlocks: map.photograph"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the act that makes a group"
+msgid "New power group"
+msgstr "New power group"
 
 #: client/src/components/launch/StartTheGame.tsx
 #~ msgctxt "StartTheGame, p"
@@ -21790,6 +21903,11 @@ msgstr "This is the last of the {0} powers. Once it crosses, this village looks 
 msgid "What would it change?"
 msgstr "What would it change?"
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, while it is read"
+msgid "Reading the Seed Vault."
+msgstr "Reading the Seed Vault."
+
 #: client/src/components/governance/now/NowView.tsx
 msgctxt "governance now: heading"
 msgid "What you brought"
@@ -23859,6 +23977,11 @@ msgctxt "CarryAcross, span"
 msgid "Your pick"
 msgstr "Your pick"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the person view's eyebrow"
+msgid "A person"
+msgstr "A person"
+
 #: client/src/pages/ProfileSettings.tsx
 msgctxt "settings: the language choice"
 msgid "Language"
@@ -24433,6 +24556,11 @@ msgstr "Yes"
 msgctxt "StructureReview, span"
 msgid "· {0} kept"
 msgstr "· {0} kept"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the make form's button"
+msgid "Make the group"
+msgstr "Make the group"
 
 #: client/src/pages/LivingMap.tsx
 msgctxt "LivingMap, p"
@@ -25049,6 +25177,11 @@ msgctxt "WizardField, span"
 msgid "to"
 msgstr "to"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the button that takes a power off a group"
+msgid "Take away: {label}"
+msgstr "Take away: {label}"
+
 #. placeholder {0}: goals.length
 #: client/src/components/roleDraft/SeasonGoals.tsx
 msgctxt "roles page goals"
@@ -25089,6 +25222,11 @@ msgstr "{name} has room for 1 person, and that place is filled"
 msgctxt "module builder journey"
 msgid "The repository"
 msgstr "The repository"
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the village's own count of kept nights in the current moon"
+msgid "{best}/{nights} nights kept this moon"
+msgstr "{best}/{nights} nights kept this moon"
 
 #: client/src/components/companionWelcome/CompanionWelcome.tsx
 msgctxt "companion welcome"
@@ -26518,6 +26656,11 @@ msgctxt "PracticeVote, placeholder"
 msgid "Should the repair shed hold a shared tool library?"
 msgstr "Should the repair shed hold a shared tool library?"
 
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: where the new interest tile goes"
+msgid "Open Investors at the Gate"
+msgstr "Open Investors at the Gate"
+
 #: client/src/components/admin/NeedsPanel.tsx
 msgctxt "NeedsPanel, p"
 msgid "Ten percent is a good neighbour: people live their own lives and this village helps. A hundred percent is a whole world, and it needs a whole economy behind it."
@@ -27291,6 +27434,11 @@ msgctxt "role editor, who sees the listed price hint"
 msgid "The village setting is Show pay ranges on role cards: while it is off, only people who read terms see the figure. Everyone: this card, the founding team and the application form show the figure to all. Only the people who edit this card: nobody else sees it."
 msgstr "The village setting is Show pay ranges on role cards: while it is off, only people who read terms see the figure. Everyone: this card, the founding team and the application form show the figure to all. Only the people who edit this card: nobody else sees it."
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a person with no group"
+msgid "They hold no power group."
+msgstr "They hold no power group."
+
 #: client/src/components/fireflyPath/ApplySteps.tsx
 msgctxt "founding application steps"
 msgid "The {count} steps of your proposal"
@@ -27638,6 +27786,11 @@ msgctxt "admin gate card, the comments did not load"
 msgid "The comments did not load."
 msgstr "The comments did not load."
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the page's lede"
+msgid "Make a group, give it powers, and choose who holds it. A power always lives on a group, and each change asks first and goes on the record."
+msgstr "Make a group, give it powers, and choose who holds it. A power always lives on a group, and each change asks first and goes on the record."
+
 #. placeholder {0}: value.takes.length + 1
 #: client/src/components/voice/VoiceInvite.tsx
 msgctxt "voice note"
@@ -27883,6 +28036,11 @@ msgstr "Name this view"
 msgctxt "CommsPeople, th"
 msgid "Kind"
 msgstr "Kind"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the search's placeholder"
+msgid "A group's name, a power, or somebody's name"
+msgstr "A group's name, a power, or somebody's name"
 
 #. placeholder {0}: answer.timezone.replace(/_/g, " ")
 #: client/src/components/admin/SaberraSyncSchedule.tsx
@@ -28187,6 +28345,11 @@ msgstr "The still image shown while the background video loads, and in its place
 msgctxt "the Tower, a page"
 msgid "Connection"
 msgstr "Connection"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the power search's placeholder"
+msgid "email, forms, pay, calendar"
+msgstr "email, forms, pay, calendar"
 
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable progression.unlock.proposal.open, label"
@@ -29355,6 +29518,11 @@ msgctxt "Admin, th"
 msgid "Credits"
 msgstr "Credits"
 
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: a section"
+msgid "Who has been let in"
+msgstr "Who has been let in"
+
 #: client/src/components/openProposal/decideWords.ts
 msgctxt "open proposal decide: review.notInviteYes"
 msgid "Yes, send the letter"
@@ -29548,6 +29716,11 @@ msgstr "Trial: nothing here binds yet. Everything runs so the circle can practis
 #: client/src/components/seasonPlans/RoleCarryOn.tsx
 msgid "Roles carrying on into the next moon"
 msgstr "Roles carrying on into the next moon"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the Steward role's line in the list"
+msgid "The village's own role"
+msgstr "The village's own role"
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, a"
@@ -30298,6 +30471,11 @@ msgstr "What I decide on my own"
 msgctxt "admin helper panel"
 msgid "I read settings, help text and the shape of the org chart. I never read proposals, interviews, terms or pay, and I can't help with choosing people for roles. Money stays with you too."
 msgstr "I read settings, help text and the shape of the org chart. I never read proposals, interviews, terms or pay, and I can't help with choosing people for roles. Money stays with you too."
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the read failed"
+msgid "The Seed Vault did not load. Reload to try again."
+msgstr "The Seed Vault did not load. Reload to try again."
 
 #: client/src/components/profile/HandoffRespondRow.tsx
 msgctxt "task handed to a role"
@@ -31133,6 +31311,11 @@ msgstr "Make main"
 msgid "Put these on the list"
 msgstr "Put these on the list"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, an empty search"
+msgid "No group or person matches that."
+msgstr "No group or person matches that."
+
 #: client/src/components/proposals/ChangeCard.tsx
 msgctxt "proposed changes"
 msgid "Proposed, then edited before it went live"
@@ -31439,6 +31622,11 @@ msgstr "See your whole path"
 msgctxt "badge on a role whose interviews start after the lead hires"
 msgid "Coming soon"
 msgstr "Coming soon"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, saves the group's words"
+msgid "Save the words"
+msgstr "Save the words"
 
 #: client/src/components/profile/FirstWeekCard.tsx
 msgctxt "profile: a newcomer's first week, the start date"
@@ -33138,6 +33326,11 @@ msgctxt "module rites, name"
 msgid "Rites"
 msgstr "Rites"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a group with no powers"
+msgid "No powers yet."
+msgstr "No powers yet."
+
 #: client/src/pages/Governance.tsx
 msgctxt "how we work together: mechanics locked"
 msgid "The game mechanics are for members. They open when the village admits you."
@@ -33405,6 +33598,11 @@ msgctxt "circle card, role partly filled"
 msgid "{n} of {of} filled"
 msgstr "{n} of {of} filled"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a power from a group"
+msgid "a group"
+msgstr "a group"
+
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: addAnotherRole"
 msgid "Add another role"
@@ -33449,6 +33647,11 @@ msgstr "Close search"
 #~ msgctxt "Layout, Link"
 #~ msgid "Your work"
 #~ msgstr "Your work"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a group nobody holds"
+msgid "Nobody holds this group yet."
+msgstr "Nobody holds this group yet."
 
 #: client/src/components/road/VoteHere.tsx
 msgctxt "road to launch, what opening the launch vote does"
@@ -34167,6 +34370,11 @@ msgstr "It goes to {n} people: {list} and {more} more."
 msgctxt "ReserveHome, h1"
 msgid "Reserve your home"
 msgstr "Reserve your home"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the admin access switch"
+msgid "Admin access: whoever holds this group can open the admin panel while they hold it."
+msgstr "Admin access: whoever holds this group can open the admin panel while they hold it."
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, h3"
@@ -36540,6 +36748,11 @@ msgctxt "steward question form"
 msgid "Your name"
 msgstr "Your name"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, who holds the group, one"
+msgid "One person holds it: {name}."
+msgstr "One person holds it: {name}."
+
 #: client/src/components/protocols/InstallCard.tsx
 msgctxt "protocols install card"
 msgid "Scroll down and tap Add to Home Screen."
@@ -37693,6 +37906,11 @@ msgstr "Governance & Pay"
 msgctxt "quest page: the strip for a member holding the quest"
 msgid "You took this quest. Turn in your work when it is done, or put it back."
 msgstr "You took this quest. Turn in your work when it is done, or put it back."
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a group's stage floor"
+msgid "Asks for the {stage} stage"
+msgstr "Asks for the {stage} stage"
 
 #. placeholder {0}: week.buddy.name
 #. placeholder {1}: week.buddy.role
@@ -38929,6 +39147,11 @@ msgctxt "role sign circle-met, label"
 msgid "Times the circle met"
 msgstr "Times the circle met"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, an empty power search"
+msgid "No power answers that. Try another word."
+msgstr "No power answers that. Try another word."
+
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable season_crew.picker_role, label"
 msgid "The role that picks a circle's team"
@@ -38963,6 +39186,11 @@ msgstr "Pause gathering reminders, path emails and letters for {PAUSE_DAYS} days
 msgctxt "first fourteen days strip, all done"
 msgid "Every step of our first 14 days is walked. Welcome, truly."
 msgstr "Every step of our first 14 days is walked. Welcome, truly."
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the confirm's no"
+msgid "Not yet"
+msgstr "Not yet"
 
 #: client/src/components/budgets/BudgetEditor.tsx
 msgctxt "budget upload error"
@@ -39228,6 +39456,11 @@ msgstr "Open the draft"
 msgctxt "StructureDraft, span"
 msgid "New role"
 msgstr "New role"
+
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: the lede"
+msgid "Everyone let in to the investor page lives here: since when, what they can read, and closing the door. Someone new or interested lives at the Gate."
+msgstr "Everyone let in to the investor page lives here: since when, what they can read, and closing the door. Someone new or interested lives at the Gate."
 
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: tallyLine"
@@ -40935,6 +41168,11 @@ msgctxt "SurfacedBanner, p"
 msgid "Newly open to you"
 msgstr "Newly open to you"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, put a person's power on a new group"
+msgid "A new group"
+msgstr "A new group"
+
 #: client/src/pages/HiddenMap.tsx
 msgid "This phone could not keep it for later. Try again when you have signal."
 msgstr "This phone could not keep it for later. Try again when you have signal."
@@ -41954,6 +42192,11 @@ msgstr "About {minutes} minutes of talking left in this answer."
 msgctxt "stage, working documents"
 msgid "Cancel"
 msgstr "Cancel"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, clears the chosen powers"
+msgid "Clear"
+msgstr "Clear"
 
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable governance.weight_cap_cash, label"
@@ -43272,6 +43515,11 @@ msgctxt "admin garden, the Hall's group: elsewhere"
 msgid "Decided in another place. Each door opens where it is decided."
 msgstr "Decided in another place. Each door opens where it is decided."
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the confirm before giving powers"
+msgid "Give {group} the power to {powers}? {held}"
+msgstr "Give {group} the power to {powers}? {held}"
+
 #: client/src/components/VentureAccountsCard.tsx
 msgctxt "venture redemption"
 msgid "Payment reference"
@@ -43594,6 +43842,12 @@ msgctxt "the bell: why a notice of this kind matters, kind quest_declined"
 msgid "A claim was released, and the quest is open again for whoever wants it next."
 msgstr "A claim was released, and the quest is open again for whoever wants it next."
 
+#. placeholder {0}: dayText(one.since.slice(0, 10), locale)
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: the day a key was opened"
+msgid "Let in on {0}."
+msgstr "Let in on {0}."
+
 #. placeholder {0}: day(stored.adoptedAt)
 #: client/src/components/admin/ClosingPolicyEditor.tsx
 msgid "Adopted on {0}. Members read these words until new ones are adopted, so a change is saved by adopting it."
@@ -43788,6 +44042,11 @@ msgstr "Offered but held by nobody now: {0}."
 msgctxt "ProposalWizard, p"
 msgid "What publishing does"
 msgstr "What publishing does"
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, lore line"
+msgid "A village that can replant its seeds can lose a season and still keep its story."
+msgstr "A village that can replant its seeds can lose a season and still keep its story."
 
 #: client/src/components/roleProposal/AgentProposalForm.tsx
 msgctxt "agent proposal"
@@ -45920,6 +46179,11 @@ msgstr "Lunation snapshots"
 #~ msgid "It could be as little as {storedLow}."
 #~ msgstr "It could be as little as {storedLow}."
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the person view's groups"
+msgid "Their groups"
+msgstr "Their groups"
+
 #: client/src/components/admin/VoiceTranscriptionPicker.tsx
 msgctxt "voice transcription, self-hosted"
 msgid "Save the speech server"
@@ -46316,6 +46580,11 @@ msgstr "{by} removed a conversation note."
 msgctxt "Layout, Link"
 msgid "Circles"
 msgstr "Circles"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, joins two powers in a sentence"
+msgid "and"
+msgstr "and"
 
 #: client/src/pages/ForgotPassword.tsx
 msgctxt "forgot password: after sending"
@@ -47169,6 +47438,11 @@ msgctxt "TypeCards, aria-label"
 msgid "What kind of decision"
 msgstr "What kind of decision"
 
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: what a key holder may read when the page is not kept"
+msgid "Can read: the whole investor page, as every reader can while it is open."
+msgstr "Can read: the whole investor page, as every reader can while it is open."
+
 #: client/src/components/profile/PrivacyPanel.tsx
 msgctxt "privacy settings: heading"
 msgid "Who sees what"
@@ -47198,6 +47472,12 @@ msgstr "in a state this page has not been taught"
 msgctxt "rites"
 msgid "Show their invitation again"
 msgstr "Show their invitation again"
+
+#. placeholder {0}: one.name
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: after closing the door"
+msgid "The door is closed for {0}."
+msgstr "The door is closed for {0}."
 
 #: client/src/components/admin/dock/dockSuggestions.ts
 msgctxt "guide dock, a suggested question"
@@ -50513,6 +50793,11 @@ msgctxt "CommsSentMail, toast"
 msgid "That did not reach the server. Check your connection, then try again."
 msgstr "That did not reach the server. Check your connection, then try again."
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the people section"
+msgid "Who holds it"
+msgstr "Who holds it"
+
 #: client/src/components/budgets/budgetWords.ts
 msgctxt "budget line status"
 msgid "Counts"
@@ -51029,6 +51314,11 @@ msgstr "Beautiful work. The circle sees it at the next action check."
 msgctxt "module library, data"
 msgid "Items, loans and credit balances, tied to named members."
 msgstr "Items, loans and credit balances, tied to named members."
+
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: closing the door failed"
+msgid "The door was not closed. Nothing changed."
+msgstr "The door was not closed. Nothing changed."
 
 #: client/src/components/SaveBar.tsx
 msgctxt "save bar region"
@@ -54086,6 +54376,11 @@ msgctxt "task board: heldSeatVacant"
 msgid "Held by {seat} · nobody sits there yet"
 msgstr "Held by {seat} · nobody sits there yet"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the page's heading"
+msgid "Power groups"
+msgstr "Power groups"
+
 #: client/src/components/admin/launchBanner.ts
 msgctxt "admin launch strip, phone"
 msgid "Launch · nothing blocking"
@@ -54580,9 +54875,9 @@ msgid "Off"
 msgstr "Off"
 
 #: client/src/components/admin/GameRolesTab.tsx
-msgctxt "GameRolesTab, span"
-msgid "Vacant, an open call"
-msgstr "Vacant, an open call"
+#~ msgctxt "GameRolesTab, span"
+#~ msgid "Vacant, an open call"
+#~ msgstr "Vacant, an open call"
 
 #: client/src/components/admin/ProfileImport.tsx
 msgctxt "ProfileImport, p"
@@ -54785,6 +55080,11 @@ msgstr "Building the village"
 msgctxt "sera answers"
 msgid "{n} changes are in a draft, waiting to be published."
 msgstr "{n} changes are in a draft, waiting to be published."
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a power no group carries yet"
+msgid "No other group carries \"{label}\" yet, so this is its first home."
+msgstr "No other group carries \"{label}\" yet, so this is its first home."
 
 #: client/src/components/admin/QuestSafetyEditor.tsx
 msgctxt "admin quest safety"
@@ -56068,9 +56368,9 @@ msgstr "Sends this letter by email to {n} people as soon as you press."
 
 #. placeholder {0}: dayText(one.asked.slice(0, 10), locale)
 #: client/src/components/admin/store/InvestorsRoom.tsx
-msgctxt "the Store, Investors: when a key holder asked"
-msgid "asked on {0}"
-msgstr "asked on {0}"
+#~ msgctxt "the Store, Investors: when a key holder asked"
+#~ msgid "asked on {0}"
+#~ msgstr "asked on {0}"
 
 #: client/src/components/openProposal/onboardingWords.ts
 #~ msgctxt "applicant onboarding: finalExists"
@@ -56458,6 +56758,11 @@ msgctxt "roles page intro, one circle for now"
 msgid "For now the {0} holds the whole village. Other circles grow only if and when the work needs them."
 msgstr "For now the {0} holds the whole village. Other circles grow only if and when the work needs them."
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the link to the backup job's run log"
+msgid "Open the run log"
+msgstr "Open the run log"
+
 #: client/src/components/search/FindAnythingDialog.tsx
 msgctxt "find anything: what it searches"
 msgid "Search pages, roles, circles and quests. Arrows move, Enter opens, Escape closes."
@@ -56747,6 +57052,11 @@ msgstr "Left this moon"
 msgctxt "RolePowerGroupsEditor, p"
 msgid "Whoever holds this role holds the powers of each group you tick, for as long as they hold the role."
 msgstr "Whoever holds this role holds the powers of each group you tick, for as long as they hold the role."
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a group's line in the list"
+msgid "{powers} powers · {people} people"
+msgstr "{powers} powers · {people} people"
 
 #: client/src/components/EventsAdminPanel.tsx
 msgctxt "EventsAdminPanel, toast"
@@ -59104,7 +59414,7 @@ msgctxt "review inbox: section"
 msgid "Tensions raised with your role"
 msgstr "Tensions raised with your role"
 
-#: client/src/components/admin/GameRolesTab.tsx
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
 msgctxt "GameRolesTab, a holder below the group's stage floor"
 msgid "below the floor"
 msgstr "below the floor"
@@ -59298,9 +59608,9 @@ msgid "To {n}: {list}."
 msgstr "To {n}: {list}."
 
 #: client/src/components/admin/store/InvestorsRoom.tsx
-msgctxt "the Store, Investors: a section"
-msgid "Who holds a key"
-msgstr "Who holds a key"
+#~ msgctxt "the Store, Investors: a section"
+#~ msgid "Who holds a key"
+#~ msgstr "Who holds a key"
 
 #: client/src/pages/gameMechanicsDialWords.ts
 msgctxt "game variable category"
@@ -59446,6 +59756,11 @@ msgstr "Selection criteria (3 to 5 lines)"
 msgctxt "time zone field"
 msgid "Clear"
 msgstr "Clear"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a person with no extra powers"
+msgid "Nothing beyond what every member can do."
+msgstr "Nothing beyond what every member can do."
 
 #: client/src/components/tasks/taskWords.ts
 msgctxt "task board: waitingCard.count"
@@ -59981,6 +60296,11 @@ msgstr "Listed in the order they arrived. Nobody here is scored, ranked or count
 msgctxt "GeneKeysPrompt, h2"
 msgid "<0/>Get your Gene Keys"
 msgstr "<0/>Get your Gene Keys"
+
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Hall to All forms at the Fire"
+msgid "Forms people sent are at the Fire"
+msgstr "Forms people sent are at the Fire"
 
 #: client/src/components/playerCard/playerCardMessages.ts
 msgctxt "player card, signs"
@@ -60916,6 +61236,11 @@ msgctxt "your path, the next act"
 msgid "See the roles"
 msgstr "See the roles"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, what holders can do"
+msgid "What each person can do now"
+msgstr "What each person can do now"
+
 #: client/src/components/fundingRounds/RoundParts.tsx
 msgid "Your choices are saved. You can change them until choosing closes."
 msgstr "Your choices are saved. You can change them until choosing closes."
@@ -61156,6 +61481,11 @@ msgctxt "greenhouse leaf rung"
 msgid "Off"
 msgstr "Off"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the Steward role"
+msgid "This is the village's Steward role. Its words, its veto and who holds it change by the village's vote."
+msgstr "This is the village's Steward role. Its words, its veto and who holds it change by the village's vote."
+
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module network, benefit 4"
 msgid "Foundations for co-hiring, shared events and resource pooling"
@@ -61309,6 +61639,11 @@ msgctxt "Events, p"
 msgid "Nothing on this day."
 msgstr "Nothing on this day."
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the source of a person's power"
+msgid "through {group}"
+msgstr "through {group}"
+
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable hiddenmap.basemap, description"
 msgid "The picture under the pins. Tiles load on each member's own phone from the provider named here, with its credit always on screen, and nothing is stored on the village's server. The provider can see which squares of the world a phone asked for, which is why the zoom below is capped. A grid draws no picture at all and sends nothing anywhere."
@@ -61348,6 +61683,11 @@ msgstr "{n} people on a path are ready to hear from a person."
 #~ msgctxt "admin gate, what a proposal waiting on the reader asks: adopt"
 #~ msgid "You may adopt it, or decline it."
 #~ msgstr "You may adopt it, or decline it."
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the confirm when a new group is made for a person"
+msgid "{group} is made first, and {name} is put in it."
+msgstr "{group} is made first, and {name} is put in it."
 
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable valuation.band_above_pct, description"
@@ -62079,6 +62419,11 @@ msgstr "Nothing in this arrival is waiting for a decision. <0>Back to the review
 msgctxt "Introductions, button"
 msgid "<0/>about me?"
 msgstr "<0/>about me?"
+
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: a button"
+msgid "Hide their answers"
+msgstr "Hide their answers"
 
 #: client/src/pages/RequestMembership.tsx
 msgctxt "RequestMembership, p"
@@ -63606,6 +63951,11 @@ msgstr "Tick: {sentence}"
 msgctxt "CalendarFeedCard, p"
 msgid "What a visitor sees: gatherings, festivals, the sky and the village's marks."
 msgstr "What a visitor sees: gatherings, festivals, the sky and the village's marks."
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the confirm before taking powers"
+msgid "Take from {group} the power to {powers}? {held}"
+msgstr "Take from {group} the power to {powers}? {held}"
 
 #: client/src/pages/ProposeARole.tsx
 msgctxt "founding application steps"
@@ -66217,6 +66567,11 @@ msgctxt "SetPassword, label"
 msgid "New password"
 msgstr "New password"
 
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: a person whose key was closed"
+msgid "Was let in; the key has since been closed"
+msgstr "Was let in; the key has since been closed"
+
 #. placeholder {0}: total === 1 ? "member" : "members"
 #. placeholder {1}: votes.length
 #. placeholder {2}: silent.length
@@ -66508,6 +66863,11 @@ msgstr "Show every piece"
 msgctxt "profile: the consent card, eyebrow"
 msgid "Between meetings"
 msgstr "Between meetings"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a failed person read"
+msgid "Their powers didn't load."
+msgstr "Their powers didn't load."
 
 #: client/src/components/notebook/NotebookExport.tsx
 msgid "Save all four as one file"
@@ -67796,9 +68156,9 @@ msgid "Something else"
 msgstr "Something else"
 
 #: client/src/components/admin/GameRolesTab.tsx
-msgctxt "GameRolesTab, div"
-msgid "Loading..."
-msgstr "Loading..."
+#~ msgctxt "GameRolesTab, div"
+#~ msgid "Loading..."
+#~ msgstr "Loading..."
 
 #: client/src/components/fireflyPath/Thresholds.tsx
 #~ msgctxt "founding application confirm"
@@ -67945,6 +68305,11 @@ msgstr "A suggested change to an admin control"
 msgctxt "email preferences: a switch's line"
 msgid "Reminders and changes for the gatherings you said yes to."
 msgstr "Reminders and changes for the gatherings you said yes to."
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the page's eyebrow"
+msgid "Powers"
+msgstr "Powers"
 
 #: client/src/pages/ProposeQuest.tsx
 msgctxt "ProposeQuest, h1"
@@ -71236,6 +71601,11 @@ msgctxt "NeedsPanel, button"
 msgid "Take on all ten"
 msgstr "Take on all ten"
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the backup kept beside the code"
+msgid "The GitHub copy"
+msgstr "The GitHub copy"
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, p"
 msgid "The village toolbox: links out to where things happen. The Hypha card is managed by the DHO address setting, not here."
@@ -71590,6 +71960,11 @@ msgstr "{village} has chosen what it runs, and its members can vote."
 msgctxt "Decision Matrix column"
 msgid "Who approves it"
 msgstr "Who approves it"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, what making a group does"
+msgid "It starts with no powers and nobody in it. You give it both next."
+msgstr "It starts with no powers and nobody in it. You give it both next."
 
 #. placeholder {0}: list.label.toLowerCase()
 #: client/src/components/admin/pages/PagesEditor.tsx
@@ -73446,6 +73821,11 @@ msgctxt "Admin, h3"
 msgid "Award a badge"
 msgstr "Award a badge"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, after a change"
+msgid "Done, and on the record."
+msgstr "Done, and on the record."
+
 #: client/src/components/admin/dock/dockWords.tsx
 msgctxt "guide dock, after her greeting on the road to launch, several things block"
 msgid "{count} things block the launch. Shall we take the first one?"
@@ -73950,6 +74330,11 @@ msgctxt "the Store, Capital plans: a button after a failed read"
 msgid "Try again"
 msgstr "Try again"
 
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: a person let in"
+msgid "Holds a key"
+msgstr "Holds a key"
+
 #: client/src/components/openProposal/CommitmentReview.tsx
 msgctxt "open proposal: commitment heading"
 msgid "Commitment and pay"
@@ -74171,6 +74556,11 @@ msgstr "Could not be read from {0}, so it is not shown."
 msgctxt "the Store, where a figure was read"
 msgid "the ledger"
 msgstr "the ledger"
+
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the Host stone's backup heartbeats"
+msgid "The Seed Vault"
+msgstr "The Seed Vault"
 
 #: client/src/pages/OrgDraft.tsx
 msgctxt "draft page: who must act"
@@ -75329,6 +75719,11 @@ msgctxt "joining words: a part's title"
 msgid "About you"
 msgstr "About you"
 
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: under who has been let in"
+msgid "Everyone holding a key now, the oldest key first. Read from the keys themselves, the same read the Gate and the Stage use. Someone new or interested is read and let in at the Gate."
+msgstr "Everyone holding a key now, the oldest key first. Read from the keys themselves, the same read the Gate and the Stage use. Someone new or interested is read and let in at the Gate."
+
 #: client/src/components/roleCard/valueExplainerWords.ts
 #~ msgctxt "role card rewards explainer: your agreement"
 #~ msgid "You work as a contractor. Your proposal says what you'll deliver each month and how much of yourself it takes, and that becomes your agreement. Each moon you recap what you delivered, and pay follows what you deliver."
@@ -75821,6 +76216,11 @@ msgctxt "game variable assistant.account_day_share_floor, label"
 msgid "Fewest guide calls one account may use in a day"
 msgstr "Fewest guide calls one account may use in a day"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the group's purpose field"
+msgid "What it is for"
+msgstr "What it is for"
+
 #: client/src/components/seasonPlans/RoleCarryOn.tsx
 msgid "Renew all filed roles"
 msgstr "Renew all filed roles"
@@ -76157,6 +76557,11 @@ msgstr "● member"
 msgctxt "the Tower, the desk, when: at a time"
 msgid "At a time"
 msgstr "At a time"
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, no kept night in the last 30 hours"
+msgid "Last night's seeds did not reach this copy. Open the run log to find the step."
+msgstr "Last night's seeds did not reach this copy. Open the run log to find the step."
 
 #: client/src/pages/ApplicationStatus.tsx
 #~ msgid "Here is our new wording beside what you answered. Settings we did not change stay as you accepted them."
@@ -78908,9 +79313,9 @@ msgid "Saved under Integrations, sealed, because a dedicated endpoint carries it
 msgstr "Saved under Integrations, sealed, because a dedicated endpoint carries its key in the address. <0>Open Integrations</0>"
 
 #: client/src/components/admin/GameRolesTab.tsx
-msgctxt "GameRolesTab, span"
-msgid "<0>Admin access.</0> Whoever holds this group can open the admin panel while they hold it."
-msgstr "<0>Admin access.</0> Whoever holds this group can open the admin panel while they hold it."
+#~ msgctxt "GameRolesTab, span"
+#~ msgid "<0>Admin access.</0> Whoever holds this group can open the admin panel while they hold it."
+#~ msgstr "<0>Admin access.</0> Whoever holds this group can open the admin panel while they hold it."
 
 #: client/src/pages/FundingRounds.tsx
 msgctxt "funding rounds"
@@ -80869,6 +81274,11 @@ msgctxt "roles page goals"
 msgid "Show fewer goals"
 msgstr "Show fewer goals"
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the backup kept away from the code host"
+msgid "The offsite copy"
+msgstr "The offsite copy"
+
 #. placeholder {0}: j.subjectRef
 #. placeholder {1}: day(j.enrolledAt)
 #. placeholder {2}: j.state === "active" ? "on it" : `stopped (${j.stopReason ?? j.state})`
@@ -82193,6 +82603,11 @@ msgctxt "module tools, for whom"
 msgid "Villages whose tools live in eleven tabs somebody has to remember."
 msgstr "Villages whose tools live in eleven tabs somebody has to remember."
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, where a person's new power goes"
+msgid "Powers live on a group. Put these on"
+msgstr "Powers live on a group. Put these on"
+
 #: client/src/components/openProposal/CommitmentReview.tsx
 msgctxt "open proposal: one role's price ask"
 msgid "No compensation ask for this role."
@@ -82222,6 +82637,11 @@ msgctxt "SaberraConfigPanel, span"
 msgid "Held here: "
 msgstr "Held here: "
 
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Gate to All forms at the Fire"
+msgid "Every form, members' included, is at the Fire"
+msgstr "Every form, members' included, is at the Fire"
+
 #: client/src/pages/Network.tsx
 msgctxt "Network, p"
 msgid "From other villages"
@@ -82241,6 +82661,11 @@ msgstr "Try again"
 #: client/src/components/ErrorBoundary.tsx
 msgid "A refresh usually brings it back."
 msgstr "A refresh usually brings it back."
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the confirm's last line"
+msgid "It goes on the record."
+msgstr "It goes on the record."
 
 #: client/src/components/fireflyPath/ApplySteps.tsx
 msgctxt "founding application know us"
@@ -82598,6 +83023,11 @@ msgstr "Which service writes recordings down"
 msgctxt "shared kit, the side panel's resize handle: its width read aloud"
 msgid "{width} pixels wide"
 msgstr "{width} pixels wide"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the person view's powers"
+msgid "What they can do now"
+msgstr "What they can do now"
 
 #. placeholder {0}: view.people.backfilled
 #: client/src/components/admin/comms/PathJourneyOptions.tsx
@@ -82972,6 +83402,11 @@ msgstr "Add a role that should exist"
 msgctxt "admin gate board, a card that waits on this reader"
 msgid "Your move"
 msgstr "Your move"
+
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: what a key holder may read"
+msgid "Can read: the investor page, the summary and the packet."
+msgstr "Can read: the investor page, the summary and the packet."
 
 #: client/src/components/admin/watchtower/VitalsView.tsx
 msgctxt "the Sun Watchtower, agents: the record's read holds only the newest acts"
@@ -84722,6 +85157,11 @@ msgctxt "game variable org.founding_team_roles, label"
 msgid "The founding team's roles"
 msgstr "The founding team's roles"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the group's name field"
+msgid "Name"
+msgstr "Name"
+
 #. placeholder {0}: c.name
 #. placeholder {0}: m.name ?? "them"
 #: client/src/pages/Messages.tsx
@@ -84916,6 +85356,11 @@ msgstr "Subject"
 msgctxt "after sending a proposal: when you hear back, more than one moon"
 msgid "You'll hear from us within {moons} moon cycles."
 msgstr "You'll hear from us within {moons} moon cycles."
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a power from the stage"
+msgid "their stage"
+msgstr "their stage"
 
 #. placeholder {0}: skips.setup
 #: client/src/components/tasks/taskWords.ts
@@ -85152,6 +85597,16 @@ msgstr "The keys themselves could not be read, so this list is read from the acc
 msgctxt "admin member emails: delivery line"
 msgid "Email goes to: {0} ({1})"
 msgstr "Email goes to: {0} ({1})"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, why the veto can't go on a group"
+msgid "Only the Steward role holds this. The village gives it by electing a steward with a vote."
+msgstr "Only the Steward role holds this. The village gives it by electing a steward with a vote."
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the power search's label"
+msgid "Give a power: search what it lets someone do"
+msgstr "Give a power: search what it lets someone do"
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.sync_starts_unlisted, description"
@@ -85640,6 +86095,11 @@ msgstr "Reports arrive at {0}."
 #: client/src/components/fundingRounds/RoundParts.tsx
 msgid "Thank you. Your pledge is shown on this quest."
 msgstr "Thank you. Your pledge is shown on this quest."
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the powers section"
+msgid "What this group can do"
+msgstr "What this group can do"
 
 #: client/src/components/openProposal/RoleCardBridge.tsx
 msgctxt "open proposal side by side"
@@ -87159,6 +87619,11 @@ msgctxt "JourneyDetail, button"
 msgid "Walk through"
 msgstr "Walk through"
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the link to the runbook section on heartbeats"
+msgid "The heartbeat steps"
+msgstr "The heartbeat steps"
+
 #: client/src/pages/GovernanceTreasury.tsx
 msgctxt "treasury: the desks this reader does not hold"
 msgid "The other desks"
@@ -87284,6 +87749,11 @@ msgstr "Restoring"
 msgctxt "onboarding path: open"
 msgid "{n, plural, one {# step open} other {# steps open}}"
 msgstr "{n, plural, one {# step open} other {# steps open}}"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, where a power comes from"
+msgid "from {src}"
+msgstr "from {src}"
 
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, placeholder"
@@ -87566,6 +88036,11 @@ msgctxt "the Store, Now: one departure and its state"
 msgid "{name}: {state}"
 msgstr "{name}: {state}"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a power from being an admin"
+msgid "their admin title"
+msgstr "their admin title"
+
 #: client/src/components/admin/NeedsPanel.tsx
 msgctxt "NeedsPanel, p"
 msgid "Six screens. Say which needs this village is taking on, how far it means to get on each, for how many, and what does the meeting. You can change any of it later."
@@ -87819,9 +88294,9 @@ msgid "No gathering asks a seat fee yet."
 msgstr "No gathering asks a seat fee yet."
 
 #: client/src/components/admin/store/InvestorsRoom.tsx
-msgctxt "the Store, Investors: under who holds a key"
-msgid "In the order they asked. Read the same way as the Stage's Investors view, so the two never disagree."
-msgstr "In the order they asked. Read the same way as the Stage's Investors view, so the two never disagree."
+#~ msgctxt "the Store, Investors: under who holds a key"
+#~ msgid "In the order they asked. Read the same way as the Stage's Investors view, so the two never disagree."
+#~ msgstr "In the order they asked. Read the same way as the Stage's Investors view, so the two never disagree."
 
 #: client/src/components/investor/InvestorInterest.tsx
 msgctxt "investor interest: time horizon"
@@ -89707,6 +90182,11 @@ msgctxt "moon recap: MY_MOON_WORDS: askSeraNotOffered"
 msgid "Ask Sera is not open on this village yet. Bring in your tasks, or import from Claude."
 msgstr "Ask Sera is not open on this village yet. Bring in your tasks, or import from Claude."
 
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: a button"
+msgid "Read their answers"
+msgstr "Read their answers"
+
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the desk, one person left out"
 msgid "1 more in this group is left out: no yes to letters, a pause, or an address that stopped taking email."
@@ -89936,6 +90416,11 @@ msgctxt "calendar view tab"
 msgid "Moon"
 msgstr "Moon"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a refusal with no sentence"
+msgid "That didn't save, and the server did not say why."
+msgstr "That didn't save, and the server did not say why."
+
 #: client/src/pages/VillageEmail.tsx
 msgctxt "VillageEmail, h2"
 msgid "Journeys"
@@ -90039,6 +90524,11 @@ msgstr "No role"
 msgctxt "the bell: why a notice of this kind matters, kind season_crew_released"
 msgid "A circle released your place this season. Your application stands for any circle to pick."
 msgstr "A circle released your place this season. Your application stands for any circle to pick."
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, while loading"
+msgid "Reading the groups."
+msgstr "Reading the groups."
 
 #: client/src/pages/Events.tsx
 #~ msgctxt "calendar page lede"
@@ -91112,6 +91602,11 @@ msgstr "Chosen, and waiting on a few answers before it can run."
 msgctxt "role terms: a settings check"
 msgid "Deferred pay is written as a pay kind with a note."
 msgstr "Deferred pay is written as a pay kind with a note."
+
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: what closing the door does"
+msgid "They can no longer read the investor page. Letting them in again asks first, at the Gate."
+msgstr "They can no longer read the investor page. Letting them in again asks first, at the Gate."
 
 #: client/src/components/admin/store/InvestorsRoom.tsx
 msgctxt "the Store, Investors: a tile's line"
@@ -92816,6 +93311,11 @@ msgctxt "Admin, div"
 msgid "Compressing…"
 msgstr "Compressing…"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the person view's act"
+msgid "Give {first} a power"
+msgstr "Give {first} a power"
+
 #: client/src/components/circleCard/circleWords.ts
 msgctxt "circle card, held by"
 msgid "Held by {names}"
@@ -93165,6 +93665,11 @@ msgstr "Talk to {name} in my journal"
 msgctxt "Admin, button"
 msgid "Accept and open swapping"
 msgstr "Accept and open swapping"
+
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: the act that takes a key back"
+msgid "Close the door for {first}"
+msgstr "Close the door for {first}"
 
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable governance.steward_veto_tiers, label"
@@ -94358,6 +94863,11 @@ msgctxt "the phone's Paths sheet: while the paths load"
 msgid "Loading the paths"
 msgstr "Loading the paths"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, closes the make form"
+msgid "Cancel"
+msgstr "Cancel"
+
 #: client/src/pages/Protocols.tsx
 msgctxt "protocols page"
 msgid "Sign in again to send what you ticked. It stays on this phone until then."
@@ -94722,6 +95232,11 @@ msgstr "Open the letters"
 msgctxt "an ask raised with a role, the day it was raised"
 msgid "Raised {0}"
 msgstr "Raised {0}"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, opens the group's words"
+msgid "Rename or reword"
+msgstr "Rename or reword"
 
 #: client/src/components/budgets/BudgetEditor.tsx
 msgctxt "budget upload"
@@ -97224,6 +97739,11 @@ msgctxt "proposal wizard"
 msgid "Moving the yardstick is measured against the yardstick that stands today."
 msgstr "Moving the yardstick is measured against the yardstick that stands today."
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the confirm's yes"
+msgid "Yes, do it"
+msgstr "Yes, do it"
+
 #: client/src/components/calendar/WeeklyBrief.tsx
 msgctxt "WeeklyBrief, button"
 msgid "Read this week's"
@@ -97341,6 +97861,11 @@ msgstr "Open Tokens →"
 msgctxt "CuratorImage"
 msgid "Hidden. Opening it for review."
 msgstr "Hidden. Opening it for review."
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the new group's name field"
+msgid "The new group's name"
+msgstr "The new group's name"
 
 #: client/src/components/Layout.tsx
 #~ msgid "Sign in or join"
@@ -98129,6 +98654,11 @@ msgstr "The number of the Brevo list that portal visitors join when they answer 
 msgctxt "refresh screen: the one button, reloads the page"
 msgid "Refresh the page"
 msgstr "Refresh the page"
+
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the heading over unavailable powers"
+msgid "Can't go on a group from here"
+msgstr "Can't go on a group from here"
 
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, for whom a person's connector acted"
@@ -98967,6 +99497,11 @@ msgctxt "role editor: commitment"
 msgid "Flexible: less can work"
 msgstr "Flexible: less can work"
 
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, opens a group from the person view"
+msgid "Open {name}"
+msgstr "Open {name}"
+
 #: client/src/components/admin/gardenMount/AdminGardenShell.tsx
 msgctxt "admin garden, the band's door"
 msgid "See the road to launch"
@@ -99179,9 +99714,9 @@ msgstr "Circles that meet often and want each call to end with clear decisions a
 #~ msgstr "Filter the cards"
 
 #: client/src/components/admin/GameRolesTab.tsx
-msgctxt "GameRolesTab, title"
-msgid "Remove from this group"
-msgstr "Remove from this group"
+#~ msgctxt "GameRolesTab, title"
+#~ msgid "Remove from this group"
+#~ msgstr "Remove from this group"
 
 #: client/src/components/gratitude/WallEntryCard.tsx
 msgctxt "thanks thread: the vesica, read aloud"

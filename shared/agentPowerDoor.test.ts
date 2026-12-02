@@ -44,6 +44,11 @@ const NEVER = [
 ];
 
 describe("the door's routes", () => {
+  it("opens renaming or rewording a group, with its id", () => {
+    expect(powerDoorWrite("PUT", "/api/admin/roles/g-1/words")).toMatchObject({ kind: "group_words", groupId: "g-1" });
+    for (const [m, p] of [["POST", "/api/admin/roles/g-1/words"], ["PUT", "/api/admin/roles/../words"], ["PUT", "/api/admin/roles/g-1/words/x"]]) expect(powerDoorWrite(m!, p!), `${m} ${p}`).toBeNull();
+  });
+
   it("opens making a group, born empty", () => {
     expect(powerDoorWrite("POST", "/api/admin/roles")).toMatchObject({ kind: "group_create", groupId: "" });
     for (const [m, p] of [["PUT", "/api/admin/roles"], ["DELETE", "/api/admin/roles"], ["POST", "/api/admin/role"]]) expect(powerDoorWrite(m!, p!), `${m} ${p}`).toBeNull();
@@ -136,6 +141,37 @@ describe("a new group", () => {
   });
 });
 
+describe("a group's words", () => {
+  it("takes a name, a purpose or both, and nothing else", () => {
+    for (const body of [{ name: "Garden Tenders" }, { purpose: "Tend the shared gardens and their tools." }, { name: "Garden Tenders", purpose: "Tend the shared gardens and their tools." }]) {
+      expect(powerDoorProblem("group_words", body, { group: group() }, HOLDER), JSON.stringify(body)).toBeNull();
+    }
+    for (const body of [{}, { name: "Garden Tenders", capabilities: ["event.manage"] }, { name: "Garden Tenders", grantsAdmin: true }, { name: 3 }, { purpose: ["x"] }, null]) {
+      expect(powerDoorProblem("group_words", body, { group: group() }, HOLDER), JSON.stringify(body)).toBe(POWER_DOOR_WORDS.wordsShape);
+    }
+  });
+
+  it("never rewords a group that carries a never-list power, or names one in its new words", () => {
+    expect(powerDoorProblem("group_words", { name: "Garden Tenders" }, { group: group({ capabilities: ["steward.veto"] }) }, HOLDER)).toBe(POWER_DOOR_WORDS.carries("Garden Keepers"));
+    expect(powerDoorProblem("group_words", { name: "Garden Tenders" }, { group: group({ grantsAdmin: true }) }, HOLDER)).toBe(POWER_DOOR_WORDS.carries("Garden Keepers"));
+    expect(powerDoorProblem("group_words", { name: "Garden Tenders" }, { group: group({ isExample: true }) }, HOLDER)).toBe(POWER_DOOR_WORDS.example);
+    expect(powerDoorProblem("group_words", { name: "Garden Tenders" }, null, HOLDER)).toBe(POWER_DOOR_WORDS.noFacts);
+    for (const body of [{ name: "Treasury Keepers" }, { purpose: "Hold the steward's veto for the garden." }, { name: "Admins" }]) {
+      expect(powerDoorProblem("group_words", body, { group: group() }, HOLDER), JSON.stringify(body)).toBe(POWER_DOOR_WORDS.createWords);
+    }
+  });
+
+  it("says the old name and the new, and that its powers and holders stay", () => {
+    expect(powerDoorDetail("group_words", { name: "Garden Tenders" }, { group: group() }).sentence).toBe("Renames the power group Garden Keepers to Garden Tenders. Its powers and holders stay as they are.");
+    expect(powerDoorDetail("group_words", { purpose: "Tend the shared gardens." }, { group: group() }).sentence).toBe("Rewords what the power group Garden Keepers is for: Tend the shared gardens. Its powers and holders stay as they are.");
+    expect(powerDoorDetail("group_words", { name: "Garden Tenders", purpose: "Tend the gardens" }, { group: group() }).sentence).toBe("Renames the power group Garden Keepers to Garden Tenders, and rewords what it is for: Tend the gardens. Its powers and holders stay as they are.");
+  });
+
+  it("carries the group's name in the echo, so a rename between the calls is asked again", () => {
+    expect(powerDoorEcho({ group: group({ name: "Garden Tenders" }) })).not.toEqual(powerDoorEcho({ group: group() }));
+  });
+});
+
 describe("the holder", () => {
   it("never makes an agent account a holder, nor takes one out, the agent's own included", () => {
     for (const action of ["add", "remove"]) {
@@ -181,7 +217,7 @@ describe("what the person reads before pressing Yes", () => {
 describe("the floor says what the door opens and never does", () => {
   it("lists it under stillAPersons", () => {
     expect(FULL_ACCESS_KEPT).toContain(POWER_DOOR_KEPT);
-    for (const w of ["your Yes in the app", "permission quoted", "making a group", "giving a group its powers", "adding or removing a holder", "born with no powers and nobody in it", "steward's veto", "break-glass", "admin panel", "secrets power", "money or pay power", "erasure", "agent accounts", "never makes an agent account a holder", "Renaming a group is not open yet"]) {
+    for (const w of ["your Yes in the app", "permission quoted", "making a group", "giving a group its powers", "adding or removing a holder", "born with no powers and nobody in it", "steward's veto", "break-glass", "admin panel", "secrets power", "money or pay power", "erasure", "agent accounts", "never makes an agent account a holder", "renaming or rewording one", "a group's words never carry its powers or holders"]) {
       expect(POWER_DOOR_KEPT, w).toContain(w);
     }
   });

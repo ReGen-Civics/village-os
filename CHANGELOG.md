@@ -42,6 +42,44 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.44 (2026-12-02)
+
+### What changed for your village
+
+- **Make power groups yourself, in plain words.** The Power groups tab in the Hall now lets an admin make a group (a name and what it is for), rename or reword it, and give it powers from a plain-language list you can search ("email" finds the email power). Type a person's name to see what they can do now and where each power comes from. Every change asks one plain question first and sends nothing until the yes. The capability gate stays the one authority; no power changes what it opens.
+- **Your agent can rename a power group too,** only with your Yes in the app and your permission quoted in the audit, never for a group carrying a power on the never list.
+- **The Hall opens on the Org chart.** All forms moves to the Fire, and the forms of people asking in still light the Gate alone, so each form is counted in one place. The Hall and the Gate keep breadcrumbs to it.
+- **The Store is the home for investors who have been let in.** One card per person who holds a key, with when they were let in, what they can read, and "Close the door". New interest stays on the Gate's Investors tab, and letting someone in stays at the Gate.
+- **The booking calendar accepts a delivery sent JSON-encoded twice,** and an event name with stray capitals or spaces. The signature is still checked over the exact bytes sent, before anything is read.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.43 is safe.
+
+---
+
+## 1.4.43 (2026-12-02)
+
+### What changed for your village
+
+- **A companion chat no longer asks for consent on every message.** A member whose guide is Sera, or whose role companion uses the outside engine, was asked Sera's consent line again after each "Yes, that is fine". The yes now answers the line the chat asked for, and it sticks.
+- **The Seed Vault: you can see your backups run.** Each backup job sends the village a short note after every run, and the Host stone shows the notes as two seed jars, the code host copy and the offsite copy. A job a host marks as passed while it died at its first line now shows. It uses the backup token you already have; there is no new secret. The runbook has a new section, "The Seed Vault: backup heartbeats".
+- **Build tools updated**, including terser 5.51.4, which closes a medium alert about source code leaking through source maps. It touched only the build, never a running village.
+
+### What you must do
+
+Nothing. To see your backup jars fill, point your backup jobs at the heartbeat (docs/RUNBOOK.md, "The Seed Vault").
+
+### Does it touch your data
+
+No migration. The Seed Vault keeps its notes in one settings document. Going back to 1.4.42 is safe.
+
+---
+
 ## 1.4.42 (2026-12-02)
 
 ### What changed for your village

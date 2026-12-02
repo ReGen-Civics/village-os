@@ -20,9 +20,18 @@
  * again. The server still refuses anybody below the floor, so the only way
  * past it is the promotion.
  *
- * Light-only, like the rest of the admin panel.
+ * ONE PLACE FOR A GROUP (the lead, 1 Dec 2026: "Because the UI/UX to do those don't exist, which we should send a
+ * lane on so that I can actually do it myself in the future", and his pick: "suggestion A with an ability to search a
+ * name and see option B come up for what that name holds"). The groups on the left, one group's page beside them:
+ * make a group (`POST /api/admin/roles`), rename it (`PUT /api/admin/roles/:id/words`), give it powers and take them
+ * away (`PUT /api/admin/roles/:id/capabilities`), and its people as before. A name in the search opens that person:
+ * what they can do now and through what, and "give them a power", which still lands on a group. Every change asks
+ * once (./powerGroups/AskOnce.tsx) and the server records it. The gate stays the one authority: this page calls the
+ * routes and shows their refusals in their own words.
  */
-import { useState, useEffect, useCallback } from "react";
+import MicInput from "@/components/form/MicInput";
+import GrowingTextField from "@/components/form/GrowingTextField";
+import { useState, useEffect, useCallback, useId, useMemo } from "react";
 import { toast } from "sonner";
 import { CAPABILITY_CONSEQUENCE } from "@shared/draftKinds";
 import { useAuth } from "@/contexts/AuthContext";
@@ -30,7 +39,15 @@ import { useGameConfig } from "@/lib/gameApi";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { AppointToRole } from "@/components/admin/AppointToRole";
 import { BelowFloorDialog, RemoveHolderDialog } from "@/components/admin/PowerGroupDialogs";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { useLingui } from "@lingui/react/macro";
+import { CAPABILITY_LABELS, type Capability } from "@shared/capabilities";
+import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, FIELD, H2, HINT, LABEL, LEDE, QUIET } from "@/components/journey/look";
+import PowerPicker from "@/components/admin/powerGroups/PowerPicker";
+import PersonPowers, { type GiveTarget } from "@/components/admin/powerGroups/PersonPowers";
+import AskOnce from "@/components/admin/powerGroups/AskOnce";
+import { firstHomes, joinPhrases, powerChoices, powerPhrase } from "@/components/admin/powerGroups/powerChoices";
+import { usePowerGroupsWords } from "@/components/admin/powerGroups/powerGroupsWords";
+import "@/components/admin/powerGroups/powerGroups.css";
 
 /** The rung a stage granted at or above also lets somebody in (`ADMISSION_RUNG`, server/lib/admission.ts). */
 const ADMISSION_RUNG = "member";
@@ -54,15 +71,20 @@ export default function GameRolesTab({ password }: { password: string }) {
   const [removing, setRemoving] = useState<{ roleId: string; userId: string } | null>(null);
   const [floor, setFloor] = useState<FloorAsk | null>(null);
   const [busy, setBusy] = useState(false);
+  const [mine, setMine] = useState<Set<string> | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [rRes, pRes, hRes] = await Promise.all([
+      const [rRes, pRes, hRes, mRes] = await Promise.all([
         fetch(`${API_BASE}/roles`, { headers: authHeaders(password) }),
         fetch(`${API_BASE}/admin/players`, { headers: authHeaders(password) }),
         fetch(`${API_BASE}/admin/capabilities/holding`, { headers: authHeaders(password) }),
+        // The powers this person may give (the route gives only what the giver holds): said first, decided by the server.
+        fetch(`${API_BASE}/me/capabilities`, { headers: authHeaders(password) }).catch(() => null),
       ]);
+      const m = mRes && mRes.ok ? await mRes.json().catch(() => null) : null;
+      setMine(Array.isArray(m?.capabilities) ? new Set<string>(m.capabilities) : null);
       const r = await rRes.json();
       const p = await pRes.json();
       setRoles(Array.isArray(r) ? r : []);
@@ -227,86 +249,357 @@ export default function GameRolesTab({ password }: { password: string }) {
   const floorIdx = floor ? ladder.findIndex((s) => s.id === floor.stageId) : -1;
   const doorIdx = ladder.findIndex((s) => s.id === ADMISSION_RUNG);
 
+  // ── The page: groups on the left, one group's page beside them ──────────────────────────────────────────────
+  const w = usePowerGroupsWords();
+  const [selected, setSelected] = useState<string | null>(null);
+  const [personId, setPersonId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [making, setMaking] = useState(false);
+  const [makeName, setMakeName] = useState("");
+  const [makePurpose, setMakePurpose] = useState("");
+  const [makeRefused, setMakeRefused] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editPurpose, setEditPurpose] = useState("");
+  const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const [version, setVersion] = useState(0);
+  type Plan = { groupId: string | null; newGroup: { name: string; purpose: string } | null; seat: { userId: string; name: string } | null; add: string[]; remove: string[] };
+  const [ask, setAsk] = useState<{ plan: Plan; question: string; lines: string[] } | null>(null);
+  const [refused, setRefused] = useState<string | null>(null);
+  const searchId = useId();
+  const nameId = useId();
+  const purposeId = useId();
+
+  const choices = useMemo(() => powerChoices((c) => mine === null || mine.has(c)), [mine]);
+  const group = roles.find((r) => r.id === selected) ?? roles.find((r) => !r.isExample) ?? roles[0] ?? null;
+  const person = personId ? players.find((p) => p.id === personId) ?? null : null;
+  const label = (c: string) => CAPABILITY_LABELS[c as Capability] ?? c;
+
+  const q = query.trim().toLowerCase();
+  const peopleFound = q ? players.filter((p) => String(p.name ?? "").toLowerCase().includes(q)).slice(0, 6) : [];
+  const groupsShown = q
+    ? roles.filter((r) => String(r.name ?? "").toLowerCase().includes(q) || (r.capabilities ?? []).some((c: string) => label(c).toLowerCase().includes(q)))
+    : roles;
+
+  const heldLine = (holders: string[]) =>
+    holders.length === 0 ? w.ask.heldNone : holders.length === 1 ? w.ask.heldOne(holders[0]) : w.ask.heldMany(holders.length, holders.join(", "));
+
+  /** Build the one question for a change of powers, and open it. */
+  const askFor = (plan: Plan) => {
+    const g = plan.groupId ? roles.find((r) => r.id === plan.groupId) : null;
+    const name = plan.newGroup?.name ?? g?.name ?? "";
+    const holders = (g?.holders ?? []).map((h: any) => holderName(h));
+    if (plan.seat && !holders.includes(plan.seat.name)) holders.push(plan.seat.name);
+    const lines: string[] = [];
+    if (plan.newGroup && plan.seat) lines.push(w.ask.made(name, plan.seat.name));
+    for (const c of firstHomes(plan.add, plan.groupId ?? "", roles)) lines.push(w.ask.first(label(c)));
+    lines.push(w.ask.record);
+    const phrases = (keys: string[]) => joinPhrases(keys.map((c) => powerPhrase(label(c))), w.ask.and);
+    const question = plan.add.length
+      ? w.ask.give(name, phrases(plan.add), heldLine(holders))
+      : w.ask.take(name, phrases(plan.remove), heldLine(holders));
+    setRefused(null);
+    setAsk({ plan, question, lines });
+  };
+
+  /** The yes: make the group, seat the person, then the powers, each through its own route; a refusal stops there. */
+  const runAsk = async () => {
+    if (!ask) return;
+    const { plan } = ask;
+    setBusy(true);
+    setRefused(null);
+    try {
+      let groupId = plan.groupId;
+      if (plan.newGroup) {
+        const res = await fetch(`${API_BASE}/admin/roles`, {
+          method: "POST",
+          headers: authHeaders(password, { "Content-Type": "application/json" }),
+          body: JSON.stringify(plan.newGroup),
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(refusal(d, w.ask.didNotSave));
+        groupId = String(d?.role?.id ?? "");
+      }
+      if (!groupId) throw new Error(w.ask.didNotSave);
+      if (plan.seat) {
+        const sent = await send(groupId, plan.seat.userId, "add");
+        if (!sent.ok) throw new Error(refusal(sent.data, w.ask.didNotSave));
+      }
+      const before: string[] = plan.newGroup ? [] : ((roles.find((r) => r.id === groupId)?.capabilities ?? []) as string[]);
+      const after = Array.from(new Set([...before.filter((c) => !plan.remove.includes(c)), ...plan.add]));
+      const put = (grantedEscalations: string[]) =>
+        fetch(`${API_BASE}/admin/roles/${encodeURIComponent(groupId!)}/capabilities`, {
+          method: "PUT",
+          headers: authHeaders(password, { "Content-Type": "application/json" }),
+          body: JSON.stringify({ capabilities: after, grantedEscalations }),
+        });
+      // Each first home was named in the question just answered, so the yes confirms it by name.
+      let res = await put(firstHomes(plan.add, groupId, roles));
+      let d = await res.json().catch(() => ({}));
+      if (res.status === 409 && d?.requiresConfirmation) {
+        const named = ((d.escalations ?? []) as Array<{ capability: string }>).map((e) => e.capability).filter((c) => plan.add.includes(c));
+        res = await put(named);
+        d = await res.json().catch(() => ({}));
+      }
+      if (!res.ok) throw new Error(refusal(d, w.ask.didNotSave));
+      toast.success(w.ask.done);
+      setAsk(null);
+      setChosen(new Set());
+      setSelected(groupId);
+      setVersion((v) => v + 1);
+      await load();
+    } catch (e: any) {
+      setRefused(e?.message || w.ask.didNotSave);
+      await load();
+    }
+    setBusy(false);
+  };
+
+  const makeGroup = async () => {
+    setMakeRefused(null);
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/admin/roles`, {
+        method: "POST",
+        headers: authHeaders(password, { "Content-Type": "application/json" }),
+        body: JSON.stringify({ name: makeName, purpose: makePurpose }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(refusal(d, w.ask.didNotSave));
+      toast.success(w.make.made(String(d?.role?.name ?? makeName)));
+      setMaking(false);
+      setMakeName("");
+      setMakePurpose("");
+      setPersonId(null);
+      setSelected(String(d?.role?.id ?? ""));
+      await load();
+    } catch (e: any) {
+      setMakeRefused(e?.message || w.ask.didNotSave);
+    }
+    setBusy(false);
+  };
+
+  const saveWords = async () => {
+    if (!group) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/admin/roles/${encodeURIComponent(group.id)}/words`, {
+        method: "PUT",
+        headers: authHeaders(password, { "Content-Type": "application/json" }),
+        body: JSON.stringify({ name: editName, purpose: editPurpose }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(refusal(d, w.ask.didNotSave));
+      toast.success(w.about.saved);
+      setEditing(false);
+      await load();
+    } catch (e: any) {
+      toast.error(e?.message || w.ask.didNotSave);
+    }
+    setBusy(false);
+  };
+
+  const toggle = (c: string) =>
+    setChosen((was) => {
+      const next = new Set(was);
+      if (next.has(c)) next.delete(c);
+      else next.add(c);
+      return next;
+    });
+
+  const open = (id: string) => {
+    setSelected(id);
+    setPersonId(null);
+    setMaking(false);
+    setEditing(false);
+    setChosen(new Set());
+  };
+
+  /** What one holder can do through every group they hold, each power with the groups it comes through. */
+  const canDo = (userId: string): Array<{ capability: string; via: string[] }> => {
+    const via = new Map<string, string[]>();
+    for (const r of roles) {
+      if (!(r.holders ?? []).some((h: any) => h.userId === userId)) continue;
+      for (const c of (r.capabilities ?? []) as string[]) via.set(c, [...(via.get(c) ?? []), String(r.name)]);
+    }
+    return Array.from(via, ([capability, groups]) => ({ capability, via: groups }));
+  };
+
+  const giveFromPerson = (target: GiveTarget, caps: string[]) => {
+    if (!person) return;
+    if (target.kind === "group") askFor({ groupId: target.groupId, newGroup: null, seat: null, add: caps, remove: [] });
+    else askFor({ groupId: null, newGroup: { name: target.name, purpose: target.purpose }, seat: { userId: person.id, name: String(person.name) }, add: caps, remove: [] });
+  };
+
+  const isSeat = group?.id === "steward";
+  const carried = new Set<string>((group?.capabilities ?? []) as string[]);
+
   return (
-    <div>
-      <div className="mb-6">
-        <h2 className="text-xl font-bold text-gray-900"><Trans context="GameRolesTab, h2">Power groups</Trans></h2>
-        <p className="text-sm text-gray-500 mt-1">
-          <Trans context="GameRolesTab, p">Add and remove the people in each power group. Each group's stage floor
-          still applies, and a group is one of the two ways a member gains capabilities.
-        </Trans></p>
-      </div>
-      {loading ? <div className="text-center py-12 text-muted-foreground"><Trans context="GameRolesTab, div">Loading...</Trans></div> : roles.length === 0 ? (
-        <p className="text-sm text-muted-foreground"><Trans context="GameRolesTab, p">No power groups yet.</Trans></p>
-      ) : (
-        <div className="space-y-4">
-          {roles.map((r) => (
-            <div key={r.id} className="border border-gray-200 rounded-xl p-4 sm:p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3 mb-2">
-                <div className="min-w-0">
-                  <h3 className="font-semibold text-gray-900">{r.name}</h3>
-                  {r.description && <p className="text-sm text-gray-500 mt-0.5 max-w-xl">{r.description}</p>}
-                </div>
-                <div className="flex flex-wrap gap-1.5 min-w-0">
-                  {r.minStage && (
-                    <span className="text-xs bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-full">
-                      <Trans context="GameRolesTab, span">stage ≥ {r.minStage}</Trans>
-                    </span>
-                  )}
-                  {(r.capabilities ?? []).map((c: string) => (
-                    <span key={c} className="text-xs bg-teal-deep/10 text-teal-deep px-2 py-0.5 rounded-full font-mono break-all">
-                      {c}
-                    </span>
-                  ))}
-                </div>
+    <div className="pg-page" data-pg-page="">
+      <header className="pg-head">
+        <p className={EYEBROW}>{w.eyebrow}</p>
+        <h2 className={H2}>{w.heading}</h2>
+        <p className={LEDE}>{w.lede}</p>
+      </header>
+      {loading && roles.length === 0 ? <p className={HINT}>{w.loading}</p> : null}
+      <div className="pg-layout">
+        <nav className="pg-rail" aria-label={w.groups}>
+          <label htmlFor={searchId} className={LABEL}>{w.find}</label>
+          <MicInput id={searchId} type="search" className={FIELD} value={query} placeholder={w.findHint} onChange={(e) => setQuery(e.target.value)} data-pg-search="" />
+          {peopleFound.length > 0 ? (
+            <section aria-label={w.people} className="pg-rail-block">
+              <h3 className="pg-family-title">{w.people}</h3>
+              {peopleFound.map((p) => (
+                <button key={p.id} type="button" className={`pg-rail-item ${personId === p.id ? "pg-on" : ""}`} onClick={() => { setPersonId(p.id); setMaking(false); }} data-pg-person-hit={p.id}>
+                  <span className="pg-choice-name">{p.name}</span>
+                </button>
+              ))}
+            </section>
+          ) : null}
+          <section aria-label={w.groups} className="pg-rail-block">
+            <h3 className="pg-family-title">{w.groups}</h3>
+            {q && groupsShown.length === 0 && peopleFound.length === 0 ? <p className={HINT}>{w.none}</p> : null}
+            {groupsShown.map((r) => (
+              <button key={r.id} type="button" className={`pg-rail-item ${!personId && !making && group?.id === r.id ? "pg-on" : ""}`} onClick={() => open(r.id)} data-pg-group={r.id}>
+                <span className="pg-choice-name">{r.name}</span>
+                <span className={HINT}>{r.id === "steward" ? w.seatLine : r.isExample ? w.exampleLine : w.groupLine((r.capabilities ?? []).length, (r.holders ?? []).length)}</span>
+              </button>
+            ))}
+          </section>
+          <button type="button" className={BTN_PRIMARY} onClick={() => { setMaking(true); setPersonId(null); }} data-pg-new="">{w.newGroup}</button>
+        </nav>
+
+        <main className="pg-main">
+          {making ? (
+            <section className={CARD} aria-label={w.make.heading} data-pg-make="">
+              <h3 className={H2}>{w.make.heading}</h3>
+              <label htmlFor={nameId} className={LABEL}>{w.make.name}</label>
+              <MicInput id={nameId} className={FIELD} value={makeName} onChange={(e) => setMakeName(e.target.value)} />
+              <label htmlFor={purposeId} className={LABEL}>{w.make.purpose}</label>
+              <GrowingTextField id={purposeId} className={FIELD} rows={3} value={makePurpose} onChange={(e) => setMakePurpose(e.target.value)} />
+              <p className={HINT}>{w.make.purposeHint}</p>
+              <p className={HINT}>{w.make.starts}</p>
+              {makeRefused ? <p role="alert" className="pg-ask-refused">{makeRefused}</p> : null}
+              <div className="pg-row-wrap">
+                <button type="button" className={BTN_SECONDARY} onClick={() => setMaking(false)}>{w.make.cancel}</button>
+                <button type="button" className={BTN_PRIMARY} disabled={busy || makeName.trim().length < 2 || makePurpose.trim().length < 10} onClick={() => void makeGroup()} data-pg-make-yes="">{w.make.yes}</button>
               </div>
-
-              <label className="mt-2 flex items-start gap-2 text-sm text-gray-700">
-                <input
-                  type="checkbox"
-                  checked={!!r.grantsAdmin}
-                  disabled={!!r.isExample}
-                  onChange={(e) => setAdminAccess(r.id, r.name, e.target.checked)}
-                  className="mt-1 h-4 w-4"
-                />
-                <span>
-                  <Trans context="GameRolesTab, span"><span className="font-medium">Admin access.</span> Whoever holds this group can open the admin panel while they hold it.
-                </Trans></span>
-              </label>
-
-              <div className="flex flex-wrap items-center gap-2 mt-3">
-                {(r.holders ?? []).length === 0 && (
-                  <span className="text-xs text-muted-foreground italic"><Trans context="GameRolesTab, span">Vacant, an open call</Trans></span>
+            </section>
+          ) : person ? (
+            <PersonPowers
+              person={{ id: String(person.id), name: String(person.name) }}
+              groups={roles.map((r) => ({ id: r.id, name: r.name, capabilities: r.capabilities ?? [], holders: r.holders ?? [] }))}
+              choices={choices}
+              password={password}
+              words={w}
+              version={version}
+              onGive={giveFromPerson}
+              onOpenGroup={open}
+            />
+          ) : group ? (
+            <>
+              <section className={CARD} aria-label={group.name} data-pg-about={group.id}>
+                {editing ? (
+                  <>
+                    <label htmlFor={nameId} className={LABEL}>{w.make.name}</label>
+                    <MicInput id={nameId} className={FIELD} value={editName} onChange={(e) => setEditName(e.target.value)} />
+                    <label htmlFor={purposeId} className={LABEL}>{w.make.purpose}</label>
+                    <GrowingTextField id={purposeId} className={FIELD} rows={3} value={editPurpose} onChange={(e) => setEditPurpose(e.target.value)} />
+                    <div className="pg-row-wrap">
+                      <button type="button" className={BTN_SECONDARY} onClick={() => setEditing(false)}>{w.make.cancel}</button>
+                      <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => void saveWords()}>{w.about.save}</button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <h3 className={H2}>{group.name}</h3>
+                    {group.description ? <p className={LEDE}>{group.description}</p> : null}
+                    <div className="pg-row-wrap">
+                      {group.minStage ? <span className={CHIP_SOFT}>{w.about.floor(stageName(group.minStage))}</span> : null}
+                      {!isSeat && !group.isExample ? (
+                        <button type="button" className={BTN_SECONDARY} onClick={() => { setEditName(group.name); setEditPurpose(group.description ?? ""); setEditing(true); }}>{w.about.edit}</button>
+                      ) : null}
+                    </div>
+                    {isSeat ? <p className={HINT}>{w.about.seatOnly}</p> : null}
+                  </>
                 )}
-                {(r.holders ?? []).map((h: any) => {
-                  const below = belowFloorOf(r.id, h.userId);
-                  return (
-                  <span
-                    key={h.userId}
-                    className={`inline-flex items-center gap-0.5 text-xs pl-2.5 py-1 rounded-full ${below ? "bg-amber-50 text-amber-800 border border-amber-200" : "bg-gray-100 text-gray-700"}`}
-                    data-below-floor={below ? r.id : undefined}
-                    title={below ? belowFloorLine(below) : undefined}
-                  >
-                    {holderName(h)}
-                    {below ? <span className="ml-1">{t({ message: "below the floor", context: "GameRolesTab, a holder below the group's stage floor" })}</span> : null}
-                    <button
-                      type="button"
-                      onClick={() => setRemoving({ roleId: r.id, userId: h.userId })}
-                      title={t({ message: "Remove from this group", context: "GameRolesTab, title" })}
-                      aria-label={`Remove ${holderName(h)} from ${r.name}`}
-                      className="group -my-2.5 inline-flex h-11 w-11 items-center justify-center rounded-full text-gray-700"
-                    >
-                      <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full group-hover:bg-gray-300">×</span>
-                    </button>
-                  </span>
-                  );
-                })}
-                <AppointToRole role={r} players={players} onAppoint={(userId, termEndsOn) => change(r.id, userId, "add", termEndsOn)} />
+                <label className="pg-radio">
+                  <input type="checkbox" checked={!!group.grantsAdmin} disabled={!!group.isExample} onChange={(e) => void setAdminAccess(group.id, group.name, e.target.checked)} />
+                  <span className={HINT}>{w.about.adminAccess}</span>
+                </label>
+              </section>
+
+              <div className="pg-columns">
+                <section className={CARD} aria-label={w.powers.heading} data-pg-powers={group.id}>
+                  <h3 className="pg-section-title">{w.powers.heading}</h3>
+                  {carried.size === 0 ? <p className={HINT}>{w.powers.empty}</p> : null}
+                  <ul className="pg-list">
+                    {Array.from(carried).map((c) => (
+                      <li key={c} className={`pg-held ${QUIET}`} data-pg-held={c}>
+                        <span className="pg-choice-name">{label(c)}</span>
+                        {!isSeat ? (
+                          <button type="button" className={BTN_SECONDARY} onClick={() => askFor({ groupId: group.id, newGroup: null, seat: null, add: [], remove: [c] })}>{w.powers.take(label(c))}</button>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                  {!isSeat && !group.isExample ? (
+                    <>
+                      <PowerPicker choices={choices} carried={carried} chosen={chosen} onToggle={toggle} words={w} />
+                      {chosen.size > 0 ? (
+                        <div className="pg-row-wrap pg-sticky" data-pg-chosen="">
+                          {/* What is ticked stays in sight when the search moves on to another word. */}
+                          {Array.from(chosen).map((c) => (
+                            <span key={c} className={CHIP_SOFT}>{powerPhrase(label(c))}</span>
+                          ))}
+                          <button type="button" className={BTN_SECONDARY} onClick={() => setChosen(new Set())}>{w.powers.clear}</button>
+                          <button type="button" className={BTN_PRIMARY} onClick={() => askFor({ groupId: group.id, newGroup: null, seat: null, add: Array.from(chosen), remove: [] })} data-pg-review="">{w.powers.review}</button>
+                        </div>
+                      ) : null}
+                    </>
+                  ) : null}
+                </section>
+
+                <section className={CARD} aria-label={w.holders.heading} data-pg-holders={group.id}>
+                  <h3 className="pg-section-title">{w.holders.heading}</h3>
+                  {(group.holders ?? []).length === 0 ? <p className={HINT}>{w.holders.empty}</p> : null}
+                  <div className="pg-row-wrap">
+                    {(group.holders ?? []).map((h: any) => {
+                      const below = belowFloorOf(group.id, h.userId);
+                      return (
+                        <span key={h.userId} className={`pg-holder ${below ? "pg-below" : ""}`} data-below-floor={below ? group.id : undefined} title={below ? belowFloorLine(below) : undefined}>
+                          <button type="button" className="pg-holder-name" onClick={() => setPersonId(h.userId)}>{holderName(h)}</button>
+                          {below ? <span className="pg-below-word">{w.holders.belowFloor}</span> : null}
+                          <button type="button" className="pg-holder-x" aria-label={`Remove ${holderName(h)} from ${group.name}`} onClick={() => setRemoving({ roleId: group.id, userId: h.userId })}>
+                            <span aria-hidden="true">×</span>
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                  <AppointToRole role={group} players={players} onAppoint={(userId, termEndsOn) => change(group.id, userId, "add", termEndsOn)} />
+
+                  <h3 className="pg-section-title">{w.can.heading}</h3>
+                  <ul className="pg-list" data-pg-can="">
+                    {(group.holders ?? []).map((h: any) => (
+                      <li key={h.userId} className={QUIET}>
+                        <span className="pg-choice-name">{holderName(h)}</span>
+                        <ul className="pg-sublist">
+                          {canDo(h.userId).map((x) => (
+                            <li key={x.capability} className={HINT}>{label(x.capability)} · {w.can.through(x.via.join(", "))}</li>
+                          ))}
+                        </ul>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
+            </>
+          ) : null}
+        </main>
+      </div>
+
+      {ask ? <AskOnce question={ask.question} lines={ask.lines} yes={w.ask.yes} no={w.ask.no} busy={busy} refused={refused} onYes={() => void runAsk()} onNo={() => setAsk(null)} /> : null}
 
       <RemoveHolderDialog
         open={!!removing}

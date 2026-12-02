@@ -110,6 +110,11 @@ msgctxt "MapChipsPanel, p"
 msgid "The bar carries only the moon. Add a chip to put a number beside it."
 msgstr "La barra muestra solo la luna. Agregue un indicador para poner un número a su lado."
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, a copy that has never sent a note"
+msgid "No note from this copy yet. Switch on its heartbeat with the runbook's steps."
+msgstr ""
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/ProtocolsEditor.tsx
 msgctxt "admin protocols editor"
@@ -122,6 +127,12 @@ msgstr "Archivar"
 msgctxt "season page"
 msgid "What happens to {0}"
 msgstr "Qué pasa con {0}"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the search's people heading"
+msgid "People"
+msgstr "Personas"
 
 # needs-native-review: circle consent between meetings, 30 Nov 2026
 #: client/src/pages/ConsentNew.tsx
@@ -1427,6 +1438,12 @@ msgctxt "about you"
 msgid "Give at least two references. We prefer three, and you can add up to six. Each needs a name, how you know them, and an email or phone number."
 msgstr "Dé al menos dos referencias. Preferimos tres, y puede agregar hasta seis. Cada una necesita un nombre, de dónde la conoce y un correo o número de teléfono."
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a power from a badge"
+msgid "a badge"
+msgstr "una insignia"
+
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: MY_MOON_WORDS: taskScore"
@@ -1629,6 +1646,12 @@ msgstr "Lo que va al tablero, donde cualquiera puede leerlo. Quite todo lo que n
 msgctxt "game variable progression.multiplier.co-creator, description"
 msgid "Multiplies the base Gratitude sending allowance for members at the Co-Creator stage, so a member here gives this many times 'Base sending allowance per cycle' each cycle. Set it to 0 and members at this stage cannot send yet. It moves the per-person ceiling too, because that is a share of the allowance this produces. Works with: 'Base sending allowance per cycle' and 'Share of an allowance any one person can receive', both under Gratitude."
 msgstr "Multiplica la asignación base de envío de Gratitud para los miembros en la etapa Cocreador/a, así que un miembro aquí da cada ciclo esta cantidad de veces la 'Asignación base de envío por ciclo'. Póngalo en 0 y los miembros en esta etapa todavía no pueden enviar. También mueve el tope por persona, porque ese tope es una parte de la asignación que esto produce. Funciona con: 'Asignación base de envío por ciclo' y 'Parte de una asignación que puede recibir una sola persona', ambos en Gratitud."
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the make form's heading"
+msgid "Make a power group"
+msgstr "Crear un grupo de poder"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/priorities/TeamWeek.tsx
@@ -2026,6 +2049,12 @@ msgctxt "guide dock, her greeting to someone whose name the page does not have, 
 msgid "Hi."
 msgstr "Hola."
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a group to put the power on"
+msgid "{name} ({n} people)"
+msgstr "{name} ({n} personas)"
+
 # needs-native-review: the Sun Watchtower holds every total, 2026-11-30
 #: client/src/components/admin/watchtower/VitalsView.tsx
 msgctxt "the Sun Watchtower, a vital: a broken connection or failed letters waiting on you"
@@ -2278,6 +2307,12 @@ msgstr "Elija su camino <0/>"
 msgctxt "ProfileTabs: the member's own tab"
 msgid "Today"
 msgstr "Hoy"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, who holds the group, many"
+msgid "{n} people hold it: {names}."
+msgstr "{n} personas lo tienen: {names}."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/rites/Welcome.tsx
@@ -2612,6 +2647,12 @@ msgstr "El estante de necesidades"
 msgctxt "GoLiveCard, p"
 msgid "Examples are showing here. Replace or remove them before going live, or they go live too."
 msgstr "Aquí se muestran ejemplos. Reemplácelos o quítelos antes de salir en vivo, o también saldrán en vivo."
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the search's label"
+msgid "Find a group or a person"
+msgstr "Busca un grupo o una persona"
 
 #: client/src/components/proposalDrafts/AskSera.tsx
 msgctxt "sera draft mark"
@@ -3303,9 +3344,9 @@ msgstr "La parada no se levantó. {0}"
 
 # needs-native-review: the Store's Investors room, 2026-11-30
 #: client/src/components/admin/store/InvestorsRoom.tsx
-msgctxt "the Store, Investors: where keys are decided"
-msgid "A key is let in or closed on the Stage's Investors view."
-msgstr "Una llave se da o se cierra en la vista Inversionistas del Escenario."
+#~ msgctxt "the Store, Investors: where keys are decided"
+#~ msgid "A key is let in or closed on the Stage's Investors view."
+#~ msgstr "Una llave se da o se cierra en la vista Inversionistas del Escenario."
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #. placeholder {0}: names.join(", ")
@@ -3603,6 +3644,12 @@ msgctxt "the Tower, automatic did not load, brief"
 msgid "Didn't load. Retry."
 msgstr "No se cargó. Reintentar."
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, opens the confirm for chosen powers"
+msgid "Review and confirm"
+msgstr "Revisar y confirmar"
+
 #: client/src/pages/Roles.tsx
 #~ msgctxt "roles page"
 #~ msgid "Explore Our Circles"
@@ -3732,6 +3779,12 @@ msgstr "Quién la sostiene"
 msgctxt "Breadcrumb, button"
 msgid "showing {0} · clear"
 msgstr "mostrando {0} · quitar"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, why a power can't be given by this person"
+msgid "You don't hold this yourself, so you can't give it. Somebody who holds it can."
+msgstr "Tú no lo tienes, así que no puedes darlo. Alguien que lo tenga sí puede."
 
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/dockSuggestions.ts
@@ -5702,6 +5755,12 @@ msgctxt "ResourcesAdminPanel, p"
 msgid "The resources module is off. Turn it on under Module Library and this tab becomes the place to declare who may spend what, with whose approval, paid from where, and where the money comes from."
 msgstr "El módulo de recursos está apagado. Enciéndalo en la Biblioteca de Módulos y esta pestaña será el lugar para declarar quién puede gastar qué, con la aprobación de quién, pagado desde dónde y de dónde viene el dinero."
 
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: who is told when a door closes"
+msgid "Nobody is sent a message. They find the page closed on their next visit."
+msgstr "No se envía ningún mensaje. Encontrarán la página cerrada en su próxima visita."
+
 # needs-native-review: who is told after a shortlist, 2026-11-30
 #: client/src/components/admin/gate/gateActs.ts
 msgctxt "admin gate, who is told after a shortlist: the applicant, by email, only once the references are asked for and any first conversation is written up"
@@ -6956,9 +7015,9 @@ msgstr "Se rechazaron {n} tareas que usted pasó."
 
 # needs-native-review: the Store's Investors room, 2026-11-30
 #: client/src/components/admin/store/InvestorsRoom.tsx
-msgctxt "the Store, Investors: where a tile goes"
-msgid "Open new interest"
-msgstr "Abrir el interés nuevo"
+#~ msgctxt "the Store, Investors: where a tile goes"
+#~ msgid "Open new interest"
+#~ msgstr "Abrir el interés nuevo"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/canvas/ConflictAgreementPublic.tsx
@@ -7553,9 +7612,9 @@ msgstr "Enviada a {0} personas."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/GameRolesTab.tsx
-msgctxt "GameRolesTab, p"
-msgid "Add and remove the people in each power group. Each group's stage floor still applies, and a group is one of the two ways a member gains capabilities."
-msgstr "Agregue y quite personas en cada grupo de poder. El piso de etapa de cada grupo sigue aplicando, y un grupo es una de las dos formas en que un miembro obtiene capacidades."
+#~ msgctxt "GameRolesTab, p"
+#~ msgid "Add and remove the people in each power group. Each group's stage floor still applies, and a group is one of the two ways a member gains capabilities."
+#~ msgstr "Agregue y quite personas en cada grupo de poder. El piso de etapa de cada grupo sigue aplicando, y un grupo es una de las dos formas en que un miembro obtiene capacidades."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: entrance copy, 2026-11-25
@@ -7773,9 +7832,9 @@ msgstr "Sembrado"
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: r.minStage
 #: client/src/components/admin/GameRolesTab.tsx
-msgctxt "GameRolesTab, span"
-msgid "stage ≥ {0}"
-msgstr "etapa ≥ {0}"
+#~ msgctxt "GameRolesTab, span"
+#~ msgid "stage ≥ {0}"
+#~ msgstr "etapa ≥ {0}"
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/admin/greenhouse/moduleNames.ts
@@ -7932,6 +7991,12 @@ msgstr "Mi trabajo"
 msgctxt "admin compare"
 msgid "The deliverables they would hold"
 msgstr "Las entregas que tendría"
+
+#. placeholder {0}: jar.failedStep
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the newest run failed, naming its step"
+msgid "The last run stopped at {0}. Open the run log and fix that step."
+msgstr ""
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/budgets/BudgetEditor.tsx
@@ -10695,6 +10760,12 @@ msgstr "Enlace {0}: qué es"
 #~ msgid "{a} and {b}"
 #~ msgstr "{a} y {b}"
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, after saving the words"
+msgid "Saved, and on the record."
+msgstr "Guardado, y queda registrado."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/WalkEditorPanel.tsx
 msgctxt "WalkEditorPanel, label"
@@ -13138,6 +13209,12 @@ msgstr "Su negocio, su experiencia y lo que invierte en él."
 msgctxt "place page"
 msgid "Add a photo"
 msgstr "Agregar una foto"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, an example group's line"
+msgid "Example"
+msgstr "Ejemplo"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/fireflyPath/applyWordsT.ts
@@ -16527,9 +16604,9 @@ msgstr "Mostrarla cuando se enciendan"
 
 # needs-native-review: the Store's Investors room, 2026-11-30
 #: client/src/components/admin/store/InvestorsRoom.tsx
-msgctxt "the Store, Investors: the lede"
-msgid "Who holds a key to the investor page, and what an investor may see. New interest is read and decided where it arrives."
-msgstr "Quién tiene una llave de la página de inversionistas y lo que un inversionista puede ver. El interés nuevo se lee y se decide donde llega."
+#~ msgctxt "the Store, Investors: the lede"
+#~ msgid "Who holds a key to the investor page, and what an investor may see. New interest is read and decided where it arrives."
+#~ msgstr "Quién tiene una llave de la página de inversionistas y lo que un inversionista puede ver. El interés nuevo se lee y se decide donde llega."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/pages/Roles.tsx
@@ -17097,6 +17174,12 @@ msgstr "Buscar un rol, un círculo o una persona"
 msgctxt "Badges, button"
 msgid "Remove"
 msgstr "Quitar"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, who holds the group, none"
+msgid "Nobody holds it yet."
+msgstr "Nadie lo tiene todavía."
 
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, Now: a heading"
@@ -17683,9 +17766,9 @@ msgstr "Metas de temporada"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/GameRolesTab.tsx
-msgctxt "GameRolesTab, h2"
-msgid "Power groups"
-msgstr "Grupos de poder"
+#~ msgctxt "GameRolesTab, h2"
+#~ msgid "Power groups"
+#~ msgstr "Grupos de poder"
 
 # needs-native-review: proposal, never application (the lead, 30 Nov 2026)
 #: client/src/components/fireflyPath/StoneBar.tsx
@@ -18056,6 +18139,12 @@ msgstr "{reached} de {0} cumplidas"
 msgctxt "NeedsSetupStep, button"
 msgid "Open the six screens"
 msgstr "Abrir las seis pantallas"
+
+#. placeholder {0}: when(jar.lastKeptAt)
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, when this copy last kept the seeds"
+msgid "Kept {0}. The drill opened the seeds."
+msgstr ""
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/ProtocolsEditor.tsx
@@ -18840,9 +18929,9 @@ msgstr "Este ciclo sigue abierto, así que estos números todavía se mueven."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/GameRolesTab.tsx
-msgctxt "GameRolesTab, p"
-msgid "No power groups yet."
-msgstr "Todavía no hay grupos de poder."
+#~ msgctxt "GameRolesTab, p"
+#~ msgid "No power groups yet."
+#~ msgstr "Todavía no hay grupos de poder."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/ProtocolsEditor.tsx
@@ -19205,6 +19294,12 @@ msgstr "Usted preguntó: {askedList}. Solo usted ve esta lista."
 msgid "Added. It is private: only you can read it."
 msgstr "Agregado. Es privado: solo usted puede leerlo."
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the list heading"
+msgid "Groups"
+msgstr "Grupos"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/power/CircleLabel.tsx
 msgctxt "CircleLabel, text"
@@ -19228,6 +19323,12 @@ msgstr "{agent} indica una cifra en dólares estadounidenses. Esta aldea fija el
 msgctxt "visitor profile: an application's status"
 msgid "Withdrawn"
 msgstr "Retirada"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a failed read"
+msgid "The groups didn't load. Reload to try again."
+msgstr "Los grupos no cargaron. Recarga para intentarlo de nuevo."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: comms?.settings.domain || "your web address"
@@ -20461,6 +20562,13 @@ msgctxt "circle card, back to circles"
 msgid "All circles"
 msgstr "Todos los círculos"
 
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+#. placeholder {0}: dayText(one.asked.slice(0, 10), locale)
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: the day a key holder asked, when the keys could not be read"
+msgid "Asked on {0}."
+msgstr "Lo pidió el {0}."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/profileDash/YourCompanions.tsx
 msgctxt "YourCompanions, button"
@@ -21107,6 +21215,12 @@ msgctxt "Admin, li"
 msgid "Prepaid credits can be a regulated product (gift-card and escheatment law in some places). This is the point to ask a lawyer, not after."
 msgstr "Los créditos prepagados pueden ser un producto regulado (leyes de tarjetas de regalo y de bienes no reclamados en algunos lugares). Este es el momento de consultar a un abogado, no después."
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the purpose field's hint"
+msgid "One or two sentences. It becomes the group's own description."
+msgstr "Una o dos frases. Se convierte en la descripción del grupo."
+
 # needs-native-review: the live sessions pages and the meeting rhythm, 26 Nov 2026
 #: client/src/components/sessions/rhythmWords.ts
 msgctxt "live sessions: setRhythm"
@@ -21207,6 +21321,12 @@ msgstr "Enviar para la próxima temporada"
 msgctxt "module menu place: the entry's name field"
 msgid "In the menu as"
 msgstr "En el menú como"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, after making a group"
+msgid "{name} is made. Give it powers and people below."
+msgstr "{name} está creado. Dale poderes y personas abajo."
 
 # needs-native-review: the header on the garden's grounds, 28 Nov 2026
 #: client/src/components/admin/AdminHeader.tsx
@@ -22338,6 +22458,12 @@ msgctxt "prosperity packet form: the build field's hint"
 msgid "A business, a service, a craft: a few lines is plenty."
 msgstr "Un negocio, un servicio, un oficio: bastan unas líneas."
 
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: a section"
+msgid "Doors closed"
+msgstr "Puertas cerradas"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable progression.unlock.mechanics.propose, description"
@@ -22964,6 +23090,12 @@ msgstr "Cómo terminó"
 msgctxt "game variable progression.unlock.map.photograph, label"
 msgid "Stage that unlocks: map.photograph"
 msgstr "Etapa que desbloquea: map.photograph"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the act that makes a group"
+msgid "New power group"
+msgstr "Nuevo grupo de poder"
 
 # needs-native-review: launch facts, the Start the Game card, 27 Nov 2026
 #: client/src/components/launch/StartTheGame.tsx
@@ -25674,6 +25806,11 @@ msgstr "Este es el último de los {0} poderes. Una vez que pase, esta aldea los 
 msgid "What would it change?"
 msgstr "¿Qué cambiaría?"
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, while it is read"
+msgid "Reading the Seed Vault."
+msgstr ""
+
 # needs-native-review: Governance Now, 2026-11-26
 #: client/src/components/governance/now/NowView.tsx
 msgctxt "governance now: heading"
@@ -28106,6 +28243,12 @@ msgctxt "CarryAcross, span"
 msgid "Your pick"
 msgstr "Su elección"
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the person view's eyebrow"
+msgid "A person"
+msgstr "Una persona"
+
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
 #: client/src/pages/ProfileSettings.tsx
 msgctxt "settings: the language choice"
@@ -28776,6 +28919,12 @@ msgstr "Sí"
 msgctxt "StructureReview, span"
 msgid "· {0} kept"
 msgstr "· {0} conservados"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the make form's button"
+msgid "Make the group"
+msgstr "Crear el grupo"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/LivingMap.tsx
@@ -29517,6 +29666,12 @@ msgctxt "WizardField, span"
 msgid "to"
 msgstr "a"
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the button that takes a power off a group"
+msgid "Take away: {label}"
+msgstr "Quitar: {label}"
+
 #. placeholder {0}: goals.length
 #: client/src/components/roleDraft/SeasonGoals.tsx
 msgctxt "roles page goals"
@@ -29564,6 +29719,11 @@ msgstr "{name} tiene espacio para 1 persona, y ese lugar está ocupado"
 msgctxt "module builder journey"
 msgid "The repository"
 msgstr "El repositorio"
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the village's own count of kept nights in the current moon"
+msgid "{best}/{nights} nights kept this moon"
+msgstr ""
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/companionWelcome/CompanionWelcome.tsx
@@ -31249,6 +31409,12 @@ msgctxt "PracticeVote, placeholder"
 msgid "Should the repair shed hold a shared tool library?"
 msgstr "¿Debería el taller de reparación tener una biblioteca de herramientas compartida?"
 
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: where the new interest tile goes"
+msgid "Open Investors at the Gate"
+msgstr "Abrir Inversionistas en el Portal"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/NeedsPanel.tsx
 msgctxt "NeedsPanel, p"
@@ -32161,6 +32327,12 @@ msgctxt "role editor, who sees the listed price hint"
 msgid "The village setting is Show pay ranges on role cards: while it is off, only people who read terms see the figure. Everyone: this card, the founding team and the application form show the figure to all. Only the people who edit this card: nobody else sees it."
 msgstr "El ajuste de la aldea es Mostrar rangos de pago en las tarjetas de rol: mientras esté apagado, solo quienes leen los términos ven la cifra. Todos: esta tarjeta, el equipo fundador y el formulario de solicitud muestran la cifra a todos. Solo quienes editan esta tarjeta: nadie más la ve."
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a person with no group"
+msgid "They hold no power group."
+msgstr "No tiene ningún grupo de poder."
+
 # needs-native-review: proposal, never application (the lead, 30 Nov 2026)
 #: client/src/components/fireflyPath/ApplySteps.tsx
 msgctxt "founding application steps"
@@ -32565,6 +32737,12 @@ msgctxt "admin gate card, the comments did not load"
 msgid "The comments did not load."
 msgstr "Los comentarios no cargaron."
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the page's lede"
+msgid "Make a group, give it powers, and choose who holds it. A power always lives on a group, and each change asks first and goes on the record."
+msgstr "Crea un grupo, dale poderes y elige quién lo tiene. Un poder siempre vive en un grupo, y cada cambio pregunta primero y queda registrado."
+
 #. placeholder {0}: value.takes.length + 1
 #: client/src/components/voice/VoiceInvite.tsx
 msgctxt "voice note"
@@ -32854,6 +33032,12 @@ msgstr "Ponga nombre a esta vista"
 msgctxt "CommsPeople, th"
 msgid "Kind"
 msgstr "Tipo"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the search's placeholder"
+msgid "A group's name, a power, or somebody's name"
+msgstr "El nombre de un grupo, un poder o el nombre de alguien"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: answer.timezone.replace(/_/g, " ")
@@ -33218,6 +33402,12 @@ msgstr "La imagen fija que se muestra mientras carga el video de fondo, y en su 
 msgctxt "the Tower, a page"
 msgid "Connection"
 msgstr "Conexión"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the power search's placeholder"
+msgid "email, forms, pay, calendar"
+msgstr "correo, formularios, pago, calendario"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
@@ -34586,6 +34776,12 @@ msgctxt "Admin, th"
 msgid "Credits"
 msgstr "Créditos"
 
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: a section"
+msgid "Who has been let in"
+msgstr "Quién ha sido admitido"
+
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/openProposal/decideWords.ts
 msgctxt "open proposal decide: review.notInviteYes"
@@ -34812,6 +35008,12 @@ msgstr "Prueba: nada de esto obliga todavía. Todo funciona para que el círculo
 #: client/src/components/seasonPlans/RoleCarryOn.tsx
 msgid "Roles carrying on into the next moon"
 msgstr "Roles que siguen en la próxima luna"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the Steward role's line in the list"
+msgid "The village's own role"
+msgstr "El rol propio de la aldea"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -35696,6 +35898,11 @@ msgstr "Lo que decido por mi cuenta"
 msgctxt "admin helper panel"
 msgid "I read settings, help text and the shape of the org chart. I never read proposals, interviews, terms or pay, and I can't help with choosing people for roles. Money stays with you too."
 msgstr "Leo la configuración, los textos de ayuda y la forma del organigrama. Nunca leo propuestas, entrevistas, condiciones ni pagos, y no puedo ayudar a elegir personas para roles. El dinero también queda en sus manos."
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the read failed"
+msgid "The Seed Vault did not load. Reload to try again."
+msgstr ""
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/profile/HandoffRespondRow.tsx
@@ -36693,6 +36900,12 @@ msgstr "Hacer principal"
 msgid "Put these on the list"
 msgstr "Poner estos en la lista"
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, an empty search"
+msgid "No group or person matches that."
+msgstr "Ningún grupo ni persona coincide con eso."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/proposals/ChangeCard.tsx
 msgctxt "proposed changes"
@@ -37057,6 +37270,12 @@ msgstr "Ver todo su camino"
 msgctxt "badge on a role whose interviews start after the lead hires"
 msgid "Coming soon"
 msgstr "Muy pronto"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, saves the group's words"
+msgid "Save the words"
+msgstr "Guardar las palabras"
 
 # needs-native-review: QA round 4, 27 Nov 2026
 #: client/src/components/profile/FirstWeekCard.tsx
@@ -39056,6 +39275,12 @@ msgctxt "module rites, name"
 msgid "Rites"
 msgstr "Ritos"
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a group with no powers"
+msgid "No powers yet."
+msgstr "Todavía no tiene poderes."
+
 # needs-native-review: fold of Game Mechanics into How we work together, QA round 1, 27 Nov 2026
 #: client/src/pages/Governance.tsx
 msgctxt "how we work together: mechanics locked"
@@ -39378,6 +39603,12 @@ msgctxt "circle card, role partly filled"
 msgid "{n} of {of} filled"
 msgstr "{n} de {of} ocupados"
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a power from a group"
+msgid "a group"
+msgstr "un grupo"
+
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: addAnotherRole"
@@ -39431,6 +39662,12 @@ msgstr "Cerrar la búsqueda"
 #~ msgctxt "Layout, Link"
 #~ msgid "Your work"
 #~ msgstr "Tu trabajo"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a group nobody holds"
+msgid "Nobody holds this group yet."
+msgstr "Nadie tiene este grupo todavía."
 
 # needs-native-review: the road to launch, 29 Nov 2026
 #: client/src/components/road/VoteHere.tsx
@@ -40274,6 +40511,12 @@ msgstr "Va a {n} personas: {list} y {more} más."
 msgctxt "ReserveHome, h1"
 msgid "Reserve your home"
 msgstr "Reserve su hogar"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the admin access switch"
+msgid "Admin access: whoever holds this group can open the admin panel while they hold it."
+msgstr "Acceso de administración: quien tenga este grupo puede abrir el panel de administración mientras lo tenga."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -43073,6 +43316,12 @@ msgctxt "steward question form"
 msgid "Your name"
 msgstr "Su nombre"
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, who holds the group, one"
+msgid "One person holds it: {name}."
+msgstr "Una persona lo tiene: {name}."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/protocols/InstallCard.tsx
 msgctxt "protocols install card"
@@ -44435,6 +44684,12 @@ msgstr "Gobernanza y pago"
 msgctxt "quest page: the strip for a member holding the quest"
 msgid "You took this quest. Turn in your work when it is done, or put it back."
 msgstr "Usted tomó esta misión. Entregue su trabajo cuando esté listo, o devuélvala."
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a group's stage floor"
+msgid "Asks for the {stage} stage"
+msgstr "Pide la etapa {stage}"
 
 # needs-native-review: the newcomer's first week, 27 Nov 2026
 #. placeholder {0}: week.buddy.name
@@ -45896,6 +46151,12 @@ msgctxt "role sign circle-met, label"
 msgid "Times the circle met"
 msgstr "Veces que el círculo se reunió"
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, an empty power search"
+msgid "No power answers that. Try another word."
+msgstr "Ningún poder responde a eso. Prueba otra palabra."
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable season_crew.picker_role, label"
@@ -45943,6 +46204,12 @@ msgstr "Pausar los recordatorios de reuniones, los correos del camino y las cart
 msgctxt "first fourteen days strip, all done"
 msgid "Every step of our first 14 days is walked. Welcome, truly."
 msgstr "Recorrimos cada paso de nuestros primeros 14 días. Le damos la bienvenida, de verdad."
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the confirm's no"
+msgid "Not yet"
+msgstr "Todavía no"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/budgets/BudgetEditor.tsx
@@ -46261,6 +46528,12 @@ msgstr "Abrir el borrador"
 msgctxt "StructureDraft, span"
 msgid "New role"
 msgstr "Rol nuevo"
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: the lede"
+msgid "Everyone let in to the investor page lives here: since when, what they can read, and closing the door. Someone new or interested lives at the Gate."
+msgstr "Aquí vive cada persona admitida en la página de inversionistas: desde cuándo, qué puede leer y cerrar la puerta. Quien es nuevo o está interesado vive en el Portal."
 
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
@@ -48262,6 +48535,12 @@ msgctxt "SurfacedBanner, p"
 msgid "Newly open to you"
 msgstr "Recién abierto para usted"
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, put a person's power on a new group"
+msgid "A new group"
+msgstr "Un grupo nuevo"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/HiddenMap.tsx
 msgid "This phone could not keep it for later. Try again when you have signal."
@@ -49466,6 +49745,12 @@ msgstr "Quedan alrededor de {minutes} minutos para hablar en esta respuesta."
 msgctxt "stage, working documents"
 msgid "Cancel"
 msgstr "Cancelar"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, clears the chosen powers"
+msgid "Clear"
+msgstr "Limpiar"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
@@ -51010,6 +51295,12 @@ msgctxt "admin garden, the Hall's group: elsewhere"
 msgid "Decided in another place. Each door opens where it is decided."
 msgstr ""
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the confirm before giving powers"
+msgid "Give {group} the power to {powers}? {held}"
+msgstr "¿Darle a {group} el poder de {powers}? {held}"
+
 # needs-native-review: new words, 24 Nov 2026
 #: client/src/components/VentureAccountsCard.tsx
 msgctxt "venture redemption"
@@ -51387,6 +51678,13 @@ msgctxt "the bell: why a notice of this kind matters, kind quest_declined"
 msgid "A claim was released, and the quest is open again for whoever wants it next."
 msgstr "Se liberó una misión tomada, y queda abierta de nuevo para quien la quiera."
 
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+#. placeholder {0}: dayText(one.since.slice(0, 10), locale)
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: the day a key was opened"
+msgid "Let in on {0}."
+msgstr "Admitido el {0}."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: day(stored.adoptedAt)
 #: client/src/components/admin/ClosingPolicyEditor.tsx
@@ -51615,6 +51913,11 @@ msgstr "Ofrecido pero sin nadie ahora: {0}."
 msgctxt "ProposalWizard, p"
 msgid "What publishing does"
 msgstr "Qué hace publicar"
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, lore line"
+msgid "A village that can replant its seeds can lose a season and still keep its story."
+msgstr ""
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/roleProposal/AgentProposalForm.tsx
@@ -54138,6 +54441,12 @@ msgstr "Instantáneas de cada lunación"
 #~ msgid "It could be as little as {storedLow}."
 #~ msgstr "Podría ser tan poco como {storedLow}."
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the person view's groups"
+msgid "Their groups"
+msgstr "Sus grupos"
+
 # needs-native-review: the village's speech server, usted, 2026-11-30
 #: client/src/components/admin/VoiceTranscriptionPicker.tsx
 msgctxt "voice transcription, self-hosted"
@@ -54612,6 +54921,12 @@ msgstr "{by} quitó una nota de conversación."
 msgctxt "Layout, Link"
 msgid "Circles"
 msgstr "Círculos"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, joins two powers in a sentence"
+msgid "and"
+msgstr "y"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 24 Nov 2026 (public launch QA, the sign-in path)
@@ -55613,6 +55928,12 @@ msgctxt "TypeCards, aria-label"
 msgid "What kind of decision"
 msgstr "Qué tipo de decisión"
 
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: what a key holder may read when the page is not kept"
+msgid "Can read: the whole investor page, as every reader can while it is open."
+msgstr "Puede leer: toda la página de inversionistas, como cualquier lector mientras esté abierta."
+
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
 #: client/src/components/profile/PrivacyPanel.tsx
 msgctxt "privacy settings: heading"
@@ -55648,6 +55969,13 @@ msgstr "en un estado que esta página no conoce"
 msgctxt "rites"
 msgid "Show their invitation again"
 msgstr "Mostrar su invitación de nuevo"
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+#. placeholder {0}: one.name
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: after closing the door"
+msgid "The door is closed for {0}."
+msgstr "La puerta está cerrada para {0}."
 
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/dockSuggestions.ts
@@ -59550,6 +59878,12 @@ msgctxt "CommsSentMail, toast"
 msgid "That did not reach the server. Check your connection, then try again."
 msgstr "Eso no llegó al servidor. Revise su conexión e intente de nuevo."
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the people section"
+msgid "Who holds it"
+msgstr "Quién lo tiene"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/budgets/budgetWords.ts
 msgctxt "budget line status"
@@ -60159,6 +60493,12 @@ msgstr "Hermoso trabajo. El círculo lo verá en la próxima revisión de accion
 msgctxt "module library, data"
 msgid "Items, loans and credit balances, tied to named members."
 msgstr "Objetos, préstamos y saldos de crédito, ligados a miembros con nombre."
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: closing the door failed"
+msgid "The door was not closed. Nothing changed."
+msgstr "La puerta no se cerró. No cambió nada."
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/SaveBar.tsx
@@ -63759,6 +64099,12 @@ msgctxt "task board: heldSeatVacant"
 msgid "Held by {seat} · nobody sits there yet"
 msgstr "La sostiene {seat} · nadie ocupa ese rol todavía"
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the page's heading"
+msgid "Power groups"
+msgstr "Grupos de poder"
+
 # needs-native-review: launch facts, the admin launch strip, 27 Nov 2026
 #: client/src/components/admin/launchBanner.ts
 msgctxt "admin launch strip, phone"
@@ -64338,9 +64684,9 @@ msgstr "Apagado"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/GameRolesTab.tsx
-msgctxt "GameRolesTab, span"
-msgid "Vacant, an open call"
-msgstr "Vacante, convocatoria abierta"
+#~ msgctxt "GameRolesTab, span"
+#~ msgid "Vacant, an open call"
+#~ msgstr "Vacante, convocatoria abierta"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/ProfileImport.tsx
@@ -64579,6 +64925,12 @@ msgstr "Construir la aldea"
 msgctxt "sera answers"
 msgid "{n} changes are in a draft, waiting to be published."
 msgstr "{n} cambios están en un borrador, esperando a publicarse."
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a power no group carries yet"
+msgid "No other group carries \"{label}\" yet, so this is its first home."
+msgstr "Ningún otro grupo lleva \"{label}\" todavía, así que este es su primer hogar."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/QuestSafetyEditor.tsx
@@ -66091,9 +66443,9 @@ msgstr "Envía esta carta por correo a {n} personas en cuanto pulse."
 # needs-native-review: the Store's Investors room, 2026-11-30
 #. placeholder {0}: dayText(one.asked.slice(0, 10), locale)
 #: client/src/components/admin/store/InvestorsRoom.tsx
-msgctxt "the Store, Investors: when a key holder asked"
-msgid "asked on {0}"
-msgstr "lo pidió el {0}"
+#~ msgctxt "the Store, Investors: when a key holder asked"
+#~ msgid "asked on {0}"
+#~ msgstr "lo pidió el {0}"
 
 # needs-native-review: the applicant's walk and the onboarding path, 26 Nov 2026
 #: client/src/components/openProposal/onboardingWords.ts
@@ -66562,6 +66914,11 @@ msgctxt "roles page intro, one circle for now"
 msgid "For now the {0} holds the whole village. Other circles grow only if and when the work needs them."
 msgstr "Por ahora, el {0} sostiene toda la aldea. Otros círculos crecen solo si el trabajo los necesita, y cuando los necesite."
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the link to the backup job's run log"
+msgid "Open the run log"
+msgstr ""
+
 # needs-native-review: Find anything, 27 Nov 2026
 #: client/src/components/search/FindAnythingDialog.tsx
 msgctxt "find anything: what it searches"
@@ -66901,6 +67258,12 @@ msgstr "Queda esta luna"
 msgctxt "RolePowerGroupsEditor, p"
 msgid "Whoever holds this role holds the powers of each group you tick, for as long as they hold the role."
 msgstr "Quien ocupe este rol tiene los poderes de cada grupo que usted marque, mientras ocupe el rol."
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a group's line in the list"
+msgid "{powers} powers · {people} people"
+msgstr "{powers} poderes · {people} personas"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/EventsAdminPanel.tsx
@@ -69673,7 +70036,7 @@ msgid "Tensions raised with your role"
 msgstr "Tensiones planteadas a su rol"
 
 # needs-native-review: the stage floor shown, 30 Nov 2026
-#: client/src/components/admin/GameRolesTab.tsx
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
 msgctxt "GameRolesTab, a holder below the group's stage floor"
 msgid "below the floor"
 msgstr "por debajo del mínimo"
@@ -69902,9 +70265,9 @@ msgstr "A {n}: {list}."
 
 # needs-native-review: the Store's Investors room, 2026-11-30
 #: client/src/components/admin/store/InvestorsRoom.tsx
-msgctxt "the Store, Investors: a section"
-msgid "Who holds a key"
-msgstr "Quién tiene una llave"
+#~ msgctxt "the Store, Investors: a section"
+#~ msgid "Who holds a key"
+#~ msgstr "Quién tiene una llave"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords.ts
@@ -70076,6 +70439,12 @@ msgstr "Criterios de selección (de 3 a 5 líneas)"
 msgctxt "time zone field"
 msgid "Clear"
 msgstr "Borrar"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a person with no extra powers"
+msgid "Nothing beyond what every member can do."
+msgstr "Nada más allá de lo que puede hacer cualquier miembro."
 
 # needs-native-review: the task board, 26 Nov 2026
 #: client/src/components/tasks/taskWords.ts
@@ -70705,6 +71074,12 @@ msgstr ""
 msgctxt "GeneKeysPrompt, h2"
 msgid "<0/>Get your Gene Keys"
 msgstr "<0/>Obtenga sus Gene Keys"
+
+# needs-native-review: rooms audit, All forms to the Fire, 2 Dec 2026
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Hall to All forms at the Fire"
+msgid "Forms people sent are at the Fire"
+msgstr "Los formularios que envió la gente están en el Fuego"
 
 # needs-native-review: player card, 26 Nov 2026
 #: client/src/components/playerCard/playerCardMessages.ts
@@ -71810,6 +72185,12 @@ msgctxt "your path, the next act"
 msgid "See the roles"
 msgstr "Ver los roles"
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, what holders can do"
+msgid "What each person can do now"
+msgstr "Lo que cada persona puede hacer ahora"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/fundingRounds/RoundParts.tsx
 msgid "Your choices are saved. You can change them until choosing closes."
@@ -72089,6 +72470,12 @@ msgctxt "greenhouse leaf rung"
 msgid "Off"
 msgstr ""
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the Steward role"
+msgid "This is the village's Steward role. Its words, its veto and who holds it change by the village's vote."
+msgstr "Este es el rol de Custodio de la aldea. Sus palabras, su veto y quién lo tiene cambian por el voto de la aldea."
+
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module network, benefit 4"
@@ -72271,6 +72658,12 @@ msgctxt "Events, p"
 msgid "Nothing on this day."
 msgstr "Nada en este día."
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the source of a person's power"
+msgid "through {group}"
+msgstr "por medio de {group}"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable hiddenmap.basemap, description"
@@ -72318,6 +72711,12 @@ msgstr "{n} personas en un camino están listas para una nota personal."
 #~ msgctxt "admin gate, what a proposal waiting on the reader asks: adopt"
 #~ msgid "You may adopt it, or decline it."
 #~ msgstr "Puede aceptarla o rechazarla."
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the confirm when a new group is made for a person"
+msgid "{group} is made first, and {name} is put in it."
+msgstr "Primero se crea {group} y se pone a {name} en él."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
@@ -73185,6 +73584,12 @@ msgstr "Nada en esta llegada espera una decisión. <0>Volver a la cola de revisi
 msgctxt "Introductions, button"
 msgid "<0/>about me?"
 msgstr "<0/>¿sobre mí?"
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: a button"
+msgid "Hide their answers"
+msgstr "Ocultar sus respuestas"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/RequestMembership.tsx
@@ -74995,6 +75400,12 @@ msgstr "Marcar: {sentence}"
 msgctxt "CalendarFeedCard, p"
 msgid "What a visitor sees: gatherings, festivals, the sky and the village's marks."
 msgstr "Lo que ve un visitante: encuentros, festivales, el cielo y las fechas de la aldea."
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the confirm before taking powers"
+msgid "Take from {group} the power to {powers}? {held}"
+msgstr "¿Quitarle a {group} el poder de {powers}? {held}"
 
 #: client/src/pages/ProposeARole.tsx
 msgctxt "founding application steps"
@@ -78093,6 +78504,12 @@ msgctxt "SetPassword, label"
 msgid "New password"
 msgstr "Contraseña nueva"
 
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: a person whose key was closed"
+msgid "Was let in; the key has since been closed"
+msgstr "Fue admitido; desde entonces su llave se cerró"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: total === 1 ? "member" : "members"
 #. placeholder {1}: votes.length
@@ -78438,6 +78855,12 @@ msgstr "Mostrar todas las partes"
 msgctxt "profile: the consent card, eyebrow"
 msgid "Between meetings"
 msgstr "Entre reuniones"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a failed person read"
+msgid "Their powers didn't load."
+msgstr "Sus poderes no cargaron."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/notebook/NotebookExport.tsx
@@ -79958,9 +80381,9 @@ msgstr "Otra cosa"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/GameRolesTab.tsx
-msgctxt "GameRolesTab, div"
-msgid "Loading..."
-msgstr "Cargando..."
+#~ msgctxt "GameRolesTab, div"
+#~ msgid "Loading..."
+#~ msgstr "Cargando..."
 
 # needs-native-review: a confirm link opened a second time says the application may already be in, 2026-11-30
 #: client/src/components/fireflyPath/Thresholds.tsx
@@ -80133,6 +80556,12 @@ msgstr "Un cambio sugerido a un control de administración"
 msgctxt "email preferences: a switch's line"
 msgid "Reminders and changes for the gatherings you said yes to."
 msgstr "Recordatorios y cambios de los encuentros a los que dijo que sí."
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the page's eyebrow"
+msgid "Powers"
+msgstr "Poderes"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/pages/ProposeQuest.tsx
@@ -84003,6 +84432,11 @@ msgctxt "NeedsPanel, button"
 msgid "Take on all ten"
 msgstr "Asumir las diez"
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the backup kept beside the code"
+msgid "The GitHub copy"
+msgstr ""
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, p"
@@ -84428,6 +84862,12 @@ msgstr "{village} eligió lo que usa, y sus personas miembros pueden votar."
 msgctxt "Decision Matrix column"
 msgid "Who approves it"
 msgstr "Quién lo aprueba"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, what making a group does"
+msgid "It starts with no powers and nobody in it. You give it both next."
+msgstr "Empieza sin poderes y sin nadie dentro. Le das ambas cosas después."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: list.label.toLowerCase()
@@ -86618,6 +87058,12 @@ msgctxt "Admin, h3"
 msgid "Award a badge"
 msgstr "Otorgar una insignia"
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, after a change"
+msgid "Done, and on the record."
+msgstr "Hecho, y queda registrado."
+
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/dockWords.tsx
 msgctxt "guide dock, after her greeting on the road to launch, several things block"
@@ -87214,6 +87660,12 @@ msgctxt "the Store, Capital plans: a button after a failed read"
 msgid "Try again"
 msgstr "Intentar de nuevo"
 
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: a person let in"
+msgid "Holds a key"
+msgstr "Tiene una llave"
+
 #: client/src/components/openProposal/CommitmentReview.tsx
 msgctxt "open proposal: commitment heading"
 msgid "Commitment and pay"
@@ -87470,6 +87922,11 @@ msgstr ""
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, where a figure was read"
 msgid "the ledger"
+msgstr ""
+
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the Host stone's backup heartbeats"
+msgid "The Seed Vault"
 msgstr ""
 
 # needs-native-review: the org chart draft page, 26 Nov 2026
@@ -88827,6 +89284,12 @@ msgctxt "joining words: a part's title"
 msgid "About you"
 msgstr "Sobre usted"
 
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: under who has been let in"
+msgid "Everyone holding a key now, the oldest key first. Read from the keys themselves, the same read the Gate and the Stage use. Someone new or interested is read and let in at the Gate."
+msgstr "Todas las personas que tienen una llave ahora, la llave más antigua primero. Se lee de las propias llaves, la misma lectura que usan el Portal y el Escenario. Quien es nuevo o está interesado se lee y se admite en el Portal."
+
 #: client/src/components/roleCard/valueExplainerWords.ts
 #~ msgctxt "role card rewards explainer: your agreement"
 #~ msgid "You work as a contractor. Your proposal says what you'll deliver each month and how much of yourself it takes, and that becomes your agreement. Each moon you recap what you delivered, and pay follows what you deliver."
@@ -89412,6 +89875,12 @@ msgctxt "game variable assistant.account_day_share_floor, label"
 msgid "Fewest guide calls one account may use in a day"
 msgstr "Mínimo de llamadas a la guía que una cuenta puede usar en un día"
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the group's purpose field"
+msgid "What it is for"
+msgstr "Para qué es"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/seasonPlans/RoleCarryOn.tsx
 msgid "Renew all filed roles"
@@ -89807,6 +90276,11 @@ msgstr "● miembro"
 msgctxt "the Tower, the desk, when: at a time"
 msgid "At a time"
 msgstr "A una hora"
+
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, no kept night in the last 30 hours"
+msgid "Last night's seeds did not reach this copy. Open the run log to find the step."
+msgstr ""
 
 #: client/src/pages/ApplicationStatus.tsx
 #~ msgid "Here is our new wording beside what you answered. Settings we did not change stay as you accepted them."
@@ -93065,9 +93539,9 @@ msgstr "Guardado en Integraciones, sellado, porque un endpoint dedicado lleva su
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/GameRolesTab.tsx
-msgctxt "GameRolesTab, span"
-msgid "<0>Admin access.</0> Whoever holds this group can open the admin panel while they hold it."
-msgstr "<0>Acceso de administración.</0> Quien tenga este grupo puede abrir el panel de administración mientras lo tenga."
+#~ msgctxt "GameRolesTab, span"
+#~ msgid "<0>Admin access.</0> Whoever holds this group can open the admin panel while they hold it."
+#~ msgstr "<0>Acceso de administración.</0> Quien tenga este grupo puede abrir el panel de administración mientras lo tenga."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/FundingRounds.tsx
@@ -95406,6 +95880,11 @@ msgctxt "roles page goals"
 msgid "Show fewer goals"
 msgstr "Mostrar menos metas"
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the backup kept away from the code host"
+msgid "The offsite copy"
+msgstr ""
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: j.subjectRef
 #. placeholder {1}: day(j.enrolledAt)
@@ -96963,6 +97442,12 @@ msgctxt "module tools, for whom"
 msgid "Villages whose tools live in eleven tabs somebody has to remember."
 msgstr "Aldeas cuyas herramientas viven en once pestañas que alguien tiene que recordar."
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, where a person's new power goes"
+msgid "Powers live on a group. Put these on"
+msgstr "Los poderes viven en un grupo. Ponlos en"
+
 # needs-native-review: new words, 23 Nov 2026
 #: client/src/components/openProposal/CommitmentReview.tsx
 msgctxt "open proposal: one role's price ask"
@@ -96998,6 +97483,12 @@ msgctxt "SaberraConfigPanel, span"
 msgid "Held here: "
 msgstr "Guardado aquí: "
 
+# needs-native-review: rooms audit, All forms to the Fire, 2 Dec 2026
+#: client/src/components/admin/gardenOutside/breadcrumbs.ts
+msgctxt "admin garden, a breadcrumb in the Gate to All forms at the Fire"
+msgid "Every form, members' included, is at the Fire"
+msgstr "Todos los formularios, también los de los miembros, están en el Fuego"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Network.tsx
 msgctxt "Network, p"
@@ -97020,6 +97511,12 @@ msgstr "Intentar de nuevo"
 #: client/src/components/ErrorBoundary.tsx
 msgid "A refresh usually brings it back."
 msgstr "Una recarga casi siempre la trae de vuelta."
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the confirm's last line"
+msgid "It goes on the record."
+msgstr "Queda registrado."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/fireflyPath/ApplySteps.tsx
@@ -97432,6 +97929,12 @@ msgstr "Qué servicio transcribe las grabaciones"
 msgctxt "shared kit, the side panel's resize handle: its width read aloud"
 msgid "{width} pixels wide"
 msgstr "{width} píxeles de ancho"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the person view's powers"
+msgid "What they can do now"
+msgstr "Lo que puede hacer ahora"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: view.people.backfilled
@@ -97867,6 +98370,12 @@ msgstr "Agregar un rol que debería existir"
 msgctxt "admin gate board, a card that waits on this reader"
 msgid "Your move"
 msgstr "Te toca"
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: what a key holder may read"
+msgid "Can read: the investor page, the summary and the packet."
+msgstr "Puede leer: la página de inversionistas, el resumen y el paquete."
 
 # needs-native-review: the Sun Watchtower, agents, 29 Nov 2026
 #: client/src/components/admin/watchtower/VitalsView.tsx
@@ -99932,6 +100441,12 @@ msgctxt "game variable org.founding_team_roles, label"
 msgid "The founding team's roles"
 msgstr "Los roles del equipo fundador"
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the group's name field"
+msgid "Name"
+msgstr "Nombre"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: c.name
 #. placeholder {0}: m.name ?? "them"
@@ -100161,6 +100676,12 @@ msgstr "Asunto"
 msgctxt "after sending a proposal: when you hear back, more than one moon"
 msgid "You'll hear from us within {moons} moon cycles."
 msgstr "Tendrá noticias nuestras dentro de {moons} ciclos lunares."
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a power from the stage"
+msgid "their stage"
+msgstr "su etapa"
 
 # needs-native-review: the task board, 26 Nov 2026
 #. placeholder {0}: skips.setup
@@ -100439,6 +100960,18 @@ msgstr "No se pudieron leer las llaves, así que esta lista se lee de las respue
 msgctxt "admin member emails: delivery line"
 msgid "Email goes to: {0} ({1})"
 msgstr "El correo va a: {0} ({1})"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, why the veto can't go on a group"
+msgid "Only the Steward role holds this. The village gives it by electing a steward with a vote."
+msgstr "Solo el rol de Custodio lo tiene. La aldea lo da al elegir a un custodio con un voto."
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the power search's label"
+msgid "Give a power: search what it lets someone do"
+msgstr "Dar un poder: busca lo que permite hacer"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
@@ -101017,6 +101550,12 @@ msgstr "Los informes llegan a {0}."
 #: client/src/components/fundingRounds/RoundParts.tsx
 msgid "Thank you. Your pledge is shown on this quest."
 msgstr "Gracias. Su compromiso aparece en esta misión."
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the powers section"
+msgid "What this group can do"
+msgstr "Lo que este grupo puede hacer"
 
 #: client/src/components/openProposal/RoleCardBridge.tsx
 msgctxt "open proposal side by side"
@@ -102810,6 +103349,11 @@ msgctxt "JourneyDetail, button"
 msgid "Walk through"
 msgstr "Recorrer"
 
+#: client/src/components/road/SeedVaultHere.tsx
+msgctxt "seed vault, the link to the runbook section on heartbeats"
+msgid "The heartbeat steps"
+msgstr ""
+
 # needs-native-review: the Treasury, the desks this reader does not hold, 27 Nov 2026
 #: client/src/pages/GovernanceTreasury.tsx
 msgctxt "treasury: the desks this reader does not hold"
@@ -102956,6 +103500,12 @@ msgstr "Restaurando"
 msgctxt "onboarding path: open"
 msgid "{n, plural, one {# step open} other {# steps open}}"
 msgstr "{n, plural, one {# paso abierto} other {# pasos abiertos}}"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, where a power comes from"
+msgid "from {src}"
+msgstr "por {src}"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -103287,6 +103837,12 @@ msgctxt "the Store, Now: one departure and its state"
 msgid "{name}: {state}"
 msgstr ""
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a power from being an admin"
+msgid "their admin title"
+msgstr "su título de administración"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/NeedsPanel.tsx
 msgctxt "NeedsPanel, p"
@@ -103586,9 +104142,9 @@ msgstr "Todavía ninguna reunión pide un cobro por puesto."
 
 # needs-native-review: the Store's Investors room, 2026-11-30
 #: client/src/components/admin/store/InvestorsRoom.tsx
-msgctxt "the Store, Investors: under who holds a key"
-msgid "In the order they asked. Read the same way as the Stage's Investors view, so the two never disagree."
-msgstr "En el orden en que lo pidieron. Se lee igual que la vista Inversionistas del Escenario, así las dos nunca difieren."
+#~ msgctxt "the Store, Investors: under who holds a key"
+#~ msgid "In the order they asked. Read the same way as the Stage's Investors view, so the two never disagree."
+#~ msgstr "En el orden en que lo pidieron. Se lee igual que la vista Inversionistas del Escenario, así las dos nunca difieren."
 
 # needs-native-review: the investor interest form, 27 Nov 2026
 #: client/src/components/investor/InvestorInterest.tsx
@@ -105800,6 +106356,12 @@ msgctxt "moon recap: MY_MOON_WORDS: askSeraNotOffered"
 msgid "Ask Sera is not open on this village yet. Bring in your tasks, or import from Claude."
 msgstr "Preguntar a Sera aún no está abierto en esta aldea. Traiga sus tareas, o importe desde Claude."
 
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: a button"
+msgid "Read their answers"
+msgstr "Leer sus respuestas"
+
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the desk, one person left out"
@@ -106068,6 +106630,12 @@ msgctxt "calendar view tab"
 msgid "Moon"
 msgstr "Luna"
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, a refusal with no sentence"
+msgid "That didn't save, and the server did not say why."
+msgstr "Eso no se guardó, y el servidor no dijo por qué."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/VillageEmail.tsx
 msgctxt "VillageEmail, h2"
@@ -106191,6 +106759,12 @@ msgstr "Sin rol"
 msgctxt "the bell: why a notice of this kind matters, kind season_crew_released"
 msgid "A circle released your place this season. Your application stands for any circle to pick."
 msgstr "Un círculo liberó su lugar esta temporada. Su postulación sigue abierta para que cualquier círculo la elija."
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, while loading"
+msgid "Reading the groups."
+msgstr "Leyendo los grupos."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: glossary tooltips, the mark after its word, 25 Nov 2026
@@ -107459,6 +108033,12 @@ msgstr ""
 msgctxt "role terms: a settings check"
 msgid "Deferred pay is written as a pay kind with a note."
 msgstr "El pago diferido se escribe como un tipo de pago con una nota."
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: what closing the door does"
+msgid "They can no longer read the investor page. Letting them in again asks first, at the Gate."
+msgstr "Ya no pueden leer la página de inversionistas. Volver a admitirlos pregunta primero, en el Portal."
 
 # needs-native-review: the Store's Investors room, 2026-11-30
 #: client/src/components/admin/store/InvestorsRoom.tsx
@@ -109462,6 +110042,12 @@ msgctxt "Admin, div"
 msgid "Compressing…"
 msgstr "Comprimiendo…"
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the person view's act"
+msgid "Give {first} a power"
+msgstr "Darle un poder a {first}"
+
 # needs-native-review: the circle card, 26 Nov 2026
 #: client/src/components/circleCard/circleWords.ts
 msgctxt "circle card, held by"
@@ -109876,6 +110462,12 @@ msgstr "Hablar con {name} en mi diario"
 msgctxt "Admin, button"
 msgid "Accept and open swapping"
 msgstr "Aceptar y abrir los intercambios"
+
+# needs-native-review: the Store's home for investors let in, 2026-12-02
+#: client/src/components/admin/store/InvestorsRoom.tsx
+msgctxt "the Store, Investors: the act that takes a key back"
+msgid "Close the door for {first}"
+msgstr "Cerrar la puerta para {first}"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
@@ -111279,6 +111871,12 @@ msgctxt "the phone's Paths sheet: while the paths load"
 msgid "Loading the paths"
 msgstr "Cargando los caminos"
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, closes the make form"
+msgid "Cancel"
+msgstr "Cancelar"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Protocols.tsx
 msgctxt "protocols page"
@@ -111710,6 +112308,12 @@ msgstr ""
 msgctxt "an ask raised with a role, the day it was raised"
 msgid "Raised {0}"
 msgstr "Planteado el {0}"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, opens the group's words"
+msgid "Rename or reword"
+msgstr "Renombrar o reescribir"
 
 # needs-native-review: the budget upload, a line of help, 27 Nov 2026
 #: client/src/components/budgets/BudgetEditor.tsx
@@ -114646,6 +115250,12 @@ msgctxt "proposal wizard"
 msgid "Moving the yardstick is measured against the yardstick that stands today."
 msgstr "Mover la vara de medir se mide con la vara que rige hoy."
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the confirm's yes"
+msgid "Yes, do it"
+msgstr "Sí, hazlo"
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/calendar/WeeklyBrief.tsx
 msgctxt "WeeklyBrief, button"
@@ -114784,6 +115394,12 @@ msgstr "Abrir Tokens →"
 msgctxt "CuratorImage"
 msgid "Hidden. Opening it for review."
 msgstr "Oculta. Abriéndola para revisión."
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the new group's name field"
+msgid "The new group's name"
+msgstr "El nombre del grupo nuevo"
 
 #: client/src/components/Layout.tsx
 #, fuzzy
@@ -115720,6 +116336,12 @@ msgstr "El número de la lista de Brevo a la que se unen los visitantes del port
 msgctxt "refresh screen: the one button, reloads the page"
 msgid "Refresh the page"
 msgstr "Recarga la página"
+
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, the heading over unavailable powers"
+msgid "Can't go on a group from here"
+msgstr "No puede ir a un grupo desde aquí"
 
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, for whom a person's connector acted"
@@ -116702,6 +117324,12 @@ msgctxt "role editor: commitment"
 msgid "Flexible: less can work"
 msgstr "Flexible: con menos también funciona"
 
+# needs-native-review: the Power groups page, 1 Dec 2026
+#: client/src/components/admin/powerGroups/powerGroupsWords.ts
+msgctxt "power groups, opens a group from the person view"
+msgid "Open {name}"
+msgstr "Abrir {name}"
+
 # needs-native-review: the garden's shell around Admin's pages; placeholder words until the voice sheet's lines land, 28 Nov 2026
 #: client/src/components/admin/gardenMount/AdminGardenShell.tsx
 msgctxt "admin garden, the band's door"
@@ -116951,9 +117579,9 @@ msgstr "Círculos que se reúnen seguido y quieren que cada llamada termine con 
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/GameRolesTab.tsx
-msgctxt "GameRolesTab, title"
-msgid "Remove from this group"
-msgstr "Quitar de este grupo"
+#~ msgctxt "GameRolesTab, title"
+#~ msgid "Remove from this group"
+#~ msgstr "Quitar de este grupo"
 
 #: client/src/components/gratitude/WallEntryCard.tsx
 msgctxt "thanks thread: the vesica, read aloud"
