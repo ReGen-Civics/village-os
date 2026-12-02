@@ -72,7 +72,7 @@ describe("the quick path", () => {
     fireEvent.change(screen.getByLabelText(RP_WORDS.love), { target: { value: "The seed lists" } });
     fireEvent.click(screen.getByRole("button", { name: RP_WORDS.fullControl }));
     expect(await screen.findByText(RP_WORDS.rolesLede)).toBeTruthy();
-    expect(screen.getByText("Step 1 of 6")).toBeTruthy();
+    expect(screen.getByText("Step 1 of 7")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: RP_WORDS.quickPath }));
     expect(screen.getByLabelText(RP_WORDS.love)).toHaveValue("The seed lists");
   });
@@ -97,7 +97,7 @@ describe("the quick path", () => {
 
   it("comes back to the step it left when the profile link names no step", async () => {
     draw({ roles: [] }, "?path=full");
-    fireEvent.click(await screen.findByRole("button", { name: "Step 3: Your season" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Step 4: Your season" }));
     expect(await screen.findByText(RP_WORDS.seasonLede)).toBeTruthy();
     cleanup();
     window.history.replaceState(null, "", `/role-proposals/${PROPOSAL_ID}`);
@@ -107,7 +107,7 @@ describe("the quick path", () => {
       </Router>,
     );
     expect(await screen.findByText(RP_WORDS.seasonLede)).toBeTruthy();
-    expect(screen.getByText("Step 3 of 6")).toBeTruthy();
+    expect(screen.getByText("Step 4 of 7")).toBeTruthy();
   });
 
   it("a role card adds that role, and stops at five", async () => {

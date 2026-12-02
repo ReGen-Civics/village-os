@@ -9,6 +9,7 @@
  *
  * When next season's goals are not set, the step says so and saves anyway.
  */
+import type { BeyondAnswers } from "@shared/beyondTheRole";
 import GrowingField from "@/components/form/GrowingField";
 import { AIM_MAX } from "@shared/seasonPlans";
 import { SeasonalGoalsField, ServedGoalsField, type SeasonalRow, type ServedRow } from "@/components/seasonPlans/SeasonGoalsFields";
@@ -23,6 +24,8 @@ export interface SeasonState {
   served: ServedRow[];
   /** The three answers. A season edit keeps them by spreading this object. */
   ownWords: { love: string; offer: string; why: string };
+  /** Beyond the role (shared/beyondTheRole.ts), its own step. A season edit keeps it by spreading this object. */
+  beyond: BeyondAnswers;
 }
 
 export default function StepSeason({ season, orgGoals, onChange }: { season: SeasonState; orgGoals: readonly string[]; onChange: (next: SeasonState) => void }) {

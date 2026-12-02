@@ -45,6 +45,8 @@ import {
   type ProposalUpdate,
   type ShareOut,
 } from "./proposalApi";
+import BeyondTheRoleFields from "@/components/beyond/BeyondTheRoleFields";
+import { beyondOf } from "@shared/beyondTheRole";
 import { STEP_TITLES, STEPS, type StepKey } from "./proposalWords";
 import { resumeAt } from "@shared/roleProposalProgress";
 import { changedSections, newWordsToSave, roleProblems, shownText, stateFrom, wordsToSave } from "./roleWords";
@@ -78,6 +80,7 @@ const seasonFrom = (p: ProposalOut): SeasonState => ({
     offer: p.season?.ownWords?.offer ?? "",
     why: p.season?.ownWords?.why ?? "",
   },
+  beyond: beyondOf(p.season?.beyond),
 });
 
 const reviewsFrom = (p: ProposalOut): Record<string, string> =>
@@ -212,6 +215,7 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
         seasonalGoals: seasonalBody(s.season.seasonal),
         servesGoals: servedBody(s.season.served),
         ownWords: s.season.ownWords,
+        beyond: s.season.beyond,
       };
     }
     const r = await saveProposal(p.id, update);
@@ -494,6 +498,19 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
             onRemoveNew={removeNew}
             onRetry={() => setOrgAttempt((n) => n + 1)}
             ownWords={season.ownWords}
+          />
+        )}
+        {step === "beyond" && (
+          // Never handed to the role's AI help (OwnAiPrompt, StepWords' ownText): Beyond the role reaches no model.
+          <BeyondTheRoleFields
+            value={season.beyond}
+            idPrefix="rp-beyond"
+            headingId="rp-step-title"
+            hideTitle
+            onChange={(beyond) => {
+              setSeason({ ...season, beyond });
+              save.touch("season");
+            }}
           />
         )}
         {step === "words" && (

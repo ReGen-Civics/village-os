@@ -36,6 +36,8 @@ export const WIZARD_WORDS: Readonly<Record<string, MessageDescriptor>> = {
   "Each with a \"done when\", so anyone can check it without asking you. Members read this; a vote never shows it.": msg({ message: "Each with a \"done when\", so anyone can check it without asking you. Members read this; a vote never shows it.", context: "proposal wizard" }),
   "Which of the village's goals for the season your work serves": msg({ message: "Which of the village's goals for the season your work serves", context: "proposal wizard" }),
   "About you": msg({ message: "About you", context: "proposal wizard" }),
+  "Beyond the role": msg({ message: "Beyond the role", context: "proposal wizard" }),
+  "Optional, and kept exactly as you write it: how you'd like to grow, show up for the team and the land, and what else you'd love to bring.": msg({ message: "Optional, and kept exactly as you write it: how you'd like to grow, show up for the team and the land, and what else you'd love to bring.", context: "proposal wizard" }),
   "A few facts, up to six references, and how a background check works. Your time zone is on your profile and your earliest start is the first day on the next step, so we don't ask them again.": msg({ message: "A few facts, up to six references, and how a background check works. Your time zone is on your profile and your earliest start is the first day on the next step, so we don't ask them again.", context: "proposal wizard" }),
   "Only the people who decide your proposal see this. No AI reads it.": msg({ message: "Only the people who decide your proposal see this. No AI reads it.", context: "proposal wizard" }),
   "The terms": msg({ message: "The terms", context: "proposal wizard" }),
