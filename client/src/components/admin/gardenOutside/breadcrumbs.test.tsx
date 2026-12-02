@@ -99,3 +99,13 @@ describe("the decision pages' breadcrumb", () => {
     expect(screen.getByRole("link", { name: /Changes to decide are at the Fire/ }).getAttribute("href")).toBe("/governance/decisions");
   });
 });
+
+describe("the investors rule's breadcrumb", () => {
+  it("opens the investor page in the Library from the Store", () => {
+    expect(ADMIN_TABS.find((t) => t.key === "investor-summary")?.place).toBe("library");
+    const open = vi.fn();
+    render(<I18nProvider i18n={i18n}><OutsideRow place="store" current={null} onOpenTab={open} canOpen={() => true} /></I18nProvider>);
+    fireEvent.click(screen.getByRole("button", { name: /The investor page and vault are in the Library/ }));
+    expect(open).toHaveBeenCalledWith("investor-summary");
+  });
+});
