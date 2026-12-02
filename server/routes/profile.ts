@@ -47,6 +47,11 @@
  * moved, and the route answers 401, the way set-password already rechecks.
  * `server/repos/users.ts` pins a tombstone's identity for every other writer.
  */
+import { boolVar } from "../lib/variables";
+import { publicJoiningWordsOf, readJoiningWords, saveJoiningEdit } from "../repos/joiningWords";
+import { parseJoiningEdit } from "../../shared/joiningWords";
+import { hiddenFromStranger } from "../lib/peopleLock";
+import { membersHidingFirstName, userIdForHandle } from "../lib/profile";
 import type { Express } from "express";
 import { claimPaths } from "../../shared/gameConfig";
 import { MEMBER_BOOKING_PREF, memberBookingUrl, parseMemberBookingInput } from "../../shared/interviewBooking";
@@ -204,6 +209,41 @@ export function register(app: Express, deps: Deps): void {
    * link. https only, checked on the way in and again on every read; an empty
    * value clears it. Answers only for the signed-in member.
    */
+  /**
+   * THE MEMBER'S OWN WORDS FROM THEIR PROPOSAL (0453, shared/joiningWords.ts; the lead, 1 Dec 2026). Copied in
+   * when they were accepted; theirs to read and edit, and theirs to choose, part by part, what shows on their
+   * public profile. Every part starts private. Their edits never reach the application. Answers only for the
+   * signed-in member, and writes only their own row; null when nothing was kept.
+   */
+  app.get("/api/profile/joining-words", async (req, res) => {
+    const authed = await authedUser(req);
+    if (!authed) return res.status(401).json({ error: "auth_required" });
+    const kept = await readJoiningWords(getPool(), String(authed.id));
+    res.set("Cache-Control", "no-store").json({ kept: kept ? { words: kept.words, shown: kept.shown } : null });
+  });
+
+  app.put("/api/profile/joining-words", async (req, res) => {
+    const authed = await authedUser(req);
+    if (!authed) return res.status(401).json({ error: "auth_required" });
+    const parsed = parseJoiningEdit(req.body);
+    if (!parsed.ok) return res.status(400).json({ error: parsed.error, field: parsed.field });
+    if (!(await saveJoiningEdit(getPool(), String(authed.id), parsed.words, parsed.shown))) return res.status(404).json({ error: "Nothing was kept from a proposal of yours to edit." });
+    res.json({ kept: { words: parsed.words, shown: parsed.shown } });
+  });
+
+  /**
+   * The public profile's share of them: only the parts the member chose to show, holding words. Behind the same
+   * locks the public sheet keeps (server/index.ts `/api/profiles/:handle`): the people lock, and a visitor reads
+   * nothing of a member who hides their first name from visitors.
+   */
+  app.get("/api/profiles/:handle/joining-words", async (req, res) => {
+    const viewer = await authedUser(req);
+    const userId = hiddenFromStranger(viewer, boolVar("org.public_people")) ? null : await userIdForHandle(getPool(), String(req.params.handle ?? "").slice(0, 64));
+    if (!userId) return res.status(404).json({ error: "Not found" });
+    if (!viewer && (await membersHidingFirstName(getPool())).has(userId)) return res.status(404).json({ error: "Not found" });
+    res.set("Cache-Control", "no-store").json({ shown: await publicJoiningWordsOf(getPool(), userId) });
+  });
+
   app.get("/api/profile/booking-link", async (req, res) => {
     const authed = await authedUser(req);
     if (!authed) return res.status(401).json({ error: "auth_required" });
