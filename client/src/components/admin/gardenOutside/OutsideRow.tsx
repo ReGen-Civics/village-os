@@ -39,8 +39,11 @@ export default function OutsideRow({
   canOpen?: (tab: string) => boolean;
 }) {
   const { t, i18n } = useLingui();
-  const crumbs = onOpenTab ? breadcrumbsIn(place).filter((b) => canOpen(b.tab)) : [];
   const modules = useModules();
+  // A tab breadcrumb needs a person who may open the tab; a door breadcrumb needs its module on, as the door does.
+  const crumbs = onOpenTab
+    ? breadcrumbsIn(place).filter((b) => (b.tab ? canOpen(b.tab) : !!b.href && (!b.module || !modules.loaded || moduleIsOn(modules, b.module))))
+    : [];
   // A page the place draws as one of its own views is already in the place's row: it is not listed twice.
   const entries = outsideRow(place).filter((p) => (!p.module || !modules.loaded || moduleIsOn(modules, p.module)) && !(p.view && hasView(place, p.view)));
   if (entries.length === 0 && crumbs.length === 0) return null;
@@ -66,18 +69,15 @@ export default function OutsideRow({
     )}
     {crumbs.length > 0 && (
       <nav aria-label={t({ message: "Rooms that moved to another place", context: "admin garden, a place's breadcrumbs" })} className="flex flex-wrap gap-2" data-garden-breadcrumbs="">
-        {crumbs.map((b) => (
-          <button
-            key={b.tab}
-            type="button"
-            data-garden-breadcrumb={b.tab}
-            onClick={() => onOpenTab!(b.tab)}
-            className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-dashed border-border px-3 text-sm font-medium text-muted-foreground hover:text-foreground"
-          >
-            {i18n._(b.label)}
-            <span aria-hidden="true">→</span>
-          </button>
-        ))}
+        {crumbs.map((b) => {
+          const cls = "inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-dashed border-border px-3 text-sm font-medium text-muted-foreground hover:text-foreground";
+          const words = <>{i18n._(b.label)}<span aria-hidden="true">→</span></>;
+          return b.tab ? (
+            <button key={b.tab} type="button" data-garden-breadcrumb={b.tab} onClick={() => onOpenTab!(b.tab!)} className={cls}>{words}</button>
+          ) : (
+            <Link key={b.href} href={b.href!} data-garden-breadcrumb={b.href} className={cls}>{words}</Link>
+          );
+        })}
       </nav>
     )}
     </>

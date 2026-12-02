@@ -9,7 +9,7 @@ import { LANTERN_OF } from "@shared/gardenLanternOf";
 import { QUEST_IDEA_FORM } from "@shared/questIdeas";
 import { gardenNeeds, lightsOf, wholeLightsOf } from "@/components/admin/gardenMount/needs";
 import type { Lanterns } from "@/components/admin/gardenMount/useLanterns";
-import { PLACE, QUEST_IDEA_FORM_LIGHT } from "./place";
+import { INBOUND_FORM_LIGHTS, PLACE, QUEST_IDEA_FORM_LIGHT } from "./place";
 
 const read = (bySource: Record<string, number>): Lanterns => ({
   phase: "ready", decisions: 0, byPlace: {}, firstAt: {}, bySource, items: [], split: true,
@@ -20,10 +20,13 @@ describe("what lights the Gate", () => {
     expect(QUEST_IDEA_FORM_LIGHT).toBe(`form:${QUEST_IDEA_FORM}`);
   });
 
-  it("is every kind the table puts at the Gate, quest ideas among them, and the quest idea form", () => {
+  it("is every kind the table puts at the Gate, quest ideas among them, the quest idea form, and every inbound form", () => {
     expect(LANTERN_OF.quest).toBe("gate");
     const table = Object.keys(LANTERN_OF).filter((s) => LANTERN_OF[s as keyof typeof LANTERN_OF] === "gate");
-    expect([...(PLACE.lights ?? [])].sort()).toEqual([...table, QUEST_IDEA_FORM_LIGHT].sort());
+    expect([...(PLACE.lights ?? [])].sort()).toEqual([...table, QUEST_IDEA_FORM_LIGHT, ...INBOUND_FORM_LIGHTS].sort());
+    // The board's three inbound tabs, each type once (the lead's rooms audit, 1 Dec 2026).
+    expect(INBOUND_FORM_LIGHTS).toEqual(expect.arrayContaining(["form:contact", "form:membership-request", "form:investor-interest", "form:investor"]));
+    expect(new Set(INBOUND_FORM_LIGHTS).size).toBe(INBOUND_FORM_LIGHTS.length);
     expect(wholeLightsOf("gate")).toContain("quest");
     expect(lightsOf("hall")).not.toContain("quest");
   });
@@ -34,12 +37,12 @@ describe("what lights the Gate", () => {
     expect(n.lantern.hall).toBe("dark");
   });
 
-  it("a quest idea sent as a form lights the Gate alone, and the Hall keeps every other form; each counted once", () => {
+  it("a quest idea sent as a form lights the Gate alone, and the Hall keeps a form no Gate tab holds; each counted once", () => {
     const only = gardenNeeds(read({ form: 1, [QUEST_IDEA_FORM_LIGHT]: 1 }));
     expect(only.lantern.gate).toBe("lit");
     expect(only.lantern.hall).toBe("dark");
     expect(only.fire.waiting).toBe(1);
-    const both = gardenNeeds(read({ form: 2, [QUEST_IDEA_FORM_LIGHT]: 1, "form:contact": 1 }));
+    const both = gardenNeeds(read({ form: 2, [QUEST_IDEA_FORM_LIGHT]: 1, "form:work-with-us": 1 }));
     expect(both.lantern.gate).toBe("lit");
     expect(both.lantern.hall).toBe("lit");
     expect(both.fire.waiting).toBe(2);

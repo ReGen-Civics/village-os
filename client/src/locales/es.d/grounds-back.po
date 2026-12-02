@@ -1,9 +1,0 @@
-# needs-native-review: the way back to the grounds, 2026-12-01
-msgctxt "garden, the way back from any place"
-msgid "The grounds"
-msgstr "Los terrenos"
-
-# needs-native-review: the way back to the grounds, 2026-12-01
-msgctxt "garden, the way back from any place: its name for a screen reader"
-msgid "Back to the grounds"
-msgstr "Volver a los terrenos"

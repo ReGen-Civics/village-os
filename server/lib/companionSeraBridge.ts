@@ -28,9 +28,9 @@ import { effectiveLifecycle } from "./modules";
 import { syncPreflight } from "./saberraTokens";
 import { landItem, type CompanionsEnv, type LandResult } from "./companions";
 import { NOT_CONNECTED, outcomeFor, recordToLandInput, seraLink, type SeraCompanionLink } from "./companionSera";
-import { activeScopeCompanionsOutside, decideItem, itemsByExternalRef, recentlyDecidedItems, type CompanionRow, type ItemRow } from "../repos/companions";
+import { activeScopeCompanionsOutside, decideItem, itemsByExternalRef, recentlyDecidedItems, updateCompanion, type CompanionRow, type ItemRow } from "../repos/companions";
 import { companionPollCursor, setCompanionPollCursor } from "../repos/memberTaskFeedback";
-import { ourRoleIds, roleLinks, seraRoleIdFor } from "../repos/companionSeraStore";
+import { ourRoleIds, roleLinks, roleNames, seraRoleIdFor } from "../repos/companionSeraStore";
 import { orgRoleForSera } from "../../shared/seraRoleLink";
 
 /** The link for this village now: real when the Saberra module is on and connected, else `NOT_CONNECTED`. */
@@ -199,10 +199,44 @@ export async function chatViaSera(
   return reply ? reply.reply_text.trim().slice(0, 2000) || null : null;
 }
 
+/**
+ * Names a role companion after its role card's companion (Agent Name, kept on
+ * the outside service), the 2026-11-27 decision: "the role companion's name
+ * changes to ours once a seat goes live on the bridge; the current holder can
+ * override it." So only a companion whose engine is "saberra" is named, and only
+ * while it still carries its role's own name: a name a member chose is never
+ * touched. Answers how many companions were named.
+ */
+export async function syncCompanionNames(pool: Pool, link: SeraCompanionLink): Promise<number> {
+  if (!link.connected || !link.roleIdentities) return 0;
+  const identities = await link.roleIdentities().catch(() => [] as Awaited<ReturnType<NonNullable<SeraCompanionLink["roleIdentities"]>>>);
+  if (!identities.length) return 0;
+  const links = await roleLinks(pool);
+  const ours = await ourRoleIds(pool);
+  const names = await roleNames(pool);
+  let named = 0;
+  for (const idn of identities) {
+    const agent = idn.agentName?.trim();
+    if (!agent || /^draft$/i.test(agent)) continue;
+    const role = orgRoleForSera(idn.id, links, ours) ?? (idn.externalRef && ours.has(idn.externalRef) ? idn.externalRef : null);
+    if (!role) continue;
+    const roleName = (names.get(role) ?? "").slice(0, 60);
+    const companions = await activeScopeCompanionsOutside(pool, "role", role, []);
+    for (const c of companions) {
+      if (c.provider !== "saberra" || c.status !== "active") continue;
+      if (c.name === agent.slice(0, 60) || c.name !== roleName) continue;
+      await updateCompanion(pool, c.id, { name: agent.slice(0, 60) });
+      named += 1;
+    }
+  }
+  return named;
+}
+
 /** The scheduled job: silent unless the Saberra module is connected. */
 export async function companionPollJob(env: CompanionsEnv): Promise<string> {
   const link = connectSeraLink();
   if (!link.connected) return "not connected; nothing to do";
   const r = await runCompanionPoll({ env, link });
-  return `${r.status}: read ${r.read}, landed ${r.landed}, already ${r.already}, withdrawn ${r.withdrawn}, refused ${r.refused}, held back ${r.held}, outcomes told ${r.outcomes}`;
+  const named = await syncCompanionNames(env.pool, link).catch(() => 0);
+  return `${r.status}: read ${r.read}, landed ${r.landed}, already ${r.already}, withdrawn ${r.withdrawn}, refused ${r.refused}, held back ${r.held}, outcomes told ${r.outcomes}, named ${named}`;
 }

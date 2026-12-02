@@ -53,7 +53,10 @@ describe("an outside page inside the garden", () => {
     expect(landingOf(board, "", (place, view) => place === "stage" && view === "page")).toBe(`/admin?place=stage&view=page&page=${encodeURIComponent("/project-history")}`);
     expect(landingOf(board, "#plan", (place, view) => place === "stage" && (view === "board" || view === "page"))).toBe("/admin?place=stage&view=board#plan");
     const work = outsideOf(`?tab=outside&page=${encodeURIComponent("/governance/work")}`);
-    expect(landingOf(work)).toBe("/admin?place=hall&view=approvals");
+    // Approvals waits at the Fire (the rooms audit, 1 Dec 2026), and lands on the Fire's own view.
+    expect(landingOf(work)).toBe("/admin?place=fire&view=approvals");
+    const decision = outsideOf(`?tab=outside&page=${encodeURIComponent("/governance/decisions/42")}`);
+    expect(landingOf(decision)).toBe(`/admin?place=fire&view=page&page=${encodeURIComponent("/governance/decisions/42")}`);
     expect(landingOf(null)).toBeNull();
   });
 
