@@ -15,7 +15,7 @@
  */
 import { useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { LETTER_LIMITS } from "@shared/comms/letters";
+import { LETTER_LIMITS, NO_PICK, type ApplicantPicked } from "@shared/comms/letters";
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD_FEATURED, EYEBROW, FIELD, H2, HINT, LABEL, LEDE, TICK } from "@/components/journey/look";
 import Trail from "@/components/journey/Trail";
 import { KitAct } from "@/components/kit/KitAct";
@@ -35,7 +35,7 @@ import {
 import AudienceChoice from "./AudienceChoice";
 import DeskBlocked from "./DeskBlocked";
 import { blockOfPress, type DeskBlock } from "./deskBlock";
-import { DEFAULT_AUDIENCE, audienceFrom, type AudienceValue } from "./deskAudience";
+import { DEFAULT_AUDIENCE, applicantPickOf, audienceFrom, type AudienceValue } from "./deskAudience";
 import type { TowerWords } from "./towerWords";
 
 export interface DeskFields {
@@ -81,12 +81,14 @@ export interface WriteDeskProps {
   /** Opens the Tower's Connection. Left out, the Mail settings room. */
   onOpenConnection?: () => void;
   /** A letter taken off the schedule to change it (This week, Change it): it opens on the desk with its words. */
-  initial?: { id: string; fields: DeskFields; audience: AudienceValue; note: string } | null;
+  initial?: { id: string; fields: DeskFields; audience: AudienceValue; note: string; picked?: ApplicantPicked } | null;
 }
 
 export default function WriteDesk({ password, words, letters, onSent, readBlock = null, mail = null, onOpenTab = () => {}, onOpenConnection, initial = null }: WriteDeskProps) {
   const [fields, setFields] = useState<DeskFields>(initial?.fields ?? EMPTY_FIELDS);
   const [choice, setChoice] = useState<AudienceValue>(initial?.audience ?? DEFAULT_AUDIENCE);
+  // An applicant audience's roles, people and stages (the lead, 2 Dec 2026), chosen beside the choice.
+  const [picked, setPicked] = useState<ApplicantPicked>(initial?.picked ?? NO_PICK);
   const [when, setWhen] = useState<"now" | "at">("now");
   const [at, setAt] = useState("");
   const [id, setId] = useState<string | null>(initial?.id ?? null);
@@ -117,11 +119,20 @@ export default function WriteDesk({ password, words, letters, onSent, readBlock 
     setChoice(v);
     setPreview(null);
   };
+  const pickApplicants = (next: ApplicantPicked) => {
+    setPicked(next);
+    setPreview(null);
+  };
 
   /** Save what is on screen, and answer the letter's id. */
   async function save(): Promise<string | null> {
-    const audience = audienceFrom(choice);
-    if (!audience) return null;
+    const audience = audienceFrom(choice, picked);
+    if (!audience) {
+      // An applicant audience that still needs a role or a person says so; nothing is saved.
+      const pick = applicantPickOf(choice);
+      if (pick) setProblems([pick === "roles" ? words.needRole : words.needPerson]);
+      return null;
+    }
     const input: LetterInput = { ...fields, layout: "plain", audience };
     const answer = id ? await saveLetter(password, id, input) : await createLetter(password, input);
     if (!answer.ok) {
@@ -178,6 +189,7 @@ export default function WriteDesk({ password, words, letters, onSent, readBlock 
       // What is now true, and the desk is clear for the next letter.
       setFields(EMPTY_FIELDS);
       setChoice(DEFAULT_AUDIENCE);
+      setPicked(NO_PICK);
       setWhen("now");
       setAt("");
       setId(null);
@@ -218,6 +230,7 @@ export default function WriteDesk({ password, words, letters, onSent, readBlock 
     <>
       <span className="block font-semibold text-foreground">{words.reach(preview.count, preview.names)}</span>
       {preview.leftOut > 0 && <span className="block">{words.leftOut(preview.leftOut)}</span>}
+      {(preview.stopped ?? 0) > 0 && <span className="block" data-tower-stopped="">{words.stopped(preview.stopped ?? 0)}</span>}
       {preview.note && <span className="block">{preview.note}</span>}
     </>
   ) : null;
@@ -262,7 +275,7 @@ export default function WriteDesk({ password, words, letters, onSent, readBlock 
       </div>
 
       <div className="grid gap-4 border-t border-border pt-5" data-tower-stone="who">
-        <AudienceChoice ref={audienceRef} value={choice} onChange={choose} choices={letters?.choices ?? { paths: [], gatherings: [] }} words={words} />
+        <AudienceChoice ref={audienceRef} value={choice} onChange={choose} choices={letters?.choices ?? { paths: [], gatherings: [] }} words={words} picked={picked} onPicked={pickApplicants} />
         <fieldset className="grid gap-2">
           <legend className={LABEL}>{words.whenLabel}</legend>
           <div className="flex flex-wrap gap-4">
