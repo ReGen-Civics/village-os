@@ -16,10 +16,10 @@ import { fileURLToPath } from "node:url";
 import Board, { actRequest, movableAct } from "./Board";
 import { offersLetIn } from "./InboundBoard";
 import { TAB_NAMES, TAB_NAMES_CHOSEN } from "./tabNames";
-import { setUndoWaitMs } from "@/components/admin/adminUndo";
 import { APPLICANT_COUNT_HOME, boardOf, mayDropOn, nextStage, noCeilingOf, roleSectionsOf, tabOf } from "./boardModel";
 import { comingInOf, type DeskApplication, type DeskMember } from "./comingInModel";
 import { GATE_ACTS } from "./gateActs";
+import { setUndoWaitMs } from "@/components/admin/adminUndo";
 
 const DESK = {
   proposals: [
