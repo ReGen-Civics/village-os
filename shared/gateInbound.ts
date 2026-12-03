@@ -94,6 +94,9 @@ export interface InboundCard {
    * nobody (the lead, 2 Dec 2026: "Let them in" on the Gate card too).
    */
   reached?: InvestorReached;
+  /** The form's task id in Sera, when it is one of Sera's tasks (shared/submissionHandling.ts): a reason kept on Remove,
+   *  Redirect or a decision is told to Sera only then, as on the forms desk. An id, never the form's words. */
+  seraTaskId?: string;
 }
 
 /** How an investor reached the village: by their account, from an address the entrance proved, or one nobody proved. */
