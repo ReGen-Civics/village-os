@@ -229,6 +229,10 @@ describe("About you, on the open form", () => {
     // On the role beside the step, and again beside the references.
     expect((await screen.findAllByText(/A background check happens for this role whatever the references say/)).length).toBeGreaterThan(0);
     expect(document.querySelector("[data-check-role]")).toBeTruthy();
+    const always = document.querySelector("[data-check-words]") as HTMLElement;
+    expect(always.textContent).not.toMatch(/instead/i);
+    expect(always.textContent).toContain("We cover its cost.");
+    expect(always.textContent).toContain("We still ask for references if you're shortlisted.");
     await fillRest();
     ref(1, "Ines Vargas", "We built a fence together", "ines@example.org");
     ref(2, "Tomas Rey", "My neighbour for ten years", "tomas@example.org");
@@ -245,6 +249,6 @@ describe("About you, on the open form", () => {
     fillGoals();
     sendNow();
     await waitFor(() => expect(posted).toHaveLength(1));
-    expect(posted[0].body.checkConsent).toEqual({ given: true, version: checkConsentVersion() });
+    expect(posted[0].body.checkConsent).toEqual({ given: true, version: checkConsentVersion(true) });
   });
 });

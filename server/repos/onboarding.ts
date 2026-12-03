@@ -42,6 +42,8 @@ export interface ItemRow {
   sortOrder: number;
   doneAt: string | null;
   doneBy: string | null;
+  /** The document version the holder saw when they ticked it (0454); null when it had none. */
+  doneVersion: string | null;
 }
 
 export interface CheckinRow {
@@ -57,7 +59,7 @@ const day = (v: unknown): string => (v instanceof Date ? v.toISOString().slice(0
 const stamp = (v: unknown): string | null => (v ? (v instanceof Date ? v.toISOString() : String(v)) : null);
 
 const PATH_COLS = "id, user_id, assignment_id, org_role_id, circle_id, buddy_user_id, opened_on, due_on, title, checkin_days, status";
-const ITEM_COLS = "id, path_id, item_key, kind, title, owner_key, due_day, done_when, source, phase, phase_from, phase_to, sort_order, done_at, done_by";
+const ITEM_COLS = "id, path_id, item_key, kind, title, owner_key, due_day, done_when, source, phase, phase_from, phase_to, sort_order, done_at, done_by, done_version";
 
 const pathOf = (r: RowDataPacket): PathRow => ({
   id: r.id,
@@ -89,6 +91,7 @@ const itemOf = (r: RowDataPacket): ItemRow => ({
   sortOrder: Number(r.sort_order),
   doneAt: stamp(r.done_at),
   doneBy: r.done_by ?? null,
+  doneVersion: r.done_version ?? null,
 });
 
 /** Insert a path. False when the seating already has one. */
@@ -100,7 +103,7 @@ export async function insertPath(db: Q, p: Omit<PathRow, "status">): Promise<boo
   return Number(r?.affectedRows ?? 0) === 1;
 }
 
-export async function insertItems(db: Q, pathId: string, items: ReadonlyArray<Omit<ItemRow, "pathId" | "doneAt" | "doneBy"> & { id: string }>): Promise<void> {
+export async function insertItems(db: Q, pathId: string, items: ReadonlyArray<Omit<ItemRow, "pathId" | "doneAt" | "doneBy" | "doneVersion"> & { id: string }>): Promise<void> {
   for (const it of items) {
     await db.query(
       "INSERT IGNORE INTO onboarding_items (id, path_id, item_key, kind, title, owner_key, due_day, done_when, source, phase, phase_from, phase_to, sort_order) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -150,11 +153,11 @@ export async function itemById(db: Q, pathId: string, key: string): Promise<Item
   return rows[0] ? itemOf(rows[0]) : null;
 }
 
-/** Tick an item once. False when it was already done. */
-export async function tickItem(db: Q, pathId: string, key: string, by: string): Promise<boolean> {
+/** Tick an item once, keeping the document version the viewer was shown. False when it was already done. */
+export async function tickItem(db: Q, pathId: string, key: string, by: string, version: string | null = null): Promise<boolean> {
   const [r]: any = await db.query(
-    "UPDATE onboarding_items SET done_at = CURRENT_TIMESTAMP, done_by = ? WHERE path_id = ? AND item_key = ? AND done_at IS NULL",
-    [by, pathId, key],
+    "UPDATE onboarding_items SET done_at = CURRENT_TIMESTAMP, done_by = ?, done_version = ? WHERE path_id = ? AND item_key = ? AND done_at IS NULL",
+    [by, version, pathId, key],
   );
   return Number(r?.affectedRows ?? 0) === 1;
 }

@@ -51,6 +51,8 @@ export const ONBOARDING_WORDS = {
   allDone: "Every step is done.",
   tick: "Mark done",
   doneWhen: "Done when:",
+  version: (v: string) => `Version: ${v}`,
+  readVersion: (v: string) => `You read version ${v}.`,
   due: (d: number) => `by day ${d}`,
   withOwner: (name: string) => `With ${name}.`,
   later: "After the first fourteen days",
@@ -94,6 +96,10 @@ const FIELD = `${FIELD_LOOK} mt-1 min-h-11`;
 
 /** A step's link, read again here so only an https address ever becomes an href. */
 const linkOf = (it: Pick<PathItemState, "link">) => readLink(it.link);
+
+/** A step's version line: what the holder read once it is done (frozen at the tick), the current version until then. */
+export const versionLine = (PW: { version: (v: string) => string; readVersion: (v: string) => string }, it: Pick<PathItemState, "version" | "doneAt" | "doneVersion">): string =>
+  it.doneAt ? (it.doneVersion ? PW.readVersion(it.doneVersion) : "") : it.version ? PW.version(it.version) : "";
 
 function CheckinForm({
   pathId,
@@ -284,6 +290,11 @@ function PathCard({
                       {PW.doneWhen} {it.doneWhen} (
                       {PW.due(it.dueDay)})
                     </span>
+                    {versionLine(PW, it) && (
+                      <span className="block text-sm font-normal text-muted-foreground" data-step-version="">
+                        {versionLine(PW, it)}
+                      </span>
+                    )}
                   </span>
                 </span>
                 {linkOf(it) && (
