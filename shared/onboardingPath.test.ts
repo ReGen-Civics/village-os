@@ -213,8 +213,8 @@ describe("a step's document version", () => {
   });
   it("is kept by the editor's save, cleaned, and left out when empty", () => {
     const r = readVillageDoc({ phases: [{ name: "One", items: [{ title: "A", version: "  v2  " }, { title: "B", version: "  " }] }] });
-    expect(r).toMatchObject({ ok: true });
-    const items = ((r as { doc: { phases: Array<{ items: Array<Record<string, unknown>> }> } }).doc).phases[0].items;
+    if (!r.ok) throw new Error(r.error);
+    const items = (r.doc as { phases: Array<{ items: Array<Record<string, unknown>> }> }).phases[0].items;
     expect(items[0].version).toBe("v2");
     expect(items[1]).not.toHaveProperty("version");
   });
