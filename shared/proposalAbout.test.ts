@@ -3,6 +3,7 @@ import {
   ABOUT_WORDS,
   AI_SAFE_PROPOSAL_FIELDS,
   CHECK_WORDS,
+  CHECK_WORDS_ALWAYS,
   backgroundCheckOf,
   checkConsentVersion,
   checkLine,
@@ -20,7 +21,10 @@ const AT = new Date("2026-11-10T12:00:00Z");
 const ref = (over: Record<string, string> = {}) => ({ name: "Ines Vargas", how: "We built a fence together", contact: "ines@example.org", ...over });
 /** Two references: the fewest a person gives when they give any (the lead, 19 Nov 2026). */
 const two = () => [ref(), ref({ name: "Tomas Rey", contact: "tomas@example.org" })];
+// The version of the words shown for a role that is not always checked, as of 3 Dec 2026.
+const PINNED_DEFAULT_VERSION = "cc-4d490eff";
 const consent = { given: true, version: checkConsentVersion() };
+const consentAlways = { given: true, version: checkConsentVersion(true) };
 
 describe("references", () => {
   it("accepts up to three, with an email or a phone, and drops a wholly blank row", () => {
@@ -64,7 +68,7 @@ describe("the background-check consent", () => {
   });
   it("is required for an always-checked role even with references given", () => {
     expect(parseAboutYou({ references: two() }, { alwaysChecked: true, at: AT })).toMatchObject({ ok: false, field: "checkConsent" });
-    const ok = parseAboutYou({ references: two(), consent }, { alwaysChecked: true, at: AT });
+    const ok = parseAboutYou({ references: two(), consent: consentAlways }, { alwaysChecked: true, at: AT });
     expect(ok.ok && ok.value.backgroundCheck).toMatchObject({ needed: true, because: "role" });
   });
   it("is not required when references are given and no role is always checked", () => {
@@ -78,6 +82,22 @@ describe("the background-check consent", () => {
     expect(CHECK_WORDS.lines).toEqual(["If you leave the references blank, we'll run a background check instead. We cover its cost. The provider depends on your country."]);
     expect(CHECK_WORDS.contactLine).toBe("We contact your references only after our first conversation, and only with your OK.");
     expect(checkConsentVersion()).toMatch(/^cc-[0-9a-f]{8}$/);
+  });
+  it("keeps the version every role that is not always checked has had, so their ticks stay valid", () => {
+    // Pinned: if this changes, everyone who ticked the old words is asked again. Change it only on purpose.
+    expect(checkConsentVersion()).toBe(checkConsentVersion(false));
+    expect(checkConsentVersion()).toBe(PINNED_DEFAULT_VERSION);
+  });
+  it("an always-checked role has its own words and version: no check 'instead' of references, and no promise to cover the cost", () => {
+    expect(checkConsentVersion(true)).not.toBe(checkConsentVersion(false));
+    const shown = [...CHECK_WORDS_ALWAYS.lines, CHECK_WORDS_ALWAYS.referencesHint].join(" ");
+    expect(shown).not.toMatch(/instead|prefer a background check|cover its cost/i);
+    expect(shown).toMatch(/references/);
+    const ok = parseAboutYou({ references: [], consent: { given: true, version: checkConsentVersion(true) } }, { alwaysChecked: true, at: AT });
+    expect(ok.ok && ok.value.backgroundCheck).toMatchObject({ needed: true, because: "role", consent: { version: checkConsentVersion(true) } });
+    // A tick on the other words is refused for this role, and the other way round.
+    expect(parseAboutYou({ references: [], consent }, { alwaysChecked: true, at: AT })).toMatchObject({ ok: false, error: ABOUT_WORDS.consentChanged });
+    expect(parseAboutYou({ references: [], consent: { given: true, version: checkConsentVersion(true) } }, { alwaysChecked: false, at: AT })).toMatchObject({ ok: false, error: ABOUT_WORDS.consentChanged });
   });
   it("a role always checked wins the reason, and the deciders' line says which", () => {
     expect(checkNeeded([ref()], true)).toEqual({ needed: true, because: "role" });
@@ -102,7 +122,7 @@ describe("the open proposal, with and without the section", () => {
   });
   it("a form that sends the section is judged by the role flag", () => {
     expect(parseOpenProposal({ ...base, references: two() }, { ...ctx, alwaysChecked: () => true, now: AT })).toMatchObject({ ok: false, field: "checkConsent" });
-    const ok = parseOpenProposal({ ...base, references: two(), checkConsent: consent, about: { based: "Uvita" } }, { ...ctx, alwaysChecked: () => true, now: AT });
+    const ok = parseOpenProposal({ ...base, references: two(), checkConsent: consentAlways, about: { based: "Uvita" } }, { ...ctx, alwaysChecked: () => true, now: AT });
     expect(ok.ok && ok.value.body.references).toHaveLength(2);
     expect(ok.ok && ok.value.body.about).toEqual({ based: "Uvita" });
   });

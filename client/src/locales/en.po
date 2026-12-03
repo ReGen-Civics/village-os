@@ -93725,6 +93725,11 @@ msgctxt "review response"
 msgid "I can live with this"
 msgstr "I can live with this"
 
+#: client/src/components/openProposal/AboutYou.tsx
+msgctxt "about you"
+msgid "We still ask for references if you're shortlisted. The provider depends on your country."
+msgstr "We still ask for references if you're shortlisted. The provider depends on your country."
+
 #: client/src/components/profile/HandoffRespondRow.tsx
 #: client/src/components/yourList/RoleHandoffs.tsx
 msgctxt "task handed to a role"

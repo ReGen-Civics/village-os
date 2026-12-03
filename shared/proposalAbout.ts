@@ -77,9 +77,29 @@ export const CHECK_WORDS = {
   tick: "I have read this and I agree to the background check.",
 } as const;
 
-/** The version of the wording shown with the tick: it changes whenever a word does, so a stale tick is refused. */
-export function checkConsentVersion(): string {
-  const text = [...CHECK_WORDS.lines, CHECK_WORDS.contactLine, CHECK_WORDS.roleLine, CHECK_WORDS.tick].join("\n");
+/**
+ * The words for a role that is always background-checked. There the check is not an alternative to the
+ * references: it happens whatever they say, and references are still asked of someone on the shortlist.
+ * So the "leave them blank, we'll run a check instead" line is not shown, and neither is the promise to
+ * cover the cost, which the village has not decided (an open question for its policy). Roles that are not
+ * always checked keep CHECK_WORDS exactly as they were.
+ */
+export const CHECK_WORDS_ALWAYS = {
+  referencesHint: "Give at least two references. We prefer three, and you can add up to six. If you're shortlisted we'll ask for references, whatever you put here.",
+  lines: [
+    "A check happens for this role whatever the references say.",
+    "We still ask for references if you're shortlisted. The provider depends on your country.",
+  ],
+} as const;
+
+/**
+ * The version of the wording shown with the tick: it changes whenever a word does, so a stale tick is refused.
+ * With no argument (or false) it is the version every role that is not always checked has had all along.
+ */
+export function checkConsentVersion(alwaysChecked = false): string {
+  const text = alwaysChecked
+    ? ["always", ...CHECK_WORDS_ALWAYS.lines, CHECK_WORDS.contactLine, CHECK_WORDS.tick].join("\n")
+    : [...CHECK_WORDS.lines, CHECK_WORDS.contactLine, CHECK_WORDS.roleLine, CHECK_WORDS.tick].join("\n");
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) {
     h ^= text.charCodeAt(i);
@@ -192,13 +212,13 @@ export function parseAboutYou(
   const sent = raw.consent && typeof raw.consent === "object" ? (raw.consent as Record<string, unknown>) : null;
   const ticked = sent?.given === true;
   if (need.needed && !ticked) return { ok: false, field: "checkConsent", error: ABOUT_WORDS.needConsent };
-  if (ticked && sent?.version !== checkConsentVersion()) return { ok: false, field: "checkConsent", error: ABOUT_WORDS.consentChanged };
+  if (ticked && sent?.version !== checkConsentVersion(ctx.alwaysChecked)) return { ok: false, field: "checkConsent", error: ABOUT_WORDS.consentChanged };
   return {
     ok: true,
     value: {
       references: refs.value,
       about: about.value,
-      backgroundCheck: { ...need, ...(ticked ? { consent: { at: ctx.at.toISOString(), version: checkConsentVersion() } } : {}) },
+      backgroundCheck: { ...need, ...(ticked ? { consent: { at: ctx.at.toISOString(), version: checkConsentVersion(ctx.alwaysChecked) } } : {}) },
     },
   };
 }

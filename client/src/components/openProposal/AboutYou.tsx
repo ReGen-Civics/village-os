@@ -110,7 +110,7 @@ export function aboutYouProblem(raw: unknown, alwaysChecked: boolean): string | 
 }
 
 /** What goes to the server for the section: the references, the facts, and the tick with the wording version shown. */
-export function aboutYouBody(v: AboutYouValue): { references: ProposalReference[]; about: ProposalAbout; checkConsent?: { given: true; version: string } } {
+export function aboutYouBody(v: AboutYouValue, alwaysChecked = false): { references: ProposalReference[]; about: ProposalAbout; checkConsent?: { given: true; version: string } } {
   const about: ProposalAbout = {};
   if (v.based.trim()) about.based = v.based.trim();
   if (v.languages.trim()) about.languages = v.languages.trim();
@@ -119,7 +119,7 @@ export function aboutYouBody(v: AboutYouValue): { references: ProposalReference[
   if (v.experienceYears != null) about.experienceYears = v.experienceYears;
   if (v.wouldLive) about.wouldLive = v.wouldLive;
   const refs = v.references.map((r) => ({ name: r.name.trim(), how: r.how.trim(), contact: r.contact.trim() })).filter((r) => r.name || r.how || r.contact);
-  return { references: refs, about, ...(v.consent ? { checkConsent: { given: true as const, version: checkConsentVersion() } } : {}) };
+  return { references: refs, about, ...(v.consent ? { checkConsent: { given: true as const, version: checkConsentVersion(alwaysChecked) } } : {}) };
 }
 
 export function AboutYouFacts({
@@ -248,12 +248,17 @@ export function ReferencesBlock({
       )}
       <div className="grid gap-2 rounded-lg border border-border bg-muted p-4 text-sm text-foreground" data-check-words="">
         <p className="font-semibold">{t({ message: "References and a background check", context: "about you" })}</p>
-        {alwaysChecked && (
-          <p data-check-role="" className="font-semibold">
-            {t({ message: "A check happens for this role whatever the references say.", context: "about you" })}
-          </p>
+        {/* An always-checked role: the check is not an alternative to references (CHECK_WORDS_ALWAYS), and no cost is promised. */}
+        {alwaysChecked ? (
+          <>
+            <p data-check-role="" className="font-semibold">
+              {t({ message: "A check happens for this role whatever the references say.", context: "about you" })}
+            </p>
+            <p>{t({ message: "We still ask for references if you're shortlisted. The provider depends on your country.", context: "about you" })}</p>
+          </>
+        ) : (
+          <p>{t({ message: "If you leave the references blank, we'll run a background check instead. We cover its cost. The provider depends on your country.", context: "about you" })}</p>
         )}
-        <p>{t({ message: "If you leave the references blank, we'll run a background check instead. We cover its cost. The provider depends on your country.", context: "about you" })}</p>
         <p>{t({ message: "We contact your references only after our first conversation, and only with your OK.", context: "about you" })}</p>
         <p className="text-muted-foreground">{t({ message: "Only the people who decide your proposal see your references. No AI reads them. We delete them when we delete your proposal, or when we remove your name and email.", context: "about you" })}</p>
         {needed && (

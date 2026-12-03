@@ -110536,6 +110536,11 @@ msgctxt "review response"
 msgid "I can live with this"
 msgstr "Puedo vivir con esto"
 
+#: client/src/components/openProposal/AboutYou.tsx
+msgctxt "about you"
+msgid "We still ask for references if you're shortlisted. The provider depends on your country."
+msgstr ""
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/profile/HandoffRespondRow.tsx
 #: client/src/components/yourList/RoleHandoffs.tsx
