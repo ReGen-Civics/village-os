@@ -254,7 +254,7 @@ export function ReferencesBlock({
             <p data-check-role="" className="font-semibold">
               {t({ message: "A check happens for this role whatever the references say.", context: "about you" })}
             </p>
-            <p>{t({ message: "We still ask for references if you're shortlisted. The provider depends on your country.", context: "about you" })}</p>
+            <p>{t({ message: "We still ask for references if you're shortlisted. We cover its cost. The provider depends on your country.", context: "about you" })}</p>
           </>
         ) : (
           <p>{t({ message: "If you leave the references blank, we'll run a background check instead. We cover its cost. The provider depends on your country.", context: "about you" })}</p>

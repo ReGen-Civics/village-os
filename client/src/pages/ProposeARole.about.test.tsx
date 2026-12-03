@@ -230,7 +230,8 @@ describe("About you, on the open form", () => {
     expect((await screen.findAllByText(/A background check happens for this role whatever the references say/)).length).toBeGreaterThan(0);
     expect(document.querySelector("[data-check-role]")).toBeTruthy();
     const always = document.querySelector("[data-check-words]") as HTMLElement;
-    expect(always.textContent).not.toMatch(/instead|cover its cost/i);
+    expect(always.textContent).not.toMatch(/instead/i);
+    expect(always.textContent).toContain("We cover its cost.");
     expect(always.textContent).toContain("We still ask for references if you're shortlisted.");
     await fillRest();
     ref(1, "Ines Vargas", "We built a fence together", "ines@example.org");

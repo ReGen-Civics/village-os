@@ -80,15 +80,15 @@ export const CHECK_WORDS = {
 /**
  * The words for a role that is always background-checked. There the check is not an alternative to the
  * references: it happens whatever they say, and references are still asked of someone on the shortlist.
- * So the "leave them blank, we'll run a check instead" line is not shown, and neither is the promise to
- * cover the cost, which the village has not decided (an open question for its policy). Roles that are not
- * always checked keep CHECK_WORDS exactly as they were.
+ * So the "leave them blank, we'll run a check instead" line is not shown. The village covers the check's
+ * cost here as it does for every other role. Roles that are not always checked keep CHECK_WORDS exactly as
+ * they were.
  */
 export const CHECK_WORDS_ALWAYS = {
   referencesHint: "Give at least two references. We prefer three, and you can add up to six. If you're shortlisted we'll ask for references, whatever you put here.",
   lines: [
     "A check happens for this role whatever the references say.",
-    "We still ask for references if you're shortlisted. The provider depends on your country.",
+    "We still ask for references if you're shortlisted. We cover its cost. The provider depends on your country.",
   ],
 } as const;
 

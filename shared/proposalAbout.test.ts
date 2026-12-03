@@ -88,10 +88,11 @@ describe("the background-check consent", () => {
     expect(checkConsentVersion()).toBe(checkConsentVersion(false));
     expect(checkConsentVersion()).toBe(PINNED_DEFAULT_VERSION);
   });
-  it("an always-checked role has its own words and version: no check 'instead' of references, and no promise to cover the cost", () => {
+  it("an always-checked role has its own words and version: no check 'instead' of references, and the same promise to cover the cost", () => {
     expect(checkConsentVersion(true)).not.toBe(checkConsentVersion(false));
     const shown = [...CHECK_WORDS_ALWAYS.lines, CHECK_WORDS_ALWAYS.referencesHint].join(" ");
-    expect(shown).not.toMatch(/instead|prefer a background check|cover its cost/i);
+    expect(shown).not.toMatch(/instead|prefer a background check/i);
+    expect(shown).toMatch(/We cover its cost/);
     expect(shown).toMatch(/references/);
     const ok = parseAboutYou({ references: [], consent: { given: true, version: checkConsentVersion(true) } }, { alwaysChecked: true, at: AT });
     expect(ok.ok && ok.value.backgroundCheck).toMatchObject({ needed: true, because: "role", consent: { version: checkConsentVersion(true) } });
