@@ -346,6 +346,7 @@ export default function ProposeARole() {
   /** A role as The terms read it: its words, commitment range, price and split, and its circle. */
   const asTerms = (r: FormRole) => ({ id: r.id, name: r.name, circle: r.circle, held: r.held, stillRecruiting: r.stillRecruiting, comingSoon: r.comingSoon, futureVenture: r.futureVenture, words: r.terms?.words, commitmentPct: r.terms?.commitmentPct ?? null, commitmentMin: r.commitmentMin ?? null, ceiling: r.payCeiling ?? null, payShape: r.payShape, suggestions: r.id === roleId ? pieceSuggestions.length : 0 });
   const extraRoles = extras.map((x) => (form.kind === "open" ? form.roles.find((r) => r.id === x.roleId) : undefined));
+  const anyAlwaysChecked = role?.alwaysChecked === true || extraRoles.some((r) => r?.alwaysChecked === true); // same flag for the words, the tick's version and the check
   /** Each role's own split as the rail and the phone's terms step say it (production check of 1.3.25). */
   const ownSplits = [{ name: role?.name ?? "", line: termsStep.paySplitView?.line ?? "" }, ...extras.map((x, i) => ({ name: extraRoles[i]?.name ?? "", line: x.terms.paySplitView?.line ?? "" }))].filter((x) => x.line);
   /** An added role's commitment: none chosen yet, or below what the role takes from one person. */
@@ -381,8 +382,7 @@ export default function ProposeARole() {
     if (!email.trim()) add("email", OPEN_WORDS.needEmail); else if (/[,;]/.test(email) || addressProblem(email)) add("email", OPEN_WORDS.badEmail);
     if (!why.trim()) add("why", OPEN_WORDS.needWhy);
     for (const g of placeGaps(about, t, "propose-about")) add(g.field, g.message, g.target); // the three questions (PlaceQuestions.tsx)
-    const aboutProblem = aboutYouProblem(about, role?.alwaysChecked === true || extraRoles.some((r) => r?.alwaysChecked === true));
-    if (aboutProblem) add("checkConsent", aboutProblem);
+    const aboutProblem = aboutYouProblem(about, anyAlwaysChecked); if (aboutProblem) add("checkConsent", aboutProblem);
     if (!aim.trim()) add("aim", OPEN_WORDS.needAim);
     if (!roleId) add("roles", OPEN_WORDS.needRole);
     // Your value: at least one item, each named, each with how we will know it is done, each tagged when the season has goals.
@@ -502,7 +502,7 @@ export default function ProposeARole() {
         locale: i18n.locale,
         ...(membership.kind === "aligned" ? { membership: { letterVersion: membership.letterVersion } } : {}), ...(lettersYes ? { lettersYes: true } : {}),
         ...(linksToSend(links).length ? { links: linksToSend(links) } : {}),
-        ...aboutYouBody(about), ...(pieceSuggestions.length ? { pieceSuggestions } : {}), ...splitBody(termsStep), ...(termsStep.payAsk && (termsStep.payAsk.kind === "negotiate" || termsStep.payAsk.monthly > 0) ? { payAsk: termsStep.payAsk } : {}),
+        ...aboutYouBody(about, anyAlwaysChecked), ...(pieceSuggestions.length ? { pieceSuggestions } : {}), ...splitBody(termsStep), ...(termsStep.payAsk && (termsStep.payAsk.kind === "negotiate" || termsStep.payAsk.monthly > 0) ? { payAsk: termsStep.payAsk } : {}),
       };
       // Each file, take and clip goes first in a request of its own, inside the host's five minutes, and then the
       // application naming them; every request has its own window for its size (components/openProposal/sendParts.ts).
@@ -886,7 +886,7 @@ export default function ProposeARole() {
                 />
               </div>
               <div hidden={pane !== 2} data-about-pane="2" className="grid gap-6">
-                <ReferencesBlock value={about} onChange={setAbout} idPrefix="propose-about" alwaysChecked={role.alwaysChecked === true} invalid={problems.some((p) => p.field === "checkConsent" || p.field === "references")} />
+                <ReferencesBlock value={about} onChange={setAbout} idPrefix="propose-about" alwaysChecked={anyAlwaysChecked} invalid={problems.some((p) => p.field === "checkConsent" || p.field === "references")} />
               </div>
             </section>
 

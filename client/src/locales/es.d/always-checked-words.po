@@ -1,0 +1,5 @@
+# needs-native-review: always-checked roles' background check words, 3 Dec 2026
+#: client/src/components/openProposal/AboutYou.tsx
+msgctxt "about you"
+msgid "We still ask for references if you're shortlisted. We cover its cost. The provider depends on your country."
+msgstr "Si quedas en la lista corta, igual te pediremos referencias. Nosotros cubrimos su costo. El proveedor depende de tu país."
