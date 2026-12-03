@@ -173,6 +173,7 @@ export default function FirstFourteenDays({
                         <span className="block text-sm font-normal text-muted-foreground">
                           {s.ownerName ? t({ message: `With ${s.ownerName}. Done when: ${s.doneWhen}`, context: "first fourteen days strip, who a step is with and when it is done" }) : t({ message: `Done when: ${s.doneWhen}`, context: "first fourteen days strip, when a step is done" })}
                         </span>
+                        {s.doneAt ? (s.doneVersion ? <span className="block text-sm font-normal text-muted-foreground" data-step-version="">{t({ message: `You read version ${s.doneVersion}.`, context: "first fourteen days strip, the version of the document a done step was read at" })}</span> : null) : s.version ? <span className="block text-sm font-normal text-muted-foreground" data-step-version="">{t({ message: `Version: ${s.version}`, context: "first fourteen days strip, the version of the document a step links to" })}</span> : null}
                       </span>
                     </span>
                     {(link || (!s.doneAt && s.mayTick)) && (

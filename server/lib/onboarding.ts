@@ -110,10 +110,13 @@ export async function servePath(env: OnboardingEnv, viewerId: string, p: repo.Pa
   const rows = visibleItems(await repo.itemsOfPath(env.db, p.id), env.consented(p.orgRoleId));
   // A step's link lives in the village's document and is looked up by key here,
   // so a path that opened before a link was added still shows it, and a mended
-  // address reaches paths already open. Everything else on a step stays as the
-  // path opened with it.
-  const links = new Map(
-    mergePath({ village: doc, circleId: role?.circleId ?? null, first90: role?.first90 ?? null }).flatMap((i) => (i.link ? [[i.key, i.link] as const] : [])),
+  // address reaches paths already open. A step's document version is looked up
+  // the same way, and copied onto the step when it is ticked (doneVersion).
+  // Everything else on a step stays as the path opened with it.
+  const merged = mergePath({ village: doc, circleId: role?.circleId ?? null, first90: role?.first90 ?? null });
+  const links = new Map(merged.flatMap((i) => (i.link ? [[i.key, i.link] as const] : [])));
+  const versions = new Map(
+    merged.flatMap((i) => (i.version ? [[i.key, i.version] as const] : [])),
   );
   const items: ServedPath["items"] = [];
   const roleNames = ownerRoleNames(doc);
@@ -121,7 +124,7 @@ export async function servePath(env: OnboardingEnv, viewerId: string, p: repo.Pa
   for (const r of rows) {
     const holdsRole = r.owner === "holder" || r.owner === "buddy" ? false : await holdsOwner(env.db, viewerId, doc, r.owner);
     items.push({
-      key: r.key, kind: r.kind, title: r.title, owner: r.owner, dueDay: r.dueDay, doneWhen: r.doneWhen, ...(links.has(r.key) ? { link: links.get(r.key) } : {}), source: r.source, phase: r.phase, phaseFrom: r.phaseFrom, phaseTo: r.phaseTo, doneAt: r.doneAt,
+      key: r.key, kind: r.kind, title: r.title, owner: r.owner, dueDay: r.dueDay, doneWhen: r.doneWhen, ...(links.has(r.key) ? { link: links.get(r.key) } : {}), ...(versions.has(r.key) ? { version: versions.get(r.key) } : {}), source: r.source, phase: r.phase, phaseFrom: r.phaseFrom, phaseTo: r.phaseTo, doneAt: r.doneAt, doneVersion: r.doneVersion,
       mayTick: mayTick(viewerId, people, r.owner, holdsRole),
       ownerName: r.owner === "holder" ? "" : r.owner === "buddy" ? buddyFirst : (roleNames[r.owner] ?? ""),
     });
@@ -178,7 +181,10 @@ export async function tick(env: OnboardingEnv, viewerId: string, pathId: string,
     const involved = viewerId === p.userId || viewerId === p.buddyUserId;
     return involved ? { ok: false, status: 403, error: "That step belongs to someone else." } : { ok: false, status: 404, error: "Not found" };
   }
-  await repo.tickItem(env.db, pathId, key, viewerId);
+  // The version is whatever the village's document says now: the same one servePath showed beside the link.
+  const role = await repo.roleFacts(env.db, p.orgRoleId);
+  const shown = mergePath({ village: doc, circleId: role?.circleId ?? null, first90: role?.first90 ?? null }).find((i) => i.key === key)?.version ?? null;
+  await repo.tickItem(env.db, pathId, key, viewerId, shown);
   const left = visibleItems(await repo.itemsOfPath(env.db, pathId), env.consented(p.orgRoleId)).filter((r) => !r.doneAt);
   if (left.length === 0 && p.status === "open") await repo.setPathStatus(env.db, pathId, "done");
   return { ok: true };
