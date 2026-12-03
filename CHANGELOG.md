@@ -42,6 +42,23 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.46 (2026-12-03)
+
+### What changed for your village
+
+- **An onboarding step can carry the version of the document it links to.** The path editor has a "Version of that document" field. A newcomer sees "Version: X" on the step, and once they tick it, "You read version X." So you can tell who read which version of an agreement or handbook.
+- **The role form says the right thing for an always-checked role.** For a role set to "Always background-checked", the form no longer offers a background check instead of references. It says a check happens for this role whatever the references say, that references are still asked of anyone shortlisted, and that the village covers its cost. Other roles keep their words exactly as before. An always-checked role has its own consent wording version, so a tick given on the other roles' words is refused there and asked again.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+One migration, `0454_a_step_keeps_the_version_that_was_read`, adds one empty column to onboarding ticks (`onboarding_items.done_version`). Nothing existing is changed. Going back to 1.4.45 is safe: that release ignores the column.
+
+---
+
 ## 1.4.45 (2026-12-02)
 
 ### What changed for your village
