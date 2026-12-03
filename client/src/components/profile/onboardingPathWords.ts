@@ -25,6 +25,8 @@ export const ONBOARDING_PATH_MIRROR: WordMirror<typeof ONBOARDING_WORDS> = {
   allDone: msg({ message: "Every step is done.", context: "onboarding path: allDone" }),
   tick: msg({ message: "Mark done", context: "onboarding path: tick" }),
   doneWhen: msg({ message: "Done when:", context: "onboarding path: doneWhen" }),
+  version: (v) => msg({ message: `Version: ${v}`, context: "onboarding path: version" }),
+  readVersion: (v) => msg({ message: `You read version ${v}.`, context: "onboarding path: readVersion" }),
   due: (d) => msg({ message: `by day ${d}`, context: "onboarding path: due" }),
   withOwner: (name) => msg({ message: `With ${name}.`, context: "onboarding path: withOwner" }),
   later: msg({ message: "After the first fourteen days", context: "onboarding path: later" }),

@@ -30,6 +30,8 @@ export interface StripStep {
   mayTick: boolean;
   doneWhen: string;
   link?: { label: string; href: string };
+  version?: string;
+  doneVersion?: string | null;
 }
 
 export interface StripPath {

@@ -115,6 +115,23 @@ describe.skipIf(!configured)("onboarding against a real schema", () => {
     await pool.query("UPDATE app_config SET value = ? WHERE config_key = 'onboarding-path'", [JSON.stringify(DOC)]); // module-review-ok: put the document back
   });
 
+  it("a step's version is served live, and the version shown at the tick is kept when the document changes later", async () => {
+    const withVersion = (v: string) => JSON.stringify({ ...DOC, phases: [{ ...DOC.phases[0], items: [{ ...DOC.phases[0].items[0], version: v }] }, ...DOC.phases.slice(1)] });
+    await pool.query("UPDATE app_config SET value = ? WHERE config_key = 'onboarding-path'", [withVersion("v2 (3 Dec 2026)")]); // module-review-ok: the village document on the scratch schema
+    const [before] = await servePaths(env(), "u-new");
+    expect(before.items.find((i) => i.key === "welcome")).toMatchObject({ version: "v2 (3 Dec 2026)", doneAt: null });
+    expect(before.items.find((i) => i.key === "week")).not.toHaveProperty("version"); // control: a step with none serves none
+    const [p] = await repo.pathsOfUser(pool, "u-new");
+    expect(await tick(env(), "u-ops", p.id, "welcome")).toEqual({ ok: true });
+    // The document is edited afterwards: the step shows the new live version, the record keeps what was read.
+    await pool.query("UPDATE app_config SET value = ? WHERE config_key = 'onboarding-path'", [withVersion("v3")]); // module-review-ok: the village document on the scratch schema
+    const [after] = await servePaths(env(), "u-new");
+    expect(after.items.find((i) => i.key === "welcome")).toMatchObject({ version: "v3", doneVersion: "v2 (3 Dec 2026)" });
+    // Control: a step ticked with no version in the document records none.
+    expect(after.items.find((i) => i.key === "access")?.doneVersion ?? null).toBeNull();
+    await pool.query("UPDATE app_config SET value = ? WHERE config_key = 'onboarding-path'", [JSON.stringify(DOC)]); // module-review-ok: put the document back
+  });
+
   it("the Trail fact holds only while the holder has an open step", async () => {
     const [p] = await repo.pathsOfUser(pool, "u-new");
     expect(await hasOpenOnboardingItems(pool, "u-new", () => false)).toBe(true);

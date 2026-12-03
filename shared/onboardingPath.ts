@@ -38,6 +38,13 @@ export interface PathItem {
   doneWhen: string;
   /** Optional. Only ever an https address, read through `readLink`. */
   link?: PathLink;
+  /**
+   * Optional. The version of the document the link opens, as the village writes it
+   * ("v2 (3 Dec 2026)"). Plain text, read through `readVersion`. It is looked up live
+   * like the link; the version a holder read is copied onto the item when they tick it
+   * (`PathItemState.doneVersion`), so a later edit never rewrites what they read.
+   */
+  version?: string;
   source: ItemSource;
   phase: string;
   phaseFrom: number;
@@ -73,6 +80,11 @@ const dayOr = (v: unknown, fallback: number): number => {
   const n = Math.trunc(Number(v));
   return Number.isFinite(n) && n >= 1 && n <= MAX_DAY ? n : fallback;
 };
+
+export const VERSION_MAX = 40;
+
+/** A step's document version: plain text, control characters turned to spaces, trimmed, cut at its cap; empty means none. */
+export const readVersion = (raw: unknown): string => clip(raw, VERSION_MAX).replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
 
 export const LINK_LABEL_MAX = 60;
 export const LINK_HREF_MAX = 500;
@@ -121,7 +133,8 @@ export function readItem(raw: unknown, source: ItemSource, where: Where): PathIt
   const owner = OWNER_KEYS.includes(r.owner as OwnerKey) ? (r.owner as OwnerKey) : "holder";
   const kind = KINDS.includes(r.kind as ItemKind) ? (r.kind as ItemKind) : "plain";
   const link = readLink(r.link);
-  return { key, kind, title, owner, dueDay: dayOr(r.dueDay, where.phaseTo), doneWhen: clip(r.doneWhen, 200) || "Ticked", ...(link ? { link } : {}), source, ...where };
+  const version = readVersion(r.version);
+  return { key, kind, title, owner, dueDay: dayOr(r.dueDay, where.phaseTo), doneWhen: clip(r.doneWhen, 200) || "Ticked", ...(link ? { link } : {}), ...(version ? { version } : {}), source, ...where };
 }
 
 /** The neutral phase every village gets until it writes its own. */
@@ -235,6 +248,8 @@ export function visibleItems<T extends Pick<PathItem, "kind">>(items: readonly T
 
 export interface PathItemState extends PathItem {
   doneAt: string | null;
+  /** The version the holder saw when they ticked the step; null when it had none or is not done. */
+  doneVersion?: string | null;
 }
 
 export const openItems = (items: readonly Pick<PathItemState, "doneAt">[]): number => items.filter((i) => !i.doneAt).length;
@@ -348,7 +363,8 @@ export function readVillageDoc(raw: unknown): { ok: true; doc: Record<string, un
       items: (Array.isArray(pr.items) ? pr.items : []).map((it) => {
         const x = it as Record<string, unknown>;
         const link = readLink(x.link);
-        return { key: slug(clip(x.key, 64)) || slug(clip(x.title, 160)), title: clip(x.title, 160), owner: x.owner, kind: x.kind, dueDay: x.dueDay, doneWhen: clip(x.doneWhen, 200), ...(link ? { link } : {}) };
+        const version = readVersion(x.version);
+        return { key: slug(clip(x.key, 64)) || slug(clip(x.title, 160)), title: clip(x.title, 160), owner: x.owner, kind: x.kind, dueDay: x.dueDay, doneWhen: clip(x.doneWhen, 200), ...(link ? { link } : {}), ...(version ? { version } : {}) };
       }),
     };
   });
