@@ -36,4 +36,7 @@ export const PLACE: PlaceMeta = {
   first: "road",
   subtitle: msg({ message: "The road to launch: fourteen stones to the vote that starts the Game", context: "admin garden, the Ceiba's line under its name" }),
   whenOff: "/admin/road/{view}",
+  // ONE SETUP JOURNEY (the lead, 2 Dec 2026, item 40): in the garden the old Setup tab's address opens the road, marked
+  // so the road opens the right stone (client/src/components/road/roadDoor.ts). With the garden off it opens as it did.
+  serves: { setup: { view: "road", params: { from: "setup" } } },
 };

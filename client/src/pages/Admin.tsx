@@ -7421,7 +7421,7 @@ export default function Admin() {
 
   // The retired Module Library tab, and every old link to it, land on the
   // library itself. Before the gate: the library is public.
-  const shownGroups = limitNav(filterNavByModules(navGroups(setupComplete), moduleLifecycles), simpleNav(user?.role));
+  const shownGroups = limitNav(filterNavByModules(navGroups(setupComplete, garden), moduleLifecycles), simpleNav(user?.role));
   // In the garden the Greenhouse draws the Module Library in place; on a device that has seen the garden on, the old
   // address waits for the sign-in and the dial (useGardenDial.ts). Everywhere else it leaves for the library, as today.
   if (activeTab === "modules" && new URLSearchParams(window.location.search).get("module") !== "saberra" && !(modulesTabWaitsForGarden() && (!password || garden))) {

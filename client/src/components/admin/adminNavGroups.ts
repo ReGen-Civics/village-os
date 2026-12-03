@@ -49,7 +49,17 @@ export const CONNECTIONS_GROUP_TITLE = "Connections";
 export type NavItem = { key: string; label: string; icon: LucideIcon; badge?: TabBadge };
 export type NavGroup = { title: string; items: NavItem[] };
 
-export function navGroups(setupComplete: boolean): NavGroup[] {
+/**
+ * The Setup tab's row. In the garden that address opens the road to launch (the lead, 2 Dec 2026, item 40: Make this
+ * yours folds into the road), so before launch the row is named for the road; with the garden off it opens the wizard
+ * as it always did, under its old name. After setup it is "Project Settings" either way.
+ */
+export function setupRowLabel(setupComplete: boolean, garden: boolean): string {
+  if (setupComplete) return "Project Settings";
+  return garden ? "The road to launch" : "Make This Yours";
+}
+
+export function navGroups(setupComplete: boolean, garden = false): NavGroup[] {
   return [
     {
       title: "Today",
@@ -57,7 +67,7 @@ export function navGroups(setupComplete: boolean): NavGroup[] {
     },
     ...(setupComplete ? [] : [{
       title: "Start here",
-      items: [{ key: "setup", label: "Make This Yours", icon: Sparkles }],
+      items: [{ key: "setup", label: setupRowLabel(false, garden), icon: Sparkles }],
     }]),
     {
       // FIRST, because the two BLOCKING items at the top of the launch
@@ -225,7 +235,7 @@ export function navGroups(setupComplete: boolean): NavGroup[] {
     },
     ...(setupComplete ? [{
       title: "Settings",
-      items: [{ key: "setup", label: "Project Settings", icon: Sparkles }],
+      items: [{ key: "setup", label: setupRowLabel(true, garden), icon: Sparkles }],
     }] : []),
   ];
 }

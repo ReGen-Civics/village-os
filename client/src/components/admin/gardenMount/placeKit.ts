@@ -45,9 +45,10 @@ export interface PlaceView {
 /**
  * One old tab a place serves: a view key, or a view and the kinds it holds (`{ view: "board", types: [...] }`), so only
  * an address naming one of those kinds (`?tab=submissions&type=contact`) opens the view and every other address keeps
- * opening the old tab (the coordinator, 30 Nov 2026: the Hall's "All forms" stays the full list).
+ * opening the old tab (the coordinator, 30 Nov 2026: the Hall's "All forms" stays the full list). `params` are added to
+ * the address the view opens with, so a view can tell an old tab's link from its own (the Ceiba's `from=setup`).
  */
-export type ServedView = string | { view: string; types: readonly string[] };
+export type ServedView = string | { view: string; types?: readonly string[]; params?: Readonly<Record<string, string>> };
 
 export interface PlaceMeta {
   /** The place's own pages, in the order its row shows them, before its old tabs. */
@@ -265,10 +266,10 @@ export function hallFromReview(search: string): string {
 }
 
 /** Every old tab a place now draws as one of its views (PlaceMeta.serves), by tab key. A view the place does not declare is left out. */
-export const SERVED_BY_TAB: Readonly<Record<string, { place: GardenPlaceKey; view: string; types?: readonly string[] }>> = Object.fromEntries(
+export const SERVED_BY_TAB: Readonly<Record<string, { place: GardenPlaceKey; view: string; types?: readonly string[]; params?: Readonly<Record<string, string>> }>> = Object.fromEntries(
   (Object.entries(PLACE_META) as [GardenPlaceKey, PlaceMeta][]).flatMap(([place, meta]) =>
     Object.entries(meta.serves ?? {})
-      .map(([tab, s]) => [tab, typeof s === "string" ? { view: s } : { view: s.view, types: s.types }] as const)
+      .map(([tab, s]) => [tab, typeof s === "string" ? { view: s } : { view: s.view, types: s.types, params: s.params }] as const)
       .filter(([, s]) => (meta.views ?? []).some((v) => v.key === s.view))
       .map(([tab, s]) => [tab, { place, ...s }] as const),
   ),
@@ -284,7 +285,7 @@ export function viewForTab(tab: string, search: string): OpenView | null {
   if (q.get("desk") === "1") return null;
   // A view that holds only some kinds of what the tab lists opens only for an address naming one of them.
   if (served.types && !served.types.includes(q.get("type") ?? "")) return null;
-  return { place: served.place, view: served.view, params: restOf(q, ["tab"]) };
+  return { place: served.place, view: served.view, params: { ...restOf(q, ["tab"]), ...(served.params ?? {}) } };
 }
 
 /**

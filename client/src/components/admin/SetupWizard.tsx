@@ -31,6 +31,7 @@ import { storedText, writeStored } from "@/lib/safeStorage";
 import { ALL_CAPABILITIES, isDeniable } from "@shared/capabilities";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { SeatSomebody } from "@/components/power/SeatSomebody";
+import { CONTENT_EDITOR_STONES, type ContentEditorKey, type RoadStoneId } from "@shared/roadStones";
 import { OrgChartTab } from "@/components/admin/OrgChartTab";
 import { changedKeys, confirmLeave } from "@/lib/unsavedChanges";
 import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
@@ -264,7 +265,7 @@ function BrandImageField({
 
 /* Exported for client/src/pages/Admin.setupWizard.test.tsx, which is the only
    caller outside this file. The Admin shell below still renders it directly. */
-export function SetupWizard({ password, onOpenTab, onOpenHelper, only }: { password: string; onOpenTab: (tab: string) => void; onOpenHelper?: () => void; only?: readonly string[] }) { const { t } = useLingui(); const show = (k: string) => !only || only.includes(k); // `only`: a stone of the road draws just its own steps (components/road/StoneControls.tsx). One line: Admin.tsx's length is ratcheted
+export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }: { password: string; onOpenTab: (tab: string) => void; onOpenHelper?: () => void; only?: readonly string[]; wordsOn?: RoadStoneId }) { const { t } = useLingui(); const show = (k: string) => !only || only.includes(k); const wordsHere = (k: string) => !wordsOn || CONTENT_EDITOR_STONES[k as ContentEditorKey] === wordsOn; // wordsOn: a stone draws only the published words it describes (40b) // `only`: a stone of the road draws just its own steps (components/road/StoneControls.tsx). One line: Admin.tsx's length is ratcheted
   const [brand, setBrand] = useState<any>(null);
   const [defaults, setDefaults] = useState<any>(null);
   const [savingSection, setSavingSection] = useState<string | null>(null);
@@ -508,7 +509,7 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only }: { passw
 
       {show("content") && <SetupSection {...step} id="content" title={t({ message: "Content", context: "Admin, title" })} subtitle="Rewrite the words, questions, milestones, and quests for your project.">
         <div className="space-y-2">
-          {SETUP_CONTENT_EDITORS.map((c) => (
+          {SETUP_CONTENT_EDITORS.filter((c) => wordsHere(c.tab)).map((c) => (
             <div key={c.tab} className="flex items-center justify-between gap-3 border border-gray-100 rounded-lg px-4 py-2.5">
               <div className="min-w-0">
                 <div className="text-sm font-medium text-gray-900">{c.label}</div>
@@ -522,7 +523,7 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only }: { passw
         </div>
         {/* The five character classes are content too, and until now the only
             way to reword them was a redeploy of the seed. */}
-        <ArchetypesPanel password={password} />
+        {wordsHere("archetypes") && <ArchetypesPanel password={password} />}
       </SetupSection>}
 
       {/*
