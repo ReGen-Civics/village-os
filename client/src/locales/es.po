@@ -10000,6 +10000,12 @@ msgctxt "pay board"
 msgid "Their answer: {answer}"
 msgstr "Su respuesta: {answer}"
 
+# needs-native-review: always-checked roles' background check words, 3 Dec 2026
+#: client/src/components/openProposal/AboutYou.tsx
+msgctxt "about you"
+msgid "We still ask for references if you're shortlisted. We cover its cost. The provider depends on your country."
+msgstr "Si quedas en la lista corta, igual te pediremos referencias. Nosotros cubrimos su costo. El proveedor depende de tu país."
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable abuse.register_per_ip_hourly, description"
@@ -22692,6 +22698,12 @@ msgstr "Un rol"
 msgctxt "Admin, placeholder"
 msgid "https:// link"
 msgstr "Enlace https://"
+
+#. placeholder {0}: s.version
+#: client/src/components/today/FirstFourteenDays.tsx
+msgctxt "first fourteen days strip, the version of the document a step links to"
+msgid "Version: {0}"
+msgstr ""
 
 # needs-native-review: the 5-minute cap, the number read from the take's limit, 28 Nov 2026
 #: client/src/components/fireflyPath/applyWordsT.ts
@@ -60147,6 +60159,11 @@ msgctxt "role draft step"
 msgid "Make a proposal"
 msgstr "Hacer una propuesta"
 
+#: client/src/components/profile/onboardingPathWords.ts
+msgctxt "onboarding path: readVersion"
+msgid "You read version {v}."
+msgstr ""
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords.ts
 msgctxt "game variable unit"
@@ -86483,6 +86500,11 @@ msgctxt "SeatSettingsFields, label"
 msgid "Each"
 msgstr "Cada"
 
+#: client/src/components/profile/onboardingPathWords.ts
+msgctxt "onboarding path: version"
+msgid "Version: {v}"
+msgstr ""
+
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/openProposal/decideWords.ts
 msgctxt "open proposal decide: loadFailed"
@@ -92504,6 +92526,12 @@ msgstr "En marcha. Última prueba {lastTest}."
 msgctxt "Layout, h2"
 msgid "Community"
 msgstr "Comunidad"
+
+#. placeholder {0}: s.doneVersion
+#: client/src/components/today/FirstFourteenDays.tsx
+msgctxt "first fourteen days strip, the version of the document a done step was read at"
+msgid "You read version {0}."
+msgstr ""
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/ProtocolsEditor.tsx

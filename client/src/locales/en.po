@@ -8482,6 +8482,11 @@ msgctxt "pay board"
 msgid "Their answer: {answer}"
 msgstr "Their answer: {answer}"
 
+#: client/src/components/openProposal/AboutYou.tsx
+msgctxt "about you"
+msgid "We still ask for references if you're shortlisted. We cover its cost. The provider depends on your country."
+msgstr "We still ask for references if you're shortlisted. We cover its cost. The provider depends on your country."
+
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable abuse.register_per_ip_hourly, description"
 msgid "How many account registrations one IP address may attempt per hour. Also bounds how fast an outsider can probe which email addresses belong to members. An onboarding gathering behind one shared connection counts as one IP, so keep this comfortably above the size of a signup circle."
@@ -19257,6 +19262,12 @@ msgstr "A role"
 msgctxt "Admin, placeholder"
 msgid "https:// link"
 msgstr "https:// link"
+
+#. placeholder {0}: s.version
+#: client/src/components/today/FirstFourteenDays.tsx
+msgctxt "first fourteen days strip, the version of the document a step links to"
+msgid "Version: {0}"
+msgstr "Version: {0}"
 
 #: client/src/components/fireflyPath/applyWordsT.ts
 msgctxt "voice invite"
@@ -51018,6 +51029,11 @@ msgctxt "role draft step"
 msgid "Make a proposal"
 msgstr "Make a proposal"
 
+#: client/src/components/profile/onboardingPathWords.ts
+msgctxt "onboarding path: readVersion"
+msgid "You read version {v}."
+msgstr "You read version {v}."
+
 #: client/src/pages/gameMechanicsDialWords.ts
 msgctxt "game variable unit"
 msgid "minutes before"
@@ -73327,6 +73343,11 @@ msgctxt "SeatSettingsFields, label"
 msgid "Each"
 msgstr "Each"
 
+#: client/src/components/profile/onboardingPathWords.ts
+msgctxt "onboarding path: version"
+msgid "Version: {v}"
+msgstr "Version: {v}"
+
 #: client/src/components/openProposal/decideWords.ts
 msgctxt "open proposal decide: loadFailed"
 msgid "The proposal did not load. Try again."
@@ -78437,6 +78458,12 @@ msgstr "Live. Last test {lastTest}."
 msgctxt "Layout, h2"
 msgid "Community"
 msgstr "Community"
+
+#. placeholder {0}: s.doneVersion
+#: client/src/components/today/FirstFourteenDays.tsx
+msgctxt "first fourteen days strip, the version of the document a done step was read at"
+msgid "You read version {0}."
+msgstr "You read version {0}."
 
 #: client/src/components/admin/ProtocolsEditor.tsx
 msgctxt "admin protocols editor"
