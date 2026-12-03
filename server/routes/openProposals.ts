@@ -425,6 +425,9 @@ export function register(app: Express, deps: Deps): void {
         id: r.id,
         name: r.name,
         circle: live.get(r.circleId as string) as string,
+        // The circle's id, for the Gate board's Circle filter and its "How roles are going" panel (the lead, 2 Dec 2026).
+        // Read by the desk, never sent on the public form (`offeredTo`).
+        circleId: r.circleId as string,
         aim: r.aim ?? null,
         // The open card's own sections, for the applicant to answer (shared/openProposalCard.ts).
         accountabilities: Array.isArray(r.accountabilities) ? r.accountabilities.map((a: unknown) => String(a ?? "").trim()).filter(Boolean) : [],
@@ -507,6 +510,7 @@ export function register(app: Express, deps: Deps): void {
       if (!readsCeiling(r, reader)) delete out.payCeiling;
       delete out.payVisibility;
       delete out.paid;
+      delete out.circleId;
       return out;
     });
   }
@@ -1094,6 +1098,7 @@ export function register(app: Express, deps: Deps): void {
     const waiting = [...open, ...starting];
     const roleName = new Map(roles.map((r) => [r.id, `${r.name} (${r.circle})`]));
     const roleCircle = new Map(roles.map((r) => [r.id, r.circle]));
+    const roleCircleId = new Map(roles.map((r) => [r.id, r.circleId]));
     // The Gate board's Ventures tab (the lead, 30 Nov 2026): a role offered as a future venture is marked on the row.
     const ventures = new Set(roles.filter((r) => r.futureVenture === true).map((r) => r.id));
     const linkLabel = new Map(links.map((l) => [l.id, l.label]));
@@ -1116,7 +1121,7 @@ export function register(app: Express, deps: Deps): void {
         email: p.email,
         seasonId: p.targetSeasonId,
         via: p.linkId ? (linkLabel.get(p.linkId) ?? null) : null,
-        roles: p.body.roles.map((r) => ({ roleId: r.roleId, name: roleName.get(r.roleId) ?? null, circle: roleCircle.get(r.roleId) ?? null, note: r.note, ...(r.early ? { early: true } : {}), ...(ventures.has(r.roleId) ? { futureVenture: true } : {}) })),
+        roles: p.body.roles.map((r) => ({ roleId: r.roleId, name: roleName.get(r.roleId) ?? null, circle: roleCircle.get(r.roleId) ?? null, circleId: roleCircleId.get(r.roleId) ?? null, note: r.note, ...(r.early ? { early: true } : {}), ...(ventures.has(r.roleId) ? { futureVenture: true } : {}) })),
         // For the board's filters, a reviewer's choice and never a default (shared/gateFilters.ts).
         language: languageOf(p),
         hasVoice: !!p.body.voice && ((p.body.voice.notes?.length ?? 0) > 0 || (p.body.voice.clips?.length ?? 0) > 0),

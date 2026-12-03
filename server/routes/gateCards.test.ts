@@ -579,6 +579,13 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
       expect(Object.fromEntries(reached)).toEqual({ "Ivy Invest": "unproven", "Paz Proven": "proven", "Ola Account": "account" });
       expect("reached" in founder.body.tabs.questions[0]).toBe(false);
       await q("DELETE FROM submissions WHERE id IN ('1764000000006-ieeee', '1764000000007-iffff')");
+      // A form that is one of Sera's tasks carries its task id, so a reason kept on the card is told to Sera as the
+      // forms desk tells it (FormActs.tsx); never the form's words or address. A form with none carries none.
+      await q("INSERT INTO submissions (id, type, status, data, user_id, user_name, submitted_at) VALUES (?, 'contact', 'new', ?, NULL, NULL, '2026-11-22 10:00:00')", ["1764000000008-qgggg", JSON.stringify({ name: "Sid Sera", email: "sid@example.test", seraTaskId: "st-0451" })]);
+      const withTask = (await call("GET", "/api/admin/gate-cards/inbound", undefined, MOD.id)).body.tabs.questions;
+      expect(Object.fromEntries(withTask.map((c: any) => [c.name, c.seraTaskId ?? null]))).toEqual({ "Quinn Ask": null, "Sid Sera": "st-0451" });
+      expect(JSON.stringify(withTask)).not.toContain("@example.test");
+      await q("DELETE FROM submissions WHERE id = '1764000000008-qgggg'");
       expect((await call("GET", "/api/admin/gate-cards/inbound", undefined, AGENT.id)).status).toBe(403);
       expect((await call("GET", "/api/admin/gate-cards/inbound", undefined, OUTSIDER.id)).status).toBe(403);
 

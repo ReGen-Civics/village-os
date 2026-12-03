@@ -13,6 +13,7 @@
  * ranks nobody: rows keep the server's order (fireList.ts). A queue that did not answer is said as unknown, never zero,
  * and the all clear is never said while anything is unknown.
  */
+import { roleProgressOnBoard } from "@shared/roleProgressHome";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
@@ -451,7 +452,8 @@ export default function TodayView({ onOpenTab, onOpenView }: { onOpenTab: (tab: 
               <Row key={row.item.key} row={row} open={open} />
             ))}
           </ul>
-          <button type="button" className={BTN_SECONDARY} onClick={() => open("/admin/role-progress")}>
+          {/* How roles are going lives on the Gate's board now (the lead, 2 Dec 2026), its panel open. */}
+          <button type="button" className={BTN_SECONDARY} onClick={() => open(roleProgressOnBoard())}>
             <Trans context="the Fire, the door to how roles are going">See how roles are going</Trans>
           </button>
         </section>
