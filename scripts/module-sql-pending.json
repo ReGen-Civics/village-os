@@ -2,7 +2,7 @@
   "note": "Raw SQL call sites outside server/repos, recorded per file. A DEBT REGISTER, not an allowlist: a file listed here is measured, not blessed. This list only ever shrinks. Read scripts/sql-burndown.mjs before editing it, and lower BURNDOWN_CEILING in that file to match the total here. Test files are out of scope for the register and still in scope for the contribution rule; the header says why.",
   "rule": "raw SQL outside server/repos",
   "fix": "move the query into a repo under server/repos, so the caches above it stay correct and a table's readers stay enumerable",
-  "total": 698,
+  "total": 697,
   "counts": {
     "server/index.ts": 26,
     "server/lib/agentInbox.ts": 14,
@@ -29,7 +29,7 @@
     "server/lib/exit.ts": 9,
     "server/lib/externalCalendars.ts": 5,
     "server/lib/externalProposals.ts": 3,
-    "server/lib/feedback.ts": 3,
+    "server/lib/feedback.ts": 2,
     "server/lib/forum.ts": 3,
     "server/lib/fxRates.ts": 2,
     "server/lib/gameStart.ts": 2,
