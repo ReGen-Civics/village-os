@@ -21,6 +21,7 @@
  * surface. The wall route learned this the hard way and filters `kind`; this
  * filters it in SQL, where it cannot be forgotten by a later `.slice()`.
  */
+import { GAME_BUILDER_ID, isGameBuilder } from "../../shared/fixThanks";
 import type { Pool, RowDataPacket } from "mysql2/promise";
 
 import { HERO_SLOTS, type Voice, type VoicesAnswer, type WallEntry, type WallPerson } from "../../shared/gratitudeVoices";
@@ -113,6 +114,7 @@ export async function wallEntries(p: Pool, log: WallLogRow[]): Promise<WallEntry
     amount: Number(g.amount) || 0,
     message: g.message,
     at: g.at,
+    ...(isGameBuilder(g.fromId) ? { byVillage: true as const } : {}),
   }));
 }
 
@@ -125,9 +127,12 @@ export async function wallEntries(p: Pool, log: WallLogRow[]): Promise<WallEntry
  * written anything for the wall to open with yet.
  */
 export async function realVoiceCount(p: Pool): Promise<number> {
+  // A member's own words only: the Game Builder's thanks is the village thanking someone, and never retires the
+  // examples (fix desk thanks, the coordinator's decision of 4 Dec 2026).
   const [[row]] = await p.query<RowDataPacket[]>(
     "SELECT COUNT(*) AS n FROM `gratitude_log` " +
-      "WHERE `kind` <> 'heart' AND `message` IS NOT NULL AND TRIM(`message`) <> ''",
+      "WHERE `kind` <> 'heart' AND `message` IS NOT NULL AND TRIM(`message`) <> '' AND `from_id` <> ?",
+    [GAME_BUILDER_ID],
   );
   return Number(row?.n ?? 0);
 }
