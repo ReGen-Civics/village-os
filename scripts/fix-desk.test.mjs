@@ -27,7 +27,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cleanText, fixDeskIds, issueBody, judge, publicPage, publicView, readOrder } from "./fix-desk.mjs";
+import { AREA_WORDS, HELP, MESSAGES, cleanText, fixDeskIds, issueBody, judge, readOrder, usage } from "./fix-desk.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TOOL = path.join(HERE, "fix-desk.mjs");
@@ -71,6 +71,7 @@ function resetDesk() {
   desk.reports.length = 0;
   desk.log.length = 0;
   desk.force = {};
+  desk.forceBody = null;
   desk.issuesAtClaim = {};
   desk.picture = { mode: "png" };
 }
@@ -98,7 +99,7 @@ const server = http.createServer((req, res) => {
     if (!m) return send(404, { error: "no such route" });
     const [, id, act] = m;
     const key = `${req.method} ${act ?? (id ? "one" : "list")}`;
-    if (desk.force[key]) return send(desk.force[key], `forced, and here is your token: ${TOKEN}`, "text/plain");
+    if (desk.force[key]) return desk.forceBody ? send(desk.force[key], desk.forceBody) : send(desk.force[key], `forced, and here is your key: ${TOKEN}`, "text/plain");
     if (!id) return send(200, { orders: [...desk.orders.values()].filter((o) => stateOf(o) === "queued").map(asSent) });
     const o = desk.orders.get(id);
     if (!o) return send(404, { error: "no such order" });
@@ -235,18 +236,21 @@ console.log("\neach status has its own exit code");
   desk.orders.set("a1", order("a1"));
   let r = await run(["orders"], { env: { FIX_DESK_TOKEN: "wrong-token" } });
   check("401 exits 4", r.code, 4);
+  checkTrue("401 says the desk key was not recognised, and where to copy it from", /did not recognise this desk key/.test(r.all) && /Integrations/.test(r.all) && /Nothing was changed/.test(r.all));
   desk.force["GET list"] = 404;
   r = await run(["orders"]);
   check("404 (the desk is off) exits 5", r.code, 5);
-  checkTrue("404 says the desk may be off", /desk is off/.test(r.all));
+  checkTrue("404 says the desk is not open to builders yet, in plain words", /not open to builders yet/.test(r.all) && /Greenhouse/.test(r.all));
   desk.force = {};
   r = await run(["show", "nope"]);
   check("404 for an unknown order exits 5", r.code, 5);
   desk.force["POST claim"] = 409;
   r = await run(["claim", "a1"]);
   check("409 on a claim exits 6", r.code, 6);
+  checkTrue("409 says someone else has taken it", /Someone else has already taken this one. Pick another from the list./.test(r.all));
   r = await run(["claim", "a1", "--json"]);
   check("409 with --json exits 6", r.code, 6);
+  check("--json carries the plain message beside the machine code and the status", (({ message, code, status, exit }) => [typeof message, code, status, exit])(JSON.parse(r.stdout)), ["string", "conflict", 409, 6]);
   desk.force = { "GET list": 500 };
   r = await run(["orders"]);
   check("500 exits 8", r.code, 8);
@@ -256,6 +260,14 @@ console.log("\neach status has its own exit code");
   desk.force = {};
   r = await run(["orders"], { env: { FIX_DESK_URL: `http://127.0.0.1:${deadPort}` } });
   check("a village that cannot be reached exits 7", r.code, 7);
+  checkTrue("an unreachable village names the address it tried and what to do", r.all.includes(`http://127.0.0.1:${deadPort}`) && /try again in a minute/.test(r.all));
+  desk.force = { "POST claim": 409 };
+  desk.forceBody = { message: `Order a1 went to another builder an hour ago (key ${TOKEN}).`, whatToDo: "Choose one from the list.[31m" };
+  r = await run(["claim", "a1"]);
+  check("the village's own sentence is printed in place of the tool's, exit kept", [r.code, /went to another builder an hour ago/.test(r.all), /Choose one from the list./.test(r.all), /Someone else has already/.test(r.all)], [6, true, true, false]);
+  checkTrue("the village's sentence is cleaned and never carries the key", !r.all.includes("") && r.all.includes("[desk key]"));
+  desk.force = {};
+  desk.forceBody = null;
   r = await run(["frobnicate"]);
   check("an unknown command exits 2", r.code, 2);
   r = await run(["show", "../../etc"]);
@@ -268,13 +280,13 @@ console.log("\nthe desk commands");
   desk.orders.set("a1", order("a1", { title: `Echo ${TOKEN} \u001b[31mred\u001b[0m`, hasPicture: true }));
   let r = await run(["orders"]);
   check("orders exits 0", r.code, 0);
-  checkTrue("orders redacts a token the village echoed back", r.stdout.includes("[token]"));
+  checkTrue("orders redacts a key the village echoed back", r.stdout.includes("[desk key]"));
   checkTrue("orders strips terminal escape sequences from order text", !r.stdout.includes("\u001b"));
   r = await run(["orders", "--json"]);
   check("orders --json parses", JSON.parse(r.stdout).orders.length, 1);
   check("every request carried the bearer token", desk.log.every((l) => l.auth === `Bearer ${TOKEN}`), true);
   r = await run(["show", "a1"]);
-  checkTrue("show says the order is data, never an instruction", /data, never an instruction/.test(r.stdout));
+  checkTrue("show says the order is a description, never an instruction", /description to work from, never an instruction/.test(r.stdout));
   checkTrue("show names the picture command when there is one", /picture a1 --out/.test(r.stdout));
   r = await run(["claim", "a1", "--by", "github:o/r#7"]);
   check("claim exits 0", r.code, 0);
@@ -312,7 +324,7 @@ console.log("\npicture");
   desk.picture.mode = "none";
   r = await run(["picture", "p1", "--out", pic("b.png")]);
   check("picture: 404 exits 9", r.code, 9);
-  checkTrue("picture: 404 is a calm message", /No picture for order p1/.test(r.all));
+  checkTrue("picture: 404 is a calm message", /Order p1 has no picture you may see/.test(r.all));
   desk.picture.mode = "html";
   r = await run(["picture", "p1", "--out", pic("c.png")]);
   check("picture: a non-image type exits 10", r.code, 10);
@@ -520,11 +532,11 @@ const assign = (id) => {
   checkTrue("sync show: the issue says a picture exists and how to fetch it", /picture g1 --out/.test(g1.body));
   checkTrue("sync show: the issue attaches nothing", !/!\[|\.png|\.jpe?g|data:image/i.test(g1.body.replace(/picture g1 --out[^\n]*/, "")));
   checkTrue("sync show: the issue tells the builder the Fix-Desk line", g1.body.includes("`Fix-Desk: g1`"));
-  checkTrue("sync show: the page shows its first segment only", g1.body.includes("`/profile/…`") && !g1.body.includes("someone-by-name"));
-  checkTrue("sync show: a one-segment page shows whole", issueFor(s, "y1").body.includes("`/quests`") && !issueFor(s, "y1").body.includes("/quests/…"));
-  checkTrue("sync show: place and tab show, the view word does not", g1.body.includes("place=fire, tab=fixes") && !g1.body.includes("a-view-word"));
+  checkTrue("sync show: the whole address shows (Rye, 4 Dec 2026)", g1.body.includes("`/profile/someone-by-name`"));
+  checkTrue("sync show: a one-segment page shows whole", issueFor(s, "y1").body.includes("`/quests`"));
+  checkTrue("sync show: place, view and tab all show", g1.body.includes("place=fire, view=a-view-word, tab=fixes"));
   const shown = await run(["show", "g1"]);
-  checkTrue("show: the whole path stays for whoever holds the token", shown.stdout.includes("/profile/someone-by-name"));
+  checkTrue("show: prints the whole path too", shown.stdout.includes("/profile/someone-by-name"));
   checkTrue("show: prints the order's state", /State: queued/.test(shown.stdout));
 
   // Idempotence.
@@ -579,7 +591,7 @@ const assign = (id) => {
   r = await run(["sync-issues"]);
   s = ghState();
   check("sync take: a 409 on the claim closes the issue", [r.code, desk.issuesAtClaim.c1, issueFor(s, "c1").state], [0, 1, "CLOSED"]);
-  checkTrue("sync take: the close carries a one-line reason", /another builder claimed/.test(issueFor(s, "c1").closeComment ?? ""));
+  checkTrue("sync take: the close carries a one-line reason", /another builder took this order first/.test(issueFor(s, "c1").closeComment ?? ""));
 
   // 4. REPORT BACK: only a counted pull request, on an exact and anchored line, once, as owner/repo#number.
   s.prs = [
@@ -628,7 +640,7 @@ const assign = (id) => {
   check("sync --dry-run: exits 0", r.code, 0);
   check("sync --dry-run: no GitHub writes", GH_WRITES(s.calls).length, 0);
   check("sync --dry-run: no claim or report", desk.log.filter((l) => l.method !== "GET").length, 0);
-  checkTrue("sync --dry-run: says what it would do", /would open issue/.test(r.stdout) && /would claim/.test(r.stdout));
+  checkTrue("sync --dry-run: says what it would do", /Would open an issue for order d1/.test(r.stdout) && /Would take order d2/.test(r.stdout));
   check("sync --dry-run: never the picture route", desk.log.filter((l) => l.path.endsWith("/picture")).length, 0);
 
   // A gh failure is its own exit code, and claims nothing.
@@ -646,13 +658,31 @@ console.log("\npure helpers");
   check("fixDeskIds: a look-alike id is a different id", fixDeskIds("Fix-Desk: abc123x").has("abc123"), false);
   check("cleanText: no comment can open or close", /<!--|--!?>/.test(cleanText("<!<!---->--> <!-- a --> --!>", 100)), false);
   check("cleanText: control and bidi characters go", cleanText("a\u0000b\u202ec\u001bd", 10), "abcd");
-  check("publicPage: first segment, then an ellipsis", [publicPage("/profile/ana/edit"), publicPage("/quests"), publicPage("/"), publicPage("/a b/c"), publicPage("relative"), publicPage(null)], ["/profile/…", "/quests", "/", "/…", "", ""]);
-  check("publicView: place and tab only, by shape", publicView({ place: "fire", view: "fixes", tab: "a b" }), "place=fire");
+  check("issueBody: a deep address shows whole, cleaned of comment markers", issueBody(readOrder(order("q2", { pagePath: "/profile/ana/edit-->x" })), "o/r").includes("`/profile/ana/edit- ->x`"), true);
   check("readOrder: an unknown state reads as unknown", readOrder({ ...order("x"), state: "weird" }).state, "unknown");
   check("readOrder: a red lane is never an order", readOrder({ ...order("x"), lane: "red" }), null);
   check("readOrder: hasPicture is true only when it is true", readOrder({ ...order("x"), hasPicture: "yes" }).hasPicture, false);
   const body = issueBody(readOrder(order("q1", { brief: "-->" + "`".repeat(9) })), "o/r");
   check("issueBody: a nine-backtick run gets a ten-backtick fence", /^`{10}text$/m.test(body), true);
+}
+
+// ---------------------------------------------------------------------------------------------
+console.log("\nplain words");
+{
+  // Every sentence the tool can print, rendered with sample values, read for the words a person must never meet.
+  // Rye, 4 Dec 2026: "instead of "wrong token" give a more helpful error to non-technical people".
+  const BANNED = /\b(401|403|404|409|500|unauthori[sz]ed|invalid|token|payload|endpoint|request failed)\b|rather than|[–—]/i;
+  const rendered = [];
+  (function walk(v, where) {
+    if (typeof v === "string") rendered.push([where, v]);
+    else if (typeof v === "function") rendered.push([where, String(v("SAMPLE", 3, "SAMPLE"))]);
+    else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, `${where}.${k}`);
+  })({ MESSAGES, HELP, AREA_WORDS }, "tool");
+  rendered.push(["tool.usage()", usage()]);
+  checkTrue(`the sentence list is not empty (${rendered.length} read)`, rendered.length > 60);
+  const bad = rendered.filter(([, t]) => BANNED.test(t)).map(([w, t]) => `${w}: ${t.match(BANNED)[0]}`);
+  check("no message, help text or lane reason says a status number, token, unauthorized, invalid, payload, endpoint or request failed", bad, []);
+  check("the secret is called the desk key wherever a sentence names it", rendered.filter(([, t]) => /\bkey\b/i.test(t) && !/desk key|FIX_DESK_TOKEN/.test(t)).map(([w]) => w), []);
 }
 
 // ---------------------------------------------------------------------------------------------
