@@ -143,6 +143,13 @@ export const FIRE_ACTS = inPlace("fire", [
     route: POST("/api/admin/feedback/:id/requeue"),
   },
   {
+    id: "fire.fixes.watch-seen", tab: "feedback", power: "admin", holder: "intake.moderate",
+    title: "Say you have seen a fix's error warning",
+    help: "A fix's page had more errors in people's browsers after it went live, and its card says so. Press Seen once you have looked: the warning goes and is not raised again for that fix. Nothing is reverted; a person decides.",
+    synonyms: ["seen", "errors rose", "fix made it worse", "warning", "crashes after fix", "fixes and features"],
+    route: POST("/api/admin/feedback/:id/watch-seen"),
+  },
+  {
     id: "fire.fixes.ask", tab: "feedback", power: "admin", holder: "intake.moderate",
     title: "Ask the reporter a question",
     help: "Send the person who reported a fix or feature a question. They read it in their notifications and answer on the page they reported from.",

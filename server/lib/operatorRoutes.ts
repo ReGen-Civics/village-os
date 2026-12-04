@@ -111,6 +111,7 @@ export const ROUTE_POWERS: Readonly<Record<string, Capability>> = {
   "POST /api/admin/feedback/:id/accept": "intake.moderate",
   "POST /api/admin/feedback/:id/ask": "intake.moderate",
   "POST /api/admin/feedback/:id/requeue": "intake.moderate",
+  "POST /api/admin/feedback/:id/watch-seen": "intake.moderate",
   "PUT /api/admin/governance/weights/:userId": "org.declare",
   "POST /api/admin/governance/weights/bulk": "org.declare",
   "PUT /api/admin/purpose": "story.tell",
