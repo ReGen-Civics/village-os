@@ -3,7 +3,13 @@
 --
 -- It only adds. The five statuses stay exactly as they are, so the previous release reads every row.
 -- feedback_items is written with a hand-named INSERT (recordFeedback, server/lib/feedback.ts), so a column
--- the previous release does not name is simply NULL on its rows. Every column here is nullable but the last two.
+-- the previous release does not name is simply NULL on its rows. Every column here is nullable but
+-- picture_to_builders and reopen_count.
+--
+-- claimed_by and claimed_at say which builder took a work order and when (docs/FIX_DESK_SPEC.md section 8.1:
+-- POST /api/fix-desk/orders/:id/claim). claimed_by is the builder's own label, at most 80 characters, for example
+-- github:owner/repo#123, and never a member's id: the desk token signs nobody in. A claim nobody reports on for
+-- 48 hours returns to the queue (the fix-desk-claims job), and a release or a give-up clears both.
 --
 -- reopen_count counts how many times a reporter said "Not yet" to a live fix, so a fix that goes live again
 -- tells them again under a new key (feedback:<id>:done:<n>) and they can answer "Is it fixed?" again.
@@ -35,7 +41,9 @@ ALTER TABLE `feedback_items`
   ADD COLUMN `work_brief` text NULL,
   ADD COLUMN `reporter_verdict` varchar(12) NULL,
   ADD COLUMN `picture_to_builders` tinyint(1) NOT NULL DEFAULT 0,
-  ADD COLUMN `reopen_count` int NOT NULL DEFAULT 0;
+  ADD COLUMN `reopen_count` int NOT NULL DEFAULT 0,
+  ADD COLUMN `claimed_by` varchar(80) NULL,
+  ADD COLUMN `claimed_at` timestamp NULL;
 
 -- The desk's board reads by how far the work is, and a root report counts its repeats.
 ALTER TABLE `feedback_items`

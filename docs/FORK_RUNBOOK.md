@@ -2308,3 +2308,7 @@ Admin, Integrations has two new cards, `railway_project_token` (one Railway proj
 ## The local smoke, one engine's journey alone (2026-11-30)
 
 - `APPLICANT_JOURNEY_ONLY` (2026-11-30, a laptop only, never a deploy or CI): engines, comma-separated (`firefox`), for `npx tsx scripts/browser-smoke-local.mjs`. It runs the applicant journey alone in those engines and skips the page smoke, to chase one engine's journey failure. Unset, the local smoke runs whole, as CI does.
+
+## The builders' desk for Fixes & features (2026-12-04)
+
+- No env var. One optional desk key, typed by the founder under Admin, Integrations, **Fixes & features desk key** (sealed slot `fix_desk_token`, no host variable). It is a long phrase the founder makes up, 32 characters or more; a shorter one, or one starting `vat_`, is refused at save. A builder the founder trusts sends it to the `/api/fix-desk` routes, which stay closed while no key is set or the dial `feedback.fix_desk` is off. Two jobs, `fix-desk-claims` (hourly) and `fix-desk-live` (every 15 minutes). docs/FIX_DESK_SPEC.md section 8.

@@ -158,6 +158,9 @@ export const OPEN_APIS: readonly string[] = [
   "/api/application-status",
   "/api/governance/applications",
   "/api/open-proposals/confirm",
+  // The builders' desk: a builder carries the desk's own token and no session or entry cookie, and every desk route
+  // answers 404 or 401 to anybody without it (server/routes/fixDeskOrders.ts).
+  "/api/fix-desk",
   // What link previews and the hub read.
   "/api/og",
   "/api/public",
