@@ -348,6 +348,23 @@ describe.skipIf(!configured)("the builders' desk, on a real schema", () => {
       await take("no picture at all", pic(taken, null), 400);
       await take("a picture of the wrong kind", pic(taken, { which: "after", picture: new Blob(["<svg xmlns='http://www.w3.org/2000/svg'/>"], { type: "image/png" }) }), 400);
       await take("a picture that cannot be opened", pic(taken, { which: "after", picture: new Blob([PNG], { type: "image/png" }) }), 400);
+      {
+        // Past the pixel ceiling: a real 1x1 PNG whose header then declares 8000 by 8000, its CRC made good again.
+        const sharp = (await import("sharp")).default;
+        const huge = Buffer.from(await sharp({ create: { width: 1, height: 1, channels: 3, background: "#000" } }).png().toBuffer());
+        huge.writeUInt32BE(8000, 16);
+        huge.writeUInt32BE(8000, 20);
+        let c = ~0 >>> 0;
+        for (const byte of huge.subarray(12, 29)) {
+          c ^= byte;
+          for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1;
+        }
+        huge.writeUInt32BE(~c >>> 0, 29);
+        await take("a picture past the pixel ceiling", pic(taken, { which: "after", picture: new Blob([huge], { type: "image/png" }) }), 400);
+        const frame = (bg: string) => sharp({ create: { width: 4, height: 4, channels: 3, background: bg } }).png().toBuffer();
+        const gif = await sharp([await frame("#f00"), await frame("#00f")], { join: { animated: true } }).gif().toBuffer();
+        await take("a picture that moves", pic(taken, { which: "after", picture: new Blob([gif], { type: "image/gif" }) }), 400);
+      }
       await take("a picture too large", pic(taken, { which: "after", picture: new Blob([Buffer.alloc(4 * 1024 * 1024 + 10, 1)], { type: "image/png" }) }), 413);
       await take("taking off a picture that is not there", call(`/api/fix-desk/orders/${taken}/pictures/fdp-nobody`, { method: "DELETE" }), 404);
       // The village cannot store it: the builders' folder is a file, so the write fails and the row is taken back.
