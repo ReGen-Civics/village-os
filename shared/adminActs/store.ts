@@ -348,7 +348,7 @@ export const STORE_ACTS = inPlace("store", [
     fields: [text("reportId", "The report"), person("userId", "Who")],
   },
   {
-    id: "store.fix-thanks.size", parity: ["A4"], path: FIX_THANKS, power: "admin",
+    id: "store.fix-thanks.size", parity: ["A4"], path: FIX_THANKS, power: "token.mint",
     title: "Change a fix's size",
     help: "Say whether a fix was small, medium or large, which decides what its reporter is thanked.",
     synonyms: ["fix size", "small medium large"],

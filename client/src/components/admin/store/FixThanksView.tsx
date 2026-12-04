@@ -75,7 +75,7 @@ export default function FixThanksView({ token }: { token: string }) {
   const byWord: Record<ThanksItem["sizeBy"], string> = {
     person: t({ message: "set by a person", context: "the Store, thanks for fixes: who set a size" }),
     builder: t({ message: "measured from the fix", context: "the Store, thanks for fixes: who set a size" }),
-    judge: t({ message: "the judge's call", context: "the Store, thanks for fixes: who set a size" }),
+    judge: t({ message: "the judge's call, never more than medium", context: "the Store, thanks for fixes: who set a size" }),
     none: t({ message: "nobody sized it, so it counts as small", context: "the Store, thanks for fixes: who set a size" }),
   };
   const stateWord = (i: ThanksItem): string => {
@@ -292,7 +292,7 @@ function AccountCard({ a, own, view, tokenName, sizeWord, byWord, stateWord, day
             </p>
             <p className="text-sm text-foreground">{stateWord(i)}</p>
             <div className="store-thanks-acts">
-              {i.state === "owed" && i.role === "reported" ? (
+              {may && i.state === "owed" && i.role === "reported" ? (
                 <label className="store-thanks-size">
                   <span className={LABEL}>{t({ message: "Size", context: "the Store, thanks for fixes: the size picker" })}</span>
                   <select className={FIELD} value={i.size} onChange={(e) => onSize(i.rootId, e.target.value as FixSize)}>

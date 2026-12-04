@@ -213,6 +213,15 @@ export async function releaseClaim(db: Db, id: string): Promise<void> {
   await db.query("DELETE FROM `feedback_thanks` WHERE `id` = ? AND `status` = 'sending'", [id]);
 }
 
+/** Whether this `sending` claim is older than `minutes`, on the database's own clock (never a JS clock against a stored time). */
+export async function sendingIsStale(db: Db, id: string, minutes: number): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `id` FROM `feedback_thanks` WHERE `id` = ? AND `status` = 'sending' AND `at` < NOW() - INTERVAL ? MINUTE LIMIT 1",
+    [id, Math.max(1, Math.floor(minutes))],
+  );
+  return rows.length > 0;
+}
+
 /** A thanks that waited for a second signer, now signed: sent. Only a row still `pending`. */
 export async function markPendingSent(db: Db, id: string): Promise<boolean> {
   const [res] = await db.query<ResultSetHeader>("UPDATE `feedback_thanks` SET `status` = 'sent' WHERE `id` = ? AND `status` = 'pending'", [id]);

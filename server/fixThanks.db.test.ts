@@ -40,6 +40,10 @@ vi.mock("./lib/variables", async (importOriginal) => {
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "./db/testDb";
 import { register as registerThanks } from "./routes/fixThanks";
 import { register as registerFeedback } from "./routes/feedback";
+import { register as registerVoices } from "./routes/gratitudeVoices";
+import { loadGratitude } from "./lib/profile";
+import { snapshotCycle } from "./lib/health";
+import { markLive } from "./repos/fixDesk";
 import { balanceOf, checkLedgerInvariants, loadTokenRegistry, memberAccount, registerToken, RECOGNITION_FAUCET } from "./lib/ledger";
 import { allowanceFor, HEARTS, villageId } from "./lib/economy";
 import { recordGameStart } from "./lib/gameStart";
@@ -155,6 +159,7 @@ describe.skipIf(!configured)("thanks for fixes, on a real schema", () => {
     };
     registerThanks(app, deps as never);
     registerFeedback(app, deps as never);
+    registerVoices(app, { ...deps, gratitudeLog: () => gratitudeLogRepo(pool).all(), hidingFirstName: async () => new Set<string>() } as never);
     await new Promise<void>((done) => {
       server = app.listen(0, "127.0.0.1", () => done());
     });
@@ -195,16 +200,17 @@ describe.skipIf(!configured)("thanks for fixes, on a real schema", () => {
       await report(R("r3"), "m-cy", { status: "planned" });
       const v = await list();
       const owed = Object.fromEntries(v.accounts.map((a: any) => [a.userId, a.owed]));
-      expect(owed).toEqual({ "m-ana": 10, "m-ben": 1 });
+      // The judge alone never makes a fix large (the review, 4 Dec 2026): its "large" counts as medium.
+      expect(owed).toEqual({ "m-ana": 5, "m-ben": 1 });
       expect(v.waiting.map((w: any) => w.rootId)).toEqual([R("r2")]);
-      expect(v.accounts.find((a: any) => a.userId === "m-ana").items[0]).toMatchObject({ title: `Fix ${R("r1")}`, role: "reported", size: "large", sizeBy: "judge", state: "owed" });
+      expect(v.accounts.find((a: any) => a.userId === "m-ana").items[0]).toMatchObject({ title: `Fix ${R("r1")}`, role: "reported", size: "medium", sizeBy: "judge", state: "owed" });
     });
 
     it("a root nobody sized counts as small and says so; a person's size beats the judge, and the judge never writes over it", async () => {
       await report(R("r1"), "m-ana");
       let item = (await list()).accounts[0].items[0];
       expect([item.size, item.sizeBy, item.amount]).toEqual(["small", "none", 1]);
-      expect((await call("/api/admin/fix-thanks/size", { method: "POST", as: "m-admin", json: { rootId: R("r1"), size: "medium" } })).status).toBe(200);
+      expect((await call("/api/admin/fix-thanks/size", { method: "POST", as: "m-founder", json: { rootId: R("r1"), size: "medium" } })).status).toBe(200);
       expect(await setJudgeSize(pool, R("r1"), "large")).toBe(false);
       item = (await list()).accounts[0].items[0];
       expect([item.size, item.sizeBy, item.amount]).toEqual(["medium", "person", 5]);
@@ -255,15 +261,19 @@ describe.skipIf(!configured)("thanks for fixes, on a real schema", () => {
       expect(posted).toEqual([{ token_type: HEARTS, amount: 5, source: "gratitude_received", from_account: RECOGNITION_FAUCET }]);
       const [note] = await q("SELECT `from_id`, `from_name`, `to_id`, `amount`, `message` FROM `gratitude_log` WHERE `context_ref` = ?", [R("r1")]);
       expect(note).toMatchObject({ from_id: GAME_BUILDER_ID, from_name: GAME_BUILDER, to_id: "m-ana", amount: 5 });
-      expect(note.message).toBe(`Game Builder thanks you for your feedback: Fix ${R("r1")}.`);
+      // The public record names nothing of the work (the review, 4 Dec 2026); the posting, which only the helper and
+      // admins read, says what it was for.
+      expect(note.message).toBe("Game Builder thanks you for helping improve the village.");
       expect(note.message).not.toContain("never to be repeated");
+      const [desc] = await q("SELECT `description` FROM `token_ledger` WHERE `idempotency_key` = ?", [thanksKey(R("r1"), "m-ana")]);
+      expect(desc.description).toBe(`Game Builder thanks you for your feedback: Fix ${R("r1")}.`);
       // Nobody's allowance was spent: the presser's is exactly what it was.
       expect((await allowanceFor(pool, "m-founder", 1)).remaining).toBe(allowanceBefore.remaining);
       expect(notices.map((n) => [n.userId, n.type, n.title])).toEqual([["m-ana", "feedback", `Game Builder thanks you for your feedback: Fix ${R("r1")}.`]]);
       // The repeat's reporter reads the "also reporting" words when they are sent.
       await send("m-founder", { userId: "m-ben" });
       const [also] = await q("SELECT `message` FROM `gratitude_log` WHERE `context_ref` = ?", [R("r1b")]);
-      expect(also.message).toBe(`Game Builder thanks you for also reporting: Fix ${R("r1")}.`);
+      expect(also.message).toBe("Game Builder thanks you for helping improve the village.");
       // Rule 10: their own list says what they were thanked, and nothing else about it.
       const mine = await (await call("/api/feedback/mine", { as: "m-ana" })).json();
       expect(mine.items.find((i: any) => i.id === R("r1")).thanked).toEqual({ amount: 5, tokenName: "Gratitude" });
@@ -460,6 +470,7 @@ describe.skipIf(!configured)("thanks for fixes, on a real schema", () => {
     it("a send that stopped part way is shown, and checking it against the ledger settles it", async () => {
       await report(R("r1"), "m-ana");
       await q("INSERT INTO `feedback_thanks` (`id`, `feedback_id`, `user_id`, `root_id`, `role`, `size`, `amount`, `token_slug`, `status`, `by_user_id`) VALUES (?, ?, 'm-ana', ?, 'reported', 'small', 1, 'gratitude', 'sending', 'm-founder')", [`fth-${R("r1")}`, R("r1"), R("r1")]);
+      await q("UPDATE `feedback_thanks` SET `at` = NOW() - INTERVAL 10 MINUTE WHERE `feedback_id` = ?", [R("r1")]);
       expect((await list()).accounts[0].items[0].state).toBe("sending");
       const r = await call("/api/admin/fix-thanks/resolve", { method: "POST", as: "m-founder", json: { reportId: R("r1"), userId: "m-ana" } });
       expect(await r.json()).toEqual({ success: true, now: "owed" });
@@ -480,6 +491,119 @@ describe.skipIf(!configured)("thanks for fixes, on a real schema", () => {
       const odd = await approveMintRequest({ pool, members, notify: async () => ({}) } as never, { requestId: "amr-odd", decidedBy: "m-second", signer: "m-second" });
       expect(odd.ok).toBe(false);
       expect((await q("SELECT `status` FROM `admin_mint_requests` WHERE `id` = 'amr-odd'"))[0].status).toBe("pending");
+    });
+  });
+  describe("the review of 4 Dec 2026", () => {
+    it("finding 1: the co-sign line binds the Gratitude door too; above it the item stays owed, nothing posted, no claim left", async () => {
+      dials.set("ledger.admin_mint_cosign_over", "3");
+      await report(R("r1"), "m-ana", { size: "large", sizeBy: "person" });
+      const a = await (await send("m-founder", { userId: "m-ana" })).json();
+      expect([a.sent, a.items[0].outcome]).toEqual([0, "still_owed"]);
+      expect(a.items[0].said).toContain("more than one person may send alone (3)");
+      expect(a.items[0].said).toContain("lower");
+      expect(await postings(thanksKey(R("r1"), "m-ana"))).toEqual([]);
+      expect(await q("SELECT `id` FROM `feedback_thanks` WHERE `feedback_id` = ?", [R("r1")])).toEqual([]);
+      // At or under the line it goes.
+      dials.set("ledger.admin_mint_cosign_over", "10");
+      expect((await (await send("m-founder", { userId: "m-ana" })).json()).sent).toBe(1);
+    });
+
+    it("finding 2: nobody gives the second signature on a thanks that pays them", async () => {
+      dials.set("feedback.thanks_token", COIN);
+      dials.set("ledger.admin_mint_cosign_over", "3");
+      await report(R("r1"), "m-second", { size: "large", sizeBy: "person" });
+      const a = await (await send("m-founder", { userId: "m-second" })).json();
+      const requestId = a.items[0].requestId;
+      const deps = { pool, members, notify: async () => ({}) };
+      const own = await approveMintRequest(deps as never, { requestId, decidedBy: "m-second", signer: "m-second" });
+      expect(own.ok).toBe(false);
+      expect((own as any).body.error).toContain("This thanks pays you, so someone else signs it.");
+      expect(await postings(thanksKey(R("r1"), "m-second"))).toEqual([]);
+      expect((await approveMintRequest(deps as never, { requestId, decidedBy: "m-treasurer", signer: "m-treasurer" })).ok).toBe(true);
+    });
+
+    it("finding 3: the public wall and the hero, signed out, carry no part of the work order's title", async () => {
+      await report(R("r1"), "m-ana", { brief: `Zebra crossing ${R("r1")} broken\nDetails.` });
+      expect((await (await send("m-founder", { userId: "m-ana" })).json()).sent).toBe(1);
+      const wall = await (await call("/api/game/gratitude/wall")).text();
+      const voices = await (await call("/api/game/gratitude/voices")).text();
+      expect(wall).toContain("Game Builder thanks you for helping improve the village.");
+      for (const body of [wall, voices]) {
+        expect(body).not.toContain("Zebra");
+        expect(body).not.toContain(R("r1"));
+      }
+    });
+
+    it("finding 3: a grant waiting for a second signer can be put to the whole village, so its reason names nothing of the work", async () => {
+      dials.set("feedback.thanks_token", COIN);
+      dials.set("ledger.admin_mint_cosign_over", "3");
+      await report(R("r1"), "m-ana", { size: "large", sizeBy: "person", brief: `Zebra crossing ${R("r1")} broken
+Details.` });
+      const a = await (await send("m-founder", { userId: "m-ana" })).json();
+      const [row] = await q("SELECT `reason` FROM `admin_mint_requests` WHERE `id` = ?", [a.items[0].requestId]);
+      expect(row.reason).toBe("Thanks for helping improve the village's app.");
+      // The helper's own notice, which only they read, still says what it was for once it is sent.
+      await approveMintRequest({ pool, members, notify: async () => ({}) } as never, { requestId: a.items[0].requestId, decidedBy: "m-treasurer", signer: "m-treasurer" });
+      await list();
+      expect(notices.find((n) => n.userId === "m-ana")?.title).toContain("Zebra crossing");
+    });
+
+    it("finding 4: the Game Builder is never a distinct giver, in the split with or without the roll, the profile or the snapshot; its amount still counts", async () => {
+      await report(R("r1"), "m-cy", { size: "large", sizeBy: "person" });
+      await send("m-founder", { userId: "m-cy" });
+      const entries = await gratitudeLogRepo(pool).all();
+      const cycleId = entries.find((e) => e.fromId === GAME_BUILDER_ID && e.toId === "m-cy")!.cycleId;
+      const open = settleCycle(entries, cycleId).find((s) => s.userId === "m-cy")!;
+      expect(open.distinctSenders).toBe(0);
+      expect(open.receivedEligible).toBeGreaterThanOrEqual(10);
+      const g = await loadGratitude(pool, villageId(), "m-cy", new Date(0));
+      expect(g.receivedThisSeason).toBe(0);
+      const n = 900000 + T;
+      await snapshotCycle(pool, { id: cycleId, cycleNumber: n, startsAt: new Date(0).toISOString(), endsAt: new Date(Date.now() + 86_400_000).toISOString() }, new Set());
+      const [snap] = await q("SELECT `meta` FROM `health_snapshots` WHERE `cycle_number` = ? AND `metric_key` = 'gratitude_senders_distinct'", [n]);
+      const meta = typeof snap.meta === "string" ? JSON.parse(snap.meta) : snap.meta;
+      const people = (await q("SELECT DISTINCT `from_id` FROM `gratitude_log` WHERE `cycle_id` = ? AND `from_id` <> ?", [cycleId, GAME_BUILDER_ID])).length;
+      expect(meta.rawSenders).toBe(people);
+    });
+
+    it("finding 5: sizing is a mint-power holder's press, never by someone who reported that fix", async () => {
+      await report(R("r1"), "m-ana");
+      await report(R("r1b"), "m-second", { root: R("r1") });
+      const size = (as: string) => call("/api/admin/fix-thanks/size", { method: "POST", as, json: { rootId: R("r1"), size: "large" } });
+      expect((await size("m-admin")).status).toBe(403);
+      expect((await size("m-bot")).status).toBe(403);
+      const mine = await size("m-second");
+      expect(mine.status).toBe(409);
+      expect((await mine.json()).error).toContain("you reported this fix");
+      expect((await size("m-founder")).status).toBe(200);
+      const item = (await list()).accounts.find((a: any) => a.userId === "m-ana").items[0];
+      expect([item.size, item.sizeBy]).toEqual(["large", "person"]);
+    });
+
+    it("finding 7: a fix that comes back and goes live again must be confirmed again; who was thanked stays thanked", async () => {
+      await report(R("r1"), "m-ana", { verdict: null });
+      await report(R("r1b"), "m-ben", { root: R("r1") });
+      await call("/api/admin/fix-thanks/confirm", { method: "POST", as: "m-founder", json: { rootId: R("r1") } });
+      await send("m-founder", { userId: "m-ana" });
+      await q("UPDATE `feedback_items` SET `status` = 'planned', `work_state` = 'reopened', `reopen_count` = 1 WHERE `id` = ?", [R("r1")]);
+      expect(await markLive(pool, R("r1"))).toBe(true);
+      const [root] = await q("SELECT `confirmed_at`, `confirmed_by` FROM `feedback_items` WHERE `id` = ?", [R("r1")]);
+      expect(root).toEqual({ confirmed_at: null, confirmed_by: null });
+      const v = await list();
+      expect(v.waiting.map((w: any) => w.rootId)).toContain(R("r1"));
+      expect(v.accounts.find((a: any) => a.userId === "m-ben")).toBeUndefined();
+      expect((await q("SELECT `status` FROM `feedback_thanks` WHERE `feedback_id` = ?", [R("r1")]))[0].status).toBe("sent");
+    });
+
+    it("finding 8: Check it never lets go of a send younger than five minutes", async () => {
+      await report(R("r1"), "m-ana");
+      await q("INSERT INTO `feedback_thanks` (`id`, `feedback_id`, `user_id`, `root_id`, `role`, `size`, `amount`, `token_slug`, `status`, `by_user_id`) VALUES (?, ?, 'm-ana', ?, 'reported', 'small', 1, 'gratitude', 'sending', 'm-founder')", [`fth-y-${R("r1")}`, R("r1"), R("r1")]);
+      const young = await call("/api/admin/fix-thanks/resolve", { method: "POST", as: "m-founder", json: { reportId: R("r1"), userId: "m-ana" } });
+      expect(young.status).toBe(409);
+      expect((await young.json()).error).toContain("in progress");
+      expect((await list()).accounts[0].items[0].state).toBe("sending");
+      await q("UPDATE `feedback_thanks` SET `at` = NOW() - INTERVAL 6 MINUTE WHERE `feedback_id` = ?", [R("r1")]);
+      expect(await (await call("/api/admin/fix-thanks/resolve", { method: "POST", as: "m-founder", json: { reportId: R("r1"), userId: "m-ana" } })).json()).toEqual({ success: true, now: "owed" });
     });
   });
 });

@@ -302,6 +302,9 @@ export async function markLive(db: Db, rootId: string): Promise<boolean> {
     const [rows] = await db.query<RowDataPacket[]>("SELECT `reopen_count` FROM `feedback_items` WHERE `id` = ? LIMIT 1", [rootId]);
     if (Number(rows[0]?.reopen_count ?? 0) > 0) {
       await db.query("UPDATE `feedback_items` SET `reporter_verdict` = NULL WHERE `id` = ? OR `duplicate_of` = ?", [rootId, rootId]);
+      // A founder's "Confirm it works" was about the fix that came back, so the second fix is confirmed afresh before
+      // anybody new is owed thanks for it (the coordinator's review, 4 Dec 2026). Thanks already sent stay sent.
+      await db.query("UPDATE `feedback_items` SET `confirmed_at` = NULL, `confirmed_by` = NULL WHERE `id` = ? AND `confirmed_at` IS NOT NULL", [rootId]);
     }
   }
   return moved;

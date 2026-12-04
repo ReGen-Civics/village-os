@@ -164,6 +164,11 @@ export async function approveMintRequest(deps: MintRequestDeps, input: ApproveIn
   if (input.signer !== null && request.requestedBy === input.signer) {
     return no(409, "A second steward means somebody else. You asked for this grant", "second_steward_required");
   }
+  // NOBODY SIGNS THEIR OWN THANKS (the coordinator's review, 4 Dec 2026). Only for the fix desk's thanks: whether the
+  // person a hand-mint pays may give its second signature is the founder's question, and that rule is unchanged here.
+  if (request.ledgerSource === "fix_thanks" && input.signer !== null && input.signer === request.toUserId) {
+    return no(403, "This thanks pays you, so someone else signs it. Ask another person who holds the mint power.", "own_thanks");
+  }
   if (!input.viaBallotId && (await openBallotFor(pool, MINT_REQUEST, request.id))) return no(409, UNDER_A_VOTE, "under_a_vote");
   const checked = await grantRefusal(deps, request, input.signer);
   if (checked.refused) return checked.refused;

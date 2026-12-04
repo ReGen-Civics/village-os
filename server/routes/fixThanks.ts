@@ -9,13 +9,13 @@
  *   POST /api/admin/fix-thanks/skip       { reportId, userId, why }: recorded, moves nothing
  *   POST /api/admin/fix-thanks/unskip     { reportId, userId }: owed again
  *   POST /api/admin/fix-thanks/resolve    { reportId, userId }: a send that stopped part way, settled from the ledger
- *   POST /api/admin/fix-thanks/size       { rootId, size }: a person sets a fix's size
+ *   POST /api/admin/fix-thanks/size       { rootId, size }: a mint-power holder sets a fix's size, never their own fix's
  *   POST /api/admin/fix-thanks/confirm    { rootId }: a founder's "Confirm it works"
  *
  * EVERY PRESS IS A PERSON'S. The connector and an agent's account are refused at each one before anything is read, and
  * no job calls any of them. Sending, skipping and resolving go through the ONE capability gate with `token.mint`, the
- * power the hand-mint asks: who may mint by hand may thank, and nobody else. A size is a desk act (`isAdmin`, as the
- * Fire's own presses). Confirming is a founder's (`actsAsFounder`). The send route is closed to every agent setting by
+ * power the hand-mint asks: who may mint by hand may thank, and nobody else. A size decides an amount, so it asks the
+ * same power, and nobody sizes a fix they reported. Confirming is a founder's (`actsAsFounder`). The send route is closed to every agent setting by
  * the money rule (shared/valueRoutes.ts, CLOSED_NOW).
  *
  * Nothing about an amount, a size or a token is read from a request body: the server computes them at the press.
@@ -139,8 +139,8 @@ export function register(app: Express, deps: Deps): void {
   });
 
   app.post("/api/admin/fix-thanks/size", async (req, res) => {
-    if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required", message: "Sign in as an admin to change a fix's size." });
-    const me = await person(req, res);
+    // The size decides an amount, so it is the senders' press (the coordinator's review, 4 Dec 2026).
+    const me = await thanker(req, res, "token.mint");
     if (!me) return;
     const rootId = idOf(req.body?.rootId);
     if (!rootId) return res.status(400).json({ error: "Change the size beside the fix you mean." });

@@ -373,6 +373,7 @@ import { registerFixDeskJudge } from "./lib/fixDeskJudge";
 import { register as registerFixDeskOrders, FIX_DESK_CARD } from "./routes/fixDeskOrders";
 import { register as registerFixThanks } from "./routes/fixThanks";
 import { cosignOver, handMint } from "./lib/handMint";
+import { distinctGivers } from "../shared/fixThanks";
 import { fixDeskTokenWriteRefusal, runFixDeskClaims, runFixDeskLive } from "./lib/fixDeskOrders";
 import { register as registerSubmissionHandlingRoutes } from "./routes/submissionHandling";
 import { register as registerCharacterPortraitRoutes } from "./routes/characterPortraits";
@@ -19637,7 +19638,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       totals: {
         received: log.filter((g) => g.toId === user.id).reduce((n, g) => n + (Number(g.amount) || 0), 0),
         sent: log.filter((g) => g.fromId === user.id).reduce((n, g) => n + (Number(g.amount) || 0), 0),
-        distinctAcknowledgers: new Set(log.filter((g) => g.toId === user.id).map((g) => g.fromId)).size,
+        distinctAcknowledgers: distinctGivers(log.filter((g) => g.toId === user.id).map((g) => g.fromId)), // people only, never the Game Builder (shared/fixThanks.ts)
       },
       byCycle: await memberMoonFlows(getPool(), dists, user.id, closedCycleIds),
     });

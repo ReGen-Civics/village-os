@@ -34,7 +34,9 @@ import {
   effectiveSize,
   FIX_THANKS_SOURCE,
   GAME_BUILDER,
+  GAME_BUILDER_PUBLIC,
   isFixSize,
+  MINT_THANKS_REASON,
   THANKS_DIALS,
   THANKS_GRATITUDE,
   thanksKey,
@@ -59,7 +61,7 @@ import { parseCycleId } from "./gratitude-cycles";
 import { issuanceRefusal } from "./gameStart";
 import { mintCycleStart } from "./mintCap";
 import { mintRecipientRefusal } from "./gratitude";
-import { handMint, type HandMintDeps } from "./handMint";
+import { cosignOver, handMint, type HandMintDeps } from "./handMint";
 import { recordEvent } from "./events";
 import { numberVar, stringVar } from "./variables";
 import { linkFor } from "./fixDesk";
@@ -79,6 +81,7 @@ import {
   peopleByIds,
   releaseClaim,
   repeatsOf,
+  sendingIsStale,
   setSizeByPerson,
   thanksFor,
   unskipThanks,
@@ -324,7 +327,7 @@ export async function giveGameBuilderThanks(
       }
       const { key: cycleId } = cycleWindow(new Date());
       const noteId = await insertGameBuilderNote(conn, {
-        villageId: villageId(), toUserId: t.userId, toName: t.userName, amount: t.amount, message: t.sentence,
+        villageId: villageId(), toUserId: t.userId, toName: t.userName, amount: t.amount, message: GAME_BUILDER_PUBLIC,
         reportId: t.reportId, cycleId, cycleNumber: parseCycleId(cycleId), key: nonce,
       });
       if (!noteId) {
@@ -425,6 +428,16 @@ export async function sendThanks(deps: FixThanksDeps, input: SendInput): Promise
       items.push({ ...base, outcome: "still_owed", said: `Thanks for ${c.role === "also_reported" ? "also reporting" : `a ${c.size} fix`} is set to 0, so nothing is sent for it. Change the amount in the Store's settings to send it.` });
       continue;
     }
+    /*
+     * THE CO-SIGN LINE BINDS THE GRATITUDE DOOR TOO (the coordinator's review, 4 Dec 2026). The mint door sends an item
+     * above `ledger.admin_mint_cosign_over` to a second signer; the Game Builder's door has no second signer, so an item
+     * above the line stays owed, before anything is claimed or posted.
+     */
+    const line = cosignOver();
+    if (gratitude && line > 0 && amount > line) {
+      items.push({ ...base, outcome: "still_owed", said: `This thanks is ${amount} ${tokenName}, more than one person may send alone (${line}). Nothing was sent, and it is still owed. To send it, lower the amount for ${c.role === "also_reported" ? "small" : c.size} fixes in the settings above the list, or raise the line for a second signer in the mint's settings.` });
+      continue;
+    }
     const claim = await claimThanks(pool, {
       feedbackId: reportId, userId: input.userId, rootId: c.root.id, role: c.role, size: c.size, amount,
       tokenSlug: settings.token, status: "sending", byUserId: input.presserId, note: null,
@@ -442,6 +455,8 @@ export async function sendThanks(deps: FixThanksDeps, input: SendInput): Promise
         items.push({ ...base, amount: fromLedgerUnits(before.token, before.amount), token: before.token, outcome: "already_sent", said: "This one was already sent before, so nothing more moved." });
         continue;
       }
+      // The helper's own words of thanks, with what they helped with: their notice and their ledger line. The public
+      // record and a grant the village may vote on say none of it (GAME_BUILDER_PUBLIC, MINT_THANKS_REASON).
       const sentence = thanksSentence(c.role, c.title, gratitude);
       if (gratitude) {
         if (await gameBuilderNoteExists(pool, villageId(), key.slice(0, 120))) {
@@ -461,7 +476,7 @@ export async function sendThanks(deps: FixThanksDeps, input: SendInput): Promise
         continue;
       }
       const out = await handMint(deps, {
-        slug: settings.token, toUserId: input.userId, amount, reason: sentence, contribution: "other",
+        slug: settings.token, toUserId: input.userId, amount, reason: MINT_THANKS_REASON, contribution: "other",
         actingId: input.presserId, tag: { source: FIX_THANKS_SOURCE, reportId, userId: input.userId },
       });
       if (out.status === 200) {
@@ -521,6 +536,9 @@ async function tellHelper(deps: FixThanksDeps, c: Candidate, userId: string, amo
 
 // ── The small presses that move nothing ────────────────────────────────────
 
+/** How old a `sending` claim must be before "Check it" may settle it. */
+export const RESOLVE_AFTER_MINUTES = 5;
+
 type Plain = { ok: true } | { ok: false; status: number; error: string };
 
 async function candidateFor(pool: Pool, reportId: string, userId: string): Promise<Candidate | null> {
@@ -554,6 +572,11 @@ export async function unskip(pool: Pool, t: { reportId: string; userId: string; 
 /** A person sets a fix's size. Moves nothing; the amount owed follows it until a thanks is sent. */
 export async function setSize(pool: Pool, t: { rootId: string; size: unknown; byUserId: string }): Promise<Plain> {
   if (!isFixSize(t.size)) return { ok: false, status: 400, error: "Choose small, medium or large." };
+  // Nobody sizes a fix they reported (the coordinator's review, 4 Dec 2026): the size decides what they are thanked.
+  const family = [...(await liveRoots(pool)).filter((r) => r.id === t.rootId), ...(await repeatsOf(pool, [t.rootId]))];
+  if (family.some((f) => f.submittedBy === t.byUserId)) {
+    return { ok: false, status: 409, error: "Someone else sets the size, because you reported this fix or the same thing. Ask another person who holds the mint power." };
+  }
   if (!(await setSizeByPerson(pool, t.rootId, t.size))) return { ok: false, status: 404, error: "That report is not one whose size can be set: it is a repeat, a report of how something felt, or it is gone. Read the list again." };
   void recordEvent(pool, { kind: "audit", text: `fix-thanks:size:${t.rootId}:${t.size}`, actorUserId: t.byUserId, entityType: "feedback", entityRef: t.rootId, audience: "admin" });
   return { ok: true };
@@ -579,6 +602,10 @@ export async function confirmWorks(pool: Pool, t: { rootId: string; byUserId: st
 export async function resolveSending(pool: Pool, t: { reportId: string; userId: string; byUserId: string }): Promise<{ ok: true; now: "sent" | "owed" } | { ok: false; status: number; error: string }> {
   const row = await thanksFor(pool, t.reportId, t.userId);
   if (!row || row.status !== "sending") return { ok: false, status: 409, error: "This one is not stuck part way. Read the list again." };
+  // A send may still be running: only a claim older than five minutes, on the database's own clock, is settled here.
+  if (!(await sendingIsStale(pool, row.id, RESOLVE_AFTER_MINUTES))) {
+    return { ok: false, status: 409, error: "A send for this one is in progress. Try again in a few minutes." };
+  }
   const moved = await postingByKey(pool, thanksKey(t.reportId, t.userId));
   if (moved) {
     await finishThanks(pool, row.id, { status: "sent", amount: fromLedgerUnits(moved.token, moved.amount), tokenSlug: moved.token, mintRequestId: null, note: "Resolved by a person: it had moved." });

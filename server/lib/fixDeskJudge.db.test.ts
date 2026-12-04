@@ -345,7 +345,8 @@ describe.skipIf(!configured)("the fix desk's judge, on a real schema", () => {
     const ids = await Promise.all(Object.keys(answers).map((title) => report({ title })));
     await run();
     const sizes = await Promise.all(ids.map(async (id) => [(await row(id)).size, (await row(id)).size_by]));
-    expect(sizes).toEqual([["small", "judge"], ["large", "judge"], ["medium", "judge"], ["medium", "judge"], [null, null]]);
+    // The judge alone never reaches large (the review, 4 Dec 2026): its "large" is written as medium.
+    expect(sizes).toEqual([["small", "judge"], ["medium", "judge"], ["medium", "judge"], ["medium", "judge"], [null, null]]);
   });
 
   it("never writes over a size a person set, and how something felt gets none", async () => {

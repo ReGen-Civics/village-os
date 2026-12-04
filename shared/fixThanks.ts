@@ -87,7 +87,7 @@ export function effectiveSize(s: StoredSize): { size: FixSize; by: SizeBy } {
     const measured = sizeFromMeasure({ files: s.fixFiles, lines: s.fixLines, migration: !!s.fixMigration, clientOnly: null });
     if (measured) return { size: measured, by: "builder" };
   }
-  if (isFixSize(s.size)) return { size: s.size, by: "judge" };
+  if (isFixSize(s.size)) return { size: judgeCap(s.size), by: "judge" };
   return { size: "small", by: "none" };
 }
 
@@ -95,9 +95,15 @@ export function effectiveSize(s: StoredSize): { size: FixSize; by: SizeBy } {
 export function judgeSizeFor(lane: string | null, kind: string, said: unknown): FixSize | null {
   if (kind === "feedback") return null;
   if (lane === "green") return "small";
-  if (lane === "yellow") return isFixSize(said) ? said : "medium";
+  if (lane === "yellow") return said === "small" ? "small" : "medium";
   return null;
 }
+
+/**
+ * THE JUDGE ALONE NEVER REACHES LARGE (the coordinator's review, 4 Dec 2026). A judge reads words, never the change,
+ * so its word is capped at medium; only a builder's measure or a person's press makes a fix large.
+ */
+export const judgeCap = (size: FixSize): FixSize => (size === "large" ? "medium" : size);
 
 /** The dials, whole tokens. 0 means nothing is sent for that size: caps fail closed. */
 export const THANKS_DIALS = {
@@ -157,6 +163,28 @@ export const THANKS_GRATITUDE = "gratitude";
  */
 export const GAME_BUILDER_ID = "sys:game-builder";
 export const GAME_BUILDER = "Game Builder";
+
+/**
+ * WHAT THE PUBLIC RECORD OF A GAME BUILDER THANKS SAYS (the coordinator's review, 4 Dec 2026). The gratitude wall and
+ * its hero are read by anybody, so the record names nothing of the work beside the person thanked. What it was for
+ * stays where only the helper and admins read it: their notice, their own card, and the ledger posting's description.
+ * Spanish, for the record's readers (needs-native-review): "Game Builder te agradece por ayudar a mejorar la aldea."
+ */
+export const GAME_BUILDER_PUBLIC = "Game Builder thanks you for helping improve the village.";
+
+/**
+ * The reason a thanks in a minted token carries on the hand-mint's own row. A grant that waits for a second signer can
+ * be put to the whole village as a vote (server/lib/mintRequests.ts `putMintRequestToVillage` quotes the reason), so
+ * it names nothing of the work either.
+ */
+export const MINT_THANKS_REASON = "Thanks for helping improve the village's app.";
+
+/** How many different PEOPLE gave: the Game Builder is the village, never a person, and is never counted. */
+export function distinctGivers(fromIds: Iterable<string>): number {
+  const people = new Set<string>();
+  for (const id of Array.from(fromIds)) if (!isGameBuilder(id)) people.add(String(id));
+  return people.size;
+}
 
 /** Whether a gratitude row's giver is the Game Builder. */
 export const isGameBuilder = (fromId: unknown): boolean => fromId === GAME_BUILDER_ID;

@@ -6,8 +6,11 @@
  * the co-sign line, and "a grant to yourself waits for a second signer". Re-implementing any of those beside the route
  * would be a second copy of the value rules to keep in step forever, so the body of the route moved here UNCHANGED in
  * what it checks, in what order, with which status and words, and in what it writes and posts. The route now parses
- * its body exactly as before and hands the rest to `handMint`; its answers are byte for byte what they were
- * (server/handMint.db.test.ts holds the route to them).
+ * its body exactly as before and hands the rest to `handMint`; its answers are byte for byte what they were. The
+ * suites that drive the real route and pin its answers: server/tokenMint.routes.e2e.test.ts (a reason is required,
+ * a member is refused, a self-grant waits and its own signature is refused), server/adminTokens.e2e.test.ts (the
+ * threshold, the cap with what waits counted, a member refused), server/mintCap.e2e.test.ts (the cap's own refusal
+ * and every door's source) and server/decimals.routes.e2e.test.ts (the units a hand-mint posts, one cap across doors).
  *
  * THE ONE ADDITION is `tag`, and only the fix desk's thanks passes it. Absent, nothing below behaves differently. With
  * it:
