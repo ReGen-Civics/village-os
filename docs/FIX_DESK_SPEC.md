@@ -61,6 +61,10 @@ And on which token thanks are paid in, and on releasing train 187's two waiting 
 > "2. Let's pay in gratitude for now but have a selector in the store to decide what to pay in."
 > "Yes, ship them"
 
+And, asked whether thanks in Gratitude should come from the sender's own allowance or be minted by the village:
+
+> "Let's have the village mint it from a Game Builder account so their things i "Game builder thanks you for your feedback abc, about what they did""
+
 Everything else in this file is the spec writer's proposal and may be improved, never against the words above.
 
 ---
@@ -370,7 +374,7 @@ A view on the Fire's board, **Who helped**, read from what the desk already keep
 
 **The amounts** are three settings shown and edited in the Store: 1 for small, 5 for medium, 10 for large. A fourth, a selector in the Store, says how thanks are paid. It starts on Gratitude ("Let's pay in gratitude for now but have a selector in the store to decide what to pay in").
 
-**Thanks in Gratitude are a person thanking a person.** The platform's rule stands: the village never mints, grants or pays Gratitude; it is only ever sent from one member to another (`GRATITUDE_ONLY_SENT`). So on this way the person who presses Send gives it from their own gratitude for the moon, through the gratitude door that already exists, with a note saying what it was for. That door's own limits hold (the sender's allowance, the share any one person may receive, never oneself); an item they stop stays owed and the Store says so. **Any other token on the selector is minted** by the village through the mint door, as below.
+**Thanks in Gratitude come from Game Builder, and the village mints them** (Rye's ruling above). This is one named exception to the platform's rule that the village never mints, grants or pays Gratitude: thanks for a fix its reporter confirmed, sent by a person's press in the Store. The helper receives it as they receive any gratitude, from **Game Builder**, with the words "Game Builder thanks you for your feedback: <what was fixed>". It spends nobody's own allowance. It is bounded by its own setting, the most Game Builder may give in one moon (zero means none), shown with the amounts in the Store. Game Builder is a name for the village's own thanks, never a member: it cannot sign in, vote, hold a seat or receive anything, and nothing is created on any village when this code is deployed. Every other door that refuses Gratitude still refuses it. **Any other token on the selector is minted** through the mint door, as below.
 
 **The Store's view, "Thanks for fixes"** (`/admin?place=store&view=fix-thanks`): one row per account with every change they helped with (the judge's title, what they did, its size, when it was confirmed, the amount), the total owed and the total already sent. A holder of the mint power presses **Send all** for an account, or **Send** on one item ("so I can confirm a total amount for an account or piecemeal"), or **Skip** an item with a sentence. The Fire's "Who helped" shows what each person has been sent.
 
