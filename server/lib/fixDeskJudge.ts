@@ -22,7 +22,8 @@
  *   5. The floors run in code (shared/fixDeskJudge.ts `applyFloors`) and only ever raise a lane.
  *   6. Who is accepted without a wait, decided as the judgment lands (spec 6.4): the reporter acts as a founder and the
  *      lane is green or yellow, as `founder`; else a green lane while `feedback.green_lane` is `auto`, as `green`; else
- *      it waits for a person. `acceptFeedback` keeps its own refusals (the day's cap, not a founder, red), and on any
+ *      it waits for a person. Only a report sent in the last 24 hours, by the database's clock: a backlog is judged and
+ *      never accepted without a press. `acceptFeedback` keeps its own refusals (the day's cap, not a founder, red), and on any
  *      refusal the row simply waits.
  *
  * WHEN THE MODEL CANNOT BE REACHED (no key, a spent day's budget, the burst guard, a refusal, a timeout) the run stops
@@ -40,7 +41,7 @@ import { registerJob } from "./scheduler";
 import { boolVar, stringVar } from "./variables";
 import { actsAsFounder } from "../repos/agentAccounts";
 import { deskRowById, roleOf, setDuplicateOf } from "../repos/fixDesk";
-import { openRoots, recordUnreadableTry, rowsToJudge, writeJudgment, writeRepeatNote, type JudgeRow } from "../repos/fixDeskJudge";
+import { openRoots, recordUnreadableTry, rowsToJudge, sentWithinHours, writeJudgment, writeRepeatNote, type JudgeRow } from "../repos/fixDeskJudge";
 import { cleanWords, readStoredAnswers } from "../../shared/fixDesk";
 import { cleanContextPath, readStoredContext, scrubContextText } from "../../shared/fixDeskContext";
 import {
@@ -58,6 +59,8 @@ export const JUDGE_BATCH = 10;
 /** How long one answer may take before the row is left for a later run. */
 export const JUDGE_TIMEOUT_MS = 45_000;
 const EVERY_MS = 5 * 60 * 1000;
+/** A report older than this is judged and never accepted without a wait (see `acceptIfAllowed`). */
+export const JUDGE_ACCEPT_FRESH_HOURS = 24;
 
 export interface JudgeDeps extends FixDeskDeps {
   /** Write down what one call cost (server/index.ts `noteAssistantUsage`). */
@@ -89,12 +92,6 @@ export function pathOf(row: { contextJson: string | null; pageUrl: string | null
   } catch {
     return null;
   }
-}
-
-/** Everything the person said, in one string, for the money floor. */
-function wordsOf(row: JudgeRow): string {
-  const answers = readStoredAnswers(row.answersJson).map((a) => `${a.q} ${a.a}`);
-  return [row.title, row.detail, row.understood ?? "", ...answers].join("\n");
 }
 
 /** The report as the model reads it: fenced as data. Never the reporter's name or id. */
@@ -156,11 +153,19 @@ const noteOf = (text: string): string => cleanWords(scrubContextText(text), JUDG
  * is automatically processed", and "1. founders only". A founder's report, green or yellow, as `founder`; anyone
  * else's green report only while `feedback.green_lane` is `auto` ("2. great!": until then every one waits for a
  * press). Red never: "yes to your suggestions", a red item is accepted only by a founder's own press.
+ *
+ * NEVER FROM A BACKLOG (the coordinator's review, 4 Dec 2026). Turning `feedback.fix_desk` on judges every waiting
+ * report, old ones included, and that is useful: a lane, a note and a work order on an old card at the Fire. But a
+ * founder's months-old report becoming a work order the moment the dial goes on is not what a founder pressing the dial
+ * expects. So only a report sent less than JUDGE_ACCEPT_FRESH_HOURS ago may be accepted here; an older one always waits
+ * for a person's press. The age is read in SQL on the database's own clock (`sentWithinHours`), never a JS clock held
+ * against a stored timestamp, because the two can sit in different offsets.
  */
 async function acceptIfAllowed(deps: JudgeDeps, id: string): Promise<boolean> {
   const pool = deps.getPool();
   const now = await deskRowById(pool, id);
   if (!now || now.kind === "feedback" || now.duplicateOf) return false;
+  if (!(await sentWithinHours(pool, id, JUDGE_ACCEPT_FRESH_HOURS))) return false;
   const lane = now.judgeLane;
   if (lane !== "green" && lane !== "yellow") return false;
   const sender = now.submittedBy;
@@ -229,7 +234,6 @@ export async function runFixDeskJudge(deps: JudgeDeps): Promise<JudgeRunSummary>
         brief: answer.brief,
         wordsSuffice: answer.wordsSuffice,
         pagePath: path,
-        words: wordsOf(row),
         hasPicture: row.hasPicture,
         reporterName: row.reporterName,
       });

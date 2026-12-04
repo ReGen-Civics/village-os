@@ -104,6 +104,18 @@ export async function writeJudgment(db: Db, j: { id: string; lane: JudgeLane | n
   return Number(res.affectedRows ?? 0) > 0;
 }
 
+/**
+ * Whether this report was sent less than `hours` ago, on the database's own clock: `created_at` and NOW() are read by
+ * the same server in the same offset, so no host's clock or zone can move the answer. An unknown id is not fresh.
+ */
+export async function sentWithinHours(db: Db, id: string, hours: number): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT (`created_at` > NOW() - INTERVAL ? HOUR) AS fresh FROM `feedback_items` WHERE `id` = ? LIMIT 1",
+    [Math.max(0, Math.floor(hours)), id],
+  );
+  return Number(rows[0]?.fresh ?? 0) === 1;
+}
+
 /** The judge's reason on a report it linked as a repeat. The lane and the time stay empty: a repeat is never judged. */
 export async function writeRepeatNote(db: Db, id: string, note: string): Promise<void> {
   await db.query("UPDATE `feedback_items` SET `judge_note` = ? WHERE `id` = ?", [note, id]);

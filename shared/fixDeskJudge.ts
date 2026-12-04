@@ -159,13 +159,16 @@ export const higherLane = (a: JudgeLane, b: JudgeLane): JudgeLane => (RANK[a] >=
 const MONEY = ALWAYS_A_PERSON.find((r) => r.key === "money");
 
 /**
- * Whether a page path or a person's words match the money rule of `ALWAYS_A_PERSON` (shared/agentAdmin.ts), imported
- * and never copied. The rule reads paths; on words its pattern reads the same, and a report that merely mentions pay
- * or a payment goes to a founder, which is the side to err on. Fails closed: no rule found, everything is money.
+ * Whether a page's path matches the money rule of `ALWAYS_A_PERSON` (shared/agentAdmin.ts), imported and never
+ * copied. A PATH ONLY, never a person's words (the coordinator's review, 4 Dec 2026): the rule's pattern is written for
+ * route paths, and on prose it turned "the approval page has a typo" or "I'd like a budget view" red, so a founder's
+ * own small fix waited for his own press, the opposite of "only involving me where needed". Words near money are the
+ * model's to sort (its prompt sends them red), and the diff is read again mechanically before any change lands.
+ * Fails closed: no rule found, every path is money.
  */
-export function namesMoney(text: string): boolean {
+export function namesMoney(path: string): boolean {
   if (!MONEY) return true;
-  return MONEY.test("POST", String(text ?? ""));
+  return MONEY.test("GET", String(path ?? ""));
 }
 
 /** Why code raised or cleared what the model said, for the note the desk reads. */
@@ -177,9 +180,8 @@ export interface FloorInput {
   lane: JudgeLane;
   brief: string | null;
   wordsSuffice: boolean;
+  /** The page's path. The money floor reads this and nothing the person wrote. */
   pagePath: string | null;
-  /** Everything the person said: the title, the words, the read-back and the answers. */
-  words: string;
   hasPicture: boolean;
   /** The reporter's display name, when one is known. */
   reporterName: string | null;
@@ -206,7 +208,7 @@ export function containsName(text: string, name: string | null): boolean {
  * lane or clears a brief; none lowers anything.
  *
  *   - kind `feedback` gets no lane and no brief, ever;
- *   - a page path or words that match the money rule are red;
+ *   - a page whose path matches the money rule is red (the path only: the person's words are the model's to sort);
  *   - a report with a picture is never green unless the model said its words alone suffice (it cannot see the picture);
  *   - the brief is scrubbed and bounded; a brief that names the reporter is not stored, and the lane is at least yellow;
  *   - a green report with no brief is yellow: there is nothing for a builder to build from.
@@ -222,7 +224,7 @@ export function applyFloors(f: FloorInput): FloorResult {
     if (next !== lane) raised.push(why);
     lane = next;
   };
-  if ((f.pagePath && namesMoney(f.pagePath)) || namesMoney(f.words)) raise("red", "money");
+  if (f.pagePath && namesMoney(f.pagePath)) raise("red", "money");
   if (f.hasPicture && !f.wordsSuffice) raise("yellow", "picture");
   let brief = f.brief === null ? null : scrubContextText(f.brief.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ")).trim().slice(0, JUDGE_BRIEF_MAX).trim() || null;
   if (brief && containsName(brief, f.reporterName)) {
@@ -236,7 +238,7 @@ export function applyFloors(f: FloorInput): FloorResult {
 
 /** The sentence code adds to the judge's note for each floor it applied, so the desk reads why the lane is what it is. */
 export const FLOOR_WORDS: Record<FloorReason, string> = {
-  money: "Raised to red: the page or the words touch money, which a founder decides.",
+  money: "Raised to red: the page is a money page, which a founder decides.",
   picture: "Not green: the report came with a picture the judge cannot see, and its words alone do not pin the problem down.",
   no_brief: "Not green: there is no work order to build from.",
   names_reporter: "The judge's work order named the person who sent it, so it was not kept. A person at the desk writes one.",

@@ -23,7 +23,6 @@ const floorBase = {
   brief: "Fix the typo on the quests page\nThe heading says Qeusts.",
   wordsSuffice: true,
   pagePath: "/quests",
-  words: "The heading on the quests page says Qeusts.",
   hasPicture: false,
   reporterName: "Ana Lucia",
 };
@@ -96,13 +95,17 @@ describe("the floors", () => {
     expect(r.raised).toContain("money");
   });
 
-  it("makes money in the words red", () => {
-    expect(applyFloors({ ...floorBase, words: "The payout button does nothing" }).lane).toBe("red");
+  it("reads the page's path only: a brief or words about a budget on an ordinary page are not raised by code", () => {
+    // The floor takes no words at all (the coordinator's review, 4 Dec 2026); the model sorts words near money.
+    const r = applyFloors({ ...floorBase, brief: "Add a budget view\nOn the quests page, show the quest's budget." });
+    expect(r.lane).toBe("green");
+    expect(r.raised).not.toContain("money");
   });
 
   it("imports the money rule: what the rule reads as money, the floor does", () => {
     expect(namesMoney("/api/admin/ledger")).toBe(true);
     expect(namesMoney("/quests")).toBe(false);
+    expect(namesMoney("/store/purchase")).toBe(true);
   });
 
   it("never makes a picture report green unless the words alone suffice", () => {
