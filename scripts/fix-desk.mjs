@@ -802,7 +802,10 @@ async function cmdSyncIssues(_pos, flags) {
     }
     if (!found) {
       act("open issue", { order: order.id, lane: order.lane });
-      if (dry) continue;
+      if (dry) {
+        act("claim", { order: order.id, by: `github:${repo}#<the new issue>` });
+        continue;
+      }
       const url = withBodyFile(issueBody(order, repo), (file) =>
         gh(["issue", "create", ...R, `--title=${oneLine(order.title || `Fix desk order ${order.id}`, 200)}`, "--body-file", file, "--label", "fix-desk", "--label", `lane:${order.lane}`]),
       );

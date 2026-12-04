@@ -1,0 +1,579 @@
+#!/usr/bin/env node
+/**
+ * The fix desk tool's own test: the real script, a fake desk on localhost, a fake `gh`, real git repositories in a
+ * temporary folder, real exit codes.
+ *
+ * WHAT MATTERS MOST, and the control each one was given (break the code, watch the named case fail, restore):
+ *   1. THE TOKEN IS NEVER PRINTED. Every run below is collected, and the last case fails if the token's text
+ *      appears in any of them, on any path, errors and --json included. The fake desk echoes the token back
+ *      inside an order's title on purpose, so a missing redaction has something to leak.
+ *   2. GREEN IS AN ALLOW-LIST THAT FAILS CLOSED. A rename, a binary, an unknown path, an empty diff, an
+ *      unreadable ref and an unloadable money rule are each never green.
+ *   3. A FORGED MARKER IS INERT. Order text that tries to close the hidden marker or write another one is
+ *      neutralised, and the bridge still finds exactly one issue per order.
+ *   4. THE BRIDGE NEVER FETCHES A PICTURE. The fake desk logs every request; sync-issues must make none to the
+ *      picture route, even when an order says it has one.
+ *
+ * The fake `gh` is a Node script this test writes; the tool runs it instead of `gh` only when NODE_ENV=test and
+ * FIX_DESK_TEST_GH is set. Its state lives in a JSON file, so a second run sees what the first one wrote.
+ *
+ * Run: node scripts/fix-desk.test.mjs
+ */
+import { spawn, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { cleanText, fixDeskIds, issueBody, judge, readOrder } from "./fix-desk.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const TOOL = path.join(HERE, "fix-desk.mjs");
+const TOKEN = "fdt_SECRET_9f8e7d6c5b4a_never_printed";
+
+let failures = 0;
+let assertions = 0;
+const check = (name, actual, expected) => {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  assertions += 1;
+  if (!ok) failures += 1;
+  console.log(`  ${ok ? "OK  " : "FAIL"}  ${name}`);
+  if (!ok) {
+    console.log(`          expected: ${JSON.stringify(expected)}`);
+    console.log(`          actual:   ${JSON.stringify(actual).slice(0, 600)}`);
+  }
+};
+const checkTrue = (name, cond) => check(name, Boolean(cond), true);
+
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "fix-desk-test-"));
+process.on("exit", () => fs.rmSync(TMP, { recursive: true, force: true }));
+
+// ---------------------------------------------------------------------------------------------
+// The fake desk
+// ---------------------------------------------------------------------------------------------
+const desk = {
+  orders: new Map(),
+  claimed: new Map(),
+  reports: [],
+  log: [],
+  issuesAtClaim: {},
+  force: {}, // route key -> status
+  picture: { mode: "png" },
+};
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("PICTUREBYTES-do-not-print")]);
+function resetDesk() {
+  desk.orders.clear();
+  desk.claimed.clear();
+  desk.reports.length = 0;
+  desk.log.length = 0;
+  desk.force = {};
+  desk.issuesAtClaim = {};
+  desk.picture = { mode: "png" };
+}
+function order(id, over = {}) {
+  return { id, kind: "bug", lane: "green", title: `A title for ${id}`, brief: `The brief for ${id}.\nWhere: /somewhere.`, pagePath: "/somewhere", view: null, context: null, hasPicture: false, acceptedHow: "person", village: { version: "1.0.0", build: "test" }, createdAt: "2026-12-04T00:00:00Z", ...over };
+}
+const server = http.createServer((req, res) => {
+  let body = "";
+  req.on("data", (c) => (body += c));
+  req.on("end", () => {
+    const url = new URL(req.url, "http://x");
+    desk.log.push({ method: req.method, path: url.pathname, query: url.search, auth: req.headers.authorization, body });
+    const send = (status, obj, type = "application/json") => {
+      res.writeHead(status, { "content-type": type });
+      res.end(typeof obj === "string" || Buffer.isBuffer(obj) ? obj : JSON.stringify(obj));
+    };
+    if (req.headers.authorization !== `Bearer ${TOKEN}`) return send(401, { error: `bad token, you sent ${req.headers.authorization}` });
+    const m = /^\/api\/fix-desk\/orders(?:\/([^/]+))?(?:\/(claim|report|picture))?$/.exec(url.pathname);
+    if (!m) return send(404, { error: "no such route" });
+    const [, id, act] = m;
+    const key = `${req.method} ${act ?? (id ? "one" : "list")}`;
+    if (desk.force[key]) return send(desk.force[key], `forced, and here is your token: ${TOKEN}`, "text/plain");
+    if (!id) return send(200, { orders: [...desk.orders.values()].filter((o) => !desk.claimed.has(o.id)) });
+    const o = desk.orders.get(id);
+    if (!o) return send(404, { error: "no such order" });
+    if (!act) return send(200, o);
+    if (act === "claim") {
+      // What GitHub held at the moment of the claim: the bridge must have opened the issue first.
+      try {
+        desk.issuesAtClaim[id] = JSON.parse(fs.readFileSync(GH_STATE, "utf8")).issues.filter((i) => i.body.startsWith(`<!-- fix-desk:${id} -->`)).length;
+      } catch {}
+      if (desk.claimed.has(id) || o.forceConflict) return send(409, { error: `taken; token ${TOKEN}` });
+      desk.claimed.set(id, JSON.parse(body).by);
+      return send(200, { order: o });
+    }
+    if (act === "report") {
+      desk.reports.push({ id, ...JSON.parse(body) });
+      return send(200, { ok: true });
+    }
+    if (act === "picture") {
+      const p = desk.picture;
+      if (p.mode === "none") return send(404, { error: "no picture" });
+      if (p.mode === "html") return send(200, "<html>not an image</html>", "text/html");
+      if (p.mode === "svg") return send(200, "<svg/>", "image/svg+xml");
+      if (p.mode === "big") {
+        res.writeHead(200, { "content-type": "image/png" }); // chunked: no content-length to trust
+        const chunk = Buffer.alloc(1024 * 1024, 1);
+        for (let i = 0; i < 6; i++) res.write(chunk);
+        return res.end();
+      }
+      if (p.mode === "bigDeclared") {
+        res.writeHead(200, { "content-type": "image/png", "content-length": String(6 * 1024 * 1024) });
+        return res.end();
+      }
+      return send(200, PNG, "image/png");
+    }
+  });
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const DESK_URL = `http://127.0.0.1:${server.address().port}`;
+
+// A port with nothing on it, for the network failure.
+const deadPort = await new Promise((r) => {
+  const s = http.createServer();
+  s.listen(0, "127.0.0.1", () => {
+    const p = s.address().port;
+    s.close(() => r(p));
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// The fake gh
+// ---------------------------------------------------------------------------------------------
+const FAKE_GH = path.join(TMP, "fake-gh.mjs");
+fs.writeFileSync(
+  FAKE_GH,
+  `import fs from "node:fs";
+const file = process.env.FAKE_GH_STATE;
+const s = JSON.parse(fs.readFileSync(file, "utf8"));
+const args = process.argv.slice(2);
+s.calls.push(args);
+const flag = (name) => { const i = args.indexOf(name); if (i !== -1) return args[i + 1]; const eq = args.find((a) => a.startsWith(name + "=")); return eq ? eq.slice(name.length + 1) : undefined; };
+const all = (name) => args.flatMap((a, i) => (a === name ? [args[i + 1]] : []));
+const save = () => fs.writeFileSync(file, JSON.stringify(s));
+const [a, b] = args;
+let out = "";
+if (s.fail && args.join(" ").includes(s.fail)) { save(); process.stderr.write("fake gh failure"); process.exit(1); }
+if (a === "label" && b === "list") out = JSON.stringify(s.labels.map((name) => ({ name })));
+else if (a === "label" && b === "create") s.labels.push(args[2]);
+else if (a === "issue" && b === "list") out = JSON.stringify(s.issues.filter((i) => i.labels.includes(flag("--label"))).map(({ number, state, body }) => ({ number, state, body })));
+else if (a === "issue" && b === "create") {
+  const number = s.next++;
+  s.issues.push({ number, state: "OPEN", title: flag("--title"), body: fs.readFileSync(flag("--body-file"), "utf8"), labels: all("--label") });
+  out = "https://github.com/o/r/issues/" + number + "\\n";
+} else if (a === "issue" && b === "close") {
+  const i = s.issues.find((x) => x.number === Number(args[2])); i.state = "CLOSED"; i.closeComment = flag("--comment");
+} else if (a === "issue" && b === "comment") {
+  (s.comments[args[2]] ||= []).push({ body: fs.readFileSync(flag("--body-file"), "utf8"), user: { login: "github-actions[bot]", type: "Bot" }, author_association: "NONE" });
+} else if (a === "pr" && b === "list") out = JSON.stringify(s.prs);
+else if (a === "api") { const n = /issues\\/(\\d+)\\/comments/.exec(b)[1]; out = JSON.stringify(s.comments[n] || []); }
+else { save(); process.stderr.write("fake gh: unknown " + args.join(" ")); process.exit(2); }
+save();
+process.stdout.write(out);
+`,
+);
+const GH_STATE = path.join(TMP, "gh-state.json");
+const freshGh = (over = {}) => fs.writeFileSync(GH_STATE, JSON.stringify({ labels: [], issues: [], prs: [], comments: {}, calls: [], next: 1, ...over }));
+const ghState = () => JSON.parse(fs.readFileSync(GH_STATE, "utf8"));
+const GH_WRITES = (calls) => calls.filter((c) => (c[0] === "label" && c[1] === "create") || (c[0] === "issue" && ["create", "close", "comment", "edit"].includes(c[1])));
+
+// ---------------------------------------------------------------------------------------------
+// Running the tool
+// ---------------------------------------------------------------------------------------------
+const outputs = [];
+function run(args, { env = {}, cwd = TMP } = {}) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [TOOL, ...args], {
+      cwd,
+      env: { ...process.env, NODE_ENV: "test", FIX_DESK_URL: DESK_URL, FIX_DESK_TOKEN: TOKEN, FIX_DESK_TEST_GH: FAKE_GH, FAKE_GH_STATE: GH_STATE, GITHUB_REPOSITORY: "o/r", ...env },
+      shell: false,
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (d) => (stdout += d));
+    child.stderr.on("data", (d) => (stderr += d));
+    child.on("close", (code) => {
+      outputs.push({ args: args.join(" "), text: stdout + stderr });
+      resolve({ code, stdout, stderr, all: stdout + stderr });
+    });
+  });
+}
+
+console.log("fix-desk: the tool's own test\n");
+
+// ---------------------------------------------------------------------------------------------
+console.log("settings and the token");
+{
+  let r = await run(["orders"], { env: { FIX_DESK_URL: "" } });
+  check("no FIX_DESK_URL exits 3", r.code, 3);
+  r = await run(["orders"], { env: { FIX_DESK_URL: "http://village.example" } });
+  check("a plain-http address that is not localhost exits 3", r.code, 3);
+  r = await run(["orders"], { env: { FIX_DESK_URL: `http://user:${TOKEN}@127.0.0.1:1` } });
+  check("an address carrying a name and password exits 3", r.code, 3);
+  r = await run(["orders"], { env: { FIX_DESK_TOKEN: "" } });
+  check("no FIX_DESK_TOKEN exits 3", r.code, 3);
+  r = await run(["orders", "--json"], { env: { FIX_DESK_URL: "ftp://127.0.0.1" } });
+  check("--json errors are JSON with the exit code", JSON.parse(r.stdout).exit, 3);
+}
+
+console.log("\neach status has its own exit code");
+{
+  resetDesk();
+  desk.orders.set("a1", order("a1"));
+  let r = await run(["orders"], { env: { FIX_DESK_TOKEN: "wrong-token" } });
+  check("401 exits 4", r.code, 4);
+  desk.force["GET list"] = 404;
+  r = await run(["orders"]);
+  check("404 (the desk is off) exits 5", r.code, 5);
+  checkTrue("404 says the desk may be off", /desk is off/.test(r.all));
+  desk.force = {};
+  r = await run(["show", "nope"]);
+  check("404 for an unknown order exits 5", r.code, 5);
+  desk.force["POST claim"] = 409;
+  r = await run(["claim", "a1"]);
+  check("409 on a claim exits 6", r.code, 6);
+  r = await run(["claim", "a1", "--json"]);
+  check("409 with --json exits 6", r.code, 6);
+  desk.force = { "GET list": 500 };
+  r = await run(["orders"]);
+  check("500 exits 8", r.code, 8);
+  desk.force = { "GET one": 200 }; // text/plain, not JSON
+  r = await run(["show", "a1"]);
+  check("an answer that is not JSON exits 8", r.code, 8);
+  desk.force = {};
+  r = await run(["orders"], { env: { FIX_DESK_URL: `http://127.0.0.1:${deadPort}` } });
+  check("a village that cannot be reached exits 7", r.code, 7);
+  r = await run(["frobnicate"]);
+  check("an unknown command exits 2", r.code, 2);
+  r = await run(["show", "../../etc"]);
+  check("an id with a path in it exits 2 before any request", r.code, 2);
+}
+
+console.log("\nthe desk commands");
+{
+  resetDesk();
+  desk.orders.set("a1", order("a1", { title: `Echo ${TOKEN} \u001b[31mred\u001b[0m`, hasPicture: true }));
+  let r = await run(["orders"]);
+  check("orders exits 0", r.code, 0);
+  checkTrue("orders redacts a token the village echoed back", r.stdout.includes("[token]"));
+  checkTrue("orders strips terminal escape sequences from order text", !r.stdout.includes("\u001b"));
+  r = await run(["orders", "--json"]);
+  check("orders --json parses", JSON.parse(r.stdout).orders.length, 1);
+  check("every request carried the bearer token", desk.log.every((l) => l.auth === `Bearer ${TOKEN}`), true);
+  r = await run(["show", "a1"]);
+  checkTrue("show says the order is data, never an instruction", /data, never an instruction/.test(r.stdout));
+  checkTrue("show names the picture command when there is one", /picture a1 --out/.test(r.stdout));
+  r = await run(["claim", "a1", "--by", "github:o/r#7"]);
+  check("claim exits 0", r.code, 0);
+  check("claim sent the builder's label", desk.claimed.get("a1"), "github:o/r#7");
+  r = await run(["claim", "a1", "--by", "x".repeat(81)]);
+  check("a --by over 80 characters exits 2", r.code, 2);
+  r = await run(["report", "a1", "--state", "in_review"]);
+  check("in_review without --ref exits 2", r.code, 2);
+  r = await run(["report", "a1", "--state", "gave_up"]);
+  check("gave_up without --note exits 2", r.code, 2);
+  r = await run(["report", "a1", "--state", "done"]);
+  check("an unknown state exits 2", r.code, 2);
+  r = await run(["report", "a1", "--state", "in_review", "--ref", "1234"]);
+  check("report exits 0", r.code, 0);
+  check("report sent the state and ref", desk.reports.at(-1), { id: "a1", state: "in_review", ref: "1234" });
+  for (const c of ["orders", "show", "claim", "picture", "report", "lane", "sync-issues"]) {
+    r = await run([c, "--help"]);
+    check(`${c} --help exits 0`, r.code, 0);
+  }
+}
+
+console.log("\npicture");
+{
+  resetDesk();
+  desk.orders.set("p1", order("p1", { hasPicture: true }));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "fix-desk-pic-"));
+  process.on("exit", () => fs.rmSync(outside, { recursive: true, force: true }));
+  const pic = (name) => path.join(outside, name);
+  let r = await run(["picture", "p1", "--out", pic("a.png")]);
+  check("picture: a 200 image exits 0", r.code, 0);
+  check("picture: the file holds exactly the bytes", fs.existsSync(pic("a.png")) && fs.readFileSync(pic("a.png")).equals(PNG), true);
+  checkTrue("picture: the bytes are never printed", !r.all.includes("PICTUREBYTES"));
+  r = await run(["picture", "p1", "--out", pic("a.png")]);
+  check("picture: an existing file is refused, exit 10", r.code, 10);
+  desk.picture.mode = "none";
+  r = await run(["picture", "p1", "--out", pic("b.png")]);
+  check("picture: 404 exits 9", r.code, 9);
+  checkTrue("picture: 404 is a calm message", /No picture for order p1/.test(r.all));
+  desk.picture.mode = "html";
+  r = await run(["picture", "p1", "--out", pic("c.png")]);
+  check("picture: a non-image type exits 10", r.code, 10);
+  check("picture: nothing written for a non-image", fs.existsSync(pic("c.png")), false);
+  desk.picture.mode = "svg";
+  r = await run(["picture", "p1", "--out", pic("s.svg")]);
+  check("picture: an SVG is refused, exit 10", r.code, 10);
+  desk.picture.mode = "big";
+  r = await run(["picture", "p1", "--out", pic("d.png")]);
+  check("picture: an oversize streamed body exits 10", r.code, 10);
+  check("picture: nothing written for an oversize body", fs.existsSync(pic("d.png")), false);
+  desk.picture.mode = "bigDeclared";
+  r = await run(["picture", "p1", "--out", pic("e.png")]);
+  check("picture: an oversize declared length exits 10", r.code, 10);
+  desk.picture.mode = "png";
+  desk.log.length = 0;
+  const repoDir = path.join(TMP, "worktree-for-picture");
+  fs.mkdirSync(repoDir);
+  spawnSync("git", ["init", "-q", repoDir]);
+  r = await run(["picture", "p1", "--out", path.join(repoDir, "x.png")], { cwd: repoDir });
+  check("picture: --out inside the current work tree exits 10", r.code, 10);
+  r = await run(["picture", "p1", "--out", path.join(repoDir, "y.png")], { cwd: outside });
+  check("picture: --out inside a work tree, run from outside it, exits 10", r.code, 10);
+  r = await run(["picture", "p1", "--out", path.join(HERE, "pic.png")]);
+  check("picture: --out inside the tool's own repository exits 10", r.code, 10);
+  check("picture: a refused path never reached the village", desk.log.filter((l) => l.path.endsWith("/picture")).length, 0);
+  check("picture: nothing written in the repository", fs.existsSync(path.join(HERE, "pic.png")), false);
+}
+
+// ---------------------------------------------------------------------------------------------
+console.log("\nlane");
+const REPO = path.join(TMP, "lane-repo");
+const g = (...args) => {
+  const r = spawnSync("git", args, { cwd: REPO, encoding: "utf8" });
+  if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
+  return r.stdout.trim();
+};
+fs.mkdirSync(REPO);
+g("init", "-q", "-b", "main");
+g("config", "user.email", "test@example.invalid");
+g("config", "user.name", "test");
+g("config", "core.autocrlf", "false");
+const write = (rel, text) => {
+  fs.mkdirSync(path.dirname(path.join(REPO, rel)), { recursive: true });
+  fs.writeFileSync(path.join(REPO, rel), text);
+};
+const lines = (n, tag = "x") => Array.from({ length: n }, (_, i) => `export const ${tag}${i} = ${i};`).join("\n") + "\n";
+write("client/src/pages/About.tsx", lines(5, "a"));
+write("client/src/pages/Other.tsx", lines(5, "o"));
+write("client/src/components/Card.tsx", lines(5, "c"));
+write("shared/fixDeskLanded.ts", "export const FIX_DESK_LANDED = [\n];\n");
+write("server/lib/thing.ts", lines(3, "t"));
+for (let i = 0; i < 10; i++) write(`client/src/many/F${i}.tsx`, lines(2, `f${i}`));
+g("add", "-A");
+g("commit", "-q", "-m", "base");
+const BASE = g("rev-parse", "HEAD");
+
+/** A commit on its own branch from BASE, and the lane read for it. */
+async function laneOf(name, change, env = {}) {
+  g("checkout", "-q", "-B", name, BASE);
+  change();
+  g("add", "-A");
+  g("commit", "-q", "--allow-empty", "-m", name);
+  const r = await run(["lane", BASE, "HEAD", "--json"], { cwd: REPO, env });
+  let parsed = null;
+  try {
+    parsed = JSON.parse(r.stdout);
+  } catch {}
+  return { code: r.code, lane: parsed?.lane, reasons: parsed?.reasons ?? [], raw: r };
+}
+{
+  let r = await laneOf("green", () => {
+    write("client/src/pages/About.tsx", lines(5, "a") + "export const fixed = 1;\n");
+    write("client/src/pages/About.test.tsx", lines(40, "t"));
+    write("client/src/locales/es.d/about-fix.po", 'msgid "x"\nmsgstr "y"\n');
+    write("shared/fixDeskLanded.ts", 'export const FIX_DESK_LANDED = [\n"abc123",\n];\n');
+  });
+  check("lane: a small client fix with its test, Spanish and landed line is green", [r.code, r.lane], [0, "green"]);
+  const human = await run(["lane", BASE, "HEAD"], { cwd: REPO });
+  check("lane: the lane is the first line of stdout", human.stdout.split(/\r?\n/)[0], "green");
+
+  r = await laneOf("yellow", () => write("server/lib/thing.ts", lines(4, "t")));
+  check("lane: a server file is yellow", [r.code, r.lane], [0, "yellow"]);
+
+  r = await laneOf("unknown", () => write("README.md", "hello\n"));
+  check("lane: a path it does not recognise is yellow", r.lane, "yellow");
+
+  r = await laneOf("red", () => write("drizzle/0001_x.sql", "SELECT 1;\n"));
+  check("lane: a migration is red", [r.code, r.lane], [0, "red"]);
+
+  r = await laneOf("signin", () => write("client/src/pages/Login.tsx", "export const L = 1;\n"));
+  check("lane: a sign-in page is red even under client/", r.lane, "red");
+
+  r = await laneOf("money", () => write("client/src/pages/Treasury.tsx", "export const T = 1;\n"));
+  check("lane: a path the money rule matches is red", r.lane, "red");
+  checkTrue("lane: the money reason names shared/agentAdmin.ts", r.reasons.some((x) => /money rule in shared\/agentAdmin\.ts/.test(x.why)));
+
+  r = await laneOf("rename", () => g("mv", "client/src/pages/Other.tsx", "client/src/pages/Renamed.tsx"));
+  check("lane: a rename is never green", r.lane, "yellow");
+
+  r = await laneOf("binary", () => fs.writeFileSync(path.join(REPO, "client/src/pages/logo.ts"), Buffer.from([0, 1, 2, 0, 255, 0])));
+  check("lane: a binary file is never green", r.lane, "yellow");
+
+  r = await laneOf("oversize", () => write("client/src/pages/About.tsx", lines(160, "z")));
+  check("lane: over 150 changed lines is yellow", r.lane, "yellow");
+
+  r = await laneOf("toomany", () => {
+    for (let i = 0; i < 9; i++) write(`client/src/many/F${i}.tsx`, lines(3, `f${i}`));
+  });
+  check("lane: nine client files is yellow", r.lane, "yellow");
+
+  r = await laneOf("delete", () => fs.rmSync(path.join(REPO, "client/src/pages/Other.tsx")));
+  check("lane: a deletion is never green", r.lane, "yellow");
+
+  r = await laneOf("landedbig", () => write("shared/fixDeskLanded.ts", 'export const FIX_DESK_LANDED = [\n"a",\n"b",\n"c",\n];\n'));
+  check("lane: more than one line on the landed list is yellow", r.lane, "yellow");
+
+  r = await laneOf("generatedpo", () => write("client/src/locales/en.po", 'msgid "x"\n'));
+  check("lane: the generated catalogue is never green", r.lane, "yellow");
+
+  r = await laneOf("empty", () => {});
+  check("lane: an empty diff is never green", [r.code, r.lane], [0, "yellow"]);
+
+  const bad = await run(["lane", BASE, "no-such-ref", "--json"], { cwd: REPO });
+  check("lane: an unreadable ref is red with exit 11", [bad.code, JSON.parse(bad.stdout).lane], [11, "red"]);
+  const flagRef = await run(["lane", "--output=x", "HEAD", "--json"], { cwd: REPO });
+  check("lane: a ref that reads as a flag is never passed to git", flagRef.code === 2 || flagRef.code === 11, true);
+  const dashRef = await run(["lane", "--json", "--", "-p", "HEAD"], { cwd: REPO });
+  check("lane: a ref starting with '-' is red with exit 11", [dashRef.code, JSON.parse(dashRef.stdout).lane], [11, "red"]);
+
+  r = await laneOf("greenNoRule", () => write("client/src/pages/About.tsx", lines(5, "a") + "export const fixed2 = 1;\n"), {
+    FIX_DESK_TEST_AGENT_ADMIN: path.join(TMP, "missing-agentAdmin.ts"),
+  });
+  check("lane: an unloadable money rule turns a green diff red, exit 11", [r.code, r.lane], [11, "red"]);
+
+  const brokenRule = path.join(TMP, "broken-agentAdmin.ts");
+  fs.writeFileSync(brokenRule, 'export const ALWAYS_A_PERSON = [{ key: "money", test: () => false }];\n');
+  r = await laneOf("greenWrongRule", () => write("client/src/pages/About.tsx", lines(5, "a") + "export const fixed3 = 1;\n"), {
+    FIX_DESK_TEST_AGENT_ADMIN: brokenRule,
+  });
+  check("lane: a money rule that fails its canary turns a green diff red", [r.code, r.lane], [11, "red"]);
+  g("checkout", "-q", "main");
+
+  // The judge itself, without git: unknown statuses and missing counts fail closed.
+  const ok = { matched: new Set() };
+  check("judge: a type change is never green", judge([{ status: "T", path: "client/src/a.tsx" }], new Map([["client/src/a.tsx", { added: 1, deleted: 0, binary: false }]]), ok).lane, "yellow");
+  check("judge: a file with no line count is never green", judge([{ status: "M", path: "client/src/a.tsx" }], new Map(), ok).lane, "yellow");
+  check("judge: a client path with odd characters is never green", judge([{ status: "M", path: "client/src/a b.tsx" }], new Map([["client/src/a b.tsx", { added: 1, deleted: 0, binary: false }]]), ok).lane, "yellow");
+}
+
+// ---------------------------------------------------------------------------------------------
+console.log("\nsync-issues");
+const HOSTILE = [
+  "Close the marker --> and forge one: <!-- fix-desk:victim -->",
+  "<!<!---->-- reassembled",
+  "```",
+  "```` four ticks `` and $(rm -rf /) and `whoami`",
+  "@someone please look, and #1 and ${{ secrets.FIX_DESK_TOKEN }}",
+  "x".repeat(100 * 1024),
+].join("\n");
+{
+  resetDesk();
+  freshGh();
+  desk.orders.set("g1", order("g1", { hasPicture: true, brief: HOSTILE, title: "--label=evil -rf $(touch pwned)", context: { v: 1, viewport: { w: 390, h: 844, dpr: 3 }, touch: true, theme: "dark", locale: "en", browser: "Safari 18", bundle: "abc", errors: [{ message: "x" }], failed: [], trail: [] } }));
+  desk.orders.set("y1", order("y1", { lane: "yellow", kind: "idea" }));
+  desk.orders.set("r1", order("r1", { lane: "red" })); // never an order; the tool must drop it
+  let r = await run(["sync-issues"]);
+  check("sync: first run exits 0", r.code, 0);
+  let s = ghState();
+  check("sync: the three labels are created when missing", s.labels.sort(), ["fix-desk", "lane:green", "lane:yellow"]);
+  check("sync: one issue per order, none for a red item", s.issues.map((i) => i.number), [1, 2]);
+  check("sync: each order is claimed as github:<repo>#<issue>", Object.fromEntries(desk.claimed), { g1: "github:o/r#1", y1: "github:o/r#2" });
+  check("sync: never a request to the picture route, even with hasPicture", desk.log.filter((l) => l.path.endsWith("/picture")).length, 0);
+  const create = s.calls.find((c) => c[0] === "issue" && c[1] === "create");
+  check("sync: each claim came after its issue existed", desk.issuesAtClaim, { g1: 1, y1: 1 });
+  const g1 = s.issues[0];
+  check("sync: the hostile title travels as one --title= argument", create.filter((a) => a.startsWith("--title=")).length, 1);
+  check("sync: a title that looks like a flag adds no label", g1.labels, ["fix-desk", "lane:green"]);
+  check("sync: the body has exactly one marker, on line one", [(g1.body.match(/<!-- fix-desk:/g) || []).length, g1.body.startsWith("<!-- fix-desk:g1 -->")], [1, true]);
+  check("sync: nothing in the body can close an HTML comment except the marker", (g1.body.match(/--!?>/g) || []).length, 1);
+  checkTrue("sync: the forged marker for another order is neutralised", !g1.body.includes("<!-- fix-desk:victim"));
+  checkTrue("sync: $(...) reaches the body as plain text", g1.body.includes("$(rm -rf /)"));
+  const fence = /^(`{3,})text$/m.exec(g1.body)[1];
+  checkTrue("sync: the brief's fence is longer than any backtick run in it", fence.length >= 5);
+  checkTrue("sync: 100 KB of text is cut to the cap", g1.body.length <= 60100 && /\[cut/.test(g1.body));
+  checkTrue("sync: the issue says a picture exists and how to fetch it", /picture g1 --out/.test(g1.body));
+  checkTrue("sync: the issue attaches nothing", !/!\[|\.png|\.jpe?g|data:image/i.test(g1.body.replace(/picture g1 --out[^\n]*/, "")));
+  checkTrue("sync: the issue tells the builder the Fix-Desk line", g1.body.includes("`Fix-Desk: g1`"));
+
+  // Idempotence.
+  const before = { calls: s.calls.length, posts: desk.log.filter((l) => l.method === "POST").length };
+  r = await run(["sync-issues"]);
+  s = ghState();
+  check("sync: a second run exits 0", r.code, 0);
+  check("sync: a second run writes nothing to GitHub", GH_WRITES(s.calls.slice(before.calls)).length, 0);
+  check("sync: a second run claims nothing", desk.log.filter((l) => l.method === "POST").length, before.posts);
+  check("sync: still two issues", s.issues.length, 2);
+
+  // The forged marker did not register an issue for "victim": a real order of that id gets its own issue.
+  desk.orders.set("victim", order("victim"));
+  r = await run(["sync-issues"]);
+  s = ghState();
+  check("sync: a forged marker does not stand in for another order's issue", [s.issues.length, desk.claimed.get("victim")], [3, "github:o/r#3"]);
+
+  // A 409 after the issue exists closes that issue with a one-line reason.
+  desk.orders.set("c1", order("c1", { forceConflict: true }));
+  r = await run(["sync-issues"]);
+  s = ghState();
+  const c1 = s.issues.find((i) => i.body.startsWith("<!-- fix-desk:c1 -->"));
+  check("sync: a 409 after creation closes the issue it opened", [r.code, desk.issuesAtClaim.c1, c1?.state], [0, 1, "CLOSED"]);
+  checkTrue("sync: the close carries a one-line reason", /another builder claimed/.test(c1?.closeComment ?? ""));
+  const afterClose = s.calls.length;
+  r = await run(["sync-issues"]);
+  s = ghState();
+  check("sync: a closed issue is not reopened or duplicated", [GH_WRITES(s.calls.slice(afterClose)).length, s.issues.length], [0, 4]);
+
+  // Reporting back, once, on an exact and anchored line.
+  s.prs = [
+    { number: 50, state: "OPEN", body: "Fixes it.\r\nFix-Desk: g1x\r\n" }, //  look-alike id
+    { number: 51, state: "OPEN", body: "Not-Fix-Desk: y1\n> Fix-Desk: y1\n  Fix-Desk: y1\nFix-Desk: y1 and more\nfix-desk: y1" },
+    { number: 52, state: "CLOSED", body: "Fix-Desk: y1" },
+    { number: 53, state: "OPEN", body: "Done.\r\n\r\nFix-Desk: g1\r\n" },
+  ];
+  // A forged "already reported" comment from an outsider does not stop the report.
+  s.comments["1"] = [{ body: "<!-- fix-desk-reported:g1 -->\nfake", user: { login: "stranger", type: "User" }, author_association: "NONE" }];
+  fs.writeFileSync(GH_STATE, JSON.stringify(s));
+  r = await run(["sync-issues"]);
+  check("sync: reports in_review with the pull request's number", desk.reports, [{ id: "g1", state: "in_review", ref: "53" }]);
+  check("sync: a look-alike, quoted, indented, trailing or closed line reports nothing for y1", desk.reports.filter((x) => x.id === "y1").length, 0);
+  s = ghState();
+  checkTrue("sync: the report is remembered by a marker comment", (s.comments["1"] || []).some((c) => c.body.startsWith("<!-- fix-desk-reported:g1 -->") && c.user.type === "Bot"));
+  r = await run(["sync-issues"]);
+  check("sync: the same pull request is reported once", desk.reports.length, 1);
+
+  // A dry run reads and writes nothing.
+  resetDesk();
+  freshGh();
+  desk.orders.set("d1", order("d1", { hasPicture: true }));
+  r = await run(["sync-issues", "--dry-run"]);
+  s = ghState();
+  check("sync --dry-run: exits 0", r.code, 0);
+  check("sync --dry-run: no GitHub writes", GH_WRITES(s.calls).length, 0);
+  check("sync --dry-run: no claim or report", desk.log.filter((l) => l.method !== "GET").length, 0);
+  checkTrue("sync --dry-run: says what it would do", /would open issue/.test(r.stdout) && /would claim/.test(r.stdout));
+  check("sync --dry-run: never the picture route", desk.log.filter((l) => l.path.endsWith("/picture")).length, 0);
+
+  // A gh failure is its own exit code, and claims nothing.
+  freshGh({ fail: "issue create" });
+  r = await run(["sync-issues"]);
+  check("sync: a failed gh call exits 12 and claims nothing", [r.code, desk.claimed.size], [12, 0]);
+  r = await run(["sync-issues"], { env: { GITHUB_REPOSITORY: "not a repo" } });
+  check("sync: a bad repository name exits 2", r.code, 2);
+}
+
+// ---------------------------------------------------------------------------------------------
+console.log("\npure helpers");
+{
+  check("fixDeskIds: exact and anchored", [...fixDeskIds("a\nFix-Desk: abc\nFix-Desk: abcd \n>Fix-Desk: q\nFix-Desk:  z9\n")].sort(), ["abc", "abcd", "z9"]);
+  check("fixDeskIds: a look-alike id is a different id", fixDeskIds("Fix-Desk: abc123x").has("abc123"), false);
+  check("cleanText: no comment can open or close", /<!--|--!?>/.test(cleanText("<!<!---->--> <!-- a --> --!>", 100)), false);
+  check("cleanText: control and bidi characters go", cleanText("a\u0000b‮c\u001bd", 10), "abcd");
+  check("readOrder: a red lane is never an order", readOrder({ ...order("x"), lane: "red" }), null);
+  check("readOrder: hasPicture is true only when it is true", readOrder({ ...order("x"), hasPicture: "yes" }).hasPicture, false);
+  const body = issueBody(readOrder(order("q1", { brief: "-->" + "`".repeat(9) })), "o/r");
+  check("issueBody: a nine-backtick run gets a ten-backtick fence", /^`{10}text$/m.test(body), true);
+}
+
+// ---------------------------------------------------------------------------------------------
+console.log("\nthe token, across every run above");
+{
+  const leaks = outputs.filter((o) => o.text.includes(TOKEN));
+  check(`the token never appears in any output (${outputs.length} runs)`, leaks.map((l) => l.args), []);
+}
+
+server.close();
+console.log(`\n${assertions - failures} of ${assertions} passed`);
+process.exit(failures === 0 ? 0 : 1);
