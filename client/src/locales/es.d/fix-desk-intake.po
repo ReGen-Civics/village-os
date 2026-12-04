@@ -1,0 +1,520 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/Layout.tsx
+msgctxt "Layout, Link"
+msgid "Fixes & features"
+msgstr "Arreglos y mejoras"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: the eyebrow over its panels"
+msgid "Fixes & features"
+msgstr "Arreglos y mejoras"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/FixDeskPanel.tsx
+msgctxt "fix desk: the panel's close button, read aloud"
+msgid "Close Fixes & features"
+msgstr "Cerrar Arreglos y mejoras"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: the one question, before the guide's"
+msgid "What happened, or what do you wish it did?"
+msgstr "¿Qué pasó, o qué le gustaría que hiciera?"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: back to the form's previous step"
+msgid "Back"
+msgstr "Atrás"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: on to the next step of the form"
+msgid "Next"
+msgstr "Siguiente"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: the picture step, going on without one"
+msgid "Go on with no picture"
+msgstr "Seguir sin imagen"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: on a computer, under the picture buttons"
+msgid "Or paste a picture you copied, right here."
+msgstr "O pegue aquí mismo una imagen que haya copiado."
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: the door to the person's own reports"
+msgid "Your reports"
+msgstr "Sus reportes"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: under the door to the person's own reports"
+msgid "Where each one stands"
+msgstr "En qué va cada uno"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: while the guide reads the words"
+msgid "{guide} is reading what you wrote."
+msgstr "{guide} está leyendo lo que usted escribió."
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: under the guide's questions"
+msgid "Leave a question empty to skip it."
+msgstr "Deje una pregunta vacía para saltarla."
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: the guide's read-back heading"
+msgid "Here is what I understood"
+msgstr "Esto es lo que entendí"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: after sending, for a signed-in person"
+msgid "When the team moves it on, you will hear in your notifications."
+msgstr "Cuando el equipo avance con esto, usted lo sabrá en sus notificaciones."
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: where it goes, when the village's builders may see the picture"
+msgid "Where this goes: {village}'s team. The people and tools the team fixes things with may see your screenshot, and it is never made public. Your name stays here."
+msgstr "A dónde va: al equipo de {village}. Las personas y herramientas con las que el equipo arregla las cosas pueden ver su captura de pantalla, y nunca se hace pública. Su nombre se queda aquí."
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: where it goes, shared, naming the hub, when the village's builders may see the picture"
+msgid "Where this goes: {village}'s team, and a copy of the words to the platform team at {hub}, so a bug fixed once is fixed for every village. The people and tools the team fixes things with may see your screenshot, and it is never made public. Your name stays here."
+msgstr "A dónde va: al equipo de {village}, y una copia de las palabras al equipo de la plataforma en {hub}, para que un error arreglado una vez quede arreglado en cada aldea. Las personas y herramientas con las que el equipo arregla las cosas pueden ver su captura de pantalla, y nunca se hace pública. Su nombre se queda aquí."
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: after sending, when the village's builders may see the picture"
+msgid "The people and tools the team fixes things with may see your screenshot, and it is never made public. Your name stays here."
+msgstr "Las personas y herramientas con las que el equipo arregla las cosas pueden ver su captura de pantalla, y nunca se hace pública. Su nombre se queda aquí."
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: after sending, shared, when the village's builders may see the picture"
+msgid "Your village's team has it. A copy of your words reaches the platform team so a fix can land for every village. The people and tools the team fixes things with may see your screenshot, and it is never made public. Your name stays here."
+msgstr "El equipo de su aldea ya lo tiene. Una copia de sus palabras llega al equipo de la plataforma para que un arreglo llegue a cada aldea. Las personas y herramientas con las que el equipo arregla las cosas pueden ver su captura de pantalla, y nunca se hace pública. Su nombre se queda aquí."
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk: opens the list of page details sent with a report"
+msgid "What goes with this"
+msgstr "Lo que va con esto"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this: a detail the page could not read"
+msgid "not known"
+msgstr "no se sabe"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this: the page's address, without anything after it"
+msgid "The page: {path}"
+msgstr "La página: {path}"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this: the place, view and tab on Admin"
+msgid "The Admin view: {viewWords}"
+msgstr "La vista de Admin: {viewWords}"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this: the window's size and pixel ratio"
+msgid "Your window: {w} by {h} pixels, pixel ratio {dpr}"
+msgstr "Su ventana: {w} por {h} píxeles, densidad de píxeles {dpr}"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this"
+msgid "You use a touch screen"
+msgstr "Usa una pantalla táctil"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this"
+msgid "You use a mouse or a trackpad"
+msgstr "Usa un ratón o un panel táctil"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this: the colour mode"
+msgid "The page is dark"
+msgstr "La página está oscura"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this: the colour mode"
+msgid "The page is light"
+msgstr "La página está clara"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this"
+msgid "Your language: {locale}"
+msgstr "Su idioma: {locale}"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this: the browser's name, version and system"
+msgid "Your browser: {browser}"
+msgstr "Su navegador: {browser}"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this"
+msgid "The version of the site you loaded: {bundle}"
+msgstr "La versión del sitio que cargó: {bundle}"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this"
+msgid "How far down the page you were: {scrolled} pixels"
+msgstr "Qué tan abajo en la página estaba: {scrolled} píxeles"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this"
+msgid "Errors on this page: none"
+msgstr "Errores en esta página: ninguno"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this: the page's recent error messages follow"
+msgid "Errors on this page, the last {errorCount}:"
+msgstr "Errores en esta página, los últimos {errorCount}:"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this"
+msgid "Requests to the village that failed: none recorded"
+msgstr "Pedidos a la aldea que fallaron: ninguno registrado"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this: a list of addresses follows"
+msgid "Requests to the village that failed:"
+msgstr "Pedidos a la aldea que fallaron:"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this: a list of page addresses follows"
+msgid "The pages you opened, the last five:"
+msgstr "Las páginas que abrió, las últimas cinco:"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this: the moment the details were read"
+msgid "When: {at}"
+msgstr "Cuándo: {at}"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this: what is never sent"
+msgid "Never your name, what you typed anywhere else, or anything stored on this device."
+msgstr "Nunca su nombre, lo que escribió en otro lugar, ni nada guardado en este dispositivo."
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: the heading"
+msgid "Your reports"
+msgstr "Sus reportes"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: the heading with how many"
+msgid "Your reports ({count})"
+msgstr "Sus reportes ({count})"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: back to the list"
+msgid "Your reports"
+msgstr "Sus reportes"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: for a visitor"
+msgid "Sign in to see the reports you sent."
+msgstr "Inicie sesión para ver los reportes que envió."
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: the sign-in button"
+msgid "Sign in"
+msgstr "Iniciar sesión"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: when the list does not load"
+msgid "Your reports could not be read just now."
+msgstr "No se pudieron leer sus reportes en este momento."
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: reload the list"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: an empty list"
+msgid "Nothing sent yet. What you send shows here, with where it stands."
+msgstr "Todavía no ha enviado nada. Lo que envíe aparece aquí, con en qué va."
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: a row with a question waiting"
+msgid "The team asked you something"
+msgstr "El equipo le hizo una pregunta"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: where a report stands"
+msgid "Waiting for the team to read it"
+msgstr "Esperando que el equipo lo lea"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: where a report stands"
+msgid "The team has read it"
+msgstr "El equipo ya lo leyó"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: where a report stands"
+msgid "Open again, after you said it is not fixed yet"
+msgstr "Abierto de nuevo, después de que usted dijo que todavía no está arreglado"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: where a report stands"
+msgid "Accepted, and a fix is being checked"
+msgstr "Aceptado, y se está revisando un arreglo"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: where a report stands"
+msgid "Accepted, and planned"
+msgstr "Aceptado y planeado"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: where a report stands"
+msgid "Live on this village"
+msgstr "Ya funciona en esta aldea"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: where a report stands"
+msgid "Declined"
+msgstr "No aceptado"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: an id that is not this person's"
+msgid "This report is not one of yours, or it is no longer here."
+msgstr "Este reporte no es uno de los suyos, o ya no está aquí."
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: when and from which page"
+msgid "Sent on {created}, from {page}"
+msgstr "Enviado el {created}, desde {page}"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: when"
+msgid "Sent on {created}"
+msgstr "Enviado el {created}"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: a count of the same report"
+msgid "One other person reported this too."
+msgstr "Otra persona también reportó esto."
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: a count of the same report"
+msgid "{others} others reported this too."
+msgstr "{others} personas más también reportaron esto."
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: a sentence the reporter wrote"
+msgid "You"
+msgstr "Usted"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: a sentence from the village's team"
+msgid "The team"
+msgstr "El equipo"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: after answering the team"
+msgid "Sent. The team reads it with your report."
+msgstr "Enviado. El equipo lo lee junto con su reporte."
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: after saying it is fixed"
+msgid "Thank you. Glad it works now."
+msgstr "Gracias. Qué bueno que ya funciona."
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: after saying it is not fixed yet"
+msgid "Thank you. It goes back to the team."
+msgstr "Gracias. Vuelve al equipo."
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: the box to answer the team's question"
+msgid "Your answer"
+msgstr "Su respuesta"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: sends the answer to the team"
+msgid "Send my answer"
+msgstr "Enviar mi respuesta"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: asked once a fix is live"
+msgid "Is it fixed?"
+msgstr "¿Ya está arreglado?"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: the optional box beside the verdict"
+msgid "Anything to add, if you like"
+msgstr "Algo más que quiera agregar, si gusta"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: it is fixed"
+msgid "Yes"
+msgstr "Sí"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: it is not fixed yet"
+msgid "Not yet"
+msgstr "Todavía no"
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: the verdict already given"
+msgid "You said it is fixed."
+msgstr "Usted dijo que está arreglado."
+
+# needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: the verdict already given"
+msgid "You said it is not fixed yet."
+msgstr "Usted dijo que todavía no está arreglado."
+
+# needs-native-review: fix desk intake, a report's own words, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: the reporter's own words"
+msgid "What you said"
+msgstr "Lo que usted dijo"
+
+# needs-native-review: fix desk intake, a report's own words, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: the read-back the reporter confirmed before sending"
+msgid "What you confirmed"
+msgstr "Lo que usted confirmó"
+
+# needs-native-review: the corner's words, first time in the catalog, 4 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: a visitor's row"
+msgid "Sign in"
+msgstr "Iniciar sesión"
+
+# needs-native-review: the corner's words, first time in the catalog, 4 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: under a companion's name"
+msgid "One draft waits for your yes"
+msgstr "Un borrador espera su sí"
+
+# needs-native-review: the corner's words, first time in the catalog, 4 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: under a companion's name"
+msgid "{n} drafts wait for your yes"
+msgstr "{n} borradores esperan su sí"
+
+# needs-native-review: the corner's words, first time in the catalog, 4 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: under the Admin helper's row"
+msgid "Find any setting, or get a change drafted for you to save"
+msgstr "Encuentre cualquier ajuste, o pida que le preparen un cambio para que usted lo guarde"
+
+# needs-native-review: the corner's words, first time in the catalog, 4 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: under the guide's row"
+msgid "Help, and a place to share feedback"
+msgstr "Ayuda, y un lugar para compartir comentarios"
+
+# needs-native-review: the corner's words, first time in the catalog (as an older release had it), 4 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the guide's panel: the door to Admin's helper, for an admin"
+msgid "Admin help"
+msgstr "Ayuda de administración"
+
+# needs-native-review: the corner's words, first time in the catalog (as an older release had it), 4 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the guide's panel: the door to the guide's help"
+msgid "How things work here"
+msgstr "Cómo funcionan las cosas aquí"
+
+# needs-native-review: the corner's words, first time in the catalog, 4 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the guide's panel: under the feedback door"
+msgid "A bug, an idea or how something felt, with a screenshot"
+msgstr "Una falla, una idea o cómo se sintió algo, con una captura de pantalla"
+
+# needs-native-review: the corner's words, first time in the catalog (as an older release had it), 4 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the guide's panel: under the help door"
+msgid "Who to ask, and where things are"
+msgstr "A quién preguntar y dónde están las cosas"
+
+# needs-native-review: fix desk intake, a broken picture, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: a picture that does not decode is dropped from the report"
+msgid "That picture could not be opened, so it will not be sent."
+msgstr "Esa imagen no se pudo abrir, así que no se enviará."
+
+# needs-native-review: fix desk intake, a broken picture, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: after a picture could not be opened"
+msgid "Choose another picture"
+msgstr "Elegir otra imagen"
+
+# needs-native-review: fix desk intake, the menu's one name, 4 Dec 2026
+#: client/src/config/navWords.ts
+msgctxt "site menu"
+msgid "Fixes & features"
+msgstr "Arreglos y mejoras"

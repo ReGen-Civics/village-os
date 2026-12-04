@@ -70,7 +70,7 @@ describe("the phone's doors (v4)", () => {
   // Messages left the corner: the corner is companions and help now, and Messages is a tile in More
   // with its count (MoreSheet.test.tsx pins the tile).
   it("never puts Messages in the corner", () => {
-    const keys = cornerRows({ signedIn: true, admin: true, army: null, guide: "the guide", t: ({ message }) => message }).map((r) => r.key);
+    const keys = cornerRows({ signedIn: true, admin: true, army: null, guide: "the guide", t: ({ id }) => id }).map((r) => r.key);
     expect(keys).not.toContain("messages");
     // One guide row for an admin too: Admin's helper is a door inside the guide's panel (the lead, 27 Nov 2026).
     expect(keys).toEqual(["guide"]);

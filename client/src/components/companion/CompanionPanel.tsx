@@ -216,7 +216,9 @@ export default function CompanionPanel({ block, onClose }: { block: CanvasBlockI
   // On a phone the tab bar (z-50, portaled after #root) and the shortcut
   // button (z-[60]) sit over the bottom of the screen, so the panel docks
   // above the bar and layers at z-[70], the modal rule in MobileFab.tsx.
-  // From md up the bar is gone and --tabbar-h is 0.
+  // From md up the bar is gone and --tabbar-h is 0. It docks on the LEFT of a
+  // phone, where the companions stand since 4 Dec 2026 (Rye: "agents on the
+  // left and fab on the right"), and on the right from md up, as before.
   return (
     <div
       ref={panel}
@@ -224,7 +226,7 @@ export default function CompanionPanel({ block, onClose }: { block: CanvasBlockI
       aria-label={name ? t({ message: `Ask about ${name}`, context: "guide panel title" }) : t`Ask about the canvas`}
       data-testid="companion-panel"
       data-hides-fab
-      className="fixed bottom-[max(calc(var(--tabbar-h,0px)+0.5rem),calc(var(--kb,0px)+0.5rem))] md:bottom-[max(1rem,calc(var(--kb,0px)+0.5rem))] right-4 z-[70] w-[min(24rem,calc(100vw-2rem))] bg-white border border-stone-200 rounded-2xl shadow-2xl flex flex-col max-h-[min(70vh,calc(var(--vvh,100vh)_-_1rem_-_max(0px,var(--tabbar-h,0px)_+_0.5rem_-_var(--kb,0px))))] overflow-hidden wrap-anywhere"
+      className="fixed bottom-[max(calc(var(--tabbar-h,0px)+0.5rem),calc(var(--kb,0px)+0.5rem))] md:bottom-[max(1rem,calc(var(--kb,0px)+0.5rem))] left-4 md:left-auto md:right-4 z-[70] w-[min(24rem,calc(100vw-2rem))] bg-white border border-stone-200 rounded-2xl shadow-2xl flex flex-col max-h-[min(70vh,calc(var(--vvh,100vh)_-_1rem_-_max(0px,var(--tabbar-h,0px)_+_0.5rem_-_var(--kb,0px))))] overflow-hidden wrap-anywhere"
     >
       <header className="px-4 py-3 border-b border-stone-100 flex items-center justify-between gap-2">
         <p className="text-sm font-semibold text-stone-900">{name ? t({ message: `Ask about ${name}`, context: "guide panel title" }) : t`Ask about the canvas`}</p>

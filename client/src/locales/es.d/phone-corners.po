@@ -1,0 +1,16 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the guide's panel, the door renamed Fixes & features, 2026-12-04
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the guide's panel: the door to the feedback form"
+msgid "Fixes & features"
+msgstr "Arreglos y mejoras"
+
+# needs-native-review: the phone's round Fixes & features button, read aloud, 2026-12-04
+#: client/src/components/mobile/FixesButton.tsx
+msgctxt "the phone's corner: the round button that opens the form for a fix or an idea, read aloud"
+msgid "Fixes & features"
+msgstr "Arreglos y mejoras"
