@@ -33,6 +33,9 @@ describe("the shortcuts button on the founding team's pages", () => {
       expect(isFoundingRoute(path)).toBe(true);
       at(path);
       expect(screen.queryByRole("button", { name: /shortcuts/i })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Open help" })).toBeNull();
+      // The phone's right-hand corner keeps the same quiet (the fix desk, 4 Dec 2026).
+      expect(screen.queryByRole("button", { name: "Fixes & features" })).toBeNull();
     },
   );
 
@@ -40,5 +43,6 @@ describe("the shortcuts button on the founding team's pages", () => {
     expect(isFoundingRoute(path)).toBe(false);
     at(path);
     expect(screen.getByRole("button", { name: "Open help" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Fixes & features" })).toBeTruthy();
   });
 });

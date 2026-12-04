@@ -7,6 +7,10 @@
  * pet or portrait when it wears one. They used to stand in a corner of their own on the profile
  * (CompanionCorner, #1646); since the phone doors (v4, 25 Nov 2026) they ARE the corner, on every page,
  * the button that also leads to help (components/mobile/MobileFab.tsx). One corner element, not two.
+ *
+ * On a phone the 4 Dec 2026 ruling moved them to the bottom LEFT, in Rye's words: "have the button on mobile on
+ * the FAB on the bottom right (also we need to move our agents on mobile to be always bottom left so agents on
+ * the left and fab on the right." From `md` up they still stand bottom right, as first asked.
  */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";

@@ -121,8 +121,8 @@ describe("cornerRows", () => {
       ["admin", ADMIN_HELPER_HREF, true],
     ]);
     expect(guideDoors({ admin: false, t }).map((d) => d.key)).toEqual(["ask", "feedback"]);
-    // Share feedback opens inside the panel; it is never a page of its own again.
-    expect(guideDoors({ admin: false, t })[1]).toMatchObject({ opens: "feedback", label: "Share feedback" });
+    // Fixes & features (once "Share feedback") opens inside the panel; it is never a page of its own again.
+    expect(guideDoors({ admin: false, t })[1]).toMatchObject({ opens: "feedback", label: "Fixes & features" });
     expect(ADMIN_HELPER_HREF).toBe("/admin?helper=open");
   });
 
@@ -231,19 +231,28 @@ describe("the corner, drawn", () => {
     }
   });
 
-  it("draws nothing inside Admin, where Admin's own Ask holds the corner", async () => {
+  /*
+   * Inside Admin the companions draw nothing, and the Fixes & features button still stands on a phone where this
+   * corner is mounted (the /admin/... pages that draw Layout), because this corner hosts the form there.
+   */
+  it("draws no companions inside Admin, where Admin's own Ask holds that corner, and keeps the Fixes & features button", async () => {
     session.user = { id: "u1", name: "Ana", role: "admin" };
     session.admin = true;
-    const { container } = await renderAt("/admin");
-    expect(container.querySelector("[data-mobile-fab]")).toBeNull();
-    cleanup();
-    const again = await renderAt("/admin/settings");
-    expect(again.container.querySelector("[data-mobile-fab]")).toBeNull();
+    for (const at of ["/admin/review", "/admin/settings"]) {
+      const { container } = await renderAt(at);
+      expect(container.querySelector("[data-fab-trigger]")).toBeNull();
+      expect(container.querySelectorAll("[data-mobile-fab]")).toHaveLength(1);
+      expect(container.querySelector("[data-mobile-fab]")).toHaveAttribute("data-fixes-corner");
+      fireEvent.click(screen.getByRole("button", { name: "Fixes & features" }));
+      expect(await screen.findByText("the feedback form for Ceiba")).toBeInTheDocument();
+      cleanup();
+      releaseFeedback();
+    }
   });
 
-  it("stays at every width", async () => {
+  it("keeps the companions at every width", async () => {
     const { container } = await renderAt();
-    expect(container.querySelector("[data-mobile-fab]")!.className).not.toMatch(/\bmd:hidden\b/);
+    expect(container.querySelector("[data-mobile-fab]:not([data-fixes-corner])")!.className).not.toMatch(/\bmd:hidden\b/);
   });
 
   it("closes on Escape and hands focus back to the trigger, and the arrows walk the rows", async () => {
@@ -370,5 +379,48 @@ describe("Share feedback, in the guide's panel", () => {
     expect(container.querySelector("[data-mobile-fab]")).toBeNull();
     act(() => openGuideFeedback());
     expect(await screen.findByText("the feedback form for Ceiba")).toBeInTheDocument();
+  });
+});
+
+/*
+ * THE PHONE'S RIGHT-HAND CORNER (Rye, 4 Dec 2026: "have the button on mobile on the FAB on the bottom right").
+ * Where it stands is MobileFab.corners.test.tsx's question; this is what it does and where it is drawn at all.
+ */
+describe("the Fixes & features button", () => {
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("is one press to the form, by its name, a 44px target or more", async () => {
+    session.user = { id: "u1", name: "Ana" };
+    await renderAt("/quests");
+    const button = screen.getByRole("button", { name: "Fixes & features" });
+    expect(button.className.split(/\s+/)).toContain("size-12");
+    fireEvent.click(button);
+    expect(await screen.findByRole("dialog", { name: "Ceiba" })).toBeInTheDocument();
+    expect(await screen.findByText("the feedback form for Ceiba")).toBeInTheDocument();
+  });
+
+  it("is there for a visitor too, whose form is open to them", async () => {
+    await renderAt("/");
+    expect(screen.getByRole("button", { name: "Fixes & features" })).toBeInTheDocument();
+  });
+
+  it("steps out while the companions' menu is open, over whose scrim it would float", async () => {
+    await renderAt();
+    const fixes = screen.getByRole("button", { name: "Fixes & features" });
+    expect(fixes.className).toMatch(/\bpointer-events-auto\b/);
+    fireEvent.click(screen.getByRole("button", { name: "Open help" }));
+    expect(fixes.className).toMatch(/\bscale-0\b/);
+    expect(fixes.className).toMatch(/\bpointer-events-none\b/);
+  });
+
+  it("is drawn nowhere the corner is not: a founding page, a bare page, the portal entrance", async () => {
+    for (const at of ["/roles", "/login"]) {
+      await renderAt(at);
+      expect(screen.queryByRole("button", { name: "Fixes & features" })).toBeNull();
+      cleanup();
+    }
+    session.entrance = true;
+    await renderAt("/gratitude");
+    expect(screen.queryByRole("button", { name: "Fixes & features" })).toBeNull();
   });
 });
