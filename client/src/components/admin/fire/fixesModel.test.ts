@@ -3,7 +3,7 @@
  * root, the vitals, the green lane's tally, who may accept and lower a lane, and a failed read never drawn as a board.
  */
 import { describe, expect, it } from "vitest";
-import { acceptOpen, boardOf, columnOf, greenTally, laneChoice, pageLink, readFixes, sameAsChoices, vitalsOf, TALLY_OF, type FixRow } from "./fixesModel";
+import { acceptOpen, boardOf, cameBack, columnOf, greenTally, laneChoice, pageLink, readFixes, sameAsChoices, vitalsOf, TALLY_OF, type FixRow } from "./fixesModel";
 
 const item = (id: string, over: Record<string, unknown> = {}) => ({
   id,
@@ -42,6 +42,9 @@ describe("the columns", () => {
     expect(columnOf({ status: "seen", workState: null })).toBe("waiting");
     expect(columnOf({ status: "planned", workState: "reopened" })).toBe("waiting");
     expect(columnOf({ status: "planned", workState: "gave_up" })).toBe("waiting");
+    // A builder's give-up moves the status back to seen (the orders lane): still waiting, and it came back.
+    expect(columnOf({ status: "seen", workState: "gave_up" })).toBe("waiting");
+    expect([cameBack({ status: "seen", workState: "gave_up" }), cameBack({ status: "planned", workState: "reopened" }), cameBack({ status: "seen", workState: null }), cameBack({ status: "done", workState: "live" })]).toEqual([true, true, false, false]);
     for (const s of ["queued", "claimed", "in_review", null] as const) expect(columnOf({ status: "planned", workState: s })).toBe("building");
     expect(columnOf({ status: "done", workState: "live" })).toBe("live");
     expect(columnOf({ status: "declined", workState: null })).toBe("declined");
@@ -74,13 +77,16 @@ describe("the vitals and the tally", () => {
       rows(
         item("w"),
         item("b", { status: "planned", work_state: "queued" }),
-        item("l", { status: "done", work_state: "live", reporter_verdict: "fixed", repeats: 2 }),
+        item("l", { status: "done", work_state: "live", reporter_verdict: "fixed", repeats: 2, live_at: "2026-12-01T00:00:00.000Z" }),
+        item("old-live", { status: "done", work_state: "live", live_at: "2026-10-01T00:00:00.000Z" }),
+        item("live-undated", { status: "done", work_state: "live" }),
         item("l1", { status: "new", duplicate_of: "l", reporter_verdict: "not_fixed" }),
         item("l2", { status: "new", duplicate_of: "l" }),
         item("d", { status: "declined" }),
       ),
     );
-    expect(vitalsOf(b)).toEqual({ waiting: 1, building: 1, live: 1, fixed: 1, notFixed: 1, unsaid: 1 });
+    // Live counts what went live in the last 30 days; the other two are live, older or undated, and counted in all.
+    expect(vitalsOf(b, Date.parse("2026-12-04T00:00:00.000Z"))).toEqual({ waiting: 1, building: 1, live: 3, liveRecent: 1, fixed: 1, notFixed: 1, unsaid: 3 });
   });
 
   it("reads the last twenty a person decided, and how many green ones they accepted", () => {
@@ -108,11 +114,21 @@ describe("the vitals and the tally", () => {
 
 describe("who may press", () => {
   it("Accept: a red report only for a founder, a repeat never, and only while it waits", () => {
-    expect(acceptOpen({ lane: "red", duplicateOf: null, status: "new" }, false)).toBe("founder-only");
-    expect(acceptOpen({ lane: "red", duplicateOf: null, status: "new" }, true)).toBe("ok");
-    expect(acceptOpen({ lane: "yellow", duplicateOf: null, status: "seen" }, false)).toBe("ok");
-    expect(acceptOpen({ lane: null, duplicateOf: "x", status: "new" }, true)).toBe("repeat");
-    expect(acceptOpen({ lane: null, duplicateOf: null, status: "planned" }, true)).toBe("not-waiting");
+    const w = { workState: null };
+    expect(acceptOpen({ ...w, lane: "red", duplicateOf: null, status: "new" }, false)).toBe("founder-only");
+    expect(acceptOpen({ ...w, lane: "red", duplicateOf: null, status: "new" }, true)).toBe("ok");
+    expect(acceptOpen({ ...w, lane: "yellow", duplicateOf: null, status: "seen" }, false)).toBe("ok");
+    expect(acceptOpen({ ...w, lane: null, duplicateOf: "x", status: "new" }, true)).toBe("repeat");
+    expect(acceptOpen({ ...w, lane: null, duplicateOf: null, status: "planned" }, true)).toBe("not-waiting");
+  });
+
+  it("a report that came back takes Build it again, only while the desk is on, a red one only for a founder", () => {
+    const back = { lane: null, duplicateOf: null, status: "seen" as const, workState: "gave_up" as const };
+    expect(acceptOpen(back, false, true)).toBe("again");
+    expect(acceptOpen(back, true, false)).toBe("again-desk-off");
+    expect(acceptOpen({ ...back, status: "planned", workState: "reopened" }, false, true)).toBe("again");
+    expect(acceptOpen({ ...back, lane: "red" }, false, true)).toBe("founder-only");
+    expect(acceptOpen({ ...back, lane: "red" }, true, true)).toBe("again");
   });
 
   it("the lane: only a founder lowers red; anyone raises or keeps it", () => {

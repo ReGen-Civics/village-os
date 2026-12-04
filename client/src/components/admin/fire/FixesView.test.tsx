@@ -29,6 +29,7 @@ const BODY = {
     item("b1", { status: "planned", work_state: "in_review", work_ref: "owner/repo#12" }),
     item("l1", { status: "done", work_state: "live", reporter_verdict: "fixed" }),
     item("d1", { status: "declined" }),
+    item("back", { status: "seen", work_state: "gave_up", notes: [{ id: "n1", authorKind: "builder", body: "The map code is shared with the members' page; I stopped.", createdAt: "2026-12-02T00:00:00.000Z" }] }),
   ],
   totals: { all: 6, waiting: 3 },
   relayOn: false,
@@ -66,18 +67,57 @@ describe("the Fire's board of Fixes & features", () => {
     const { container } = render(<FixesView token="t" open={null} onOpen={() => {}} />);
     await waitFor(() => expect(container.querySelector('[data-fixes-col="waiting"]')).not.toBeNull());
     const ids = (col: string) => Array.from(container.querySelectorAll(`[data-fixes-col="${col}"] [data-fixes-card]`)).map((e) => e.getAttribute("data-fixes-card"));
-    expect(ids("waiting")).toEqual(["w1", "w2"]);
+    expect(ids("waiting")).toEqual(["w1", "w2", "back"]);
     expect(ids("building")).toEqual(["b1"]);
     expect(ids("live")).toEqual(["l1"]);
     expect(ids("declined")).toEqual(["d1"]);
     expect(container.querySelector('[data-fixes-card="w2"]')!.textContent).toContain("2 people reported this");
     expect(container.querySelector('[data-fixes-card="b1"]')!.textContent).toContain("In review: owner/repo#12");
-    expect(container.querySelector('[data-fixes-vital="waiting"]')!.textContent).toContain("2");
+    expect(container.querySelector('[data-fixes-vital="waiting"] .fx-vital-n')!.textContent).toBe("3");
     expect(container.querySelector('[data-fixes-vital="verdicts"]')!.textContent).toContain("1 fixed");
     expect(container.querySelector("[data-fixes-desk-off]")).not.toBeNull();
-    expect(container.querySelector('[data-fixes-relay="off"]')).not.toBeNull();
+    // Plain words first, the machinery behind "How to change this".
+    const relay = container.querySelector('[data-fixes-relay="off"]')!;
+    expect(relay.querySelector(".fx-relay-lead")!.textContent).toBe("Reports stay in this village. Nothing is sent to the platform's team.");
+    expect(relay.querySelector("details")!.textContent).toContain("platform.feedback_relay");
     // The lane is a word, never colour alone.
     expect(container.querySelector('[data-fixes-card="w1"]')!.textContent).toContain("Red: a founder decides");
+  });
+
+  it("a card that came back offers Build it again in one press while the desk is on, and says the desk is off otherwise", async () => {
+    const calls = serve({ "POST /api/admin/feedback/back/requeue": { status: 200, body: { success: true, queued: true, told: 1 } } }, { ...BODY, desk: { on: true, greenLane: "hold" } });
+    const { container } = render(<FixesView token="t" open="back" onOpen={() => {}} />);
+    await waitFor(() => expect(container.querySelector('[data-fixes-act="requeue"]')).not.toBeNull());
+    expect(container.querySelector('[data-fixes-act="accept"]')).toBeNull();
+    fireEvent.click(container.querySelector('[data-fixes-act="requeue"]')!);
+    await waitFor(() => expect(container.querySelector('[data-fixes-open="back"] [data-fixes-said="ok"]')).not.toBeNull());
+    expect(calls.filter((c) => c.method === "POST").map((c) => c.url)).toEqual(["/api/admin/feedback/back/requeue"]);
+    expect(container.querySelector('[data-fixes-open="back"] [data-fixes-said]')!.textContent).toBe("Sent to be built again. The person who reported it was told in their notifications.");
+    cleanup();
+    serve();
+    const off = render(<FixesView token="t" open="back" onOpen={() => {}} />);
+    await waitFor(() => expect(off.container.querySelector('[data-fixes-accept-why="desk-off"]')).not.toBeNull());
+    expect(off.container.querySelector('[data-fixes-act="requeue"]')).toBeNull();
+    expect(off.container.querySelector('[data-fixes-act="accept"]')).toBeNull();
+  });
+
+  it("a reader the list is closed to reads why, and whom to ask", async () => {
+    serve({}, { error: "auth_required" }, 401);
+    const { container } = render(<FixesView token="t" open={null} onOpen={() => {}} />);
+    await waitFor(() => expect(container.querySelector("[data-fixes-closed]")).not.toBeNull());
+    expect(container.querySelector("[data-fixes-closed]")!.textContent).toContain("ask a founder");
+    expect(container.textContent).not.toContain("auth_required");
+  });
+
+  it("a refusal the board has no words for is said plainly, never as a status or a server word", async () => {
+    serve({ "PUT /api/admin/feedback/w2": { status: 400, body: { error: "unknown status" } } });
+    const { container } = render(<FixesView token="t" open="w2" onOpen={() => {}} />);
+    await waitFor(() => expect(container.querySelector('[data-fixes-status-to="seen"]')).not.toBeNull());
+    fireEvent.click(container.querySelector('[data-fixes-status-to="seen"]')!);
+    await waitFor(() => expect(container.querySelector('[data-fixes-said="no"]')).not.toBeNull());
+    const said = container.querySelector('[data-fixes-open="w2"] [data-fixes-said]')!.textContent!;
+    expect(said).toBe("That did not go through, and nothing changed. Reload the board and try again.");
+    expect(said).not.toMatch(/unknown|status|400/);
   });
 
   it("says a failed read as failed, never as an empty board", async () => {
@@ -106,7 +146,7 @@ describe("the Fire's board of Fixes & features", () => {
     fireEvent.click(container.querySelector('[data-fixes-act="accept"]')!);
     await waitFor(() => expect(container.querySelector('[data-fixes-open="w2"] [data-fixes-said="ok"]')).not.toBeNull());
     expect(calls.filter((c) => c.method === "POST").map((c) => c.url)).toEqual(["/api/admin/feedback/w2/accept"]);
-    expect(container.querySelector('[data-fixes-open="w2"] [data-fixes-said]')!.textContent).toBe("Accepted. Reporters told in their notifications: 2.");
+    expect(container.querySelector('[data-fixes-open="w2"] [data-fixes-said]')!.textContent).toBe("Accepted. The 2 people who reported it were told in their notifications.");
     cleanup();
 
     serve({ "POST /api/admin/feedback/w2/accept": { status: 409, body: { reason: "day_cap", error: "server words" } } });

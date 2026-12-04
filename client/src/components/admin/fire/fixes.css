@@ -91,3 +91,8 @@ details.fx-section > summary { min-height: 44px; display: flex; align-items: cen
 .fx-note { display: grid; gap: 0.25rem; padding: 0.5rem 0.75rem; border-radius: 0.625rem; border: 1px solid var(--garden-line, var(--color-border)); }
 .fx-note[data-author="reporter"] { border-left: 3px solid var(--garden-gold, var(--color-notice)); }
 .fx-select { flex: 1 1 12rem; min-width: 0; min-height: 44px; max-width: 100%; padding: 0 0.75rem; border-radius: 0.5rem; border: 1px solid var(--garden-line, var(--color-border)); background: var(--garden-surface, var(--color-card)); color: inherit; font: inherit; }
+/* Plain words first: the relay's line leads, its machinery waits behind "How to change this". */
+.fx-relay { display: grid; gap: 0.25rem; }
+.fx-relay-lead { margin: 0; color: var(--garden-ink, var(--color-foreground)); }
+.fx-more > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--garden-gold, var(--color-notice)); font-weight: 600; }
+.fx-more > p { margin: 0; }

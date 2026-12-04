@@ -98,14 +98,24 @@ export default function FixesView({ token, open, onOpen }: { token: string; open
           <Trans context="the Fire, fixes board: the list is loading">Loading the reports...</Trans>
         </p>
       ) : null}
-      <ReadLine read={read} thing={t({ message: "The reports", context: "the Fire, fixes board: what failed to load" })} onRetry={() => void load()} className="fx-calm" retryClassName={BTN_SECONDARY} />
+      {read.phase === "refused" ? (
+        // Who may read members' reports and pictures is the founder's word (the coordinator, 4 Dec 2026): until then, say
+        // plainly why it is closed and whom to ask, never a bare "closed".
+        <p className="fx-calm" data-fixes-closed="">
+          <Trans context="the Fire, fixes board: closed to this reader, in plain words">
+            Only an admin of this village can read these reports, because they hold people's own words and pictures. If you need to see them, ask a founder.
+          </Trans>
+        </p>
+      ) : (
+        <ReadLine read={read} thing={t({ message: "The reports", context: "the Fire, fixes board: what failed to load" })} onRetry={() => void load()} className="fx-calm" retryClassName={BTN_SECONDARY} />
+      )}
 
       {data ? (
         <>
           <ul className="fx-vitals" aria-label={t({ message: "The board's vitals", context: "the Fire, fixes board: the row of counts" })}>
             <Vital n={vitals.waiting} label={colName.waiting} hint={t({ message: "Nobody has decided these yet, or they came back", context: "the Fire, fixes board vital: waiting" })} vital="waiting" />
             <Vital n={vitals.building} label={colName.building} hint={t({ message: "Accepted, and not live yet", context: "the Fire, fixes board vital: being built" })} vital="building" />
-            <Vital n={vitals.live} label={colName.live} hint={t({ message: "Every fix live on this village, all time", context: "the Fire, fixes board vital: live" })} vital="live" />
+            <Vital n={vitals.liveRecent} label={colName.live} hint={t({ message: `Went live in the last 30 days. ${vitals.live} live in all.`, context: "the Fire, fixes board vital: live, the last 30 days and all" })} vital="live" />
             <li className="fx-vital" data-fixes-vital="verdicts">
               <span className="fx-vital-label">
                 <Trans context="the Fire, fixes board vital: what reporters said of live fixes">Reporters say</Trans>
@@ -227,8 +237,23 @@ function Vital({ n, label, hint, vital }: { n: number; label: string; hint: stri
 
 /** The relay's three states, word for word what the old tab said, and where its switch lives. */
 function RelayLine({ data }: { data: FixesRead }) {
+  const state = data.relayOn ? "on" : data.relayDialOn && !data.hubConfigured ? "no-hub" : "off";
+  // Plain words first (Rye, 4 Dec 2026: "give a more helpful error to non-technical people"); the old tab's words, kept
+  // word for word, behind "How to change this", so nothing is cut.
   return (
-    <p className="fx-relay" data-fixes-relay={data.relayOn ? "on" : data.relayDialOn && !data.hubConfigured ? "no-hub" : "off"}>
+    <div className="fx-relay" data-fixes-relay={state}>
+      <p className="fx-relay-lead">
+        {state === "on" ? (
+          <Trans context="the Fire, fixes board: the relay in plain words, on">A copy of each report's words goes to the platform's team, so a fix can reach every village. Never who sent it.</Trans>
+        ) : (
+          <Trans context="the Fire, fixes board: the relay in plain words, nothing leaves">Reports stay in this village. Nothing is sent to the platform's team.</Trans>
+        )}
+      </p>
+      <details className="fx-more">
+        <summary>
+          <Trans context="the Fire, fixes board: open the relay's detail">How to change this</Trans>
+        </summary>
+        <p>
       {data.relayOn ? (
         <Trans context="the Fire, fixes board: the relay is on">
           The platform relay is ON: a copy of each item (content only, never who) also reaches the team who maintain this software, so a fix can ship to every village.
@@ -243,7 +268,9 @@ function RelayLine({ data }: { data: FixesRead }) {
       <button type="button" className="fx-link" onClick={() => openInAdmin(DIAL_DOOR("platform.feedback_relay"))}>
         <Trans context="the Fire, fixes board: the door to the relay's dial">The switch is platform.feedback_relay</Trans>
       </button>
-    </p>
+        </p>
+      </details>
+    </div>
   );
 }
 

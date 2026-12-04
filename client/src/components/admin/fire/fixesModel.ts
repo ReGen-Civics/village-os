@@ -48,6 +48,8 @@ export interface FixRow {
   duplicateOf: string | null;
   acceptedHow: string | null;
   acceptedAt: string | null;
+  /** When the fix went live on this village (markLive); null before the board kept it, and for what is not live. */
+  liveAt: string | null;
   verdict: ReporterVerdict | null;
   reopenCount: number;
   /** How many reports repeat this one. */
@@ -116,6 +118,7 @@ function rowOf(x: unknown): FixRow | null {
     duplicateOf: text(f.duplicate_of),
     acceptedHow: text(f.accepted_how),
     acceptedAt: when(f.accepted_at),
+    liveAt: when(f.live_at),
     verdict: oneOf(["fixed", "not_fixed"] as const, f.reporter_verdict),
     reopenCount: Math.max(0, Math.floor(Number(f.reopen_count ?? 0)) || 0),
     repeats: Math.max(0, Math.floor(Number(f.repeats ?? 0)) || 0),
@@ -151,8 +154,17 @@ export function readFixes(body: unknown): FixesRead | null {
  */
 export function columnOf(r: Pick<FixRow, "status" | "workState">): FixColumn {
   if (r.status === "new" || r.status === "seen") return "waiting";
-  if (r.status === "planned") return r.workState === "reopened" || r.workState === "gave_up" ? "waiting" : "building";
+  if (r.status === "planned") return cameBack(r) ? "waiting" : "building";
   return r.status === "done" ? "live" : "declined";
+}
+
+/**
+ * A report that came back to the desk after it was accepted: its reporter said "Not yet" (`planned`, `reopened`) or a
+ * builder gave it up (`gave_up`, with the status back to `seen` as the orders lane leaves it, or still `planned`).
+ * "Build it again" takes exactly these (server/repos/fixDesk.ts `CAME_BACK`).
+ */
+export function cameBack(r: Pick<FixRow, "status" | "workState">): boolean {
+  return (r.status === "planned" && (r.workState === "reopened" || r.workState === "gave_up")) || (r.status === "seen" && r.workState === "gave_up");
 }
 
 const LANE_RANK: Record<JudgeLane, number> = { red: 0, yellow: 1, green: 2 };
@@ -215,7 +227,10 @@ export function sameAsChoices(rows: readonly FixRow[], self: FixRow): FixRow[] {
 export interface FixVitals {
   waiting: number;
   building: number;
+  /** Every fix live now. */
   live: number;
+  /** Of those, the ones that went live in the last 30 days (`LIVE_DAYS`). A fix from before the board kept the day is not among them. */
+  liveRecent: number;
   /** The reporters' word on live fixes: each reporter of a live root, its repeats included. */
   fixed: number;
   notFixed: number;
@@ -223,8 +238,12 @@ export interface FixVitals {
   unsaid: number;
 }
 
+/** The window the Live vital counts: the last 30 days, named so in its words (no moon: the board knows no village clock). */
+export const LIVE_DAYS = 30;
+
 /** The vitals above the board, counted on the cards the board draws (a repeat is counted once, inside its root). */
-export function vitalsOf(board: FixBoard): FixVitals {
+export function vitalsOf(board: FixBoard, now: number = Date.now()): FixVitals {
+  const since = now - LIVE_DAYS * 86_400_000;
   let fixed = 0;
   let notFixed = 0;
   let unsaid = 0;
@@ -235,7 +254,8 @@ export function vitalsOf(board: FixBoard): FixVitals {
       else unsaid++;
     }
   }
-  return { waiting: board.columns.waiting.length, building: board.columns.building.length, live: board.columns.live.length, fixed, notFixed, unsaid };
+  const liveRecent = board.columns.live.filter((r) => r.liveAt !== null && Date.parse(r.liveAt) >= since).length;
+  return { waiting: board.columns.waiting.length, building: board.columns.building.length, live: board.columns.live.length, liveRecent, fixed, notFixed, unsaid };
 }
 
 export interface GreenTally {
@@ -270,16 +290,20 @@ export function laneChoice(current: JudgeLane | null, to: JudgeLane, founder: bo
   return current === "red" && to !== "red" && !founder ? "founder-only" : "ok";
 }
 
-/** Whether this reader may press Accept on this card: a red one only a founder; a repeat never (its root is accepted). */
-export function acceptOpen(r: Pick<FixRow, "lane" | "duplicateOf" | "status">, founder: boolean): "ok" | "founder-only" | "repeat" | "not-waiting" {
+/**
+ * The card's first act for this reader. A report that came back takes "Build it again" in place of Accept, and only
+ * while the fix desk is on (off, nothing would build). A red one only for a founder; a repeat never (its root is).
+ */
+export function acceptOpen(r: Pick<FixRow, "lane" | "duplicateOf" | "status" | "workState">, founder: boolean, deskOn = true): "ok" | "again" | "again-desk-off" | "founder-only" | "repeat" | "not-waiting" {
   if (r.duplicateOf) return "repeat";
+  if (cameBack(r)) return !deskOn ? "again-desk-off" : r.lane === "red" && !founder ? "founder-only" : "again";
   if (r.status !== "new" && r.status !== "seen") return "not-waiting";
   if (r.lane === "red" && !founder) return "founder-only";
   return "ok";
 }
 
 /** The reasons an acceptance is refused, as the server names them (shared/fixDesk.ts), and the two the door adds. */
-export type AcceptAnswerReason = AcceptRefusal | "agent_account" | "rate";
+export type AcceptAnswerReason = AcceptRefusal | "agent_account" | "rate" | "not_back" | "desk_off" | "no_person";
 
 /** The page a report came from, as a link inside this village only: a path, or null. Never another site's address. */
 export function pageLink(r: Pick<FixRow, "pageUrl" | "context">): string | null {

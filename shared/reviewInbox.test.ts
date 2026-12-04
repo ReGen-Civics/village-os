@@ -457,6 +457,7 @@ describe("every queue a person decides from", () => {
         { id: 10, title: "Unread", status: "new", notes: [] },
         { id: 11, title: "Reopened", status: "planned", work_state: "reopened" },
         { id: 12, title: "Given up", status: "planned", work_state: "gave_up" },
+        { id: 19, title: "Given up by a builder", status: "seen", work_state: "gave_up", notes: [{ authorKind: "builder" }] },
         { id: 13, title: "Being built", status: "planned", work_state: "queued" },
         { id: 14, title: "Answered", status: "seen", notes: [{ authorKind: "desk" }, { authorKind: "reporter" }] },
         { id: 15, title: "Asked, no answer yet", status: "seen", notes: [{ authorKind: "reporter" }, { authorKind: "desk" }] },
@@ -465,7 +466,7 @@ describe("every queue a person decides from", () => {
         { id: 18, title: "Pushback on a decline", status: "declined", notes: [{ authorKind: "reporter" }] },
       ],
     });
-    expect(keys(fixDesk)).toEqual(["feedback:10", "feedback:11", "feedback:12", "feedback:14", "feedback:16"]);
+    expect(keys(fixDesk)).toEqual(["feedback:10", "feedback:11", "feedback:12", "feedback:19", "feedback:14", "feedback:16"]);
     const desk = fromOpenProposalDesk({ proposals: [{ id: "op1", roles: ["Builder"], name: "Cy", email: "cy@example.test", stage: { key: "consent" } }] });
     expect(keys(desk)).toEqual(["open:op1"]);
     expect(JSON.stringify(desk)).not.toMatch(/Cy|example\.test/);

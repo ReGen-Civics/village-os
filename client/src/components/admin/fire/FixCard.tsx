@@ -77,26 +77,34 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
     red: t({ message: "Red", context: "the Fire, fixes board: a lane choice" }),
   };
   const refused: Record<AcceptAnswerReason, string> = {
-    not_found: t({ message: "No report has that id. It may have been removed.", context: "the Fire, fixes board: accept refused, not found" }),
+    not_found: t({ message: "That report is not here any more. Reload the board.", context: "the Fire, fixes board: refused, the report is gone" }),
     is_repeat: t({ message: "This report repeats another one. Accept the first report instead.", context: "the Fire, fixes board: accept refused, a repeat" }),
     not_waiting: t({ message: "This report is no longer waiting. Somebody has already moved it.", context: "the Fire, fixes board: accept refused, moved" }),
     not_founder: t({ message: "Only a founder's own report is accepted this way.", context: "the Fire, fixes board: accept refused, not a founder's report" }),
-    red_needs_founder: t({ message: "A red report is accepted only by a founder.", context: "the Fire, fixes board: accept refused, red" }),
+    red_needs_founder: t({ message: "A red report is decided only by a founder. Ask a founder to press it.", context: "the Fire, fixes board: refused, red needs a founder" }),
     not_green: t({ message: "Only a report the judge called green is accepted this way.", context: "the Fire, fixes board: accept refused, not green" }),
     day_cap: t({ message: "Today's work orders are used up. Try again later, or raise Work orders a day in the Greenhouse.", context: "the Fire, fixes board: accept refused, the day's cap" }),
     agent_account: t({ message: "A person presses this at the desk. An agent's account cannot.", context: "the Fire, fixes board: refused to an agent's account" }),
     rate: t({ message: "That is a lot of presses for one hour. Try again soon.", context: "the Fire, fixes board: refused, too many presses" }),
+    not_back: t({ message: "This report has not come back to the desk, so there is nothing to build again. Reload the board.", context: "the Fire, fixes board: build it again refused, it did not come back" }),
+    desk_off: t({ message: "The fix desk is off, so nothing would be built. Turn it on in the Greenhouse first.", context: "the Fire, fixes board: build it again refused, the desk is off" }),
+    no_person: t({ message: "Sign in as yourself to ask a question, so the reporter knows who asked.", context: "the Fire, fixes board: ask refused, no person signed in" }),
   };
-  const failedWords = (a: Answer): string =>
-    a.status === 0
-      ? t({ message: "That did not reach the server. Nothing changed. Try again.", context: "the Fire, fixes board: a press that never arrived" })
-      : a.status === 401 || a.status === 403
-        ? typeof a.json.error === "string" && a.json.error !== "auth_required"
-          ? a.json.error
-          : t({ message: "Closed to you. Nothing changed.", context: "the Fire, fixes board: a press refused to this reader" })
-        : typeof a.json.error === "string"
-          ? a.json.error
-          : t({ message: "That did not save. Nothing changed. Try again.", context: "the Fire, fixes board: a press that failed" });
+  /**
+   * What a refused or failed press says, in a neighbour's words (Rye, 4 Dec 2026: "give a more helpful error to
+   * non-technical people"): what happened and what to do next. A reason the board knows is said in its own words; a
+   * status code, a server word or an internal name is never shown.
+   */
+  const failedWords = (a: Answer): string => {
+    const reason = typeof a.json.reason === "string" ? (a.json.reason as AcceptAnswerReason) : null;
+    if (reason && reason in refused) return refused[reason];
+    if (a.status === 0) return t({ message: "That did not reach the village. Check your connection and try again. Nothing changed.", context: "the Fire, fixes board: a press that never arrived" });
+    if (a.status === 401 || a.status === 403) return t({ message: "Your account cannot do this. Ask a founder or an admin of this village. Nothing changed.", context: "the Fire, fixes board: a press refused to this reader" });
+    if (a.status === 404) return refused.not_found;
+    if (a.status === 429) return refused.rate;
+    if (a.status >= 500) return t({ message: "Something went wrong on the village's side. Nothing changed. Try again in a moment.", context: "the Fire, fixes board: the server failed" });
+    return t({ message: "That did not go through, and nothing changed. Reload the board and try again.", context: "the Fire, fixes board: a press that failed" });
+  };
 
   async function send(path: string, method: "POST" | "PUT", body: unknown): Promise<Answer> {
     try {
@@ -125,19 +133,19 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
   const id = encodeURIComponent(row.id);
   const told = (n: unknown): string => {
     const count = Number(n) || 0;
-    return count > 0
-      ? t({ message: `Reporters told in their notifications: ${count}.`, context: "the Fire, fixes board: how many reporters a press told" })
+    if (count === 1) return t({ message: "The person who reported it was told in their notifications.", context: "the Fire, fixes board: a press told one reporter" });
+    return count > 1
+      ? t({ message: `The ${count} people who reported it were told in their notifications.`, context: "the Fire, fixes board: how many reporters a press told" })
       : t({ message: "Nobody signed it, so nobody was told.", context: "the Fire, fixes board: a press that told nobody" });
   };
 
   const accept = () =>
     press(`/admin/feedback/${id}/accept`, "POST", {}, (a) =>
       `${a.json.queued === true ? t({ message: "Accepted. It is a work order now.", context: "the Fire, fixes board: accepted and queued" }) : t({ message: "Accepted.", context: "the Fire, fixes board: accepted, the desk is off" })} ${told(a.json.told)}`,
-      (a) => {
-        const reason = typeof a.json.reason === "string" ? (a.json.reason as AcceptAnswerReason) : null;
-        return reason && reason in refused ? refused[reason] : failedWords(a);
-      },
     );
+
+  const again = () =>
+    press(`/admin/feedback/${id}/requeue`, "POST", {}, (a) => `${t({ message: "Sent to be built again.", context: "the Fire, fixes board: build it again landed" })} ${told(a.json.told)}`);
 
   const decline = async () => {
     const words = reply.trim();
@@ -184,7 +192,7 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
   const saveBrief = () =>
     press(`/admin/feedback/${id}`, "PUT", { workBrief: brief.trim() || null }, () => t({ message: "Work order saved.", context: "the Fire, fixes board: the work order was saved" }));
 
-  const acceptGate = acceptOpen(row, founder);
+  const acceptGate = acceptOpen(row, founder, deskOn);
   const page = pageLink(row);
   const choices = sameAsChoices(rows, row);
   const people = peopleOn(row);
@@ -220,10 +228,10 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
         {row.submitterName ? t({ message: `from ${row.submitterName}`, context: "the Fire, fixes board: who sent the report" }) : t({ message: "from someone not signed in", context: "the Fire, fixes board: an anonymous report" })}
         {" · "}
         {row.relayedAt
-          ? t({ message: "relayed to the platform", context: "the Fire, fixes board: the relay's line on a report" })
+          ? t({ message: "A copy of the words went to the platform's team", context: "the Fire, fixes board: the relay's line on a report, sent" })
           : relayOn
-            ? t({ message: "queued for relay", context: "the Fire, fixes board: the relay's line on a report" })
-            : t({ message: "local only", context: "the Fire, fixes board: the relay's line on a report" })}
+            ? t({ message: "A copy of the words will go to the platform's team", context: "the Fire, fixes board: the relay's line on a report, waiting" })
+            : t({ message: "Stays in this village", context: "the Fire, fixes board: the relay's line on a report, local" })}
       </p>
       {row.pageUrl || page ? (
         <p className="fx-meta" data-fixes-page="">
@@ -279,6 +287,10 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
             <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => void accept()} data-fixes-act="accept">
               <Trans context="the Fire, fixes board: accept a report">Accept</Trans>
             </button>
+          ) : acceptGate === "again" ? (
+            <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => void again()} data-fixes-act="requeue">
+              <Trans context="the Fire, fixes board: send a report that came back to be built again">Build it again</Trans>
+            </button>
           ) : null}
           {row.status !== "declined" ? (
             <button type="button" className={BTN_SECONDARY} aria-expanded={panel === "decline"} disabled={busy} onClick={() => setPanel(panel === "decline" ? null : "decline")} data-fixes-act="decline">
@@ -293,6 +305,10 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
           <p className={HINT} data-fixes-accept-why="red">
             <Trans context="the Fire, fixes board: why Accept is not shown on a red report">A red report is accepted only by a founder. You can ask, decline, or correct its lane.</Trans>
           </p>
+        ) : acceptGate === "again-desk-off" ? (
+          <p className={HINT} data-fixes-accept-why="desk-off">
+            <Trans context="the Fire, fixes board: why Build it again is not shown while the desk is off">This came back, and the fix desk is off, so nothing would be built. Turn the desk on in the Greenhouse to build it again, or decide it here by hand.</Trans>
+          </p>
         ) : acceptGate === "repeat" ? (
           <p className={HINT} data-fixes-accept-why="repeat">
             <Trans context="the Fire, fixes board: why Accept is not shown on a repeat">This repeats another report, so the first report is the one to accept.</Trans>
@@ -300,7 +316,7 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
         ) : null}
         <p className={HINT}>
           {reachable ? (
-            <Trans context="the Fire, fixes board: who each act tells">Accept, Decline and Ask each tell the reporter, and everyone who reported the same thing, in their notifications.</Trans>
+            <Trans context="the Fire, fixes board: who each act tells">Every act here tells the reporter, and everyone who reported the same thing, in their notifications.</Trans>
           ) : (
             <Trans context="the Fire, fixes board: an anonymous report cannot be told">Nobody signed this report, so nobody can be told or asked.</Trans>
           )}
@@ -543,7 +559,7 @@ function ContextWords({ row }: { row: FixRow }) {
   if (!c) {
     return (
       <p className={HINT} data-fixes-context="none">
-        <Trans context="the Fire, fixes board: no page state came with a report">Nothing came with it: it was sent before the page's state was kept, or the state did not pass the checks.</Trans>
+        <Trans context="the Fire, fixes board: no page state came with a report">No details about the page came with it. It was sent before the board kept them, or they did not pass the checks.</Trans>
       </p>
     );
   }
@@ -564,6 +580,10 @@ function ContextWords({ row }: { row: FixRow }) {
     [t({ message: "Taken", context: "the Fire, fixes board context: when the state was captured" }), when(c.capturedAt)],
   ];
   return (
+    <>
+    <p className={HINT} data-fixes-context-lead="">
+      <Trans context="the Fire, fixes board: the plain line over the page's details">Details about the page, for whoever fixes it.</Trans>
+    </p>
     <dl className="fx-context" data-fixes-context="">
       {rows
         .filter(([, v]) => v)
@@ -574,5 +594,6 @@ function ContextWords({ row }: { row: FixRow }) {
           </div>
         ))}
     </dl>
+    </>
   );
 }

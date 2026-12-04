@@ -511,16 +511,18 @@ export function fromAssistantDrafts(body: unknown): InboxItem[] {
  * Whether a report from `GET /api/admin/feedback` waits on the desk (docs/FIX_DESK_SPEC.md section 7):
  *   - nobody has read it yet (`new`), as always;
  *   - it was accepted and came back: a reporter said "Not yet" (`work_state` `reopened`) or a builder gave it up
- *     (`gave_up`), so the desk decides again;
+ *     (`gave_up`, with the status back to `seen` or still `planned`), so the desk decides again;
  *   - it is open (`new`, `seen` or `planned`) and its newest note is the reporter's: they answered the desk's question
  *     and wait for it to be read.
  * A body from before the fix desk (no `work_state`, no `notes`) lists exactly what it listed before: the `new` ones.
  */
 export function feedbackWaits(f: Record<string, unknown>): boolean {
   // Written short on purpose: this rides /admin/review's chunk, which a member who stewards can open (members' side).
+  // A builder's give-up moves the status back to `seen` with work state `gave_up` (the orders lane, markGaveUp).
   const s = f.status;
+  const w = f.work_state;
   const n = list(f.notes);
-  return !s || s === "new" || (s === "planned" && (f.work_state === "reopened" || f.work_state === "gave_up")) || ((s === "seen" || s === "planned") && obj(n[n.length - 1])?.authorKind === "reporter");
+  return !s || s === "new" || ((s === "seen" || s === "planned") && (w === "reopened" || w === "gave_up" || obj(n[n.length - 1])?.authorKind === "reporter"));
 }
 
 /**
