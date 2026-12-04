@@ -1,5 +1,5 @@
 /**
- * THE FIX DESK'S ROWS (docs/FIX_DESK_SPEC.md section 4; migration 9999_the_fix_desk, renumbered on landing).
+ * THE FIX DESK'S ROWS (docs/FIX_DESK_SPEC.md section 4; migration 0455_the_fix_desk).
  *
  *   feedback_items   a report. The fix desk adds the page's state, the read-back, the guide's answers, the repeat it
  *                    is of, the judge's lane, who accepted it and how far the work is.
@@ -317,8 +317,8 @@ export async function forgetFixDeskTracesOf(db: Db, userId: string): Promise<voi
  * 24-hour count reads it. Read first, then ONE guarded write, never an UPDATE that reads its own table. Returns whether
  * the row moved; false is "spent" only when the row still has the shape, which the caller reads again to say which.
  *
- * NOTE FOR THE INTEGRATOR: on the orders lane the table also has `claimed_by` and `claimed_at`, and this write must clear
- * them there (`claimed_by` = NULL, `claimed_at` = NULL). They do not exist on this branch, so they are not named here.
+ * It also clears any claim a builder still held (`claimed_by`, `claimed_at`): a fix sent back to be built again is
+ * free for whoever takes it next.
  */
 export const CAME_BACK = "`duplicate_of` IS NULL AND ((`status` = 'planned' AND `work_state` IN ('reopened','gave_up')) OR (`status` = 'seen' AND `work_state` = 'gave_up'))";
 
@@ -328,7 +328,7 @@ export async function requeueRow(db: Db, a: { id: string; byUserId: string | nul
   );
   if (Number(rows[0]?.n ?? 0) >= a.dayCap) return false;
   const [res] = await db.query<ResultSetHeader>(
-    `UPDATE \`feedback_items\` SET \`status\` = 'planned', \`work_state\` = 'queued', \`work_ref\` = NULL, \`accepted_how\` = 'person', \`accepted_by\` = ?, \`accepted_at\` = NOW() WHERE \`id\` = ? AND ${CAME_BACK}`,
+    `UPDATE \`feedback_items\` SET \`status\` = 'planned', \`work_state\` = 'queued', \`work_ref\` = NULL, \`claimed_by\` = NULL, \`claimed_at\` = NULL, \`accepted_how\` = 'person', \`accepted_by\` = ?, \`accepted_at\` = NOW() WHERE \`id\` = ? AND ${CAME_BACK}`,
     [a.byUserId, a.id],
   );
   return Number(res.affectedRows ?? 0) > 0;
