@@ -114,6 +114,9 @@ export interface MyReportItem {
   id: string;
   kind: string;
   title: string;
+  /** The reporter's OWN words on this report, and the read-back they confirmed. A repeat carries its own, never the root's. */
+  words: string;
+  understood: string | null;
   /** For a repeat, the status of the report it repeats: the desk acts on that one. */
   status: FeedbackStatus;
   workState: WorkState | null;

@@ -218,10 +218,13 @@ describe.skipIf(!configured)("the fix desk's spine, on a real schema", () => {
       expect(mine.items.map((i: any) => i.id)).toEqual([root]);
       expect(mine.items[0]).toMatchObject({ id: root, status: "new", pagePath: "/quests/q-12", others: 2, verdict: null });
       // The contract the form reads, exactly.
-      expect(Object.keys(mine.items[0]).sort()).toEqual(["createdAt", "id", "kind", "notes", "others", "pagePath", "status", "title", "verdict", "workState"]);
+      expect(Object.keys(mine.items[0]).sort()).toEqual(["createdAt", "id", "kind", "notes", "others", "pagePath", "status", "title", "understood", "verdict", "words", "workState"]);
 
       const bens = await (await call("/api/feedback/mine", { as: "m-ben" })).json();
       expect(bens.items[0]).toMatchObject({ id: ben, others: 2, pagePath: "/wall" });
+      // Each reads back their OWN words, and nobody else's travel with them.
+      expect(bens.items[0].words).toBe("Ben's own private words about the wall being empty.");
+      expect(JSON.stringify(mine)).not.toContain("Ben's own private words");
       for (const n of bens.items[0].notes) expect(Object.keys(n).sort()).toEqual(["authorKind", "body", "createdAt", "id"]);
       const text = JSON.stringify(bens);
       expect(text).not.toContain("m-ana");

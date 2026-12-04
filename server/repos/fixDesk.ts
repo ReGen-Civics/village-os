@@ -148,6 +148,9 @@ export interface MyReportRow {
   id: string;
   kind: string;
   title: string;
+  /** The reporter's own words and confirmed read-back: theirs to read back on their own card. */
+  detail: string;
+  understood: string | null;
   status: string;
   workState: string | null;
   pageUrl: string | null;
@@ -163,7 +166,7 @@ export interface MyReportRow {
 /** A person's own reports, newest first. Never a column that names anybody else. */
 export async function myReports(db: Db, userId: string, limit = 50): Promise<MyReportRow[]> {
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT f.`id`, f.`kind`, f.`title`, f.`status`, f.`work_state`, f.`page_url`, f.`context_json`, f.`duplicate_of`, f.`reporter_verdict`, f.`created_at`, " +
+    "SELECT f.`id`, f.`kind`, f.`title`, f.`detail`, f.`understood`, f.`status`, f.`work_state`, f.`page_url`, f.`context_json`, f.`duplicate_of`, f.`reporter_verdict`, f.`created_at`, " +
       "r.`status` AS root_status, r.`work_state` AS root_work_state " +
       "FROM `feedback_items` f LEFT JOIN `feedback_items` r ON r.`id` = f.`duplicate_of` " +
       "WHERE f.`submitted_by` = ? ORDER BY f.`created_at` DESC, f.`id` DESC LIMIT ?",
@@ -173,6 +176,8 @@ export async function myReports(db: Db, userId: string, limit = 50): Promise<MyR
     id: String(r.id),
     kind: String(r.kind ?? "bug"),
     title: String(r.title ?? ""),
+    detail: String(r.detail ?? ""),
+    understood: r.understood == null ? null : String(r.understood),
     status: String(r.status ?? "new"),
     workState: r.work_state == null ? null : String(r.work_state),
     pageUrl: r.page_url == null ? null : String(r.page_url),
