@@ -80,7 +80,7 @@ export const MESSAGES = {
     notOpen: "This village's Fixes & features desk is not open to builders yet. A founder turns it on in Admin (the Greenhouse's dials) and saves a desk key under Integrations.",
     noSuchOrder: (id) => `The village has no order called ${id}, or its Fixes & features desk is not open to builders yet. Run the orders command to see what is waiting.`,
     taken: "Someone else has already taken this one. Pick another from the list.",
-    noneWaiting: "The desk is open and the key works. No orders are waiting right now.",
+    noneWaiting: "The desk is open and the desk key works. No orders are waiting right now.",
     notYours: (id) => `Order ${id} is no longer yours to report on. Someone else holds it now, or it went back to the list. Nothing was changed.`,
     unreachable: (origin) => `Could not reach the village at ${origin}. Check that the address in FIX_DESK_URL is right, and try again in a minute.`,
     strange: "The village answered in a way this tool does not understand. Nothing was changed. Try again in a few minutes, and if it keeps happening, tell the village's founder.",

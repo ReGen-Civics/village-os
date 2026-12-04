@@ -19,7 +19,7 @@ A helper needs two things from you:
 
 On GitHub both go under the repository's Settings, then Secrets and variables, then Actions: the address as a variable, the desk key as a secret.
 
-**When it works:** the command `node scripts/fix-desk.mjs orders` lists the orders waiting, or says "The desk is open and the key works. No orders are waiting right now." On GitHub, within half an hour, each waiting order appears as an issue labelled `fix-desk`. If something is wrong, the tool says in plain words what happened and what to do next.
+**When it works:** the command `node scripts/fix-desk.mjs orders` lists the orders waiting, or says "The desk is open and the desk key works. No orders are waiting right now." On GitHub, within half an hour, each waiting order appears as an issue labelled `fix-desk`. If something is wrong, the tool says in plain words what happened and what to do next.
 
 ---
 
