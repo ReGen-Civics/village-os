@@ -1,0 +1,123 @@
+/**
+ * THE JUDGE'S ROWS (docs/FIX_DESK_SPEC.md section 6; the fix-desk-judge job, server/lib/fixDeskJudge.ts).
+ *
+ * The spine's repository (server/repos/fixDesk.ts) holds every write a person makes at the desk. This file holds the
+ * judge's own reads and writes, beside it, so the spine's file is not edited by this piece. Every write names its
+ * columns, and no UPDATE here reads its own table.
+ *
+ * HOW A RETRY IS BOUNDED WITHOUT A NEW COLUMN. A model answer that cannot be read leaves the row unjudged, to be tried
+ * on a later run. Each such try writes one `judge` note on the report whose id starts `fbj-` (the spine's own notes
+ * start `fbn-`), saying the answer could not be read. A row with JUDGE_ATTEMPTS_MAX of those is no longer picked: it
+ * waits for a person, and the desk reads why in its notes. A run that never reached the model (no key, a spent
+ * budget, a timeout) writes nothing and counts nothing, because the row was never tried.
+ */
+import { randomUUID } from "node:crypto";
+import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import type { JudgeLane } from "../../shared/fixDesk";
+
+type Db = Pool | PoolConnection;
+
+/** How many unreadable answers a report may cost before the judge stops trying it. */
+export const JUDGE_ATTEMPTS_MAX = 3;
+/** The id prefix of a note that records one unreadable try. */
+export const JUDGE_ATTEMPT_PREFIX = "fbj-";
+
+/** One report as the judge reads it. */
+export interface JudgeRow {
+  id: string;
+  kind: string;
+  title: string;
+  detail: string;
+  pageUrl: string | null;
+  contextJson: string | null;
+  understood: string | null;
+  answersJson: string | null;
+  submittedBy: string | null;
+  hasPicture: boolean;
+  /** The reporter's display name, only so code can refuse a work order that names them. Never sent to a model. */
+  reporterName: string | null;
+}
+
+const str = (v: unknown): string | null => (v == null ? null : String(v));
+
+/**
+ * Up to `limit` reports waiting for the judge, oldest first: `new`, no repeat, never judged, and tried fewer than
+ * JUDGE_ATTEMPTS_MAX times.
+ */
+export async function rowsToJudge(db: Db, limit: number): Promise<JudgeRow[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT f.`id`, f.`kind`, f.`title`, f.`detail`, f.`page_url`, f.`context_json`, f.`understood`, f.`answers_json`, f.`submitted_by`, f.`screenshot_file`, u.`name` AS reporter_name " +
+      "FROM `feedback_items` f LEFT JOIN `users` u ON u.`id` = f.`submitted_by` " +
+      "WHERE f.`status` = 'new' AND f.`duplicate_of` IS NULL AND f.`judged_at` IS NULL " +
+      "AND (SELECT COUNT(*) FROM `feedback_notes` n WHERE n.`feedback_id` = f.`id` AND n.`author_kind` = 'judge' AND n.`id` LIKE ?) < ? " +
+      "ORDER BY f.`created_at` ASC, f.`id` ASC LIMIT ?",
+    [`${JUDGE_ATTEMPT_PREFIX}%`, JUDGE_ATTEMPTS_MAX, Math.max(1, Math.min(50, Math.floor(limit)))],
+  );
+  return rows.map((r) => ({
+    id: String(r.id),
+    kind: String(r.kind ?? "bug"),
+    title: String(r.title ?? ""),
+    detail: String(r.detail ?? ""),
+    pageUrl: str(r.page_url),
+    contextJson: str(r.context_json),
+    understood: str(r.understood),
+    answersJson: str(r.answers_json),
+    submittedBy: str(r.submitted_by),
+    hasPicture: !!r.screenshot_file,
+    reporterName: str(r.reporter_name),
+  }));
+}
+
+/** An open root report: one a repeat may be linked to. */
+export interface OpenRoot {
+  id: string;
+  title: string;
+  pageUrl: string | null;
+  contextJson: string | null;
+}
+
+/**
+ * The newest open root reports other than `exceptId` (waiting, or accepted and not yet live), for the caller to keep
+ * the ones on the same page. Paths are compared in code, because a stored address carries its query and the page's
+ * path lives in the context.
+ */
+export async function openRoots(db: Db, exceptId: string, limit = 300): Promise<OpenRoot[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT `id`, `title`, `page_url`, `context_json` FROM `feedback_items` " +
+      "WHERE `status` IN ('new','seen','planned') AND `duplicate_of` IS NULL AND `id` <> ? ORDER BY `created_at` DESC, `id` DESC LIMIT ?",
+    [exceptId, Math.max(1, Math.min(500, Math.floor(limit)))],
+  );
+  return rows.map((r) => ({ id: String(r.id), title: String(r.title ?? ""), pageUrl: str(r.page_url), contextJson: str(r.context_json) }));
+}
+
+/**
+ * THE JUDGMENT LANDS: the lane, the reason, the work order and the time, in one statement, only on a row still
+ * waiting for the judge. A lane or a work order a person already set at the desk stays: only a person lowers a lane,
+ * and a person's own work order is theirs. Returns whether the row moved.
+ */
+export async function writeJudgment(db: Db, j: { id: string; lane: JudgeLane | null; note: string; brief: string | null }): Promise<boolean> {
+  const [res] = await db.query<ResultSetHeader>(
+    "UPDATE `feedback_items` SET `judge_lane` = COALESCE(`judge_lane`, ?), `judge_note` = ?, `work_brief` = COALESCE(`work_brief`, ?), `judged_at` = NOW() " +
+      "WHERE `id` = ? AND `status` = 'new' AND `duplicate_of` IS NULL AND `judged_at` IS NULL",
+    [j.lane, j.note, j.brief, j.id],
+  );
+  return Number(res.affectedRows ?? 0) > 0;
+}
+
+/** The judge's reason on a report it linked as a repeat. The lane and the time stay empty: a repeat is never judged. */
+export async function writeRepeatNote(db: Db, id: string, note: string): Promise<void> {
+  await db.query("UPDATE `feedback_items` SET `judge_note` = ? WHERE `id` = ?", [note, id]);
+}
+
+/** Record one unreadable try on a report (see the header). Returns the note's id. */
+export async function recordUnreadableTry(db: Db, feedbackId: string, body: string): Promise<string> {
+  const id = `${JUDGE_ATTEMPT_PREFIX}${Date.now()}-${randomUUID().slice(0, 8)}`;
+  await db.query("INSERT INTO `feedback_notes` (`id`, `feedback_id`, `author_kind`, `author_id`, `body`) VALUES (?,?,?,?,?)", [
+    id,
+    feedbackId,
+    "judge",
+    null,
+    body,
+  ]);
+  return id;
+}

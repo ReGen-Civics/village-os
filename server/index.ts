@@ -368,6 +368,8 @@ import { REDEMPTION_SUBJECT, openRedemptionBallot, redemptionCloser } from "./li
 import { badgeCapabilityRows } from "./repos/badgeCapabilities";
 import { expireRedemptions, retiredSupply } from "./lib/redemptionStore";
 import { register as registerFeedbackRoutes } from "./routes/feedback";
+import { register as registerFixDeskIntakeRoutes } from "./routes/fixDeskIntake";
+import { registerFixDeskJudge } from "./lib/fixDeskJudge";
 import { register as registerSubmissionHandlingRoutes } from "./routes/submissionHandling";
 import { register as registerCharacterPortraitRoutes } from "./routes/characterPortraits";
 import { register as registerCompanionRoutes } from "./routes/companions";
@@ -5399,6 +5401,7 @@ async function startServer() {
     });
     if (r.sent > 0) console.log(`[feedback] relayed ${r.sent} item(s) to the hub`);
   });
+  registerFixDeskJudge({ getPool, notify, noteUsage: noteAssistantUsage }); // the fix desk's judge, every 5 minutes while feedback.fix_desk is on (server/lib/fixDeskJudge.ts)
 
   // T1 (Wave 1): the dead-link check, unattended at last — shipped in the
   // SAME change as T2's pinned-IP dialer, never before it. A checker that
@@ -13269,6 +13272,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
 
   // ── S66: feedback — the local queue is the feature, the relay is a copy ──
   registerFeedbackRoutes(app, { isAdmin, authedUser, getPool, notify, overLimit, clientIp, projectName: notifyDeps.projectName, uploadsDir: UPLOADS_DIR });
+  registerFixDeskIntakeRoutes(app, { authedUser, clientIp, overLimit, getPool, noteAssistantUsage }); // POST /api/feedback/understand, the fix desk's guide (server/routes/fixDeskIntake.ts)
   registerSubmissionHandlingRoutes(app, { isAdmin, getPool, adminActor });
 
   // S70: the stewards' organizing counsel. Moved to server/routes/organize.ts whole
