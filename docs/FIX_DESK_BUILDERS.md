@@ -42,14 +42,17 @@ Everything below uses one command line, `scripts/fix-desk.mjs`. It needs Node 22
 | `node scripts/fix-desk.mjs show <id>` | Shows one order, in any state, and whether it is still free (`queued`) or who holds it |
 | `node scripts/fix-desk.mjs claim <id> --by <your label>` | Claims it. Exit 6 means someone else has it |
 | `node scripts/fix-desk.mjs picture <id> --out <file>` | Fetches its picture to a file outside the repository (section 4) |
-| `node scripts/fix-desk.mjs report <id> --state in_review --ref <owner/repo#number>` | Tells the village the fix is in review, naming the pull request as `owner/repo#number` |
+| `node scripts/fix-desk.mjs report <id> --state in_review --ref <owner/repo#number> --measure-from origin/main HEAD` | Tells the village the fix is in review, naming the pull request as `owner/repo#number`, with the measure of your change (how many files and changed lines, and whether a migration is among them), read from the same diff the lane reads |
+| `node scripts/fix-desk.mjs attach <id> --which before\|after --file <picture> [--caption <text>]` | Attaches one before or after picture of a test village to an order you hold (section 4a) |
+| `node scripts/fix-desk.mjs pictures <id>` | Lists your before and after pictures on an order |
+| `node scripts/fix-desk.mjs detach <id> <picture>` | Takes one of them off again, for example to replace it |
 | `node scripts/fix-desk.mjs report <id> --state gave_up --note <why>` | Gives the order back to the village's people, with your reason |
 | `node scripts/fix-desk.mjs report <id> --state released` | Puts the order back in the queue for another builder |
 | `node scripts/fix-desk.mjs lane <base> <head>` | Prints the lane your diff has earned, with one line per reason |
 
 It reads two settings from the environment: `FIX_DESK_URL`, the village's address (https), and `FIX_DESK_TOKEN`, which holds the desk key the village's founder saves in Admin, under Integrations. The tool never prints the desk key. Never put it in a file in the repository, a commit, an issue, a pull request or a log.
 
-Every message the tool prints says what happened and what to do next, in plain words. For scripts, its exit numbers are: 0 done, 2 a mistyped command, 3 a missing or unsafe setting, 4 the desk key was not recognised, 5 not found (or the desk is not open to builders yet), 6 someone else has it, 7 the village could not be reached, 8 an answer the tool does not understand, 9 no picture, 10 the tool refused (section 4), 11 the lane could not be read, 12 a `gh` call failed.
+Every message the tool prints says what happened and what to do next, in plain words. For scripts, its exit numbers are: 0 done, 2 a mistyped command, 3 a missing or unsafe setting, 4 the desk key was not recognised, 5 not found (or the desk is not open to builders yet), 6 someone else has it (or, for a picture, the village refused it in its own words), 7 the village could not be reached, 8 an answer the tool does not understand, 9 no picture, 10 the tool refused (sections 4 and 4a), 11 the lane or the measure could not be read, 12 a `gh` call failed.
 
 ## 3. The loop
 
@@ -60,7 +63,8 @@ Every message the tool prints says what happened and what to do next, in plain w
 5. **Run the gates** (section 6). Two failures at the same gate and you stop and give up, with what you tried.
 6. **Read the lane.** `node scripts/fix-desk.mjs lane origin/main HEAD`. If it reads higher than the order's lane (green order, yellow diff; any order, red diff), stop and report `gave_up` with the lane tool's lines as the reason. The item goes back to the village's people.
 7. **Open a draft pull request** with the body in section 7.
-8. **Report it.** `report <id> --state in_review --ref <owner/repo#number>`, for example `--ref example/village-os#1234`. A village's fork shares pull request numbers with nobody, so the repository is always named.
+8. **Report it, with its measure.** `report <id> --state in_review --ref <owner/repo#number> --measure-from origin/main HEAD`, for example `--ref example/village-os#1234`. A village's fork shares pull request numbers with nobody, so the repository is always named. `--measure-from` reads the same diff `lane` reads and sends how many files and changed lines it holds and whether a migration is among them; if the diff cannot be read it sends nothing, so fix the two points and run it again.
+8a. **Attach your before and after pictures** when the fix changes something a person sees (section 4a). A person at the village looks at them on the card and says Looks right or Not yet.
 9. **A second reader.** Someone with a fresh context (another agent, or a person) reads the diff against the order before the pull request is marked ready. Note who in the body.
 10. **Mark it ready for review.** A coordinator lands it in a release train like anyone's work. You are done.
 
@@ -73,6 +77,24 @@ Some orders have a picture (`hasPicture` in `--json`, and a line in `show`). Rye
 - **It can show other members' names, faces and words.** Treat it as private to the village.
 - Delete it when you report the order, whatever the report says.
 - Before-and-after pictures in a pull request come from a test village, never from a real one.
+
+## 4a. Your before and after pictures
+
+Rye, 4 Dec 2026, said yes to before-and-after pictures on the card, so a founder can look at the work on the board, on a phone, and answer there. These are YOUR pictures of YOUR test village. They are never the report's picture from section 4, and never a real member's screen.
+
+- **When to take them.** The same page, at the same width, before your change and after it. Take the before on `origin/main`, the after on your branch, both on a village you started yourself with invented people and invented words (a scratch schema, the repository's demo seeds). A phone width (390 pixels wide) is the most useful, since that is where a founder looks; add a wide one if the fix is about a wide screen.
+- **Never a real village.** No real member's name, face, words, email or picture may be on the screen. If you cannot show the fix without one, attach nothing and say so in the pull request.
+- **Attach them** to the order you hold, one call per picture:
+
+  ```
+  node scripts/fix-desk.mjs attach <id> --which before --file ~/Desktop/before.png --caption "The quests page at 390 wide, before"
+  node scripts/fix-desk.mjs attach <id> --which after  --file ~/Desktop/after.png  --caption "The same page after the fix"
+  ```
+
+  A picture is a PNG, JPEG, WebP, GIF or AVIF of at most 4 MB; the tool checks what is inside the file before it sends anything, and refuses an SVG. A caption is one line, at most 200 characters, and says what the picture shows. At most four pictures on an order: to replace one, `pictures <id>` to see their names, then `detach <id> <picture>` and attach the new one. The village keeps them privately and shows them only to its admins. They never go on a GitHub issue.
+- **What comes back.** A person at the village looks at them and presses Looks right or Not yet. `show <id>` prints what they said, in plain words.
+  - **Looks right** means the change looks right to them. Landing the work is still a separate step, which the coordinator takes.
+  - **Not yet** comes with one sentence. Read the sentence, change what it names, take new pictures (detach the old ones), attach them, and report `in_review` again. If the sentence asks for something the order does not, or for a decision only a person can make, give the order up with the sentence as the reason.
 
 ## 5. The rules every builder follows
 
@@ -161,7 +183,9 @@ You are a builder for a village's fix desk. Work at most ONE order this run, the
 6. If the lane is higher than the order's lane, or a gate fails twice, report gave_up with the reason
    and stop.
 7. Open a DRAFT pull request with the body in section 7, including the line Fix-Desk: <id> and the
-   lane tool's output. Report in_review with --ref owner/repo#number.
+   lane tool's output. Report in_review with --ref owner/repo#number --measure-from origin/main HEAD.
+   If the fix changes something a person sees, attach before and after pictures of a TEST village
+   (section 4a). If `show <id>` later says Not yet, read the sentence and try again.
 8. Ask a second reader with a fresh context to read the diff against the brief. Mark the pull request
    ready only after it agrees.
 9. If you fetched a picture, delete it. Never merge, never release, never touch the live village.

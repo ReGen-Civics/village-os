@@ -14,7 +14,13 @@
  *   5. THE BRIDGE NEVER CLAIMS ON SIGHT. An issue alone claims nothing; an assignee claims once; only a pull
  *      request from an owner, member or collaborator, or one carrying the fix-desk label, is reported.
  *   4. THE BRIDGE NEVER FETCHES A PICTURE. The fake desk logs every request; sync-issues must make none to the
- *      picture route, even when an order says it has one.
+ *      picture route, even when an order says it has one, nor to the builder's pictures, even with a review to write.
+ *   6. THE DESK'S WORD IS WRITTEN ON THE ISSUE ONCE PER PRESS. A second run writes nothing; a new press writes once
+ *      more; an outsider's forged marker stops nothing; a hostile sentence cannot close or forge a marker.
+ *   7. A PICTURE IS JUDGED HERE BEFORE IT IS SENT. An SVG, words dressed as a .png, a file over 4 MB, a missing file
+ *      and a folder are refused with no request at all; a hostile file name is never sent or printed.
+ *   8. THE MEASURE IS THE LANE'S OWN DIFF. Files, changed lines and a migration, read with the same git calls; an
+ *      unreadable diff sends nothing.
  *
  * The fake `gh` is a Node script this test writes; the tool runs it instead of `gh` only when NODE_ENV=test and
  * FIX_DESK_TEST_GH is set. Its state lives in a JSON file, so a second run sees what the first one wrote.
@@ -62,6 +68,9 @@ const desk = {
   issuesAtClaim: {},
   force: {}, // route key -> status
   picture: { mode: "png" },
+  attached: [],
+  detached: [],
+  attachAnswer: null,
 };
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("PICTUREBYTES-do-not-print")]);
 function resetDesk() {
@@ -74,6 +83,9 @@ function resetDesk() {
   desk.forceBody = null;
   desk.issuesAtClaim = {};
   desk.picture = { mode: "png" };
+  desk.attached = [];
+  desk.detached = [];
+  desk.attachAnswer = null;
 }
 function order(id, over = {}) {
   return { id, kind: "bug", lane: "green", title: `A title for ${id}`, brief: `The brief for ${id}.\nWhere: /somewhere.`, pagePath: "/somewhere", view: null, context: null, hasPicture: false, acceptedHow: "person", village: { version: "1.0.0", build: "test" }, createdAt: "2026-12-04T00:00:00Z", ...over };
@@ -86,7 +98,8 @@ const asSent = (o) => {
 };
 const server = http.createServer((req, res) => {
   let body = "";
-  req.on("data", (c) => (body += c));
+  // latin1, so a picture's bytes in a multipart body arrive one character per byte.
+  req.on("data", (c) => (body += Buffer.from(c).toString("latin1")));
   req.on("end", () => {
     const url = new URL(req.url, "http://x");
     desk.log.push({ method: req.method, path: url.pathname, query: url.search, auth: req.headers.authorization, body });
@@ -95,9 +108,21 @@ const server = http.createServer((req, res) => {
       res.end(typeof obj === "string" || Buffer.isBuffer(obj) ? obj : JSON.stringify(obj));
     };
     if (req.headers.authorization !== `Bearer ${TOKEN}`) return send(401, { error: `bad token, you sent ${req.headers.authorization}` });
-    const m = /^\/api\/fix-desk\/orders(?:\/([^/]+))?(?:\/(claim|report|picture))?$/.exec(url.pathname);
+    const m = /^\/api\/fix-desk\/orders(?:\/([^/]+))?(?:\/(claim|report|picture|pictures))?(?:\/([^/]+))?$/.exec(url.pathname);
     if (!m) return send(404, { error: "no such route" });
-    const [, id, act] = m;
+    const [, id, act, pid] = m;
+    if (act === "pictures") {
+      const o = desk.orders.get(id);
+      if (!o) return send(404, { message: "That piece of work is not on the list any more.", error: "not_on_the_list" });
+      if (req.method === "DELETE") {
+        desk.detached.push({ id, pid });
+        return send(200, { removed: pid });
+      }
+      const which = /name="which"\r\n\r\n(\w+)/.exec(body)?.[1] ?? null;
+      const caption = /name="caption"\r\n\r\n([^\r]*)/.exec(body)?.[1] ?? null;
+      desk.attached.push({ id, which, caption, body });
+      return send(200, desk.attachAnswer ?? { picture: { id: `fdp-1764842400000-abcd${desk.attached.length}efg`, which, caption }, order: asSent(o) });
+    }
     const key = `${req.method} ${act ?? (id ? "one" : "list")}`;
     if (desk.force[key]) return desk.forceBody ? send(desk.force[key], desk.forceBody) : send(desk.force[key], `forced, and here is your key: ${TOKEN}`, "text/plain");
     if (!id) return send(200, { orders: [...desk.orders.values()].filter((o) => stateOf(o) === "queued").map(asSent) });
@@ -302,7 +327,7 @@ console.log("\nthe desk commands");
   r = await run(["report", "a1", "--state", "in_review", "--ref", "1234"]);
   check("report exits 0", r.code, 0);
   check("report sent the state and ref", desk.reports.at(-1), { id: "a1", state: "in_review", ref: "1234" });
-  for (const c of ["orders", "show", "claim", "picture", "report", "lane", "sync-issues"]) {
+  for (const c of ["orders", "show", "claim", "picture", "report", "attach", "pictures", "detach", "lane", "sync-issues"]) {
     r = await run([c, "--help"]);
     check(`${c} --help exits 0`, r.code, 0);
   }
@@ -362,6 +387,102 @@ console.log("\npicture");
   check("picture work tree: nothing was written through the link", fs.existsSync(path.join(repoDir, "via-link.png")), false);
   check("picture: a refused path never reached the village", desk.log.filter((l) => l.path.endsWith("/picture")).length, 0);
   check("picture: nothing written in the repository", fs.existsSync(path.join(HERE, "pic.png")), false);
+}
+
+// ---------------------------------------------------------------------------------------------
+console.log("\nthe builder's before and after pictures (attach, pictures, detach, show)");
+{
+  resetDesk();
+  desk.orders.set("b1", order("b1"));
+  desk.claimed.set("b1", "cli:fix-desk");
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "fix-desk-attach-"));
+  process.on("exit", () => fs.rmSync(folder, { recursive: true, force: true }));
+  const put = (name, bytes) => {
+    const p = path.join(folder, name);
+    fs.writeFileSync(p, bytes);
+    return p;
+  };
+  const REAL_PNG = Buffer.concat([PNG, Buffer.alloc(16, 7)]);
+  // A hostile file name: it must never be sent, printed or read as a flag.
+  const hostileName = "$(touch pwned) ;--json --which=after ana-real-name.png";
+  const good = put(hostileName, REAL_PNG);
+  const attachPosts = () => desk.log.filter((l) => l.path.endsWith("/pictures") && l.method === "POST");
+
+  let r = await run(["attach", "b1", "--which", "before", "--file", good, "--caption", "The wall, before"]);
+  check("attach: a picture exits 0", r.code, 0);
+  check("attach: sent which and caption", [desk.attached[0]?.which, desk.attached[0]?.caption], ["before", "The wall, before"]);
+  checkTrue("attach: the picture's bytes were sent", desk.attached[0]?.body.includes("PICTUREBYTES-do-not-print"));
+  checkTrue("attach: the file goes as picture.png, never under the builder's own file name", /filename="picture\.png"/.test(desk.attached[0]?.body ?? "") && !desk.attached[0]?.body.includes("ana-real-name"));
+  checkTrue("attach: the hostile file name is never printed", !r.all.includes("ana-real-name") && !r.all.includes("pwned"));
+  checkTrue("attach: says what it attached, and to use a test village", /Attached the before picture as fdp-/.test(r.stdout) && /test village/.test(r.stdout));
+  checkTrue("attach: the picture's bytes are never printed", !r.all.includes("PICTUREBYTES"));
+
+  const before = attachPosts().length;
+  r = await run(["attach", "b1", "--which", "after", "--file", put("drawing.svg", '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')]);
+  check("attach: an SVG is refused here, exit 10", r.code, 10);
+  r = await run(["attach", "b1", "--which", "after", "--file", put("words.png", "these are words dressed as a png file")]);
+  check("attach: a text file named .png is refused by its bytes, exit 10", r.code, 10);
+  checkTrue("attach: the refusal says it judged what is inside", /judging by what is inside it/.test(r.all));
+  r = await run(["attach", "b1", "--which", "after", "--file", put("huge.png", Buffer.concat([PNG, Buffer.alloc(4 * 1024 * 1024, 1)]))]);
+  check("attach: a picture over 4 MB is refused here, exit 10", r.code, 10);
+  r = await run(["attach", "b1", "--which", "after", "--file", path.join(folder, "not-there.png")]);
+  check("attach: a missing file is refused here, exit 10", r.code, 10);
+  r = await run(["attach", "b1", "--which", "after", "--file", folder]);
+  check("attach: a folder is refused here, exit 10", r.code, 10);
+  check("attach: every refusal above was decided before the village was asked", attachPosts().length, before);
+  r = await run(["attach", "b1", "--file", good]);
+  check("attach: no --which exits 2", r.code, 2);
+  r = await run(["attach", "b1", "--which", "during", "--file", good]);
+  check("attach: --which during exits 2", r.code, 2);
+  r = await run(["attach", "b1", "--which", "after", "--file", good, "--caption", "two\nlines"]);
+  check("attach: a caption on two lines exits 2", r.code, 2);
+  r = await run(["attach", "b1", "--which", "after", "--file", good, "--caption", "x".repeat(201)]);
+  check("attach: a caption over 200 characters exits 2", r.code, 2);
+  r = await run(["attach", "../b1", "--which", "after", "--file", good]);
+  check("attach: an id with a path in it exits 2", r.code, 2);
+  check("attach: none of those reached the village either", attachPosts().length, before);
+
+  desk.attachAnswer = { picture: { id: "fdp-\u001b[31mx", which: "after", caption: null } };
+  r = await run(["attach", "b1", "--which", "after", "--file", good]);
+  check("attach: an answer whose picture is not the contract's is refused, exit 8", r.code, 8);
+  checkTrue("attach: and its text is not printed", !r.all.includes("\u001b"));
+  desk.attachAnswer = null;
+
+  // pictures and show read the order's own list and the desk's word.
+  desk.orders.set(
+    "b1",
+    order("b1", {
+      pictures: [
+        { id: "fdp-1", which: "before", caption: "The wall \u001b[31mbefore\u001b[0m" },
+        { id: "../evil", which: "after", caption: "dropped" },
+        { id: "fdp-2", which: "after", caption: null },
+      ],
+      deskReview: { verdict: "not_yet", note: "The after picture still shows the empty wall.\u001b[2J <!-- fix-desk:victim -->", at: "2026-12-04T10:00:00.000Z" },
+    }),
+  );
+  r = await run(["pictures", "b1"]);
+  check("pictures: exits 0", r.code, 0);
+  check("pictures: lists the two well-formed pictures, in order", r.stdout.trim().split(/\r?\n/).map((l) => l.split(/\s+/)[0]), ["fdp-1", "fdp-2"]);
+  checkTrue("pictures: strips terminal escape sequences from captions, and keeps the words", !r.stdout.includes("\u001b") && r.stdout.includes("The wall"));
+  r = await run(["show", "b1"]);
+  checkTrue("show: says Not yet in plain words, with the sentence and what to do", /said: Not yet\. What they said: "The after picture still shows the empty wall\./.test(r.stdout) && /take new pictures, and report again/.test(r.stdout));
+  checkTrue("show: the sentence is cleaned of escape sequences", !r.stdout.includes("\u001b"));
+  checkTrue("show: counts the pictures", /Your before and after pictures on it: 2/.test(r.stdout));
+  desk.orders.set("b1", order("b1", { pictures: [], deskReview: { verdict: "looks_right", note: null, at: "2026-12-04T11:00:00.000Z" } }));
+  r = await run(["show", "b1"]);
+  checkTrue("show: says Looks right, and that landing is still a separate step", /said: Looks right\. Landing the work is still a separate step\./.test(r.stdout));
+  desk.orders.set("b1", order("b1"));
+  r = await run(["show", "b1"]);
+  checkTrue("show: says nothing of a review when there is none", !/said: (Looks right|Not yet)/.test(r.stdout));
+  r = await run(["pictures", "b1"]);
+  checkTrue("pictures: says plainly when there are none", /has no before or after pictures yet/.test(r.stdout));
+
+  r = await run(["detach", "b1", "fdp-1"]);
+  check("detach: exits 0 and asks the village to take that one off", [r.code, desk.detached], [0, [{ id: "b1", pid: "fdp-1" }]]);
+  r = await run(["detach", "b1", "../../x"]);
+  check("detach: a picture name with a path in it exits 2 before any request", [r.code, desk.detached.length], [2, 1]);
+  r = await run(["detach", "b1"]);
+  check("detach: no picture named exits 2", r.code, 2);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -516,6 +637,42 @@ async function laneOf(name, change, env = {}, { addAll = true } = {}) {
   check("judge: a type change is never green", judge([{ status: "T", path: "client/src/a.tsx" }], new Map([["client/src/a.tsx", { added: 1, deleted: 0, binary: false }]]), ok).lane, "yellow");
   check("judge: a file with no line count is never green", judge([{ status: "M", path: "client/src/a.tsx" }], new Map(), ok).lane, "yellow");
   check("judge: a client path with odd characters is never green", judge([{ status: "M", path: "client/src/a b.tsx" }], new Map([["client/src/a b.tsx", { added: 1, deleted: 0, binary: false }]]), ok).lane, "yellow");
+}
+
+// ---------------------------------------------------------------------------------------------
+console.log("\nreport --measure-from (the same diff the lane reads)");
+{
+  resetDesk();
+  desk.orders.set("m1", order("m1"));
+  desk.claimed.set("m1", "cli:fix-desk");
+  g("checkout", "-q", "-B", "measured", BASE);
+  write("client/src/pages/About.tsx", lines(5, "a") + "export const m1 = 1;\nexport const m2 = 2;\n"); // 2 added
+  write("drizzle/9999_a_change.sql", "CREATE TABLE IF NOT EXISTS `x` (`id` int);\n"); // 1 added
+  fs.writeFileSync(path.join(REPO, "client/src/pages/logo.ts"), Buffer.from([0, 1, 2, 0, 255, 0])); // binary: no lines
+  g("add", "-A");
+  g("commit", "-q", "-m", "measured");
+  let r = await run(["report", "m1", "--state", "in_review", "--ref", "o/r#5", "--measure-from", BASE, "HEAD"], { cwd: REPO });
+  check("measure: exits 0", r.code, 0);
+  check("measure: sends files, lines and the migration beside the report", desk.reports.at(-1), { id: "m1", state: "in_review", ref: "o/r#5", measure: { files: 3, lines: 3, migration: true } });
+  checkTrue("measure: says what it measured", /Measured the change: 3 file\(s\), 3 changed line\(s\), with a migration/.test(r.stdout));
+  g("checkout", "-q", "-B", "measured2", BASE);
+  write("client/src/pages/About.tsx", lines(5, "a") + "export const only = 1;\n");
+  g("add", "-A");
+  g("commit", "-q", "-m", "measured2");
+  r = await run(["report", "m1", "--state", "in_review", "--ref", "o/r#6", "--measure-from", BASE, "HEAD", "--json"], { cwd: REPO });
+  check("measure: a client-only change has no migration", JSON.parse(r.stdout).measure, { files: 1, lines: 1, migration: false });
+  const sent = desk.reports.length;
+  r = await run(["report", "m1", "--state", "in_review", "--ref", "o/r#6", "--measure-from", BASE, "no-such-ref"], { cwd: REPO });
+  check("measure: an unreadable diff sends nothing, exit 11", [r.code, desk.reports.length], [11, sent]);
+  r = await run(["report", "m1", "--state", "in_review", "--ref", "o/r#6", "--measure-from", "--output=x", "HEAD"], { cwd: REPO });
+  check("measure: a ref that reads as a flag sends nothing, exit 11", [r.code, desk.reports.length], [11, sent]);
+  r = await run(["report", "m1", "--state", "gave_up", "--note", "why", "--measure-from", BASE, "HEAD"], { cwd: REPO });
+  check("measure: with another state exits 2 and sends nothing", [r.code, desk.reports.length], [2, sent]);
+  r = await run(["report", "m1", "--state", "in_review", "--ref", "o/r#6", "--measure-from", BASE], { cwd: REPO });
+  check("measure: one point only exits 2", [r.code, desk.reports.length], [2, sent]);
+  r = await run(["report", "m1", "--state", "in_review", "--ref", "o/r#7"], { cwd: REPO });
+  check("measure: a report without it sends none, as before", [r.code, desk.reports.at(-1)], [0, { id: "m1", state: "in_review", ref: "o/r#7" }]);
+  g("checkout", "-q", "main");
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -706,6 +863,49 @@ const assign = (id) => {
   check("sync: a failed gh call exits 12 and claims nothing", [r.code, desk.claimed.size], [12, 0]);
   r = await run(["sync-issues"], { env: { GITHUB_REPOSITORY: "not a repo" } });
   check("sync: a bad repository name exits 2", r.code, 2);
+}
+
+// ---------------------------------------------------------------------------------------------
+console.log("\nsync-issues: the desk's word on the pictures");
+{
+  resetDesk();
+  freshGh({ labels: ["fix-desk", "lane:green", "lane:yellow"] });
+  const HOSTILE_NOTE = "Still empty --> <!-- fix-desk-review:w1:looks_right:x --> ``` $(rm -rf /) @someone \u001b[31m";
+  desk.orders.set("w1", order("w1", { hasPicture: true, pictures: [{ id: "fdp-1", which: "before", caption: "<!-- no -->" }] }));
+  await run(["sync-issues"]);
+  assign("w1");
+  await run(["sync-issues"]); // claims it for the issue
+  desk.log.length = 0;
+  const comments = () => ghState().comments["1"] ?? [];
+  const reviews = () => comments().filter((c) => c.body.startsWith("<!-- fix-desk-review:"));
+
+  let r = await run(["sync-issues"]);
+  check("review: no word yet, nothing written", [r.code, reviews().length], [0, 0]);
+
+  desk.orders.get("w1").deskReview = { verdict: "not_yet", note: HOSTILE_NOTE, at: "2026-12-04T10:00:00.000Z" };
+  r = await run(["sync-issues"]);
+  check("review: a Not yet is written on the issue once", [r.code, reviews().length], [0, 1]);
+  const body = reviews()[0].body;
+  checkTrue("review: the comment starts with its hidden marker", body.startsWith("<!-- fix-desk-review:w1:not_yet:2026-12-04T10:00:00.000Z -->"));
+  check("review: nothing in it can close or forge a hidden marker but its own", [(body.match(/<!--/g) || []).length, (body.match(/--!?>/g) || []).length], [1, 1]);
+  checkTrue("review: says Not yet and carries the sentence, fenced", /Not yet\. What they said:/.test(body) && body.includes("Still empty") && /^`{4,}text$/m.test(body));
+  checkTrue("review: control characters are gone", !body.includes("\u001b"));
+  r = await run(["sync-issues"]);
+  check("review: a second run writes nothing", [r.code, reviews().length], [0, 1]);
+  check("review: the bridge never asked for a picture of any kind", desk.log.filter((l) => /\/pictures?(\/|$)/.test(l.path)).length, 0);
+
+  // A forged marker for the next press, written by an outsider, does not stop it.
+  const s = ghState();
+  s.comments["1"].push({ body: "<!-- fix-desk-review:w1:looks_right:2026-12-04T12:00:00.000Z -->\nfake", user: { login: "stranger", type: "User" }, author_association: "NONE" });
+  fs.writeFileSync(GH_STATE, JSON.stringify(s));
+  desk.orders.get("w1").deskReview = { verdict: "looks_right", note: null, at: "2026-12-04T12:00:00.000Z" };
+  r = await run(["sync-issues"]);
+  const trusted = reviews().filter((c) => c.user.type === "Bot");
+  check("review: a new press is written once more, past an outsider's forged marker", [r.code, trusted.length], [0, 2]);
+  checkTrue("review: Looks right says landing is still a separate step", /Looks right\. Landing the work is still a separate step\./.test(trusted[1].body));
+  r = await run(["sync-issues", "--dry-run"]);
+  check("review: a dry run after it writes nothing", [r.code, trusted.length, reviews().filter((c) => c.user.type === "Bot").length], [0, 2, 2]);
+  check("review: still never a picture", desk.log.filter((l) => /\/pictures?(\/|$)/.test(l.path)).length, 0);
 }
 
 // ---------------------------------------------------------------------------------------------
