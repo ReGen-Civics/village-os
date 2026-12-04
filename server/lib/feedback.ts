@@ -24,6 +24,7 @@ import path from "node:path";
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import { guardedFetchJson } from "./toolcheck";
 import { boolVar } from "./variables";
+import { insertFeedbackItem } from "../repos/fixDesk";
 import type { FeedbackKind } from "../../shared/feedbackItems";
 
 /**
@@ -77,6 +78,24 @@ export interface FeedbackInput {
    * which can show other members' names, never leaves the village.
    */
   screenshotFile?: string | null;
+  /**
+   * The fix desk (docs/FIX_DESK_SPEC.md section 4): the page's state at the press, already through
+   * `sanitizeReportContext` and stamped (shared/fixDeskContext.ts), the read-back the person confirmed, and the
+   * guide's questions with their answers (`sanitizeAnswers`, shared/fixDesk.ts). Stored for the village's own desk
+   * only: `relayFeedback` never selects them.
+   */
+  contextJson?: string | null;
+  understood?: string | null;
+  answersJson?: string | null;
+}
+
+/**
+ * Whether a picture sent right now may be shown to a builder holding the desk's token: the desk is on AND the village
+ * lets builders see pictures (docs/FIX_DESK_SPEC.md section 5.3). The form says this before Send, and the answer at
+ * capture is recorded on the row as the promise made to this person, exactly as `may_relay` records the relay's.
+ */
+export function buildersSeePicture(): boolean {
+  return boolVar("feedback.fix_desk") && boolVar("feedback.builders_see_pictures");
 }
 
 /**
@@ -170,22 +189,26 @@ export async function recordFeedback(
   input: FeedbackInput,
   /** The relay state AT CAPTURE — the promise the form made to this person. */
   mayRelay: boolean,
+  /** Whether builders may see the picture, AT CAPTURE (`buildersSeePicture`): the same kind of promise. */
+  pictureToBuilders = false,
 ): Promise<{ id: string }> {
   const id = `fb-${Date.now()}-${randomUUID().slice(0, 8)}`;
-  await pool.query(
-    "INSERT INTO feedback_items (id, kind, title, detail, page_url, submitted_by, fingerprint, may_relay, screenshot_file) VALUES (?,?,?,?,?,?,?,?,?)",
-    [
-      id,
-      input.kind,
-      input.title.slice(0, 200),
-      input.detail.slice(0, 8000),
-      pageUrlForRecord(input.pageUrl),
-      input.submittedBy ?? null,
-      feedbackFingerprint(input.kind, input.title, input.detail),
-      mayRelay ? 1 : 0,
-      input.screenshotFile ?? null,
-    ],
-  );
+  // The one hand-named INSERT, now in the repository (server/repos/fixDesk.ts), every column named.
+  await insertFeedbackItem(pool, {
+    id,
+    kind: input.kind,
+    title: input.title.slice(0, 200),
+    detail: input.detail.slice(0, 8000),
+    pageUrl: pageUrlForRecord(input.pageUrl),
+    submittedBy: input.submittedBy ?? null,
+    fingerprint: feedbackFingerprint(input.kind, input.title, input.detail),
+    mayRelay,
+    screenshotFile: input.screenshotFile ?? null,
+    contextJson: input.contextJson ?? null,
+    understood: input.understood ?? null,
+    answersJson: input.answersJson ?? null,
+    pictureToBuilders,
+  });
   return { id };
 }
 

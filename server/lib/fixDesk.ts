@@ -1,0 +1,143 @@
+/**
+ * THE FIX DESK'S ACTS (docs/FIX_DESK_SPEC.md sections 2.3, 5 and 6.4).
+ *
+ * Rye, 4 Dec 2026, on hearing back: "Yes love this and can give an update in their notifications that connects to
+ * the page". So every act that changes what a reporter is waiting on tells them, in their notifications, with a
+ * link to the page they reported from (server/lib/fixDeskLink.ts), and tells the reporters of every repeat with it.
+ *
+ * `acceptFeedback` and `askReporter` have NO route in this piece: their routes land with the Fire's view, their
+ * one caller (the spec's piece 5), because an admin write route lands with its caller (scripts/check-admin-reach.mjs).
+ * The judge (piece 4) calls `acceptFeedback` with `founder` or `green`.
+ *
+ * Notifications reuse the declared type `feedback` (shared/notificationKinds.ts), each with a stable key per
+ * (report, event), so a retried act rings once: `feedback:<id>:accepted`, `feedback:<id>:ask:<note id>`, and the
+ * status keys `feedback:<id>:<status>` the desk's PUT has always used.
+ */
+import type { Pool } from "mysql2/promise";
+import type { NotifyInput } from "./notify";
+import { boolVar, numberVar } from "./variables";
+import { PLATFORM_VERSION } from "./identity";
+import { reportLink, villageOrigin } from "./fixDeskLink";
+import { actsAsFounder } from "../repos/agentAccounts";
+import { acceptRow, deskRowById, insertNote, roleOf, rootAndRepeats, type DeskRow } from "../repos/fixDesk";
+import { cleanWords, NOTE_MAX, type AcceptedHow } from "../../shared/fixDesk";
+import { readStoredContext } from "../../shared/fixDeskContext";
+
+declare const __BUILD_MARKER__: string | undefined;
+
+/** The running server's version and build, stamped beside every captured context (the build is never the client's). */
+export function serverStamp(): { version: string; build: string } {
+  return { version: PLATFORM_VERSION, build: typeof __BUILD_MARKER__ === "string" && __BUILD_MARKER__ ? __BUILD_MARKER__ : "dev" };
+}
+
+export interface FixDeskDeps {
+  getPool: () => Pool;
+  notify: (input: NotifyInput) => Promise<unknown>;
+}
+
+/** The link a notice about this report carries: its own page, its own anchor. */
+export function linkFor(row: Pick<DeskRow, "id" | "pageUrl" | "contextJson">): string {
+  return reportLink(row.id, row.pageUrl, villageOrigin(), readStoredContext(row.contextJson)?.view);
+}
+
+const thingOf = (kind: string) => (kind === "idea" ? "idea" : kind === "feedback" ? "feedback" : "report");
+
+/**
+ * Tell the reporter of a root report and the reporter of every repeat of it, each about their own report, each
+ * with their own page's link and their own key. An anonymous report has nobody to tell. Returns how many were told.
+ */
+export async function tellReporters(
+  deps: FixDeskDeps,
+  rootId: string,
+  event: string,
+  words: (row: DeskRow) => { title: string; body: string },
+): Promise<number> {
+  let told = 0;
+  for (const row of await rootAndRepeats(deps.getPool(), rootId)) {
+    if (!row.submittedBy) continue;
+    const w = words(row);
+    await deps.notify({
+      userId: row.submittedBy,
+      type: "feedback",
+      title: w.title.slice(0, 250),
+      body: w.body,
+      link: linkFor(row),
+      dedupeKey: `feedback:${row.id}:${event}`,
+    });
+    told++;
+  }
+  return told;
+}
+
+export type AcceptResult =
+  | { ok: true; queued: boolean; told: number }
+  | { ok: false; reason: "not_found" | "is_repeat" | "not_waiting" | "red_needs_founder" | "not_green" | "day_cap" };
+
+/**
+ * ACCEPT A REPORT: status `planned`, who accepted it and how, and `work_state: queued` only while the fix desk is
+ * on (`feedback.fix_desk`). A work order counts against `feedback.fix_desk_day_orders`, and 0 means none (caps fail
+ * closed). A `red` report is accepted only by a person's own press who acts as a founder (`actsAsFounder`). A
+ * `green` acceptance needs a report the judge called green. A repeat is never accepted itself: its root is.
+ * Tells the reporter and the reporters of its repeats.
+ */
+export async function acceptFeedback(deps: FixDeskDeps, id: string, how: AcceptedHow, byUserId: string | null): Promise<AcceptResult> {
+  const pool = deps.getPool();
+  const row = await deskRowById(pool, id);
+  if (!row) return { ok: false, reason: "not_found" };
+  if (row.duplicateOf) return { ok: false, reason: "is_repeat" };
+  if (row.status !== "new" && row.status !== "seen") return { ok: false, reason: "not_waiting" };
+  if (row.judgeLane === "red") {
+    const role = how === "person" && byUserId ? await roleOf(pool, byUserId) : null;
+    if (how !== "person" || !byUserId || !(await actsAsFounder(pool, { id: byUserId, role }))) return { ok: false, reason: "red_needs_founder" };
+  }
+  if (how === "green" && row.judgeLane !== "green") return { ok: false, reason: "not_green" };
+
+  const queue = boolVar("feedback.fix_desk");
+  const dayCap = Math.max(0, Math.floor(numberVar("feedback.fix_desk_day_orders")));
+  if (queue && dayCap <= 0) return { ok: false, reason: "day_cap" };
+  const moved = await acceptRow(pool, { id, how, byUserId: how === "person" ? byUserId : null, queue, dayCap });
+  if (!moved) {
+    // The row moved under us, or the day's orders are spent: read which, so the desk is told the truth.
+    const now = await deskRowById(pool, id);
+    if (!now) return { ok: false, reason: "not_found" };
+    if (now.status !== "new" && now.status !== "seen") return { ok: false, reason: "not_waiting" };
+    if (now.duplicateOf) return { ok: false, reason: "is_repeat" };
+    return { ok: false, reason: "day_cap" };
+  }
+
+  const told = await tellReporters(deps, id, "accepted", (r) => {
+    const thing = thingOf(r.kind);
+    return {
+      title: `Your ${thing} is accepted: ${r.title.slice(0, 120)}`,
+      body: queue
+        ? "It is on the list to build now. You will hear here when it is live, and you can say then whether it is fixed."
+        : "It has a place in the work now. There is no date on it yet.",
+    };
+  });
+  return { ok: true, queued: queue, told };
+}
+
+export type AskResult = { ok: true; noteId: string; told: number } | { ok: false; reason: "not_found" | "empty" | "anonymous" };
+
+/**
+ * THE DESK ASKS THE REPORTER A QUESTION: a `desk` note on the report, and a notice to its reporter and the reporters
+ * of its repeats, linking to the report's card where they answer. A report nobody signed can be asked nothing,
+ * because nothing reaches its sender.
+ */
+export async function askReporter(deps: FixDeskDeps, id: string, body: string, byUserId: string): Promise<AskResult> {
+  const pool = deps.getPool();
+  const words = cleanWords(body, NOTE_MAX);
+  if (!words) return { ok: false, reason: "empty" };
+  const row = await deskRowById(pool, id);
+  if (!row) return { ok: false, reason: "not_found" };
+  // The desk talks to the root: a question on a repeat goes to the report it repeats.
+  const rootId = row.duplicateOf ?? row.id;
+  const everyone = await rootAndRepeats(pool, rootId);
+  if (!everyone.some((r) => r.submittedBy)) return { ok: false, reason: "anonymous" };
+  const noteId = await insertNote(pool, { feedbackId: rootId, authorKind: "desk", authorId: byUserId, body: words });
+  const told = await tellReporters(deps, rootId, `ask:${noteId}`, (r) => ({
+    title: `A question about your ${thingOf(r.kind)}: ${r.title.slice(0, 120)}`,
+    body: words.slice(0, 300),
+  }));
+  return { ok: true, noteId, told };
+}

@@ -9,6 +9,16 @@
  *   GET  /api/admin/feedback/:id/screenshot   the picture sent with an item, to an admin
  *   PUT  /api/admin/feedback/:id     triage, and the sentence the reporter gets back
  *
+ * The fix desk (docs/FIX_DESK_SPEC.md sections 4 and 5) adds, here, so server/index.ts does not change:
+ *
+ *   GET  /api/feedback/mine          a person's own reports, where each stands, and how many others said the same
+ *   POST /api/feedback/:id/notes     the reporter answers the desk's question
+ *   POST /api/feedback/:id/verdict   the reporter says whether a live fix worked; "not yet" reopens it
+ *
+ * and POST /api/feedback takes the page's state, the read-back and the guide's answers, GET /api/admin/feedback
+ * returns them with the notes and the repeat count, and PUT /api/admin/feedback/:id takes duplicateOf, workBrief
+ * and judgeLane.
+ *
  * MOVED OUT OF server/index.ts UNCHANGED. Every line of the four handlers
  * below is byte for byte what stood in the monolith, with one substitution:
  * `mergedConfig().project.name` is now `projectName()`, the same function under
@@ -32,6 +42,7 @@ import { boolVar } from "../lib/variables";
 import { recordEvent } from "../lib/events";
 import { feedbackTotals } from "../repos/feedbackTotals";
 import {
+  buildersSeePicture,
   FEEDBACK_SHOT_PREFIX,
   feedbackHubName,
   feedbackHubUrl,
@@ -44,7 +55,34 @@ import {
 import { CarriesLocationData, LocationDataSurvived, sanitiseForVolume, stampedName, writeToVolume } from "../lib/uploads";
 import { attachmentHeaders } from "../lib/submissionAttachments";
 import { clearFeedbackShot } from "../repos/feedbackScreenshots";
+import { isAgentAccount } from "../repos/agentAccounts";
+import {
+  deskRowById,
+  insertNote,
+  myReports,
+  notesFor,
+  ownDeskRow,
+  reopenLive,
+  repeatCounts,
+  setDeskFields,
+  setDuplicateOf,
+  setVerdict,
+} from "../repos/fixDesk";
+import { serverStamp, tellReporters } from "../lib/fixDesk";
 import { FEEDBACK_DETAIL_MIN, FEEDBACK_SHOT_MAX_BYTES, FEEDBACK_TITLE_MIN, isFeedbackKind, suggestTitle } from "../../shared/feedbackItems";
+import {
+  cleanWords,
+  FEEDBACK_ID_MAX,
+  isFeedbackStatus,
+  isJudgeLane,
+  NOTE_MAX,
+  readStoredAnswers,
+  sanitizeAnswers,
+  UNDERSTOOD_MAX,
+  WORK_BRIEF_MAX,
+  type JudgeLane,
+} from "../../shared/fixDesk";
+import { cleanContextPath, readStoredContext, sanitizeReportContext, scrubContextText, stampReportContext } from "../../shared/fixDeskContext";
 
 // The screenshot's folder and its names live beside the rest of the feedback spine (server/lib/feedback.ts),
 // because erasure takes the files off too.
@@ -88,6 +126,8 @@ export function register(app: Express, deps: Deps): void {
       villageName: projectName(),
       // Who receives the copy, named by where the relay sends (the hub's host), so the form can say it.
       hubName: relayOn ? feedbackHubName() : null,
+      // Whether a picture sent now may be shown to the village's builders, so the form says so before Send.
+      buildersSeePicture: buildersSeePicture(),
     });
   });
 
@@ -131,12 +171,23 @@ export function register(app: Express, deps: Deps): void {
     // The disclosure the form showed IS the consent, so it is recorded with
     // the item rather than re-derived from the setting at relay time.
     const mayRelay = feedbackIsShared();
+    /*
+     * THE FIX DESK'S THREE FIELDS (docs/FIX_DESK_SPEC.md section 4). The page's state goes through the one sanitiser
+     * (shared/fixDeskContext.ts) and gets the server's own version and build beside it; a context that fails it is
+     * dropped and the report still lands. The read-back and the guide's answers are bounded the same way. A
+     * multipart form carries the context and the answers as JSON strings, a JSON body as values; both are read.
+     */
+    const context = stampReportContext(sanitizeReportContext(req.body?.context), serverStamp());
+    const answers = sanitizeAnswers(req.body?.answers);
     const r = await recordFeedback(getPool(), {
       kind, title, detail,
       pageUrl: typeof req.body?.pageUrl === "string" ? req.body.pageUrl : null,
       submittedBy: user?.id ?? null,
       screenshotFile,
-    }, mayRelay);
+      contextJson: context ? JSON.stringify(context) : null,
+      understood: cleanWords(req.body?.understood, UNDERSTOOD_MAX),
+      answersJson: answers ? JSON.stringify(answers) : null,
+    }, mayRelay, buildersSeePicture()); // the promise about the picture, from the server's dials now, never the body
     /*
      * The file is written only once the row that names it exists (fold QA round 1), so a refused INSERT leaves
      * no picture nobody can find or erase. A write that fails after it takes the name off the row: the report
@@ -161,12 +212,128 @@ export function register(app: Express, deps: Deps): void {
     });
   });
 
+  /**
+   * A REPORTER'S OWN (docs/FIX_DESK_SPEC.md section 5.1): a signed-in PERSON only, never an agent's account, and
+   * only their own rows. Anybody else's id answers 404, never 403, so an id cannot be confirmed by asking.
+   */
+  async function reporter(req: Request, res: Response): Promise<{ id: string } | null> {
+    const user = await authedUser(req);
+    if (!user?.id) {
+      res.status(401).json({ error: "auth_required" });
+      return null;
+    }
+    if (await isAgentAccount(getPool(), String(user.id))) {
+      res.status(403).json({ error: "Only the person who sent a report reads and answers it." });
+      return null;
+    }
+    return { id: String(user.id) };
+  }
+
+  const HOUR = 60 * 60 * 1000;
+  const reportId = (req: Request) => String(req.params.id ?? "").slice(0, FEEDBACK_ID_MAX);
+
+  /**
+   * "Your reports": the person's own reports, where each stands, the notes between them and the desk, their verdict,
+   * and how many others reported the same thing. Never another person's words or name: a repeat's root is read for
+   * where the work stands and for the desk's own notes, and the people behind the other reports are a count.
+   */
+  app.get("/api/feedback/mine", async (req, res) => {
+    const me = await reporter(req, res);
+    if (!me) return;
+    if (await overLimit(`feedback-mine:${me.id}`, 120, HOUR)) return res.status(429).json({ error: "Too many looks for one hour. Try again soon." });
+    const pool = getPool();
+    const rows = await myReports(pool, me.id);
+    const rootOf = (r: { id: string; duplicateOf: string | null }) => r.duplicateOf ?? r.id;
+    const [counts, notes] = await Promise.all([
+      repeatCounts(pool, rows.map(rootOf)),
+      notesFor(pool, Array.from(new Set(rows.flatMap((r) => [r.id, rootOf(r)])))),
+    ]);
+    const items = rows.map((r) => {
+      const root = rootOf(r);
+      const isRepeat = root !== r.id;
+      // A root counts its repeats. A repeat counts the root and the other repeats, which is every repeat including itself.
+      const others = Math.max(0, counts.get(root) ?? 0);
+      let path = readStoredContext(r.contextJson)?.path ?? null;
+      if (!path && r.pageUrl) {
+        try {
+          path = cleanContextPath(new URL(r.pageUrl, "http://x.invalid").pathname);
+        } catch {
+          path = null;
+        }
+      }
+      return {
+        id: r.id,
+        kind: r.kind,
+        title: r.title,
+        status: isRepeat && r.rootStatus ? r.rootStatus : r.status,
+        workState: isRepeat ? r.rootWorkState : r.workState,
+        path,
+        notes: notes
+          .filter((n) => (n.feedbackId === r.id && (n.authorKind === "reporter" || n.authorKind === "desk")) || (isRepeat && n.feedbackId === root && n.authorKind === "desk"))
+          .map((n) => ({ id: n.id, from: n.authorKind === "reporter" ? "you" : "desk", body: n.body, at: n.createdAt })),
+        verdict: r.verdict,
+        others,
+        createdAt: r.createdAt,
+      };
+    });
+    res.json({ items });
+  });
+
+  /** The reporter answers the desk's question, on their own report. */
+  app.post("/api/feedback/:id/notes", async (req, res) => {
+    const me = await reporter(req, res);
+    if (!me) return;
+    if (await overLimit(`feedback-note:${me.id}`, 20, HOUR)) return res.status(429).json({ error: "That is a lot of answers for one hour. Try again soon." });
+    const row = await ownDeskRow(getPool(), reportId(req), me.id);
+    if (!row) return res.status(404).json({ error: "Not found" });
+    const body = cleanWords(req.body?.body, NOTE_MAX);
+    if (!body) return res.status(400).json({ error: "Say something to send." });
+    const noteId = await insertNote(getPool(), { feedbackId: row.id, authorKind: "reporter", authorId: me.id, body });
+    void recordEvent(getPool(), {
+      kind: "audit", text: `feedback:answered:${row.title.slice(0, 60)}`,
+      actorUserId: me.id, entityType: "feedback", entityRef: row.id, audience: "admin",
+    });
+    res.json({ success: true, id: noteId });
+  });
+
+  /**
+   * "Is it fixed?": the reporter's word on a live fix, only while it is live. "Not yet" reopens it for the desk:
+   * status back to `planned`, work state `reopened`. On a repeat it is the root that is live, so the root reopens.
+   */
+  app.post("/api/feedback/:id/verdict", async (req, res) => {
+    const me = await reporter(req, res);
+    if (!me) return;
+    if (await overLimit(`feedback-verdict:${me.id}`, 20, HOUR)) return res.status(429).json({ error: "Too many answers for one hour. Try again soon." });
+    const pool = getPool();
+    const row = await ownDeskRow(pool, reportId(req), me.id);
+    if (!row) return res.status(404).json({ error: "Not found" });
+    const fixed = req.body?.fixed;
+    if (typeof fixed !== "boolean") return res.status(400).json({ error: "Say whether it is fixed." });
+    const rootId = row.duplicateOf ?? row.id;
+    const root = rootId === row.id ? row : await deskRowById(pool, rootId);
+    if (!root || root.status !== "done") return res.status(409).json({ error: "You can say whether it is fixed once it is live." });
+    const verdict = fixed ? "fixed" : "not_fixed";
+    await setVerdict(pool, row.id, verdict);
+    const words = cleanWords(req.body?.words, NOTE_MAX);
+    if (words) await insertNote(pool, { feedbackId: row.id, authorKind: "reporter", authorId: me.id, body: words });
+    const reopened = fixed ? false : await reopenLive(pool, rootId);
+    // The desk hears it on its own list: the row's work state and the note, and this line in the admin trail.
+    void recordEvent(pool, {
+      kind: "audit", text: `feedback:${fixed ? "fixed" : "not-fixed"}:${row.title.slice(0, 60)}`,
+      actorUserId: me.id, entityType: "feedback", entityRef: rootId, audience: "admin",
+    });
+    res.json({ success: true, verdict, reopened });
+  });
+
   app.get("/api/admin/feedback", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const [rows] = await getPool().query<any[]>(
       "SELECT f.*, u.name AS submitter_name FROM feedback_items f LEFT JOIN users u ON u.id = f.submitted_by " +
         "ORDER BY f.created_at DESC LIMIT 300",
     );
+    // The fix desk's reads beside each row: its notes, how many reports repeat it, and its stored context and answers read back.
+    const ids = rows.map((r) => String(r.id));
+    const [notes, repeats] = await Promise.all([notesFor(getPool(), ids), repeatCounts(getPool(), ids)]);
     /*
      * Three facts, because two of them can disagree and an admin who cannot
      * see the disagreement cannot fix it. `relayOn` is whether anything is
@@ -176,7 +343,15 @@ export function register(app: Express, deps: Deps): void {
      * missing.
      */
     res.json({
-      items: rows,
+      items: rows.map((r) => ({
+        ...r,
+        context: readStoredContext(r.context_json),
+        answers: readStoredAnswers(r.answers_json),
+        notes: notes.filter((n) => n.feedbackId === String(r.id)),
+        repeats: repeats.get(String(r.id)) ?? 0,
+        // What the form promised this person about their picture at Send (`picture_to_builders` is on the row too).
+        pictureToBuilders: Number(r.picture_to_builders ?? 0) === 1,
+      })),
       // How many items the queue holds and how many nobody has read, whatever the 300 above left out (the Review Hall
       // and the Feedback tab say how many are beyond the rows sent). Read-only, behind the same admin check.
       totals: await feedbackTotals(getPool()),
@@ -203,9 +378,59 @@ export function register(app: Express, deps: Deps): void {
 
   app.put("/api/admin/feedback/:id", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
-    const status = String(req.body?.status ?? "");
-    if (!["new", "seen", "planned", "done", "declined"].includes(status)) {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const hasStatus = body.status !== undefined;
+    const status = String(body.status ?? "");
+    /*
+     * THE FIX DESK'S THREE FIELDS (docs/FIX_DESK_SPEC.md section 5.2). Each is optional and an absent one is left as
+     * it is; null or an empty string clears it. `duplicateOf` links this report to the one it repeats, always the
+     * root, never itself and never a chain. `judgeLane` is a person correcting the judge. `workBrief` is the order a
+     * builder reads.
+     */
+    let workBrief: string | null | undefined;
+    if (body.workBrief !== undefined) {
+      if (body.workBrief === null || body.workBrief === "") workBrief = null;
+      // Scrubbed of addresses, phone numbers and long digit runs before it is stored: a builder reads it, and on the
+      // GitHub route it becomes a public issue (docs/FIX_DESK_SPEC.md section 6.3).
+      else if (typeof body.workBrief === "string") workBrief = cleanWords(scrubContextText(body.workBrief), WORK_BRIEF_MAX);
+      else return res.status(400).json({ error: "The work order is words." });
+    }
+    let judgeLane: JudgeLane | null | undefined;
+    if (body.judgeLane !== undefined) {
+      if (body.judgeLane === null || body.judgeLane === "") judgeLane = null;
+      else if (isJudgeLane(body.judgeLane)) judgeLane = body.judgeLane;
+      else return res.status(400).json({ error: "unknown lane" });
+    }
+    let duplicateOf: string | null | undefined;
+    if (body.duplicateOf !== undefined) {
+      if (body.duplicateOf === null || body.duplicateOf === "") duplicateOf = null;
+      else if (typeof body.duplicateOf === "string" && body.duplicateOf.trim().length <= FEEDBACK_ID_MAX) duplicateOf = body.duplicateOf.trim();
+      else return res.status(400).json({ error: "No report has that id" });
+    }
+    const deskFields = workBrief !== undefined || judgeLane !== undefined || duplicateOf !== undefined;
+    if ((hasStatus || !deskFields) && !isFeedbackStatus(status)) {
       return res.status(400).json({ error: "unknown status" });
+    }
+    const pool = getPool();
+    if (deskFields) {
+      const row = await deskRowById(pool, req.params.id);
+      if (!row) return res.status(404).json({ error: "no such item" });
+      if (duplicateOf !== undefined) {
+        if (duplicateOf === null) {
+          await setDuplicateOf(pool, row.id, null);
+        } else {
+          if (duplicateOf === row.id) return res.status(400).json({ error: "A report cannot repeat itself" });
+          const target = await deskRowById(pool, duplicateOf);
+          if (!target) return res.status(400).json({ error: "No report has that id" });
+          // Never a chain: a link to a repeat is a link to its root.
+          const root = target.duplicateOf ? await deskRowById(pool, target.duplicateOf) : target;
+          if (!root || root.duplicateOf) return res.status(400).json({ error: "That report is linked in a way this cannot follow. Link it to the first report instead." });
+          if (root.id === row.id) return res.status(400).json({ error: "That report already repeats this one" });
+          await setDuplicateOf(pool, row.id, root.id);
+        }
+      }
+      await setDeskFields(pool, row.id, { workBrief, judgeLane });
+      if (!hasStatus) return res.json({ success: true, notified: false });
     }
     /*
      * SWEEP (the incomplete loop). Triage moved and the member who reported
@@ -237,19 +462,18 @@ export function register(app: Express, deps: Deps): void {
      * because a village clearing a backlog produces a run of these and
      * "your report" alone would not tell them which.
      */
-    const notice = feedbackStatusNotice(status, String(before.kind ?? "bug"));
+    /*
+     * THE FIX DESK (docs/FIX_DESK_SPEC.md section 2.3): the notice links to the page the report came from, with
+     * `#report-<id>`, where it used to link to /profile, and the reporters of every repeat of this report are told
+     * with it, each about their own report, under their own row's key. The key is unchanged for the row itself.
+     */
     let notified = false;
-    if (before.submitted_by && notice) {
-      const title = String(before.title ?? "").slice(0, 120);
-      await notify({
-        userId: String(before.submitted_by),
-        type: "feedback",
-        title: `${notice.headline}: ${title}`,
-        body: notice.line,
-        link: "/profile",
-        dedupeKey: `feedback:${String(before.id)}:${status}`,
+    if (feedbackStatusNotice(status, String(before.kind ?? "bug"))) {
+      const told = await tellReporters({ getPool, notify }, String(before.id), status, (r) => {
+        const n = feedbackStatusNotice(status, r.kind)!;
+        return { title: `${n.headline}: ${r.title.slice(0, 120)}`, body: n.line };
       });
-      notified = true;
+      notified = told > 0;
     }
     res.json({ success: true, notified });
   });
