@@ -217,24 +217,29 @@ export async function setDeskFields(db: Db, id: string, f: { workBrief?: string 
 }
 
 /**
- * ACCEPT ONE REPORT, in one statement, so two presses cannot both win and a day's cap cannot be passed by a race on
- * the same row. It lands only while the row still waits (`new` or `seen`) and is no repeat. With `queue`, it also
- * becomes a work order, and then only while fewer than `dayCap` reports became work orders in the last 24 hours.
- * The day is the database's own clock on both sides (NOW()), so no host's offset can move it.
- * Returns whether the row moved.
+ * ACCEPT ONE REPORT. The row moves in one statement, so two presses cannot both win: it lands only while the row
+ * still waits (`new` or `seen`) and is no repeat. With `queue` it also becomes a work order, and then only while
+ * fewer than `dayCap` reports became work orders in the last 24 hours, counted on the database's own clock (NOW())
+ * so no host's offset can move the day. Returns whether the row moved.
  */
 export async function acceptRow(
   db: Db,
   a: { id: string; how: AcceptedHow; byUserId: string | null; queue: boolean; dayCap: number },
 ): Promise<boolean> {
-  const capClause = a.queue
-    ? " AND (SELECT n FROM (SELECT COUNT(*) AS n FROM `feedback_items` WHERE `work_state` IS NOT NULL AND `accepted_at` >= NOW() - INTERVAL 1 DAY) AS today) < ?"
-    : "";
+  if (a.queue) {
+    // The day's count is read first, in its own statement, never inside the UPDATE: an UPDATE that reads its own
+    // table through a subquery is where the production engine and CI's MySQL 8 differ. The price is that two
+    // accepts in the same instant can both pass a cap with one place left; the cap is a brake on a day's work,
+    // and the judge that accepts on its own is one job on one process (the scheduler's claim).
+    const [rows] = await db.query<RowDataPacket[]>(
+      "SELECT COUNT(*) AS n FROM `feedback_items` WHERE `work_state` IS NOT NULL AND `accepted_at` >= NOW() - INTERVAL 1 DAY",
+    );
+    if (Number(rows[0]?.n ?? 0) >= a.dayCap) return false;
+  }
   const [res] = await db.query<ResultSetHeader>(
     "UPDATE `feedback_items` SET `status` = 'planned', `accepted_how` = ?, `accepted_by` = ?, `accepted_at` = NOW(), `work_state` = ? " +
-      "WHERE `id` = ? AND `status` IN ('new','seen') AND `duplicate_of` IS NULL" +
-      capClause,
-    [a.how, a.byUserId, a.queue ? "queued" : null, a.id, ...(a.queue ? [a.dayCap] : [])],
+      "WHERE `id` = ? AND `status` IN ('new','seen') AND `duplicate_of` IS NULL",
+    [a.how, a.byUserId, a.queue ? "queued" : null, a.id],
   );
   return Number(res.affectedRows ?? 0) > 0;
 }
@@ -268,12 +273,12 @@ export async function markLive(db: Db, rootId: string): Promise<boolean> {
   );
   const moved = Number(res.affectedRows ?? 0) > 0;
   if (moved) {
-    // The count is read inside an aggregate, so MySQL materialises it and lets the UPDATE read its own table.
-    await db.query(
-      "UPDATE `feedback_items` SET `reporter_verdict` = NULL WHERE (`id` = ? OR `duplicate_of` = ?) " +
-        "AND (SELECT n FROM (SELECT MAX(`reopen_count`) AS n FROM `feedback_items` WHERE `id` = ?) AS root_count) > 0",
-      [rootId, rootId, rootId],
-    );
+    // Two plain statements, never an UPDATE that reads its own table: the production engine is stricter than the
+    // MySQL 8 that CI runs, and a subquery on the table being written is exactly where engines differ.
+    const [rows] = await db.query<RowDataPacket[]>("SELECT `reopen_count` FROM `feedback_items` WHERE `id` = ? LIMIT 1", [rootId]);
+    if (Number(rows[0]?.reopen_count ?? 0) > 0) {
+      await db.query("UPDATE `feedback_items` SET `reporter_verdict` = NULL WHERE `id` = ? OR `duplicate_of` = ?", [rootId, rootId]);
+    }
   }
   return moved;
 }
