@@ -26,7 +26,7 @@ import { BTN_PRIMARY, BTN_SECONDARY, FIELD, HINT } from "@/components/journey/lo
 import { DESK_REVIEW_NOTE_MAX, type FixMeasure } from "@shared/fixDeskOrders";
 import { readPictures, reviewSaid, type BoardPicture, type BoardReview } from "./fixPicturesModel";
 
-type Load = { state: "loading" } | { state: "failed" } | { state: "ready"; pictures: BoardPicture[]; review: BoardReview | null; measure: FixMeasure | null };
+type Load = { state: "loading" } | { state: "failed" } | { state: "ready"; pictures: BoardPicture[]; review: BoardReview | null; measure: FixMeasure | null; claimedBy: string | null };
 
 /** The builder's own measure, in plain words. The numbers are the builder's count, shown as the builder's word. */
 function MeasureLine({ measure }: { measure: FixMeasure }) {
@@ -104,7 +104,7 @@ export default function FixPictures({ reportId, token }: { reportId: string; tok
       </p>
     );
   }
-  const { pictures, review, measure } = load;
+  const { pictures, review, measure, claimedBy } = load;
   if (pictures.length === 0) {
     // No picture: nothing to judge, so no act is offered. A measure the builder sent is still shown.
     return measure ? (
@@ -143,7 +143,7 @@ export default function FixPictures({ reportId, token }: { reportId: string; tok
             ? t({ message: "Kept: Looks right. The builder reads it on its order.", context: "the Fire, fixes board: the desk's word was kept, looks right" })
             : t({ message: "Kept: Not yet, with your sentence. The builder reads it on its order.", context: "the Fire, fixes board: the desk's word was kept, not yet" }),
       });
-      setLoad({ state: "ready", pictures, review: kept, measure });
+      setLoad({ state: "ready", pictures, review: kept, measure, claimedBy });
       setBox(false);
       setNote("");
       return;
@@ -166,6 +166,11 @@ export default function FixPictures({ reportId, token }: { reportId: string; tok
       <p className={HINT}>
         <Trans context="the Fire, fixes board: what the builder's pictures are">Pictures the builder took of a test village, the same page before the change and after it.</Trans>
       </p>
+      {claimedBy ? (
+        <p className="fx-meta" data-fixes-claimed="">
+          <Trans context="the Fire, fixes board: the label of the builder who claimed this order follows">The builder who claimed it:</Trans> {claimedBy}
+        </p>
+      ) : null}
       {measure ? <MeasureLine measure={measure} /> : null}
       <ol className="fx-pics" data-fixes-strip="">
         {pictures.map((p, i) => {

@@ -88,7 +88,7 @@ import {
 } from "../repos/fixDesk";
 import { acceptFeedback, askReporter, requeueFeedback, serverStamp, tellReporters, type AcceptRefusalReason, type RequeueRefusal } from "../lib/fixDesk";
 import { builderPictureFile, builderPicturesDir } from "../lib/fixDeskOrders";
-import { deskMeasureOf, deskReviewOf, pictureOn, picturesFor, setDeskReview } from "../repos/fixDeskOrders";
+import { deskBuildOf, deskReviewOf, pictureOn, picturesFor, setDeskReview } from "../repos/fixDeskOrders";
 import { DESK_REVIEW_NOTE_MAX, isDeskReviewVerdict } from "../../shared/fixDeskOrders";
 import { loadMemberNameCheck } from "../lib/fixDeskJudge";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
@@ -544,11 +544,14 @@ export function register(app: Express, deps: Deps): void {
     res.set("Cache-Control", "no-store");
     const id = reportId(req);
     const pictures = (await picturesFor(getPool(), [id])).get(id) ?? [];
+    const build = await deskBuildOf(getPool(), id);
     res.json({
       pictures: pictures.map((p) => ({ id: p.id, which: p.which, caption: p.caption, attachedBy: p.attachedBy, at: p.createdAt })),
       review: await deskReviewOf(getPool(), id),
-      // The builder's own count of its change, shown on the card as the builder's word (never checked here).
-      measure: await deskMeasureOf(getPool(), id),
+      // The builder's own count of its change, shown on the card as the builder's word (never checked here), and the
+      // label of the builder who claimed the order: the desk key is shared, so the card says whose build it is.
+      measure: build.measure,
+      claimedBy: build.claimedBy,
     });
   });
 

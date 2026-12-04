@@ -34,7 +34,7 @@ const WAITING = { ...ROW, id: "fb-wait-1", status: "new", work_state: null, work
 
 type Calls = Array<{ url: string; method: string; body: unknown }>;
 
-function serve(opts: { pictures?: unknown[]; review?: unknown; measure?: unknown; answer?: { status: number; body: unknown } } = {}): Calls {
+function serve(opts: { pictures?: unknown[]; review?: unknown; measure?: unknown; claimedBy?: unknown; answer?: { status: number; body: unknown } } = {}): Calls {
   const calls: Calls = [];
   vi.stubGlobal(
     "fetch",
@@ -42,7 +42,7 @@ function serve(opts: { pictures?: unknown[]; review?: unknown; measure?: unknown
       const u = String(url);
       calls.push({ url: u, method: init.method ?? "GET", body: init.body ? JSON.parse(String(init.body)) : null });
       if (u.endsWith("/admin/feedback")) return new Response(JSON.stringify({ items: [ROW, WAITING], totals: { all: 2 }, relayOn: false, relayDialOn: false, hubConfigured: true, desk: { on: true, greenLane: "hold" } }), { status: 200 });
-      if (/\/pictures$/.test(u)) return new Response(JSON.stringify({ pictures: opts.pictures ?? [], review: opts.review ?? null, measure: opts.measure ?? null }), { status: 200 });
+      if (/\/pictures$/.test(u)) return new Response(JSON.stringify({ pictures: opts.pictures ?? [], review: opts.review ?? null, measure: opts.measure ?? null, claimedBy: opts.claimedBy ?? null }), { status: 200 });
       if (/\/pictures\/[^/]+$/.test(u)) return new Response(new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" }), { status: 200 });
       if (u.endsWith("/review")) return new Response(JSON.stringify(opts.answer?.body ?? {}), { status: opts.answer?.status ?? 200 });
       return new Response("{}", { status: 404 });
@@ -123,6 +123,14 @@ describe("the builder's pictures on the card", () => {
     expect(again.container.querySelector("[data-fixes-measure]")!.textContent).toBe("The builder says: 1 file, 1 changed line, with a change to the database.");
   });
 
+  it("names the builder who claimed the order beside its pictures, as text (fix 5: one desk key, many builders)", async () => {
+    serve({ pictures: TWO, claimedBy: "github:o/r#9 <b>x</b>" });
+    const { container } = render(<FixesView token="t" open="fb-build-1" onOpen={() => {}} />);
+    await waitFor(() => expect(container.querySelector("[data-fixes-claimed]")).not.toBeNull());
+    expect(container.querySelector("[data-fixes-claimed]")!.textContent).toBe("The builder who claimed it: github:o/r#9 <b>x</b>");
+    expect(container.querySelector("[data-fixes-claimed] b")).toBeNull();
+  });
+
   it("a measure with no pictures is still shown, and no act is offered", async () => {
     serve({ pictures: [], measure: { files: 2, lines: 9, migration: false } });
     const { container } = render(<FixesView token="t" open="fb-build-1" onOpen={() => {}} />);
@@ -168,7 +176,7 @@ describe("the builder's pictures on the card", () => {
 
   it("reads only the shapes it knows", () => {
     expect(readPictures({})).toBeNull();
-    expect(readPictures({ pictures: [{ id: "a", which: "during" }, { id: 3, which: "before" }, { id: "b", which: "after", caption: " " }], review: { verdict: "ship" } })).toEqual({ pictures: [{ id: "b", which: "after", caption: null }], review: null, measure: null });
+    expect(readPictures({ pictures: [{ id: "a", which: "during" }, { id: 3, which: "before" }, { id: "b", which: "after", caption: " " }], review: { verdict: "ship" } })).toEqual({ pictures: [{ id: "b", which: "after", caption: null }], review: null, measure: null, claimedBy: null });
     expect(readPictures({ pictures: [], measure: { files: 2, lines: 5, migration: true } })!.measure).toEqual({ files: 2, lines: 5, migration: true });
     for (const bad of [{ files: "2", lines: 5, migration: true }, { files: 2, lines: -1, migration: false }, { files: 2, lines: 5 }, "3 files"]) expect(readPictures({ pictures: [], measure: bad })!.measure).toBeNull();
     expect(reviewSaid({ success: false, review: { verdict: "looks_right" } })).toBeNull();

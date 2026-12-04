@@ -30,9 +30,10 @@ export function readReview(v: unknown): BoardReview | null {
 /**
  * The list route's answer, or null when it is not that answer (a failed read is never drawn as "no pictures"). The
  * befores come first, then the afters, each in the order they were attached. `measure` is the builder's own count of
- * its change (files, changed lines, a migration or not), or null when it sent none or what came is not one.
+ * its change (files, changed lines, a migration or not), or null when it sent none or what came is not one. `claimedBy`
+ * is the label of the builder who claimed the order, drawn as text.
  */
-export function readPictures(body: unknown): { pictures: BoardPicture[]; review: BoardReview | null; measure: FixMeasure | null } | null {
+export function readPictures(body: unknown): { pictures: BoardPicture[]; review: BoardReview | null; measure: FixMeasure | null; claimedBy: string | null } | null {
   const b = obj(body);
   if (!b || !Array.isArray(b.pictures)) return null;
   const pictures = b.pictures.flatMap((x): BoardPicture[] => {
@@ -42,7 +43,8 @@ export function readPictures(body: unknown): { pictures: BoardPicture[]; review:
   });
   const rank = (w: PictureWhich) => (w === "before" ? 0 : 1);
   pictures.sort((a, c) => rank(a.which) - rank(c.which));
-  return { pictures, review: readReview(b.review), measure: readMeasure(b.measure) || null };
+  const claimedBy = typeof b.claimedBy === "string" && b.claimedBy.trim() ? b.claimedBy.trim() : null;
+  return { pictures, review: readReview(b.review), measure: readMeasure(b.measure) || null, claimedBy };
 }
 
 /** What the review press kept, read off the server's answer: only a success carrying the stored review counts. */

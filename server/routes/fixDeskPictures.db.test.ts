@@ -381,7 +381,7 @@ describe.skipIf(!configured)("a builder's measure, pictures and the desk's word,
       expect(Buffer.from(await r.arrayBuffer()).equals(fs.readFileSync(path.join(picturesDir, p.file_name)))).toBe(true);
       expect((await board(`/api/admin/feedback/${other}/pictures/${p.id}`, { admin: true })).status).toBe(404);
       const list = await (await board(`/api/admin/feedback/${id}/pictures`, { admin: true })).json();
-      expect(list).toEqual({ pictures: [{ id: p.id, which: "after", caption: "after", attachedBy: "github:o/r#9", at: expect.any(String) }], review: null, measure: null });
+      expect(list).toEqual({ pictures: [{ id: p.id, which: "after", caption: "after", attachedBy: "github:o/r#9", at: expect.any(String) }], review: null, measure: null, claimedBy: "github:o/r#9" });
       // The builder's measure rides beside the pictures once it is sent, as sent.
       expect((await desk(`/api/fix-desk/orders/${id}/report`, { method: "POST", json: { state: "in_review", ref: "o/r#3", measure: { files: 3, lines: 41, migration: false } } })).status).toBe(200);
       expect((await (await board(`/api/admin/feedback/${id}/pictures`, { admin: true })).json()).measure).toEqual({ files: 3, lines: 41, migration: false });

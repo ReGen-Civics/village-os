@@ -324,14 +324,17 @@ export async function deskReviewOf(db: Db, id: string): Promise<{ verdict: strin
 }
 
 /**
- * THE BUILDER'S MEASURE on one report, for the board's card beside the pictures, or null when none was sent. It is the
- * builder's own count, kept as sent (`markInReview`), and the card shows it as the builder's word.
+ * THE BUILD ON ONE REPORT, for the board's card beside the pictures: the builder's measure, or null when none was sent,
+ * and the label of the builder who claimed it, or null. The measure is the builder's own count, kept as sent
+ * (`markInReview`), and the card shows it as the builder's word. The label is the card's answer to "whose build is
+ * this", since every builder a village gives the desk key to can reach every held order.
  */
-export async function deskMeasureOf(db: Db, id: string): Promise<FixMeasure | null> {
-  const [rows] = await db.query<RowDataPacket[]>("SELECT `fix_files`, `fix_lines`, `fix_migration` FROM `feedback_items` WHERE `id` = ? LIMIT 1", [id]);
+export async function deskBuildOf(db: Db, id: string): Promise<{ measure: FixMeasure | null; claimedBy: string | null }> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT `fix_files`, `fix_lines`, `fix_migration`, `claimed_by` FROM `feedback_items` WHERE `id` = ? LIMIT 1", [id]);
   const r = rows[0];
-  if (!r || r.fix_files == null || r.fix_lines == null || r.fix_migration == null) return null;
-  return { files: Number(r.fix_files), lines: Number(r.fix_lines), migration: Number(r.fix_migration) === 1 };
+  if (!r) return { measure: null, claimedBy: null };
+  const measure = r.fix_files == null || r.fix_lines == null || r.fix_migration == null ? null : { files: Number(r.fix_files), lines: Number(r.fix_lines), migration: Number(r.fix_migration) === 1 };
+  return { measure, claimedBy: r.claimed_by == null ? null : String(r.claimed_by) };
 }
 
 /** The accepted roots among these ids, with how many times each was reopened: what the live job may mark. */

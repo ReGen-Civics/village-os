@@ -170,3 +170,9 @@ msgstr "En una frase, ¿qué no está bien todavía?"
 msgctxt "the Fire, fixes board: send not yet with the sentence"
 msgid "Send Not yet"
 msgstr "Enviar Todavía no"
+
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: the label of the builder who claimed this order follows"
+msgid "The builder who claimed it:"
+msgstr "Quien la tomó para construirla:"
