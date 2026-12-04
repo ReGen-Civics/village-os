@@ -25,6 +25,9 @@ import { BTN_PRIMARY, BTN_SECONDARY, FIELD, HINT } from "@/components/journey/lo
 import { NOTE_MAX, WORK_BRIEF_MAX, type FeedbackStatus, type JudgeLane, type NoteAuthor } from "@shared/fixDesk";
 import { acceptOpen, cameBack, laneChoice, pageLink, peopleOn, sameAsChoices, type AcceptAnswerReason, type FixRow } from "./fixesModel";
 import { KindWord, LaneMark, WorkLine, type Said } from "./FixBits";
+// The builder's before and after pictures (docs/FIX_DESK_SPEC.md 7b): one block in the card, below.
+import FixPictures from "./FixPictures";
+import { columnOf } from "./fixesModel";
 
 interface Answer {
   ok: boolean;
@@ -280,6 +283,12 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
           {said.text}
         </p>
       ) : null}
+
+      {/* ── THE BUILDER'S BEFORE AND AFTER PICTURES (docs/FIX_DESK_SPEC.md 7b; the fix desk pictures lane). One block,
+          kept apart: on a card Being built, the strip and Looks right / Not yet (FixPictures.tsx). It draws nothing when
+          the builder attached no picture, and fetches nothing until this card is open. ── */}
+      {columnOf(row) === "building" ? <FixPictures reportId={row.id} token={token} /> : null}
+      {/* ── end of the builder's pictures ── */}
 
       <Section title={t({ message: "The acts", context: "the Fire, fixes board: the card's acts, a heading" })}>
         <div className="fx-acts">
