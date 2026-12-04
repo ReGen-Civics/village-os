@@ -12,7 +12,13 @@
  *     `#feedback` on it (App.tsx), so a bookmark or a link in an old email still lands.
  *
  * Tiny on purpose: it ships with the shell, and the form itself loads only when the door opens.
+ *
+ * THE FIX DESK (4 Dec 2026) adds two ways in, heard by `FixDeskRoot` at the app's root: a picture pasted anywhere
+ * outside a text field, and `#report-<id>` (a notification's link back to a report). Which host answers the event
+ * and `#feedback` is `FIX_DESK_HOSTS_FORM` in components/feedback/FixDeskRoot.tsx.
  */
+import { captureReportContext, holdReportContext } from "@/components/feedback/fixDeskContext";
+
 
 export const FEEDBACK_HASH = "#feedback";
 export const OPEN_FEEDBACK_EVENT = "guide:open-feedback";
@@ -41,9 +47,13 @@ export function releaseFeedback(): void {
   heldAt = null;
 }
 
-/** Open the guide's panel on "Share feedback", over the page as it stands. */
+/**
+ * Open the form, over the page as it stands. The page's state is captured HERE, in the press, before any panel draws
+ * over it (the fix desk, spec 4.2), and held for whichever host opens the form on this page.
+ */
 export function openGuideFeedback(): void {
   holdFeedbackOpen();
+  holdReportContext(captureReportContext());
   window.dispatchEvent(new CustomEvent(OPEN_FEEDBACK_EVENT));
 }
 

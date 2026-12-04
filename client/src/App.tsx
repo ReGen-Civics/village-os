@@ -1,6 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import BreakGlass from "@/components/BreakGlass";
 import { FindAnythingRoot } from "@/components/search/FindAnything";
+import { FixDeskRoot } from "@/components/feedback/FixDeskRoot";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import QuietLoading from "@/components/natural/QuietLoading";
@@ -673,6 +674,11 @@ function App() {
               * the dialog is a lazy chunk.
               */}
             <FindAnythingRoot />
+            {/*
+              * Fixes & features' root (components/feedback/FixDeskRoot.tsx): a pasted picture and `#report-<id>` on
+              * every page, Admin and the not-found page included. Only listeners until asked; the panel is a lazy chunk.
+              */}
+            <FixDeskRoot />
             <Router />
           </TooltipProvider>
 

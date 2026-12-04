@@ -764,9 +764,9 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                   </Link>
                 </li>
                 <li>
-                  {/* Opens the guide's panel on this page, so a screenshot shows the page they mean (lib/guideFeedback.ts). */}
+                  {/* Fixes & features (the fix desk, 4 Dec 2026): opens the form on this page, so a screenshot shows the page they mean (lib/guideFeedback.ts). */}
                   <button type="button" onClick={openGuideFeedback} className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center text-left">
-                    <Trans context="Layout, Link">Share Feedback</Trans>
+                    <Trans context="Layout, Link">Fixes & features</Trans>
                   </button>
                 </li>
                 {toolsModule && showsHref("/tools") && (

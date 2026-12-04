@@ -1,17 +1,21 @@
 // @vitest-environment jsdom
 /**
- * SHARE FEEDBACK IN THE GUIDE'S PANEL: the form that replaced /feedback. It keeps what the page did
- * (the kind, the words, the honeypot, the real disclosure, the receipt that takes focus) and adds
- * the third kind, the guide's read-back with a suggested title, and a screenshot that travels as
- * multipart beside the words.
+ * FIXES & FEATURES, THE FORM (the fix desk, spec 2.2). The steps (the picture, one spoken question, the guide's
+ * questions, the read-back) and THE FALLBACK, which is today's form whole: the kind tiles, the words, the honeypot,
+ * the real disclosure, the read-back with a suggested title, the screenshot as multipart, and the receipt that takes
+ * focus. A visitor reaches it straight after the picture; a signed-in person reaches it whenever the guide is absent.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { MutableRefObject } from "react";
 
+const session = vi.hoisted(() => ({ token: null as string | null }));
 vi.mock("@/components/voice/VoiceArea", () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock("@/lib/gameApi", () => ({ authToken: () => "tok" }));
+vi.mock("@/lib/gameApi", () => ({
+  authToken: () => session.token,
+  gameFetch: (url: string, init: RequestInit = {}) => fetch(url, { ...init, headers: { "Content-Type": "application/json", ...(session.token ? { Authorization: `Bearer ${session.token}` } : {}) } }),
+}));
 // The editor's canvas has no pixels in jsdom: the stand-in hands Send a finished file, as the real one does.
 vi.mock("./ShotEditor", () => ({
   captureScreen: vi.fn(async () => null),
@@ -22,32 +26,135 @@ vi.mock("./ShotEditor", () => ({
   },
 }));
 
-import GuideFeedback from "./GuideFeedback";
+import GuideFeedback, { reportFields } from "./GuideFeedback";
+import type { ReportContext } from "./fixDeskContext";
 
 const face = { look: { source: "nature", art: "scarlet-macaw" }, url: null } as never;
+const context: ReportContext = {
+  v: 1,
+  path: "/quests",
+  viewport: { w: 1280, h: 720, dpr: 1 },
+  touch: false,
+  theme: "dark",
+  locale: "en",
+  browser: "Chrome 131 Windows",
+  bundle: "index-abc",
+  scrollY: 340,
+  errors: [{ message: "x is undefined", at: 1 }],
+  failed: [],
+  trail: ["/", "/quests"],
+  capturedAt: "2026-12-04T10:00:00.000Z",
+};
 
-function stubFetch(config = { relayOn: false, villageName: "Hollow Oak" }) {
+type Config = { relayOn: boolean; villageName: string; hubName?: string; buildersSeePicture?: boolean };
+type Understand = { status: number; body?: unknown } | "silent";
+
+function stubFetch(config: Config = { relayOn: false, villageName: "Hollow Oak" }, understand: Understand[] = []) {
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string, init?: RequestInit) => {
+    vi.fn((url: string, init?: RequestInit) => {
       calls.push({ url, init });
-      return { ok: true, status: 200, json: async () => (url === "/api/feedback/config" ? config : { success: true, shared: false }) };
+      if (url === "/api/feedback/understand") {
+        const next = understand.shift() ?? { status: 200, body: { fallback: true } };
+        if (next === "silent") return new Promise(() => {});
+        return Promise.resolve({ ok: next.status === 200, status: next.status, json: async () => next.body });
+      }
+      return Promise.resolve({ ok: true, status: 200, json: async () => (url === "/api/feedback/config" ? config : { success: true, shared: config.relayOn }) });
     }),
   );
   return calls;
 }
 
+const show = (props: Partial<Parameters<typeof GuideFeedback>[0]> = {}) =>
+  render(<GuideFeedback guide="Ceiba" face={face} onAside={() => {}} onClose={() => {}} context={context} {...props} />);
+
+/** A visitor goes from the picture straight to today's form. */
+async function toTodaysForm(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "Go on with no picture" }));
+}
+
+beforeEach(() => {
+  session.token = null;
+});
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
-describe("the feedback form in the guide's panel", () => {
-  it("names the guide, offers three kinds and moves the choice with aria-pressed", async () => {
+describe("the picture step", () => {
+  it("opens on the picture, never sends a person with no picture away, and names the guide", async () => {
     stubFetch();
-    render(<GuideFeedback guide="Ceiba" face={face} onAside={() => {}} onClose={() => {}} />);
+    show();
     expect(screen.getByRole("heading", { name: "Tell Ceiba what you found" })).toBeInTheDocument();
+    expect(screen.getByText("Fixes & features")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Choose a picture" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Go on with no picture" })).toBeEnabled();
+    // No kind tiles on the first screen.
+    expect(screen.queryByRole("button", { name: /Something broke/ })).toBeNull();
+  });
+
+  it("shows a pasted picture already attached, with the drawing board", async () => {
+    stubFetch();
+    show({ shot: new File(["x"], "pasted.png", { type: "image/png" }) });
+    expect(screen.getByText("the drawing board")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
+  });
+
+  it("takes a picture pasted inside the form, outside its boxes", async () => {
+    stubFetch();
+    show();
+    const file = new File(["x"], "p.png", { type: "image/png" });
+    const ev = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(ev, "clipboardData", { value: { items: [{ kind: "file", type: "image/png", getAsFile: () => file }], files: [] } });
+    screen.getByRole("button", { name: "Choose a picture" }).dispatchEvent(ev);
+    expect(await screen.findByText("the drawing board")).toBeInTheDocument();
+    expect(ev.defaultPrevented).toBe(true);
+  });
+
+  it("steps the panel aside on a phone so the member can take a screenshot", async () => {
+    stubFetch();
+    const onAside = vi.fn();
+    show({ onAside });
+    // jsdom has no getDisplayMedia: the phone's way.
+    fireEvent.click(screen.getByRole("button", { name: "Step aside to take one" }));
+    expect(onAside).toHaveBeenCalledWith("pill");
+  });
+
+  it("draws the way back while stepped aside, focused, in a FIXED bar, never on the button `.jw-btn` makes relative", async () => {
+    stubFetch();
+    const onAside = vi.fn();
+    show({ aside: "pill", onAside });
+    const way = screen.getByRole("button", { name: "Back to my feedback" });
+    expect(document.activeElement).toBe(way);
+    // `.jw-btn { position: relative }` beat a `fixed` on the button and drew it over the page heading at 375 (fold QA round 1).
+    const bar = way.closest("[data-feedback-back-bar]") as HTMLElement;
+    expect(bar.className.split(/\s+/)).toContain("fixed");
+    expect(way.className.split(/\s+/)).not.toContain("fixed");
+    fireEvent.click(way);
+    expect(onAside).toHaveBeenCalledWith(false);
+  });
+
+  it("offers Your reports on the first screen only when asked to and signed in", async () => {
+    stubFetch();
+    const onReports = vi.fn();
+    show({ onReports });
+    expect(screen.queryByRole("button", { name: /Your reports/ })).toBeNull();
+    cleanup();
+    session.token = "tok";
+    show({ onReports });
+    fireEvent.click(screen.getByRole("button", { name: /Your reports/ }));
+    expect(onReports).toHaveBeenCalled();
+  });
+});
+
+describe("today's form, the fallback (a visitor)", () => {
+  it("offers three kinds and moves the choice with aria-pressed", async () => {
+    stubFetch();
+    const user = userEvent.setup();
+    show();
+    await toTodaysForm(user);
     const broke = screen.getByRole("button", { name: /Something broke/ });
     const felt = screen.getByRole("button", { name: /How it felt/ });
     expect(broke).toHaveAttribute("aria-pressed", "true");
@@ -60,7 +167,8 @@ describe("the feedback form in the guide's panel", () => {
   it("repeats back what it heard and suggests a title from the first line, which the member can change", async () => {
     stubFetch();
     const user = userEvent.setup();
-    render(<GuideFeedback guide="Ceiba" face={face} onAside={() => {}} onClose={() => {}} />);
+    show();
+    await toTodaysForm(user);
     expect(document.querySelector("[data-guide-heard]")).toBeNull();
     await user.type(screen.getByLabelText(/What happened/), "The map is blank. I tapped a circle.");
     const heard = document.querySelector("[data-guide-heard]") as HTMLElement;
@@ -77,15 +185,18 @@ describe("the feedback form in the guide's panel", () => {
 
   it("holds Send until there is enough to act on, and says why", async () => {
     stubFetch();
-    render(<GuideFeedback guide="Ceiba" face={face} onAside={() => {}} onClose={() => {}} />);
+    const user = userEvent.setup();
+    show();
+    await toTodaysForm(user);
     expect(screen.getByRole("button", { name: /Send to/ })).toBeDisabled();
     expect(screen.getByText(/at least ten characters/)).toBeInTheDocument();
   });
 
-  it("sends the words as JSON into the village's queue, with the page it was about, and focuses the receipt", async () => {
+  it("sends the words as JSON with the page and its state, keeps the honeypot, focuses the receipt, and promises a visitor nothing", async () => {
     const calls = stubFetch();
     const user = userEvent.setup();
-    render(<GuideFeedback guide="Ceiba" face={face} onAside={() => {}} onClose={() => {}} />);
+    show();
+    await toTodaysForm(user);
     await user.click(screen.getByRole("button", { name: /An idea/ }));
     await user.type(screen.getByLabelText(/What would help/), "A way to save a quest for later.");
     await waitFor(() => expect(screen.getByRole("button", { name: "Send to Hollow Oak's team" })).toBeEnabled());
@@ -94,18 +205,24 @@ describe("the feedback form in the guide's panel", () => {
     const body = JSON.parse(String(post.init!.body));
     expect(body).toMatchObject({ kind: "idea", title: "A way to save a quest for later", detail: "A way to save a quest for later.", hp: "" });
     expect(body.pageUrl).toBe(`${window.location.origin}${window.location.pathname}`);
-    expect((post.init!.headers as Record<string, string>).Authorization).toBe("Bearer tok");
+    expect(body.context).toEqual(context);
+    expect(body.understood).toBeUndefined();
+    expect(body.answers).toBeUndefined();
+    // A visitor is never asked about by the guide.
+    expect(calls.some((c) => c.url === "/api/feedback/understand")).toBe(false);
     const receipt = await screen.findByText("Received, thank you.");
     expect(document.activeElement).toBe(receipt.closest("[data-feedback-received]"));
+    expect(screen.queryByText(/notifications/)).toBeNull();
   });
 
-  it("sends a screenshot as multipart beside the words, and says the screenshot stays home", async () => {
+  it("sends a screenshot as multipart beside the words, the context as a JSON field, and says the screenshot stays home", async () => {
     const calls = stubFetch({ relayOn: true, villageName: "Hollow Oak" });
     const user = userEvent.setup();
-    render(<GuideFeedback guide="Ceiba" face={face} onAside={() => {}} onClose={() => {}} />);
+    show();
     const picker = document.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(picker, { target: { files: [new File(["x"], "shot.png", { type: "image/png" })] } });
     expect(await screen.findByText("the drawing board")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Next" }));
     await user.type(screen.getByLabelText(/What happened/), "The button sits under the tab bar.");
     expect((document.querySelector("[data-guide-heard]") as HTMLElement).textContent).toContain("With your screenshot, and 2 marks on it.");
     expect(screen.getByText(/Your name and your screenshot stay here/)).toBeInTheDocument();
@@ -115,37 +232,195 @@ describe("the feedback form in the guide's panel", () => {
     expect(form).toBeInstanceOf(FormData);
     expect(form.get("kind")).toBe("bug");
     expect(form.get("title")).toBe("The button sits under the tab bar");
+    expect(JSON.parse(String(form.get("context")))).toEqual(context);
     expect((form.get("screenshot") as File).name).toBe("screenshot.webp");
     // The browser sets the multipart boundary itself; a hand-set content type would break it.
     expect((post.init!.headers as Record<string, string>)["Content-Type"]).toBeUndefined();
-  });
-
-  it("steps the panel aside on a phone so the member can take a screenshot", async () => {
-    stubFetch();
-    const onAside = vi.fn();
-    render(<GuideFeedback guide="Ceiba" face={face} onAside={onAside} onClose={() => {}} />);
-    // jsdom has no getDisplayMedia: the phone's way.
-    fireEvent.click(screen.getByRole("button", { name: "Step aside to take one" }));
-    expect(onAside).toHaveBeenCalledWith("pill");
-  });
-
-  it("draws the way back while stepped aside, focused, in a FIXED bar, never on the button `.jw-btn` makes relative", async () => {
-    stubFetch();
-    const onAside = vi.fn();
-    render(<GuideFeedback guide="Ceiba" face={face} aside="pill" onAside={onAside} onClose={() => {}} />);
-    const way = screen.getByRole("button", { name: "Back to my feedback" });
-    expect(document.activeElement).toBe(way);
-    // `.jw-btn { position: relative }` beat a `fixed` on the button and drew it over the page heading at 375 (fold QA round 1).
-    const bar = way.closest("[data-feedback-back-bar]") as HTMLElement;
-    expect(bar.className.split(/\s+/)).toContain("fixed");
-    expect(way.className.split(/\s+/)).not.toContain("fixed");
-    fireEvent.click(way);
-    expect(onAside).toHaveBeenCalledWith(false);
+    // No picture-consent field: the server records its own promise.
+    expect(Array.from(form.keys()).filter((k) => /consent|builder|picture/i.test(k))).toEqual([]);
   });
 
   it("names the hub that receives the copy, from the server, never from this code", async () => {
-    stubFetch({ relayOn: true, villageName: "Hollow Oak", hubName: "hub.example.org" } as never);
-    render(<GuideFeedback guide="Ceiba" face={face} onAside={() => {}} onClose={() => {}} />);
+    stubFetch({ relayOn: true, villageName: "Hollow Oak", hubName: "hub.example.org" });
+    const user = userEvent.setup();
+    show();
+    await toTodaysForm(user);
     expect(await screen.findByText(/a copy of the words to the platform team at hub\.example\.org/)).toBeInTheDocument();
+  });
+
+  it("lists exactly what goes with the report, in plain words", async () => {
+    stubFetch();
+    const user = userEvent.setup();
+    show();
+    await toTodaysForm(user);
+    const list = document.querySelector("[data-fix-desk-context]") as HTMLElement;
+    expect(list.textContent).toContain("What goes with this");
+    expect(list.textContent).toContain("The page: /quests");
+    expect(list.textContent).toContain("1280 by 720");
+    expect(list.textContent).toContain("x is undefined");
+    expect(list.textContent).toContain("index-abc");
+    const keys = Array.from(list.querySelectorAll("[data-context-line]")).map((l) => l.getAttribute("data-context-line"));
+    expect(keys).toEqual(["path", "viewport", "touch", "theme", "locale", "browser", "bundle", "scrollY", "errors", "failed", "trail", "capturedAt"]);
+  });
+});
+
+describe("the guide's way (signed in)", () => {
+  beforeEach(() => {
+    session.token = "tok";
+  });
+
+  async function sayIt(user: ReturnType<typeof userEvent.setup>, words = "The quest list will not scroll on my phone.") {
+    await user.click(screen.getByRole("button", { name: "Go on with no picture" }));
+    await user.type(screen.getByLabelText("What happened, or what do you wish it did?"), words);
+    await user.click(screen.getByRole("button", { name: "Next" }));
+  }
+
+  it("asks one question, then the guide's two, reads back with a changeable kind, and sends what was confirmed", async () => {
+    const calls = stubFetch(undefined, [
+      { status: 200, body: { kind: "bug", title: "Quest list will not scroll", understood: "The quest list is stuck on a phone.", questions: ["Which phone?", "Since when?", "A third one never shows"] } },
+      { status: 200, body: { kind: "bug", title: "Quest list stuck on iPhone", understood: "On an iPhone the quest list is stuck.", questions: ["ignored"] } },
+    ]);
+    const user = userEvent.setup();
+    show();
+    await sayIt(user);
+    expect(await screen.findByLabelText("Which phone?")).toBeInTheDocument();
+    expect(screen.getByLabelText("Since when?")).toBeInTheDocument();
+    expect(screen.queryByLabelText("A third one never shows")).toBeNull();
+    const first = calls.find((c) => c.url === "/api/feedback/understand")!;
+    expect(JSON.parse(String(first.init!.body))).toEqual({ words: "The quest list will not scroll on my phone.", pagePath: "/quests" });
+    expect((first.init!.headers as Record<string, string>).Authorization).toBe("Bearer tok");
+    await user.type(screen.getByLabelText("Which phone?"), "An iPhone");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText("Here is what I understood")).toBeInTheDocument();
+    expect(screen.getByText("On an iPhone the quest list is stuck.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Title")).toHaveValue("Quest list stuck on iPhone");
+    // The kind is a chip the person can change.
+    await user.click(screen.getByRole("button", { name: "An idea" }));
+    expect(screen.getByRole("button", { name: "An idea" })).toHaveAttribute("aria-pressed", "true");
+    expect(document.querySelector("[data-fix-desk-context]")).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: "Send to Hollow Oak's team" }));
+    const body = JSON.parse(String(calls.find((c) => c.url === "/api/feedback")!.init!.body));
+    expect(body).toMatchObject({ kind: "idea", title: "Quest list stuck on iPhone", understood: "On an iPhone the quest list is stuck.", answers: [{ q: "Which phone?", a: "An iPhone" }] });
+    expect(body.context).toEqual(context);
+    // A signed-in person is told where the answer comes.
+    expect(await screen.findByText("When the team moves it on, you will hear in your notifications.")).toBeInTheDocument();
+  });
+
+  it("goes straight to the read-back when the guide has no questions", async () => {
+    stubFetch(undefined, [{ status: 200, body: { kind: "idea", title: "Save a quest", understood: "You want to save a quest for later.", questions: [] } }]);
+    const user = userEvent.setup();
+    show();
+    await sayIt(user, "I wish I could save a quest for later.");
+    expect(await screen.findByText("Here is what I understood")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "An idea" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  for (const [why, answer] of [
+    ["a refusal", { status: 200, body: { fallback: true } }],
+    ["a server error", { status: 500, body: { error: "x" } }],
+    ["a body of the wrong shape", { status: 200, body: { kind: "nonsense", title: "t" } }],
+  ] as const) {
+    it(`falls back to today's form on ${why}, with the words kept and no error shown`, async () => {
+      stubFetch(undefined, [answer]);
+      const user = userEvent.setup();
+      show();
+      await sayIt(user);
+      expect(await screen.findByRole("button", { name: /Something broke/ })).toBeInTheDocument();
+      expect(screen.getByLabelText(/What happened, and what did you expect/)).toHaveValue("The quest list will not scroll on my phone.");
+      expect(screen.getByLabelText("Title")).toHaveValue("The quest list will not scroll on my phone");
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.getByRole("button", { name: "Send to Hollow Oak's team" })).toBeEnabled();
+    });
+  }
+
+  it("falls back to today's form after eight seconds of silence", async () => {
+    stubFetch(undefined, ["silent"]);
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Go on with no picture" }));
+    fireEvent.change(screen.getByLabelText("What happened, or what do you wish it did?"), { target: { value: "The quest list will not scroll." } });
+    vi.useFakeTimers();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(document.querySelector("[data-guide-thinking]")).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(8001);
+    vi.useRealTimers();
+    expect(await screen.findByRole("button", { name: /Something broke/ })).toBeInTheDocument();
+  });
+});
+
+describe("where the picture goes, when the village's builders may see it (spec 2.2, 5.3)", () => {
+  const STAYS = /your screenshot stay here/;
+  const SEEN = /may see your screenshot, and it is never made public/;
+
+  async function sendWithPicture(config: Config) {
+    const calls = stubFetch(config);
+    const user = userEvent.setup();
+    show({ shot: new File(["x"], "p.png", { type: "image/png" }) });
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.type(screen.getByLabelText(/What happened/), "The button sits under the tab bar.");
+    await waitFor(() => expect(screen.getByRole("button", { name: /Send to/ })).toBeEnabled());
+    const before = (document.querySelector("[data-where-it-goes]") as HTMLElement).textContent ?? "";
+    await user.click(screen.getByRole("button", { name: /Send to/ }));
+    const after = (await screen.findByText("Received, thank you.")).closest("[data-feedback-received]")!.textContent ?? "";
+    return { before, after, calls };
+  }
+
+  it("relay on, builders see, a picture: neither line says the screenshot stays, both say who may see it", async () => {
+    const { before, after, calls } = await sendWithPicture({ relayOn: true, villageName: "Hollow Oak", hubName: "hub.example.org", buildersSeePicture: true });
+    expect(before).not.toMatch(STAYS);
+    expect(after).not.toMatch(STAYS);
+    expect(before).toMatch(SEEN);
+    expect(after).toMatch(SEEN);
+    expect(before).toContain("Your name stays here.");
+    expect(after).toContain("Your name stays here.");
+    expect(before).toContain("hub.example.org");
+    const form = calls.find((c) => c.url === "/api/feedback")!.init!.body as FormData;
+    expect(Array.from(form.keys()).filter((k) => /consent|builder|picture/i.test(k))).toEqual([]);
+  });
+
+  it("relay off, builders see, a picture: says who may see it, and the name stays", async () => {
+    const { before, after } = await sendWithPicture({ relayOn: false, villageName: "Hollow Oak", buildersSeePicture: true });
+    expect(before).toMatch(SEEN);
+    expect(after).toMatch(SEEN);
+    expect(before).not.toMatch(/nowhere else/);
+    expect(before + after).not.toMatch(STAYS);
+  });
+
+  it("relay on, builders do not see: today's sentence word for word, before and after", async () => {
+    const { before, after } = await sendWithPicture({ relayOn: true, villageName: "Hollow Oak", hubName: "hub.example.org", buildersSeePicture: false });
+    expect(before).toBe("Where this goes: Hollow Oak's team, and a copy of the words to the platform team at hub.example.org, so a bug fixed once is fixed for every village. Your name and your screenshot stay here.");
+    expect(after).toContain("Your village's team has it. A copy of your words reaches the platform team so a fix can land for every village. Your name and your screenshot stay here.");
+    expect(before + after).not.toMatch(SEEN);
+  });
+
+  it("relay off, the field missing: today's sentence word for word", async () => {
+    const { before, after } = await sendWithPicture({ relayOn: false, villageName: "Hollow Oak" });
+    expect(before).toBe("Where this goes: Hollow Oak's team, and nowhere else.");
+    expect(after).toContain("Your village's team has it and will take it from here.");
+    expect(before + after).not.toMatch(SEEN);
+  });
+
+  it("builders see, but no picture attached: nothing about a picture is said", async () => {
+    stubFetch({ relayOn: true, villageName: "Hollow Oak", hubName: "hub.example.org", buildersSeePicture: true });
+    const user = userEvent.setup();
+    show();
+    await toTodaysForm(user);
+    await waitFor(() => expect((document.querySelector("[data-where-it-goes]") as HTMLElement).textContent).toContain("hub.example.org"));
+    expect((document.querySelector("[data-where-it-goes]") as HTMLElement).textContent).not.toMatch(SEEN);
+  });
+});
+
+describe("reportFields", () => {
+  it("puts the context, understood and the answered questions in both shapes, and leaves skipped questions out", () => {
+    const { plain, json } = reportFields({ kind: "bug", title: "T", detail: "D", hp: "", pageUrl: "u", context, understood: "U", answers: [{ q: "a?", a: " yes " }, { q: "b?", a: "" }] });
+    expect(JSON.parse(plain.context)).toEqual(context);
+    expect(json.context).toEqual(context);
+    expect(plain.understood).toBe("U");
+    expect(JSON.parse(plain.answers)).toEqual([{ q: "a?", a: "yes" }]);
+    expect(json.answers).toEqual([{ q: "a?", a: "yes" }]);
+  });
+  it("sends no answers field when none were given", () => {
+    const { plain, json } = reportFields({ kind: "idea", title: "T", detail: "D", hp: "", pageUrl: "u", context: null });
+    expect(plain.answers).toBeUndefined();
+    expect(json.context).toBeUndefined();
   });
 });
