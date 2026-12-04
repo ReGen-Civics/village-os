@@ -11,6 +11,8 @@
  *      unreadable ref and an unloadable money rule are each never green.
  *   3. A FORGED MARKER IS INERT. Order text that tries to close the hidden marker or write another one is
  *      neutralised, and the bridge still finds exactly one issue per order.
+ *   5. THE BRIDGE NEVER CLAIMS ON SIGHT. An issue alone claims nothing; an assignee claims once; only a pull
+ *      request from an owner, member or collaborator, or one carrying the fix-desk label, is reported.
  *   4. THE BRIDGE NEVER FETCHES A PICTURE. The fake desk logs every request; sync-issues must make none to the
  *      picture route, even when an order says it has one.
  *
@@ -25,7 +27,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cleanText, fixDeskIds, issueBody, judge, readOrder } from "./fix-desk.mjs";
+import { cleanText, fixDeskIds, issueBody, judge, publicPage, publicView, readOrder } from "./fix-desk.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TOOL = path.join(HERE, "fix-desk.mjs");
@@ -54,6 +56,7 @@ process.on("exit", () => fs.rmSync(TMP, { recursive: true, force: true }));
 const desk = {
   orders: new Map(),
   claimed: new Map(),
+  inReview: new Set(),
   reports: [],
   log: [],
   issuesAtClaim: {},
@@ -64,6 +67,7 @@ const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a
 function resetDesk() {
   desk.orders.clear();
   desk.claimed.clear();
+  desk.inReview.clear();
   desk.reports.length = 0;
   desk.log.length = 0;
   desk.force = {};
@@ -73,6 +77,12 @@ function resetDesk() {
 function order(id, over = {}) {
   return { id, kind: "bug", lane: "green", title: `A title for ${id}`, brief: `The brief for ${id}.\nWhere: /somewhere.`, pagePath: "/somewhere", view: null, context: null, hasPicture: false, acceptedHow: "person", village: { version: "1.0.0", build: "test" }, createdAt: "2026-12-04T00:00:00Z", ...over };
 }
+/** The order's state as the desk holds it: a test may preset o.state and o.claimedBy for "taken elsewhere". */
+const stateOf = (o) => (desk.inReview.has(o.id) ? "in_review" : desk.claimed.has(o.id) ? "claimed" : o.state ?? "queued");
+const asSent = (o) => {
+  const { forceConflict, ...rest } = o;
+  return { ...rest, state: stateOf(o), claimedBy: desk.claimed.get(o.id) ?? o.claimedBy ?? null };
+};
 const server = http.createServer((req, res) => {
   let body = "";
   req.on("data", (c) => (body += c));
@@ -89,21 +99,23 @@ const server = http.createServer((req, res) => {
     const [, id, act] = m;
     const key = `${req.method} ${act ?? (id ? "one" : "list")}`;
     if (desk.force[key]) return send(desk.force[key], `forced, and here is your token: ${TOKEN}`, "text/plain");
-    if (!id) return send(200, { orders: [...desk.orders.values()].filter((o) => !desk.claimed.has(o.id)) });
+    if (!id) return send(200, { orders: [...desk.orders.values()].filter((o) => stateOf(o) === "queued").map(asSent) });
     const o = desk.orders.get(id);
     if (!o) return send(404, { error: "no such order" });
-    if (!act) return send(200, o);
+    if (!act) return send(200, asSent(o));
     if (act === "claim") {
       // What GitHub held at the moment of the claim: the bridge must have opened the issue first.
       try {
         desk.issuesAtClaim[id] = JSON.parse(fs.readFileSync(GH_STATE, "utf8")).issues.filter((i) => i.body.startsWith(`<!-- fix-desk:${id} -->`)).length;
       } catch {}
-      if (desk.claimed.has(id) || o.forceConflict) return send(409, { error: `taken; token ${TOKEN}` });
+      if (stateOf(o) !== "queued" || o.forceConflict) return send(409, { error: `taken; token ${TOKEN}` });
       desk.claimed.set(id, JSON.parse(body).by);
-      return send(200, { order: o });
+      return send(200, { order: asSent(o) });
     }
     if (act === "report") {
-      desk.reports.push({ id, ...JSON.parse(body) });
+      const rep = JSON.parse(body);
+      desk.reports.push({ id, ...rep });
+      if (rep.state === "in_review") desk.inReview.add(id);
       return send(200, { ok: true });
     }
     if (act === "picture") {
@@ -156,7 +168,7 @@ let out = "";
 if (s.fail && args.join(" ").includes(s.fail)) { save(); process.stderr.write("fake gh failure"); process.exit(1); }
 if (a === "label" && b === "list") out = JSON.stringify(s.labels.map((name) => ({ name })));
 else if (a === "label" && b === "create") s.labels.push(args[2]);
-else if (a === "issue" && b === "list") out = JSON.stringify(s.issues.filter((i) => i.labels.includes(flag("--label"))).map(({ number, state, body }) => ({ number, state, body })));
+else if (a === "issue" && b === "list") out = JSON.stringify(s.issues.filter((i) => i.labels.includes(flag("--label"))).map(({ number, state, body, assignees }) => ({ number, state, body, assignees: assignees || [] })));
 else if (a === "issue" && b === "create") {
   const number = s.next++;
   s.issues.push({ number, state: "OPEN", title: flag("--title"), body: fs.readFileSync(flag("--body-file"), "utf8"), labels: all("--label") });
@@ -165,7 +177,8 @@ else if (a === "issue" && b === "create") {
   const i = s.issues.find((x) => x.number === Number(args[2])); i.state = "CLOSED"; i.closeComment = flag("--comment");
 } else if (a === "issue" && b === "comment") {
   (s.comments[args[2]] ||= []).push({ body: fs.readFileSync(flag("--body-file"), "utf8"), user: { login: "github-actions[bot]", type: "Bot" }, author_association: "NONE" });
-} else if (a === "pr" && b === "list") out = JSON.stringify(s.prs);
+} else if (a === "pr" && b === "list") out = JSON.stringify(s.prs.map(({ number, state, body, labels }) => ({ number, state, body, labels: labels || [] })));
+else if (a === "api" && b.includes("/pulls/")) { const n = Number(b.split("/").pop()); const p = s.prs.find((x) => x.number === n); out = JSON.stringify({ number: n, author_association: (p && p.association) || "NONE" }); }
 else if (a === "api") { const n = /issues\\/(\\d+)\\/comments/.exec(b)[1]; out = JSON.stringify(s.comments[n] || []); }
 else { save(); process.stderr.write("fake gh: unknown " + args.join(" ")); process.exit(2); }
 save();
@@ -460,84 +473,156 @@ const HOSTILE = [
   "@someone please look, and #1 and ${{ secrets.FIX_DESK_TOKEN }}",
   "x".repeat(100 * 1024),
 ].join("\n");
+const POSTS = () => desk.log.filter((l) => l.method === "POST");
+const CLAIMS = () => desk.log.filter((l) => l.method === "POST" && l.path.endsWith("/claim"));
+const issueFor = (s, id) => s.issues.find((i) => i.body.startsWith(`<!-- fix-desk:${id} -->`));
+const assign = (id) => {
+  const s = ghState();
+  issueFor(s, id).assignees = [{ login: "a-maintainer" }];
+  fs.writeFileSync(GH_STATE, JSON.stringify(s));
+};
 {
   resetDesk();
   freshGh();
-  desk.orders.set("g1", order("g1", { hasPicture: true, brief: HOSTILE, title: "--label=evil -rf $(touch pwned)", context: { v: 1, viewport: { w: 390, h: 844, dpr: 3 }, touch: true, theme: "dark", locale: "en", browser: "Safari 18", bundle: "abc", errors: [{ message: "x" }], failed: [], trail: [] } }));
-  desk.orders.set("y1", order("y1", { lane: "yellow", kind: "idea" }));
+  desk.orders.set(
+    "g1",
+    order("g1", {
+      hasPicture: true,
+      brief: HOSTILE,
+      title: "--label=evil -rf $(touch pwned)",
+      pagePath: "/profile/someone-by-name",
+      view: { place: "fire", view: "a-view-word", tab: "fixes" },
+      context: { v: 1, viewport: { w: 390, h: 844, dpr: 3 }, touch: true, theme: "dark", locale: "en", browser: "Safari 18", bundle: "abc", errors: [{ message: "x" }], failed: [], trail: [] },
+    }),
+  );
+  desk.orders.set("y1", order("y1", { lane: "yellow", kind: "idea", pagePath: "/quests" }));
   desk.orders.set("r1", order("r1", { lane: "red" })); // never an order; the tool must drop it
+
+  // 1. SHOW: issues, and no claim.
   let r = await run(["sync-issues"]);
-  check("sync: first run exits 0", r.code, 0);
+  check("sync show: first run exits 0", r.code, 0);
   let s = ghState();
-  check("sync: the three labels are created when missing", s.labels.sort(), ["fix-desk", "lane:green", "lane:yellow"]);
-  check("sync: one issue per order, none for a red item", s.issues.map((i) => i.number), [1, 2]);
-  check("sync: each order is claimed as github:<repo>#<issue>", Object.fromEntries(desk.claimed), { g1: "github:o/r#1", y1: "github:o/r#2" });
-  check("sync: never a request to the picture route, even with hasPicture", desk.log.filter((l) => l.path.endsWith("/picture")).length, 0);
+  check("sync show: the three labels are created when missing", s.labels.sort(), ["fix-desk", "lane:green", "lane:yellow"]);
+  check("sync show: one issue per order, none for a red item", s.issues.map((i) => i.number), [1, 2]);
+  check("sync show: no assignee means no claim", CLAIMS().length, 0);
+  check("sync show: never a request to the picture route, even with hasPicture", desk.log.filter((l) => l.path.endsWith("/picture")).length, 0);
   const create = s.calls.find((c) => c[0] === "issue" && c[1] === "create");
-  check("sync: each claim came after its issue existed", desk.issuesAtClaim, { g1: 1, y1: 1 });
-  const g1 = s.issues[0];
-  check("sync: the hostile title travels as one --title= argument", create.filter((a) => a.startsWith("--title=")).length, 1);
-  check("sync: a title that looks like a flag adds no label", g1.labels, ["fix-desk", "lane:green"]);
-  check("sync: the body has exactly one marker, on line one", [(g1.body.match(/<!-- fix-desk:/g) || []).length, g1.body.startsWith("<!-- fix-desk:g1 -->")], [1, true]);
-  check("sync: nothing in the body can close an HTML comment except the marker", (g1.body.match(/--!?>/g) || []).length, 1);
-  checkTrue("sync: the forged marker for another order is neutralised", !g1.body.includes("<!-- fix-desk:victim"));
-  checkTrue("sync: $(...) reaches the body as plain text", g1.body.includes("$(rm -rf /)"));
+  const g1 = issueFor(s, "g1");
+  check("sync show: the hostile title travels as one --title= argument", create.filter((a) => a.startsWith("--title=")).length, 1);
+  check("sync show: a title that looks like a flag adds no label", g1.labels, ["fix-desk", "lane:green"]);
+  check("sync show: the body has exactly one marker, on line one", [(g1.body.match(/<!-- fix-desk:/g) || []).length, g1.body.startsWith("<!-- fix-desk:g1 -->")], [1, true]);
+  check("sync show: nothing in the body can close an HTML comment except the marker", (g1.body.match(/--!?>/g) || []).length, 1);
+  checkTrue("sync show: the forged marker for another order is neutralised", !g1.body.includes("<!-- fix-desk:victim"));
+  checkTrue("sync show: $(...) reaches the body as plain text", g1.body.includes("$(rm -rf /)"));
   const fence = /^(`{3,})text$/m.exec(g1.body)[1];
-  checkTrue("sync: the brief's fence is longer than any backtick run in it", fence.length >= 5);
-  checkTrue("sync: 100 KB of text is cut to the cap", g1.body.length <= 60100 && /\[cut/.test(g1.body));
-  checkTrue("sync: the issue says a picture exists and how to fetch it", /picture g1 --out/.test(g1.body));
-  checkTrue("sync: the issue attaches nothing", !/!\[|\.png|\.jpe?g|data:image/i.test(g1.body.replace(/picture g1 --out[^\n]*/, "")));
-  checkTrue("sync: the issue tells the builder the Fix-Desk line", g1.body.includes("`Fix-Desk: g1`"));
+  checkTrue("sync show: the brief's fence is longer than any backtick run in it", fence.length >= 5);
+  checkTrue("sync show: 100 KB of text is cut to the cap", g1.body.length <= 60100 && /\[cut/.test(g1.body));
+  checkTrue("sync show: the issue says a picture exists and how to fetch it", /picture g1 --out/.test(g1.body));
+  checkTrue("sync show: the issue attaches nothing", !/!\[|\.png|\.jpe?g|data:image/i.test(g1.body.replace(/picture g1 --out[^\n]*/, "")));
+  checkTrue("sync show: the issue tells the builder the Fix-Desk line", g1.body.includes("`Fix-Desk: g1`"));
+  checkTrue("sync show: the page shows its first segment only", g1.body.includes("`/profile/…`") && !g1.body.includes("someone-by-name"));
+  checkTrue("sync show: a one-segment page shows whole", issueFor(s, "y1").body.includes("`/quests`") && !issueFor(s, "y1").body.includes("/quests/…"));
+  checkTrue("sync show: place and tab show, the view word does not", g1.body.includes("place=fire, tab=fixes") && !g1.body.includes("a-view-word"));
+  const shown = await run(["show", "g1"]);
+  checkTrue("show: the whole path stays for whoever holds the token", shown.stdout.includes("/profile/someone-by-name"));
+  checkTrue("show: prints the order's state", /State: queued/.test(shown.stdout));
 
   // Idempotence.
-  const before = { calls: s.calls.length, posts: desk.log.filter((l) => l.method === "POST").length };
+  const before = { calls: s.calls.length, posts: POSTS().length };
   r = await run(["sync-issues"]);
   s = ghState();
   check("sync: a second run exits 0", r.code, 0);
   check("sync: a second run writes nothing to GitHub", GH_WRITES(s.calls.slice(before.calls)).length, 0);
-  check("sync: a second run claims nothing", desk.log.filter((l) => l.method === "POST").length, before.posts);
+  check("sync: a second run claims nothing", POSTS().length, before.posts);
   check("sync: still two issues", s.issues.length, 2);
 
-  // The forged marker did not register an issue for "victim": a real order of that id gets its own issue.
+  // 2. TAKE: an assignee means one claim, after the issue exists, and only for that issue.
+  assign("g1");
+  r = await run(["sync-issues"]);
+  check("sync take: an assignee means one claim", [r.code, CLAIMS().length, desk.claimed.get("g1")], [0, 1, "github:o/r#1"]);
+  check("sync take: the claim came after its issue existed", desk.issuesAtClaim.g1, 1);
+  check("sync take: the unassigned issue's order is not claimed", desk.claimed.has("y1"), false);
+  r = await run(["sync-issues"]);
+  s = ghState();
+  check("sync take: this issue's own claimed order is left open, and not claimed again", [CLAIMS().length, issueFor(s, "g1").state], [1, "OPEN"]);
+
+  // 3. TAKEN ELSEWHERE: another builder's claim closes the issue once, and it is never reopened.
+  desk.claimed.set("y1", "agent:another-builder");
+  let mark = s.calls.length;
+  r = await run(["sync-issues"]);
+  s = ghState();
+  check("sync elsewhere: an order claimed by another label closes the issue", issueFor(s, "y1").state, "CLOSED");
+  checkTrue("sync elsewhere: the close says so in one line", /another builder has taken/.test(issueFor(s, "y1").closeComment ?? ""));
+  check("sync elsewhere: closed once", s.calls.slice(mark).filter((c) => c[0] === "issue" && c[1] === "close").length, 1);
+  desk.claimed.delete("y1"); // released back to the queue
+  mark = s.calls.length;
+  r = await run(["sync-issues"]);
+  s = ghState();
+  check("sync elsewhere: a closed issue is never reopened or duplicated", [GH_WRITES(s.calls.slice(mark)).length, s.issues.length, issueFor(s, "y1").state], [0, 2, "CLOSED"]);
+
+  // A forged marker did not register an issue for "victim": a real order of that id gets its own issue.
   desk.orders.set("victim", order("victim"));
   r = await run(["sync-issues"]);
   s = ghState();
-  check("sync: a forged marker does not stand in for another order's issue", [s.issues.length, desk.claimed.get("victim")], [3, "github:o/r#3"]);
+  check("sync: a forged marker does not stand in for another order's issue", [s.issues.length, issueFor(s, "victim")?.number], [3, 3]);
+  // A 404 order closes its issue.
+  desk.orders.delete("victim");
+  r = await run(["sync-issues"]);
+  s = ghState();
+  check("sync elsewhere: an order that answers 404 closes its issue", [r.code, issueFor(s, "victim").state], [0, "CLOSED"]);
+  checkTrue("sync elsewhere: the close says it is no longer an order", /no longer an order/.test(issueFor(s, "victim").closeComment ?? ""));
 
-  // A 409 after the issue exists closes that issue with a one-line reason.
+  // A 409 on taking closes the issue it took.
   desk.orders.set("c1", order("c1", { forceConflict: true }));
+  await run(["sync-issues"]);
+  assign("c1");
   r = await run(["sync-issues"]);
   s = ghState();
-  const c1 = s.issues.find((i) => i.body.startsWith("<!-- fix-desk:c1 -->"));
-  check("sync: a 409 after creation closes the issue it opened", [r.code, desk.issuesAtClaim.c1, c1?.state], [0, 1, "CLOSED"]);
-  checkTrue("sync: the close carries a one-line reason", /another builder claimed/.test(c1?.closeComment ?? ""));
-  const afterClose = s.calls.length;
-  r = await run(["sync-issues"]);
-  s = ghState();
-  check("sync: a closed issue is not reopened or duplicated", [GH_WRITES(s.calls.slice(afterClose)).length, s.issues.length], [0, 4]);
+  check("sync take: a 409 on the claim closes the issue", [r.code, desk.issuesAtClaim.c1, issueFor(s, "c1").state], [0, 1, "CLOSED"]);
+  checkTrue("sync take: the close carries a one-line reason", /another builder claimed/.test(issueFor(s, "c1").closeComment ?? ""));
 
-  // Reporting back, once, on an exact and anchored line.
+  // 4. REPORT BACK: only a counted pull request, on an exact and anchored line, once, as owner/repo#number.
   s.prs = [
-    { number: 50, state: "OPEN", body: "Fixes it.\r\nFix-Desk: g1x\r\n" }, //  look-alike id
-    { number: 51, state: "OPEN", body: "Not-Fix-Desk: y1\n> Fix-Desk: y1\n  Fix-Desk: y1\nFix-Desk: y1 and more\nfix-desk: y1" },
-    { number: 52, state: "CLOSED", body: "Fix-Desk: y1" },
-    { number: 53, state: "OPEN", body: "Done.\r\n\r\nFix-Desk: g1\r\n" },
+    { number: 50, state: "OPEN", association: "MEMBER", body: "Fix-Desk: g1x\n> Fix-Desk: g1\n  Fix-Desk: g1\nFix-Desk: g1 and more\nfix-desk: g1\nNot-Fix-Desk: g1" },
+    { number: 51, state: "OPEN", association: "NONE", body: "Done.\r\n\r\nFix-Desk: g1\r\n" },
+    { number: 52, state: "CLOSED", association: "MEMBER", body: "Fix-Desk: g1" },
   ];
-  // A forged "already reported" comment from an outsider does not stop the report.
+  // A forged "already reported" comment from an outsider must not stop a later report.
   s.comments["1"] = [{ body: "<!-- fix-desk-reported:g1 -->\nfake", user: { login: "stranger", type: "User" }, author_association: "NONE" }];
   fs.writeFileSync(GH_STATE, JSON.stringify(s));
   r = await run(["sync-issues"]);
-  check("sync: reports in_review with the pull request's number", desk.reports, [{ id: "g1", state: "in_review", ref: "53" }]);
-  check("sync: a look-alike, quoted, indented, trailing or closed line reports nothing for y1", desk.reports.filter((x) => x.id === "y1").length, 0);
+  check("sync report: an outsider's pull request does not count", desk.reports.length, 0);
+  check("sync report: a look-alike, quoted, indented, trailing or closed line counts for nothing", desk.reports.filter((x) => x.id === "g1").length, 0);
   s = ghState();
-  checkTrue("sync: the report is remembered by a marker comment", (s.comments["1"] || []).some((c) => c.body.startsWith("<!-- fix-desk-reported:g1 -->") && c.user.type === "Bot"));
+  s.prs[1].labels = [{ name: "fix-desk" }];
+  fs.writeFileSync(GH_STATE, JSON.stringify(s));
   r = await run(["sync-issues"]);
-  check("sync: the same pull request is reported once", desk.reports.length, 1);
+  check("sync report: the same pull request with the fix-desk label counts, as owner/repo#number", desk.reports, [{ id: "g1", state: "in_review", ref: "o/r#51" }]);
+  s = ghState();
+  checkTrue("sync report: the report is remembered by a marker comment", (s.comments["1"] || []).some((c) => c.body.startsWith("<!-- fix-desk-reported:g1 -->") && c.user.type === "Bot"));
+  r = await run(["sync-issues"]);
+  check("sync report: the same pull request is reported once", desk.reports.length, 1);
 
-  // A dry run reads and writes nothing.
+  // A member's pull request for an order still queued: claim first, then report.
+  desk.orders.set("p1", order("p1"));
+  await run(["sync-issues"]);
+  s = ghState();
+  s.prs.push({ number: 54, state: "OPEN", association: "MEMBER", body: "Fix-Desk: p1" });
+  fs.writeFileSync(GH_STATE, JSON.stringify(s));
+  desk.log.length = 0;
+  r = await run(["sync-issues"]);
+  const order1 = desk.log.filter((l) => l.method === "POST").map((l) => l.path.split("/").pop());
+  check("sync report: a member's pull request counts; a queued order is claimed first, then reported", [order1, desk.claimed.get("p1"), desk.reports.at(-1)], [["claim", "report"], `github:o/r#${issueFor(s, "p1").number}`, { id: "p1", state: "in_review", ref: "o/r#54" }]);
+
+  // A dry run reads and writes nothing, and never asks for a picture.
   resetDesk();
-  freshGh();
+  freshGh({
+    labels: ["fix-desk", "lane:green", "lane:yellow"],
+    issues: [{ number: 1, state: "OPEN", title: "t", body: "<!-- fix-desk:d2 -->\nx", labels: ["fix-desk"], assignees: [{ login: "m" }] }],
+    next: 2,
+  });
   desk.orders.set("d1", order("d1", { hasPicture: true }));
+  desk.orders.set("d2", order("d2", { hasPicture: true }));
   r = await run(["sync-issues", "--dry-run"]);
   s = ghState();
   check("sync --dry-run: exits 0", r.code, 0);
@@ -560,7 +645,10 @@ console.log("\npure helpers");
   check("fixDeskIds: exact and anchored", [...fixDeskIds("a\nFix-Desk: abc\nFix-Desk: abcd \n>Fix-Desk: q\nFix-Desk:  z9\n")].sort(), ["abc", "abcd", "z9"]);
   check("fixDeskIds: a look-alike id is a different id", fixDeskIds("Fix-Desk: abc123x").has("abc123"), false);
   check("cleanText: no comment can open or close", /<!--|--!?>/.test(cleanText("<!<!---->--> <!-- a --> --!>", 100)), false);
-  check("cleanText: control and bidi characters go", cleanText("a\u0000b‮c\u001bd", 10), "abcd");
+  check("cleanText: control and bidi characters go", cleanText("a\u0000b\u202ec\u001bd", 10), "abcd");
+  check("publicPage: first segment, then an ellipsis", [publicPage("/profile/ana/edit"), publicPage("/quests"), publicPage("/"), publicPage("/a b/c"), publicPage("relative"), publicPage(null)], ["/profile/…", "/quests", "/", "/…", "", ""]);
+  check("publicView: place and tab only, by shape", publicView({ place: "fire", view: "fixes", tab: "a b" }), "place=fire");
+  check("readOrder: an unknown state reads as unknown", readOrder({ ...order("x"), state: "weird" }).state, "unknown");
   check("readOrder: a red lane is never an order", readOrder({ ...order("x"), lane: "red" }), null);
   check("readOrder: hasPicture is true only when it is true", readOrder({ ...order("x"), hasPicture: "yes" }).hasPicture, false);
   const body = issueBody(readOrder(order("q1", { brief: "-->" + "`".repeat(9) })), "o/r");

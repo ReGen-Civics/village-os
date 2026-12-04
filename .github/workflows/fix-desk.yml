@@ -1,11 +1,15 @@
 # The fix desk's GitHub bridge (scripts/fix-desk.mjs sync-issues; docs/FIX_DESK_SPEC.md 8.3).
 #
-# WHAT IT DOES. Every 30 minutes it asks the village's fix desk for queued work orders, opens one
-# issue per order (labels fix-desk and lane:green or lane:yellow), claims the order as
-# github:<repo>#<issue>, and reports a pull request back as in_review once its body carries the
-# line "Fix-Desk: <id>". From there a maintainer does what they like with the issue: assign their
-# own coding agent, run their own tool, or fix it by hand. Rye, 4 Dec 2026: "we also want the
-# github or general route for other maintainers".
+# WHAT IT DOES. Every 30 minutes it asks the village's fix desk for queued work orders and opens
+# one issue per order (labels fix-desk and lane:green or lane:yellow), claiming NOTHING: the
+# founder's own builder works the same queue, and whoever starts first has the order. When
+# somebody assigns an open issue it claims the order as github:<repo>#<issue>; when another
+# builder holds the order, or it is no longer an order, it closes the issue with one line; and it
+# reports a pull request back as in_review (owner/repo#number) once its body carries the line
+# "Fix-Desk: <id>" and its author is an owner, member or collaborator, or it has the fix-desk
+# label. From there a maintainer does what they like with the issue: assign their own coding
+# agent, run their own tool, or fix it by hand. Rye, 4 Dec 2026: "we also want the github or
+# general route for other maintainers".
 #
 # IT HOLDS NO AI KEY AND RUNS NO AGENT. It is a bridge and nothing more, so it serves whatever
 # agent a maintainer uses. It never fetches a report's picture: an issue is public.
