@@ -3,7 +3,10 @@
 --
 -- It only adds. The five statuses stay exactly as they are, so the previous release reads every row.
 -- feedback_items is written with a hand-named INSERT (recordFeedback, server/lib/feedback.ts), so a column
--- the previous release does not name is simply NULL on its rows. Every column here is nullable but the last.
+-- the previous release does not name is simply NULL on its rows. Every column here is nullable but the last two.
+--
+-- reopen_count counts how many times a reporter said "Not yet" to a live fix, so a fix that goes live again
+-- tells them again under a new key (feedback:<id>:done:<n>) and they can answer "Is it fixed?" again.
 --
 -- picture_to_builders is the promise the form made to this person about their picture, recorded at capture
 -- exactly as may_relay records the relay's (Rye, 4 Dec 2026: "yes to showing the images if possible or
@@ -31,7 +34,8 @@ ALTER TABLE `feedback_items`
   ADD COLUMN `work_ref` varchar(191) NULL,
   ADD COLUMN `work_brief` text NULL,
   ADD COLUMN `reporter_verdict` varchar(12) NULL,
-  ADD COLUMN `picture_to_builders` tinyint(1) NOT NULL DEFAULT 0;
+  ADD COLUMN `picture_to_builders` tinyint(1) NOT NULL DEFAULT 0,
+  ADD COLUMN `reopen_count` int NOT NULL DEFAULT 0;
 
 -- The desk's board reads by how far the work is, and a root report counts its repeats.
 ALTER TABLE `feedback_items`

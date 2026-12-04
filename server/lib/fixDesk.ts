@@ -20,7 +20,7 @@ import { PLATFORM_VERSION } from "./identity";
 import { reportLink, villageOrigin } from "./fixDeskLink";
 import { actsAsFounder } from "../repos/agentAccounts";
 import { acceptRow, deskRowById, insertNote, roleOf, rootAndRepeats, type DeskRow } from "../repos/fixDesk";
-import { cleanWords, NOTE_MAX, type AcceptedHow } from "../../shared/fixDesk";
+import { cleanWords, NOTE_MAX, type AcceptedHow, type AcceptRefusal } from "../../shared/fixDesk";
 import { readStoredContext } from "../../shared/fixDeskContext";
 
 declare const __BUILD_MARKER__: string | undefined;
@@ -69,9 +69,7 @@ export async function tellReporters(
   return told;
 }
 
-export type AcceptResult =
-  | { ok: true; queued: boolean; told: number }
-  | { ok: false; reason: "not_found" | "is_repeat" | "not_waiting" | "red_needs_founder" | "not_green" | "day_cap" };
+export type AcceptResult = { ok: true; queued: boolean; told: number } | { ok: false; reason: AcceptRefusal };
 
 /**
  * ACCEPT A REPORT: status `planned`, who accepted it and how, and `work_state: queued` only while the fix desk is
@@ -86,6 +84,13 @@ export async function acceptFeedback(deps: FixDeskDeps, id: string, how: Accepte
   if (!row) return { ok: false, reason: "not_found" };
   if (row.duplicateOf) return { ok: false, reason: "is_repeat" };
   if (row.status !== "new" && row.status !== "seen") return { ok: false, reason: "not_waiting" };
+  // A founder's own report, checked at the moment it lands: its sender is a person who acts as a founder right now,
+  // role read fresh, never an agent's account. An anonymous report is never accepted this way.
+  if (how === "founder") {
+    const sender = row.submittedBy;
+    const role = sender ? await roleOf(pool, sender) : null;
+    if (!sender || !(await actsAsFounder(pool, { id: sender, role }))) return { ok: false, reason: "not_founder" };
+  }
   if (row.judgeLane === "red") {
     const role = how === "person" && byUserId ? await roleOf(pool, byUserId) : null;
     if (how !== "person" || !byUserId || !(await actsAsFounder(pool, { id: byUserId, role }))) return { ok: false, reason: "red_needs_founder" };

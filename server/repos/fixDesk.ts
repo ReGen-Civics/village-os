@@ -54,9 +54,11 @@ export interface DeskRow {
   workState: string | null;
   pageUrl: string | null;
   contextJson: string | null;
+  /** How many times a reporter said "Not yet" to it going live. */
+  reopenCount: number;
 }
 
-const DESK_COLUMNS = "`id`, `kind`, `title`, `status`, `submitted_by`, `duplicate_of`, `judge_lane`, `work_state`, `page_url`, `context_json`";
+const DESK_COLUMNS = "`id`, `kind`, `title`, `status`, `submitted_by`, `duplicate_of`, `judge_lane`, `work_state`, `page_url`, `context_json`, `reopen_count`";
 
 function deskRow(r: RowDataPacket): DeskRow {
   return {
@@ -70,6 +72,7 @@ function deskRow(r: RowDataPacket): DeskRow {
     workState: r.work_state == null ? null : String(r.work_state),
     pageUrl: r.page_url == null ? null : String(r.page_url),
     contextJson: r.context_json == null ? null : String(r.context_json),
+    reopenCount: Number(r.reopen_count ?? 0) || 0,
   };
 }
 
@@ -241,10 +244,38 @@ export async function setVerdict(db: Db, id: string, verdict: ReporterVerdict): 
   await db.query("UPDATE `feedback_items` SET `reporter_verdict` = ? WHERE `id` = ?", [verdict, id]);
 }
 
-/** "Not yet": the fix goes back to the desk, accepted and reopened. Only a row that is live moves. */
+/**
+ * "Not yet": the fix goes back to the desk, accepted and reopened, and the count of reopenings rises, so the next time
+ * it goes live the reporter is told again under a new key. Only a row that is live moves.
+ */
 export async function reopenLive(db: Db, id: string): Promise<boolean> {
-  const [res] = await db.query<ResultSetHeader>("UPDATE `feedback_items` SET `status` = 'planned', `work_state` = 'reopened' WHERE `id` = ? AND `status` = 'done'", [id]);
+  const [res] = await db.query<ResultSetHeader>(
+    "UPDATE `feedback_items` SET `status` = 'planned', `work_state` = 'reopened', `reopen_count` = `reopen_count` + 1 WHERE `id` = ? AND `status` = 'done'",
+    [id],
+  );
   return Number(res.affectedRows ?? 0) > 0;
+}
+
+/**
+ * THE FIX IS LIVE: the root report becomes `done` with work state `live`, in one statement, only while it is accepted
+ * (`planned`) or already `done`. When it had been reopened before, the verdicts on the root and its repeats are cleared,
+ * so each reporter can answer "Is it fixed?" again. Returns whether the root moved.
+ */
+export async function markLive(db: Db, rootId: string): Promise<boolean> {
+  const [res] = await db.query<ResultSetHeader>(
+    "UPDATE `feedback_items` SET `status` = 'done', `work_state` = 'live' WHERE `id` = ? AND `status` IN ('planned','done') AND (`status` <> 'done' OR NOT (`work_state` <=> 'live'))",
+    [rootId],
+  );
+  const moved = Number(res.affectedRows ?? 0) > 0;
+  if (moved) {
+    // The count is read inside an aggregate, so MySQL materialises it and lets the UPDATE read its own table.
+    await db.query(
+      "UPDATE `feedback_items` SET `reporter_verdict` = NULL WHERE (`id` = ? OR `duplicate_of` = ?) " +
+        "AND (SELECT n FROM (SELECT MAX(`reopen_count`) AS n FROM `feedback_items` WHERE `id` = ?) AS root_count) > 0",
+      [rootId, rootId, rootId],
+    );
+  }
+  return moved;
 }
 
 /** A person's role, for the founder check. Null for an unknown id. */

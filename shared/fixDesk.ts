@@ -97,5 +97,37 @@ export function readStoredAnswers(raw: unknown): GuideAnswer[] {
   }
 }
 
+/** Why an acceptance did not land (server/lib/fixDesk.ts `acceptFeedback`), for the desk's board and the judge to say. */
+export const ACCEPT_REFUSALS = ["not_found", "is_repeat", "not_waiting", "not_founder", "red_needs_founder", "not_green", "day_cap"] as const;
+export type AcceptRefusal = (typeof ACCEPT_REFUSALS)[number];
+
+/** A note as the reporter reads it in "Your reports": only theirs and the desk's, never another reporter's. */
+export interface MyReportNote {
+  id: string;
+  authorKind: "reporter" | "desk";
+  body: string;
+  createdAt: string;
+}
+
+/** One item of `GET /api/feedback/mine`, the contract the form reads. */
+export interface MyReportItem {
+  id: string;
+  kind: string;
+  title: string;
+  /** For a repeat, the status of the report it repeats: the desk acts on that one. */
+  status: FeedbackStatus;
+  workState: WorkState | null;
+  /** The pathname the report came from, or null. */
+  pagePath: string | null;
+  notes: MyReportNote[];
+  verdict: ReporterVerdict | null;
+  /** How many other people reported the same thing. Never their words or names. */
+  others: number;
+  createdAt: string;
+}
+
+/** The key a "live" notice rings under: one per going live, so a fix live again after "Not yet" rings again. */
+export const liveEventKey = (reopenCount: number): string => (reopenCount > 0 ? `done:${reopenCount}` : "done");
+
 /** The anchor a report's card opens at, on the page it came from. */
 export const reportAnchor = (id: string): string => `#report-${id}`;

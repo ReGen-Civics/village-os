@@ -55,10 +55,11 @@ import {
 import { CarriesLocationData, LocationDataSurvived, sanitiseForVolume, stampedName, writeToVolume } from "../lib/uploads";
 import { attachmentHeaders } from "../lib/submissionAttachments";
 import { clearFeedbackShot } from "../repos/feedbackScreenshots";
-import { isAgentAccount } from "../repos/agentAccounts";
+import { actsAsFounder, isAgentAccount } from "../repos/agentAccounts";
 import {
   deskRowById,
   insertNote,
+  markLive,
   myReports,
   notesFor,
   ownDeskRow,
@@ -75,7 +76,9 @@ import {
   FEEDBACK_ID_MAX,
   isFeedbackStatus,
   isJudgeLane,
+  liveEventKey,
   NOTE_MAX,
+  type MyReportItem,
   readStoredAnswers,
   sanitizeAnswers,
   UNDERSTOOD_MAX,
@@ -248,7 +251,7 @@ export function register(app: Express, deps: Deps): void {
       repeatCounts(pool, rows.map(rootOf)),
       notesFor(pool, Array.from(new Set(rows.flatMap((r) => [r.id, rootOf(r)])))),
     ]);
-    const items = rows.map((r) => {
+    const items = rows.map((r): MyReportItem => {
       const root = rootOf(r);
       const isRepeat = root !== r.id;
       // A root counts its repeats. A repeat counts the root and the other repeats, which is every repeat including itself.
@@ -265,13 +268,13 @@ export function register(app: Express, deps: Deps): void {
         id: r.id,
         kind: r.kind,
         title: r.title,
-        status: isRepeat && r.rootStatus ? r.rootStatus : r.status,
-        workState: isRepeat ? r.rootWorkState : r.workState,
-        path,
+        status: (isRepeat && r.rootStatus ? r.rootStatus : r.status) as MyReportItem["status"],
+        workState: (isRepeat ? r.rootWorkState : r.workState) as MyReportItem["workState"],
+        pagePath: path,
         notes: notes
           .filter((n) => (n.feedbackId === r.id && (n.authorKind === "reporter" || n.authorKind === "desk")) || (isRepeat && n.feedbackId === root && n.authorKind === "desk"))
-          .map((n) => ({ id: n.id, from: n.authorKind === "reporter" ? "you" : "desk", body: n.body, at: n.createdAt })),
-        verdict: r.verdict,
+          .map((n) => ({ id: n.id, authorKind: n.authorKind as "reporter" | "desk", body: n.body, createdAt: n.createdAt })),
+        verdict: r.verdict as MyReportItem["verdict"],
         others,
         createdAt: r.createdAt,
       };
@@ -415,6 +418,18 @@ export function register(app: Express, deps: Deps): void {
     if (deskFields) {
       const row = await deskRowById(pool, req.params.id);
       if (!row) return res.status(404).json({ error: "no such item" });
+      /*
+       * A RED LANE IS LOWERED ONLY BY A FOUNDER (Rye, 4 Dec 2026: "yes to your suggestions"). Otherwise any admin could
+       * set red to yellow and then accept, which walks around "a red item is accepted only by a founder". Decided
+       * before any write, so a refused press changes nothing: not the lane, the work order or the link. Raising a
+       * lane stays open to the desk.
+       */
+      if (row.judgeLane === "red" && judgeLane !== undefined && judgeLane !== "red") {
+        const presser = await authedUser(req);
+        if (!(await actsAsFounder(pool, presser))) {
+          return res.status(403).json({ error: "Only a founder may move a report out of the red lane." });
+        }
+      }
       if (duplicateOf !== undefined) {
         if (duplicateOf === null) {
           await setDuplicateOf(pool, row.id, null);
@@ -443,12 +458,12 @@ export function register(app: Express, deps: Deps): void {
      * rows, so re-selecting the status an item already held reported zero
      * affected rows and answered 404 for an item that plainly exists.
      */
-    const [[before]] = await getPool().query<any[]>(
-      "SELECT id, kind, title, status, submitted_by FROM feedback_items WHERE id = ? LIMIT 1",
-      [req.params.id],
-    );
+    const before = await deskRowById(pool, req.params.id);
     if (!before) return res.status(404).json({ error: "no such item" });
-    if (String(before.status) === status) return res.json({ success: true, notified: false });
+    if (before.status === status) return res.json({ success: true, notified: false });
+    // Live: the one function that marks a fix live (it clears the verdicts of a fix reopened before), then the
+    // status as the desk set it, which is what this route has always done from any status.
+    if (status === "done") await markLive(pool, before.id);
     await getPool().query("UPDATE feedback_items SET status = ? WHERE id = ?", [status, req.params.id]);
 
     /*
@@ -468,8 +483,11 @@ export function register(app: Express, deps: Deps): void {
      * with it, each about their own report, under their own row's key. The key is unchanged for the row itself.
      */
     let notified = false;
-    if (feedbackStatusNotice(status, String(before.kind ?? "bug"))) {
-      const told = await tellReporters({ getPool, notify }, String(before.id), status, (r) => {
+    if (feedbackStatusNotice(status, before.kind)) {
+      // Live rings once per going live: `done` the first time, `done:<n>` after the n-th "Not yet", counted on the ROOT.
+      const root = before.duplicateOf ? await deskRowById(pool, before.duplicateOf) : before;
+      const event = status === "done" ? liveEventKey(root?.reopenCount ?? 0) : status;
+      const told = await tellReporters({ getPool, notify }, before.id, event, (r) => {
         const n = feedbackStatusNotice(status, r.kind)!;
         return { title: `${n.headline}: ${r.title.slice(0, 120)}`, body: n.line };
       });

@@ -216,16 +216,19 @@ describe.skipIf(!configured)("the fix desk's spine, on a real schema", () => {
 
       const mine = await (await call("/api/feedback/mine", { as: "m-ana" })).json();
       expect(mine.items.map((i: any) => i.id)).toEqual([root]);
-      expect(mine.items[0]).toMatchObject({ id: root, status: "new", path: "/quests/q-12", others: 2, verdict: null });
+      expect(mine.items[0]).toMatchObject({ id: root, status: "new", pagePath: "/quests/q-12", others: 2, verdict: null });
+      // The contract the form reads, exactly.
+      expect(Object.keys(mine.items[0]).sort()).toEqual(["createdAt", "id", "kind", "notes", "others", "pagePath", "status", "title", "verdict", "workState"]);
 
       const bens = await (await call("/api/feedback/mine", { as: "m-ben" })).json();
-      expect(bens.items[0]).toMatchObject({ id: ben, others: 2, path: "/wall" });
+      expect(bens.items[0]).toMatchObject({ id: ben, others: 2, pagePath: "/wall" });
+      for (const n of bens.items[0].notes) expect(Object.keys(n).sort()).toEqual(["authorKind", "body", "createdAt", "id"]);
       const text = JSON.stringify(bens);
       expect(text).not.toContain("m-ana");
       expect(text).not.toContain("Name m-");
       expect(text).not.toContain("the root reporter's own answer");
       // The desk's question on the root reaches every reporter of it; another reporter's answer reaches nobody else.
-      expect(bens.items[0].notes.map((n: any) => [n.from, n.body])).toEqual([["desk", "Which week was it?"], ["you", "Ben answers"]]);
+      expect(bens.items[0].notes.map((n: any) => [n.authorKind, n.body])).toEqual([["desk", "Which week was it?"], ["reporter", "Ben answers"]]);
       expect(text).not.toContain("Ben's own private words");
     });
 
@@ -305,6 +308,49 @@ describe.skipIf(!configured)("the fix desk's spine, on a real schema", () => {
       expect(r.status).toBe("new");
     });
 
+    it("lets only a founder lower a red lane, changes nothing when it refuses, and lets the desk raise one", async () => {
+      const id = await report("m-ana");
+      const dup = await report("m-ben");
+      await q("UPDATE `feedback_items` SET `judge_lane` = 'red', `work_brief` = 'Original order.' WHERE `id` = ?", [id]);
+      const put = (as: string, json: unknown) => call(`/api/admin/feedback/${id}`, { method: "PUT", admin: true, as, json });
+      for (const lane of ["yellow", "green", null, ""]) {
+        const r = await put("m-admin", { judgeLane: lane, workBrief: "Rewritten order.", duplicateOf: dup });
+        expect(r.status, String(lane)).toBe(403);
+      }
+      // An agent's account holding the founder role is no founder either.
+      expect((await put("m-bot", { judgeLane: "yellow" })).status).toBe(403);
+      const still = await row(id);
+      expect([still.judge_lane, still.work_brief, still.duplicate_of]).toEqual(["red", "Original order.", null]);
+      // Keeping it red, or writing other fields, stays open to the desk.
+      expect((await put("m-admin", { judgeLane: "red", workBrief: "Clearer order." })).status).toBe(200);
+      expect((await put("m-founder", { judgeLane: "yellow" })).status).toBe(200);
+      expect((await row(id)).judge_lane).toBe("yellow");
+      // Raising a lane needs no founder.
+      expect((await put("m-admin", { judgeLane: "red" })).status).toBe(200);
+      expect((await row(id)).judge_lane).toBe("red");
+    });
+
+    it("tells the reporter again when a reopened fix goes live a second time, and clears their verdict", async () => {
+      const root = await report("m-ana");
+      const rep = await report("m-ben");
+      await q("UPDATE `feedback_items` SET `duplicate_of` = ? WHERE `id` = ?", [root, rep]);
+      await q("UPDATE `feedback_items` SET `status` = 'planned', `work_state` = 'queued' WHERE `id` = ?", [root]);
+      const live = () => call(`/api/admin/feedback/${root}`, { method: "PUT", admin: true, json: { status: "done" } });
+      expect(await (await live()).json()).toMatchObject({ notified: true });
+      expect([(await row(root)).status, (await row(root)).work_state]).toEqual(["done", "live"]);
+      // Both reporters answer; Ana says not yet, which reopens the root and counts it.
+      expect((await call(`/api/feedback/${rep}/verdict`, { method: "POST", as: "m-ben", json: { fixed: true } })).status).toBe(200);
+      expect((await call(`/api/feedback/${root}/verdict`, { method: "POST", as: "m-ana", json: { fixed: false } })).status).toBe(200);
+      expect([(await row(root)).status, (await row(root)).work_state, Number((await row(root)).reopen_count)]).toEqual(["planned", "reopened", 1]);
+      expect(await (await live()).json()).toMatchObject({ notified: true });
+      expect(notices.map((n) => n.dedupeKey)).toEqual([`feedback:${root}:done`, `feedback:${rep}:done`, `feedback:${root}:done:1`, `feedback:${rep}:done:1`]);
+      expect([(await row(root)).reporter_verdict, (await row(rep)).reporter_verdict]).toEqual([null, null]);
+      expect([(await row(root)).status, (await row(root)).work_state]).toEqual(["done", "live"]);
+      // And "Is it fixed?" can be answered again.
+      expect((await call(`/api/feedback/${root}/verdict`, { method: "POST", as: "m-ana", json: { fixed: true } })).status).toBe(200);
+      expect((await row(root)).reporter_verdict).toBe("fixed");
+    });
+
     it("a status change tells the reporter and every repeat's reporter, each linked to their own page", async () => {
       const root = await report("m-ana", { context: { ...CONTEXT, path: "/admin", view: { place: "fire", view: "today" } }, pageUrl: "https://village.example/admin?place=fire" });
       const rep = await report("m-ben", { pageUrl: "https://elsewhere.example/wall" });
@@ -351,9 +397,32 @@ describe.skipIf(!configured)("the fix desk's spine, on a real schema", () => {
       await q("UPDATE `feedback_items` SET `judge_lane` = 'red' WHERE `id` = ?", [id]);
       expect(await acceptFeedback(deps() as never, id, "person", "m-admin")).toEqual({ ok: false, reason: "red_needs_founder" });
       expect(await acceptFeedback(deps() as never, id, "person", "m-bot")).toEqual({ ok: false, reason: "red_needs_founder" });
-      expect(await acceptFeedback(deps() as never, id, "founder", null)).toEqual({ ok: false, reason: "red_needs_founder" });
+      expect(await acceptFeedback(deps() as never, id, "founder", null)).toEqual({ ok: false, reason: "not_founder" });
       expect(await acceptFeedback(deps() as never, id, "green", null)).toEqual({ ok: false, reason: "red_needs_founder" });
+      // A founder's own red report waits for a founder's press like any other (spec 6.4).
+      const foundersRed = await report("m-founder");
+      await q("UPDATE `feedback_items` SET `judge_lane` = 'red' WHERE `id` = ?", [foundersRed]);
+      expect(await acceptFeedback(deps() as never, foundersRed, "founder", null)).toEqual({ ok: false, reason: "red_needs_founder" });
       expect(await acceptFeedback(deps() as never, id, "person", "m-founder")).toMatchObject({ ok: true });
+    });
+
+    it("accepts as a founder's report only when its sender acts as a founder at that moment", async () => {
+      const anon = await report(undefined);
+      expect(await acceptFeedback(deps() as never, anon, "founder", null)).toEqual({ ok: false, reason: "not_founder" });
+      const member = await report("m-ana");
+      expect(await acceptFeedback(deps() as never, member, "founder", null)).toEqual({ ok: false, reason: "not_founder" });
+      const bot = await report("m-bot");
+      expect(await acceptFeedback(deps() as never, bot, "founder", null)).toEqual({ ok: false, reason: "not_founder" });
+      const theirs = await report("m-founder");
+      // The role is read when it lands: a founder who stepped down since sending is not one now.
+      await q("UPDATE `users` SET `role` = 'member' WHERE `id` = 'm-founder'");
+      try {
+        expect(await acceptFeedback(deps() as never, theirs, "founder", null)).toEqual({ ok: false, reason: "not_founder" });
+      } finally {
+        await q("UPDATE `users` SET `role` = 'founder' WHERE `id` = 'm-founder'");
+      }
+      expect(await acceptFeedback(deps() as never, theirs, "founder", null)).toMatchObject({ ok: true });
+      expect((await row(theirs)).accepted_how).toBe("founder");
     });
 
     it("accepts as green only a report the judge called green, and never a repeat", async () => {
