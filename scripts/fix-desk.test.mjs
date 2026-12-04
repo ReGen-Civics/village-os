@@ -461,7 +461,7 @@ async function laneOf(name, change, env = {}, { addAll = true } = {}) {
   r = await laneOf("symlink", () => g("update-index", "--add", "--cacheinfo", `120000,${blob("../../../server/lib/secrets.ts")},client/src/pages/link.ts`), {}, { addAll: false });
   check("lane: an added link under client/src is never green", r.lane, "yellow");
   checkTrue("lane: the link reason is a plain sentence", r.reasons.some((x) => x.path === "client/src/pages/link.ts" && /link to another file/.test(x.why)));
-  r = await laneOf("submodule", () => g("update-index", "--add", "--cacheinfo", `160000,${"a".repeat(40)},client/src/pages/nested`), {}, { addAll: false });
+  r = await laneOf("submodule", () => g("update-index", "--add", "--cacheinfo", `160000,${"a".repeat(40)},client/src/pages/nested.ts`), {}, { addAll: false });
   check("lane: a project added inside the project is never green", r.lane, "yellow");
   r = await laneOf("modeonly", () => g("update-index", "--chmod=+x", "client/src/pages/Other.tsx"), {}, { addAll: false });
   check("lane: a mode-only change (a file made executable) is never green", r.lane, "yellow");
