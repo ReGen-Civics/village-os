@@ -17,14 +17,23 @@ vi.mock("@/lib/gameApi", () => ({
   gameFetch: (url: string, init: RequestInit = {}) => fetch(url, { ...init, headers: { "Content-Type": "application/json", ...(session.token ? { Authorization: `Bearer ${session.token}` } : {}) } }),
 }));
 // The editor's canvas has no pixels in jsdom: the stand-in hands Send a finished file, as the real one does.
-vi.mock("./ShotEditor", () => ({
-  captureScreen: vi.fn(async () => null),
-  default: ({ exportRef, onMarks }: { exportRef: MutableRefObject<(() => Promise<File | null>) | null>; onMarks: (n: number) => void }) => {
-    exportRef.current = async () => new File([new Uint8Array([1, 2, 3])], "screenshot.webp", { type: "image/webp" });
-    onMarks(2);
-    return <p>the drawing board</p>;
-  },
-}));
+// An undecodable file (named "not-a-picture.png" here) is one the real editor cannot open: the stand-in says so the way
+// the real one does, through onBroken (ShotEditor.test.tsx proves the real one calls it).
+vi.mock("./ShotEditor", async () => {
+  const { useEffect } = await import("react");
+  return {
+    captureScreen: vi.fn(async () => null),
+    default: ({ source, exportRef, onMarks, onBroken }: { source: Blob; exportRef: MutableRefObject<(() => Promise<File | null>) | null>; onMarks: (n: number) => void; onBroken?: () => void }) => {
+      const broken = (source as File).name === "not-a-picture.png";
+      useEffect(() => {
+        if (broken) onBroken?.();
+      }, [broken, onBroken]);
+      exportRef.current = broken ? async () => null : async () => new File([new Uint8Array([1, 2, 3])], "screenshot.webp", { type: "image/webp" });
+      if (!broken) onMarks(2);
+      return <p>{broken ? "That picture could not be opened. Try another one." : "the drawing board"}</p>;
+    },
+  };
+});
 
 import GuideFeedback, { reportFields } from "./GuideFeedback";
 import type { ReportContext } from "@shared/fixDeskContext";
@@ -406,6 +415,48 @@ describe("where the picture goes, when the village's builders may see it (spec 2
     await toTodaysForm(user);
     await waitFor(() => expect((document.querySelector("[data-where-it-goes]") as HTMLElement).textContent).toContain("hub.example.org"));
     expect((document.querySelector("[data-where-it-goes]") as HTMLElement).textContent).not.toMatch(SEEN);
+  });
+});
+
+describe("a picture that could not be opened is no picture (ShotEditor's onBroken)", () => {
+  const notAPicture = () => new File(["this is not a picture"], "not-a-picture.png", { type: "image/png" });
+
+  it("drops it everywhere: no read-back line, no builders' sentence, and nothing sent as a picture", async () => {
+    const calls = stubFetch({ relayOn: true, villageName: "Hollow Oak", hubName: "hub.example.org", buildersSeePicture: true });
+    const user = userEvent.setup();
+    show({ shot: notAPicture() });
+    expect(await screen.findByText("That picture could not be opened, so it will not be sent.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Go on with no picture" }));
+    await user.type(screen.getByLabelText(/What happened/), "The button sits under the tab bar.");
+    const heard = document.querySelector("[data-guide-heard]") as HTMLElement;
+    expect(heard.textContent).not.toMatch(/screenshot/i);
+    await waitFor(() => expect((document.querySelector("[data-where-it-goes]") as HTMLElement).textContent).toContain("hub.example.org"));
+    const where = (document.querySelector("[data-where-it-goes]") as HTMLElement).textContent ?? "";
+    expect(where).not.toMatch(/may see your screenshot/);
+    expect((document.querySelector("[data-fix-desk-context]") as HTMLElement).textContent).not.toMatch(/screenshot|picture/i);
+    await user.click(screen.getByRole("button", { name: "Send to Hollow Oak's team" }));
+    const post = calls.find((c) => c.url === "/api/feedback")!;
+    // JSON, not multipart: there is no picture to carry.
+    expect(typeof post.init!.body).toBe("string");
+    const after = (await screen.findByText("Received, thank you.")).closest("[data-feedback-received]")!.textContent ?? "";
+    expect(after).not.toMatch(/may see your screenshot/);
+  });
+
+  it("offers another picture or none, in plain words, and going on leaves the picture step", async () => {
+    stubFetch();
+    const user = userEvent.setup();
+    show({ shot: notAPicture() });
+    const note = (await screen.findByText("That picture could not be opened, so it will not be sent.")).closest("[data-shot-broken]") as HTMLElement;
+    const input = note.querySelector('input[type="file"]') as HTMLInputElement;
+    const picked = vi.spyOn(input, "click");
+    await user.click(screen.getByRole("button", { name: "Choose another picture" }));
+    expect(picked).toHaveBeenCalled();
+    // Only one way on: the note's own.
+    expect(screen.getAllByRole("button", { name: "Go on with no picture" })).toHaveLength(1);
+    // Another picture replaces it, and opens.
+    fireEvent.change(input, { target: { files: [new File(["x"], "shot.png", { type: "image/png" })] } });
+    expect(await screen.findByText("the drawing board")).toBeInTheDocument();
+    expect(document.querySelector("[data-shot-broken]")).toBeNull();
   });
 });
 

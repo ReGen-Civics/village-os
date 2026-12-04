@@ -142,6 +142,12 @@ export default function GuideFeedback({
   const [title, setTitle] = useState("");
   const [titleTouched, setTitleTouched] = useState(false);
   const [shot, setShot] = useState<Blob | null>(pasted ?? null);
+  // A picture that would not open is no picture (ShotEditor's onBroken): it is dropped everywhere, and this says so.
+  const [shotBroken, setShotBroken] = useState(false);
+  const attach = (b: Blob) => {
+    setShotBroken(false);
+    setShot(b);
+  };
   const [marks, setMarks] = useState(0);
   const [hp, setHp] = useState("");
   const [busy, setBusy] = useState(false);
@@ -194,7 +200,7 @@ export default function GuideFeedback({
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     try {
       const blob = await captureScreen();
-      if (blob) setShot(blob);
+      if (blob) attach(blob);
     } catch {
       setError(t({ message: "The screen was not shared. Choose a picture instead, or send it without one.", context: "guide feedback: when capturing the screen fails or is cancelled" }));
     } finally {
@@ -349,14 +355,63 @@ export default function GuideFeedback({
     </li>
   ) : null;
 
+  const picturePicker = (
+    <input
+      ref={picker}
+      type="file"
+      accept="image/*"
+      className="sr-only"
+      tabIndex={-1}
+      aria-hidden="true"
+      onChange={(e) => {
+        const f = e.target.files?.[0];
+        if (f) attach(f);
+        e.target.value = "";
+      }}
+    />
+  );
+  /** Leave a picture that would not open behind, and go on without one. */
+  const goOnWithout = () => {
+    setShotBroken(false);
+    if (step === "picture") setStep(signedIn ? "say" : "form");
+  };
+
   const pictureTile = (
     <div className={`${TILE} space-y-3`}>
       <p className={LABEL}>{t({ message: "A screenshot, if it helps", context: "guide feedback: the screenshot's heading" })}</p>
       {shot ? (
         <>
-          <ShotEditor source={shot} exportRef={exportShot} onMarks={onMarks} onRemove={() => { setShot(null); setMarks(0); }} />
+          <ShotEditor
+            source={shot}
+            exportRef={exportShot}
+            onMarks={onMarks}
+            onRemove={() => {
+              setShot(null);
+              setMarks(0);
+            }}
+            onBroken={() => {
+              setShot(null);
+              setMarks(0);
+              setShotBroken(true);
+            }}
+          />
           <p className={HINT}>{t({ message: "Draw an arrow to the spot, or circle it with the pen.", context: "guide feedback: how to mark the screenshot" })}</p>
         </>
+      ) : shotBroken ? (
+        <div className="space-y-3" data-shot-broken="">
+          <p role="alert" className="rounded-lg border border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {t({ message: "That picture could not be opened, so it will not be sent.", context: "fix desk: a picture that does not decode is dropped from the report" })}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => picker.current?.click()} className={BTN_SECONDARY}>
+              <ImagePlus className="size-4" aria-hidden="true" /> {t({ message: "Choose another picture", context: "fix desk: after a picture could not be opened" })}
+            </button>
+            <button type="button" onClick={goOnWithout} className={BTN_SECONDARY}>
+              {t({ message: "Go on with no picture", context: "fix desk: the picture step, going on without one" })}
+            </button>
+          </div>
+          {picturePicker}
+        </div>
       ) : (
         <>
           <div className="flex flex-wrap gap-2">
@@ -378,19 +433,7 @@ export default function GuideFeedback({
           ) : (
             <p className={HINT}>{t({ message: "Or paste a picture you copied, right here.", context: "fix desk: on a computer, under the picture buttons" })}</p>
           )}
-          <input
-            ref={picker}
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            tabIndex={-1}
-            aria-hidden="true"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) setShot(f);
-              e.target.value = "";
-            }}
-          />
+          {picturePicker}
         </>
       )}
     </div>
@@ -462,7 +505,7 @@ export default function GuideFeedback({
         const f = imageIn(e.nativeEvent);
         if (!f) return;
         e.preventDefault();
-        setShot(f);
+        attach(f);
       }}
     >
       {aside === "pill" ? (
@@ -502,9 +545,11 @@ export default function GuideFeedback({
             </button>
           ) : null}
           {pictureTile}
+          {shotBroken ? null : (
           <button type="button" onClick={() => setStep(signedIn ? "say" : "form")} className={`${BTN_PRIMARY} w-full`}>
             {shot ? t({ message: "Next", context: "fix desk: on to the next step of the form" }) : t({ message: "Go on with no picture", context: "fix desk: the picture step, going on without one" })}
           </button>
+          )}
         </>
       ) : null}
 

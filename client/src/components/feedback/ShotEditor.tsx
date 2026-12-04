@@ -34,6 +34,7 @@ export default function ShotEditor({
   exportRef,
   onMarks,
   onRemove,
+  onBroken,
 }: {
   source: Blob;
   /** Set to a function that returns the picture with its marks, shrunk, for Send. */
@@ -41,11 +42,18 @@ export default function ShotEditor({
   /** How many marks are on it, for the guide's read-back. */
   onMarks: (n: number) => void;
   onRemove: () => void;
+  /**
+   * The picture would not decode. A form that can say so itself (GuideFeedback) takes it back here and treats the
+   * report as having no picture; without it, this editor says so in its own place, as before.
+   */
+  onBroken?: () => void;
 }) {
   const { t } = useLingui();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [broken, setBroken] = useState(false);
+  const onBrokenNow = useRef(onBroken);
+  onBrokenNow.current = onBroken;
   const [tool, setTool] = useState<Mark["tool"]>("arrow");
   const [marks, setMarks] = useState<Mark[]>([]);
   const marksNow = useRef(marks);
@@ -62,7 +70,11 @@ export default function ShotEditor({
         url = picture.src;
         if (live) setImg(picture);
       })
-      .catch(() => live && setBroken(true));
+      .catch(() => {
+        if (!live) return;
+        setBroken(true);
+        onBrokenNow.current?.();
+      });
     return () => {
       live = false;
       if (url) URL.revokeObjectURL(url);
