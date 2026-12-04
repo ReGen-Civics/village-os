@@ -50,6 +50,31 @@ ALTER TABLE `feedback_items`
 ALTER TABLE `feedback_items`
   ADD COLUMN `live_at` timestamp NULL;
 
+-- What the later pieces of the fix desk keep on a report (docs/FIX_DESK_SPEC.md 7a to 7d), added here in one
+-- statement because this file has shipped nowhere yet. All nullable, or NOT NULL with a default.
+--   size, size_by            how big the change is (small, medium, large) and who said so (judge, builder, person).
+--                            It decides what a helper is thanked (Rye, 4 Dec 2026: 1, 5 and 10).
+--   fix_files, fix_lines,    the fix's own measure, sent by the builder when it reports the work in review.
+--   fix_migration
+--   confirmed_by, _at        a founder's "Confirm it works", when no reporter answered whether it is fixed.
+--   desk_review, _note, _at  what a person at the desk said of the builder's before and after pictures.
+--   watch_note, watch_at     a job's plain sentence when a page's errors rose after its fix went live.
+--   show_name                the reporter chose to show their name beside this fix. Off unless they say so.
+ALTER TABLE `feedback_items`
+  ADD COLUMN `size` varchar(8) NULL,
+  ADD COLUMN `size_by` varchar(8) NULL,
+  ADD COLUMN `fix_files` int NULL,
+  ADD COLUMN `fix_lines` int NULL,
+  ADD COLUMN `fix_migration` tinyint(1) NULL,
+  ADD COLUMN `confirmed_by` varchar(64) NULL,
+  ADD COLUMN `confirmed_at` timestamp NULL,
+  ADD COLUMN `desk_review` varchar(12) NULL,
+  ADD COLUMN `desk_review_note` text NULL,
+  ADD COLUMN `desk_review_at` timestamp NULL,
+  ADD COLUMN `watch_note` text NULL,
+  ADD COLUMN `watch_at` timestamp NULL,
+  ADD COLUMN `show_name` tinyint(1) NOT NULL DEFAULT 0;
+
 -- The desk's board reads by how far the work is, and a root report counts its repeats.
 ALTER TABLE `feedback_items`
   ADD KEY `feedback_work_idx` (`work_state`, `created_at`),
