@@ -54,7 +54,7 @@ with the same words stay two items.
 **Never present:** the screenshot a member may attach. It is stripped of metadata and kept in
 the village's private folder for its own admins (`screenshot_file`, served only by
 `GET /api/admin/feedback/:id/screenshot`, and by `GET /api/fix-desk/orders/:id/picture` to a builder
-holding the village's desk token, only when the reporter was told so at Send and the village still
+holding the village's desk key, only when the reporter was told so at Send and the village still
 allows it); a picture of a page can show other members' names, so the relay never selects it and
 never sends it.
 

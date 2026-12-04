@@ -45,6 +45,7 @@ import { cleanContextPath, readStoredContext, scrubContextText } from "../../sha
 import {
   CLAIM_BY_MAX,
   CLAIM_LAPSE_HOURS,
+  DESK_ERRORS,
   DESK_TOKEN_MIN,
   ORDER_LIST_MAX,
   landedEntry,
@@ -52,6 +53,7 @@ import {
   landedSet,
   titleOfBrief,
   WORK_REF_MAX,
+  type DeskError,
   type FixOrder,
   type ReportState,
 } from "../../shared/fixDeskOrders";
@@ -93,10 +95,10 @@ export function fixDeskTokenWriteRefusal(key: string, value: string): string | n
   const candidate = value.trim();
   if (!candidate) return null;
   if (candidate.length < DESK_TOKEN_MIN) {
-    return `That desk token is too short: it needs at least ${DESK_TOKEN_MIN} characters, and a shorter one would open nothing.`;
+    return `That desk key is too short to keep the village safe. Make it longer: at least ${DESK_TOKEN_MIN} characters. A sentence only you would write works well.`;
   }
   if (candidate.startsWith(AGENT_TOKEN_PREFIX)) {
-    return `That desk token starts with ${AGENT_TOKEN_PREFIX}, which marks a personal agent token, so the server would refuse it before the desk ever saw it. Make a fresh value.`;
+    return `That starts with ${AGENT_TOKEN_PREFIX}, so it looks like an agent's own key, which is a different thing and would never reach the desk. Make up a new phrase for the desk instead, at least ${DESK_TOKEN_MIN} characters long.`;
   }
   return null;
 }
@@ -171,21 +173,24 @@ export async function listQueued(pool: Pool): Promise<OrderRow[]> {
 
 // ── Claim and report ────────────────────────────────────────────────────────
 
-export type ClaimResult = { ok: true; order: FixOrder } | { ok: false; status: 400 | 404 | 409; error: string };
+/** A refusal: the status a route answers with, and the body a person reads (shared/fixDeskOrders.ts `DESK_ERRORS`). */
+export type DeskRefusal = { ok: false; status: 400 | 404 | 409; body: DeskError };
+
+export type ClaimResult = { ok: true; order: FixOrder } | DeskRefusal;
 
 /** CLAIM AN ORDER for the builder labelled `by`: atomic, and only while it is queued. */
 export async function claimFor(pool: Pool, id: string, rawBy: unknown, shotsDir: string): Promise<ClaimResult> {
   const by = cleanWords(rawBy, CLAIM_BY_MAX);
-  if (!by) return { ok: false, status: 400, error: "Say who is claiming it: `by`, your own label, at most 80 characters." };
+  if (!by) return { ok: false, status: 400, body: DESK_ERRORS.nameNeeded };
   const before = await readOrder(pool, id);
-  if (!before) return { ok: false, status: 404, error: "Not found" };
-  if (!(await claimOrder(pool, id, by))) return { ok: false, status: 409, error: "This order is no longer queued." };
+  if (!before) return { ok: false, status: 404, body: DESK_ERRORS.notOnTheList };
+  if (!(await claimOrder(pool, id, by))) return { ok: false, status: 409, body: DESK_ERRORS.alreadyTaken };
   const after = await readOrder(pool, id);
-  if (!after) return { ok: false, status: 409, error: "This order is no longer queued." };
+  if (!after) return { ok: false, status: 409, body: DESK_ERRORS.alreadyTaken };
   return { ok: true, order: buildOrder(after, shotsDir) };
 }
 
-export type ReportResult = { ok: true; state: ReportState; order: FixOrder | null } | { ok: false; status: 400 | 404 | 409; error: string };
+export type ReportResult = { ok: true; state: ReportState; order: FixOrder | null } | DeskRefusal;
 
 /** A builder's note, as the desk keeps it: scrubbed of addresses, phone numbers and long digit runs, bounded. */
 function builderNote(raw: unknown): string | null {
@@ -199,19 +204,19 @@ function builderNote(raw: unknown): string | null {
  */
 export async function reportFor(pool: Pool, id: string, state: ReportState, rawRef: unknown, rawNote: unknown, shotsDir: string): Promise<ReportResult> {
   const before = await readOrder(pool, id);
-  if (!before) return { ok: false, status: 404, error: "Not found" };
+  if (!before) return { ok: false, status: 404, body: DESK_ERRORS.notOnTheList };
   const note = builderNote(rawNote);
   let moved = false;
   if (state === "in_review") {
     const ref = cleanWords(rawRef, WORK_REF_MAX);
-    if (!ref) return { ok: false, status: 400, error: "Say which pull request: `ref`, written owner/repo#number." };
-    if (before.state === "queued") return { ok: false, status: 409, error: "Claim this order before reporting on it." };
+    if (!ref) return { ok: false, status: 400, body: DESK_ERRORS.pullRequestNeeded };
+    if (before.state === "queued") return { ok: false, status: 409, body: DESK_ERRORS.notTakenYet };
     moved = await markInReview(pool, id, ref);
   } else {
-    if (before.state === "queued") return { ok: false, status: 409, error: "Claim this order before reporting on it." };
+    if (before.state === "queued") return { ok: false, status: 409, body: DESK_ERRORS.notTakenYet };
     moved = state === "gave_up" ? await markGaveUp(pool, id) : await releaseOrder(pool, id);
   }
-  if (!moved) return { ok: false, status: 409, error: "This order moved before the report landed. Read it again." };
+  if (!moved) return { ok: false, status: 409, body: DESK_ERRORS.movedMeanwhile };
   const body = state === "gave_up" ? (note ?? "The builder gave up and left no reason.") : note;
   if (body) await insertNote(pool, { feedbackId: id, authorKind: "builder", authorId: null, body });
   const after = await readOrder(pool, id);

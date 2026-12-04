@@ -34,10 +34,10 @@ import { attachmentHeaders } from "../lib/submissionAttachments";
 import { countInWindow, recordHit } from "../repos/rateHits";
 import { bearerOf, buildOrder, claimFor, deskTokenMatches, deskTokenUsable, listQueued, pictureFileFor, readOrder, reportFor } from "../lib/fixDeskOrders";
 import { FEEDBACK_ID_MAX } from "../../shared/fixDesk";
-import { isReportState } from "../../shared/fixDeskOrders";
+import { DESK_ERRORS, isReportState, type DeskError } from "../../shared/fixDeskOrders";
 
 type Deps = Pick<AppDeps, "getPool" | "overLimit" | "clientIp" | "uploadsDir"> & {
-  /** The desk token from the sealed secrets store (`fix_desk_token`); "" when none is set. Never logged. */
+  /** The desk key from the sealed secrets store (`fix_desk_token`); "" when none is set. Never logged. */
   deskToken(): string;
 };
 
@@ -50,15 +50,25 @@ const MISSES_PER_ADDRESS = 10;
 const TOKEN_READS = 1200;
 const TOKEN_WRITES = 120;
 
-/** The desk's Integrations card, beside the routes the token opens. The value is typed once and never shown again. */
+/**
+ * The desk's Integrations card, beside the routes the key opens. The value is typed once and never shown again.
+ *
+ * Rye, 4 Dec 2026: "everyday regular users will be using this game and giving feedback and helping co-create it." The
+ * founder who reads this card may be setting up a builder for the first time, so it says what the key is for, that
+ * they make it up themselves and how, and where it goes on the builder's side. A person reads it as "the desk key".
+ */
 export const FIX_DESK_CARD = {
   key: "fix_desk_token" as const,
-  title: "Fixes & features, the builders' desk",
+  title: "Fixes & features desk key",
   unlocks:
-    "The token a builder sends as a bearer key to read this village's accepted work orders, claim one and report its pull request (the /api/fix-desk routes). It reads orders only: never who reported, their words or a note, and a report's picture only where its reporter was told so at Send. It signs nobody in. At least 32 characters; a shorter one opens nothing. Clear it and every desk route answers 404.",
-  getAt: "Make one yourself, for example with openssl rand -hex 32, and give it only to the builders you trust, as FIX_DESK_TOKEN",
-  placeholder: "64 hex characters of its own",
+    "It lets a builder you trust, a person or an AI helper, read the work your village has accepted and report back. It opens nothing else. A builder never sees who sent a report or their words, and sees a report's picture only when the person who sent it was told builders may. Clear the key and the desk closes.",
+  getAt:
+    "You make it up yourself: a long random phrase of 32 characters or more. A password manager's generator makes a good one, or a sentence only you would write. Then give the same key to your builder, who saves it in their own settings. The builders' guide shows exactly where.",
+  placeholder: "a long phrase only you would write, 32 characters or more",
 };
+
+/** Answer a refusal: its status, and a body with the machine code, a plain message and what to do. */
+const refuse = (res: Response, status: number, body: DeskError) => res.status(status).json(body);
 
 export function register(app: Express, deps: Deps): void {
   const { getPool, overLimit, clientIp } = deps;
@@ -74,24 +84,24 @@ export function register(app: Express, deps: Deps): void {
     }
     const ip = clientIp(req);
     if (await overLimit(`fix-desk-addr:${ip}`, PER_ADDRESS, HOUR)) {
-      res.status(429).json({ error: "Too many requests from this address this hour." });
+      refuse(res, 429, DESK_ERRORS.busyConnection);
       return false;
     }
     const missBucket = `fix-desk-miss:${ip}`;
     const misses = await countInWindow(getPool(), missBucket, HOUR);
     if (misses !== null && misses >= MISSES_PER_ADDRESS) {
-      res.status(429).json({ error: "Too many wrong tokens from this address this hour." });
+      refuse(res, 429, DESK_ERRORS.pausedAfterWrongKeys);
       return false;
     }
     if (!deskTokenMatches(bearerOf(req.headers.authorization), token)) {
       await recordHit(getPool(), missBucket);
-      console.warn("[fix-desk] a desk request with a wrong or missing token was refused");
-      res.status(401).json({ error: "desk_token_required" });
+      console.warn("[fix-desk] a desk request with a wrong or missing desk key was refused");
+      refuse(res, 401, DESK_ERRORS.keyNotRecognised);
       return false;
     }
     const [max, bucket] = kind === "read" ? [TOKEN_READS, "fix-desk-token:read"] : [TOKEN_WRITES, "fix-desk-token:write"];
     if (await overLimit(bucket, max, HOUR)) {
-      res.status(429).json({ error: `The desk token made ${max} ${kind}s this hour. Wait a while.` });
+      refuse(res, 429, DESK_ERRORS.busyKey);
       return false;
     }
     return true;
@@ -105,7 +115,7 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/fix-desk/orders", async (req, res) => {
     if (!(await opened(req, res, "read"))) return;
     const state = String(req.query.state ?? "queued");
-    if (state !== "queued") return res.status(400).json({ error: "Only the queued orders are listed: state=queued." });
+    if (state !== "queued") return refuse(res, 400, DESK_ERRORS.listWaitingOnly);
     const rows = await listQueued(getPool());
     res.json({ orders: rows.map((r) => buildOrder(r, shotsDir)) });
   });
@@ -114,27 +124,27 @@ export function register(app: Express, deps: Deps): void {
     if (!(await opened(req, res, "read"))) return;
     const id = idOf(req);
     const row = id ? await readOrder(getPool(), id) : null;
-    if (!row) return res.status(404).json({ error: "Not found" });
+    if (!row) return refuse(res, 404, DESK_ERRORS.notOnTheList);
     res.json({ order: buildOrder(row, shotsDir) });
   });
 
   app.post("/api/fix-desk/orders/:id/claim", async (req, res) => {
     if (!(await opened(req, res, "write"))) return;
     const id = idOf(req);
-    if (!id) return res.status(404).json({ error: "Not found" });
+    if (!id) return refuse(res, 404, DESK_ERRORS.notOnTheList);
     const r = await claimFor(getPool(), id, (req.body ?? {}).by, shotsDir);
-    if (!r.ok) return res.status(r.status).json({ error: r.error });
+    if (!r.ok) return refuse(res, r.status, r.body);
     res.json({ order: r.order });
   });
 
   app.post("/api/fix-desk/orders/:id/report", async (req, res) => {
     if (!(await opened(req, res, "write"))) return;
     const id = idOf(req);
-    if (!id) return res.status(404).json({ error: "Not found" });
+    if (!id) return refuse(res, 404, DESK_ERRORS.notOnTheList);
     const body = (req.body ?? {}) as Record<string, unknown>;
-    if (!isReportState(body.state)) return res.status(400).json({ error: "state is in_review, gave_up or released." });
+    if (!isReportState(body.state)) return refuse(res, 400, DESK_ERRORS.unknownReport);
     const r = await reportFor(getPool(), id, body.state, body.ref, body.note, shotsDir);
-    if (!r.ok) return res.status(r.status).json({ error: r.error });
+    if (!r.ok) return refuse(res, r.status, r.body);
     res.json({ state: r.state, order: r.order });
   });
 
@@ -147,8 +157,9 @@ export function register(app: Express, deps: Deps): void {
     if (!(await opened(req, res, "read"))) return;
     const id = idOf(req);
     const row = id ? await readOrder(getPool(), id) : null;
-    const file = row ? pictureFileFor(row, shotsDir) : null;
-    if (!file) return res.status(404).json({ error: "Not found" });
+    if (!row) return refuse(res, 404, DESK_ERRORS.notOnTheList);
+    const file = pictureFileFor(row, shotsDir);
+    if (!file) return refuse(res, 404, DESK_ERRORS.noPicture);
     res.set(attachmentHeaders(file.split(/[\\/]/).pop() ?? ""));
     res.sendFile(file);
   });

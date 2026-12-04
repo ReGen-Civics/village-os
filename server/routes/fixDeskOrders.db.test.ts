@@ -44,7 +44,7 @@ import { loadSecrets, putSecret, secretValue } from "../lib/secrets";
 import { decodeToken } from "../lib/memberTokens";
 import { isAgentBearer } from "../lib/agentTokens";
 import { apiBehindEntrance } from "../../shared/entrance";
-import { FIX_ORDER_KEYS } from "../../shared/fixDeskOrders";
+import { DESK_ERRORS, FIX_ORDER_KEYS } from "../../shared/fixDeskOrders";
 
 const configured = testDbConfigured();
 if (!configured) console.warn("[fixDeskOrders.db] TEST_DATABASE_URL not set - DB cases SKIPPED. A skip is not a pass.");
@@ -67,6 +67,8 @@ const CONTEXT = {
   capturedAt: "2026-12-04T10:00:00.000Z",
   server: { version: "1.4.0", build: "2026-12-04 abc1234" },
 };
+/** What no sentence a person reads from the desk may contain (shared/fixDeskOrders.test.ts holds the same list). */
+const UNFRIENDLY = /token|unauthori[sz]ed|invalid|payload|bearer|header|authori[sz]ation|\b[1-5]\d\d\b/i;
 const PNG = Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000", "hex");
 
 describe.skipIf(!configured)("the builders' desk, on a real schema", () => {
@@ -279,11 +281,78 @@ describe.skipIf(!configured)("the builders' desk, on a real schema", () => {
     });
   });
 
+  describe("every refusal a person can read (Rye, 4 Dec 2026: a more helpful error to non-technical people)", () => {
+    it("walks every error path: each body has its code, a plain message and what to do, and never the key or a stumbling word", async () => {
+      const seen: Array<{ path: string; status: number; body: any }> = [];
+      const take = async (label: string, r: Promise<Response>, status: number) => {
+        const res = await r;
+        expect(res.status, label).toBe(status);
+        seen.push({ path: label, status, body: await res.json() });
+      };
+      const queued = await seed();
+      const plain = await seed({ picture_to_builders: 0 });
+      const taken = await seed({ work_state: "claimed", claimed_by: "first" });
+
+      await take("wrong key", call("/api/fix-desk/orders", { token: "a-desk-key-this-village-never-saw-0000" }), 401);
+      await take("no key sent", call("/api/fix-desk/orders", { token: null }), 401);
+      await take("list of the wrong state", call("/api/fix-desk/orders?state=claimed"), 400);
+      await take("unknown order", call("/api/fix-desk/orders/fb-nobody"), 404);
+      await take("claim of an unknown order", call("/api/fix-desk/orders/fb-nobody/claim", { method: "POST", json: { by: "me" } }), 404);
+      await take("report on an unknown order", call("/api/fix-desk/orders/fb-nobody/report", { method: "POST", json: { state: "released" } }), 404);
+      await take("picture of an unknown order", call("/api/fix-desk/orders/fb-nobody/picture"), 404);
+      await take("no picture", call(`/api/fix-desk/orders/${plain}/picture`), 404);
+      await take("claim with no name", call(`/api/fix-desk/orders/${queued}/claim`, { method: "POST", json: {} }), 400);
+      await take("already taken", call(`/api/fix-desk/orders/${taken}/claim`, { method: "POST", json: { by: "second" } }), 409);
+      await take("unknown report", call(`/api/fix-desk/orders/${taken}/report`, { method: "POST", json: { state: "done" } }), 400);
+      await take("in review with no pull request", call(`/api/fix-desk/orders/${taken}/report`, { method: "POST", json: { state: "in_review" } }), 400);
+      await take("report before taking it", call(`/api/fix-desk/orders/${queued}/report`, { method: "POST", json: { state: "released" } }), 409);
+      overBuckets.add("fix-desk-token:read");
+      await take("the key used a great deal", call("/api/fix-desk/orders"), 429);
+      overBuckets.clear();
+      overBuckets.add("fix-desk-addr:");
+      await take("one connection asking a great deal", call("/api/fix-desk/orders"), 429);
+      overBuckets.clear();
+      const from = "192.0.2.200";
+      for (let i = 0; i < 10; i++) await call("/api/fix-desk/orders", { token: `a-wrong-desk-key-number-${i}-0000000000`, from });
+      await take("paused after wrong keys", call("/api/fix-desk/orders", { from }), 429);
+
+      for (const { path: label, body } of seen) {
+        expect(Object.keys(body).sort(), label).toEqual(["error", "message", "whatToDo"]);
+        expect(body.error, label).toMatch(/^[a-z_]+$/);
+        for (const words of [body.message, body.whatToDo]) {
+          expect(typeof words === "string" && words.trim().length > 10, label).toBe(true);
+          expect(words, label).not.toMatch(UNFRIENDLY);
+          expect(words, label).not.toContain(TOKEN);
+          expect(words, label).not.toContain("a-desk-key-this-village-never-saw");
+        }
+      }
+      // Every refusal in the catalog is reachable here but one: `moved`, a race between the read and the write.
+      const codes = new Set(seen.map((s) => s.body.error));
+      expect([...new Set(Object.values(DESK_ERRORS).map((e) => e.error))].filter((c) => !codes.has(c))).toEqual(["moved"]);
+      expect(seen.find((s) => s.path === "wrong key")!.body).toEqual(DESK_ERRORS.keyNotRecognised);
+    });
+
+    it("keeps the closed desk's 404 bare: it confirms nothing", async () => {
+      deskToken = "";
+      const r = await call("/api/fix-desk/orders/fb-nobody");
+      expect(r.status).toBe(404);
+      expect(await r.json()).toEqual({ error: "Not found" });
+      deskToken = TOKEN;
+      dials.set("feedback.fix_desk", "false");
+      expect(await (await call("/api/fix-desk/orders")).json()).toEqual({ error: "Not found" });
+    });
+  });
+
   describe("the token at save time", () => {
     it("refuses a value under 32 characters and one starting vat_, each with its sentence, and lets a good value save", async () => {
-      expect(fixDeskTokenWriteRefusal("fix_desk_token", "s".repeat(31))).toMatch(/too short: it needs at least 32 characters/);
+      expect(fixDeskTokenWriteRefusal("fix_desk_token", "s".repeat(31))).toBe(
+        "That desk key is too short to keep the village safe. Make it longer: at least 32 characters. A sentence only you would write works well.",
+      );
       expect(fixDeskTokenWriteRefusal("fix_desk_token", `  ${"s".repeat(31)}  `)).toMatch(/too short/);
-      expect(fixDeskTokenWriteRefusal("fix_desk_token", `vat_${"a".repeat(40)}`)).toMatch(/starts with vat_, which marks a personal agent token/);
+      expect(fixDeskTokenWriteRefusal("fix_desk_token", `vat_${"a".repeat(40)}`)).toBe(
+        "That starts with vat_, so it looks like an agent's own key, which is a different thing and would never reach the desk. Make up a new phrase for the desk instead, at least 32 characters long.",
+      );
+      for (const v of ["s".repeat(31), `vat_${"a".repeat(40)}`]) expect(fixDeskTokenWriteRefusal("fix_desk_token", v)).not.toMatch(UNFRIENDLY);
       // The sentence never carries the value.
       expect(fixDeskTokenWriteRefusal("fix_desk_token", `vat_${"a".repeat(40)}`)).not.toContain("a".repeat(8));
       // Clearing always passes, a good value passes, and no other slot is this rule's business.

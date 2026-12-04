@@ -43,6 +43,94 @@ export const DESK_TOKEN_MIN = 32;
 /** A claim nobody reports on for this long returns to the queue (the `fix-desk-claims` job). */
 export const CLAIM_LAPSE_HOURS = 48;
 
+/**
+ * WHAT THE DESK SAYS WHEN IT CANNOT DO WHAT WAS ASKED, in words a person reads.
+ *
+ * Rye, 4 Dec 2026: "instead of "wrong token" give a more helpful error to non-technical people - everyday regular
+ * users will be using this game and giving feedback and helping co-create it." The person connecting a builder is
+ * often a founder or a neighbour helping out. So every error body carries the machine `error` code a builder's tool
+ * reads, a plain `message` saying what happened, and, where there is something to do, `whatToDo`. A person reads the
+ * key as "the desk key". No sentence here names the key's value, the header, a status number, or the words a
+ * stranger to software would stumble on (shared/fixDeskOrders.test.ts walks them all).
+ *
+ * The 404 a desk that is off, or has no key set, answers stays bare: it confirms nothing to anybody.
+ */
+export interface DeskError {
+  error: string;
+  message: string;
+  whatToDo?: string;
+}
+
+const COPY_KEY_AGAIN = "Copy it again from Admin, under Integrations, where it says Fixes & features desk key, and save it where your builder keeps it.";
+
+export const DESK_ERRORS = {
+  keyNotRecognised: {
+    error: "desk_token_required",
+    message: "This village did not recognise that desk key.",
+    whatToDo: COPY_KEY_AGAIN,
+  },
+  pausedAfterWrongKeys: {
+    error: "too_many_wrong_keys",
+    message: "The desk is paused for this connection for a while, to keep the village safe. It saw several desk keys it did not recognise from here in the last hour.",
+    whatToDo: `Wait an hour, then try again. ${COPY_KEY_AGAIN}`,
+  },
+  busyConnection: {
+    error: "rate_limited",
+    message: "This connection has asked the desk a great deal in the last hour, so the desk is resting for a while to keep the village safe.",
+    whatToDo: "Wait an hour, then try again.",
+  },
+  busyKey: {
+    error: "rate_limited",
+    message: "The desk key has been used a great deal in the last hour, so the desk is resting for a while to keep the village safe.",
+    whatToDo: "Wait an hour, then try again.",
+  },
+  notOnTheList: {
+    error: "not_on_the_list",
+    message: "That piece of work is not on the list any more. It may have been taken, finished or set aside.",
+    whatToDo: "Ask for the list again to see what is waiting.",
+  },
+  noPicture: {
+    error: "no_picture",
+    message: "There is no picture a builder may see for this one.",
+    whatToDo: "Work from the written description. It says where the problem is and what done looks like.",
+  },
+  listWaitingOnly: {
+    error: "list_waiting_only",
+    message: "Only the work that is waiting for a builder can be listed.",
+    whatToDo: "Ask for state=queued, or leave state out.",
+  },
+  nameNeeded: {
+    error: "by_required",
+    message: "The desk needs to know who is taking this piece of work.",
+    whatToDo: "Send by with a short name for yourself or your builder, up to 80 characters.",
+  },
+  alreadyTaken: {
+    error: "already_taken",
+    message: "Someone else has already taken this one.",
+    whatToDo: "Ask for the list again and choose another.",
+  },
+  unknownReport: {
+    error: "unknown_report",
+    message: "The desk does not know that kind of report.",
+    whatToDo: "Send in_review with the pull request once it is open, gave_up with a note saying why, or released to hand the work back.",
+  },
+  pullRequestNeeded: {
+    error: "ref_required",
+    message: "The desk needs to know which pull request holds the change.",
+    whatToDo: "Send ref with the pull request, written owner/repo#number.",
+  },
+  notTakenYet: {
+    error: "claim_first",
+    message: "This piece of work is waiting and nobody has taken it yet, so there is nothing to report on it.",
+    whatToDo: "Take it first by claiming it. From then on you can report in_review, gave_up or released.",
+  },
+  movedMeanwhile: {
+    error: "moved",
+    message: "This piece of work changed while your report was on its way.",
+    whatToDo: "Read it again to see where it stands now, then report from there.",
+  },
+} as const satisfies Record<string, DeskError>;
+
 /** One work order, exactly as the desk API answers it. Never who reported, their words, or a note. */
 export interface FixOrder {
   /** The report's id. */
