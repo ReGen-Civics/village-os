@@ -63,8 +63,8 @@ export const FIX_DESK_CARD = {
   unlocks:
     "It lets a builder you trust, a person or an AI helper, read the work your village has accepted and report back. It opens nothing else. A builder never sees who sent a report or their words, and sees a report's picture only when the person who sent it was told builders may. Clear the key and the desk closes.",
   getAt:
-    "You make it up yourself: a long random phrase of 32 characters or more. A password manager's generator makes a good one, or a sentence only you would write. Then give the same key to your builder, who saves it in their own settings. The builders' guide shows exactly where.",
-  placeholder: "a long phrase only you would write, 32 characters or more",
+    "You make it up yourself: a long random string of 32 characters or more, with no spaces. A password manager's generator makes a good one. Then give the same key to your builder, who saves it in their own settings. The builders' guide shows exactly where.",
+  placeholder: "a long random string with no spaces, 32 characters or more",
 };
 
 /** Answer a refusal: its status, and a body with the machine code, a plain message and what to do. */

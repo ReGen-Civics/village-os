@@ -19,6 +19,7 @@ import {
   readStoredContext,
   sanitizeReportContext,
   scrubContextText,
+  scrubPathText,
   stampReportContext,
   type ReportContext,
 } from "./fixDeskContext";
@@ -140,6 +141,39 @@ describe("nothing private survives", () => {
 
   it("scrubContextText marks what it replaced", () => {
     expect(scrubContextText("write to a@b.org or call 8888-1234-55")).toBe("write to <email> or call <number>");
+  });
+});
+
+/*
+ * A PATH IS NOT PROSE (the coordinator, 4 Dec 2026; Rye: "The public github issue can have the whole address"). Digits
+ * on a path are a page's own id and go out whole; an email and a long token are still scrubbed there. Free text keeps
+ * every scrub.
+ */
+describe("a path keeps its digits; free text keeps every scrub", () => {
+  it("keeps a numeric id and a phone-shaped run whole in the path, the trail and failed requests", () => {
+    const out = sanitizeReportContext(
+      good({
+        path: "/quests/12345",
+        trail: ["/events/2026-12-04/88881234", "/quests/12345"],
+        failed: [{ method: "GET", path: "/api/quests/12345/steps", status: 500, at: AT }],
+      }),
+    )!;
+    expect(out.path).toBe("/quests/12345");
+    expect(out.trail).toEqual(["/events/2026-12-04/88881234", "/quests/12345"]);
+    expect(out.failed[0].path).toBe("/api/quests/12345/steps");
+    expect(scrubPathText("/quests/12345")).toBe("/quests/12345");
+  });
+
+  it("still scrubs an email and a long token on a path, and still blanks a secret segment", () => {
+    expect(cleanContextPath("/people/ana@example.org/12345")).toBe("/people/<email>/12345");
+    expect(cleanContextPath("/links/aZ9aZ9aZ9aZ9aZ9aZ9aZ9aZ9aZ9")).toBe("/links/<token>");
+    expect(cleanContextPath("/door/12345")).toBe(`/door/${SECRET_MARK}`);
+  });
+
+  it("free text keeps every scrub: an error message still loses its long numbers and phone numbers", () => {
+    const out = sanitizeReportContext(good({ path: "/quests/12345", errors: [{ message: "Quest 1234567 failed, call +506 8888 1234", at: AT }] }))!;
+    expect(out.errors[0].message).toBe("Quest <number> failed, call <number>");
+    expect(out.path).toBe("/quests/12345");
   });
 });
 

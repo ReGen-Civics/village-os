@@ -49,7 +49,7 @@ import { register as registerOrders } from "./routes/fixDeskOrders";
 import { wireAssistant } from "./lib/assistant";
 import { feedbackShotsDir, relayFeedback } from "./lib/feedback";
 import { runFixDeskJudge, type JudgeDeps } from "./lib/fixDeskJudge";
-import { runFixDeskLive } from "./lib/fixDeskOrders";
+import { DESK_KEY_HAS_SPACES, fixDeskTokenWriteRefusal, runFixDeskLive } from "./lib/fixDeskOrders";
 import { loadVariables, setVariable } from "./lib/variables";
 import { loadSecrets, putSecret, secretValue } from "./lib/secrets";
 import { FIX_ORDER_KEYS } from "../shared/fixDeskOrders";
@@ -60,17 +60,17 @@ if (!configured) console.warn("[fixDesk.rehearsal.db] TEST_DATABASE_URL not set 
 const ORIGIN = "https://village.example";
 const HUB = "https://hub.example/ingest";
 /*
- * The desk key, written the way the founder's Integrations card tells them to (server/routes/fixDeskOrders.ts,
- * FIX_DESK_CARD: "a long random phrase of 32 characters or more ... or a sentence only you would write"), and which the
- * save-time check accepts (server/lib/fixDeskOrders.ts `fixDeskTokenWriteRefusal`).
+ * The desk key, written the way the founder's Integrations card now tells them to (server/routes/fixDeskOrders.ts,
+ * FIX_DESK_CARD): a long random string with no spaces, 32 characters or more.
  *
- * FINDING (this rehearsal, 4 Dec 2026): TWO PIECES DO NOT MEET HERE. The desk's door reads the key with
- * `bearerOf` (server/lib/fixDeskOrders.ts), whose pattern is `^Bearer\s+(\S+)\s*$`: a key with a space in it never
- * matches, so a sentence-shaped key is refused as "not recognised" on every request, and step 7 below fails with 401.
- * With a key that has no spaces every step passes (measured). Left red on purpose, unfixed: which side changes (the
- * reader takes the whole header value, or the card and the save-time check refuse a space) is the reviewer's call.
+ * WHAT THIS REHEARSAL FOUND (4 Dec 2026), and how it was settled: the card used to suggest "a sentence only you would
+ * write" and the save-time check accepted one, while the desk's door reads the key with `bearerOf`
+ * (`^Bearer\s+(\S+)\s*$`), which a bearer value with a space can never match: every builder call answered 401. The
+ * coordinator's ruling: the door stays strict, and a key with a space is refused where the founder saves it
+ * (`fixDeskTokenWriteRefusal`, DESK_KEY_HAS_SPACES), with words that say what to do. Step 1 asserts that refusal.
  */
-const DESK_KEY = "a long phrase only the founder would write, 2026";
+const DESK_KEY = "a-long-random-string-only-the-founder-holds-2026";
+const SPACED_KEY = "a long phrase only the founder would write, 2026";
 const SECRETS_ENV = { ...process.env, VILLAGE_SECRETS_KEY: "cd".repeat(32) } as NodeJS.ProcessEnv;
 const AT = Date.parse("2026-12-04T10:00:00.000Z");
 
@@ -242,6 +242,11 @@ describe.skipIf(!configured)("the fix desk, rehearsed end to end on one database
     await dial("feedback.builders_see_pictures", "true");
     await dial("platform.feedback_relay", "true");
     expect(DESK_KEY.length).toBeGreaterThanOrEqual(32);
+    // A key written as a sentence is refused where the founder saves it, with the sentence that says what to do; the
+    // key the founder then makes, with no spaces, saves.
+    expect(fixDeskTokenWriteRefusal("fix_desk_token", SPACED_KEY)).toBe(DESK_KEY_HAS_SPACES);
+    expect(DESK_KEY_HAS_SPACES).toBe("A desk key cannot have spaces in it. Join the words with dashes, or use a password manager's generator, and make it at least 32 characters.");
+    expect(fixDeskTokenWriteRefusal("fix_desk_token", DESK_KEY)).toBeNull();
     await loadSecrets(pool, SECRETS_ENV, { readOnly: true });
     await putSecret(pool, "fix_desk_token", DESK_KEY, "rehearsal", SECRETS_ENV);
     expect(secretValue("fix_desk_token", SECRETS_ENV)).toBe(DESK_KEY);
@@ -348,7 +353,6 @@ describe.skipIf(!configured)("the fix desk, rehearsed end to end on one database
   it("7. a builder with the desk key lists the orders (the contract's keys, no reporter, no words), claims one, a second claim answers 409, fetches the picture, and reports it in review", async () => {
     const from = notices.length;
     const listed = await call("/api/fix-desk/orders?state=queued", { key: DESK_KEY });
-    // The FINDING at DESK_KEY above: a sentence-shaped key, as the card advises, is answered 401 here.
     expect(listed.status, await listed.clone().text()).toBe(200);
     const { orders } = await listed.json();
     expect(orders.map((o: any) => o.id).sort()).toEqual([ana, foundersGreen].sort());

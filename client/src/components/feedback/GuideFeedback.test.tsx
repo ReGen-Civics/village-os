@@ -469,6 +469,14 @@ describe("reportFields", () => {
     expect(JSON.parse(plain.answers)).toEqual([{ q: "a?", a: "yes" }]);
     expect(json.answers).toEqual([{ q: "a?", a: "yes" }]);
   });
+  it("blanks a door code in the page's address before it leaves the browser, and keeps any other address whole", () => {
+    const door = reportFields({ kind: "bug", title: "T", detail: "D", hp: "", pageUrl: "https://village.example/door/K7Q2ZP", context: null });
+    expect(door.plain.pageUrl).toBe("https://village.example/door/…");
+    expect(door.json.pageUrl).toBe("https://village.example/door/…");
+    expect(JSON.stringify(door)).not.toContain("K7Q2ZP");
+    const quest = reportFields({ kind: "bug", title: "T", detail: "D", hp: "", pageUrl: "https://village.example/quests/12345", context: null });
+    expect(quest.plain.pageUrl).toBe("https://village.example/quests/12345");
+  });
   it("sends no answers field when none were given", () => {
     const { plain, json } = reportFields({ kind: "idea", title: "T", detail: "D", hp: "", pageUrl: "u", context: null });
     expect(plain.answers).toBeUndefined();

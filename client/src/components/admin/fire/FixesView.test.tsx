@@ -23,13 +23,13 @@ const item = (id: string, over: Record<string, unknown> = {}) => ({
 
 const BODY = {
   items: [
-    item("w1", { judge_lane: "red", judge_note: "Near sign-in." }),
+    item("w1", { judge_lane: "red", judge_note: "Near sign-in.", judged_at: "2026-12-01T10:05:00.000Z" }),
     item("w2", { repeats: 1, page_url: "/wall", context: { v: 1, path: "/wall", viewport: { w: 390, h: 844, dpr: 3 }, touch: true, theme: "dark", locale: "es", browser: "Safari 17", bundle: "index-x", scrollY: 0, errors: [], failed: [], trail: ["/"], capturedAt: "2026-12-01T10:00:00.000Z", server: { version: "1.9.0", build: "b1" } } }),
     item("w2r", { duplicate_of: "w2", submitter_name: "Ben" }),
     item("b1", { status: "planned", work_state: "in_review", work_ref: "owner/repo#12" }),
     item("l1", { status: "done", work_state: "live", reporter_verdict: "fixed" }),
     item("d1", { status: "declined" }),
-    item("back", { status: "seen", work_state: "gave_up", notes: [{ id: "n1", authorKind: "builder", body: "The map code is shared with the members' page; I stopped.", createdAt: "2026-12-02T00:00:00.000Z" }] }),
+    item("back", { status: "seen", work_state: "gave_up", judge_lane: "yellow", judged_at: "2026-12-01T10:05:00.000Z", notes: [{ id: "n1", authorKind: "builder", body: "The map code is shared with the members' page; I stopped.", createdAt: "2026-12-02T00:00:00.000Z" }] }),
   ],
   totals: { all: 6, waiting: 3 },
   relayOn: false,

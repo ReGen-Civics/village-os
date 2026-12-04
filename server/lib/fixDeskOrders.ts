@@ -90,15 +90,21 @@ export function deskTokenMatches(given: string | null, token: string): boolean {
  * the desk could never use is refused when the founder saves it, with one sentence saying why. Clearing ("") always
  * passes. Null for any other slot, and for a value the desk can use. Never carries any part of the value.
  */
+/** What a founder reads when the desk key they saved has a space in it. */
+export const DESK_KEY_HAS_SPACES = "A desk key cannot have spaces in it. Join the words with dashes, or use a password manager's generator, and make it at least 32 characters.";
+
 export function fixDeskTokenWriteRefusal(key: string, value: string): string | null {
   if (key !== "fix_desk_token") return null;
   const candidate = value.trim();
   if (!candidate) return null;
   if (candidate.length < DESK_TOKEN_MIN) {
-    return `That desk key is too short to keep the village safe. Make it longer: at least ${DESK_TOKEN_MIN} characters. A sentence only you would write works well.`;
+    return `That desk key is too short to keep the village safe. Make it longer: at least ${DESK_TOKEN_MIN} characters, with no spaces. A password manager's generator makes a good one.`;
   }
+  // A bearer value cannot carry a space, so a key with whitespace inside it could never open the desk
+  // (bearerOf stays strict). Refused here, where the founder meets it.
+  if (/\s/.test(candidate)) return DESK_KEY_HAS_SPACES;
   if (candidate.startsWith(AGENT_TOKEN_PREFIX)) {
-    return `That starts with ${AGENT_TOKEN_PREFIX}, so it looks like an agent's own key, which is a different thing and would never reach the desk. Make up a new phrase for the desk instead, at least ${DESK_TOKEN_MIN} characters long.`;
+    return `That starts with ${AGENT_TOKEN_PREFIX}, so it looks like an agent's own key, which is a different thing and would never reach the desk. Make up a new key for the desk instead: a long random string with no spaces, at least ${DESK_TOKEN_MIN} characters long.`;
   }
   return null;
 }

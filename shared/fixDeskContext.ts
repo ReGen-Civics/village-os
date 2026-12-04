@@ -72,6 +72,21 @@ export function scrubContextText(text: string): string {
   return out;
 }
 
+/** The two scrubs a PATH keeps: an email address, and a long token (24 or more characters with a digit). */
+const PATH_SCRUBS = SCRUBS.filter(([, mark]) => mark !== "<number>");
+
+/**
+ * A PATH IS NOT PROSE (the coordinator, 4 Dec 2026; Rye: "The public github issue can have the whole address"). On a
+ * path, a run of digits is a page's own id (`/quests/12345`), so it goes out whole, never as `<number>`. Two scrubs stay:
+ * an email address, and a long token, which is the safety net for a secret route nobody has listed in
+ * SECRET_PATH_SEGMENTS yet. Free text (error messages, briefs, notes) keeps every scrub (`scrubContextText`). Pure.
+ */
+export function scrubPathText(text: string): string {
+  let out = text;
+  for (const [re, mark] of PATH_SCRUBS) out = out.replace(re, mark);
+  return out;
+}
+
 const CONTROL = /[\u0000-\u001f\u007f]/g;
 
 /**
@@ -157,13 +172,14 @@ export function blankSecretsInAddress(address: string): string {
 
 /**
  * A pathname as it may be stored, or null: a string starting with one `/`, with no query and no fragment, no
- * origin, no control characters, its secret segments blanked (above), scrubbed and bounded. Pure.
+ * origin, no control characters, its secret segments blanked (above), its emails and long tokens scrubbed (never its
+ * digits: `scrubPathText`), and bounded. Pure.
  */
 export function cleanContextPath(v: unknown): string | null {
   if (typeof v !== "string") return null;
   const cut = v.split(/[?#]/)[0].replace(CONTROL, "");
   if (!cut.startsWith("/") || cut.startsWith("//") || cut.includes("\\")) return null;
-  const out = scrubContextText(blankSecretSegments(cut)).slice(0, CONTEXT_PATH_MAX);
+  const out = scrubPathText(blankSecretSegments(cut)).slice(0, CONTEXT_PATH_MAX);
   return out || null;
 }
 

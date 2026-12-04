@@ -56,7 +56,7 @@ import MicInput from "@/components/form/MicInput";
 import ContextList from "./ContextList";
 import { askGuide, type GuideAnswer, type GuideReply } from "./askGuide";
 import { contextForForm } from "./fixDeskContext";
-import type { ReportContext } from "@shared/fixDeskContext";
+import { blankSecretsInAddress, type ReportContext } from "@shared/fixDeskContext";
 import { editableTarget, imageIn } from "./fixDeskPaste";
 
 /*
@@ -90,7 +90,9 @@ export function reportFields(o: {
   understood?: string;
   answers?: GuideAnswer[];
 }): { plain: Record<string, string>; json: Record<string, unknown> } {
-  const plain: Record<string, string> = { kind: o.kind, title: o.title, detail: o.detail, hp: o.hp, pageUrl: o.pageUrl };
+  // A code that grants something, carried in the page's path (a door code, a link made for one person, a share key), is
+  // blanked before it leaves the browser (shared/fixDeskContext.ts, SECRET_PATH_SEGMENTS). The rest goes out whole.
+  const plain: Record<string, string> = { kind: o.kind, title: o.title, detail: o.detail, hp: o.hp, pageUrl: blankSecretsInAddress(o.pageUrl) };
   const json: Record<string, unknown> = { ...plain };
   if (o.context) {
     plain.context = JSON.stringify(o.context);

@@ -97,6 +97,11 @@ import {
   UNDERSTOOD_MAX,
   WORK_BRIEF_MAX,
   type JudgeLane,
+  CONNECTOR_DESK_WORDS,
+  HOW_IT_FELT_WORDS,
+  NAMES_A_MEMBER_WORDS,
+  NOT_SORTED_LANE_WORDS,
+  NOT_SORTED_WORDS,
 } from "../../shared/fixDesk";
 import { cleanContextPath, readStoredContext, sanitizeReportContext, scrubContextText, stampReportContext } from "../../shared/fixDeskContext";
 
@@ -405,7 +410,7 @@ export function register(app: Express, deps: Deps): void {
    */
   function refusedConnector(req: Request, res: Response): boolean {
     if (!cameThroughAnAgent(req)) return false;
-    res.status(403).json({ error: "This is pressed by a person at the desk. Open the Fire in your own browser and press it there.", reason: "connector" });
+    res.status(403).json({ error: CONNECTOR_DESK_WORDS, reason: "connector" });
     return true;
   }
 
@@ -438,7 +443,7 @@ export function register(app: Express, deps: Deps): void {
    * A report the judge has not sorted yet, pressed by somebody who is not a founder (the security review, 4 Dec 2026;
    * Rye: "yes to your suggestions", a red item is accepted only by a founder, and an unsorted report may yet be red).
    */
-  const NOT_SORTED = "This one has not been sorted yet. It will be within a few minutes, or a founder can accept it now.";
+  const NOT_SORTED = NOT_SORTED_WORDS;
 
   /** What each refusal of `acceptFeedback` answers: a status that fits, and one plain sentence the board shows. */
   const ACCEPT_REFUSED: Record<AcceptRefusalReason, { status: number; error: string }> = {
@@ -498,6 +503,7 @@ export function register(app: Express, deps: Deps): void {
     desk_off: { status: 409, error: "The fix desk is off, so nothing would be built. Turn it on in the Greenhouse first." },
     red_needs_founder: { status: 403, error: "A red report is sent to be built only by a founder. Ask a founder to press it." },
     not_sorted: { status: 403, error: "This one has never been sorted, so only a founder can send it to be built again. Ask a founder to press it." },
+    how_it_felt: { status: 409, error: HOW_IT_FELT_WORDS },
     day_cap: { status: 409, error: "Today's work orders are used up. Try again later, or raise Work orders a day in the Greenhouse." },
   };
 
@@ -622,7 +628,7 @@ export function register(app: Express, deps: Deps): void {
        * setting any lane, or clearing one, on an unsorted report asks for a founder. Decided before any write.
        */
       if (judgeLane !== undefined && !row.judged && !(await actsAsFounder(pool, await authedUser(req)))) {
-        return res.status(403).json({ error: "This one has not been sorted yet. It will be within a few minutes, and then you can change its lane, or a founder can set it now.", reason: "not_sorted" });
+        return res.status(403).json({ error: NOT_SORTED_LANE_WORDS, reason: "not_sorted" });
       }
       /*
        * A RED LANE IS LOWERED ONLY BY A FOUNDER (Rye, 4 Dec 2026: "yes to your suggestions"). Otherwise any admin could
@@ -661,7 +667,7 @@ export function register(app: Express, deps: Deps): void {
        * desk is told, because builders read it and on GitHub it is public. The same check the judge runs.
        */
       if (typeof workBrief === "string" && (await loadMemberNameCheck(pool))(workBrief)) {
-        named = { namesSomeone: true, message: "This names a member. Builders read it, and on GitHub it is public." };
+        named = { namesSomeone: true, message: NAMES_A_MEMBER_WORDS };
       }
       // A corrected lane leaves a trace in the admin trail: from what to what, and by whom.
       if (judgeLane !== undefined && judgeLane !== row.judgeLane) {

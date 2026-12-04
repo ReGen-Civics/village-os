@@ -1295,7 +1295,7 @@ export const SEEDS: readonly GuildSeed[] = [
     need: "optional",
     risk: "ordinary",
     lifespan: "lasting",
-    byHand: { how: "Make up a long random phrase of 32 characters or more (a password manager's generator makes a good one, or a sentence only you would write) and paste it under Admin, Integrations, where it says Fixes & features desk key. Give the same key only to the builders you trust, who save it in their own settings." },
+    byHand: { how: "Make up a long random string of 32 characters or more with no spaces (a password manager's generator makes a good one) and paste it under Admin, Integrations, where it says Fixes & features desk key. Give the same key only to the builders you trust, who save it in their own settings." },
     consequence: "A builder you trust, a person or an AI helper, reads the work your village has accepted, takes a piece of it and reports back. It opens nothing else, and a builder never sees who sent a report or their words.",
     undo: "Clear it. The desk closes, and accepted reports wait at the Fire for a person.",
     cost: "Free.",

@@ -123,12 +123,38 @@ describe("who may press", () => {
   });
 
   it("a report that came back takes Build it again, only while the desk is on, a red one only for a founder", () => {
-    const back = { lane: null, duplicateOf: null, status: "seen" as const, workState: "gave_up" as const };
+    // Sorted (a lane): a report with no lane is a founder's to build again (below).
+    const back = { lane: "yellow" as const, duplicateOf: null, status: "seen" as const, workState: "gave_up" as const };
     expect(acceptOpen(back, false, true)).toBe("again");
     expect(acceptOpen(back, true, false)).toBe("again-desk-off");
     expect(acceptOpen({ ...back, status: "planned", workState: "reopened" }, false, true)).toBe("again");
     expect(acceptOpen({ ...back, lane: "red" }, false, true)).toBe("founder-only");
     expect(acceptOpen({ ...back, lane: "red" }, true, true)).toBe("again");
+  });
+
+  it("an unsorted report, desk on: Accept and Build it again are a founder's; desk off, Accept is plain triage", () => {
+    const w = { workState: null, duplicateOf: null, lane: null, status: "new" as const };
+    expect(acceptOpen(w, false, true)).toBe("unsorted");
+    expect(acceptOpen(w, true, true)).toBe("ok");
+    expect(acceptOpen(w, false, false)).toBe("ok");
+    expect(acceptOpen({ ...w, lane: "yellow" }, false, true)).toBe("ok");
+    const back = { lane: null, duplicateOf: null, status: "planned" as const, workState: "reopened" as const };
+    expect(acceptOpen(back, false, true)).toBe("unsorted-again");
+    expect(acceptOpen(back, true, true)).toBe("again");
+  });
+
+  it("how something felt: acknowledged while it waits, never built again", () => {
+    const felt = { kind: "feedback", workState: null, duplicateOf: null, lane: null, status: "new" as const };
+    expect(acceptOpen(felt, false, true)).toBe("felt");
+    expect(acceptOpen({ ...felt, status: "planned", workState: "reopened" }, true, true)).toBe("not-waiting");
+  });
+
+  it("the lane on a report the judge has not sorted: a founder's alone", () => {
+    expect(laneChoice(null, "green", false, false)).toBe("unsorted");
+    expect(laneChoice(null, "green", true, false)).toBe("ok");
+    expect(laneChoice("green", "yellow", false, true)).toBe("ok");
+    expect(rows(item("j", { judged_at: "2026-12-04T10:00:00.000Z" }), item("u"))[0].judged).toBe(true);
+    expect(rows(item("u"))[0].judged).toBe(false);
   });
 
   it("the lane: only a founder lowers red; anyone raises or keeps it", () => {
