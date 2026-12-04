@@ -25,7 +25,7 @@ import { gardenRead, ReadLine, type GardenRead } from "@/components/admin/garden
 import FeedbackCut from "@/components/admin/FeedbackCut";
 import { BTN_SECONDARY, EYEBROW, HINT } from "@/components/journey/look";
 import { useOptionalAuth } from "@/contexts/AuthContext";
-import { fixBoardOf, cameBack, greenTally, peopleOn, readFixes, vitalsOf, FIX_COLUMNS, type FixColumn, type FixesRead, type FixRow } from "./fixesModel";
+import { fixBoardOf, cameBack, greenTally, peopleOn, readFixes, vitalsOf, watched, FIX_COLUMNS, type FixColumn, type FixesRead, type FixRow } from "./fixesModel";
 import FixCard from "./FixCard";
 import FixHelpers from "./FixHelpers";
 import { DIAL_DOOR, KindWord, LaneMark, openInAdmin, WorkLine, type Said } from "./FixBits";
@@ -320,6 +320,11 @@ function Face({ row, on, said, onOpen }: { row: FixRow; on: boolean; said: Said 
         </span>
       ) : null}
       {(row.status === "planned" || cameBack(row)) && row.workState ? <WorkLine row={row} /> : null}
+      {watched(row) ? (
+        <span className="fx-face-line fx-face-back" data-fixes-face-watch="">
+          <Trans context="the Fire, fixes board card face: a live fix whose page had more errors after it went live">Live, and its page has more errors since</Trans>
+        </span>
+      ) : null}
       {said ? <span className="fx-face-line" data-fixes-said={said.ok ? "ok" : "no"}>{said.text}</span> : null}
     </button>
   );

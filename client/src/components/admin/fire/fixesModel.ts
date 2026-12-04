@@ -15,6 +15,7 @@
 import type { AcceptRefusal, FeedbackStatus, GuideAnswer, JudgeLane, NoteAuthor, ReporterVerdict, WorkState } from "@shared/fixDesk";
 import { feedbackWaits } from "@shared/reviewInbox";
 import type { StoredReportContext } from "@shared/fixDeskContext";
+import { readWatchNote, type WatchNote } from "@shared/fixDeskWatch";
 
 export const FIX_COLUMNS = ["waiting", "building", "live", "declined"] as const;
 export type FixColumn = (typeof FIX_COLUMNS)[number];
@@ -62,6 +63,11 @@ export interface FixRow {
   understood: string | null;
   answers: GuideAnswer[];
   notes: FixNote[];
+  /**
+   * The watch's warning (docs/FIX_DESK_SPEC.md 7c): the page's errors rose after the fix went live, with the page and both
+   * counts. Null when there is none, or a person pressed Seen.
+   */
+  watch: WatchNote | null;
   /** Whether it waits on the desk by the review list's own rule (shared/reviewInbox.ts `feedbackWaits`). */
   waits: boolean;
 }
@@ -130,6 +136,7 @@ function rowOf(x: unknown): FixRow | null {
     understood: text(f.understood),
     answers,
     notes,
+    watch: readWatchNote(f.watch_note),
     waits: feedbackWaits(f),
   };
 }
@@ -153,12 +160,22 @@ export function readFixes(body: unknown): FixesRead | null {
 /**
  * The column a report stands in. Waiting on you: what nobody has decided (`new`, `seen`) and what came back to the desk
  * (accepted, then reopened by its reporter or given up by a builder: spec 8.1, "the item returns to the Fire's Waiting
- * column"). Being built: the rest of what was accepted. Live: `done`. Declined: `declined`.
+ * column"). Being built: the rest of what was accepted. Live: `done`, unless the watch says its page's errors rose since
+ * (`watched`): then it waits on you too, until a person presses Seen. Declined: `declined`.
  */
-export function columnOf(r: Pick<FixRow, "status" | "workState">): FixColumn {
+export function columnOf(r: Pick<FixRow, "status" | "workState"> & { watch?: WatchNote | null }): FixColumn {
   if (r.status === "new" || r.status === "seen") return "waiting";
   if (r.status === "planned") return cameBack(r) ? "waiting" : "building";
-  return r.status === "done" ? "live" : "declined";
+  if (r.status === "done") return watched(r) ? "waiting" : "live";
+  return "declined";
+}
+
+/**
+ * A live fix whose page had more errors in people's browsers after it went live (the `fix-desk-watch` job,
+ * docs/FIX_DESK_SPEC.md 7c), and nobody has pressed Seen: it needs a person, as a report that came back does.
+ */
+export function watched(r: Pick<FixRow, "status"> & { watch?: WatchNote | null }): boolean {
+  return r.status === "done" && !!r.watch;
 }
 
 /**
@@ -244,21 +261,25 @@ export interface FixVitals {
 /** The window the Live vital counts: the last 30 days, named so in its words (no moon: the board knows no village clock). */
 export const LIVE_DAYS = 30;
 
-/** The vitals above the board, counted on the cards the board draws (a repeat is counted once, inside its root). */
+/**
+ * The vitals above the board, counted on the cards the board draws (a repeat is counted once, inside its root). A live fix
+ * the watch flagged waits on you (`watched`) and is still live: it counts in both.
+ */
 export function vitalsOf(board: FixBoard, now: number = Date.now()): FixVitals {
   const since = now - LIVE_DAYS * 86_400_000;
   let fixed = 0;
   let notFixed = 0;
   let unsaid = 0;
-  for (const root of board.columns.live) {
+  const live = [...board.columns.live, ...board.columns.waiting.filter(watched)];
+  for (const root of live) {
     for (const r of [root, ...(board.repeatsOf.get(root.id) ?? [])]) {
       if (r.verdict === "fixed") fixed++;
       else if (r.verdict === "not_fixed") notFixed++;
       else unsaid++;
     }
   }
-  const liveRecent = board.columns.live.filter((r) => r.liveAt !== null && Date.parse(r.liveAt) >= since).length;
-  return { waiting: board.columns.waiting.length, building: board.columns.building.length, live: board.columns.live.length, liveRecent, fixed, notFixed, unsaid };
+  const liveRecent = live.filter((r) => r.liveAt !== null && Date.parse(r.liveAt) >= since).length;
+  return { waiting: board.columns.waiting.length, building: board.columns.building.length, live: live.length, liveRecent, fixed, notFixed, unsaid };
 }
 
 export interface GreenTally {
@@ -323,7 +344,7 @@ export function acceptOpen(
 }
 
 /** The reasons an acceptance is refused, as the server names them (shared/fixDesk.ts), and the two the door adds. */
-export type AcceptAnswerReason = AcceptRefusal | "agent_account" | "rate" | "not_back" | "desk_off" | "no_person" | "not_sorted" | "connector" | "how_it_felt";
+export type AcceptAnswerReason = AcceptRefusal | "agent_account" | "rate" | "not_back" | "desk_off" | "no_person" | "not_sorted" | "connector" | "how_it_felt" | "no_warning";
 
 /** The page a report came from, as a link inside this village only: a path, or null. Never another site's address. */
 export function pageLink(r: Pick<FixRow, "pageUrl" | "context">): string | null {

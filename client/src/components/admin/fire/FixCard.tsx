@@ -23,8 +23,8 @@ import FeedbackShot from "@/components/admin/FeedbackShot";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import { BTN_PRIMARY, BTN_SECONDARY, FIELD, HINT } from "@/components/journey/look";
 import { NOTE_MAX, WORK_BRIEF_MAX, type FeedbackStatus, type JudgeLane, type NoteAuthor } from "@shared/fixDesk";
-import { acceptOpen, cameBack, laneChoice, pageLink, peopleOn, sameAsChoices, type AcceptAnswerReason, type FixRow } from "./fixesModel";
-import { KindWord, LaneMark, WorkLine, type Said } from "./FixBits";
+import { acceptOpen, cameBack, laneChoice, pageLink, peopleOn, sameAsChoices, watched, type AcceptAnswerReason, type FixRow } from "./fixesModel";
+import { KindWord, LaneMark, WatchWords, WorkLine, type Said } from "./FixBits";
 
 interface Answer {
   ok: boolean;
@@ -93,6 +93,7 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
     not_sorted: t({ message: "This one has not been sorted yet. It will be within a few minutes, or a founder can accept it now.", context: "the Fire, fixes board: refused, the judge has not sorted the report yet" }),
     connector: t({ message: "This is pressed by a person at the desk. Open the Fire in your own browser and press it there.", context: "the Fire, fixes board: refused through the connector" }),
     how_it_felt: t({ message: "This report says how something felt, and those are never built. Read it, and accept it to say it was heard.", context: "the Fire, fixes board: build it again refused on a report of how something felt" }),
+    no_warning: t({ message: "There is no warning on this report any more. Reload the board.", context: "the Fire, fixes board: Seen refused, the warning is already gone" }),
   };
   /**
    * What a refused or failed press says, in a neighbour's words (Rye, 4 Dec 2026: "give a more helpful error to
@@ -156,6 +157,14 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
 
   const again = () =>
     press(`/admin/feedback/${id}/requeue`, "POST", {}, (a) => `${t({ message: "Sent to be built again.", context: "the Fire, fixes board: build it again landed" })} ${told(a.json.told)}`);
+
+  // Seen (docs/FIX_DESK_SPEC.md 7c): the warning goes and is not raised again for this fix. It tells nobody and reverts nothing.
+  const seeWatch = () =>
+    press(`/admin/feedback/${id}/watch-seen`, "POST", {}, (a) =>
+      a.json.seen === true
+        ? t({ message: "Marked as seen. The warning will not come back for this fix.", context: "the Fire, fixes board: Seen landed on a fix's error warning" })
+        : t({ message: "Nothing changed. Reload the board.", context: "the Fire, fixes board: Seen answered without saying it landed" }),
+    );
 
   const decline = async () => {
     const words = reply.trim();
@@ -281,6 +290,16 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
             <Trans context="the Fire, fixes board: no verdict yet">The reporter has not said yet whether it is fixed.</Trans>
           )}
         </p>
+      ) : null}
+      {watched(row) && row.watch ? (
+        <div className="fx-acts" data-fixes-watch="">
+          <p className="fx-meta fx-face-back">
+            <WatchWords watch={row.watch} />
+          </p>
+          <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void seeWatch()} data-fixes-act="watch-seen">
+            <Trans context="the Fire, fixes board: a person has seen the warning that a live fix's page had more errors">Seen</Trans>
+          </button>
+        </div>
       ) : null}
       {root ? (
         <p className="fx-meta" data-fixes-repeats-of={root.id}>

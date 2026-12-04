@@ -1,0 +1,40 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the fix desk's watch, when a fix makes errors rise, 4 Dec 2026
+#: client/src/components/admin/fire/FixBits.tsx
+msgctxt "the Fire, fixes board: a live fix's page had more errors in people's browsers after it went live, with both counts"
+msgid "Since this fix went live, the page {page} has had {after} errors in people's browsers. In the two days before it had {before}. Someone should look."
+msgstr "Desde que este arreglo está en vivo, la página {page} ha tenido {after} errores en los navegadores de la gente. En los dos días anteriores tuvo {before}. Alguien debería revisarlo."
+
+# needs-native-review: the fix desk's watch, when a fix makes errors rise, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board card face: a live fix whose page had more errors after it went live"
+msgid "Live, and its page has more errors since"
+msgstr "En vivo, y su página tiene más errores desde entonces"
+
+# needs-native-review: the fix desk's watch, when a fix makes errors rise, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a person has seen the warning that a live fix's page had more errors"
+msgid "Seen"
+msgstr "Visto"
+
+# needs-native-review: the fix desk's watch, when a fix makes errors rise, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: Seen landed on a fix's error warning"
+msgid "Marked as seen. The warning will not come back for this fix."
+msgstr "Marcado como visto. El aviso no volverá a aparecer para este arreglo."
+
+# needs-native-review: the fix desk's watch, when a fix makes errors rise, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: Seen answered without saying it landed"
+msgid "Nothing changed. Reload the board."
+msgstr "No cambió nada. Vuelve a cargar el tablero."
+
+# needs-native-review: the fix desk's watch, when a fix makes errors rise, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: Seen refused, the warning is already gone"
+msgid "There is no warning on this report any more. Reload the board."
+msgstr "Este reporte ya no tiene ningún aviso. Vuelve a cargar el tablero."
