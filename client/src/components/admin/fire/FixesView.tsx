@@ -25,7 +25,7 @@ import { gardenRead, ReadLine, type GardenRead } from "@/components/admin/garden
 import FeedbackCut from "@/components/admin/FeedbackCut";
 import { BTN_SECONDARY, EYEBROW, HINT } from "@/components/journey/look";
 import { useOptionalAuth } from "@/contexts/AuthContext";
-import { boardOf, cameBack, greenTally, peopleOn, readFixes, vitalsOf, FIX_COLUMNS, type FixColumn, type FixesRead, type FixRow } from "./fixesModel";
+import { fixBoardOf, cameBack, greenTally, peopleOn, readFixes, vitalsOf, FIX_COLUMNS, type FixColumn, type FixesRead, type FixRow } from "./fixesModel";
 import FixCard from "./FixCard";
 import FixHelpers from "./FixHelpers";
 import { DIAL_DOOR, KindWord, LaneMark, openInAdmin, WorkLine, type Said } from "./FixBits";
@@ -50,7 +50,7 @@ export default function FixesView({ token, open, onOpen, show = "board", onShow 
   }, [load]);
 
   const data = read.phase === "ready" ? read.data : null;
-  const board = useMemo(() => boardOf(data?.rows ?? []), [data]);
+  const board = useMemo(() => fixBoardOf(data?.rows ?? []), [data]);
   const vitals = useMemo(() => vitalsOf(board), [board]);
   const tally = useMemo(() => greenTally(data?.rows ?? []), [data]);
   const opened = open ? board.byId.get(open) ?? null : null;

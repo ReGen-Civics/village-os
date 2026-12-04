@@ -293,7 +293,7 @@ describe.skipIf(!configured)("the builders' desk, on a real schema", () => {
       const plain = await seed({ picture_to_builders: 0 });
       const taken = await seed({ work_state: "claimed", claimed_by: "first" });
 
-      await take("wrong key", call("/api/fix-desk/orders", { token: "a-desk-key-this-village-never-saw-0000" }), 401); // module-review-ok: a made-up wrong desk key, to prove a stranger's key is refused
+      await take("wrong key", call("/api/fix-desk/orders", { token: "a-desk-key-this-village-never-saw-0000" }), 401); // module-review-ok: a made-up key, sent to prove a key the village never saved is refused
       await take("no key sent", call("/api/fix-desk/orders", { token: null }), 401);
       await take("list of the wrong state", call("/api/fix-desk/orders?state=claimed"), 400);
       await take("unknown order", call("/api/fix-desk/orders/fb-nobody"), 404);
