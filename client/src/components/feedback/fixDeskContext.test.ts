@@ -1,0 +1,133 @@
+// @vitest-environment jsdom
+/**
+ * THE PAGE'S STATE AT THE PRESS (spec 4.2): pathname only, Admin's three keys and nothing else from the query, every
+ * string scrubbed, five slots per ring, `failed` empty, and the error ring fed by crashReport's own path.
+ */
+import { afterEach, describe, expect, it } from "vitest";
+import { buildReportContext, captureReportContext, holdReportContext, notePage, resetTrailForTests, takeReportContext, type CaptureEnv } from "./fixDeskContext";
+import { recentErrors, reportCrash, resetCrashReportsForTests } from "@/lib/crashReport";
+import { openGuideFeedback } from "@/lib/guideFeedback";
+
+const env = (over: Partial<CaptureEnv> = {}): CaptureEnv => ({
+  pathname: "/quests",
+  search: "",
+  w: 390.4,
+  h: 844,
+  dpr: 3,
+  touch: true,
+  theme: "dark",
+  locale: "es-CR",
+  ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+  bundle: "index-B6yHa53f",
+  scrollY: 120.7,
+  errors: [],
+  trail: [],
+  now: new Date("2026-12-04T10:00:00Z"),
+  ...over,
+});
+
+afterEach(() => {
+  resetTrailForTests();
+  resetCrashReportsForTests();
+  window.history.replaceState(null, "", "/");
+});
+
+describe("buildReportContext", () => {
+  it("holds the version, the viewport, touch, theme, locale, browser family, bundle and scroll", () => {
+    const c = buildReportContext(env());
+    expect(c).toEqual({
+      v: 1,
+      path: "/quests",
+      viewport: { w: 390, h: 844, dpr: 3 },
+      touch: true,
+      theme: "dark",
+      locale: "es-CR",
+      browser: "Safari 17 iOS",
+      bundle: "index-B6yHa53f",
+      scrollY: 121,
+      errors: [],
+      failed: [],
+      trail: [],
+      capturedAt: "2026-12-04T10:00:00.000Z",
+    });
+  });
+
+  it("keeps the pathname only, scrubbed: no query, no fragment, no address or long number", () => {
+    const c = buildReportContext(env({ pathname: "/people/someone@example.org/12345678?x=1#y", search: "?token=abc" }));
+    expect(c.path).toBe("/people/<email>/<number>");
+    expect(JSON.stringify(c)).not.toMatch(/token|abc|example\.org|12345678/);
+  });
+
+  it("takes place, view and tab on Admin, and nothing else from the query", () => {
+    const c = buildReportContext(env({ pathname: "/admin", search: "?place=fire&view=fixes&tab=feedback&helper=open&email=a@b.co" }));
+    expect(c.view).toEqual({ place: "fire", view: "fixes", tab: "feedback" });
+    expect(JSON.stringify(c)).not.toMatch(/helper|a@b/);
+  });
+
+  it("takes nothing from the query off Admin", () => {
+    const c = buildReportContext(env({ pathname: "/quests", search: "?place=fire&view=x" }));
+    expect(c.view).toBeUndefined();
+  });
+
+  it("drops an Admin key that is not a short plain word", () => {
+    const c = buildReportContext(env({ pathname: "/admin", search: "?place=fire%20%3Cscript%3E&view=" }));
+    expect(c.view).toBeUndefined();
+  });
+
+  it("keeps the last five errors, scrubbed and cut to 300, and the last five pages", () => {
+    const errors = Array.from({ length: 7 }, (_, i) => ({ message: `boom ${i} for x@y.org ${"z".repeat(400)}`, at: i }));
+    const c = buildReportContext(env({ errors, trail: ["/a", "/b?q=1", "/c", "/d", "/e", "/f#g"] }));
+    expect(c.errors).toHaveLength(5);
+    expect(c.errors[0].message.startsWith("boom 2 for <email>")).toBe(true);
+    expect(c.errors.every((e) => e.message.length <= 300)).toBe(true);
+    expect(c.trail).toEqual(["/b", "/c", "/d", "/e", "/f"]);
+  });
+
+  it("reads a theme it does not know as light, and a locale of the wrong shape as empty", () => {
+    const c = buildReportContext(env({ theme: undefined, locale: "<script>" }));
+    expect(c.theme).toBe("light");
+    expect(c.locale).toBe("");
+  });
+});
+
+describe("the rings", () => {
+  it("the trail keeps five pathnames and counts a repeat once", () => {
+    for (const p of ["/a", "/a", "/b", "/c?x=1", "/d", "/e", "/f"]) notePage(p);
+    window.history.replaceState(null, "", "/f?secret=1");
+    expect(captureReportContext().trail).toEqual(["/b", "/c", "/d", "/e", "/f"]);
+  });
+
+  it("crashReport notes every reported error in a five-slot ring, scrubbed, past its own sending limits", () => {
+    const sender = { sent: 0, send() { this.sent++; }, now: () => 1000 };
+    for (let i = 0; i < 7; i++) reportCrash(new Error(`fault ${i} at me@example.org`), "boundary", sender);
+    const ring = recentErrors();
+    expect(ring).toHaveLength(5);
+    expect(ring.map((e) => e.message)).toEqual(["fault 2 at <email>", "fault 3 at <email>", "fault 4 at <email>", "fault 5 at <email>", "fault 6 at <email>"]);
+    // The page sent one (the gap between reports), and still remembers five.
+    expect(sender.sent).toBe(1);
+  });
+
+  it("crashReport leaves noise out of the ring", () => {
+    reportCrash({ message: "Script error." }, "error", { send() {}, now: () => 1 });
+    expect(recentErrors()).toEqual([]);
+  });
+});
+
+describe("the press", () => {
+  it("the footer's button captures the page at the press, held once for this page", () => {
+    window.history.replaceState(null, "", "/gratitude?x=1");
+    openGuideFeedback();
+    const c = takeReportContext("/gratitude");
+    expect(c?.path).toBe("/gratitude");
+    expect(takeReportContext("/gratitude")).toBeNull();
+  });
+
+  it("a context held for another page is not handed out here", () => {
+    holdReportContext(buildReportContext(env({ pathname: "/a" })));
+    expect(takeReportContext("/b")).toBeNull();
+  });
+
+  it("failed is always empty: there is no one door to record it from", () => {
+    expect(captureReportContext().failed).toEqual([]);
+  });
+});
