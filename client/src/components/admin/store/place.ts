@@ -19,6 +19,8 @@ export const PLACE: PlaceMeta = {
     { key: "record", label: msg({ message: "The record", context: "the Store, a page: what moved, by whom and when" }) },
     { key: "investors", label: msg({ message: "Investors", context: "the Store, a page: who holds a key to the investor page, and what an investor may see" }) },
     { key: "plans", label: msg({ message: "Capital plans", context: "the Store, a page: links to the village's own planning documents" }) },
+    // Rye, 4 Dec 2026: "token sending is in the store with a list of which accounts did what changes and how many total tokens".
+    { key: "fix-thanks", label: msg({ message: "Thanks for fixes", context: "the Store, a page: who is owed thanks for the fixes they reported, and sending it" }) },
     // Opened by address only: one person's money (`&id=<userId>`), from Find a person or a record row.
     { key: "person", label: msg({ message: "One person", context: "the Store, a page: one person's money" }), hidden: true },
     // Opened by address only: one Moon recap's pay road (`&id=<recapId>`), two people's moves.
@@ -29,8 +31,8 @@ export const PLACE: PlaceMeta = {
 };
 
 /** The Store's view keys, as the address names them. */
-export type StoreView = "now" | "books" | "record" | "investors" | "person" | "pay" | "plans";
+export type StoreView = "now" | "books" | "record" | "investors" | "person" | "pay" | "plans" | "fix-thanks";
 
 export function storeView(view: string): StoreView {
-  return view === "books" || view === "record" || view === "investors" || view === "person" || view === "pay" || view === "plans" ? view : "now";
+  return view === "books" || view === "record" || view === "investors" || view === "person" || view === "pay" || view === "plans" || view === "fix-thanks" ? view : "now";
 }

@@ -50,6 +50,7 @@ import { mintRecipientRefusal } from "./gratitude";
 import { memberAccount, postTransfer, tokenDef } from "./ledger";
 import { mintCapGuard } from "./mintCap";
 import { handMintSource } from "../../shared/voiceSourceCaps";
+import { parseThanksKey } from "../../shared/fixThanks";
 import type { BallotSetup } from "./ballotSetup";
 import { numberVar, stringVar } from "./variables";
 import {
@@ -181,6 +182,18 @@ export async function approveMintRequest(deps: MintRequestDeps, input: ApproveIn
     return no(409, "This grant has just been decided by somebody else");
   }
 
+  /*
+   * THE POSTING THE ROW NAMES (9999_fix_thanks). A grant asked for through the hand-mint posts `admin_mint` under
+   * `admin_mint:req:<id>`, as it always has. A grant the fix desk's thanks asked for (server/lib/handMint.ts, its `tag`)
+   * carries its own source and key, so the thanks it pays can never move twice whichever door moves it. Only the one
+   * source that door writes is honoured; any other value on the row is refused and the claim is put back.
+   */
+  const ledgerSource = request.ledgerSource ?? handMintSource(request.contribution);
+  const thanks = parseThanksKey(request.ledgerKey);
+  if ((request.ledgerSource !== null || request.ledgerKey !== null) && (request.ledgerSource !== "fix_thanks" || !thanks)) {
+    await releaseApprovalClaim(pool, request.id);
+    return no(409, "This grant names a posting no door of the mint writes, so it cannot be signed. Decline it.");
+  }
   const units = toLedgerUnits(request.tokenSlug, request.amount);
   let r: Awaited<ReturnType<typeof postTransfer>>;
   try {
@@ -190,10 +203,10 @@ export async function approveMintRequest(deps: MintRequestDeps, input: ApproveIn
       tokenType: request.tokenSlug,
       amount: units,
       // The tag the grant was asked with, read from the row like every other term of it.
-      source: handMintSource(request.contribution),
+      source: ledgerSource,
       sourceRef: request.id,
       description: request.reason.slice(0, 500),
-      idempotencyKey: `admin_mint:req:${request.id}`,
+      idempotencyKey: thanks ? `fix_thanks:${thanks.reportId}:${thanks.userId}` : `admin_mint:req:${request.id}`,
     }, mintCapGuard(request.tokenSlug, units));
   } catch (e) {
     await releaseApprovalClaim(pool, request.id);

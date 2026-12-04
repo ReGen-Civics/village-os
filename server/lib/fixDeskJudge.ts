@@ -48,6 +48,8 @@ import { registerJob } from "./scheduler";
 import { boolVar, stringVar } from "./variables";
 import { actsAsFounder } from "../repos/agentAccounts";
 import { deskRowById, roleOf, setDuplicateOf } from "../repos/fixDesk";
+import { setJudgeSize } from "../repos/fixThanks";
+import { judgeSizeFor } from "../../shared/fixThanks";
 import {
   MEMBER_NAMES_MAX,
   memberNames,
@@ -307,6 +309,11 @@ export async function runFixDeskJudge(deps: JudgeDeps): Promise<JudgeRunSummary>
         continue;
       }
       s.judged++;
+      // 5a. THE SIZE (thanks for fixes, docs/FIX_DESK_SPEC.md 7a): green is always small, yellow is the model's word or
+      // medium, red gets none. Its own guarded statement, after the judgment landed, and never over a size a person or a
+      // builder set (server/repos/fixThanks.ts `setJudgeSize`). It changes no lane and no floor.
+      const size = judgeSizeFor(floors.lane, row.kind, answer.size);
+      if (size) await setJudgeSize(pool, row.id, size);
 
       // 6. Accepted without a wait, or it waits.
       if (await acceptIfAllowed(deps, row.id)) s.accepted++;

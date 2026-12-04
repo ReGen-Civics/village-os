@@ -169,6 +169,10 @@ export const CLOSED_NOW: readonly string[] = [
   // Found in composition with train 150, which carries a ballot at once when a vote meets the count. Voting is a
   // person's own act, and no ruling lets an agent vote (the coordinator, 28 Nov 2026): closed under every setting.
   "POST /api/governance/ballots/:id/vote",
+  // Thanks for fixes (server/routes/fixThanks.ts, 4 Dec 2026): it mints, or gives Gratitude as the Game Builder, and
+  // exists only to move value. Rye: "1. Only send tokens when confirmed, token sending is in the store". A person's
+  // press, holding the mint power; born closed to every agent setting.
+  "POST /api/admin/fix-thanks/send",
 ];
 
 /**

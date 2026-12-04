@@ -123,6 +123,9 @@ export const HAND_MINT_SOURCES: readonly string[] = [
   "admin_mint_cash",
   "exchange_stock",
   "circle_treasury_fund",
+  // Thanks for a fix in a minted token (server/lib/fixThanks.ts, 4 Dec 2026): the hand-mint's own decision
+  // (`handMint`), pressed by a person holding `token.mint`, posting under its own tag. A steward deciding to issue.
+  "fix_thanks",
 ];
 
 /** What one token issued and took back in one cycle. All figures MINOR. */

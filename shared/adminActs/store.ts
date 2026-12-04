@@ -6,10 +6,12 @@
  * class of each row is computed from the person-only lists, and none of these rows carries wording made up here
  * about what the money does. The consequence line is the catalog's, or it is empty.
  */
-import { DELETE, PATCH, POST, PUT, bool, date, list, long, num, person, text, inPlace } from "./types";
+import { DELETE, PATCH, POST, PUT, bool, choice, date, list, long, num, person, text, inPlace } from "./types";
 
 /** The cash budget's section of the Treasury page. The same address as the search entry `page.budget` (shared/adminSearch.ts). */
 const CASH_BUDGET = "/governance/treasury#cash-budget";
+/** The Store's Thanks for fixes view. */
+const FIX_THANKS = "/admin?place=store&view=fix-thanks";
 
 export const STORE_ACTS = inPlace("store", [
   // ── Tokens and the mint ──────────────────────────────────────────────────
@@ -303,5 +305,62 @@ export const STORE_ACTS = inPlace("store", [
     synonyms: ["capital plan", "capital plans", "budget document", "planning documents", "carrying costs", "permit tracker"],
     route: PUT("/api/admin/store/capital-plans"),
     fields: [list("plans", "Plans")],
+  },
+  // ── Thanks for fixes (Rye, 4 Dec 2026: "token sending is in the store with a list of which accounts did what changes
+  // and how many total tokens"). Sending moves value, so it asks the mint's own power; a size is a desk act; confirming
+  // that a fix works is a founder's. Every one is a person's press (server/routes/fixThanks.ts).
+  {
+    id: "store.fix-thanks.read", parity: ["A4"], path: FIX_THANKS, power: "admin",
+    title: "Thanks for fixes",
+    help: "Who reported the fixes that went live, what each is owed in thanks, and what was already sent.",
+    synonyms: ["thanks for fixes", "fix thanks", "who helped", "thank reporters", "bug bounty", "feedback rewards"],
+  },
+  {
+    id: "store.fix-thanks.send", parity: ["A4", "A50"], path: FIX_THANKS, power: "token.mint",
+    title: "Send thanks for fixes",
+    help: "Send one person the thanks they are owed for fixes they reported, all at once or one at a time.",
+    synonyms: ["send thanks", "send all", "thank for a fix", "pay reporters"],
+    route: POST("/api/admin/fix-thanks/send"),
+    fields: [person("userId", "To"), list("reportIds", "Which fixes")],
+  },
+  {
+    id: "store.fix-thanks.skip", parity: ["A4"], path: FIX_THANKS, power: "token.mint",
+    title: "Skip a thanks",
+    help: "Mark one thanks as not to be sent, with the sentence that says why. Nothing moves.",
+    synonyms: ["skip thanks", "do not thank"],
+    route: POST("/api/admin/fix-thanks/skip"),
+    fields: [text("reportId", "The report"), person("userId", "Who"), long("why", "Why")],
+  },
+  {
+    id: "store.fix-thanks.unskip", parity: ["A4"], path: FIX_THANKS, power: "token.mint",
+    title: "Un-skip a thanks",
+    help: "Make a skipped thanks owed again.",
+    synonyms: ["unskip thanks", "undo skip"],
+    route: POST("/api/admin/fix-thanks/unskip"),
+    fields: [text("reportId", "The report"), person("userId", "Who")],
+  },
+  {
+    id: "store.fix-thanks.resolve", parity: ["A4"], path: FIX_THANKS, power: "token.mint",
+    title: "Check a thanks that stopped part way",
+    help: "Ask the ledger whether a thanks that stopped part way moved, and record it as sent or owed again. Nothing moves.",
+    synonyms: ["stuck thanks", "resolve thanks"],
+    route: POST("/api/admin/fix-thanks/resolve"),
+    fields: [text("reportId", "The report"), person("userId", "Who")],
+  },
+  {
+    id: "store.fix-thanks.size", parity: ["A4"], path: FIX_THANKS, power: "admin",
+    title: "Change a fix's size",
+    help: "Say whether a fix was small, medium or large, which decides what its reporter is thanked.",
+    synonyms: ["fix size", "small medium large"],
+    route: POST("/api/admin/fix-thanks/size"),
+    fields: [text("rootId", "The fix"), choice("size", "Size", ["small", "medium", "large"])],
+  },
+  {
+    id: "store.fix-thanks.confirm", parity: ["A4"], path: FIX_THANKS, power: "founder",
+    title: "Confirm a fix works",
+    help: "Say a live fix works when nobody who reported it has answered, so its reporters can be thanked. Nothing moves.",
+    synonyms: ["confirm fix", "it works", "fix confirmed"],
+    route: POST("/api/admin/fix-thanks/confirm"),
+    fields: [text("rootId", "The fix")],
   },
 ]);

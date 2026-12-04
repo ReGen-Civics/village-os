@@ -219,7 +219,9 @@ describe.skipIf(!configured)("the fix desk's spine, on a real schema", () => {
       expect(mine.items.map((i: any) => i.id)).toEqual([root]);
       expect(mine.items[0]).toMatchObject({ id: root, status: "new", pagePath: "/quests/q-12", others: 2, verdict: null });
       // The contract the form reads, exactly.
-      expect(Object.keys(mine.items[0]).sort()).toEqual(["createdAt", "id", "kind", "notes", "others", "pagePath", "status", "title", "understood", "verdict", "words", "workState"]);
+      // `thanked`: what they were thanked on this report (thanks for fixes), null until a thanks is sent.
+      expect(Object.keys(mine.items[0]).sort()).toEqual(["createdAt", "id", "kind", "notes", "others", "pagePath", "status", "thanked", "title", "understood", "verdict", "words", "workState"]);
+      expect(mine.items[0].thanked).toBeNull();
 
       const bens = await (await call("/api/feedback/mine", { as: "m-ben" })).json();
       expect(bens.items[0]).toMatchObject({ id: ben, others: 2, pagePath: "/wall" });

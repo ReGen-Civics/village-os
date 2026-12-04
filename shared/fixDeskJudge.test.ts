@@ -136,6 +136,14 @@ describe("readJudgeAnswer (the sorting call)", () => {
     const { wordsSuffice: _, ...without } = good;
     expect(readJudgeAnswer(without)!.wordsSuffice).toBe(false);
   });
+  it("reads the size only when it is one of the three, and asks for it in the same sorting answer (thanks for fixes)", () => {
+    expect(readJudgeAnswer({ ...good, size: "large" })!.size).toBe("large");
+    expect(readJudgeAnswer({ ...good, size: "huge" })!.size).toBeUndefined();
+    expect(readJudgeAnswer(good)!.size).toBeUndefined();
+    expect(readJudgeAnswer({ ...good, size: "medium", lane: "blue" })).toBeNull();
+    expect(judgeSystemPrompt()).toContain('"size": "small" | "medium" | "large"');
+    expect(repeatSystemPrompt()).not.toContain("size");
+  });
 });
 
 describe("the floors", () => {

@@ -51,6 +51,8 @@ import { boolVar, stringVar } from "../lib/variables";
 import { recordEvent } from "../lib/events";
 import { feedbackTotals } from "../repos/feedbackTotals";
 import { fixDeskHelpers } from "../repos/fixDeskHelpers";
+import { thanksOfReporter } from "../repos/fixThanks";
+import { tokenDef } from "../lib/ledger";
 import {
   buildersSeePicture,
   FEEDBACK_SHOT_PREFIX,
@@ -269,10 +271,13 @@ export function register(app: Express, deps: Deps): void {
     const pool = getPool();
     const rows = await myReports(pool, me.id);
     const rootOf = (r: { id: string; duplicateOf: string | null }) => r.duplicateOf ?? r.id;
-    const [counts, notes] = await Promise.all([
+    const [counts, notes, thanks] = await Promise.all([
       repeatCounts(pool, rows.map(rootOf)),
       notesFor(pool, Array.from(new Set(rows.flatMap((r) => [r.id, rootOf(r)])))),
+      thanksOfReporter(pool, me.id),
     ]);
+    // What they were thanked on each report: the amount and the token's name, and nothing else (no presser, no note).
+    const thankedOn = new Map(thanks.map((t) => [t.feedbackId, { amount: t.amount, tokenName: tokenDef(t.tokenSlug)?.name ?? t.tokenSlug }]));
     const items = rows.map((r): MyReportItem => {
       const root = rootOf(r);
       const isRepeat = root !== r.id;
@@ -302,6 +307,7 @@ export function register(app: Express, deps: Deps): void {
         verdict: r.verdict as MyReportItem["verdict"],
         others,
         createdAt: r.createdAt,
+        thanked: thankedOn.get(r.id) ?? null,
       };
     });
     res.json({ items });

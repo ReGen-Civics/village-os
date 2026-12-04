@@ -563,6 +563,18 @@ describe.skipIf(!DB_CONFIGURED)("the per-cycle cap counts issuance, net, from ev
     expect(cosigned.map((r: any) => String(r.source))).toEqual(["admin_mint_cash"]);
     await setVar("ledger.admin_mint_cosign_over", "0");
 
+    // Door 2, as thanks for a fix (4 Dec 2026, server/lib/fixThanks.ts): the hand-mint's own decision (`handMint`),
+    // pressed from the Store, posting `fix_thanks`. A live fix Ora reported and said is fixed, paid in this token.
+    await testDb!.conn.query( // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
+      "INSERT INTO feedback_items (id, kind, title, detail, submitted_by, fingerprint, status, reporter_verdict, work_brief, live_at) " +
+        "VALUES ('fb-capprobe', 'bug', 'The wall is blank', 'It shows nothing.', ?, 'fp-capprobe', 'done', 'fixed', 'Show the wall again\nIt is blank.', NOW())",
+      [oraId],
+    );
+    await setVar("feedback.thanks_token", slug);
+    const thanked = await call("POST", "/api/admin/fix-thanks/send", { userId: oraId }, founderToken);
+    expect(thanked.status, `thanks: ${thanked.text.slice(0, 300)}`).toBe(200);
+    expect(thanked.json.sent, `thanks: ${thanked.text.slice(0, 300)}`).toBe(1);
+
     // Door 4 (0200): a circle treasury funded from the same faucet. Resources
     // hard-depends on `map` (`requires` in shared/modules.ts), and a missing
     // dependency answers 409 on the lifecycle write, so the map goes on first.
