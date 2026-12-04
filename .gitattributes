@@ -64,3 +64,7 @@ scripts/release-train.mjs text eol=lf
 
 # Run by cron on Linux: a CRLF first line breaks it. Same reason as the line above.
 ops/backup/compose-backup.sh text eol=lf
+
+# Every fix's pull request adds one line to this list (docs/FIX_DESK_SPEC.md section 8.4). A union merge keeps
+# both sides' lines, so two fixes landing in one train never conflict here.
+shared/fixDeskLanded.ts merge=union

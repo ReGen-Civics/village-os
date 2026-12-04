@@ -907,6 +907,36 @@ describe.skipIf(!configured)("an erasure that stops part way", () => {
     expect((await erasureRecord(pool, id))?.stepsDone).toContain("feedback-screenshots-after-tombstone");
   });
 
+  /*
+   * THE FIX DESK'S TRACES LEAVE WITH THEM TOO (docs/FIX_DESK_SPEC.md section 4.1): the page's state and the guide's
+   * answers come off their reports, and their id comes off every note they wrote. The words stay, and a neighbour's
+   * page state, answers and notes stay.
+   */
+  it("clears the page's state and answers on their reports and their id on their notes, and keeps a neighbour's", async () => {
+    const id = "er-fixdesk-1";
+    const neighbour = "er-fixdesk-n";
+    const target = await seedMember(id);
+    await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES (?,?,?,'x') ON DUPLICATE KEY UPDATE `name` = VALUES(`name`)", [neighbour, "Ash Neighbour", `${neighbour}@examples.invalid`]);
+    for (const [fid, who] of [["fb-fd-1", id], ["fb-fd-2", neighbour]]) {
+      await q(
+        "INSERT INTO `feedback_items` (`id`, `kind`, `title`, `detail`, `submitted_by`, `fingerprint`, `may_relay`, `context_json`, `understood`, `answers_json`) VALUES (?,?,?,?,?,?,0,?,?,?)",
+        [fid, "bug", "The wall is blank", "The gratitude wall shows nothing.", who, `fp-${fid}`, "{\"v\":1,\"path\":\"/wall\"}", "The wall is blank.", "[{\"q\":\"Which?\",\"a\":\"Mine\"}]"],
+      );
+    }
+    await q("INSERT INTO `feedback_notes` (`id`, `feedback_id`, `author_kind`, `author_id`, `body`) VALUES ('fbn-er-1', 'fb-fd-2', 'reporter', ?, 'their answer'), ('fbn-er-2', 'fb-fd-2', 'reporter', ?, 'a neighbour answer')", [id, neighbour]);
+
+    await anonymizeMember(pool, target, "admin-1", deps());
+
+    expect(await q("SELECT `id`, `title`, `context_json`, `answers_json` FROM `feedback_items` WHERE `id` IN ('fb-fd-1','fb-fd-2') ORDER BY `id`")).toEqual([
+      { id: "fb-fd-1", title: "The wall is blank", context_json: null, answers_json: null },
+      { id: "fb-fd-2", title: "The wall is blank", context_json: "{\"v\":1,\"path\":\"/wall\"}", answers_json: "[{\"q\":\"Which?\",\"a\":\"Mine\"}]" },
+    ]);
+    expect(await q("SELECT `id`, `author_id`, `body` FROM `feedback_notes` WHERE `id` IN ('fbn-er-1','fbn-er-2') ORDER BY `id`")).toEqual([
+      { id: "fbn-er-1", author_id: null, body: "their answer" },
+      { id: "fbn-er-2", author_id: neighbour, body: "a neighbour answer" },
+    ]);
+  });
+
   it("keeps every ombuds-door record and blanks only who asked, and a second run changes nothing (D10a)", async () => {
     const id = "er-ombuds-1";
     const target = await seedMember(id);

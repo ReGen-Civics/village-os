@@ -102,6 +102,12 @@ const SKIPPED = [
   "docs/modules/tools-hub.md",
   "docs/modules/village-map.md",
 
+  // The fix desk's build spec, the same reason: it names the files it asks a
+  // lane to write (`shared/fixDeskContext.ts`, the 9999_ migration). Its own
+  // clearing rule deletes each section as its piece goes live; delete this
+  // line with the file.
+  "docs/FIX_DESK_SPEC.md",
+
   // The superseded upgrade plan, the dated work orders and the fleet ledger
   // that used to be skipped here left this tree on 2026-10-02 for the
   // maintainers' private operations repository, so there is nothing to skip.

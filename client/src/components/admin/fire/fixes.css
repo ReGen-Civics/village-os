@@ -1,0 +1,124 @@
+/*
+ * THE FIRE'S BOARD OF FIXES & FEATURES: its own look (RELEASE-1 rule 5: no new Tailwind utility in admin code). Plain
+ * fx-* classes, imported by FixesView.tsx only, so this ships in the Fire's chunk. No new colours: the garden's own
+ * tokens, then the app's semantic ones. Night by default, as the garden is.
+ */
+.fx { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; min-width: 0; color: var(--garden-ink, var(--color-foreground)); }
+.fx-head { display: grid; gap: 0.5rem; max-width: 48rem; }
+.fx-title { margin: 0; font-family: var(--font-display, inherit); font-size: 1.75rem; font-weight: 800; line-height: 1.15; }
+.fx-lede, .fx-relay, .fx-calm, .fx-tally { margin: 0; font-size: 0.95rem; line-height: 1.55; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
+.fx-calm, .fx-tally { padding: 0.625rem 0.875rem; border-radius: 0.75rem; border: 1px dashed var(--garden-line, var(--color-border)); }
+.fx-link { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: var(--garden-gold, var(--color-notice)); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; overflow-wrap: anywhere; }
+.fx-link:focus-visible, .fx-face:focus-visible, .fx-col-fold:focus-visible, .fx-select:focus-visible, .fx-section-head:focus-visible { outline: 2px solid var(--garden-gold-lit, var(--color-ring)); outline-offset: 2px; }
+
+/* The vitals: one row of tiles, four across on a wide screen, two on a phone. */
+.fx-vitals { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.fx-vital { display: grid; gap: 0.25rem; min-width: 0; padding: 0.75rem 0.875rem; border-radius: 0.875rem; border: 1px solid var(--garden-line, var(--color-border)); background: var(--garden-raised, var(--color-muted)); }
+.fx-vital-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--garden-gold, var(--color-notice)); }
+.fx-vital-n { font-family: var(--font-display, inherit); font-size: 1.9rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.fx-vital-of { font-family: inherit; font-size: 0.95rem; font-weight: 600; }
+.fx-vital-hint { font-size: 0.8rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
+@media (max-width: 30rem) {
+  .fx-vitals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* The board: four columns side by side from 48rem, scrolled sideways when the work is narrow; on a phone they stand one
+   under another and each folds under its own header. */
+.fx-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 48rem) {
+  .fx-board { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(11.5rem, 1fr); overflow-x: auto; padding-bottom: 0.5rem; align-items: start; }
+}
+.fx-col { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; padding: 0.75rem; border-radius: 1rem; border: 1px solid var(--garden-line, var(--color-border)); background: var(--garden-surface, var(--color-card)); }
+.fx-col[data-fixes-col="waiting"] { border-color: var(--garden-gold, var(--color-notice)); }
+.fx-col-head { margin: 0; font-size: 0.9rem; font-weight: 700; }
+.fx-col-fold, .fx-col-name { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.fx-col-fold { justify-content: flex-start; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; text-align: left; }
+.fx-col-fold::after { content: ""; width: 0.5rem; height: 0.5rem; margin-left: auto; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+.fx-col-fold[aria-expanded="true"]::after { transform: rotate(-135deg); }
+.fx-col-name { display: none; min-height: 2rem; }
+@media (max-width: 47.99rem) {
+  .fx-col[data-folded] > .fx-cards, .fx-col[data-folded] > .fx-col-empty { display: none; }
+}
+@media (min-width: 48rem) {
+  .fx-col-fold { display: none; }
+  .fx-col-name { display: flex; }
+}
+.fx-count { min-width: 1.75rem; padding: 0 0.5rem; border-radius: 999px; border: 1px solid var(--garden-line, var(--color-border)); text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fx-col-empty { margin: 0; font-size: 0.85rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
+.fx-cards { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+
+/* A card's face: the whole card is the one press that opens it. */
+.fx-face { display: grid; gap: 0.3rem; width: 100%; min-width: 0; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid var(--garden-line, var(--color-border)); background: var(--garden-raised, var(--color-muted)); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.fx-face:hover { border-color: var(--garden-gold, var(--color-notice)); }
+.fx-face[aria-current="true"] { border-color: var(--garden-gold, var(--color-notice)); box-shadow: inset 0 0 0 1px var(--garden-gold, var(--color-notice)); }
+.fx-face[data-fixes-lane="red"] { border-left: 4px solid var(--color-destructive, var(--garden-gold)); }
+.fx-face-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+.fx-face-title { font-weight: 700; overflow-wrap: anywhere; }
+.fx-face-line { font-size: 0.82rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); overflow-wrap: anywhere; }
+.fx-face-back { color: var(--garden-gold, var(--color-notice)); font-weight: 600; }
+.fx-kind, .fx-status { display: inline-flex; align-items: center; padding: 0.0625rem 0.5rem; border-radius: 999px; border: 1px solid var(--garden-line, var(--color-border)); font-size: 0.72rem; font-weight: 700; }
+
+/* The lane: a word beside a mark whose shape differs (circle, diamond, square), so colour is never the only sign. */
+.fx-lane { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 700; }
+.fx-lane-mark { display: inline-block; flex: none; width: 0.6rem; height: 0.6rem; border: 2px solid var(--garden-ink-soft, var(--color-muted-foreground)); border-radius: 2px; background: transparent; }
+[data-lane="green"] > .fx-lane-mark { border-color: var(--color-green-light, var(--garden-living)); background: var(--color-green-light, var(--garden-living)); border-radius: 50%; }
+[data-lane="yellow"] > .fx-lane-mark { border-color: var(--garden-gold, var(--color-notice)); background: var(--garden-gold, var(--color-notice)); transform: rotate(45deg); }
+[data-lane="red"] > .fx-lane-mark { border-color: var(--color-destructive, var(--garden-gold)); background: var(--color-destructive, var(--garden-gold)); border-radius: 0; }
+.fx-lane-choice[aria-pressed="true"] { border-color: var(--garden-gold, var(--color-notice)); font-weight: 700; }
+
+/* The open card: the full width of the work, above the board. */
+.fx-open { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.875rem; min-width: 0; padding: 1rem; border-radius: 1rem; border: 2px solid var(--garden-gold, var(--color-notice)); background: var(--garden-surface, var(--color-card)); }
+.fx-open[data-fixes-lane="red"] { border-color: var(--color-destructive, var(--garden-gold)); }
+.fx-open-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.fx-open-title { margin: 0; font-family: var(--font-display, inherit); font-size: 1.35rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.fx-judge, .fx-meta { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--garden-ink-soft, var(--color-muted-foreground)); overflow-wrap: anywhere; }
+.fx-label { font-size: 0.8rem; font-weight: 700; color: var(--garden-ink, var(--color-foreground)); }
+.fx-said { margin: 0; padding: 0.5rem 0.75rem; border-radius: 0.625rem; border: 1px solid var(--garden-living, var(--color-primary)); font-weight: 600; }
+.fx-said-no { border-color: var(--color-destructive, var(--garden-gold)); }
+.fx-section { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--garden-line, var(--color-border)); }
+.fx-section-head { margin: 0; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--garden-gold, var(--color-notice)); }
+details.fx-section > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.fx-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.fx-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid var(--garden-line, var(--color-border)); background: var(--garden-raised, var(--color-muted)); }
+.fx-words { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.fx-qa, .fx-context { display: grid; gap: 0.375rem; margin: 0; }
+.fx-qa dt, .fx-context dt { font-size: 0.8rem; font-weight: 700; }
+.fx-qa dd, .fx-context dd { margin: 0; overflow-wrap: anywhere; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
+@media (min-width: 40rem) {
+  .fx-context > div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 0.75rem; }
+}
+.fx-notes, .fx-repeats { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.fx-note { display: grid; gap: 0.25rem; padding: 0.5rem 0.75rem; border-radius: 0.625rem; border: 1px solid var(--garden-line, var(--color-border)); }
+.fx-note[data-author="reporter"] { border-left: 3px solid var(--garden-gold, var(--color-notice)); }
+.fx-select { flex: 1 1 12rem; min-width: 0; min-height: 44px; max-width: 100%; padding: 0 0.75rem; border-radius: 0.5rem; border: 1px solid var(--garden-line, var(--color-border)); background: var(--garden-surface, var(--color-card)); color: inherit; font: inherit; }
+/* Plain words first: the relay's line leads, its machinery waits behind "How to change this". */
+.fx-relay { display: grid; gap: 0.25rem; }
+.fx-relay-lead { margin: 0; color: var(--garden-ink, var(--color-foreground)); }
+.fx-more > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--garden-gold, var(--color-notice)); font-weight: 600; }
+.fx-more > p { margin: 0; }
+/* The two faces of the view (docs/FIX_DESK_SPEC.md 7a): the board, and who helped. The chosen one is gold. */
+.fx-switch { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.25rem; border-radius: 0.875rem; border: 1px solid var(--garden-line, var(--color-border)); justify-self: start; }
+.fx-switch-btn { min-height: 44px; padding: 0 1rem; border: 0; border-radius: 0.625rem; background: transparent; color: var(--garden-ink-soft, var(--color-muted-foreground)); font: inherit; font-weight: 600; cursor: pointer; }
+.fx-switch-btn[aria-pressed="true"] { background: var(--garden-gold, var(--color-notice)); color: var(--garden-band, var(--color-background)); }
+.fx-switch-btn:focus-visible { outline: 2px solid var(--garden-gold-lit, var(--color-ring)); outline-offset: 2px; }
+/* Who helped: a table from 40rem up, one card per person below it. */
+.fx-helpers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-width: 0; }
+.fx-helpers-wide { overflow-x: auto; border-radius: 1rem; border: 1px solid var(--garden-line, var(--color-border)); background: var(--garden-surface, var(--color-card)); }
+.fx-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.fx-table th, .fx-table td { padding: 0.625rem 0.75rem; text-align: left; border-bottom: 1px solid var(--garden-line, var(--color-border)); }
+.fx-table thead th { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--garden-gold, var(--color-notice)); }
+.fx-table tbody th { font-weight: 700; overflow-wrap: anywhere; }
+.fx-table tbody tr:last-child > * { border-bottom: 0; }
+.fx-num { text-align: right; font-variant-numeric: tabular-nums; }
+.fx-table .fx-num { text-align: right; }
+.fx-table tbody td:last-child { white-space: nowrap; }
+.fx-helpers-narrow { display: none; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.fx-helper-card { display: grid; gap: 0.375rem; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid var(--garden-line, var(--color-border)); background: var(--garden-raised, var(--color-muted)); }
+.fx-helper-card > .fx-face-title { margin: 0; }
+.fx-helper-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem 0.75rem; margin: 0; }
+.fx-helper-counts dt { font-size: 0.72rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
+.fx-helper-counts dd { margin: 0; font-family: var(--font-display, inherit); font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+@media (max-width: 39.99rem) {
+  .fx-helpers-wide { display: none; }
+  .fx-helpers-narrow { display: grid; }
+}

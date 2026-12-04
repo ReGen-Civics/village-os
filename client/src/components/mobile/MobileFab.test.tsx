@@ -14,6 +14,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import type { CompanionView } from "@shared/companionItems";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 
 const session = vi.hoisted(() => ({
   user: null as null | { id: string; name: string; role?: string },
@@ -34,14 +35,20 @@ vi.mock("@/lib/gameApi", () => ({
 }));
 vi.mock("@/lib/entranceStatus", () => ({ useEntranceStands: () => session.entrance }));
 vi.mock("@/components/profileDash/YourCompanions", () => ({ default: () => <p>the companions panel</p> }));
-vi.mock("@/components/feedback/GuideFeedback", () => ({
-  default: ({ guide }: { guide: string }) => <p>the feedback form for {guide}</p>,
-}));
 
 import MobileFab, { ADMIN_HELPER_HREF, ASK_GUIDE_HREF, cornerRows, guideDoors } from "./MobileFab";
-import { openGuideFeedback, releaseFeedback } from "@/lib/guideFeedback";
+import { OPEN_FEEDBACK_EVENT, openGuideFeedback } from "@/lib/guideFeedback";
 
-const t = ({ message }: { message: string }) => message;
+/** Every press that asks the app's root for the form (components/feedback/FixDeskRoot.tsx), heard on window. */
+function listenForTheForm(): { asked: () => number; stop: () => void } {
+  let n = 0;
+  const on = () => void n++;
+  window.addEventListener(OPEN_FEEDBACK_EVENT, on);
+  return { asked: () => n, stop: () => window.removeEventListener(OPEN_FEEDBACK_EVENT, on) };
+}
+
+/** The page's `t` for the pure helpers: each sentence arrives as a `msg` descriptor, read by the runtime the page uses. */
+const t = (d: MessageDescriptor) => i18n._(d);
 /** A companion; the first a member has is their personal one, which the guide's row stands for. */
 const companion = (id: string, name: string, open = 0, scope: "personal" | "role" = "role", art = "scarlet-macaw") =>
   ({
@@ -81,8 +88,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  // The open form is held per page across corners (lib/guideFeedback.ts); a case starts with nothing held.
-  releaseFeedback();
 });
 
 /*
@@ -121,8 +126,8 @@ describe("cornerRows", () => {
       ["admin", ADMIN_HELPER_HREF, true],
     ]);
     expect(guideDoors({ admin: false, t }).map((d) => d.key)).toEqual(["ask", "feedback"]);
-    // Share feedback opens inside the panel; it is never a page of its own again.
-    expect(guideDoors({ admin: false, t })[1]).toMatchObject({ opens: "feedback", label: "Share feedback" });
+    // Fixes & features (once "Share feedback") asks the app's root for the form; it is never a page of its own again.
+    expect(guideDoors({ admin: false, t })[1]).toMatchObject({ opens: "feedback", label: "Fixes & features" });
     expect(ADMIN_HELPER_HREF).toBe("/admin?helper=open");
   });
 
@@ -231,19 +236,25 @@ describe("the corner, drawn", () => {
     }
   });
 
-  it("draws nothing inside Admin, where Admin's own Ask holds the corner", async () => {
+  /*
+   * Inside Admin the companions draw nothing, and the Fixes & features button still stands on a phone where this
+   * corner is mounted (the /admin/... pages that draw Layout), because this corner hosts the form there.
+   */
+  it("draws nothing inside Admin: Admin's own Ask holds the companions' corner, and the root stands the round button there", async () => {
     session.user = { id: "u1", name: "Ana", role: "admin" };
     session.admin = true;
-    const { container } = await renderAt("/admin");
-    expect(container.querySelector("[data-mobile-fab]")).toBeNull();
-    cleanup();
-    const again = await renderAt("/admin/settings");
-    expect(again.container.querySelector("[data-mobile-fab]")).toBeNull();
+    for (const at of ["/admin/review", "/admin/settings"]) {
+      const { container } = await renderAt(at);
+      expect(container.querySelector("[data-fab-trigger]")).toBeNull();
+      // The round button on Admin is FixDeskRoot's (FixDeskRoot.test.tsx), so this corner draws none: never two.
+      expect(container.querySelectorAll("[data-mobile-fab]")).toHaveLength(0);
+      cleanup();
+    }
   });
 
-  it("stays at every width", async () => {
+  it("keeps the companions at every width", async () => {
     const { container } = await renderAt();
-    expect(container.querySelector("[data-mobile-fab]")!.className).not.toMatch(/\bmd:hidden\b/);
+    expect(container.querySelector("[data-mobile-fab]:not([data-fixes-corner])")!.className).not.toMatch(/\bmd:hidden\b/);
   });
 
   it("closes on Escape and hands focus back to the trigger, and the arrows walk the rows", async () => {
@@ -288,63 +299,33 @@ describe("the corner, drawn", () => {
 });
 
 /*
- * SHARE FEEDBACK MOVED INTO THE GUIDE'S PANEL (the fold of /feedback, 26 Nov 2026): a door inside the
- * panel, and three ways to open the panel straight on the form, on the page the member is looking at.
+ * FIXES & FEATURES FROM THE CORNER (the hosting move, 4 Dec 2026): the guide's door asks the app's root for the form
+ * and steps away. The corner hosts no form of its own any more, so an open event or `#feedback` opens nothing here
+ * (MobileFab.onePanel.test.tsx proves the root and the corner together draw one panel).
  */
-describe("Share feedback, in the guide's panel", () => {
+describe("Fixes & features, from the guide's panel", () => {
   afterEach(() => window.history.replaceState(null, "", "/"));
 
-  it("opens the form inside the panel from its door, and goes back to the doors", async () => {
+  it("asks the root for the form from its door, and the guide's panel steps away", async () => {
     session.user = { id: "u1", name: "Ana" };
     await renderAt();
     fireEvent.click(screen.getByRole("button", { name: "Open help" }));
     fireEvent.click(row(/Ceiba/)!);
-    fireEvent.click(document.querySelector('[data-guide-door="feedback"]')!);
-    expect(await screen.findByText("the feedback form for Ceiba")).toBeInTheDocument();
-    expect(document.querySelector("[data-guide-doors]")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(document.querySelector('[data-guide-door="feedback"]')).not.toBeNull();
+    const form = listenForTheForm();
+    try {
+      fireEvent.click(document.querySelector('[data-guide-door="feedback"]')!);
+      expect(form.asked()).toBe(1);
+      expect(screen.queryByRole("dialog", { name: "Ceiba" })).toBeNull();
+    } finally {
+      form.stop();
+    }
   });
 
-  it("opens straight on the form for the footer's door, an event any page can send", async () => {
-    await renderAt("/quests");
-    act(() => openGuideFeedback());
-    expect(await screen.findByRole("dialog", { name: "Ceiba" })).toBeInTheDocument();
-    expect(await screen.findByText("the feedback form for Ceiba")).toBeInTheDocument();
-  });
-
-  it("opens on #feedback, which is where /feedback sends a member, and takes the hash off", async () => {
+  it("hosts nothing when the open event fires or #feedback arrives: that is the root's", async () => {
     window.history.replaceState(null, "", "/quests#feedback");
     await renderAt("/quests");
-    expect(await screen.findByText("the feedback form for Ceiba")).toBeInTheDocument();
-    expect(window.location.hash).toBe("");
-  });
-
-  /*
-   * A COLD /feedback LOST THE FORM 12 TIMES IN 16 (fold QA round 1). The loading screen drew a corner of its
-   * own, which read the hash, took it off and opened the form, and was then unmounted. The request is held
-   * outside the corner now, so the corner that replaces it opens on the form from its first render.
-   */
-  it("keeps the form open across a corner that unmounts and a new one that mounts, and lets it go on close", async () => {
-    window.history.replaceState(null, "", "/#feedback");
-    const first = await renderAt("/");
-    expect(await screen.findByText("the feedback form for Ceiba")).toBeInTheDocument();
-    expect(window.location.hash).toBe("");
-    first.unmount();
-    await renderAt("/");
-    expect(await screen.findByText("the feedback form for Ceiba")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Close your companions" }));
-    cleanup();
-    await renderAt("/");
-    expect(screen.queryByText("the feedback form for Ceiba")).toBeNull();
-  });
-
-  it("opens the form behind the portal entrance when the footer asks, and draws no corner there", async () => {
-    session.entrance = true;
-    const { container } = await renderAt("/gratitude");
-    expect(container.querySelector("[data-mobile-fab]")).toBeNull();
     act(() => openGuideFeedback());
-    expect(await screen.findByText("the feedback form for Ceiba")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("keeps Tab inside the panel, and keeps the night in dark mode (a scene, not a dialog of words)", async () => {
@@ -364,11 +345,53 @@ describe("Share feedback, in the guide's panel", () => {
     fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(last);
   });
+});
 
-  it("opens the panel on a page that draws no corner, a founding page", async () => {
-    const { container } = await renderAt("/roles");
-    expect(container.querySelector("[data-mobile-fab]")).toBeNull();
-    act(() => openGuideFeedback());
-    expect(await screen.findByText("the feedback form for Ceiba")).toBeInTheDocument();
+/*
+ * THE PHONE'S RIGHT-HAND CORNER (Rye, 4 Dec 2026: "have the button on mobile on the FAB on the bottom right").
+ * Where it stands is MobileFab.corners.test.tsx's question; this is what it does and where it is drawn at all.
+ */
+describe("the Fixes & features button", () => {
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("is one press that asks the root for the form, by its name, a 44px target or more", async () => {
+    session.user = { id: "u1", name: "Ana" };
+    await renderAt("/quests");
+    const button = screen.getByRole("button", { name: "Fixes & features" });
+    expect(button.className.split(/\s+/)).toContain("size-12");
+    const form = listenForTheForm();
+    try {
+      fireEvent.click(button);
+      expect(form.asked()).toBe(1);
+      // The corner opens no panel of its own: the root shows the form (MobileFab.onePanel.test.tsx).
+      expect(screen.queryByRole("dialog")).toBeNull();
+    } finally {
+      form.stop();
+    }
+  });
+
+  it("is there for a visitor too, whose form is open to them", async () => {
+    await renderAt("/");
+    expect(screen.getByRole("button", { name: "Fixes & features" })).toBeInTheDocument();
+  });
+
+  it("steps out while the companions' menu is open, over whose scrim it would float", async () => {
+    await renderAt();
+    const fixes = screen.getByRole("button", { name: "Fixes & features" });
+    expect(fixes.className).toMatch(/\bpointer-events-auto\b/);
+    fireEvent.click(screen.getByRole("button", { name: "Open help" }));
+    expect(fixes.className).toMatch(/\bscale-0\b/);
+    expect(fixes.className).toMatch(/\bpointer-events-none\b/);
+  });
+
+  it("is drawn nowhere the corner is not: a founding page, a bare page, the portal entrance", async () => {
+    for (const at of ["/roles", "/login"]) {
+      await renderAt(at);
+      expect(screen.queryByRole("button", { name: "Fixes & features" })).toBeNull();
+      cleanup();
+    }
+    session.entrance = true;
+    await renderAt("/gratitude");
+    expect(screen.queryByRole("button", { name: "Fixes & features" })).toBeNull();
   });
 });

@@ -1072,9 +1072,12 @@ describe("one person's hour on an admin mode", () => {
   const ADMIN_MODES = (Object.keys(ASSISTANT_MODES) as Array<keyof typeof ASSISTANT_MODES>).filter((m) => ASSISTANT_MODES[m].audience === "admin");
 
   it("gives every admin mode a number of its own, and no other mode one", () => {
-    expect(ADMIN_MODES.sort()).toEqual(["adminHelper", "launch", "organize", "studio", "synthesize", "translate"]);
+    expect(ADMIN_MODES.sort()).toEqual(["adminHelper", "fixJudge", "launch", "organize", "studio", "synthesize", "translate"]);
     expect(Object.fromEntries(ADMIN_MODES.map((m) => [m, ASSISTANT_MODES[m].personPerHour]))).toEqual({
       adminHelper: 60,
+      // The fix desk's judge is asked by a job with no person, so this number is never met; it is here because every
+      // admin mode carries one.
+      fixJudge: 20,
       launch: 30,
       organize: 30,
       studio: 40,

@@ -164,6 +164,11 @@ const BASE_SECRET_KEYS = [
   // separate from the Sera bridge's credential, so each can be turned off alone (the coordinator, 30 Nov 2026).
   // Typed under Admin, Integrations; no host variable.
   "consent_hub_read_key",
+  // The fix desk's builders' token (docs/FIX_DESK_SPEC.md section 8.1; Rye, 4 Dec 2026: "we also want the github or
+  // general route for other maintainers"). A builder sends it as a bearer key to the /api/fix-desk routes
+  // (server/routes/fixDeskOrders.ts), which compare it in constant time and nowhere else. Under 32 characters it
+  // counts as no token. Typed under Admin, Integrations by the founder; no host variable.
+  "fix_desk_token",
 ] as const;
 export type BaseSecretKey = (typeof BASE_SECRET_KEYS)[number];
 
@@ -225,6 +230,7 @@ const BASE_ENV_FALLBACK: Record<BaseSecretKey, string | null> = {
   entrance_pass_token: null,
   calendar_booking_webhook_secret: null,
   consent_hub_read_key: null,
+  fix_desk_token: null,
 };
 
 /**

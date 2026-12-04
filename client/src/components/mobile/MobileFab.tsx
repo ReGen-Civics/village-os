@@ -1,9 +1,18 @@
 /**
  * THE CORNER: your companions, and help (phone doors v4; the lead approved it
- * 25 Nov 2026, https://claude.ai/artifact/ADtgLo9i5uu5DLNrRz2mXL). Bottom
- * right, at EVERY width: on a phone just above the tab bar, from `md` up in the
+ * 25 Nov 2026, https://claude.ai/artifact/ADtgLo9i5uu5DLNrRz2mXL). On a phone
+ * it stands bottom LEFT just above the tab bar; from `md` up bottom right in the
  * corner itself. The file keeps its old name (it was the lotus of shortcuts),
  * so every hide rule keyed on `data-mobile-fab` in index.css still holds it.
+ *
+ * THE PHONE'S TWO CORNERS (Rye, 4 Dec 2026: "agents on the left and fab on the
+ * right"). Below `md` the companions, their count and the guide anchor bottom
+ * left as a whole, rows and all, and the round "Fixes & features" button
+ * (FixesButton.tsx) takes the bottom right. This file draws both, so the button
+ * shares the corner's routes, its offset over the tab bar and its tuck while
+ * the reader scrolls down; it carries `data-mobile-fab` for every hide and lift
+ * rule. From `md` up nothing moved: the companions sit bottom right and the
+ * button is not drawn.
  *
  * ONE corner element. The lotus used to open a column of shortcuts that
  * repeated the menu, and the profile drew its companions in a corner of their
@@ -20,15 +29,21 @@
  *                     "How things work here" (/map/circles#ask), and for an
  *                     admin "Admin help" (/admin?helper=open, where the Admin
  *                     helper opens; it is never mounted over a member page).
- *                     And "Share feedback" (the fold of /feedback, 26 Nov
- *                     2026): a bug, an idea or how something felt, with a
+ *                     And "Fixes & features" (the fold of /feedback, 26 Nov
+ *                     2026; renamed 4 Dec): a bug, an idea or how something felt, with a
  *                     screenshot drawn on, into the village's own queue. So
  *                     the row opens the panel for everybody now, a visitor
  *                     too, whose help door leads to Work with us.
  *   Sign in           for a visitor.
  *
  * A member with no companions yet, and a visitor, see the guide's spiral in the
- * same spot. Inside Admin the corner draws nothing: Admin's own Ask holds it.
+ * same spot. Inside Admin the companions draw nothing: Admin's own Ask holds
+ * that corner, and the Fixes & features button there is the app root's
+ * (components/feedback/FixDeskRoot.tsx; see the Admin branch below).
+ *
+ * THE FORM IS NOT HOSTED HERE since the hosting move (4 Dec 2026): the guide's
+ * door and the round button only call `openGuideFeedback()`, and the app's
+ * root opens the form on every page.
  * Everything a shortcut used to offer is a tab or a tile in More (MoreSheet).
  *
  * Ported from regen-civics WizardRadialMenu. Four things are carried over from
@@ -37,7 +52,7 @@
  *  1. pointer-events-none on the positioning container. Closed rows stay mounted
  *     at opacity 0 so the transition can run, which leaves this fixed box
  *     hundreds of pixels tall while nothing is visible. Without this, the box
- *     itself swallows every tap in the bottom-right of the screen even when the
+ *     itself swallows every tap in its corner of the screen even when the
  *     menu is shut. Interactive children re-enable with pointer-events-auto.
  *  2. A hard floor under the bottom offset. Some iOS Safari cases (PWA mode,
  *     embedded web views, landscape) report env(safe-area-inset-bottom) as 0,
@@ -73,8 +88,20 @@ import { CompanionsDialog, Face, Standing, STANDING, draftsWaiting, useCompanion
 import { SCARLET_LOOK, type CompanionLook, type CompanionView } from "@shared/companionItems";
 import { isBareRoute, normalisePath } from "./MobileTabBar";
 import { useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 import { useEntranceStands } from "@/lib/entranceStatus";
-import { FEEDBACK_HASH, OPEN_FEEDBACK_EVENT, feedbackHeldFor, holdFeedbackOpen, releaseFeedback, rememberPage } from "@/lib/guideFeedback";
+import { FixesButton } from "./FixesButton";
+
+/**
+ * Tab bar is h-16 (4rem) of content plus the safe-area pad. Offsetting by that same pad + 3.5rem leaves the
+ * trigger's lower edge exactly 0.5rem over the bar's top edge on EVERY phone: the safe area cancels, so a
+ * notched phone and a plain one overlap identically instead of drifting apart. Anchored in the corner it
+ * belongs in, not hovering a thumb's width above it. Carried as a variable so `md:` can take over from it:
+ * from `md` up there is no bar to clear, and the button sits 1.5rem in from the corner itself. Both phone
+ * corners read it, so the companions and the Fixes & features button sit level.
+ */
+const FAB_BOTTOM = { "--fab-bottom": "max(calc(env(safe-area-inset-bottom, 0px) + 3.5rem), 3.5rem)" } as React.CSSProperties;
 
 /**
  * The founding team's pages: the steward front door, the roles page that
@@ -96,7 +123,7 @@ export const ADMIN_HELPER_HREF = "/admin?helper=open";
 /** Where a member asks the concierge: the village map's search, focused (power/SearchBar.tsx reads the hash). */
 export const ASK_GUIDE_HREF = "/map/circles#ask";
 
-/** Inside Admin the corner draws nothing: the header's Ask and Admin's phone bar hold it. */
+/** Inside Admin the companions draw nothing: the header's Ask and Admin's phone bar hold that corner. */
 export function isAdminRoute(location: string): boolean {
   const here = normalisePath(location);
   return here === "/admin" || here.startsWith("/admin/");
@@ -115,10 +142,16 @@ export type CornerRow = {
   face?: { look: CompanionLook; url: string | null };
 };
 
-type T = (d: { message: string; context?: string }) => string;
+/**
+ * The page's `t` (useLingui), handed to the pure helpers below. Each sentence is a `msg` descriptor at its call site:
+ * a `t({...})` called through an argument is invisible to Lingui's extraction, so those sentences never reached the
+ * catalog and never turned Spanish. The value re-export below keeps the English precompile reading this file.
+ */
+type T = (d: MessageDescriptor) => string;
+export { i18n as cornerWordsRuntime } from "@lingui/core";
 
 const waitingWords = (n: number, t: T): string | undefined =>
-  n === 0 ? undefined : n === 1 ? t({ message: "One draft waits for your yes", context: "the corner: under a companion's name" }) : t({ message: `${n} drafts wait for your yes`, context: "the corner: under a companion's name" });
+  n === 0 ? undefined : n === 1 ? t(msg({ message: "One draft waits for your yes", context: "the corner: under a companion's name" })) : t(msg({ message: `${n} drafts wait for your yes`, context: "the corner: under a companion's name" }));
 
 /**
  * The member's personal companion, which the guide's row stands for (the lead, 27 Nov 2026: "Scarlet is Maia and
@@ -150,11 +183,11 @@ export function cornerRows(o: { signedIn: boolean; admin: boolean; army: readonl
   rows.push({
     key: "guide",
     label: o.guide,
-    sub: (personal ? waitingWords(draftsWaiting([personal]), o.t) : undefined) ?? o.t({ message: "Help, and a place to share feedback", context: "the corner: under the guide's row" }),
+    sub: (personal ? waitingWords(draftsWaiting([personal]), o.t) : undefined) ?? o.t(msg({ message: "Help, and a place to share feedback", context: "the corner: under the guide's row" })),
     guidePanel: true,
     face: guideFace(o.army),
   });
-  if (!o.signedIn) rows.push({ key: "signin", label: o.t({ message: "Sign in", context: "the corner: a visitor's row" }), href: "/login" });
+  if (!o.signedIn) rows.push({ key: "signin", label: o.t(msg({ message: "Sign in", context: "the corner: a visitor's row" })), href: "/login" });
   return rows;
 }
 
@@ -165,25 +198,25 @@ export function guideFace(army: readonly CompanionView[] | null): { look: Compan
 }
 
 /**
- * The doors the guide's panel opens on, pure: its help (on Work with us for a visitor), "Share
- * feedback" for everyone (a bug, an idea or how something felt, with a screenshot), and Admin's
- * helper for an admin.
+ * The doors the guide's panel opens on, pure: its help (on Work with us for a visitor), "Fixes &
+ * features" for everyone (a bug, an idea or how something felt, with a screenshot; it read "Share
+ * feedback" until 4 Dec 2026), and Admin's helper for an admin.
  */
 export function guideDoors(o: { admin: boolean; signedIn?: boolean; t: T }): GuideDoor[] {
   const doors: GuideDoor[] = [
-    { key: "ask", label: o.t({ message: "How things work here", context: "the guide's panel: the door to the guide's help" }), sub: o.t({ message: "Who to ask, and where things are", context: "the guide's panel: under the help door" }), href: o.signedIn === false ? "/work-with-us" : ASK_GUIDE_HREF },
+    { key: "ask", label: o.t(msg({ message: "How things work here", context: "the guide's panel: the door to the guide's help" })), sub: o.t(msg({ message: "Who to ask, and where things are", context: "the guide's panel: under the help door" })), href: o.signedIn === false ? "/work-with-us" : ASK_GUIDE_HREF },
     {
       key: "feedback",
-      label: o.t({ message: "Share feedback", context: "the guide's panel: the door to the feedback form" }),
-      sub: o.t({ message: "A bug, an idea or how something felt, with a screenshot", context: "the guide's panel: under the feedback door" }),
+      label: o.t(msg({ message: "Fixes & features", context: "the guide's panel: the door to the feedback form" })),
+      sub: o.t(msg({ message: "A bug, an idea or how something felt, with a screenshot", context: "the guide's panel: under the feedback door" })),
       opens: "feedback",
     },
   ];
   if (o.admin) {
     doors.push({
       key: "admin",
-      label: o.t({ message: "Admin help", context: "the guide's panel: the door to Admin's helper, for an admin" }),
-      sub: o.t({ message: "Find any setting, or get a change drafted for you to save", context: "the corner: under the Admin helper's row" }),
+      label: o.t(msg({ message: "Admin help", context: "the guide's panel: the door to Admin's helper, for an admin" })),
+      sub: o.t(msg({ message: "Find any setting, or get a change drafted for you to save", context: "the corner: under the Admin helper's row" })),
       href: ADMIN_HELPER_HREF,
       admin: true,
     });
@@ -201,46 +234,17 @@ export default function MobileFab() {
   const { name: guideName } = useGuideName();
   const { army, reread } = useCompanions(!!user);
   const entrance = useEntranceStands(location, !!user);
-  // Which panel is open: the companions', or the guide's (its chat, its help, feedback, Admin's helper for an
-  // admin), or the guide's opened straight on the feedback form.
-  // A corner arriving on a page where the form is open opens on it (lib/guideFeedback.ts: a loading screen's
-  // corner may have heard the request and been unmounted since).
-  const [panel, setPanel] = useState<false | "companions" | "guide" | "feedback">(() =>
-    feedbackHeldFor(window.location.pathname) ? "feedback" : false,
-  );
-  const rows = cornerRows({ signedIn: !!user, admin, army, guide: guideName, t });
+  // Which panel is open: the companions', or the guide's (its chat, its help, Admin's helper for an admin). The
+  // Fixes & features form is not hosted here: the app's root hosts it on every page (components/feedback/FixDeskRoot.tsx).
+  const [panel, setPanel] = useState<false | "companions" | "guide">(false);  const rows = cornerRows({ signedIn: !!user, admin, army, guide: guideName, t });
   const standing = (army ?? []).slice(0, STANDING);
   const waiting = draftsWaiting(army ?? []);
   // A link to /profile#companions (and the welcome tour) opens the panel once the companions are read.
   useEffect(() => {
     if (army?.length && window.location.hash === "#companions") setPanel("companions");
   }, [army]);
-  // "Share feedback" from anywhere: the footer's button, `#feedback` on an address, and /feedback (lib/guideFeedback.ts).
-  useEffect(() => {
-    rememberPage(location);
-    // A request held for another page lapses when the member moves on.
-    if (!feedbackHeldFor(window.location.pathname)) releaseFeedback();
-    const openFeedback = () => {
-      setOpen(false);
-      setPanel("feedback");
-    };
-    const fromHash = () => {
-      if (window.location.hash !== FEEDBACK_HASH) return;
-      holdFeedbackOpen();
-      openFeedback();
-      // The hash has done its work; a reload or a shared link should not open the form again.
-      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-    };
-    fromHash();
-    window.addEventListener(OPEN_FEEDBACK_EVENT, openFeedback);
-    window.addEventListener("hashchange", fromHash);
-    return () => {
-      window.removeEventListener(OPEN_FEEDBACK_EVENT, openFeedback);
-      window.removeEventListener("hashchange", fromHash);
-    };
-  }, [location]);
-
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const fixesRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   // Set when the menu was opened from the keyboard, so focus can move into it.
   const focusOnOpen = useRef(false);
@@ -332,7 +336,7 @@ export default function MobileFab() {
       if (Math.abs(y - last) < 12) return;
       // Never away from a keyboard that has reached it: the scroll that focus itself causes used to
       // tuck it straight back, leaving the focus on nothing visible (QA, 25 Nov 2026).
-      if (document.activeElement === triggerRef.current) {
+      if (document.activeElement === triggerRef.current || document.activeElement === fixesRef.current) {
         last = y;
         return;
       }
@@ -344,40 +348,42 @@ export default function MobileFab() {
   }, []);
   useEffect(() => setTucked(false), [location]);
   const hidden = tucked && !open;
+  // The phone's right-hand corner. It steps out with the corner's tuck, and while the companions' menu is open,
+  // whose scrim it would otherwise float over.
+  const fixes = <FixesButton ref={fixesRef} hidden={tucked || open} style={FAB_BOTTOM} onFocus={() => setTucked(false)} />;
 
   const guidePanel = panel ? (
     <CompanionsDialog
       onClose={() => {
         setPanel(false);
-        releaseFeedback();
         reread(); // a yes in the panel changes what waits; the count follows
         window.setTimeout(() => triggerRef.current?.focus(), 0);
       }}
-      {...(panel === "guide" || panel === "feedback"
+      {...(panel === "guide"
         ? {
             title: guideName,
             doors: guideDoors({ admin, signedIn: !!user, t }),
             companions: !!personalCompanion(army),
-            feedback: { guide: guideName, face: guideFace(army) },
-            startOn: panel === "feedback" ? ("feedback" as const) : undefined,
           }
         : {})}
     />
   ) : null;
 
   // The portal entrance in front of the page: it is the page then, with its own "I have an account: sign in", and
-  // every row here leads behind it (1.3.75's live check: the corner drew over the entrance). The feedback form
-  // still opens there when the footer asks: its two reads and its one write are open to a visitor (fold QA round 1).
-  if (entrance) return panel === "feedback" ? guidePanel : null;
+  // every row here leads behind it (1.3.75's live check: the corner drew over the entrance). The form still opens
+  // there when the footer asks: the app's root hosts it (FixDeskRoot).
+  if (entrance) return null;
   // The screens that render no tab bar render no FAB either: the trigger is a
   // 56px circle in the bottom-right, and on /login it sat over the right end
   // of the full-width sign-in button. Same list, same reason (mobileNav.ts).
-  // The pages that draw no corner still open the guide's panel when asked for feedback (the footer's door).
   if (isBareRoute(location)) return guidePanel;
   // The founding team's pages keep their own quiet register and their one act;
   // the button sat over their hero words on a phone (go-live pass, M4).
   if (isFoundingRoute(location)) return guidePanel;
-  // Inside Admin its own Ask button and phone bar hold this corner (the Admin evolution lane).
+  // Inside Admin its own Ask button and phone bar hold the companions' corner (the Admin evolution lane). The
+  // Fixes & features button on a phone there is the app root's (FixDeskRoot), on every Admin page alike, lifted
+  // over Admin's own phone bar: /admin draws no Layout, so this corner is never mounted on it, and one owner for
+  // all of Admin means a page under /admin/ that does draw the shell never shows two.
   if (isAdminRoute(location)) return guidePanel;
 
   return (
@@ -394,16 +400,10 @@ export default function MobileFab() {
       <div
         // Rides up clear of the living map's circle peek while one shows (index.css).
         data-mobile-fab
-        className="fixed right-4 bottom-[var(--fab-bottom)] md:right-6 md:bottom-6 z-[60] flex flex-col items-end pointer-events-none print:hidden"
-        // Tab bar is h-16 (4rem) of content plus the safe-area pad. Offsetting
-        // by that same pad + 3.5rem leaves the trigger's lower edge exactly
-        // 0.5rem over the bar's top edge on EVERY phone: the safe area
-        // cancels, so a notched phone and a plain one overlap identically
-        // instead of drifting apart. Anchored in the corner it belongs in, not
-        // hovering a thumb's width above it. Carried as a variable so `md:`
-        // can take over from it: from `md` up there is no bar to clear, and
-        // the button sits 1.5rem in from the corner itself.
-        style={{ "--fab-bottom": "max(calc(env(safe-area-inset-bottom, 0px) + 3.5rem), 3.5rem)" } as React.CSSProperties}
+        // Bottom LEFT on a phone (Rye, 4 Dec 2026: "agents on the left and fab on the right"), bottom right from
+        // `md` up, where it always stood. The offset is FAB_BOTTOM's, shared with the Fixes & features button.
+        className="fixed left-4 bottom-[var(--fab-bottom)] md:left-auto md:right-6 md:bottom-6 z-[60] flex flex-col items-end pointer-events-none print:hidden"
+        style={FAB_BOTTOM}
         onClick={(e) => e.stopPropagation()}
       >
         <div
@@ -423,7 +423,8 @@ export default function MobileFab() {
           // shut menu out of the shift count entirely. The visibility change
           // waits 400ms on the way out, past the rows' 300ms fade plus their
           // stagger, so closing still animates exactly as before.
-          className={`absolute bottom-full right-0 mb-3 flex w-max flex-col items-end gap-2.5 ${
+          // On a phone the rows rise from the left edge, face nearest the edge; from `md` up from the right, as ever.
+          className={`absolute bottom-full left-0 md:left-auto md:right-0 mb-3 flex w-max flex-col items-start md:items-end gap-2.5 ${
             open ? "visible pointer-events-auto" : "invisible pointer-events-none"
           }`}
           style={{ transition: `visibility 0s linear ${open ? "0s" : "400ms"}` }}
@@ -432,13 +433,13 @@ export default function MobileFab() {
             // Nearest the trigger reveals first, so the stack springs upward.
             const delay = open ? `${(rows.length - 1 - i) * 38}ms` : `${i * 18}ms`;
             const cls =
-              "group/row flex items-center gap-2.5 outline-none transition-[transform,opacity] duration-300 focus-visible:opacity-100 " +
-              (open ? "opacity-100 translate-x-0 scale-100" : "opacity-0 translate-x-5 scale-90");
+              "group/row flex flex-row-reverse md:flex-row items-center gap-2.5 outline-none transition-[transform,opacity] duration-300 focus-visible:opacity-100 " +
+              (open ? "opacity-100 translate-x-0 scale-100" : "opacity-0 -translate-x-5 md:translate-x-5 scale-90");
             const style: React.CSSProperties = { transitionDelay: delay, transitionTimingFunction: SPRING };
 
             const inner = (
               <>
-                <span className="flex max-w-[16rem] select-none flex-col items-end rounded-xl border border-border bg-card px-3 py-1.5 text-right shadow-lg transition-colors group-hover/row:bg-muted">
+                <span className="flex max-w-[16rem] select-none flex-col items-start md:items-end rounded-xl border border-border bg-card px-3 py-1.5 text-left md:text-right shadow-lg transition-colors group-hover/row:bg-muted">
                   <span className="flex items-center gap-2 text-sm font-semibold text-card-foreground">{a.label}</span>
                   {a.sub ? <span className="text-xs text-muted-foreground">{a.sub}</span> : null}
                 </span>
@@ -539,6 +540,7 @@ export default function MobileFab() {
           )}
         </button>
       </div>
+      {fixes}
       {guidePanel}
     </>
   );

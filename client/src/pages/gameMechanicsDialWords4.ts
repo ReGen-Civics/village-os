@@ -80,4 +80,31 @@ export const DIAL_WORDS_4: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "Beyond the role: the prompt about a gift beyond the role", context: "game variable org.beyond_prompt_gift, label" }),
     description: msg({ message: "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: Is there a gift, craft or idea you'd love to bring beyond this role? A side project, a practice, something you'd start.", context: "game variable org.beyond_prompt_gift, description" }),
   },
+  // The fix desk's dials (docs/FIX_DESK_SPEC.md section 5.3).
+  "feedback.fix_desk": {
+    label: msg({ message: "Turn accepted reports into work orders", context: "game variable feedback.fix_desk, label" }),
+    description: msg({ message: "On, a report the desk accepts becomes a work order for the builders, and the judge reads new reports and suggests a lane for each. Off, reports still arrive, the desk still accepts, asks and declines, and reporters still hear back in their notifications. Nothing is judged and nothing is built.", context: "game variable feedback.fix_desk, description" }),
+  },
+  "feedback.green_lane": {
+    label: msg({ message: "Who accepts a small, clear fix", context: "game variable feedback.green_lane, label" }),
+    description: msg({ message: "A green report is a small fix the words and the page pin down: a typo, a broken link, spacing on one page. Hold keeps every report from someone who is not a founder waiting for a person to accept it. Auto lets a green report accept itself. A founder's own report never waits for this dial.", context: "game variable feedback.green_lane, description" }),
+    choices: {
+      "hold": {
+        label: msg({ message: "A person accepts each one", context: "game variable feedback.green_lane, choice hold, label" }),
+        hint: msg({ message: "Every report from someone who is not a founder waits at the desk.", context: "game variable feedback.green_lane, choice hold, hint" }),
+      },
+      "auto": {
+        label: msg({ message: "Green reports accept themselves", context: "game variable feedback.green_lane, choice auto, label" }),
+        hint: msg({ message: "A report the judge calls green becomes a work order with no wait.", context: "game variable feedback.green_lane, choice auto, hint" }),
+      },
+    },
+  },
+  "feedback.fix_desk_day_orders": {
+    label: msg({ message: "Work orders a day", context: "game variable feedback.fix_desk_day_orders, label" }),
+    description: msg({ message: "The most reports that may become work orders in any 24 hours, however they were accepted. Past it, a report waits at the desk until fewer than this many became work orders in the last 24 hours. 0 means none at all.", context: "game variable feedback.fix_desk_day_orders, description" }),
+  },
+  "feedback.builders_see_pictures": {
+    label: msg({ message: "Builders may see a report's picture", context: "game variable feedback.builders_see_pictures, label" }),
+    description: msg({ message: "On, while work orders are on too, a builder holding the desk's key may open the picture sent with a report, and the form tells each person so before they send. It applies only to reports sent while it is on: a picture sent under the old promise is never shown to a builder. The picture never goes into an issue, a commit or a pull request.", context: "game variable feedback.builders_see_pictures, description" }),
+  },
 };

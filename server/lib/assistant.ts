@@ -50,7 +50,9 @@ export type AssistantMode =
   | "fieldHelp"
   | "powerHelp"
   | "translate"
-  | "find";
+  | "find"
+  | "fixIntake"
+  | "fixJudge";
 
 export interface ModeSpec {
   audience: "public" | "member" | "admin";
@@ -129,6 +131,14 @@ export const ASSISTANT_MODES: Record<AssistantMode, ModeSpec> = {
   // places from the reader's own list. Public, because a visitor is the one most often lost; strangers draw on the
   // anonymous slices of this day. No tools: the list arrives in the prompt, and nothing else does.
   find: { audience: "public", dailyBudget: 200, maxTokens: 500, toolCalls: 0 },
+  // The fix desk's guide (server/routes/fixDeskIntake.ts): a signed-in person's words about a fault or a wish, read
+  // back as a kind, a title, two or three sentences and at most two questions. Its own bucket, so a run of reports
+  // never spends the journal's day. No tools: the words and the page's path arrive fenced in the message.
+  fixIntake: { audience: "member", dailyBudget: 150, maxTokens: 600, toolCalls: 0 },
+  // The fix desk's judge (server/lib/fixDeskJudge.ts, the fix-desk-judge job): one waiting report at a time, sorted
+  // into a lane with a reason and a work order for the desk. A job asks it, with no person, so its whole day is
+  // its own and a spent day only means reports wait for a person. No tools: the report arrives fenced.
+  fixJudge: { audience: "admin", dailyBudget: 100, maxTokens: 1200, toolCalls: 0, personPerHour: 20 },
 };
 
 /**
