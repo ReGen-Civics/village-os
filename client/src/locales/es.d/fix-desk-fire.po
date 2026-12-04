@@ -1087,3 +1087,123 @@ msgstr "Cada acción aquí avisa a quien lo reportó, y a todas las personas que
 msgctxt "the Fire, fixes board: closed to this reader, in plain words"
 msgid "Only an admin of this village can read these reports, because they hold people's own words and pictures. If you need to see them, ask a founder."
 msgstr "Solo la administración de esta aldea puede leer estos reportes, porque guardan las palabras e imágenes de las personas. Si necesitas verlos, pregunta a una persona fundadora."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the switch between the board and who helped"
+msgid "Show"
+msgstr "Mostrar"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: on a phone, the last report's date"
+msgid "Last sent {0}"
+msgstr "Último envío {0}"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: an account with no name"
+msgid "No name on the account"
+msgstr "La cuenta no tiene nombre"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: a column, reports accepted"
+msgid "Accepted"
+msgstr "Aceptados"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the switch, who helped"
+msgid "Who helped"
+msgstr "Quién ayudó"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: loading"
+msgid "Loading who helped..."
+msgstr "Cargando quién ayudó..."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: no reports yet"
+msgid "Nobody has sent a report yet. When people do, you will see here who sent them and what came of each."
+msgstr "Nadie ha enviado un reporte todavía. Cuando lo hagan, verás aquí quién los envió y qué pasó con cada uno."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: a column, repeats of an accepted report"
+msgid "Also reported"
+msgstr "También lo reportó"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: a column, reports declined"
+msgid "Declined"
+msgstr "Rechazados"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: thanks in tokens is not built"
+msgid "Thanking people in tokens is not set up yet."
+msgstr "Agradecer a las personas con fichas todavía no está configurado."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: what failed to load"
+msgid "Who helped"
+msgstr "Quién ayudó"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: the column of the last report's date"
+msgid "Last sent"
+msgstr "Último envío"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: the plain lead"
+msgid "Who sent the reports this village acted on. Only admins see this."
+msgstr "Quién envió los reportes sobre los que esta aldea actuó. Solo la administración ve esto."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: the reports nobody signed"
+msgid "Not signed in"
+msgstr "Sin sesión iniciada"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: a column, reports sent"
+msgid "Sent"
+msgstr "Enviados"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the switch, the board"
+msgid "The board"
+msgstr "El tablero"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: the column of names"
+msgid "Who"
+msgstr "Quién"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: a column, reports they said are fixed"
+msgid "Said it is fixed"
+msgstr "Dijo que está arreglado"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: the face's heading"
+msgid "Who helped"
+msgstr "Quién ayudó"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: a column, fixes live"
+msgid "Live"
+msgstr "En vivo"

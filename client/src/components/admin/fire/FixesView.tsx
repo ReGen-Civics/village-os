@@ -27,9 +27,13 @@ import { BTN_SECONDARY, EYEBROW, HINT } from "@/components/journey/look";
 import { useOptionalAuth } from "@/contexts/AuthContext";
 import { boardOf, cameBack, greenTally, peopleOn, readFixes, vitalsOf, FIX_COLUMNS, type FixColumn, type FixesRead, type FixRow } from "./fixesModel";
 import FixCard from "./FixCard";
+import FixHelpers from "./FixHelpers";
 import { DIAL_DOOR, KindWord, LaneMark, openInAdmin, WorkLine, type Said } from "./FixBits";
 
-export default function FixesView({ token, open, onOpen }: { token: string; open: string | null; onOpen: (id: string | null) => void }) {
+/** Which face the view shows: the board, or who helped (`&show=helpers`, docs/FIX_DESK_SPEC.md 7a). */
+export type FixesShow = "board" | "helpers";
+
+export default function FixesView({ token, open, onOpen, show = "board", onShow = () => {} }: { token: string; open: string | null; onOpen: (id: string | null) => void; show?: FixesShow; onShow?: (show: FixesShow) => void }) {
   const { t } = useLingui();
   const user = useOptionalAuth()?.user;
   const founder = user?.role === "founder";
@@ -92,6 +96,20 @@ export default function FixesView({ token, open, onOpen }: { token: string; open
           </p>
         ) : null}
       </header>
+
+      <div className="fx-switch" role="group" aria-label={t({ message: "Show", context: "the Fire, fixes board: the switch between the board and who helped" })}>
+        <button type="button" className="fx-switch-btn" aria-pressed={show === "board"} onClick={() => onShow("board")} data-fixes-show="board">
+          <Trans context="the Fire, fixes board: the switch, the board">The board</Trans>
+        </button>
+        <button type="button" className="fx-switch-btn" aria-pressed={show === "helpers"} onClick={() => onShow("helpers")} data-fixes-show="helpers">
+          <Trans context="the Fire, fixes board: the switch, who helped">Who helped</Trans>
+        </button>
+      </div>
+
+      {show === "helpers" ? (
+        <FixHelpers token={token} />
+      ) : (
+        <>
 
       {read.phase === "loading" ? (
         <p className={HINT} data-fixes-loading="">
@@ -221,6 +239,8 @@ export default function FixesView({ token, open, onOpen }: { token: string; open
           )}
         </>
       ) : null}
+        </>
+      )}
     </section>
   );
 }

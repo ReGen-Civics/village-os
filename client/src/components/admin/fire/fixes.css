@@ -96,3 +96,28 @@ details.fx-section > summary { min-height: 44px; display: flex; align-items: cen
 .fx-relay-lead { margin: 0; color: var(--garden-ink, var(--color-foreground)); }
 .fx-more > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--garden-gold, var(--color-notice)); font-weight: 600; }
 .fx-more > p { margin: 0; }
+/* The two faces of the view (docs/FIX_DESK_SPEC.md 7a): the board, and who helped. The chosen one is gold. */
+.fx-switch { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.25rem; border-radius: 0.875rem; border: 1px solid var(--garden-line, var(--color-border)); justify-self: start; }
+.fx-switch-btn { min-height: 44px; padding: 0 1rem; border: 0; border-radius: 0.625rem; background: transparent; color: var(--garden-ink-soft, var(--color-muted-foreground)); font: inherit; font-weight: 600; cursor: pointer; }
+.fx-switch-btn[aria-pressed="true"] { background: var(--garden-gold, var(--color-notice)); color: var(--garden-band, var(--color-background)); }
+.fx-switch-btn:focus-visible { outline: 2px solid var(--garden-gold-lit, var(--color-ring)); outline-offset: 2px; }
+/* Who helped: a table from 40rem up, one card per person below it. */
+.fx-helpers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-width: 0; }
+.fx-helpers-wide { overflow-x: auto; border-radius: 1rem; border: 1px solid var(--garden-line, var(--color-border)); background: var(--garden-surface, var(--color-card)); }
+.fx-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.fx-table th, .fx-table td { padding: 0.625rem 0.75rem; text-align: left; border-bottom: 1px solid var(--garden-line, var(--color-border)); }
+.fx-table thead th { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--garden-gold, var(--color-notice)); }
+.fx-table tbody th { font-weight: 700; overflow-wrap: anywhere; }
+.fx-table tbody tr:last-child > * { border-bottom: 0; }
+.fx-num { text-align: right; font-variant-numeric: tabular-nums; }
+.fx-table .fx-num { text-align: right; }
+.fx-helpers-narrow { display: none; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.fx-helper-card { display: grid; gap: 0.375rem; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid var(--garden-line, var(--color-border)); background: var(--garden-raised, var(--color-muted)); }
+.fx-helper-card > .fx-face-title { margin: 0; }
+.fx-helper-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem 0.75rem; margin: 0; }
+.fx-helper-counts dt { font-size: 0.72rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
+.fx-helper-counts dd { margin: 0; font-family: var(--font-display, inherit); font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+@media (max-width: 39.99rem) {
+  .fx-helpers-wide { display: none; }
+  .fx-helpers-narrow { display: grid; }
+}

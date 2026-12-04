@@ -25,7 +25,13 @@ export function View({ view, params, token, onOpenTab, onOpenView }: PlaceViewPr
   if (view === "fixes") {
     return (
       <FireFrame>
-        <FixesView token={token} open={params.id ?? null} onOpen={(id) => onOpenView("fixes", id ? { id } : {})} />
+        <FixesView
+          token={token}
+          open={params.id ?? null}
+          onOpen={(id) => onOpenView("fixes", id ? { id } : {})}
+          show={params.show === "helpers" ? "helpers" : "board"}
+          onShow={(show) => onOpenView("fixes", show === "helpers" ? { show } : {})}
+        />
       </FireFrame>
     );
   }
