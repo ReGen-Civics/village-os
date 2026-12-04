@@ -1,0 +1,76 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the fix desk's dials, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.fix_desk, label"
+msgid "Turn accepted reports into work orders"
+msgstr "Convertir los reportes aceptados en órdenes de trabajo"
+
+# needs-native-review: the fix desk's dials, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.fix_desk, description"
+msgid "On, a report the desk accepts becomes a work order for the builders, and the judge reads new reports and suggests a lane for each. Off, reports still arrive, the desk still accepts, asks and declines, and reporters still hear back in their notifications. Nothing is judged and nothing is built."
+msgstr "Encendido, un reporte que la mesa acepta se convierte en una orden de trabajo para quienes construyen, y el juez lee los reportes nuevos y sugiere un carril para cada uno. Apagado, los reportes siguen llegando, la mesa sigue aceptando, preguntando y rechazando, y quienes reportan siguen recibiendo respuesta en sus notificaciones. No se juzga nada y no se construye nada."
+
+# needs-native-review: the fix desk's dials, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.green_lane, label"
+msgid "Who accepts a small, clear fix"
+msgstr "Quién acepta una corrección pequeña y clara"
+
+# needs-native-review: the fix desk's dials, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.green_lane, description"
+msgid "A green report is a small fix the words and the page pin down: a typo, a broken link, spacing on one page. Hold keeps every report from someone who is not a founder waiting for a person to accept it. Auto lets a green report accept itself. A founder's own report never waits for this dial."
+msgstr "Un reporte verde es una corrección pequeña que las palabras y la página dejan clara: un error de escritura, un enlace roto, el espaciado en una página. Esperar mantiene cada reporte de alguien que no es fundador esperando a que una persona lo acepte. Automático deja que un reporte verde se acepte solo. El reporte de un fundador nunca espera por este dial."
+
+# needs-native-review: the fix desk's dials, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.green_lane, choice hold, label"
+msgid "A person accepts each one"
+msgstr "Una persona acepta cada uno"
+
+# needs-native-review: the fix desk's dials, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.green_lane, choice hold, hint"
+msgid "Every report from someone who is not a founder waits at the desk."
+msgstr "Cada reporte de alguien que no es fundador espera en la mesa."
+
+# needs-native-review: the fix desk's dials, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.green_lane, choice auto, label"
+msgid "Green reports accept themselves"
+msgstr "Los reportes verdes se aceptan solos"
+
+# needs-native-review: the fix desk's dials, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.green_lane, choice auto, hint"
+msgid "A report the judge calls green becomes a work order with no wait."
+msgstr "Un reporte que el juez llama verde se convierte en una orden de trabajo sin esperar."
+
+# needs-native-review: the fix desk's dials, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.fix_desk_day_orders, label"
+msgid "Work orders a day"
+msgstr "Órdenes de trabajo por día"
+
+# needs-native-review: the fix desk's dials, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.fix_desk_day_orders, description"
+msgid "The most reports that may become work orders in any 24 hours, however they were accepted. Past it, a report waits at the desk until fewer than this many became work orders in the last 24 hours. 0 means none at all."
+msgstr "La mayor cantidad de reportes que pueden convertirse en órdenes de trabajo en 24 horas cualesquiera, sin importar cómo se aceptaron. Pasado ese número, un reporte espera en la mesa hasta que menos de esa cantidad se haya convertido en órdenes de trabajo en las últimas 24 horas. 0 significa ninguno."
+
+# needs-native-review: the fix desk's dials, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.builders_see_pictures, label"
+msgid "Builders may see a report's picture"
+msgstr "Quienes construyen pueden ver la imagen de un reporte"
+
+# needs-native-review: the fix desk's dials, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.builders_see_pictures, description"
+msgid "On, while work orders are on too, a builder holding the desk's key may open the picture sent with a report, and the form tells each person so before they send. It applies only to reports sent while it is on: a picture sent under the old promise is never shown to a builder. The picture never goes into an issue, a commit or a pull request."
+msgstr "Encendido, mientras las órdenes de trabajo también lo estén, quien construye y tiene la llave de la mesa puede abrir la imagen enviada con un reporte, y el formulario se lo dice a cada persona antes de enviar. Solo aplica a los reportes enviados mientras está encendido: una imagen enviada bajo la promesa anterior nunca se muestra a quien construye. La imagen nunca entra en un issue, un commit ni un pull request."
