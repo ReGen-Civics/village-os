@@ -15,6 +15,11 @@
  *   POST /api/feedback/:id/notes     the reporter answers the desk's question
  *   POST /api/feedback/:id/verdict   the reporter says whether a live fix worked; "not yet" reopens it
  *
+ * and, registered from here (server/routes/fixDeskChanges.ts, section 7d):
+ *
+ *   GET  /api/feedback/changes       every fix live on this village, for members
+ *   POST /api/feedback/mine/show-name   a person's one choice to show their name beside fixes they reported
+ *
  * and POST /api/feedback takes the page's state, the read-back and the guide's answers, GET /api/admin/feedback
  * returns them with the notes and the repeat count, and PUT /api/admin/feedback/:id takes duplicateOf, workBrief
  * and judgeLane.
@@ -82,6 +87,8 @@ import {
 } from "../repos/fixDesk";
 import { acceptFeedback, askReporter, requeueFeedback, serverStamp, tellReporters, type AcceptRefusalReason, type RequeueRefusal } from "../lib/fixDesk";
 import { loadMemberNameCheck } from "../lib/fixDeskJudge";
+import { showNameOf } from "../repos/fixDeskChanges";
+import { register as registerFixDeskChanges } from "./fixDeskChanges";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { FEEDBACK_DETAIL_MIN, FEEDBACK_SHOT_MAX_BYTES, FEEDBACK_TITLE_MIN, isFeedbackKind, suggestTitle } from "../../shared/feedbackItems";
 import {
@@ -274,9 +281,10 @@ export function register(app: Express, deps: Deps): void {
     const pool = getPool();
     const rows = await myReports(pool, me.id);
     const rootOf = (r: { id: string; duplicateOf: string | null }) => r.duplicateOf ?? r.id;
-    const [counts, notes] = await Promise.all([
+    const [counts, notes, showName] = await Promise.all([
       repeatCounts(pool, rows.map(rootOf)),
       notesFor(pool, Array.from(new Set(rows.flatMap((r) => [r.id, rootOf(r)])))),
+      showNameOf(pool, me.id),
     ]);
     const items = rows.map((r): MyReportItem => {
       const root = rootOf(r);
@@ -309,8 +317,12 @@ export function register(app: Express, deps: Deps): void {
         createdAt: r.createdAt,
       };
     });
-    res.json({ items });
+    // `showName`: their one choice, "Show my name beside fixes I reported" (docs/FIX_DESK_SPEC.md section 7d).
+    res.json({ items, showName });
   });
+
+  // What people's reports changed, and the switch above (server/routes/fixDeskChanges.ts).
+  registerFixDeskChanges(app, { authedUser, getPool, overLimit });
 
   /** The reporter answers the desk's question, on their own report. */
   app.post("/api/feedback/:id/notes", async (req, res) => {
