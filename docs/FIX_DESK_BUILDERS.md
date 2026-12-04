@@ -52,7 +52,7 @@ Everything below uses one command line, `scripts/fix-desk.mjs`. It needs Node 22
 
 It reads two settings from the environment: `FIX_DESK_URL`, the village's address (https), and `FIX_DESK_TOKEN`, which holds the desk key the village's founder saves in Admin, under Integrations. The tool never prints the desk key. Never put it in a file in the repository, a commit, an issue, a pull request or a log.
 
-Every message the tool prints says what happened and what to do next, in plain words. For scripts, its exit numbers are: 0 done, 2 a mistyped command, 3 a missing or unsafe setting, 4 the desk key was not recognised, 5 not found (or the desk is not open to builders yet), 6 someone else has it (or, for a picture, the village refused it in its own words), 7 the village could not be reached, 8 an answer the tool does not understand, 9 no picture, 10 the tool refused (sections 4 and 4a), 11 the lane or the measure could not be read, 12 a `gh` call failed.
+Every message the tool prints says what happened and what to do next, in plain words. For scripts, its exit numbers are: 0 done, 1 something went wrong inside the tool itself, 2 a mistyped command, 3 a missing or unsafe setting, 4 the desk key was not recognised, 5 not found (or the desk is not open to builders yet), 6 someone else has it, or the order moved on, 7 the village could not be reached, 8 an answer the tool does not understand, 9 no picture, 10 the tool refused before asking the village (sections 4 and 4a), 11 the lane or the measure could not be read, 12 a `gh` call failed, 13 the village refused what was sent (a picture it would not keep, or a measure it could not read; the message says what was wrong and what to send instead), 14 too many requests in the last hour (wait, then try again), 15 the village could not do it just now (nothing was changed; try again in a few minutes).
 
 ## 3. The loop
 
@@ -87,14 +87,19 @@ Rye, 4 Dec 2026, said yes to before-and-after pictures on the card, so a founder
 - **Attach them** to the order you hold, one call per picture:
 
   ```
-  node scripts/fix-desk.mjs attach <id> --which before --file ~/Desktop/before.png --caption "The quests page at 390 wide, before"
-  node scripts/fix-desk.mjs attach <id> --which after  --file ~/Desktop/after.png  --caption "The same page after the fix"
+  node scripts/fix-desk.mjs attach <id> --which before --file ./before.png --caption "The quests page at 390 wide, before"
+  node scripts/fix-desk.mjs attach <id> --which after  --file ./after.png  --caption "The same page after the fix"
   ```
 
-  A picture is a PNG, JPEG, WebP, GIF or AVIF of at most 4 MB; the tool checks what is inside the file before it sends anything, and refuses an SVG. A caption is one line, at most 200 characters, and says what the picture shows. At most four pictures on an order: to replace one, `pictures <id>` to see their names, then `detach <id> <picture>` and attach the new one. The village keeps them privately and shows them only to its admins. They never go on a GitHub issue.
+  The tool sends a picture only from the folder you run it in, or from the computer's temporary folder, with every link followed. A picture anywhere else on the disk is refused before anything is sent, so a builder agent misled by words in an order cannot send a private picture from somewhere else. Save the pictures you take of the test village in one of those two places.
+
+  A picture is one still PNG, JPEG, WebP, GIF or AVIF of at most 4 MB, at a normal screen size; the tool checks what is inside the file before it sends anything, and refuses an SVG. The village refuses an animation and a picture far larger than a screen, and says so (exit 13). A caption is one line, at most 200 characters, and says what the picture shows. At most four pictures on an order: to replace one, `pictures <id>` to see their names, then `detach <id> <picture>` and attach the new one. The village keeps them privately and shows them only to its admins. They never go on a GitHub issue.
 - **What comes back.** A person at the village looks at them and presses Looks right or Not yet. `show <id>` prints what they said, in plain words.
   - **Looks right** means the change looks right to them. Landing the work is still a separate step, which the coordinator takes.
-  - **Not yet** comes with one sentence. Read the sentence, change what it names, take new pictures (detach the old ones), attach them, and report `in_review` again. If the sentence asks for something the order does not, or for a decision only a person can make, give the order up with the sentence as the reason.
+  - **Not yet** comes with one sentence. Act on it once: read the sentence, change what it names, take new pictures (detach the old ones), attach them, and report `in_review` again. Attaching or detaching a picture clears the desk's word, because it was about the pictures it saw, so `show` says nothing until a person looks again. Then wait for that person. Never act twice on one verdict, and never attach again to make a verdict go away. If the sentence asks for something the order does not, or for a decision only a person can make, give the order up with the sentence as the reason.
+  - **A new build starts clean.** When an order is released, given up, lapses, or is claimed again, its pictures, the desk's word and the measure are all taken away, so the next builder starts with none of yours.
+- **The measure is your own count.** The files, changed lines and migration you send with `--measure-from` are shown on the card as "The builder says: ...", and a person reads them before anything is decided from them. The village does not check them against the pull request, so send them as `--measure-from` reads them and never by hand.
+- **One desk key, every builder.** The desk key is shared by every builder a village gives it to. Any builder holding it can add or remove pictures on any order that is being built, whoever claimed it; the village cannot tell one holder of the key from another. The card names the builder who claimed the order, so a person looking at the pictures knows whose build they are. Touch only the orders you claimed.
 
 ## 5. The rules every builder follows
 
@@ -185,7 +190,7 @@ You are a builder for a village's fix desk. Work at most ONE order this run, the
 7. Open a DRAFT pull request with the body in section 7, including the line Fix-Desk: <id> and the
    lane tool's output. Report in_review with --ref owner/repo#number --measure-from origin/main HEAD.
    If the fix changes something a person sees, attach before and after pictures of a TEST village
-   (section 4a). If `show <id>` later says Not yet, read the sentence and try again.
+   (section 4a). If `show <id>` later says Not yet, act on the sentence once (section 4a), then wait for a person.
 8. Ask a second reader with a fresh context to read the diff against the brief. Mark the pull request
    ready only after it agrees.
 9. If you fetched a picture, delete it. Never merge, never release, never touch the live village.

@@ -33,7 +33,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AREA_WORDS, HELP, MESSAGES, cleanText, fixDeskIds, issueBody, judge, readOrder, usage } from "./fix-desk.mjs";
+import { AREA_WORDS, EXIT, HELP, MESSAGES, cleanText, fixDeskIds, issueBody, judge, readOrder, usage } from "./fix-desk.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TOOL = path.join(HERE, "fix-desk.mjs");
@@ -112,6 +112,8 @@ const server = http.createServer((req, res) => {
     if (!m) return send(404, { error: "no such route" });
     const [, id, act, pid] = m;
     if (act === "pictures") {
+      const forced = desk.force[`${req.method} pictures`];
+      if (forced) return desk.forceBody ? send(forced, desk.forceBody) : send(forced, `forced, and here is your key: ${TOKEN}`, "text/plain");
       const o = desk.orders.get(id);
       if (!o) return send(404, { message: "That piece of work is not on the list any more.", error: "not_on_the_list" });
       if (req.method === "DELETE") {
@@ -206,7 +208,7 @@ else if (a === "issue" && b === "create") {
   (s.comments[args[2]] ||= []).push({ body: fs.readFileSync(flag("--body-file"), "utf8"), user: { login: "github-actions[bot]", type: "Bot" }, author_association: "NONE" });
 } else if (a === "pr" && b === "list") out = JSON.stringify(s.prs.filter((p) => { const want = (flag("--state") || "open").toUpperCase(); return want === "ALL" || p.state === want; }).slice(0, Number(flag("--limit") || 30)).map(({ number, state, body, labels }) => ({ number, state, body, labels: labels || [] })));
 else if (a === "api" && b.includes("/pulls/")) { const n = Number(b.split("/").pop()); const p = s.prs.find((x) => x.number === n); out = JSON.stringify({ number: n, author_association: (p && p.association) || "NONE" }); }
-else if (a === "api") { const n = /issues\\/(\\d+)\\/comments/.exec(b)[1]; out = JSON.stringify(s.comments[n] || []); }
+else if (a === "api") { const n = /issues\\/(\\d+)\\/comments/.exec(b)[1]; const q = new URLSearchParams(b.split("?")[1] || ""); const per = Math.min(100, Number(q.get("per_page") || 30)); const page = Math.max(1, Number(q.get("page") || 1)); out = JSON.stringify((s.comments[n] || []).slice((page - 1) * per, page * per)); }
 else { save(); process.stderr.write("fake gh: unknown " + args.join(" ")); process.exit(2); }
 save();
 process.stdout.write(out);
@@ -484,6 +486,94 @@ console.log("\nthe builder's before and after pictures (attach, pictures, detach
   check("detach: a picture name with a path in it exits 2 before any request", [r.code, desk.detached.length], [2, 1]);
   r = await run(["detach", "b1"]);
   check("detach: no picture named exits 2", r.code, 2);
+}
+
+// ---------------------------------------------------------------------------------------------
+console.log("\nthe village refusing a picture, a busy village and a resting one: each its own exit code and sentence");
+{
+  resetDesk();
+  desk.orders.set("r1", order("r1"));
+  desk.claimed.set("r1", "cli:fix-desk");
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "fix-desk-refused-"));
+  process.on("exit", () => fs.rmSync(folder, { recursive: true, force: true }));
+  const good = path.join(folder, "after.png");
+  fs.writeFileSync(good, Buffer.concat([PNG, Buffer.alloc(16, 7)]));
+  const attach = () => run(["attach", "r1", "--which", "after", "--file", good]);
+
+  desk.force = { "POST pictures": 400 };
+  desk.forceBody = { error: "one_still_picture", message: "That file moves or holds several pages, and the desk keeps one still picture at a time, so it was not kept.", whatToDo: "Send one still picture of the page, as a PNG, JPEG or WebP." };
+  let r = await attach();
+  check("refused picture: the village refusing it (400) exits 13, never 8", r.code, EXIT.villageRefused);
+  checkTrue("refused picture: says the village's own words, what was wrong and what to send", /one still picture at a time/.test(r.all) && /Send one still picture of the page/.test(r.all));
+  desk.forceBody = null; // a refusal with no words of the village's own
+  r = await attach();
+  check("refused picture: a bare 400 exits 13 too", r.code, 13);
+  checkTrue("refused picture: and says in plain words what to send instead", /did not keep that picture/.test(r.all) && /PNG, JPEG or WebP/.test(r.all));
+  desk.force = { "POST pictures": 413 };
+  r = await attach();
+  check("refused picture: too large for the village (413) exits 13", r.code, 13);
+  checkTrue("refused picture: 413 says it was too large and to take it at a normal screen size", /too large/.test(r.all) && /normal screen size/.test(r.all));
+  r = await run(["attach", "r1", "--which", "after", "--file", good, "--json"]);
+  check("refused picture: --json names the code", [r.code, JSON.parse(r.stdout).code], [13, "villageRefused"]);
+  desk.force = { "POST pictures": 429 };
+  r = await attach();
+  check("too many: 429 exits 14", r.code, EXIT.busy);
+  checkTrue("too many: says to wait, then try again", /[Ww]ait/.test(r.all) && /try again/.test(r.all));
+  desk.force = { "GET list": 429 };
+  r = await run(["orders"]);
+  check("too many: 429 on any route exits 14", r.code, 14);
+  desk.force = { "POST pictures": 503 };
+  r = await attach();
+  check("resting: 503 exits 15", r.code, EXIT.unavailable);
+  checkTrue("resting: says nothing was changed and to try again in a few minutes", /Nothing was changed/.test(r.all) && /try again in a few minutes/i.test(r.all));
+  desk.force = { "GET one": 503 };
+  r = await run(["show", "r1"]);
+  check("resting: 503 on any route exits 15", r.code, 15);
+  desk.force = {};
+  desk.forceBody = null;
+}
+
+console.log("\nattach sends a picture from this folder or the temporary folder, never from elsewhere on the disk");
+{
+  resetDesk();
+  desk.orders.set("f1", order("f1"));
+  desk.claimed.set("f1", "cli:fix-desk");
+  const REAL_PNG = Buffer.concat([PNG, Buffer.alloc(16, 7)]);
+  // A folder outside the temporary folder and outside where the tool runs: inside node_modules, which git ignores.
+  const elsewhere = path.join(HERE, "..", "node_modules", ".cache", `fix-desk-elsewhere-${process.pid}`);
+  fs.mkdirSync(elsewhere, { recursive: true });
+  process.on("exit", () => fs.rmSync(elsewhere, { recursive: true, force: true }));
+  const privatePic = path.join(elsewhere, "private.png");
+  fs.writeFileSync(privatePic, REAL_PNG);
+  const runHere = fs.mkdtempSync(path.join(os.tmpdir(), "fix-desk-cwd-"));
+  process.on("exit", () => fs.rmSync(runHere, { recursive: true, force: true }));
+  const posts = () => desk.log.filter((l) => l.path.endsWith("/pictures") && l.method === "POST").length;
+
+  const before = posts();
+  let r = await run(["attach", "f1", "--which", "after", "--file", privatePic], { cwd: runHere });
+  check("attach place: a picture elsewhere on the disk is refused, exit 10", r.code, 10);
+  checkTrue("attach place: the refusal says where a picture may be sent from", /outside this folder/.test(r.all) && /temporary folder/.test(r.all));
+  const link = path.join(runHere, "looks-local");
+  fs.symlinkSync(elsewhere, link, "junction"); // a junction on Windows needs no special rights; elsewhere a plain link
+  r = await run(["attach", "f1", "--which", "after", "--file", path.join(link, "private.png")], { cwd: runHere });
+  check("attach place: a path through a link that leads elsewhere is refused, exit 10", [r.code, /outside this folder/.test(r.all)], [10, true]);
+  check("attach place: neither refusal reached the village", posts(), before);
+
+  r = await run(["attach", "f1", "--which", "after", "--file", "private.png"], { cwd: elsewhere });
+  check("attach place: a picture in the folder the tool runs in is sent", r.code, 0);
+  const inTemp = path.join(runHere, "after.png");
+  fs.writeFileSync(inTemp, REAL_PNG);
+  r = await run(["attach", "f1", "--which", "after", "--file", inTemp], { cwd: elsewhere });
+  check("attach place: a picture in the temporary folder is sent, from anywhere", r.code, 0);
+  check("attach place: the two allowed pictures reached the village", posts(), before + 2);
+}
+
+console.log("\nthe exit codes the builders' guide lists are exactly the tool's");
+{
+  const guide = fs.readFileSync(path.join(HERE, "..", "docs", "FIX_DESK_BUILDERS.md"), "utf8");
+  const line = guide.split(/\r?\n/).find((l) => l.includes("its exit numbers are:")) ?? "";
+  const listed = [...line.slice(line.indexOf("its exit numbers are:")).matchAll(/(?:: |, )(\d+) /g)].map((m) => Number(m[1]));
+  check("the guide lists every exit code, once, in order, and no other", listed, Object.values(EXIT).sort((a, b) => a - b));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -893,6 +983,14 @@ console.log("\nsync-issues: the desk's word on the pictures");
   checkTrue("review: control characters are gone", !body.includes("\u001b"));
   r = await run(["sync-issues"]);
   check("review: a second run writes nothing", [r.code, reviews().length], [0, 1]);
+  {
+    // A long issue: 150 comments by other people came first, so the bridge's own comment is on the second page.
+    const s = ghState();
+    s.comments["1"] = [...Array.from({ length: 150 }, (_, i) => ({ body: `a person's comment ${i}`, user: { login: "someone", type: "User" }, author_association: "NONE" })), ...s.comments["1"]];
+    fs.writeFileSync(GH_STATE, JSON.stringify(s));
+    r = await run(["sync-issues"]);
+    check("review: on an issue past 100 comments, a later run still finds its own and writes nothing", [r.code, reviews().length], [0, 1]);
+  }
   check("review: the bridge never asked for a picture of any kind", desk.log.filter((l) => /\/pictures?(\/|$)/.test(l.path)).length, 0);
 
   // A forged marker for the next press, written by an outsider, does not stop it.

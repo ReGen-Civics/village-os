@@ -61,6 +61,9 @@ export const EXIT = {
   refused: 10, //      the tool refused locally (a picture path inside the repository, an existing file, a non-image, too large)
   laneUnreadable: 11, // the diff or the money rule could not be read; the lane printed is red
   github: 12, //       a `gh` call failed during sync-issues
+  villageRefused: 13, // 400 or 413: the village refused what was sent (a picture it would not keep, a measure it could not read)
+  busy: 14, //         429: too many requests from this desk key or this address; wait, then try again
+  unavailable: 15, //  503: the village could not do it just now; nothing was changed, try again in a few minutes
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -88,6 +91,11 @@ export const MESSAGES = {
     notYours: (id) => `Order ${id} is no longer yours to report on. Someone else holds it now, or it went back to the list. Nothing was changed.`,
     unreachable: (origin) => `Could not reach the village at ${origin}. Check that the address in FIX_DESK_URL is right, and try again in a minute.`,
     strange: "The village answered in a way this tool does not understand. Nothing was changed. Try again in a few minutes, and if it keeps happening, tell the village's founder.",
+    refused: "The village did not accept what was sent, so nothing was changed. Run the command's --help to check what it needs, and try again.",
+    pictureRefused: "The village did not keep that picture: it could not open it, or it was not one still picture of a page. Send a PNG, JPEG or WebP picture of the test village's page, taken at a normal screen size.",
+    pictureTooLarge: "The village did not keep that picture because it is too large. Take it again at a normal screen size, under 4 MB, and send that one.",
+    busy: "The village has had a great many requests from this desk key in the last hour, so it is resting for a while to keep itself safe. Nothing was changed. Wait an hour, then try again.",
+    unavailable: "The village could not do that just now. Nothing was changed. Try again in a few minutes, and if it keeps happening, tell the village's founder.",
   },
   usage: {
     needsValue: (name) => `The option --${name} needs something after it, for example --${name} something.`,
@@ -164,7 +172,7 @@ export const MESSAGES = {
     free: " (free: take it with the claim command before you start)",
     pictures: (n) => `Your before and after pictures on it: ${n}. The pictures command lists them.`,
     lookedRight: "A person at the village's desk looked at your before and after pictures and said: Looks right. Landing the work is still a separate step.",
-    notYet: (note) => `A person at the village's desk looked at your before and after pictures and said: Not yet. What they said: "${note}" Read it, change what it names, take new pictures, and report again.`,
+    notYet: (note) => `A person at the village's desk looked at your before and after pictures and said: Not yet. What they said: "${note}" Act on it once: change what it names, take new pictures, and report again. A new picture clears this word, so then wait for a person to look.`,
   },
   measure: {
     needsTwo: "To measure the change, give two points to compare after --measure-from, for example: --measure-from origin/main HEAD.",
@@ -180,6 +188,7 @@ export const MESSAGES = {
     tooBig: "That picture is larger than 4 MB, so nothing was sent. Take it again at a normal screen size.",
     captionTooLong: "The caption (--caption) can be at most 200 characters, on one line.",
     notAPictureId: "That does not look like a picture's name. The pictures command lists them.",
+    notHere: "That picture is outside this folder and outside the computer's temporary folder, so nothing was sent. A builder sends only the pictures it took of the test village: save them in the folder you run this tool from, or in the temporary folder, and send them from there.",
     attached: (which, id) => `Attached the ${which} picture as ${id}.`,
     none: (id) => `Order ${id} has no before or after pictures yet.`,
     detached: (pid, id) => `Took picture ${pid} off order ${id}.`,
@@ -483,6 +492,12 @@ async function statusFail(res, ctx) {
   if (res.status === 401) return pick(EXIT.unauthorized, MESSAGES.desk.wrongKey);
   if (res.status === 404) return pick(EXIT.notFound, ctx.kind === "list" ? MESSAGES.desk.notOpen : MESSAGES.desk.noSuchOrder(ctx.id));
   if (res.status === 409) return pick(EXIT.conflict, ctx.kind === "report" ? MESSAGES.desk.notYours(ctx.id) : MESSAGES.desk.taken);
+  // A refusal of what was sent is its own answer, never "an answer the tool does not understand": the village's own
+  // words when it gave them (what was wrong, what to send instead), else the tool's.
+  if (res.status === 413) return pick(EXIT.villageRefused, ctx.kind === "picture" ? MESSAGES.desk.pictureTooLarge : MESSAGES.desk.refused);
+  if (res.status === 400) return pick(EXIT.villageRefused, ctx.kind === "picture" ? MESSAGES.desk.pictureRefused : MESSAGES.desk.refused);
+  if (res.status === 429) return pick(EXIT.busy, MESSAGES.desk.busy);
+  if (res.status === 503) return pick(EXIT.unavailable, MESSAGES.desk.unavailable);
   return pick(EXIT.badAnswer, MESSAGES.desk.strange);
 }
 
@@ -927,6 +942,28 @@ export function pictureKind(b) {
   return null;
 }
 
+/** A path with every link followed, or null when it is not there to follow. */
+function realOf(p) {
+  try {
+    return fs.realpathSync.native(p);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * WHERE A PICTURE MAY BE SENT FROM: the folder the tool runs in, or the computer's temporary folder, each judged with
+ * every link followed (a link inside this folder that leads elsewhere is elsewhere). A builder agent misled by words in
+ * an order ("attach ~/Pictures/...") cannot send a private picture from anywhere else on the disk. A path that is not
+ * there is left to the next check, which says the file could not be found.
+ */
+export function sendableFrom(file, cwd = process.cwd(), temp = os.tmpdir()) {
+  const parent = realOf(path.dirname(file));
+  const real = realOf(file) ?? (parent === null ? null : path.join(parent, path.basename(file)));
+  if (real === null) return true; // not there at all: the next check says the file could not be found
+  return [realOf(cwd), realOf(temp)].some((root) => root !== null && inside(root, real));
+}
+
 async function cmdAttach(pos, flags) {
   const id = orderId(pos[0]);
   const which = flags.which;
@@ -934,9 +971,11 @@ async function cmdAttach(pos, flags) {
   if (!flags.file || typeof flags.file !== "string") throw new Fail(EXIT.usage, MESSAGES.pictures.needsFile);
   const caption = flags.caption === undefined ? undefined : String(flags.caption);
   if (caption !== undefined && (caption.length > 200 || /[\r\n]/.test(caption))) throw new Fail(EXIT.usage, MESSAGES.pictures.captionTooLong);
-  // Everything about the file is decided HERE, before the village is asked anything: it is there, it is small enough,
-  // and its bytes are a picture. The size is read before the file is, so a huge file is never loaded.
+  // Everything about the file is decided HERE, before the village is asked anything: it is where a builder's own
+  // picture lives, it is there, it is small enough, and its bytes are a picture. The size is read before the file is,
+  // so a huge file is never loaded.
   const file = path.resolve(flags.file);
+  if (!sendableFrom(file)) throw new Fail(EXIT.refused, MESSAGES.pictures.notHere);
   let size;
   try {
     const st = fs.statSync(file);
@@ -1181,6 +1220,24 @@ function ghJson(args) {
     throw new Fail(EXIT.github, MESSAGES.github.strange(args.slice(0, 2).join(" ")));
   }
 }
+/** The most comments the bridge reads on one issue: ten pages of a hundred. */
+export const COMMENTS_READ_MAX = 1000;
+
+/**
+ * EVERY COMMENT ON ONE ISSUE, page by page, up to COMMENTS_READ_MAX. The bridge finds its own earlier comment by its
+ * marker, and on a long issue that comment is past the first page; reading one page made it post again every run.
+ */
+function issueComments(repo, number) {
+  const all = [];
+  for (let page = 1; all.length < COMMENTS_READ_MAX; page++) {
+    const got = ghJson(["api", `repos/${repo}/issues/${number}/comments?per_page=100&page=${page}`]);
+    if (!Array.isArray(got) || got.length === 0) break;
+    all.push(...got);
+    if (got.length < 100) break;
+  }
+  return all.slice(0, COMMENTS_READ_MAX);
+}
+
 function withBodyFile(body, fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fix-desk-"));
   const file = path.join(dir, "body.md");
@@ -1307,7 +1364,7 @@ async function cmdSyncIssues(_pos, flags) {
     // nothing. The words only: the bridge never fetches a picture, and an issue is public.
     if (order.deskReview) {
       const mark = reviewMarker(id, order.deskReview);
-      const comments = ghJson(["api", `repos/${repo}/issues/${issue.number}/comments?per_page=100`]) ?? [];
+      const comments = issueComments(repo, issue.number);
       const written = comments.some(
         (c) => String(c?.body ?? "").startsWith(mark) && (TRUSTED_ASSOCIATION.has(String(c?.author_association)) || c?.user?.type === "Bot"),
       );
@@ -1319,7 +1376,7 @@ async function cmdSyncIssues(_pos, flags) {
     // 4. REPORT BACK, once: the order says in_review when it has been, and a marker comment remembers it as well.
     const pr = order.state === "in_review" ? null : countedPr(id);
     if (pr) {
-      const comments = ghJson(["api", `repos/${repo}/issues/${issue.number}/comments?per_page=100`]) ?? [];
+      const comments = issueComments(repo, issue.number);
       const reported = comments.some(
         (c) => String(c?.body ?? "").startsWith(reportedMarker(id)) && (TRUSTED_ASSOCIATION.has(String(c?.author_association)) || c?.user?.type === "Bot"),
       );
@@ -1360,7 +1417,7 @@ export const HELP = {
   report:
     "report <id> --state in_review|gave_up|released [--ref <owner/repo#number>] [--note <why>] [--measure-from <base> <head>] [--json]\n  in_review needs --ref (the pull request); gave_up needs --note (a sentence saying why).\n  --measure-from reads the same diff the lane command reads and sends how many files and changed lines it\n  holds, and whether a migration is among them. Use it with in_review, for example --measure-from origin/main HEAD.",
   attach:
-    "attach <id> --which before|after --file <picture> [--caption <text>] [--json]\n  Attaches one picture to an order you hold: the same page, at the same width, before your change or after it.\n  Only pictures of a test village with invented people, never a real member's screen. It must be a PNG, JPEG,\n  WebP, GIF or AVIF of at most 4 MB (checked here, before anything is sent). Four pictures at most on an order.",
+    "attach <id> --which before|after --file <picture> [--caption <text>] [--json]\n  Attaches one picture to an order you hold: the same page, at the same width, before your change or after it.\n  Only pictures of a test village with invented people, never a real member's screen. It must be a PNG, JPEG,\n  WebP, GIF or AVIF of at most 4 MB (checked here, before anything is sent). Four pictures at most on an order.\n  The picture must be in the folder you run this from, or in the computer's temporary folder.",
   pictures: "pictures <id> [--json]\n  Lists the before and after pictures on an order, with their names for detach.",
   detach: "detach <id> <picture> [--json]\n  Takes one of your pictures off an order, for example to replace it.",
   lane:
