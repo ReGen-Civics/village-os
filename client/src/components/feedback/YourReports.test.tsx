@@ -12,6 +12,7 @@ vi.mock("@/components/voice/VoiceArea", () => ({ default: ({ children }: { child
 vi.mock("@/lib/gameApi", () => ({ gameFetch: (url: string, init: RequestInit = {}) => fetch(url, { ...init, headers: { Authorization: "Bearer tok" } }) }));
 
 import { ReportCard, YourReportsList, questionOpen, readMine, useMine, type MyReport } from "./YourReports";
+import { SHOW_NAME_CHANGED } from "@shared/fixDeskChanges";
 
 const base: MyReport = { id: "r1", kind: "bug", title: "The map is blank", words: "I opened the map and it was blank.", understood: null, status: "seen", workState: null, pagePath: "/map", createdAt: "2026-12-01T10:00:00Z", verdict: null, others: 0, notes: [] };
 const asked: MyReport = { ...base, id: "r2", title: "Quests stuck", notes: [{ id: "n1", authorKind: "desk", body: "Which phone were you on?", createdAt: "2026-12-02T10:00:00Z" }] };
@@ -82,6 +83,9 @@ describe("Your reports: the name switch and the door to the page of fixes (spec 
   });
 
   it("turning it on posts { on: true } and nothing else; a refusal puts it back and says so", async () => {
+    let heard = 0;
+    const hear = () => void heard++;
+    window.addEventListener(SHOW_NAME_CHANGED, hear);
     const calls = stubFetch({ status: 200, body: { items: [], showName: false } });
     const user = userEvent.setup();
     render(<Harness id={null} />);
@@ -90,12 +94,16 @@ describe("Your reports: the name switch and the door to the page of fixes (spec 
     expect(post.init!.method).toBe("POST");
     expect(JSON.parse(String(post.init!.body))).toEqual({ on: true });
     expect(screen.getByRole("switch")).toBeChecked();
+    // An open /fixes hears that it saved (and only a save that worked is told).
+    expect(heard).toBe(1);
     cleanup();
     stubFetch({ status: 200, body: { items: [], showName: false } }, { "/api/feedback/mine/show-name": 500 });
     render(<Harness id={null} />);
     await user.click(await screen.findByRole("switch", { name: "Show my name beside fixes I reported" }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(screen.getByRole("switch")).not.toBeChecked();
+    expect(heard).toBe(1);
+    window.removeEventListener(SHOW_NAME_CHANGED, hear);
   });
 
   it("a visitor sees neither the switch nor the door", async () => {

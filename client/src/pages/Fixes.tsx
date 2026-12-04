@@ -20,7 +20,7 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, H1, HINT, LEDE, N
 import { useAuth } from "@/contexts/AuthContext";
 import { gameFetch } from "@/lib/gameApi";
 import { openGuideFeedback } from "@/lib/guideFeedback";
-import { readChanges, type ChangeItem } from "@shared/fixDeskChanges";
+import { readChanges, SHOW_NAME_CHANGED, type ChangeItem } from "@shared/fixDeskChanges";
 
 type Load = { phase: "loading" } | { phase: "out" } | { phase: "failed" } | { phase: "ok"; items: ChangeItem[]; older: string | null };
 
@@ -119,6 +119,13 @@ export default function Fixes() {
   useEffect(() => {
     if (user) read();
   }, [user, read]);
+  // The name switch in Your reports saved: read again, so the reader's own name appears or goes without a reload.
+  useEffect(() => {
+    if (!user) return;
+    const again = () => void readPage(null).then(setLoad);
+    window.addEventListener(SHOW_NAME_CHANGED, again);
+    return () => window.removeEventListener(SHOW_NAME_CHANGED, again);
+  }, [user]);
 
   const name = t({ message: "What people's reports changed", context: "fixes page: the title" });
   if (!loading && (!user || load.phase === "out")) {

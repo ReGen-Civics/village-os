@@ -28,6 +28,7 @@ vi.mock("@/components/modules/ModuleGate", () => ({ SignInToSee: ({ name, behind
 vi.mock("@/lib/guideFeedback", () => ({ openGuideFeedback: () => void state.opened++ }));
 
 import Fixes from "./Fixes";
+import { SHOW_NAME_CHANGED } from "@shared/fixDeskChanges";
 
 const LIVE = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
 const fix = (over: Record<string, unknown>) => ({ id: "fb-1", kind: "bug", title: "The map shows its pins again", guarded: false, liveAt: LIVE, people: 1, names: [], ...over });
@@ -112,6 +113,16 @@ describe("the page of fixes", () => {
     expect(state.urls[1]).toBe("/api/feedback/changes?older=1700000000_fb-1");
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.queryByRole("button", { name: "Show older fixes" })).toBeNull();
+  });
+
+  it("reads the list again when the name switch in Your reports saves, so the reader's own name appears without a reload", async () => {
+    state.pages.push({ status: 200, body: { items: [fix({ people: 2 })], older: null } });
+    state.pages.push({ status: 200, body: { items: [fix({ people: 2, names: ["Ora"] })], older: null } });
+    render(<Fixes />);
+    expect(await screen.findByText("2 people reported this")).toBeInTheDocument();
+    window.dispatchEvent(new Event(SHOW_NAME_CHANGED));
+    expect(await screen.findByText("Reported by Ora and one other person")).toBeInTheDocument();
+    expect(state.urls).toEqual(["/api/feedback/changes", "/api/feedback/changes"]);
   });
 
   it("says plainly when the list does not load, with a way to try again", async () => {

@@ -15,6 +15,12 @@
  * Pure: no I/O.
  */
 
+/**
+ * The window event Your reports fires once the name switch has saved, so an open /fixes reads its list again (the
+ * panel can sit over the page itself, and closing it does not remount the page).
+ */
+export const SHOW_NAME_CHANGED = "fix-desk:show-name-changed";
+
 /** The most fixes one read answers. */
 export const CHANGES_PAGE_MAX = 50;
 /** What one read answers when the reader asks for no particular number. */

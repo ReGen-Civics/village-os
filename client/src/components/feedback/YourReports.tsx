@@ -22,6 +22,7 @@ import { gameFetch } from "@/lib/gameApi";
 import { failureWords } from "@/lib/failureWords";
 import { BTN_PRIMARY, BTN_SECONDARY, CHIP_SOFT, EYEBROW, FIELD, HINT, LABEL, LINK, NOTE, TICK, TILE } from "@/components/journey/look";
 import { FEEDBACK_DETAIL_MAX, isFeedbackKind, type FeedbackKind } from "@shared/feedbackItems";
+import { SHOW_NAME_CHANGED } from "@shared/fixDeskChanges";
 import { WORK_STATES, isFeedbackStatus, type FeedbackStatus, type MyReportItem, type MyReportNote, type WorkState } from "@shared/fixDesk";
 
 /** One report as `GET /api/feedback/mine` sends it (shared/fixDesk.ts). */
@@ -172,6 +173,8 @@ function ShowMyName({ initial }: { initial: boolean }) {
       const r = await gameFetch("/api/feedback/mine/show-name", { method: "POST", body: JSON.stringify({ on: next }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.message ?? d.error ?? t({ message: "That did not save. Try again.", context: "fix desk, your reports: the name switch did not save" }));
+      // An open /fixes under the panel reads its list again, so the name appears or goes at once.
+      window.dispatchEvent(new Event(SHOW_NAME_CHANGED));
     } catch (e) {
       setOn(!next);
       setError(failureWords(e));
