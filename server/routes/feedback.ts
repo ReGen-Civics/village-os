@@ -276,6 +276,9 @@ export function register(app: Express, deps: Deps): void {
         id: r.id,
         kind: r.kind,
         title: r.title,
+        // Their own words, on their own row: a repeat reads back what THIS person wrote, never the root's reporter.
+        words: r.detail,
+        understood: r.understood,
         status: (isRepeat && r.rootStatus ? r.rootStatus : r.status) as MyReportItem["status"],
         workState: (isRepeat ? r.rootWorkState : r.workState) as MyReportItem["workState"],
         pagePath: path,
