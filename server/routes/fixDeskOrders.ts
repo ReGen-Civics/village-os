@@ -4,8 +4,13 @@
  *   GET  /api/fix-desk/orders?state=queued     up to 20 queued orders, oldest first
  *   GET  /api/fix-desk/orders/:id              one order, queued, claimed or in review
  *   POST /api/fix-desk/orders/:id/claim        { by }: atomic; 409 when it is no longer queued
- *   POST /api/fix-desk/orders/:id/report       { state: in_review | gave_up | released, ref?, note? }
+ *   POST /api/fix-desk/orders/:id/report       { state: in_review | gave_up | released, ref?, note?, measure? }
  *   GET  /api/fix-desk/orders/:id/picture      the report's picture, only where the reporter was told so at Send
+ *   POST /api/fix-desk/orders/:id/pictures     a builder's before or after picture, on an order it holds (7b)
+ *   DELETE /api/fix-desk/orders/:id/pictures/:pictureId   take one of them off again
+ *
+ * A builder's pictures are WRITE-ONLY here: no desk route serves their bytes back. An order lists them by id, which
+ * and caption; their bytes reach an admin alone (GET /api/admin/feedback/:id/pictures/:pictureId, server/routes/feedback.ts).
  *
  * Rye, 4 Dec 2026: "Both so that others who are working on this don't have to use claude - while I will and want
  * that route we also want the github or general route for other maintainers (and this is a part of the general
@@ -27,14 +32,29 @@
  * here, and the agent read floor's in-process session never equals the desk's token, so neither opens this door.
  */
 import type { Express, Request, Response } from "express";
+import multer from "multer";
 import type { AppDeps } from "../lib/appDeps";
 import { boolVar } from "../lib/variables";
 import { feedbackShotsDir } from "../lib/feedback";
 import { attachmentHeaders } from "../lib/submissionAttachments";
 import { countInWindow, recordHit } from "../repos/rateHits";
-import { bearerOf, buildOrder, claimFor, deskTokenMatches, deskTokenUsable, listQueued, pictureFileFor, readOrder, reportFor } from "../lib/fixDeskOrders";
+import {
+  attachPicture,
+  bearerOf,
+  builderPicturesDir,
+  claimFor,
+  deskTokenMatches,
+  deskTokenUsable,
+  detachPicture,
+  listQueued,
+  orderOf,
+  ordersOf,
+  pictureFileFor,
+  readOrder,
+  reportFor,
+} from "../lib/fixDeskOrders";
 import { FEEDBACK_ID_MAX } from "../../shared/fixDesk";
-import { DESK_ERRORS, isReportState, type DeskError } from "../../shared/fixDeskOrders";
+import { BUILDER_PICTURE_MAX_BYTES, DESK_ERRORS, isReportState, type DeskError } from "../../shared/fixDeskOrders";
 
 type Deps = Pick<AppDeps, "getPool" | "overLimit" | "clientIp" | "uploadsDir"> & {
   /** The desk key from the sealed secrets store (`fix_desk_token`); "" when none is set. Never logged. */
@@ -49,6 +69,8 @@ const MISSES_PER_ADDRESS = 10;
 /** What the token itself may do in an hour. */
 const TOKEN_READS = 1200;
 const TOKEN_WRITES = 120;
+/** Pictures the token may send in an hour, on top of its writes: four an order, for a handful of orders. */
+const TOKEN_PICTURES = 40;
 
 /**
  * The desk's Integrations card, beside the routes the key opens. The value is typed once and never shown again.
@@ -70,9 +92,25 @@ export const FIX_DESK_CARD = {
 /** Answer a refusal: its status, and a body with the machine code, a plain message and what to do. */
 const refuse = (res: Response, status: number, body: DeskError) => res.status(status).json(body);
 
+/** One builder's picture per call, held in memory (never multer's disk storage) until the one door has read it. */
+const pictureUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: BUILDER_PICTURE_MAX_BYTES, files: 1, fields: 4, fieldSize: 4096 } }).single("picture");
+
+/** Read the multipart body: "ok", "too_big" past the ceiling, or "failed" for anything else that is not one picture. */
+function takePicture(req: Request, res: Response): Promise<"ok" | "too_big" | "failed"> {
+  if (!String(req.headers["content-type"] ?? "").startsWith("multipart/form-data")) return Promise.resolve("failed");
+  return new Promise((resolve) => {
+    pictureUpload(req as any, res as any, (err: any) => {
+      if (!err) return resolve("ok");
+      resolve(String(err?.code ?? "") === "LIMIT_FILE_SIZE" ? "too_big" : "failed");
+    });
+  });
+}
+
 export function register(app: Express, deps: Deps): void {
   const { getPool, overLimit, clientIp } = deps;
   const shotsDir = feedbackShotsDir(deps.uploadsDir);
+  // The builders' own private folder: never the member's (shotsDir), never the public uploads volume.
+  const picturesDir = builderPicturesDir(deps.uploadsDir);
 
   /** The door. Answers and returns false, or returns true for a request the desk's token opened. */
   async function opened(req: Request, res: Response, kind: "read" | "write"): Promise<boolean> {
@@ -117,7 +155,7 @@ export function register(app: Express, deps: Deps): void {
     const state = String(req.query.state ?? "queued");
     if (state !== "queued") return refuse(res, 400, DESK_ERRORS.listWaitingOnly);
     const rows = await listQueued(getPool());
-    res.json({ orders: rows.map((r) => buildOrder(r, shotsDir)) });
+    res.json({ orders: await ordersOf(getPool(), rows, shotsDir) });
   });
 
   app.get("/api/fix-desk/orders/:id", async (req, res) => {
@@ -125,7 +163,7 @@ export function register(app: Express, deps: Deps): void {
     const id = idOf(req);
     const row = id ? await readOrder(getPool(), id) : null;
     if (!row) return refuse(res, 404, DESK_ERRORS.notOnTheList);
-    res.json({ order: buildOrder(row, shotsDir) });
+    res.json({ order: await orderOf(getPool(), row, shotsDir) });
   });
 
   app.post("/api/fix-desk/orders/:id/claim", async (req, res) => {
@@ -143,9 +181,39 @@ export function register(app: Express, deps: Deps): void {
     if (!id) return refuse(res, 404, DESK_ERRORS.notOnTheList);
     const body = (req.body ?? {}) as Record<string, unknown>;
     if (!isReportState(body.state)) return refuse(res, 400, DESK_ERRORS.unknownReport);
-    const r = await reportFor(getPool(), id, body.state, body.ref, body.note, shotsDir);
+    const r = await reportFor(getPool(), id, body.state, body.ref, body.note, shotsDir, body.measure);
     if (!r.ok) return refuse(res, r.status, r.body);
     res.json({ state: r.state, order: r.order });
+  });
+
+  /*
+   * A BUILDER'S BEFORE AND AFTER PICTURES (docs/FIX_DESK_SPEC.md 7b). The same door, then a write limit of their own on
+   * the key, and only THEN is the body read, so a stranger or a spent key never has a picture buffered into memory.
+   * One picture per call, multipart, the file named `picture` beside `which` and an optional `caption`.
+   */
+  app.post("/api/fix-desk/orders/:id/pictures", async (req, res) => {
+    if (!(await opened(req, res, "write"))) return;
+    if (await overLimit("fix-desk-token:pictures", TOKEN_PICTURES, HOUR)) return refuse(res, 429, DESK_ERRORS.busyPictures);
+    const id = idOf(req);
+    if (!id) return refuse(res, 404, DESK_ERRORS.notOnTheList);
+    const taken = await takePicture(req, res);
+    if (taken === "too_big") return refuse(res, 413, DESK_ERRORS.pictureTooBig);
+    if (taken === "failed") return refuse(res, 400, DESK_ERRORS.pictureMissing);
+    const file = (req as Request & { file?: { buffer?: Buffer } }).file;
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const r = await attachPicture(getPool(), id, { bytes: file?.buffer ?? null, which: body.which, caption: body.caption }, picturesDir, shotsDir);
+    if (!r.ok) return refuse(res, r.status, r.body);
+    res.json({ picture: r.picture, order: r.order });
+  });
+
+  app.delete("/api/fix-desk/orders/:id/pictures/:pictureId", async (req, res) => {
+    if (!(await opened(req, res, "write"))) return;
+    const id = idOf(req);
+    if (!id) return refuse(res, 404, DESK_ERRORS.notOnTheList);
+    const pictureId = String(req.params.pictureId ?? "").slice(0, 64);
+    const r = await detachPicture(getPool(), id, pictureId, picturesDir, shotsDir);
+    if (!r.ok) return refuse(res, r.status, r.body);
+    res.json({ removed: pictureId, order: r.order });
   });
 
   /**

@@ -43,6 +43,72 @@ export const DESK_TOKEN_MIN = 32;
 /** A claim nobody reports on for this long returns to the queue (the `fix-desk-claims` job). */
 export const CLAIM_LAPSE_HOURS = 48;
 
+// ── A builder's measure of its fix (docs/FIX_DESK_SPEC.md 7b; the fix desk batch's columns fix_files, fix_lines,
+// fix_migration). Sent with `in_review`, stored as sent, and never turned into a size here: another piece reads it.
+
+/** The most files a measure may name. A bigger change is not a fix desk order. */
+export const MEASURE_FILES_MAX = 5000;
+/** The most changed lines a measure may name. */
+export const MEASURE_LINES_MAX = 1_000_000;
+
+/** What a builder measured: how many files and changed lines its diff holds, and whether a migration is among them. */
+export interface FixMeasure {
+  files: number;
+  lines: number;
+  migration: boolean;
+}
+
+const wholeIn = (v: unknown, max: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= max;
+
+/**
+ * A measure as the desk keeps it: `null` when none was sent, the measure when it is well formed, or `false` when one was
+ * sent and it is not (whole numbers within bounds and a true or false). Pure.
+ */
+export function readMeasure(raw: unknown): FixMeasure | null | false {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw !== "object" || Array.isArray(raw)) return false;
+  const m = raw as Record<string, unknown>;
+  if (!wholeIn(m.files, MEASURE_FILES_MAX) || !wholeIn(m.lines, MEASURE_LINES_MAX) || typeof m.migration !== "boolean") return false;
+  return { files: m.files, lines: m.lines, migration: m.migration };
+}
+
+// ── A builder's before and after pictures (docs/FIX_DESK_SPEC.md 7b) ─────────────────────────────────────────────────
+// Pictures a BUILDER made of a TEST village, attached to an order it holds, for a person at the desk to look at. They
+// are never the member's own picture: that one keeps its own folder, its own route and its own promise.
+
+export const PICTURE_WHICH = ["before", "after"] as const;
+export type PictureWhich = (typeof PICTURE_WHICH)[number];
+export const isPictureWhich = (v: unknown): v is PictureWhich => typeof v === "string" && (PICTURE_WHICH as readonly string[]).includes(v);
+
+/** The most pictures one order may carry. A builder replaces one by deleting it first. */
+export const PICTURES_MAX = 4;
+/** A picture's caption, at most. */
+export const PICTURE_CAPTION_MAX = 200;
+/** The largest picture a builder may attach: the same ceiling as the report's own picture (shared/feedbackItems.ts). */
+export const BUILDER_PICTURE_MAX_BYTES = 4 * 1024 * 1024;
+
+/** One picture as an order lists it. The bytes are read by their own route, never inside an order. */
+export interface FixPicture {
+  id: string;
+  which: PictureWhich;
+  caption: string | null;
+}
+
+// ── What a person at the desk said of the pictures ──────────────────────────────────────────────────────────────────
+
+export const DESK_REVIEW_VERDICTS = ["looks_right", "not_yet"] as const;
+export type DeskReviewVerdict = (typeof DESK_REVIEW_VERDICTS)[number];
+export const isDeskReviewVerdict = (v: unknown): v is DeskReviewVerdict => typeof v === "string" && (DESK_REVIEW_VERDICTS as readonly string[]).includes(v);
+/** The one sentence with "Not yet", at most. */
+export const DESK_REVIEW_NOTE_MAX = 500;
+
+/** A person's word on the builder's pictures. It decides nothing else: landing stays a separate step. */
+export interface DeskReview {
+  verdict: DeskReviewVerdict;
+  note: string | null;
+  at: string;
+}
+
 /**
  * WHAT THE DESK SAYS WHEN IT CANNOT DO WHAT WAS ASKED, in words a person reads.
  *
@@ -129,6 +195,66 @@ export const DESK_ERRORS = {
     message: "This piece of work changed while your report was on its way.",
     whatToDo: "Read it again to see where it stands now, then report from there.",
   },
+  badMeasure: {
+    error: "measure_unreadable",
+    message: "The desk could not read the measure of the change that came with this report, so nothing was changed.",
+    whatToDo: `Send measure with files and lines as whole numbers (files up to ${MEASURE_FILES_MAX}) and migration as true or false, or leave measure out.`,
+  },
+  measureInReviewOnly: {
+    error: "measure_in_review_only",
+    message: "A measure of the change goes with the report that the work is in review, so nothing was changed.",
+    whatToDo: "Send it with in_review, or leave measure out of this report.",
+  },
+  holdFirst: {
+    error: "claim_first",
+    message: "Pictures go on a piece of work you are building, and nobody has taken this one yet.",
+    whatToDo: "Take it first by claiming it, then attach your pictures.",
+  },
+  whichPicture: {
+    error: "which_required",
+    message: "The desk needs to know whether this picture shows the page before your change or after it.",
+    whatToDo: "Send which as before or after.",
+  },
+  pictureMissing: {
+    error: "picture_required",
+    message: "No picture arrived with this.",
+    whatToDo: "Send one picture as the file named picture, a PNG, JPEG or WebP.",
+  },
+  notAPicture: {
+    error: "not_a_picture",
+    message: "That file is not a picture the desk can keep. Drawings made of code, such as SVG, are not kept either.",
+    whatToDo: "Send a PNG, JPEG or WebP picture of the page.",
+  },
+  pictureUnreadable: {
+    error: "picture_unreadable",
+    message: "The desk could not open that picture, so it was not kept.",
+    whatToDo: "Take the picture again and send the new one as a PNG, JPEG or WebP.",
+  },
+  pictureTooBig: {
+    error: "picture_too_large",
+    message: "That picture is larger than 4 MB, so it was not kept.",
+    whatToDo: "Send a smaller one: the page at a normal screen size is plenty.",
+  },
+  picturesFull: {
+    error: "pictures_full",
+    message: `This piece of work already has ${PICTURES_MAX} pictures, which is as many as it can carry.`,
+    whatToDo: "Remove one you no longer need with detach, then attach the new one.",
+  },
+  noSuchPicture: {
+    error: "no_such_picture",
+    message: "That picture is not on this piece of work any more.",
+    whatToDo: "List the pictures again to see what is there.",
+  },
+  pictureNotKept: {
+    error: "picture_not_kept",
+    message: "The village could not store that picture just now, so nothing was kept.",
+    whatToDo: "Try again in a few minutes.",
+  },
+  busyPictures: {
+    error: "rate_limited",
+    message: "The desk key has sent a great many pictures in the last hour, so the desk is resting for a while to keep the village safe.",
+    whatToDo: "Wait an hour, then try again.",
+  },
 } as const satisfies Record<string, DeskError>;
 
 /** One work order, exactly as the desk API answers it. Never who reported, their words, or a note. */
@@ -155,9 +281,16 @@ export interface FixOrder {
   /** The version and build this village runs now. */
   village: { version: string; build: string };
   createdAt: string;
+  /** The before and after pictures a builder attached (section 7b), oldest first. Never the member's own picture. */
+  pictures: FixPicture[];
+  /** What a person at the desk said of them, or null before anybody did. */
+  deskReview: DeskReview | null;
 }
 
-/** Every key of an order, in the order the API writes them. A test pins the answer to exactly this list. */
+/**
+ * Every key of an order, in the order the API writes them. A test pins the answer to exactly this list.
+ * `pictures` and `deskReview` joined it with the before and after pictures (docs/FIX_DESK_SPEC.md 7b, 4 Dec 2026).
+ */
 export const FIX_ORDER_KEYS = [
   "id",
   "state",
@@ -173,6 +306,8 @@ export const FIX_ORDER_KEYS = [
   "acceptedHow",
   "village",
   "createdAt",
+  "pictures",
+  "deskReview",
 ] as const satisfies readonly (keyof FixOrder)[];
 
 /** An order's title: the brief's first non-empty line, bounded. Pure. */

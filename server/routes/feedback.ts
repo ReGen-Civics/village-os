@@ -26,6 +26,12 @@
  *   POST /api/admin/feedback/:id/requeue  build a report that came back again (requeueFeedback)
  *   GET  /api/admin/feedback/helpers      who sent the reports the village acted on (section 7a), admins only
  *
+ * and the builder's before and after pictures (section 7b), each its own block below requeue:
+ *
+ *   GET  /api/admin/feedback/:id/pictures             the pictures a builder attached, and the desk's word on them
+ *   GET  /api/admin/feedback/:id/pictures/:pictureId  one of them, to an admin alone
+ *   POST /api/admin/feedback/:id/review               Looks right, or Not yet with one sentence; it decides nothing else
+ *
  * and the PUT takes `reply`, the desk's own sentence with a decline, and leaves an admin trace when a lane is corrected.
  *
  * MOVED OUT OF server/index.ts UNCHANGED. Every line of the four handlers
@@ -81,6 +87,9 @@ import {
   unlinkRepeat,
 } from "../repos/fixDesk";
 import { acceptFeedback, askReporter, requeueFeedback, serverStamp, tellReporters, type AcceptRefusalReason, type RequeueRefusal } from "../lib/fixDesk";
+import { builderPictureFile, builderPicturesDir } from "../lib/fixDeskOrders";
+import { deskReviewOf, pictureOn, picturesFor, setDeskReview } from "../repos/fixDeskOrders";
+import { DESK_REVIEW_NOTE_MAX, isDeskReviewVerdict } from "../../shared/fixDeskOrders";
 import { loadMemberNameCheck } from "../lib/fixDeskJudge";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { FEEDBACK_DETAIL_MIN, FEEDBACK_SHOT_MAX_BYTES, FEEDBACK_TITLE_MIN, isFeedbackKind, suggestTitle } from "../../shared/feedbackItems";
@@ -518,6 +527,75 @@ export function register(app: Express, deps: Deps): void {
       actorUserId: me.id, entityType: "feedback", entityRef: reportId(req), audience: "admin",
     });
     res.json({ success: true, queued: true, told: r.told });
+  });
+
+  /*
+   * ── THE BUILDER'S BEFORE AND AFTER PICTURES, AND A PERSON'S WORD ON THEM (docs/FIX_DESK_SPEC.md 7b) ──────────────
+   * Rye, 4 Dec 2026: "4. yes go with all of them" (before-and-after pictures on the card, so he can approve from the
+   * board on his phone). These are pictures a builder made of a TEST village (fix_desk_pictures, in their own private
+   * folder); the member's own picture is the screenshot route above, and the two never share a route, folder or name.
+   *
+   * The two reads are ADMINS ONLY, as the board is ("yes admins only for the board"): `isAdmin`, and deliberately not in
+   * server/lib/operatorRoutes.ts, so no power widens them. The review is the desk's press, the same door as Accept.
+   */
+  app.get("/api/admin/feedback/:id/pictures", async (req, res) => {
+    if (!(await isAdmin(req))) return res.status(401).json(DESK_SIGN_IN);
+    res.set("Cache-Control", "no-store");
+    const id = reportId(req);
+    const pictures = (await picturesFor(getPool(), [id])).get(id) ?? [];
+    res.json({
+      pictures: pictures.map((p) => ({ id: p.id, which: p.which, caption: p.caption, attachedBy: p.attachedBy, at: p.createdAt })),
+      review: await deskReviewOf(getPool(), id),
+    });
+  });
+
+  /** One builder's picture, to an admin alone, with the attachment door's private headers. Never a redirect. */
+  app.get("/api/admin/feedback/:id/pictures/:pictureId", async (req, res) => {
+    if (!(await isAdmin(req))) return res.status(401).json(DESK_SIGN_IN);
+    const gone = { error: "That picture is not here any more. Reload the board." };
+    const pic = await pictureOn(getPool(), reportId(req), String(req.params.pictureId ?? "").slice(0, 64));
+    const file = pic ? builderPictureFile(pic, builderPicturesDir(uploadsDir)) : null;
+    if (!file) return res.status(404).json(gone);
+    res.set(attachmentHeaders(path.basename(file)));
+    res.sendFile(file);
+  });
+
+  /**
+   * LOOKS RIGHT, OR NOT YET: what a person saw in the builder's pictures, kept on the report (`desk_review`,
+   * `desk_review_note`, `desk_review_at`) so the builder reads it on its order and the bridge writes it on the issue, and a
+   * `desk` note so the history shows it. A person's press only (`deskPerson`: never an agent's account or the connector).
+   *
+   * IT DECIDES NOTHING ELSE. It does not accept, land, merge, mark live, notify anybody or move any value; the report's
+   * status, work state and pull request are not in its statement (server/repos/fixDeskOrders.ts `setDeskReview`). Landing
+   * the work stays the coordinator's.
+   */
+  app.post("/api/admin/feedback/:id/review", async (req, res) => {
+    const me = await deskPerson(req, res);
+    if (!me) return;
+    if (!me.id) return res.status(403).json({ error: "Sign in as yourself to say what you saw, so the builder knows a person looked.", reason: "no_person" });
+    const verdict = req.body?.verdict;
+    if (!isDeskReviewVerdict(verdict)) return res.status(400).json({ error: "Press Looks right or Not yet to say what you saw.", reason: "no_verdict" });
+    const rawNote = req.body?.note;
+    if (rawNote !== undefined && rawNote !== null && typeof rawNote !== "string") {
+      return res.status(400).json({ error: "Your sentence did not arrive as words. Write or say it again, then press Not yet.", reason: "note_words" });
+    }
+    const note = typeof rawNote === "string" ? cleanWords(rawNote.replace(/\s+/g, " "), DESK_REVIEW_NOTE_MAX) : null;
+    if (verdict === "not_yet" && !note) {
+      return res.status(400).json({ error: "Say in one sentence what is not right yet, so the builder knows what to change.", reason: "note_needed" });
+    }
+    const pool = getPool();
+    const row = await deskRowById(pool, reportId(req));
+    if (!row) return res.status(404).json({ error: NO_SUCH_REPORT.error, reason: "not_found" });
+    if (!(await setDeskReview(pool, row.id, verdict, note))) {
+      return res.status(409).json({ error: "This report is not being built right now, so there is nothing to look at. Reload the board.", reason: "not_building" });
+    }
+    const said = verdict === "looks_right" ? "looks right" : "not yet";
+    await insertNote(pool, { feedbackId: row.id, authorKind: "desk", authorId: me.id, body: `Looked at the builder's before and after pictures: ${said}.${note ? ` ${note}` : ""}` });
+    void recordEvent(pool, {
+      kind: "audit", text: `feedback:desk-review:${verdict}`,
+      actorUserId: me.id, entityType: "feedback", entityRef: row.id, audience: "admin",
+    });
+    res.json({ success: true, review: await deskReviewOf(pool, row.id), noted: true });
   });
 
   /**
