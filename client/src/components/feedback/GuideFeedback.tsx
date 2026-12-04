@@ -55,7 +55,7 @@ import ShotEditor, { captureScreen } from "./ShotEditor";
 import MicInput from "@/components/form/MicInput";
 import ContextList from "./ContextList";
 import { askGuide, type GuideAnswer, type GuideReply } from "./askGuide";
-import { captureReportContext, takeReportContext, type ReportContext } from "./fixDeskContext";
+import { contextForForm, type ReportContext } from "./fixDeskContext";
 import { editableTarget, imageIn } from "./fixDeskPaste";
 
 /** A computer whose browser offers its own "share this tab" picker. iOS Safari has none, nor does a phone's Chrome. */
@@ -147,7 +147,7 @@ export default function GuideFeedback({
   // The page the panel stands over is the page the report is about.
   const [here] = useState(() => `${window.location.origin}${window.location.pathname}`);
   // Captured at the press by whoever opened the form; captured now when nothing was (the corner's `#feedback`).
-  const [context] = useState<ReportContext>(() => given ?? takeReportContext() ?? captureReportContext());
+  const [context] = useState<ReportContext>(() => given ?? contextForForm());
   // A session's token is what the guide's route reads: without one the guide cannot answer, and the form is today's.
   const [signedIn] = useState(() => !!authToken());
 

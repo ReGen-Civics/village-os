@@ -4,7 +4,10 @@
  * string scrubbed, five slots per ring, `failed` empty, and the error ring fed by crashReport's own path.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { buildReportContext, captureReportContext, holdReportContext, notePage, resetTrailForTests, takeReportContext, type CaptureEnv } from "./fixDeskContext";
+import { buildReportContext } from "./fixDeskContext";
+import { captureNow, holdCapture, notePage, resetTrailForTests, takeCapture, type CaptureEnv } from "./fixDeskCapture";
+
+const captureReportContext = () => buildReportContext(captureNow());
 import { recentErrors, reportCrash, resetCrashReportsForTests } from "@/lib/crashReport";
 import { openGuideFeedback } from "@/lib/guideFeedback";
 
@@ -117,14 +120,15 @@ describe("the press", () => {
   it("the footer's button captures the page at the press, held once for this page", () => {
     window.history.replaceState(null, "", "/gratitude?x=1");
     openGuideFeedback();
-    const c = takeReportContext("/gratitude");
-    expect(c?.path).toBe("/gratitude");
-    expect(takeReportContext("/gratitude")).toBeNull();
+    const c = takeCapture("/gratitude");
+    expect(c && buildReportContext(c).path).toBe("/gratitude");
+    expect(c?.search).toBe("?x=1"); // read raw in the shell, dropped when the context is built
+    expect(takeCapture("/gratitude")).toBeNull();
   });
 
   it("a context held for another page is not handed out here", () => {
-    holdReportContext(buildReportContext(env({ pathname: "/a" })));
-    expect(takeReportContext("/b")).toBeNull();
+    holdCapture(env({ pathname: "/a" }));
+    expect(takeCapture("/b")).toBeNull();
   });
 
   it("failed is always empty: there is no one door to record it from", () => {

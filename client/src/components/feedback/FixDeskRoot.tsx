@@ -15,12 +15,13 @@
  *     corner lane lands, the guide's panel in the corner (mobile/MobileFab.tsx) still answers those two, and this root
  *     stays out of the way so two panels never open at once.
  *
- * Every way in captures the page's state in its own handler, before the panel draws (fixDeskContext.ts).
+ * Every way in reads the page in its own handler, before the panel draws (fixDeskCapture.ts); the lazy chunk turns
+ * that reading into the report's checked and scrubbed context (fixDeskContext.ts).
  */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { FEEDBACK_HASH, OPEN_FEEDBACK_EVENT, holdFeedbackOpen, releaseFeedback, rememberPage } from "@/lib/guideFeedback";
-import { captureReportContext, notePage, takeReportContext, type ReportContext } from "./fixDeskContext";
+import { captureNow, notePage, takeCapture, type CaptureEnv } from "./fixDeskCapture";
 import { pastedPicture } from "./fixDeskPaste";
 
 /**
@@ -35,7 +36,7 @@ export const REPORT_HASH = /^#report-([\w-]{1,64})$/;
 
 /** What the panel opens on. */
 export type DeskOpen =
-  | { start: "form"; shot: File | null; context: ReportContext }
+  | { start: "form"; shot: File | null; capture: CaptureEnv }
   | { start: "reports"; report: string | null };
 
 const FixDeskPanel = lazy(() => import("./FixDeskPanel"));
@@ -68,9 +69,9 @@ export function FixDeskRoot() {
       }
       if (FIX_DESK_HOSTS_FORM && window.location.hash === FEEDBACK_HASH) {
         holdFeedbackOpen();
-        const context = captureReportContext();
+        const capture = captureNow();
         clearHash();
-        setDesk({ start: "form", shot: null, context });
+        setDesk({ start: "form", shot: null, capture });
       }
     };
     fromHash();
@@ -92,7 +93,7 @@ export function FixDeskRoot() {
       const shot = pastedPicture(e);
       if (!shot) return;
       e.preventDefault();
-      setDesk({ start: "form", shot, context: captureReportContext() });
+      setDesk({ start: "form", shot, capture: captureNow() });
     };
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
@@ -101,7 +102,7 @@ export function FixDeskRoot() {
   // The open event (the footer's button, the guide's door), while this root hosts the form.
   useEffect(() => {
     if (!FIX_DESK_HOSTS_FORM) return;
-    const onOpen = () => setDesk({ start: "form", shot: null, context: takeReportContext() ?? captureReportContext() });
+    const onOpen = () => setDesk({ start: "form", shot: null, capture: takeCapture() ?? captureNow() });
     window.addEventListener(OPEN_FEEDBACK_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_FEEDBACK_EVENT, onOpen);
   }, []);

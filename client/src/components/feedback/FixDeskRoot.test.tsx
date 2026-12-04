@@ -10,8 +10,8 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 
 // The panel is the lazy chunk: a stand-in shows what it was opened with.
 vi.mock("./FixDeskPanel", () => ({
-  default: ({ open, onClose }: { open: { start: string; shot?: File | null; report?: string | null; context?: { path: string } }; onClose: () => void }) => (
-    <div data-testid="desk" data-start={open.start} data-shot={open.shot?.name ?? ""} data-report={open.report ?? ""} data-path={open.context?.path ?? ""}>
+  default: ({ open, onClose }: { open: { start: string; shot?: File | null; report?: string | null; capture?: { pathname: string } }; onClose: () => void }) => (
+    <div data-testid="desk" data-start={open.start} data-shot={open.shot?.name ?? ""} data-report={open.report ?? ""} data-path={open.capture?.pathname ?? ""}>
       <button type="button" onClick={onClose}>
         close
       </button>
@@ -50,7 +50,7 @@ describe("paste anywhere", () => {
     const desk = await screen.findByTestId("desk");
     expect(desk.dataset.start).toBe("form");
     expect(desk.dataset.shot).toBe("shot.png");
-    // Pathname only: the query string and the fragment never reach the context.
+    // The reading is taken in the paste handler, on this page (the built context's scrub is fixDeskContext.test.ts).
     expect(desk.dataset.path).toBe("/quests");
     expect(ev.defaultPrevented).toBe(true);
   });

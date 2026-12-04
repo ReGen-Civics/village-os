@@ -16,6 +16,7 @@ import { SCARLET_LOOK } from "@shared/companionItems";
 import GuideFeedback from "./GuideFeedback";
 import { ReportCard, YourReportsList, useMine } from "./YourReports";
 import { clearHash, REPORT_HASH, type DeskOpen } from "./FixDeskRoot";
+import { buildReportContext, type ReportContext } from "./fixDeskContext";
 
 type View = { at: "form" } | { at: "reports" } | { at: "report"; id: string };
 
@@ -48,6 +49,8 @@ export default function FixDeskPanel({ open, onClose }: { open: DeskOpen; onClos
   const personal = army?.find((c) => c.scope === "personal") ?? null;
   const face = personal ? { look: personal.look, url: personal.lookUrl } : { look: SCARLET_LOOK, url: null };
 
+  // The reading taken at the press, checked and scrubbed into the report's context once, here in the lazy chunk.
+  const [context] = useState<ReportContext | null>(() => (open.start === "form" ? buildReportContext(open.capture) : null));
   const [view, setView] = useState<View>(open.start === "form" ? { at: "form" } : open.report ? { at: "report", id: open.report } : { at: "reports" });
   // A notification's link to another report while the panel is open moves the card to it.
   useEffect(() => {
@@ -111,7 +114,7 @@ export default function FixDeskPanel({ open, onClose }: { open: DeskOpen; onClos
             aside={aside}
             onAside={setAside}
             onClose={onClose}
-            context={open.context}
+            context={context}
             shot={open.shot}
             onReports={signedIn ? () => setView({ at: "reports" }) : undefined}
           />

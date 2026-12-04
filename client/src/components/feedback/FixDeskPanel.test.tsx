@@ -21,9 +21,12 @@ vi.mock("./GuideFeedback", () => ({
 }));
 
 import FixDeskPanel from "./FixDeskPanel";
-import type { ReportContext } from "./fixDeskContext";
+import { captureNow, type CaptureEnv } from "./fixDeskCapture";
 
-const context = { v: 1, path: "/quests" } as ReportContext;
+const reading = (): CaptureEnv => {
+  window.history.replaceState(null, "", "/quests?secret=1");
+  return captureNow();
+};
 
 afterEach(() => {
   cleanup();
@@ -32,7 +35,7 @@ afterEach(() => {
 
 describe("the fix desk's panel", () => {
   it("opens on the form with the pasted picture and the captured context, and takes pictures of its own", () => {
-    render(<FixDeskPanel open={{ start: "form", shot: new File(["x"], "pasted.png"), context }} onClose={() => {}} />);
+    render(<FixDeskPanel open={{ start: "form", shot: new File(["x"], "pasted.png"), capture: reading() }} onClose={() => {}} />);
     expect(screen.getByTestId("form").textContent).toContain("Ceiba pasted.png /quests");
     expect(document.querySelector("[data-takes-pictures]")).not.toBeNull();
     expect(screen.getByRole("dialog", { name: "Fixes & features" })).toBeInTheDocument();
@@ -40,7 +43,7 @@ describe("the fix desk's panel", () => {
 
   it("closes on Escape", () => {
     const onClose = vi.fn();
-    render(<FixDeskPanel open={{ start: "form", shot: null, context }} onClose={onClose} />);
+    render(<FixDeskPanel open={{ start: "form", shot: null, capture: reading() }} onClose={onClose} />);
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onClose).toHaveBeenCalled();
   });

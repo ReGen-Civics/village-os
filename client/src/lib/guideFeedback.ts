@@ -17,7 +17,7 @@
  * outside a text field, and `#report-<id>` (a notification's link back to a report). Which host answers the event
  * and `#feedback` is `FIX_DESK_HOSTS_FORM` in components/feedback/FixDeskRoot.tsx.
  */
-import { captureReportContext, holdReportContext } from "@/components/feedback/fixDeskContext";
+import { captureNow, holdCapture } from "@/components/feedback/fixDeskCapture";
 
 
 export const FEEDBACK_HASH = "#feedback";
@@ -53,7 +53,7 @@ export function releaseFeedback(): void {
  */
 export function openGuideFeedback(): void {
   holdFeedbackOpen();
-  holdReportContext(captureReportContext());
+  holdCapture(captureNow());
   window.dispatchEvent(new CustomEvent(OPEN_FEEDBACK_EVENT));
 }
 
