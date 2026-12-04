@@ -434,3 +434,69 @@ msgstr "Usted dijo que está arreglado."
 msgctxt "fix desk, a report's card: the verdict already given"
 msgid "You said it is not fixed yet."
 msgstr "Usted dijo que todavía no está arreglado."
+
+# needs-native-review: fix desk intake, a report's own words, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: the reporter's own words"
+msgid "What you said"
+msgstr "Lo que usted dijo"
+
+# needs-native-review: fix desk intake, a report's own words, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: the read-back the reporter confirmed before sending"
+msgid "What you confirmed"
+msgstr "Lo que usted confirmó"
+
+# needs-native-review: the corner's words, first time in the catalog, 4 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: a visitor's row"
+msgid "Sign in"
+msgstr "Iniciar sesión"
+
+# needs-native-review: the corner's words, first time in the catalog, 4 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: under a companion's name"
+msgid "One draft waits for your yes"
+msgstr "Un borrador espera su sí"
+
+# needs-native-review: the corner's words, first time in the catalog, 4 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: under a companion's name"
+msgid "{n} drafts wait for your yes"
+msgstr "{n} borradores esperan su sí"
+
+# needs-native-review: the corner's words, first time in the catalog, 4 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: under the Admin helper's row"
+msgid "Find any setting, or get a change drafted for you to save"
+msgstr "Encuentre cualquier ajuste, o pida que le preparen un cambio para que usted lo guarde"
+
+# needs-native-review: the corner's words, first time in the catalog, 4 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: under the guide's row"
+msgid "Help, and a place to share feedback"
+msgstr "Ayuda, y un lugar para compartir comentarios"
+
+# needs-native-review: the corner's words, first time in the catalog (as an older release had it), 4 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the guide's panel: the door to Admin's helper, for an admin"
+msgid "Admin help"
+msgstr "Ayuda de administración"
+
+# needs-native-review: the corner's words, first time in the catalog (as an older release had it), 4 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the guide's panel: the door to the guide's help"
+msgid "How things work here"
+msgstr "Cómo funcionan las cosas aquí"
+
+# needs-native-review: the corner's words, first time in the catalog, 4 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the guide's panel: under the feedback door"
+msgid "A bug, an idea or how something felt, with a screenshot"
+msgstr "Una falla, una idea o cómo se sintió algo, con una captura de pantalla"
+
+# needs-native-review: the corner's words, first time in the catalog (as an older release had it), 4 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the guide's panel: under the help door"
+msgid "Who to ask, and where things are"
+msgstr "A quién preguntar y dónde están las cosas"

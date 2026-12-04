@@ -14,17 +14,16 @@
  */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
-import { ArrowLeft, ArrowRight, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { Link } from "wouter";
 import { gameFetch } from "@/lib/gameApi";
 import { natureArtUrl } from "@shared/natureArt";
 import type { CompanionLook, CompanionView, CompanionsPayload } from "@shared/companionItems";
 import CompanionPet from "./CompanionPet";
 import { BreathingLoader } from "@/components/natural";
+import { openGuideFeedback } from "@/lib/guideFeedback";
 
 const YourCompanions = lazy(() => import("./YourCompanions"));
-// The feedback form loads when its door opens, and its screenshot tools only when a picture is added.
-const GuideFeedback = lazy(() => import("@/components/feedback/GuideFeedback"));
 
 /** How many stand in the corner before the rest are counted. */
 export const STANDING = 4;
@@ -56,23 +55,17 @@ export function Standing({ c, lead, small }: { c: CompanionView; lead: boolean; 
 }
 
 /**
- * A door the guide's panel opens on: the guide's own help, "Share feedback" (which opens inside the
- * panel, `opens`), and Admin's helper for an admin.
+ * A door the guide's panel opens on: the guide's own help, "Fixes & features" (`opens`: the panel closes and
+ * the app's root opens the form over the page, components/feedback/FixDeskRoot.tsx), and Admin's helper for an admin.
  */
 export interface GuideDoor {
   key: string;
   label: string;
   sub?: string;
   href?: string;
-  /** Opens inside the panel instead of navigating. */
+  /** Opens the Fixes & features form instead of navigating. */
   opens?: "feedback";
   admin?: boolean;
-}
-
-/** What the panel's "Share feedback" needs: who the guide is and the face it wears. */
-export interface FeedbackHost {
-  guide: string;
-  face: { look: CompanionLook; url: string | null };
 }
 
 /**
@@ -134,45 +127,29 @@ export function CompanionsDialog({
   title,
   doors = [],
   companions = true,
-  feedback,
-  startOn,
 }: {
   onClose: () => void;
   title?: string;
   doors?: GuideDoor[];
   companions?: boolean;
-  /** Offer "Share feedback" inside the panel (the guide's panel). */
-  feedback?: FeedbackHost;
-  /** Open straight on the feedback form (`#feedback`, the footer's door, `/feedback`). */
-  startOn?: "feedback";
 }) {
   const { t } = useLingui();
   const close = useRef<HTMLButtonElement>(null);
   const shut = useRef(onClose);
   shut.current = onClose;
-  const [view, setView] = useState<"doors" | "feedback">(feedback && startOn === "feedback" ? "feedback" : "doors");
-  // Stepping aside for a screenshot: the panel stays mounted (the draft is kept) and is not drawn. "pill" leaves a
-  // way back for a member taking a phone screenshot; "hidden" draws nothing while the browser captures the screen.
-  const [aside, setAside] = useState<false | "pill" | "hidden">(false);
-  const asideNow = useRef(aside);
-  asideNow.current = aside;
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     close.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Tab") return keepFocusIn(box.current, e);
-      if (e.key !== "Escape") return;
-      // Escape while stepped aside brings the draft back; it never throws the draft away.
-      if (asideNow.current) setAside(false);
-      else shut.current();
+      if (e.key === "Escape") shut.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  const back = view === "feedback" && doors.length > 0;
   return (
-    <div className={`fixed inset-0 z-[70] ${aside ? "pointer-events-none" : ""}`} data-companion-panel="">
-      <button type="button" tabIndex={-1} aria-hidden="true" onClick={onClose} className={`absolute inset-0 h-full w-full cursor-default bg-black/40 ${aside ? "invisible" : ""}`} />
+    <div className="fixed inset-0 z-[70]" data-companion-panel="">
+      <button type="button" tabIndex={-1} aria-hidden="true" onClick={onClose} className="absolute inset-0 h-full w-full cursor-default bg-black/40" />
       <div
         ref={box}
         role="dialog"
@@ -181,19 +158,9 @@ export function CompanionsDialog({
         // A place, not a box of words: `data-scene` keeps the sheet's night in dark mode, where a dialog turns to
         // sand (index.css), so the panel no longer sits cream over the night page (fold QA round 1).
         data-scene=""
-        className={`sheet-night absolute inset-x-0 bottom-[var(--kb,0px)] max-h-[min(88vh,calc(var(--vvh,100vh)-1rem))] overflow-y-auto rounded-t-2xl border border-border bg-background p-4 shadow-sm sm:p-6 md:top-0 md:bottom-[var(--kb,0px)] md:left-auto md:max-h-none md:w-[34rem] md:rounded-none md:rounded-l-2xl ${aside ? "invisible" : ""}`}
+        className="sheet-night absolute inset-x-0 bottom-[var(--kb,0px)] max-h-[min(88vh,calc(var(--vvh,100vh)-1rem))] overflow-y-auto rounded-t-2xl border border-border bg-background p-4 shadow-sm sm:p-6 md:top-0 md:bottom-[var(--kb,0px)] md:left-auto md:max-h-none md:w-[34rem] md:rounded-none md:rounded-l-2xl"
       >
-        <div className={`mb-2 flex ${back ? "justify-between" : "justify-end"}`}>
-          {back ? (
-            <button
-              type="button"
-              onClick={() => setView("doors")}
-              className="jw-btn inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted"
-            >
-              <ArrowLeft className="size-4" aria-hidden="true" />
-              {t({ message: "Back", context: "guide feedback: back to the guide's doors" })}
-            </button>
-          ) : null}
+        <div className="mb-2 flex justify-end">
           <button
             ref={close}
             type="button"
@@ -204,20 +171,14 @@ export function CompanionsDialog({
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
-        {view === "feedback" && feedback ? (
-          <Suspense fallback={<BreathingLoader />}>
-            {/* The form draws the way back from a screenshot itself, so that code loads with it. */}
-            <GuideFeedback guide={feedback.guide} face={feedback.face} aside={aside} onAside={setAside} onClose={onClose} />
-          </Suspense>
-        ) : null}
-        {view === "doors" && doors.length && title ? (
+        {doors.length && title ? (
           // The guide's panel opens the way every section does: a kicker that places the reader, then the guide's name.
           <div className="mb-4">
             <p className="text-xs font-semibold uppercase tracking-widest text-notice">{t({ message: "Your village guide", context: "the guide's panel: the kicker over the guide's name" })}</p>
             <h2 className="font-display text-2xl text-foreground">{title}</h2>
           </div>
         ) : null}
-        {view === "doors" && doors.length ? (
+        {doors.length ? (
           <ul className="mb-4 grid list-none gap-2 p-0" data-guide-doors="">
             {doors.map((d) => {
               const cls = "jw-btn flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-2.5 text-left text-card-foreground hover:bg-muted";
@@ -239,8 +200,17 @@ export function CompanionsDialog({
               );
               return (
                 <li key={d.key}>
-                  {d.opens === "feedback" && feedback ? (
-                    <button type="button" onClick={() => setView("feedback")} data-guide-door={d.key} className={cls}>
+                  {d.opens === "feedback" ? (
+                    // The form is the app root's (FixDeskRoot): the page is read at this press, then this panel steps away.
+                    <button
+                      type="button"
+                      onClick={() => {
+                        openGuideFeedback();
+                        onClose();
+                      }}
+                      data-guide-door={d.key}
+                      className={cls}
+                    >
                       {inner}
                     </button>
                   ) : (
@@ -253,7 +223,7 @@ export function CompanionsDialog({
             })}
           </ul>
         ) : null}
-        {view === "doors" && companions ? (
+        {companions ? (
           <Suspense fallback={<BreathingLoader />}>
             <YourCompanions />
           </Suspense>

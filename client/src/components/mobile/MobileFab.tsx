@@ -38,8 +38,12 @@
  *
  * A member with no companions yet, and a visitor, see the guide's spiral in the
  * same spot. Inside Admin the companions draw nothing: Admin's own Ask holds
- * that corner (the Fixes & features button still shows on a phone where the
- * shell is drawn; see the Admin branch below).
+ * that corner, and the Fixes & features button there is the app root's
+ * (components/feedback/FixDeskRoot.tsx; see the Admin branch below).
+ *
+ * THE FORM IS NOT HOSTED HERE since the hosting move (4 Dec 2026): the guide's
+ * door and the round button only call `openGuideFeedback()`, and the app's
+ * root opens the form on every page.
  * Everything a shortcut used to offer is a tab or a tile in More (MoreSheet).
  *
  * Ported from regen-civics WizardRadialMenu. Four things are carried over from
@@ -84,8 +88,9 @@ import { CompanionsDialog, Face, Standing, STANDING, draftsWaiting, useCompanion
 import { SCARLET_LOOK, type CompanionLook, type CompanionView } from "@shared/companionItems";
 import { isBareRoute, normalisePath } from "./MobileTabBar";
 import { useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 import { useEntranceStands } from "@/lib/entranceStatus";
-import { FEEDBACK_HASH, OPEN_FEEDBACK_EVENT, feedbackHeldFor, holdFeedbackOpen, releaseFeedback, rememberPage } from "@/lib/guideFeedback";
 import { FixesButton } from "./FixesButton";
 
 /**
@@ -137,10 +142,16 @@ export type CornerRow = {
   face?: { look: CompanionLook; url: string | null };
 };
 
-type T = (d: { message: string; context?: string }) => string;
+/**
+ * The page's `t` (useLingui), handed to the pure helpers below. Each sentence is a `msg` descriptor at its call site:
+ * a `t({...})` called through an argument is invisible to Lingui's extraction, so those sentences never reached the
+ * catalog and never turned Spanish. The value re-export below keeps the English precompile reading this file.
+ */
+type T = (d: MessageDescriptor) => string;
+export { i18n as cornerWordsRuntime } from "@lingui/core";
 
 const waitingWords = (n: number, t: T): string | undefined =>
-  n === 0 ? undefined : n === 1 ? t({ message: "One draft waits for your yes", context: "the corner: under a companion's name" }) : t({ message: `${n} drafts wait for your yes`, context: "the corner: under a companion's name" });
+  n === 0 ? undefined : n === 1 ? t(msg({ message: "One draft waits for your yes", context: "the corner: under a companion's name" })) : t(msg({ message: `${n} drafts wait for your yes`, context: "the corner: under a companion's name" }));
 
 /**
  * The member's personal companion, which the guide's row stands for (the lead, 27 Nov 2026: "Scarlet is Maia and
@@ -172,11 +183,11 @@ export function cornerRows(o: { signedIn: boolean; admin: boolean; army: readonl
   rows.push({
     key: "guide",
     label: o.guide,
-    sub: (personal ? waitingWords(draftsWaiting([personal]), o.t) : undefined) ?? o.t({ message: "Help, and a place to share feedback", context: "the corner: under the guide's row" }),
+    sub: (personal ? waitingWords(draftsWaiting([personal]), o.t) : undefined) ?? o.t(msg({ message: "Help, and a place to share feedback", context: "the corner: under the guide's row" })),
     guidePanel: true,
     face: guideFace(o.army),
   });
-  if (!o.signedIn) rows.push({ key: "signin", label: o.t({ message: "Sign in", context: "the corner: a visitor's row" }), href: "/login" });
+  if (!o.signedIn) rows.push({ key: "signin", label: o.t(msg({ message: "Sign in", context: "the corner: a visitor's row" })), href: "/login" });
   return rows;
 }
 
@@ -193,19 +204,19 @@ export function guideFace(army: readonly CompanionView[] | null): { look: Compan
  */
 export function guideDoors(o: { admin: boolean; signedIn?: boolean; t: T }): GuideDoor[] {
   const doors: GuideDoor[] = [
-    { key: "ask", label: o.t({ message: "How things work here", context: "the guide's panel: the door to the guide's help" }), sub: o.t({ message: "Who to ask, and where things are", context: "the guide's panel: under the help door" }), href: o.signedIn === false ? "/work-with-us" : ASK_GUIDE_HREF },
+    { key: "ask", label: o.t(msg({ message: "How things work here", context: "the guide's panel: the door to the guide's help" })), sub: o.t(msg({ message: "Who to ask, and where things are", context: "the guide's panel: under the help door" })), href: o.signedIn === false ? "/work-with-us" : ASK_GUIDE_HREF },
     {
       key: "feedback",
-      label: o.t({ message: "Fixes & features", context: "the guide's panel: the door to the feedback form" }),
-      sub: o.t({ message: "A bug, an idea or how something felt, with a screenshot", context: "the guide's panel: under the feedback door" }),
+      label: o.t(msg({ message: "Fixes & features", context: "the guide's panel: the door to the feedback form" })),
+      sub: o.t(msg({ message: "A bug, an idea or how something felt, with a screenshot", context: "the guide's panel: under the feedback door" })),
       opens: "feedback",
     },
   ];
   if (o.admin) {
     doors.push({
       key: "admin",
-      label: o.t({ message: "Admin help", context: "the guide's panel: the door to Admin's helper, for an admin" }),
-      sub: o.t({ message: "Find any setting, or get a change drafted for you to save", context: "the corner: under the Admin helper's row" }),
+      label: o.t(msg({ message: "Admin help", context: "the guide's panel: the door to Admin's helper, for an admin" })),
+      sub: o.t(msg({ message: "Find any setting, or get a change drafted for you to save", context: "the corner: under the Admin helper's row" })),
       href: ADMIN_HELPER_HREF,
       admin: true,
     });
@@ -223,45 +234,15 @@ export default function MobileFab() {
   const { name: guideName } = useGuideName();
   const { army, reread } = useCompanions(!!user);
   const entrance = useEntranceStands(location, !!user);
-  // Which panel is open: the companions', or the guide's (its chat, its help, feedback, Admin's helper for an
-  // admin), or the guide's opened straight on the feedback form.
-  // A corner arriving on a page where the form is open opens on it (lib/guideFeedback.ts: a loading screen's
-  // corner may have heard the request and been unmounted since).
-  const [panel, setPanel] = useState<false | "companions" | "guide" | "feedback">(() =>
-    feedbackHeldFor(window.location.pathname) ? "feedback" : false,
-  );
-  const rows = cornerRows({ signedIn: !!user, admin, army, guide: guideName, t });
+  // Which panel is open: the companions', or the guide's (its chat, its help, Admin's helper for an admin). The
+  // Fixes & features form is not hosted here: the app's root hosts it on every page (components/feedback/FixDeskRoot.tsx).
+  const [panel, setPanel] = useState<false | "companions" | "guide">(false);  const rows = cornerRows({ signedIn: !!user, admin, army, guide: guideName, t });
   const standing = (army ?? []).slice(0, STANDING);
   const waiting = draftsWaiting(army ?? []);
   // A link to /profile#companions (and the welcome tour) opens the panel once the companions are read.
   useEffect(() => {
     if (army?.length && window.location.hash === "#companions") setPanel("companions");
   }, [army]);
-  // "Share feedback" from anywhere: the footer's button, `#feedback` on an address, and /feedback (lib/guideFeedback.ts).
-  useEffect(() => {
-    rememberPage(location);
-    // A request held for another page lapses when the member moves on.
-    if (!feedbackHeldFor(window.location.pathname)) releaseFeedback();
-    const openFeedback = () => {
-      setOpen(false);
-      setPanel("feedback");
-    };
-    const fromHash = () => {
-      if (window.location.hash !== FEEDBACK_HASH) return;
-      holdFeedbackOpen();
-      openFeedback();
-      // The hash has done its work; a reload or a shared link should not open the form again.
-      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-    };
-    fromHash();
-    window.addEventListener(OPEN_FEEDBACK_EVENT, openFeedback);
-    window.addEventListener("hashchange", fromHash);
-    return () => {
-      window.removeEventListener(OPEN_FEEDBACK_EVENT, openFeedback);
-      window.removeEventListener("hashchange", fromHash);
-    };
-  }, [location]);
-
   const triggerRef = useRef<HTMLButtonElement>(null);
   const fixesRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -375,45 +356,35 @@ export default function MobileFab() {
     <CompanionsDialog
       onClose={() => {
         setPanel(false);
-        releaseFeedback();
         reread(); // a yes in the panel changes what waits; the count follows
         window.setTimeout(() => triggerRef.current?.focus(), 0);
       }}
-      {...(panel === "guide" || panel === "feedback"
+      {...(panel === "guide"
         ? {
             title: guideName,
             doors: guideDoors({ admin, signedIn: !!user, t }),
             companions: !!personalCompanion(army),
-            feedback: { guide: guideName, face: guideFace(army) },
-            startOn: panel === "feedback" ? ("feedback" as const) : undefined,
           }
         : {})}
     />
   ) : null;
 
   // The portal entrance in front of the page: it is the page then, with its own "I have an account: sign in", and
-  // every row here leads behind it (1.3.75's live check: the corner drew over the entrance). The feedback form
-  // still opens there when the footer asks: its two reads and its one write are open to a visitor (fold QA round 1).
-  if (entrance) return panel === "feedback" ? guidePanel : null;
+  // every row here leads behind it (1.3.75's live check: the corner drew over the entrance). The form still opens
+  // there when the footer asks: the app's root hosts it (FixDeskRoot).
+  if (entrance) return null;
   // The screens that render no tab bar render no FAB either: the trigger is a
   // 56px circle in the bottom-right, and on /login it sat over the right end
   // of the full-width sign-in button. Same list, same reason (mobileNav.ts).
-  // The pages that draw no corner still open the guide's panel when asked for feedback (the footer's door).
   if (isBareRoute(location)) return guidePanel;
   // The founding team's pages keep their own quiet register and their one act;
   // the button sat over their hero words on a phone (go-live pass, M4).
   if (isFoundingRoute(location)) return guidePanel;
   // Inside Admin its own Ask button and phone bar hold the companions' corner (the Admin evolution lane). The
-  // Fixes & features button still stands on the right of a phone (the fix desk, section 3: a founder reports from
-  // Admin more than from anywhere), on the /admin/... pages that draw this shell (Layout), because this component
-  // is the form's host there. /admin itself draws no Layout, so neither this corner nor the form's host is
-  // mounted on it: its button waits for the app-level host (FixDeskRoot, the intake piece).
-  if (isAdminRoute(location)) return (
-    <>
-      {fixes}
-      {guidePanel}
-    </>
-  );
+  // Fixes & features button on a phone there is the app root's (FixDeskRoot), on every Admin page alike, lifted
+  // over Admin's own phone bar: /admin draws no Layout, so this corner is never mounted on it, and one owner for
+  // all of Admin means a page under /admin/ that does draw the shell never shows two.
+  if (isAdminRoute(location)) return guidePanel;
 
   return (
     <>

@@ -1,35 +1,33 @@
 /**
- * THE FIX DESK'S ROOT (spec 2.2; Rye, 4 Dec 2026: "a super easy and joyful process for submitting it on both mobile
- * and desktop"). Mounted ONCE in App.tsx, beside FindAnythingRoot and outside every Layout, so the form opens on every
- * page, Admin and the living map included, and a page's own loading screen can never unmount it (the trap
- * lib/guideFeedback.ts describes).
+ * THE FIX DESK'S ROOT, the ONE host of the Fixes & features form (spec 2.2; Rye, 4 Dec 2026: "a super easy and
+ * joyful process for submitting it on both mobile and desktop"). Mounted ONCE in App.tsx, beside FindAnythingRoot and
+ * outside every Layout, so the form opens on every page, Admin and the living map included, and a page's own loading
+ * screen can never unmount it (the bug lib/guideFeedback.ts used to work around: a loading screen's corner heard the
+ * request and was unmounted with it).
  *
- * In the shell it is only listeners and a lazy boundary. Everything that draws (the sheet, the form, "Your reports",
+ * In the shell it is only listeners and lazy boundaries. Everything that draws (the sheet, the form, "Your reports",
  * a report's card) is in the form's lazy chunk, fetched on the first open.
  *
- * What it hears:
+ * What it hears, on every page:
+ *   - the open event (`openGuideFeedback()`: the footer's button, the guide's door, the phone's round button);
+ *   - `#feedback` on any address (where `/feedback` sends a member, App.tsx), taken off once heard;
  *   - a picture pasted anywhere outside a text field (fixDeskPaste.ts): the form opens with it attached;
- *   - `#report-<id>` on any address, the link a notification carries back to the page a report came from: that
- *     report's card opens (a hash added by a link inside the app counts too);
- *   - the open event (`openGuideFeedback()`) and `#feedback`, ONLY while FIX_DESK_HOSTS_FORM is on. Until the phone's
- *     corner lane lands, the guide's panel in the corner (mobile/MobileFab.tsx) still answers those two, and this root
- *     stays out of the way so two panels never open at once.
+ *   - `#report-<id>`, the link a notification carries back to the page a report came from: that report's card opens
+ *     (a hash added by a link inside the app counts too).
  *
  * Every way in reads the page in its own handler, before the panel draws (fixDeskCapture.ts); the lazy chunk turns
  * that reading into the report's checked and scrubbed context (fixDeskContext.ts).
+ *
+ * THE PHONE'S BUTTON WHERE NO SHELL IS DRAWN. The round Fixes & features button is the corner's (mobile/MobileFab.tsx,
+ * inside Layout). /admin draws no Layout, so on Admin this root stands the same button instead, lazily, lifted over
+ * Admin's own phone bar. The corner draws nothing on Admin, so there are never two.
  */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { FEEDBACK_HASH, OPEN_FEEDBACK_EVENT, holdFeedbackOpen, releaseFeedback, rememberPage } from "@/lib/guideFeedback";
+import { FEEDBACK_HASH, OPEN_FEEDBACK_EVENT, rememberPage } from "@/lib/guideFeedback";
+import { standsFixesButtonWithoutShell } from "@/lib/shellLess";
 import { captureNow, notePage, takeCapture, type CaptureEnv } from "./fixDeskCapture";
 import { pastedPicture } from "./fixDeskPaste";
-
-/**
- * Whether this root hosts the form for the open event and `#feedback`. OFF while MobileFab.tsx still hosts it (the
- * hosting move is the intake lane's last step, after the phone-corners branch is merged in). Paste and
- * `#report-<id>` are live either way: nothing else answers them.
- */
-export const FIX_DESK_HOSTS_FORM = false;
 
 /** A report's address on any page: `#report-<id>`. */
 export const REPORT_HASH = /^#report-([\w-]{1,64})$/;
@@ -42,7 +40,21 @@ export type DeskOpen =
 // From the form's own chunk, never a file of its own: see the note beside the re-export in GuideFeedback.tsx.
 const FixDeskPanel = lazy(() => import("./GuideFeedback").then((m) => ({ default: m.FixDeskPanel })));
 
-/** Take `#report-<id>` (or any fragment) off the address without a new history entry, so a reload does not reopen it. */
+/*
+ * Admin's phone bar (components/admin/AdminMobileNav.tsx, read, never imported) is a 1px top border, `pt-1`, one
+ * 44px row and `pb-[max(0.5rem,env(safe-area-inset-bottom))]`: its top edge stands 3rem + 1px + max(0.5rem, the safe
+ * area) above the window's foot. The button stands 0.75rem clear of it.
+ */
+export const ABOVE_ADMIN_BAR = "calc(max(0.5rem, env(safe-area-inset-bottom, 0px)) + 3rem + 1px + 0.75rem)";
+const ADMIN_LIFT = { "--fab-bottom": ABOVE_ADMIN_BAR } as React.CSSProperties;
+const keep = () => {};
+
+/** The corner's own round button, fetched only on a page that draws no corner. */
+const ShellLessFixes = lazy(() =>
+  import("@/components/mobile/FixesButton").then((m) => ({ default: () => <m.FixesButton hidden={false} style={ADMIN_LIFT} onFocus={keep} /> })),
+);
+
+/** Take a fragment off the address without a new history entry, so a reload does not reopen what it opened. */
 export function clearHash(): void {
   if (!window.location.hash) return;
   window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
@@ -60,7 +72,7 @@ export function FixDeskRoot() {
     rememberPage(location);
   }, [location]);
 
-  // `#report-<id>`, and `#feedback` while this root hosts the form.
+  // `#report-<id>` and `#feedback`, on arrival and whenever the hash changes.
   useEffect(() => {
     const fromHash = () => {
       const m = REPORT_HASH.exec(window.location.hash);
@@ -68,9 +80,9 @@ export function FixDeskRoot() {
         setDesk({ start: "reports", report: m[1] });
         return;
       }
-      if (FIX_DESK_HOSTS_FORM && window.location.hash === FEEDBACK_HASH) {
-        holdFeedbackOpen();
+      if (window.location.hash === FEEDBACK_HASH) {
         const capture = captureNow();
+        // The hash has done its work; a reload or a shared link should not open the form again.
         clearHash();
         setDesk({ start: "form", shot: null, capture });
       }
@@ -78,7 +90,7 @@ export function FixDeskRoot() {
     fromHash();
     window.addEventListener("hashchange", fromHash);
     window.addEventListener("popstate", fromHash);
-    // wouter's navigate() fires these instead of hashchange, so a link inside the app to `#report-<id>` lands too.
+    // wouter's navigate() fires these instead of hashchange, so a link inside the app to a hash lands too.
     window.addEventListener("pushState", fromHash);
     return () => {
       window.removeEventListener("hashchange", fromHash);
@@ -100,25 +112,32 @@ export function FixDeskRoot() {
     return () => document.removeEventListener("paste", onPaste);
   }, []);
 
-  // The open event (the footer's button, the guide's door), while this root hosts the form.
+  // The open event: the footer's button, the guide's door, the phone's round button. The reading was taken in the
+  // press itself (openGuideFeedback); one taken now stands in only when nothing was held for this page.
   useEffect(() => {
-    if (!FIX_DESK_HOSTS_FORM) return;
-    const onOpen = () => setDesk({ start: "form", shot: null, capture: takeCapture() ?? captureNow() });
+    const onOpen = () => setDesk((now) => now ?? { start: "form", shot: null, capture: takeCapture() ?? captureNow() });
     window.addEventListener(OPEN_FEEDBACK_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_FEEDBACK_EVENT, onOpen);
   }, []);
 
   const close = useCallback(() => {
     if (REPORT_HASH.test(window.location.hash)) clearHash();
-    releaseFeedback();
     setDesk(null);
   }, []);
 
-  if (!desk) return null;
   return (
-    <Suspense fallback={null}>
-      <FixDeskPanel open={desk} onClose={close} />
-    </Suspense>
+    <>
+      {standsFixesButtonWithoutShell(location) ? (
+        <Suspense fallback={null}>
+          <ShellLessFixes />
+        </Suspense>
+      ) : null}
+      {desk ? (
+        <Suspense fallback={null}>
+          <FixDeskPanel open={desk} onClose={close} />
+        </Suspense>
+      ) : null}
+    </>
   );
 }
 

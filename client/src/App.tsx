@@ -2,6 +2,7 @@ import { Toaster } from "@/components/ui/sonner";
 import BreakGlass from "@/components/BreakGlass";
 import { FindAnythingRoot } from "@/components/search/FindAnything";
 import { FixDeskRoot } from "@/components/feedback/FixDeskRoot";
+import { isShellLess } from "@/lib/shellLess";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import QuietLoading from "@/components/natural/QuietLoading";
@@ -342,12 +343,10 @@ export function PageLoading() {
   // screen. It draws the same shell now, with the quiet wait in the content area only. Layout ships in the boot set
   // (Login and NotFound import it), so this costs the first page nothing. The few pages that draw no shell of their
   // own wait without one, so a shell does not flash up and vanish.
-  if (SHELL_LESS.test(location)) return quiet;
+  // The pages that draw without the site's header and bar (Admin, OAuthAuthorize, Reset): lib/shellLess.ts.
+  if (isShellLess(location)) return quiet;
   return <Layout>{quiet}</Layout>;
 }
-
-/** The pages that draw without the site's header and bar (Admin, OAuthAuthorize, Reset). */
-const SHELL_LESS = /^\/(?:admin|oauth\/authorize|reset)(?:\/|$)/;
 
 /**
  * The responsive bottom bar's visit count (client/src/lib/navVisits.ts): after a

@@ -3,7 +3,8 @@
  * THE FIX DESK'S ROOT (spec 2.1 and 2.3): paste a picture anywhere outside a text field and the form opens with it;
  * a paste in a field, a text paste, or a paste while a dialog that takes pictures is open is left alone and never
  * prevented. `#report-<id>` opens that report, and closing clears the hash so a reload does not reopen it. The open
- * event and `#feedback` stay with the corner while FIX_DESK_HOSTS_FORM is off.
+ * event and `#feedback` open the form here, the one host; on Admin, which draws no corner, the root stands the
+ * phone's round button itself.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
@@ -19,7 +20,7 @@ vi.mock("./FixDeskPanel", () => ({
   ),
 }));
 
-import { FIX_DESK_HOSTS_FORM, FixDeskRoot } from "./FixDeskRoot";
+import { ABOVE_ADMIN_BAR, FixDeskRoot } from "./FixDeskRoot";
 import { pastedPicture } from "./fixDeskPaste";
 import { OPEN_FEEDBACK_EVENT, openGuideFeedback } from "@/lib/guideFeedback";
 
@@ -134,17 +135,64 @@ describe("a report's address", () => {
   });
 });
 
-describe("while the corner still hosts the form", () => {
-  it("leaves the open event and #feedback to the corner, so two panels never open", () => {
-    expect(FIX_DESK_HOSTS_FORM).toBe(false);
+describe("the one host", () => {
+  it("opens the form on the open event, with the page read at the press", async () => {
+    window.history.replaceState(null, "", "/quests");
+    render(<FixDeskRoot />);
+    act(() => openGuideFeedback());
+    const desk = await screen.findByTestId("desk");
+    expect(desk.dataset.start).toBe("form");
+    expect(desk.dataset.path).toBe("/quests");
+  });
+
+  it("opens the form on #feedback and takes the hash off, so a reload does not open it again", async () => {
     window.history.replaceState(null, "", "/quests#feedback");
     render(<FixDeskRoot />);
+    expect((await screen.findByTestId("desk")).dataset.start).toBe("form");
+    expect(window.location.hash).toBe("");
+    expect(window.location.pathname).toBe("/quests");
+  });
+
+  it("a second press while it is open opens nothing more", async () => {
+    window.history.replaceState(null, "", "/quests");
+    render(<FixDeskRoot />);
+    act(() => openGuideFeedback());
     act(() => {
-      openGuideFeedback();
       window.dispatchEvent(new CustomEvent(OPEN_FEEDBACK_EVENT));
     });
-    expect(screen.queryByTestId("desk")).toBeNull();
-    // The hash is the corner's to clear.
-    expect(window.location.hash).toBe("#feedback");
+    expect(await screen.findAllByTestId("desk")).toHaveLength(1);
+  });
+});
+
+describe("the phone's round button where no corner is drawn", () => {
+  it("stands on Admin, lifted clear of Admin's own phone bar, and opens the form", async () => {
+    window.history.replaceState(null, "", "/admin");
+    render(<FixDeskRoot />);
+    const button = await screen.findByRole("button", { name: "Fixes & features" });
+    const corner = button.closest("[data-fixes-corner]") as HTMLElement;
+    // Every corner rule in index.css (hidden under a dialog or sheet, while a field has focus) is keyed on this.
+    expect(corner.hasAttribute("data-mobile-fab")).toBe(true);
+    expect(corner.className.split(" ")).toContain("md:hidden");
+    expect(corner.style.getPropertyValue("--fab-bottom")).toBe(ABOVE_ADMIN_BAR);
+    act(() => button.click());
+    expect((await screen.findByTestId("desk")).dataset.start).toBe("form");
+  });
+
+  it("stands on a page under /admin/ too, which the corner leaves alone", async () => {
+    window.history.replaceState(null, "", "/admin/review");
+    render(<FixDeskRoot />);
+    expect(await screen.findByRole("button", { name: "Fixes & features" })).toBeInTheDocument();
+  });
+
+  it("is absent where the corner draws it (the home page) and on the other shell-less pages", async () => {
+    for (const path of ["/", "/quests", "/reset", "/oauth/authorize"]) {
+      window.history.replaceState(null, "", path);
+      render(<FixDeskRoot />);
+      await act(async () => {
+        await new Promise((done) => setTimeout(done, 0));
+      });
+      expect(document.querySelector("[data-fixes-corner]")).toBeNull();
+      cleanup();
+    }
   });
 });
