@@ -23,6 +23,7 @@
  *
  *   POST /api/admin/feedback/:id/accept   accept a waiting report (acceptFeedback, a person's press)
  *   POST /api/admin/feedback/:id/ask      ask its reporter a question (askReporter)
+ *   POST /api/admin/feedback/:id/requeue  build a report that came back again (requeueFeedback)
  *
  * and the PUT takes `reply`, the desk's own sentence with a decline, and leaves an admin trace when a lane is corrected.
  *
@@ -76,7 +77,7 @@ import {
   setDuplicateOf,
   setVerdict,
 } from "../repos/fixDesk";
-import { acceptFeedback, askReporter, serverStamp, tellReporters } from "../lib/fixDesk";
+import { acceptFeedback, askReporter, requeueFeedback, serverStamp, tellReporters, type RequeueRefusal } from "../lib/fixDesk";
 import { FEEDBACK_DETAIL_MIN, FEEDBACK_SHOT_MAX_BYTES, FEEDBACK_TITLE_MIN, isFeedbackKind, suggestTitle } from "../../shared/feedbackItems";
 import {
   cleanWords,
@@ -404,7 +405,7 @@ export function register(app: Express, deps: Deps): void {
 
   /** What each refusal of `acceptFeedback` answers: a status that fits, and one plain sentence the board shows. */
   const ACCEPT_REFUSED: Record<AcceptRefusal, { status: number; error: string }> = {
-    not_found: { status: 404, error: "No report has that id." },
+    not_found: { status: 404, error: "That report is not here any more. Reload the board." },
     is_repeat: { status: 409, error: "This report repeats another one. Accept the first report instead." },
     not_waiting: { status: 409, error: "This report is no longer waiting. Somebody has already moved it." },
     not_founder: { status: 403, error: "Only a founder's own report is accepted this way." },
@@ -429,7 +430,7 @@ export function register(app: Express, deps: Deps): void {
   });
 
   const ASK_REFUSED: Record<"not_found" | "empty" | "anonymous", { status: number; error: string }> = {
-    not_found: { status: 404, error: "No report has that id." },
+    not_found: { status: 404, error: "That report is not here any more. Reload the board." },
     empty: { status: 400, error: "Write the question first." },
     anonymous: { status: 409, error: "Nobody signed this report, so a question cannot reach anyone." },
   };
@@ -449,6 +450,35 @@ export function register(app: Express, deps: Deps): void {
       actorUserId: me.id, entityType: "feedback", entityRef: reportId(req), audience: "admin",
     });
     res.json({ success: true, noteId: r.noteId, told: r.told });
+  });
+
+  /** What each refusal of `requeueFeedback` answers, in the same plain words. */
+  const REQUEUE_REFUSED: Record<RequeueRefusal, { status: number; error: string }> = {
+    not_found: { status: 404, error: "That report is not here any more. Reload the board." },
+    is_repeat: { status: 409, error: "This report repeats another one. Build the first report again instead." },
+    not_back: { status: 409, error: "This report has not come back to the desk, so there is nothing to build again. Reload the board." },
+    desk_off: { status: 409, error: "The fix desk is off, so nothing would be built. Turn it on in the Greenhouse first." },
+    red_needs_founder: { status: 403, error: "A red report is sent to be built only by a founder. Ask a founder to press it." },
+    day_cap: { status: 409, error: "Today's work orders are used up. Try again later, or raise Work orders a day in the Greenhouse." },
+  };
+
+  /**
+   * BUILD IT AGAIN (the coordinator's review, 4 Dec 2026): a report that came back ("Not yet", or a builder gave it up)
+   * becomes a work order again in one press. Same door as accept and ask.
+   */
+  app.post("/api/admin/feedback/:id/requeue", async (req, res) => {
+    const me = await deskPerson(req, res);
+    if (!me) return;
+    const r = await requeueFeedback({ getPool, notify }, reportId(req), me.id);
+    if (!r.ok) {
+      const no = REQUEUE_REFUSED[r.reason];
+      return res.status(no.status).json({ error: no.error, reason: r.reason });
+    }
+    void recordEvent(getPool(), {
+      kind: "audit", text: "feedback:requeued",
+      actorUserId: me.id, entityType: "feedback", entityRef: reportId(req), audience: "admin",
+    });
+    res.json({ success: true, queued: true, told: r.told });
   });
 
   /**
@@ -513,6 +543,21 @@ export function register(app: Express, deps: Deps): void {
       return res.status(400).json({ error: "unknown status" });
     }
     const pool = getPool();
+    /*
+     * A RED REPORT IS ACCEPTED ONLY BY A FOUNDER, on this door too (the coordinator's review of the Fire's board, 4 Dec
+     * 2026; Rye: "yes to your suggestions"). Moving a red report to `planned` here is accepting it by another name, so it
+     * asks what Accept asks (`actsAsFounder`). The lane it is judged by is the one it will have after this press: a lane
+     * raised to red in the same press counts, and lowering red is the founder's already (below). Decided before any
+     * write, so a refused press changes nothing.
+     */
+    if (hasStatus && status === "planned") {
+      const row = await deskRowById(pool, req.params.id);
+      if (!row) return res.status(404).json({ error: "no such item" });
+      const lane = judgeLane !== undefined ? judgeLane : row.judgeLane;
+      if (lane === "red" && row.status !== "planned" && !(await actsAsFounder(pool, await authedUser(req)))) {
+        return res.status(403).json({ error: "A red report is accepted only by a founder. Ask a founder to accept it.", reason: "red_needs_founder" });
+      }
+    }
     if (deskFields) {
       const row = await deskRowById(pool, req.params.id);
       if (!row) return res.status(404).json({ error: "no such item" });

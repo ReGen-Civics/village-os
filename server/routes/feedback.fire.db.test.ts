@@ -265,6 +265,125 @@ describe.skipIf(!configured)("the Fire's board: the desk's routes, on a real sch
     });
   });
 
+  describe("the PUT's red rule: a red report moves to planned only on a founder's press", () => {
+    it("refuses any other admin with 403 and changes nothing; a founder's press lands", async () => {
+      const id = await report("m-ana");
+      await q("UPDATE `feedback_items` SET `judge_lane` = 'red' WHERE `id` = ?", [id]);
+      const no = await put(id, "m-admin", { status: "planned" });
+      expect(no.status).toBe(403);
+      expect(await no.json()).toMatchObject({ reason: "red_needs_founder" });
+      expect((await row(id)).status).toBe("new");
+      expect(notices).toEqual([]);
+      // An agent's account holding the founder role is no founder.
+      expect((await put(id, "m-bot", { status: "planned" })).status).toBe(403);
+      // Raising the lane to red in the same press counts as red.
+      const other = await report("m-ana");
+      expect((await put(other, "m-admin", { status: "planned", judgeLane: "red" })).status).toBe(403);
+      expect([(await row(other)).status, (await row(other)).judge_lane]).toEqual(["new", null]);
+      // Control: the same admin press on a yellow report lands, so the 403 above is the red rule.
+      await q("UPDATE `feedback_items` SET `judge_lane` = 'yellow' WHERE `id` = ?", [other]);
+      expect((await put(other, "m-admin", { status: "planned" })).status).toBe(200);
+      expect((await put(id, "m-founder", { status: "planned" })).status).toBe(200);
+      expect((await row(id)).status).toBe("planned");
+    });
+  });
+
+  describe("POST /api/admin/feedback/:id/requeue: build it again", () => {
+    const requeue = (id: string, as: string) => call(`/api/admin/feedback/${id}/requeue`, { method: "POST", as, admin: true });
+    async function cameBack(state: "reopened" | "gave_up", status = "planned", lane: string | null = null): Promise<string> {
+      const id = await report("m-ana");
+      await q("UPDATE `feedback_items` SET `status` = ?, `work_state` = ?, `work_ref` = 'owner/repo#7', `judge_lane` = ?, `accepted_how` = 'person', `accepted_at` = NOW() - INTERVAL 3 DAY WHERE `id` = ?", [status, state, lane, id]);
+      return id;
+    }
+
+    it("puts a reopened report back in the queue in one press, clears the old pull request, and tells the reporters", async () => {
+      dials.set("feedback.fix_desk", "true");
+      const id = await cameBack("reopened");
+      const rep = await report("m-ana");
+      await q("UPDATE `feedback_items` SET `duplicate_of` = ? WHERE `id` = ?", [id, rep]);
+      const res = await requeue(id, "m-admin");
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ success: true, queued: true, told: 2 });
+      const r = await row(id);
+      expect([r.status, r.work_state, r.work_ref, r.accepted_how, r.accepted_by]).toEqual(["planned", "queued", null, "person", "m-admin"]);
+      expect(notices.map((n) => n.title)).toEqual(["We are having another go at this: The wall is blank", "We are having another go at this: The wall is blank"]);
+      expect(notices[0].dedupeKey).toMatch(new RegExp(`^feedback:${id}:again:`));
+      // A second press finds nothing to build again, and rings nobody.
+      const again = await requeue(id, "m-admin");
+      expect(again.status).toBe(409);
+      expect((await again.json()).reason).toBe("not_back");
+      expect(notices).toHaveLength(2);
+    });
+
+    it("takes the shape a builder's give-up leaves (status seen, work state gave_up), and planned with gave_up", async () => {
+      dials.set("feedback.fix_desk", "true");
+      const seen = await cameBack("gave_up", "seen");
+      expect((await requeue(seen, "m-admin")).status).toBe(200);
+      expect([(await row(seen)).status, (await row(seen)).work_state]).toEqual(["planned", "queued"]);
+      const planned = await cameBack("gave_up");
+      expect((await requeue(planned, "m-admin")).status).toBe(200);
+    });
+
+    it("refuses what did not come back, with the state guard's control", async () => {
+      dials.set("feedback.fix_desk", "true");
+      const fresh = await report("m-ana");
+      const queued = await cameBack("reopened");
+      await q("UPDATE `feedback_items` SET `work_state` = 'queued' WHERE `id` = ?", [queued]);
+      const live = await cameBack("reopened");
+      await q("UPDATE `feedback_items` SET `status` = 'done', `work_state` = 'live' WHERE `id` = ?", [live]);
+      for (const id of [fresh, queued, live]) {
+        const r = await requeue(id, "m-admin");
+        expect(r.status, id).toBe(409);
+        expect((await r.json()).reason).toBe("not_back");
+      }
+      expect((await row(fresh)).status).toBe("new");
+      expect((await row(live)).status).toBe("done");
+      // Control: the very same row lands the moment it has the came-back shape.
+      await q("UPDATE `feedback_items` SET `status` = 'planned', `work_state` = 'reopened' WHERE `id` = ?", [live]);
+      expect((await requeue(live, "m-admin")).status).toBe(200);
+      expect((await requeue("fb-nope", "m-admin")).status).toBe(404);
+    });
+
+    it("is refused while the fix desk is off, at the day's cap, on a repeat, and to an agent", async () => {
+      const id = await cameBack("reopened");
+      const off = await requeue(id, "m-admin");
+      expect(off.status).toBe(409);
+      expect((await off.json()).reason).toBe("desk_off");
+      dials.set("feedback.fix_desk", "true");
+      dials.set("feedback.fix_desk_day_orders", "0");
+      expect((await (await requeue(id, "m-admin")).json()).reason).toBe("day_cap");
+      dials.set("feedback.fix_desk_day_orders", "5");
+      const rep = await report("m-ana");
+      await q("UPDATE `feedback_items` SET `duplicate_of` = ?, `status` = 'planned', `work_state` = 'reopened' WHERE `id` = ?", [id, rep]);
+      expect((await (await requeue(rep, "m-admin")).json()).reason).toBe("is_repeat");
+      expect((await requeue(id, "m-bot")).status).toBe(403);
+      expect((await row(id)).work_state).toBe("reopened");
+      expect(notices).toEqual([]);
+    });
+
+    it("a red report goes back only on a founder's press", async () => {
+      dials.set("feedback.fix_desk", "true");
+      const id = await cameBack("reopened", "planned", "red");
+      const no = await requeue(id, "m-admin");
+      expect(no.status).toBe(403);
+      expect((await no.json()).reason).toBe("red_needs_founder");
+      expect((await row(id)).work_state).toBe("reopened");
+      expect((await requeue(id, "m-founder")).status).toBe(200);
+    });
+  });
+
+  it("marking a fix live stamps when it went live", async () => {
+    const id = await report("m-ana");
+    await q("UPDATE `feedback_items` SET `status` = 'planned', `work_state` = 'queued' WHERE `id` = ?", [id]);
+    expect((await row(id)).live_at).toBeNull();
+    expect((await put(id, "m-admin", { status: "done" })).status).toBe(200);
+    const at = (await row(id)).live_at;
+    expect(at).not.toBeNull();
+    expect(Math.abs(Date.parse(new Date(at).toISOString()) - Date.now())).toBeLessThan(10 * 60 * 1000);
+    const listed = (await (await call("/api/admin/feedback", { admin: true })).json()).items.find((i: any) => i.id === id);
+    expect(listed.live_at).not.toBeNull();
+  });
+
   it("the GET carries the two dials the board reads", async () => {
     await report("m-ana");
     const off = await (await call("/api/admin/feedback", { admin: true })).json();

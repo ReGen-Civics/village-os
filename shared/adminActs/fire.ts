@@ -136,6 +136,13 @@ export const FIRE_ACTS = inPlace("fire", [
     route: POST("/api/admin/feedback/:id/accept"),
   },
   {
+    id: "fire.fixes.requeue", tab: "feedback", power: "admin", holder: "intake.moderate",
+    title: "Build a report again",
+    help: "Send a fix that came back (its reporter said it is not fixed yet, or a builder gave it up) to be built again, in one press. Only while the fix desk is on. A red report only by a founder. The reporter is told.",
+    synonyms: ["build it again", "requeue", "try again", "not fixed", "reopened", "gave up", "fixes and features"],
+    route: POST("/api/admin/feedback/:id/requeue"),
+  },
+  {
     id: "fire.fixes.ask", tab: "feedback", power: "admin", holder: "intake.moderate",
     title: "Ask the reporter a question",
     help: "Send the person who reported a fix or feature a question. They read it in their notifications and answer on the page they reported from.",
