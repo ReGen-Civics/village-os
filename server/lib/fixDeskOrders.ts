@@ -47,7 +47,8 @@ import {
   type OrderRow,
   type PictureRow,
 } from "../repos/fixDeskOrders";
-import { sanitiseForVolume, sniffKind, stampedName, stampTail, writeToVolume, type Sanitised } from "./uploads";
+import { NotOneStill, sanitiseForVolume, sniffKind, stampedName, stampTail, TooManyPixels, writeToVolume, type Sanitised } from "./uploads";
+import { MAX_INPUT_PIXELS } from "./uploadVariants";
 import { TOKEN_PREFIX as AGENT_TOKEN_PREFIX } from "./agentTokens";
 import { cleanWords, liveEventKey, NOTE_MAX } from "../../shared/fixDesk";
 import { blankSecretsInAddress, blankStoredContextSecrets, cleanContextPath, readStoredContext, scrubContextText, SECRET_MARK } from "../../shared/fixDeskContext";
@@ -375,8 +376,12 @@ export async function attachPicture(
   if (sniffKind(input.bytes) !== "image") return { ok: false, status: 400, body: DESK_ERRORS.notAPicture };
   let clean: Sanitised;
   try {
-    clean = await sanitiseForVolume(input.bytes, "");
-  } catch {
+    // The same pixel ceiling every other picture door holds (placePhotos.ts, shareCard.ts, uploadVariants.ts), read from
+    // the header before a pixel is decoded, and one still picture: a before or an after is one moment of one page.
+    clean = await sanitiseForVolume(input.bytes, "", { limitInputPixels: MAX_INPUT_PIXELS, stillOnly: true });
+  } catch (e) {
+    if (e instanceof TooManyPixels) return { ok: false, status: 400, body: DESK_ERRORS.pictureTooManyPixels };
+    if (e instanceof NotOneStill) return { ok: false, status: 400, body: DESK_ERRORS.oneStillPicture };
     // A file sharp cannot open, or (never expected) metadata that survived the re-encode: either way nothing is kept.
     return { ok: false, status: 400, body: DESK_ERRORS.pictureUnreadable };
   }

@@ -274,6 +274,36 @@ describe.skipIf(!configured)("a builder's measure, pictures and the desk's word,
       expect(p.caption.startsWith("Ana's page <b>bold</b>")).toBe(true);
     });
 
+    it("refuses a picture whose header declares more pixels than the village's ceiling, and an animation: one still picture (fix 1)", async () => {
+      const id = await seed();
+      // A real 1x1 PNG whose header then says 8000 by 8000: 64 million pixels, past the 40 million every other picture
+      // door holds (server/lib/uploadVariants.ts MAX_INPUT_PIXELS). Its CRC is made good, so only the size is wrong.
+      const huge = Buffer.from(await png());
+      const ihdr = Buffer.from(await (await sharp())({ create: { width: 1, height: 1, channels: 3, background: "#000" } }).png().toBuffer());
+      ihdr.writeUInt32BE(8000, 16);
+      ihdr.writeUInt32BE(8000, 20);
+      let c = ~0 >>> 0;
+      for (const byte of ihdr.subarray(12, 29)) {
+        c ^= byte;
+        for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1;
+      }
+      ihdr.writeUInt32BE(~c >>> 0, 29);
+      const big = await attach(id, ihdr);
+      const bigSaid = await big.json();
+      expect([big.status, bigSaid.error]).toEqual([400, "picture_too_many_pixels"]);
+      expect(bigSaid.whatToDo).toMatch(/normal screen size/);
+      const one = await (await sharp())({ create: { width: 4, height: 4, channels: 3, background: "#f00" } }).png().toBuffer();
+      const two = await (await sharp())({ create: { width: 4, height: 4, channels: 3, background: "#00f" } }).png().toBuffer();
+      const gif = await (await sharp())([one, two], { join: { animated: true } }).gif().toBuffer();
+      const moving = await attach(id, gif, { which: "after" }, { name: "a.gif", type: "image/gif" });
+      const movingSaid = await moving.json();
+      expect([moving.status, movingSaid.error]).toEqual([400, "one_still_picture"]);
+      expect(movingSaid.message).toMatch(/one still picture/);
+      expect(await pics(id)).toEqual([]);
+      // The control: an ordinary picture on the same order is kept.
+      expect((await attach(id, huge)).status).toBe(200);
+    });
+
     it("needs before or after", async () => {
       const id = await seed();
       const r = await attach(id, await png(), { which: "during" });

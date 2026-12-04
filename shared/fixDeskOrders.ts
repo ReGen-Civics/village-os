@@ -230,6 +230,16 @@ export const DESK_ERRORS = {
     message: "The desk could not open that picture, so it was not kept.",
     whatToDo: "Take the picture again and send the new one as a PNG, JPEG or WebP.",
   },
+  pictureTooManyPixels: {
+    error: "picture_too_many_pixels",
+    message: "That picture is far larger, in width and height, than a screen, so it was not kept.",
+    whatToDo: "Take the picture again at a normal screen size and send that one.",
+  },
+  oneStillPicture: {
+    error: "one_still_picture",
+    message: "That file moves or holds several pages, and the desk keeps one still picture at a time, so it was not kept.",
+    whatToDo: "Send one still picture of the page, as a PNG, JPEG or WebP.",
+  },
   pictureTooBig: {
     error: "picture_too_large",
     message: "That picture is larger than 4 MB, so it was not kept.",
