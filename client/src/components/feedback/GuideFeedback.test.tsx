@@ -16,21 +16,45 @@ vi.mock("@/lib/gameApi", () => ({
   authToken: () => session.token,
   gameFetch: (url: string, init: RequestInit = {}) => fetch(url, { ...init, headers: { "Content-Type": "application/json", ...(session.token ? { Authorization: `Bearer ${session.token}` } : {}) } }),
 }));
-// The editor's canvas has no pixels in jsdom: the stand-in hands Send a finished file, as the real one does.
+// The editor's canvas has no pixels in jsdom, so a stand-in plays it, FAITHFULLY in the two ways that matter to Send:
+// it hands the form its export handle while it is mounted and takes it back when it unmounts (the real editor's
+// cleanup sets `exportRef.current = null`), and its export is the source with the marks drawn on it, named so a test can
+// read both back ("export(shot.png)+1.webp": shot.png with one mark). A stand-in that kept its handle after unmounting
+// is what let the guided path send no picture through every test (the fix desk's browser run, 4 Dec 2026).
 // An undecodable file (named "not-a-picture.png" here) is one the real editor cannot open: the stand-in says so the way
 // the real one does, through onBroken (ShotEditor.test.tsx proves the real one calls it).
 vi.mock("./ShotEditor", async () => {
-  const { useEffect } = await import("react");
+  const { useEffect, useState } = await import("react");
   return {
     captureScreen: vi.fn(async () => null),
-    default: ({ source, exportRef, onMarks, onBroken }: { source: Blob; exportRef: MutableRefObject<(() => Promise<File | null>) | null>; onMarks: (n: number) => void; onBroken?: () => void }) => {
-      const broken = (source as File).name === "not-a-picture.png";
+    default: ({ source, exportRef, onMarks, onRemove, onBroken }: { source: Blob; exportRef: MutableRefObject<(() => Promise<File | null>) | null>; onMarks: (n: number) => void; onRemove: () => void; onBroken?: () => void }) => {
+      const name = (source as File).name;
+      const broken = name === "not-a-picture.png";
+      const [marks, setMarks] = useState(0);
       useEffect(() => {
         if (broken) onBroken?.();
       }, [broken, onBroken]);
-      exportRef.current = broken ? async () => null : async () => new File([new Uint8Array([1, 2, 3])], "screenshot.webp", { type: "image/webp" });
-      if (!broken) onMarks(2);
-      return <p>{broken ? "That picture could not be opened. Try another one." : "the drawing board"}</p>;
+      useEffect(() => {
+        if (!broken) onMarks(marks);
+      }, [broken, marks, onMarks]);
+      useEffect(() => {
+        exportRef.current = broken ? async () => null : async () => new File([new Uint8Array([1, 2, 3])], `export(${name})+${marks}.webp`, { type: "image/webp" });
+        return () => {
+          exportRef.current = null;
+        };
+      }, [broken, exportRef, marks, name]);
+      if (broken) return <p>That picture could not be opened. Try another one.</p>;
+      return (
+        <div>
+          <p>the drawing board</p>
+          <button type="button" onClick={() => setMarks((n) => n + 1)}>
+            draw a mark
+          </button>
+          <button type="button" onClick={onRemove}>
+            remove the picture
+          </button>
+        </div>
+      );
     },
   };
 });
@@ -231,6 +255,8 @@ describe("today's form, the fallback (a visitor)", () => {
     const picker = document.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(picker, { target: { files: [new File(["x"], "shot.png", { type: "image/png" })] } });
     expect(await screen.findByText("the drawing board")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "draw a mark" }));
+    await user.click(screen.getByRole("button", { name: "draw a mark" }));
     await user.click(screen.getByRole("button", { name: "Next" }));
     await user.type(screen.getByLabelText(/What happened/), "The button sits under the tab bar.");
     expect((document.querySelector("[data-guide-heard]") as HTMLElement).textContent).toContain("With your screenshot, and 2 marks on it.");
@@ -242,7 +268,7 @@ describe("today's form, the fallback (a visitor)", () => {
     expect(form.get("kind")).toBe("bug");
     expect(form.get("title")).toBe("The button sits under the tab bar");
     expect(JSON.parse(String(form.get("context")))).toEqual(context);
-    expect((form.get("screenshot") as File).name).toBe("screenshot.webp");
+    expect((form.get("screenshot") as File).name).toBe("export(export(shot.png)+2.webp)+0.webp");
     // The browser sets the multipart boundary itself; a hand-set content type would break it.
     expect((post.init!.headers as Record<string, string>)["Content-Type"]).toBeUndefined();
     // No picture-consent field: the server records its own promise.
@@ -460,6 +486,163 @@ describe("a picture that could not be opened is no picture (ShotEditor's onBroke
   });
 });
 
+/*
+ * WHAT IS ATTACHED IS WHAT IS SENT, ON EVERY PATH (the fix desk's browser run, 4 Dec 2026: on the guided path the
+ * read-back said "With your screenshot, and one mark on it" and the report arrived with no picture, because the editor
+ * had unmounted with the handle Send used). The picture is taken out of the editor, marks and all, as the person leaves
+ * the picture step, and Send carries that.
+ */
+describe("what is attached is what Send carries", () => {
+  const picture = (name = "shot.png") => new File(["png"], name, { type: "image/png" });
+  const guideWithQuestions = { status: 200, body: { kind: "bug", title: "Quest list stuck", understood: "The quest list is stuck on a phone.", questions: ["Which phone?"] } };
+  const guideNoQuestions = { status: 200, body: { kind: "bug", title: "Quest list stuck", understood: "The quest list is stuck on a phone.", questions: [] } };
+
+  async function attachAndMark(user: ReturnType<typeof userEvent.setup>, name = "shot.png", marks = 1) {
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [picture(name)] } });
+    await screen.findByText("the drawing board");
+    for (let i = 0; i < marks; i++) await user.click(screen.getByRole("button", { name: "draw a mark" }));
+  }
+  async function sayIt(user: ReturnType<typeof userEvent.setup>) {
+    await user.type(await screen.findByLabelText("What happened, or what do you wish it did?"), "The quest list will not scroll on my phone.");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+  }
+  async function sendAndRead(user: ReturnType<typeof userEvent.setup>, calls: Array<{ url: string; init?: RequestInit }>) {
+    await user.click(screen.getByRole("button", { name: /^Send to/ }));
+    await screen.findByText("Received, thank you.");
+    return calls.find((c) => c.url === "/api/feedback")!.init!.body;
+  }
+  const screenshotOf = (body: unknown) => (body instanceof FormData ? (body.get("screenshot") as File | null) : null);
+
+  beforeEach(() => {
+    session.token = "tok";
+  });
+
+  it("the guided path: one mark, the guide's question, the read-back, and Send carries the marked picture", async () => {
+    const calls = stubFetch({ relayOn: false, villageName: "Hollow Oak", buildersSeePicture: true }, [guideWithQuestions, guideWithQuestions]);
+    const user = userEvent.setup();
+    show();
+    await attachAndMark(user);
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await sayIt(user);
+    await user.type(await screen.findByLabelText("Which phone?"), "An iPhone");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText("With your screenshot, and one mark on it.")).toBeInTheDocument();
+    expect((document.querySelector("[data-where-it-goes]") as HTMLElement).textContent).toMatch(/may see your screenshot/);
+    const body = await sendAndRead(user, calls);
+    expect(body).toBeInstanceOf(FormData);
+    expect(screenshotOf(body)!.name).toBe("export(shot.png)+1.webp");
+    expect((body as FormData).get("understood")).toBe("The quest list is stuck on a phone.");
+    // The received screen says the same as what was sent.
+    expect(screen.getByText(/may see your screenshot/)).toBeInTheDocument();
+  });
+
+  it("the guided path with no questions, straight to the read-back", async () => {
+    const calls = stubFetch(undefined, [guideNoQuestions]);
+    const user = userEvent.setup();
+    show();
+    await attachAndMark(user, "shot.png", 0);
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await sayIt(user);
+    expect(await screen.findByText("With your screenshot.")).toBeInTheDocument();
+    expect(screenshotOf(await sendAndRead(user, calls))!.name).toBe("export(shot.png)+0.webp");
+  });
+
+  it("guided, then the guide goes quiet: today's form, the picture still there with its mark, and sent", async () => {
+    const calls = stubFetch(undefined, [{ status: 500, body: { error: "x" } }]);
+    const user = userEvent.setup();
+    show();
+    await attachAndMark(user);
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await sayIt(user);
+    await screen.findByRole("button", { name: /Something broke/ });
+    expect((document.querySelector("[data-guide-heard]") as HTMLElement).textContent).toContain("With your screenshot, and one mark on it.");
+    const shot = screenshotOf(await sendAndRead(user, calls));
+    // The editor reopened on the marked picture it was handed, so the mark is in the picture that goes.
+    expect(shot!.name).toBe("export(export(shot.png)+1.webp)+0.webp");
+  });
+
+  it("today's form from the start (a visitor): the picture and its marks are sent", async () => {
+    session.token = null;
+    const calls = stubFetch();
+    const user = userEvent.setup();
+    show();
+    await attachAndMark(user, "shot.png", 2);
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.type(screen.getByLabelText(/What happened/), "The button sits under the tab bar.");
+    expect((document.querySelector("[data-guide-heard]") as HTMLElement).textContent).toContain("With your screenshot, and 2 marks on it.");
+    expect(screenshotOf(await sendAndRead(user, calls))!.name).toBe("export(export(shot.png)+2.webp)+0.webp");
+  });
+
+  it("Back to the picture: it reopens with what they had, another mark is kept, and Send carries both", async () => {
+    const calls = stubFetch(undefined, [guideNoQuestions]);
+    const user = userEvent.setup();
+    show();
+    await attachAndMark(user);
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(await screen.findByRole("button", { name: "Back" }));
+    expect(await screen.findByText("the drawing board")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "draw a mark" }));
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await sayIt(user);
+    expect(await screen.findByText("With your screenshot, and 2 marks on it.")).toBeInTheDocument();
+    expect(screenshotOf(await sendAndRead(user, calls))!.name).toBe("export(export(shot.png)+1.webp)+1.webp");
+  });
+
+  it("Back to the picture and change it: the new picture is the one sent", async () => {
+    const calls = stubFetch(undefined, [guideNoQuestions]);
+    const user = userEvent.setup();
+    show();
+    await attachAndMark(user);
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(await screen.findByRole("button", { name: "Back" }));
+    await user.click(await screen.findByRole("button", { name: "remove the picture" }));
+    await attachAndMark(user, "other.png", 0);
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await sayIt(user);
+    expect(await screen.findByText("With your screenshot.")).toBeInTheDocument();
+    expect(screenshotOf(await sendAndRead(user, calls))!.name).toBe("export(other.png)+0.webp");
+  });
+
+  it("a removed picture: nothing about one is said, and Send goes as JSON", async () => {
+    const calls = stubFetch({ relayOn: false, villageName: "Hollow Oak", buildersSeePicture: true }, [guideNoQuestions]);
+    const user = userEvent.setup();
+    show();
+    await attachAndMark(user);
+    await user.click(screen.getByRole("button", { name: "remove the picture" }));
+    await user.click(screen.getByRole("button", { name: "Go on with no picture" }));
+    await sayIt(user);
+    await screen.findByText("Here is what I understood");
+    expect(screen.queryByText(/With your screenshot/)).toBeNull();
+    expect((document.querySelector("[data-where-it-goes]") as HTMLElement).textContent).not.toMatch(/screenshot/);
+    const body = await sendAndRead(user, calls);
+    expect(typeof body).toBe("string");
+    expect(screen.queryByText(/may see your screenshot/)).toBeNull();
+  });
+
+  it("a picture that could not be opened, on the guided path: nothing about one is said, and Send goes as JSON", async () => {
+    const calls = stubFetch({ relayOn: false, villageName: "Hollow Oak", buildersSeePicture: true }, [guideNoQuestions]);
+    const user = userEvent.setup();
+    show({ shot: new File(["not a picture"], "not-a-picture.png", { type: "image/png" }) });
+    await user.click(await screen.findByRole("button", { name: "Go on with no picture" }));
+    await sayIt(user);
+    await screen.findByText("Here is what I understood");
+    expect(screen.queryByText(/With your screenshot/)).toBeNull();
+    expect(typeof (await sendAndRead(user, calls))).toBe("string");
+  });
+
+  it("a pasted picture on the guided path is sent", async () => {
+    const calls = stubFetch(undefined, [guideNoQuestions]);
+    const user = userEvent.setup();
+    show({ shot: picture("pasted.png") });
+    await screen.findByText("the drawing board");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await sayIt(user);
+    expect(await screen.findByText("With your screenshot.")).toBeInTheDocument();
+    expect(screenshotOf(await sendAndRead(user, calls))!.name).toBe("export(pasted.png)+0.webp");
+  });
+});
+
 describe("reportFields", () => {
   it("puts the context, understood and the answered questions in both shapes, and leaves skipped questions out", () => {
     const { plain, json } = reportFields({ kind: "bug", title: "T", detail: "D", hp: "", pageUrl: "u", context, understood: "U", answers: [{ q: "a?", a: " yes " }, { q: "b?", a: "" }] });
@@ -468,6 +651,14 @@ describe("reportFields", () => {
     expect(plain.understood).toBe("U");
     expect(JSON.parse(plain.answers)).toEqual([{ q: "a?", a: "yes" }]);
     expect(json.answers).toEqual([{ q: "a?", a: "yes" }]);
+  });
+  it("blanks a door code in the page's address before it leaves the browser, and keeps any other address whole", () => {
+    const door = reportFields({ kind: "bug", title: "T", detail: "D", hp: "", pageUrl: "https://village.example/door/K7Q2ZP", context: null });
+    expect(door.plain.pageUrl).toBe("https://village.example/door/…");
+    expect(door.json.pageUrl).toBe("https://village.example/door/…");
+    expect(JSON.stringify(door)).not.toContain("K7Q2ZP");
+    const quest = reportFields({ kind: "bug", title: "T", detail: "D", hp: "", pageUrl: "https://village.example/quests/12345", context: null });
+    expect(quest.plain.pageUrl).toBe("https://village.example/quests/12345");
   });
   it("sends no answers field when none were given", () => {
     const { plain, json } = reportFields({ kind: "idea", title: "T", detail: "D", hp: "", pageUrl: "u", context: null });

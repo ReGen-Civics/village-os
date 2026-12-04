@@ -309,6 +309,13 @@ describe.skipIf(!configured)("the fix desk's spine, on a real schema", () => {
       expect((await row(door)).page_url).toBe("https://village.example/door/…");
       expect((await row(prof)).page_url).toBe("https://village.example/profile/ana-lucia");
     });
+
+    it("keeps a page's numeric id whole in the stored address (a path is not prose), and still scrubs an email there", async () => {
+      const num = await report("m-ana", { pageUrl: "https://village.example/quests/12345?x=1" });
+      const mail = await report("m-ana", { pageUrl: "https://village.example/people/ana@example.org" });
+      expect((await row(num)).page_url).toBe("https://village.example/quests/12345");
+      expect((await row(mail)).page_url).toBe("https://village.example/people/<email>");
+    });
   });
 
   describe("a work order the desk writes that names a member", () => {

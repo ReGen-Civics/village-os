@@ -109,7 +109,10 @@ export async function acceptFeedback(deps: FixDeskDeps, id: string, how: Accepte
   }
   if (how === "green" && row.judgeLane !== "green") return { ok: false, reason: "not_green" };
 
-  const queue = boolVar("feedback.fix_desk");
+  // A REPORT OF HOW SOMETHING FELT NEVER BECOMES A WORK ORDER (docs/FIX_DESK_SPEC.md section 6.2: kind `feedback` "gets
+  // no lane and never becomes an order"; the coordinator, 4 Dec 2026). Accepting it is acknowledging it: `planned`, and
+  // no work state, whoever presses and whatever the dial says. So it needs no founder either: nothing is queued.
+  const queue = boolVar("feedback.fix_desk") && row.kind !== "feedback";
   // A REPORT NOBODY HAS SORTED (the security review, 4 Dec 2026): with the desk on, an accepted report becomes a work
   // order, and a report with no lane has not met the red rule yet (Rye: "yes to your suggestions", a red item is
   // accepted only by a founder). So only a founder's own press accepts it before the judge has read it. With the desk
@@ -165,7 +168,7 @@ export async function askReporter(deps: FixDeskDeps, id: string, body: string, b
 }
 
 /** Why "Build it again" did not land, for the board to say in plain words. */
-export type RequeueRefusal = "not_found" | "is_repeat" | "not_back" | "desk_off" | "red_needs_founder" | "not_sorted" | "day_cap";
+export type RequeueRefusal = "not_found" | "is_repeat" | "how_it_felt" | "not_back" | "desk_off" | "red_needs_founder" | "not_sorted" | "day_cap";
 export type RequeueResult = { ok: true; told: number } | { ok: false; reason: RequeueRefusal };
 
 /** Whether a report came back to the desk in a shape "Build it again" takes (server/repos/fixDesk.ts `CAME_BACK`). */
@@ -183,6 +186,8 @@ export async function requeueFeedback(deps: FixDeskDeps, id: string, byUserId: s
   const row = await deskRowById(pool, id);
   if (!row) return { ok: false, reason: "not_found" };
   if (row.duplicateOf) return { ok: false, reason: "is_repeat" };
+  // How something felt is never built, so it is never built again either.
+  if (row.kind === "feedback") return { ok: false, reason: "how_it_felt" };
   if (!cameBack(row)) return { ok: false, reason: "not_back" };
   if (!boolVar("feedback.fix_desk")) return { ok: false, reason: "desk_off" };
   if (row.judgeLane === "red" && !(await pressedByFounder(pool, byUserId))) return { ok: false, reason: "red_needs_founder" };

@@ -92,6 +92,10 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
     not_back: t({ message: "This report has not come back to the desk, so there is nothing to build again. Reload the board.", context: "the Fire, fixes board: build it again refused, it did not come back" }),
     desk_off: t({ message: "The fix desk is off, so nothing would be built. Turn it on in the Greenhouse first.", context: "the Fire, fixes board: build it again refused, the desk is off" }),
     no_person: t({ message: "Sign in as yourself to ask a question, so the reporter knows who asked.", context: "the Fire, fixes board: ask refused, no person signed in" }),
+    // The server's own sentences (shared/fixDesk.ts); FixCard.test.tsx holds this English to them, so the two cannot drift.
+    not_sorted: t({ message: "This one has not been sorted yet. It will be within a few minutes, or a founder can accept it now.", context: "the Fire, fixes board: refused, the judge has not sorted the report yet" }),
+    connector: t({ message: "This is pressed by a person at the desk. Open the Fire in your own browser and press it there.", context: "the Fire, fixes board: refused through the connector" }),
+    how_it_felt: t({ message: "This report says how something felt, and those are never built. Read it, and accept it to say it was heard.", context: "the Fire, fixes board: build it again refused on a report of how something felt" }),
   };
   /**
    * What a refused or failed press says, in a neighbour's words (Rye, 4 Dec 2026: "give a more helpful error to
@@ -144,7 +148,13 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
 
   const accept = () =>
     press(`/admin/feedback/${id}/accept`, "POST", {}, (a) =>
-      `${a.json.queued === true ? t({ message: "Accepted. It is a work order now.", context: "the Fire, fixes board: accepted and queued" }) : t({ message: "Accepted.", context: "the Fire, fixes board: accepted, the desk is off" })} ${told(a.json.told)}`,
+      `${
+        a.json.queued === true
+          ? t({ message: "Accepted. It is a work order now.", context: "the Fire, fixes board: accepted and queued" })
+          : row.kind === "feedback"
+            ? t({ message: "Acknowledged. It is never built.", context: "the Fire, fixes board: a report of how something felt, acknowledged" })
+            : t({ message: "Accepted.", context: "the Fire, fixes board: accepted, the desk is off" })
+      } ${told(a.json.told)}`,
     );
 
   const again = () =>
@@ -192,8 +202,14 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
         : t({ message: `Moved to ${statusWord[s]}.`, context: "the Fire, fixes board: a status set" }),
     );
 
+  // When the order names a member the server says so in its `message`, and the card shows that sentence under the box.
+  // It does not block: a person decided (the security review, 4 Dec 2026).
+  const [briefNamed, setBriefNamed] = useState<string | null>(null);
   const saveBrief = () =>
-    press(`/admin/feedback/${id}`, "PUT", { workBrief: brief.trim() || null }, () => t({ message: "Work order saved.", context: "the Fire, fixes board: the work order was saved" }));
+    press(`/admin/feedback/${id}`, "PUT", { workBrief: brief.trim() || null }, (a) => {
+      setBriefNamed(a.json.namesSomeone === true && typeof a.json.message === "string" ? a.json.message : null);
+      return t({ message: "Work order saved.", context: "the Fire, fixes board: the work order was saved" });
+    });
 
   const acceptGate = acceptOpen(row, founder, deskOn);
   const page = pageLink(row);
@@ -296,6 +312,18 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
             <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => void accept()} data-fixes-act="accept">
               <Trans context="the Fire, fixes board: accept a report">Accept</Trans>
             </button>
+          ) : acceptGate === "felt" ? (
+            <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => void accept()} data-fixes-act="accept">
+              <Trans context="the Fire, fixes board: accept a report of how something felt, which only acknowledges it">Acknowledge it</Trans>
+            </button>
+          ) : acceptGate === "unsorted" ? (
+            <button type="button" className={BTN_PRIMARY} disabled aria-describedby={`${ids}-unsorted`} data-fixes-act="accept">
+              <Trans context="the Fire, fixes board: accept a report">Accept</Trans>
+            </button>
+          ) : acceptGate === "unsorted-again" ? (
+            <button type="button" className={BTN_PRIMARY} disabled aria-describedby={`${ids}-unsorted`} data-fixes-act="requeue">
+              <Trans context="the Fire, fixes board: send a report that came back to be built again">Build it again</Trans>
+            </button>
           ) : acceptGate === "again" ? (
             <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => void again()} data-fixes-act="requeue">
               <Trans context="the Fire, fixes board: send a report that came back to be built again">Build it again</Trans>
@@ -310,7 +338,19 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
             <Trans context="the Fire, fixes board: open the question box">Ask...</Trans>
           </button>
         </div>
-        {acceptGate === "founder-only" ? (
+        {acceptGate === "unsorted" ? (
+          <p className={HINT} id={`${ids}-unsorted`} data-fixes-accept-why="unsorted">
+            {refused.not_sorted}
+          </p>
+        ) : acceptGate === "unsorted-again" ? (
+          <p className={HINT} id={`${ids}-unsorted`} data-fixes-accept-why="unsorted">
+            <Trans context="the Fire, fixes board: why Build it again is held on a report the judge never sorted">This one has never been sorted, so only a founder can send it to be built again. Ask a founder to press it.</Trans>
+          </p>
+        ) : acceptGate === "felt" ? (
+          <p className={HINT} data-fixes-accept-why="felt">
+            <Trans context="the Fire, fixes board: a report of how something felt is never built">This says how something felt. It is never built: acknowledging it tells the person it was heard.</Trans>
+          </p>
+        ) : acceptGate === "founder-only" ? (
           <p className={HINT} data-fixes-accept-why="red">
             <Trans context="the Fire, fixes board: why Accept is not shown on a red report">A red report is accepted only by a founder. You can ask, decline, or correct its lane.</Trans>
           </p>
@@ -426,6 +466,11 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
             <Trans context="the Fire, fixes board: the work order's hint, desk off">A builder reads this once the fix desk is on. Addresses and phone numbers are taken out when it is saved.</Trans>
           )}
         </p>
+        {briefNamed ? (
+          <p className={HINT} role="status" data-fixes-brief-names="">
+            {briefNamed}
+          </p>
+        ) : null}
         <div className="fx-acts">
           <button type="button" className={BTN_SECONDARY} disabled={busy || brief.trim() === (row.workBrief ?? "").trim()} onClick={() => void saveBrief()} data-fixes-act="brief">
             <Trans context="the Fire, fixes board: save the work order">Save the work order</Trans>
@@ -436,7 +481,7 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
       <Section title={t({ message: "The lane", context: "the Fire, fixes board: the lane choices, a heading" })}>
         <div className="fx-acts" role="group" aria-label={t({ message: "The lane", context: "the Fire, fixes board: the lane choices, a heading" })}>
           {LANES.map((l) => {
-            const gate = laneChoice(row.lane, l, founder);
+            const gate = laneChoice(row.lane, l, founder, row.judged);
             return (
               <button key={l} type="button" className={`${BTN_SECONDARY} fx-lane-choice`} data-lane={l} aria-pressed={row.lane === l} disabled={busy || row.lane === l || gate !== "ok"} onClick={() => void setLane(l)} data-fixes-lane-choice={l}>
                 <span className="fx-lane-mark" aria-hidden="true" />
@@ -445,7 +490,11 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
             );
           })}
         </div>
-        {row.lane === "red" && !founder ? (
+        {!row.judged && !founder ? (
+          <p className={HINT} data-fixes-lane-why="unsorted">
+            <Trans context="the Fire, fixes board: why a non-founder cannot set a lane before the judge has sorted the report">This one has not been sorted yet. It will be within a few minutes, and then you can change its lane, or a founder can set it now.</Trans>
+          </p>
+        ) : row.lane === "red" && !founder ? (
           <p className={HINT} data-fixes-lane-why="red">
             <Trans context="the Fire, fixes board: why a non-founder cannot lower red">Only a founder may move a report out of the red lane. You may keep it red.</Trans>
           </p>

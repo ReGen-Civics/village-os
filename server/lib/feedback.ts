@@ -26,7 +26,7 @@ import { guardedFetchJson } from "./toolcheck";
 import { boolVar } from "./variables";
 import { insertFeedbackItem } from "../repos/fixDesk";
 import type { FeedbackKind } from "../../shared/feedbackItems";
-import { blankSecretsInAddress } from "../../shared/fixDeskContext";
+import { blankSecretsInAddress, scrubPathText } from "../../shared/fixDeskContext";
 
 /**
  * Where this village's feedback relay sends, if anywhere.
@@ -141,6 +141,18 @@ export function feedbackFingerprint(kind: string, title: string, detail: string)
  * ideas teaches members to stop sending them, and a soft non-answer costs
  * more trust than a clear no.
  */
+/**
+ * WHAT A REPORTER READS WHEN THEIR REPORT IS LIVE, one sentence wherever it comes from: a person at the desk marking it
+ * done (feedbackStatusNotice below) or the live job finding its fix in the running code (runFixDeskLive in
+ * fixDeskOrders.ts). They used to differ ("What you reported has been fixed" and "Live now"); the job's words are the
+ * plain ones, and they ask the question the report's card asks. Both notices read their title as
+ * `<headline>: <the report's title>`.
+ */
+export function liveNotice(kind: string): { headline: string; line: string } {
+  const thing = kind === "idea" ? "idea" : kind === "feedback" ? "feedback" : "report";
+  return { headline: "Live now", line: `The change for your ${thing} is live on the village. Is it fixed? Open it and say Yes or Not yet.` };
+}
+
 export function feedbackStatusNotice(
   status: string,
   kind: string,
@@ -158,10 +170,7 @@ export function feedbackStatusNotice(
         line: "It has a place in the work now. There is no date on it yet.",
       };
     case "done":
-      return {
-        headline: kind === "idea" ? "Your idea has been built" : kind === "feedback" ? "The team acted on your feedback" : "What you reported has been fixed",
-        line: "Have a look, and send it back in if it is still wrong.",
-      };
+      return liveNotice(kind);
     case "declined":
       return {
         headline: `We are leaving your ${thing} where it is`,
@@ -184,7 +193,8 @@ export function pageUrlForRecord(raw: unknown): string | null {
   // A code that grants something, carried as a path segment (a door code, a link made for one person, a share key), is
   // a credential and never an address: that one segment is blanked (shared/fixDeskContext.ts, SECRET_PATH_SEGMENTS),
   // so it is neither stored nor relayed. The rest of the address is kept whole (Rye, 4 Dec 2026).
-  const cut = blankSecretsInAddress(text.split(/[?#]/)[0]);
+  // A path is not prose: its digits stay whole, and only an email or a long token is scrubbed (`scrubPathText`).
+  const cut = scrubPathText(blankSecretsInAddress(text.split(/[?#]/)[0]));
   return cut ? cut.slice(0, 500) : null;
 }
 

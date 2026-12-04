@@ -474,6 +474,40 @@ describe.skipIf(!configured)("the Fire's board: the desk's routes, on a real sch
   });
 
   /*
+   * A REPORT OF HOW SOMETHING FELT NEVER BECOMES A WORK ORDER (spec 6.2; the coordinator, 4 Dec 2026). Accepting it is
+   * acknowledging it: `planned`, no work state, whoever presses and whatever the dial says; the reporter reads the
+   * not-queued words; Build it again refuses it.
+   */
+  describe("a report of how something felt", () => {
+    it("is acknowledged, never queued, by a founder or anyone else, with the desk on", async () => {
+      dials.set("feedback.fix_desk", "true");
+      for (const presser of ["m-admin", "m-founder"]) {
+        notices.length = 0;
+        const id = await report("m-ana", { kind: "feedback" });
+        const res = await accept(id, presser);
+        expect(res.status, presser).toBe(200);
+        expect(await res.json()).toEqual({ success: true, queued: false, told: 1 });
+        const r = await row(id);
+        expect([r.status, r.work_state], presser).toEqual(["planned", null]);
+        expect(notices[0].body).toBe("It has a place in the work now. There is no date on it yet.");
+      }
+      // Control: a bug from the same reporter, pressed by the same founder, is queued, so the null above is the kind.
+      const bug = await report("m-ana");
+      expect((await (await accept(bug, "m-founder")).json()).queued).toBe(true);
+    });
+
+    it("Build it again refuses it, with a plain sentence, and changes nothing", async () => {
+      dials.set("feedback.fix_desk", "true");
+      const id = await report("m-ana", { kind: "feedback" });
+      await q("UPDATE `feedback_items` SET `status` = 'planned', `work_state` = 'reopened', `judged_at` = NOW() WHERE `id` = ?", [id]);
+      const no = await call(`/api/admin/feedback/${id}/requeue`, { method: "POST", as: "m-founder", admin: true });
+      expect(no.status).toBe(409);
+      expect(await no.json()).toEqual({ reason: "how_it_felt", error: "This report says how something felt, and those are never built. Read it, and accept it to say it was heard." });
+      expect((await row(id)).work_state).toBe("reopened");
+    });
+  });
+
+  /*
    * THE CONNECTOR AT THE DESK'S DOORS (the security review, 4 Dec 2026). The guide's route refuses a request that came
    * through the connector or an agent token; the desk's person routes checked only for an agent's ACCOUNT, so a founder's
    * own connector could press Accept in their name. Each door, pressed by an admin through the connector: 403, one plain

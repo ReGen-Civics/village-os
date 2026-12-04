@@ -1207,3 +1207,51 @@ msgstr "Quién ayudó"
 msgctxt "the Fire, who helped: a column, fixes live"
 msgid "Live"
 msgstr "En vivo"
+
+# needs-native-review: the Fire's board, the review's round two, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: refused, the judge has not sorted the report yet"
+msgid "This one has not been sorted yet. It will be within a few minutes, or a founder can accept it now."
+msgstr "Este reporte aún no se ha clasificado. Lo estará en unos minutos, o una persona fundadora puede aceptarlo ahora."
+
+# needs-native-review: the Fire's board, the review's round two, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: refused through the connector"
+msgid "This is pressed by a person at the desk. Open the Fire in your own browser and press it there."
+msgstr "Esto lo presiona una persona en el escritorio. Abre el Fuego en tu propio navegador y presiónalo ahí."
+
+# needs-native-review: the Fire's board, the review's round two, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: build it again refused on a report of how something felt"
+msgid "This report says how something felt, and those are never built. Read it, and accept it to say it was heard."
+msgstr "Este reporte cuenta cómo se sintió algo, y esos nunca se construyen. Léelo y acéptalo para decir que se escuchó."
+
+# needs-native-review: the Fire's board, the review's round two, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a report of how something felt, acknowledged"
+msgid "Acknowledged. It is never built."
+msgstr "Recibido. Nunca se construye."
+
+# needs-native-review: the Fire's board, the review's round two, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: accept a report of how something felt, which only acknowledges it"
+msgid "Acknowledge it"
+msgstr "Dar por recibido"
+
+# needs-native-review: the Fire's board, the review's round two, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: why Build it again is held on a report the judge never sorted"
+msgid "This one has never been sorted, so only a founder can send it to be built again. Ask a founder to press it."
+msgstr "Este reporte nunca se clasificó, así que solo una persona fundadora puede mandarlo a construir de nuevo. Pídele a una persona fundadora que lo presione."
+
+# needs-native-review: the Fire's board, the review's round two, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a report of how something felt is never built"
+msgid "This says how something felt. It is never built: acknowledging it tells the person it was heard."
+msgstr "Esto cuenta cómo se sintió algo. Nunca se construye: darlo por recibido le dice a la persona que se escuchó."
+
+# needs-native-review: the Fire's board, the review's round two, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: why a non-founder cannot set a lane before the judge has sorted the report"
+msgid "This one has not been sorted yet. It will be within a few minutes, and then you can change its lane, or a founder can set it now."
+msgstr "Este reporte aún no se ha clasificado. Lo estará en unos minutos y entonces podrás cambiar su carril, o una persona fundadora puede fijarlo ahora."

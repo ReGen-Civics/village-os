@@ -23,7 +23,11 @@ const configured = testDbConfigured();
 let db: TestDb;
 let pool: mysql.Pool;
 
-const T0 = new Date("2026-11-25T01:00:00.000Z");
+// T0 follows today's date: three days ago, on the hour. Village Health reads the last seven days by the DATABASE's
+// clock, so a date written here as a fixed day passed until 4 Dec 2026 and then failed on every branch at once.
+// Every time in this file is T0 plus minutes, and the latest is two days on, so all of it stays inside the last week.
+const HOUR = 3_600_000;
+const T0 = new Date(Math.floor(Date.now() / HOUR) * HOUR - 72 * HOUR);
 const at = (minutes: number) => new Date(T0.getTime() + minutes * 60_000);
 const sighting = (over: Partial<Sighting> = {}): Sighting => ({
   message: "n is null",

@@ -41,6 +41,8 @@ export interface FixRow {
   hasPicture: boolean;
   relayedAt: string | null;
   lane: JudgeLane | null;
+  /** Whether the judge has sorted it (`judged_at` is set). A report it never read has no lane of the judge's yet. */
+  judged: boolean;
   judgeNote: string | null;
   workState: WorkState | null;
   workRef: string | null;
@@ -113,6 +115,7 @@ function rowOf(x: unknown): FixRow | null {
     hasPicture: !!text(f.screenshot_file),
     relayedAt: when(f.relayed_at),
     lane: oneOf(LANES, f.judge_lane),
+    judged: f.judged_at !== undefined && f.judged_at !== null && f.judged_at !== "",
     judgeNote: text(f.judge_note),
     workState: oneOf(STATES, f.work_state),
     workRef: text(f.work_ref),
@@ -199,7 +202,7 @@ export interface FixBoard {
  * The board. A repeat whose root is on the board is drawn inside the root's card (its words, who sent it and its picture
  * kept there); a repeat whose root fell beyond the 300 the read sends stands as a card of its own, so nothing goes unseen.
  */
-export function boardOf(rows: readonly FixRow[]): FixBoard {
+export function fixBoardOf(rows: readonly FixRow[]): FixBoard {
   const byId = new Map(rows.map((r) => [r.id, r]));
   const repeatsOf = new Map<string, FixRow[]>();
   const columns: Record<FixColumn, FixRow[]> = { waiting: [], building: [], live: [], declined: [] };
@@ -287,8 +290,12 @@ export function greenTally(rows: readonly FixRow[]): GreenTally {
   return { decided: decided.length, green: green.length, greenAccepted: green.filter((r) => r.acceptedHow === "person").length };
 }
 
-/** The lanes a person may set on this card: a non-founder may keep red or raise to it, never lower it (the server's rule). */
-export function laneChoice(current: JudgeLane | null, to: JudgeLane, founder: boolean): "ok" | "founder-only" {
+/**
+ * The lanes a person may set on this card (the server's rules): a non-founder may keep red or raise to it, never lower
+ * it; and on a report the judge has not sorted yet, only a founder sets a lane at all (the security review, 4 Dec 2026).
+ */
+export function laneChoice(current: JudgeLane | null, to: JudgeLane, founder: boolean, judged = true): "ok" | "founder-only" | "unsorted" {
+  if (!judged && !founder) return "unsorted";
   return current === "red" && to !== "red" && !founder ? "founder-only" : "ok";
 }
 
@@ -296,16 +303,29 @@ export function laneChoice(current: JudgeLane | null, to: JudgeLane, founder: bo
  * The card's first act for this reader. A report that came back takes "Build it again" in place of Accept, and only
  * while the fix desk is on (off, nothing would build). A red one only for a founder; a repeat never (its root is).
  */
-export function acceptOpen(r: Pick<FixRow, "lane" | "duplicateOf" | "status" | "workState">, founder: boolean, deskOn = true): "ok" | "again" | "again-desk-off" | "founder-only" | "repeat" | "not-waiting" {
+export function acceptOpen(
+  r: Pick<FixRow, "lane" | "duplicateOf" | "status" | "workState"> & { kind?: string },
+  founder: boolean,
+  deskOn = true,
+): "ok" | "felt" | "again" | "again-desk-off" | "founder-only" | "unsorted" | "unsorted-again" | "repeat" | "not-waiting" {
   if (r.duplicateOf) return "repeat";
-  if (cameBack(r)) return !deskOn ? "again-desk-off" : r.lane === "red" && !founder ? "founder-only" : "again";
+  // How something felt is never built: while it waits, Accept is acknowledging it; once accepted there is nothing to build again.
+  if (r.kind === "feedback") return r.status === "new" || r.status === "seen" ? "felt" : "not-waiting";
+  if (cameBack(r)) {
+    if (!deskOn) return "again-desk-off";
+    if (r.lane === "red" && !founder) return "founder-only";
+    return !r.lane && !founder ? "unsorted-again" : "again";
+  }
   if (r.status !== "new" && r.status !== "seen") return "not-waiting";
   if (r.lane === "red" && !founder) return "founder-only";
+  // A report the judge has not sorted, while the desk is on, would become a work order that never met the red rule:
+  // only a founder accepts it now (server/lib/fixDesk.ts, `not_sorted`). With the desk off it is plain triage.
+  if (deskOn && !r.lane && !founder) return "unsorted";
   return "ok";
 }
 
 /** The reasons an acceptance is refused, as the server names them (shared/fixDesk.ts), and the two the door adds. */
-export type AcceptAnswerReason = AcceptRefusal | "agent_account" | "rate" | "not_back" | "desk_off" | "no_person";
+export type AcceptAnswerReason = AcceptRefusal | "agent_account" | "rate" | "not_back" | "desk_off" | "no_person" | "not_sorted" | "connector" | "how_it_felt";
 
 /** The page a report came from, as a link inside this village only: a path, or null. Never another site's address. */
 export function pageLink(r: Pick<FixRow, "pageUrl" | "context">): string | null {

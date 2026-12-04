@@ -47,6 +47,24 @@ On who reads the board, and on crediting the people who help:
 > "yes admins only for the board"
 > "Also we want to track who's giving fixes/feature requests and which ones are accepted so that we can give them tokens for helping evolve it."
 
+On thanking helpers in tokens, on the further pieces, and on who lands this (his numbers answer the spec writer's numbered questions of that day):
+
+> "1. Only send tokens when confirmed, token sending is in the store with a list of which accounts did what changes and how many total tokens (so I can confirm a total amount for an account or piecemeal)"
+> "2. Let's start simple with 1 token for small fixes 5 for medium and 10 for large with a setting in the store for me to edit these numbers and you decide what is small vs med vs large."
+> "3. Yes all with the small." [people who reported the same thing]
+> "4. yes go with all of them." [trying the judge on real past reports, before-and-after pictures on the card, a warning when a fix makes errors rise, a page of what people's reports changed]
+> "5. Yes and you're going to be the coordinator right now as the other one is off - so you can play that role for this weekend get everything live and tested e2e and fixed and live again keep going until you find no faults"
+> "6. you can switch it on during step 5 to test live"
+
+And on which token thanks are paid in, and on releasing train 187's two waiting changes with this work:
+
+> "2. Let's pay in gratitude for now but have a selector in the store to decide what to pay in."
+> "Yes, ship them"
+
+And, asked whether thanks in Gratitude should come from the sender's own allowance or be minted by the village:
+
+> "Let's have the village mint it from a Game Builder account so their things i "Game builder thanks you for your feedback abc, about what they did""
+
 Everything else in this file is the spec writer's proposal and may be improved, never against the words above.
 
 ---
@@ -340,20 +358,43 @@ A view on the Fire's board, **Who helped**, read from what the desk already keep
 - Who reported still never leaves the village: not in an order, an issue, the hub or a builder's note.
 - Each row can be downloaded with the board's own data, as the Gate's applicants can, for the village's own records.
 
-### Thanks in tokens (specified, not built until Rye rules on the three questions below)
+### Thanks in tokens (Rye's rules of 4 Dec, quoted in section 0)
 
-**The rules that bind it** (`CLAUDE.md`, `docs/ECONOMICS.md`, `docs/admin-garden/README.md` section 3 rule 5): nothing moves value without a person's press; no job, judge or agent may; every move goes through `postTransfer`; Gratitude is only ever sent member to member from the giver's own allowance, so the village cannot mint it as a reward; and a person never pays themselves without a second person.
+**The rules that bind it** (`CLAUDE.md`, `docs/ECONOMICS.md`, `docs/admin-garden/README.md` section 3 rule 5): nothing moves value without a person's press; no job, judge, builder or agent may; every move goes through `postTransfer`; a person never pays themselves without a second person. So the judge never pays anybody, and neither does accepting.
 
-**So the judge never pays anybody, and neither does accepting.** A report the judge accepted on its own was accepted by no person's press.
+**Size.** Every accepted report carries a size: `small`, `medium` or `large`. The system decides it ("you decide what is small vs med vs large"):
+- the judge sets it with the lane. Green is always small;
+- when a builder reports a fix in review it sends the fix's own measure (files and lines changed, and whether it carries a migration), and the size is set from that: small fits the green allow-list (8 files, 150 lines, client only); large is more than 20 files or 600 lines, or carries a migration; medium is everything between;
+- a person may correct it on the card or in the Store before anything is sent.
 
-**What already exists and fits, with no new value code:** the hand-mint a holder of `token.mint` presses (`POST /api/admin/tokens/:slug/mint`: a named member, an amount, a required reason; a second holder or a village vote above the co-sign line or when paying oneself; a cap per moon). The proposal: on a live fix's card, a holder of that power sees **Thank them**, which opens the amount and the reason already filled in ("Helped fix: <the judge's title>") and presses the existing mint. The board then shows that this report was thanked, by whom and when. Nobody without the power sees the button.
+**Who is thanked, and when.** Only once the fix is live AND confirmed ("Only send tokens when confirmed"): a reporter of it answered "fixed", or a founder pressed **Confirm it works** in the Store when nobody answered. Then:
+- the person whose report was accepted is owed the amount for its size;
+- each person who reported the same thing is owed the small amount ("Yes all with the small");
+- a report nobody signed, an agent's account and a departed member are owed nothing.
 
-**What would be new value code, and so waits for his own words:** paying by a village rule the moment a fix is accepted or goes live, as an accepted Work With Us proposal is paid (`applyAcceptReward`, the `proposal.accepted` rules). That is a new ledger source and a new value route, a red change by this spec's own lanes.
+**The amounts** are three settings shown and edited in the Store: 1 for small, 5 for medium, 10 for large. A fourth, a selector in the Store, says how thanks are paid. It starts on Gratitude ("Let's pay in gratitude for now but have a selector in the store to decide what to pay in").
 
-**Three questions for Rye:**
-1. **When is a helper thanked:** when their report is accepted, when the fix is live, or when they confirm it is fixed? (Proposed: when it is live.)
-2. **How much, and who decides:** the holder of the mint power types it each time (what exists today), or a village rule sets it per accepted fix, as it does for an accepted proposal? (Proposed: typed each time to begin, then a rule once there are enough fixes to price one.)
-3. **People who reported the same thing:** are they thanked too, and as much? (Proposed: yes, a smaller amount, since they confirmed it mattered.)
+**Thanks in Gratitude come from Game Builder, and the village mints them** (Rye's ruling above). This is one named exception to the platform's rule that the village never mints, grants or pays Gratitude: thanks for a fix its reporter confirmed, sent by a person's press in the Store. The helper receives it as they receive any gratitude, from **Game Builder**, with the words "Game Builder thanks you for your feedback: <what was fixed>". It spends nobody's own allowance. It counts as gratitude received when the moon's pool is shared out, exactly as a member's thanks does, which is how it becomes a reward (Rye: "gratitude DOES distribute earnings tokens (whether credits, or the Amora token or some combination) from what's in the Gratitude pool so it will translate to a reward that way"). It is bounded by its own setting, the most Game Builder may give in one moon (zero means none), shown with the amounts in the Store. Game Builder is a name for the village's own thanks, never a member: it cannot sign in, vote, hold a seat or receive anything, and nothing is created on any village when this code is deployed. Every other door that refuses Gratitude still refuses it. **Any other token on the selector is minted** through the mint door, as below.
+
+**The Store's view, "Thanks for fixes"** (`/admin?place=store&view=fix-thanks`): one row per account with every change they helped with (the judge's title, what they did, its size, when it was confirmed, the amount), the total owed and the total already sent. A holder of the mint power presses **Send all** for an account, or **Send** on one item ("so I can confirm a total amount for an account or piecemeal"), or **Skip** an item with a sentence. The Fire's "Who helped" shows what each person has been sent.
+
+**How value moves on the mint way.** One new route, closed to agents, that (for a minted token, where it needs `token.mint`) posts from the token's faucet to the member through the same `mint()` the hand-mint uses, one posting per (report, person) with the idempotency key `fix_thanks:<report id>:<user id>`. A second press, a total after a piecemeal send, and a retry therefore pay once. The existing cap per moon applies, and a send to oneself or over the co-sign line takes the existing second-person path. The route, its ledger source and its place in the contribution lists are registered where `shared/valueRoutes.ts` and its tests require. The reporter is told, and their report's card says what they were thanked.
+
+## 7b. Before and after, on the card
+
+A builder may attach up to four pictures to an order it holds, each marked before or after (`POST /api/fix-desk/orders/:id/pictures`, the desk key; stored in the village's private folder, stripped of metadata; the tool's `attach` command). They are pictures of a test village, never of a member's screen. The card in Being built shows them, with **Looks right** and **Not yet** (a sentence, with voice). The answer is kept on the order (`deskReview`), so the builder reads it, and the bridge writes it on the issue. It decides nothing by itself: landing stays with the coordinator.
+
+## 7c. When a fix makes things worse
+
+A job, `fix-desk-watch` (hourly), looks at each fix that went live in the last seven days and has a page: it compares that page's recorded crashes (`client_crash_sightings`) in the two days after `live_at` with the two days before. When they rose (at least three more, and at least double), the card says so in plain words with both numbers, and the report shows in the Fire's list as needing a person. Nothing is reverted by a job; a person decides.
+
+## 7d. What people's reports changed
+
+A page for signed-in members, `/fixes`: every fix that is live, newest first, in the judge's own words, with how many people reported it. A reporter's name shows beside a fix only when they chose it ("Show my name beside fixes I reported", off by default, in Your reports). It opens from Your reports and from the footer's Fixes & features column.
+
+## 7e. Trying the judge on real reports before it accepts anything
+
+Switching `feedback.fix_desk` on sorts every waiting report, old ones included, and accepts none of them (only a report under a day old is ever accepted without a press). With `feedback.green_lane` on `hold` the board shows the judge's lane, reason and work order on real past reports beside a person's own decision, and the tally above the board counts how often they agreed. That is the trial; `auto` is a founder's press after it.
 
 ---
 
@@ -476,6 +517,10 @@ Each piece is one branch and one draft pull request. Pieces 2, 4, 5 and 6 are bu
 | 4 | `wt/fix-desk-judge` | `POST /api/feedback/understand`, the judge's job, the floors, who is accepted without a wait, the two assistant modes | new `server/lib/fixDeskJudge.ts` and `server/routes/fixDeskIntake.ts`, `server/lib/assistant.ts` (the two modes only), the job's registration in `server/index.ts` |
 | 5 | `wt/fix-desk-fire` | section 7, and the desk's accept and ask routes (an admin write route lands with its caller: `check-admin-reach`) | new files under `client/src/components/admin/fire/`, its `place.ts` and `panel.tsx`, `shared/adminTabs.ts`, `fireDoorOf.ts`, `fromFeedback` in `shared/reviewInbox.ts`, the source's words, `shared/adminActs/*` |
 | 6 | `wt/fix-desk-orders` | the desk API (8.1) with the picture's route, the line in `docs/FEEDBACK_HUB_CONTRACT.md` that says who is served the picture, `shared/fixDeskLanded.ts` and the `fix-desk-live` job (8.4), the stalled-claim job | new `server/routes/fixDeskOrders.ts` and `server/lib/fixDeskOrders.ts`, the secret slot in `server/lib/secrets.ts`, `shared/fixDeskLanded.ts`, `.gitattributes`, the jobs' registration in `server/index.ts` |
+| 8 | `wt/fix-thanks` | 7a's thanks in tokens: sizes, the four settings, the route, the Store's view | new `server/routes/fixThanks.ts`, `server/lib/fixThanks.ts`, `server/repos/fixThanks.ts`, `shared/fixThanks.ts`, new files under `client/src/components/admin/store/`, its entries in `shared/valueRoutes.ts` and the contribution lists |
+| 9 | `wt/fix-desk-pictures` | 7b | the orders routes and tool for pictures and `deskReview`, the card's part |
+| 10 | `wt/fix-desk-watch` | 7c | the job, its read, the card's line |
+| 11 | `wt/fix-desk-changes` | 7d | the page, its read, the opt-in |
 | 7 | `wt/fix-desk-tools` | the command-line tool with its lane reader and issue sync (8.2, 8.3, 8.5), the builder's guide, the bridge workflow | `scripts/fix-desk.mjs` and its self-test, `docs/FIX_DESK_BUILDERS.md`, `.github/workflows/fix-desk.yml` |
 
 One shared file: piece 2 moves the form's hosting out of `MobileFab.tsx` as its last step, after piece 3's branch is merged into it. Until then piece 3's new button calls `openGuideFeedback()`, which works with either host.
