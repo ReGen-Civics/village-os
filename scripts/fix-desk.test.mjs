@@ -671,7 +671,7 @@ console.log("\nplain words");
 {
   // Every sentence the tool can print, rendered with sample values, read for the words a person must never meet.
   // Rye, 4 Dec 2026: "instead of "wrong token" give a more helpful error to non-technical people".
-  const BANNED = /\b(401|403|404|409|500|unauthori[sz]ed|invalid|token|payload|endpoint|request failed)\b|rather than|[–—]/i;
+  const BANNED = /\b(401|403|404|409|500|unauthori[sz]ed|invalid|token|payload|endpoint|request failed)\b|rather than|[\u2013\u2014]/i;
   const rendered = [];
   (function walk(v, where) {
     if (typeof v === "string") rendered.push([where, v]);
