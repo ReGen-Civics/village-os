@@ -178,7 +178,7 @@ else if (a === "issue" && b === "create") {
   const i = s.issues.find((x) => x.number === Number(args[2])); i.state = "CLOSED"; i.closeComment = flag("--comment");
 } else if (a === "issue" && b === "comment") {
   (s.comments[args[2]] ||= []).push({ body: fs.readFileSync(flag("--body-file"), "utf8"), user: { login: "github-actions[bot]", type: "Bot" }, author_association: "NONE" });
-} else if (a === "pr" && b === "list") out = JSON.stringify(s.prs.map(({ number, state, body, labels }) => ({ number, state, body, labels: labels || [] })));
+} else if (a === "pr" && b === "list") out = JSON.stringify(s.prs.filter((p) => { const want = (flag("--state") || "open").toUpperCase(); return want === "ALL" || p.state === want; }).slice(0, Number(flag("--limit") || 30)).map(({ number, state, body, labels }) => ({ number, state, body, labels: labels || [] })));
 else if (a === "api" && b.includes("/pulls/")) { const n = Number(b.split("/").pop()); const p = s.prs.find((x) => x.number === n); out = JSON.stringify({ number: n, author_association: (p && p.association) || "NONE" }); }
 else if (a === "api") { const n = /issues\\/(\\d+)\\/comments/.exec(b)[1]; out = JSON.stringify(s.comments[n] || []); }
 else { save(); process.stderr.write("fake gh: unknown " + args.join(" ")); process.exit(2); }
@@ -344,12 +344,22 @@ console.log("\npicture");
   const repoDir = path.join(TMP, "worktree-for-picture");
   fs.mkdirSync(repoDir);
   spawnSync("git", ["init", "-q", repoDir]);
+  // Each refusal must be the work-tree refusal itself (exit 10 alone could be another refusal).
+  const refusedAsWorkTree = (res) => [res.code, /inside a project folder/.test(res.all)];
+  fs.mkdirSync(path.join(repoDir, "deeper", "folder"), { recursive: true });
   r = await run(["picture", "p1", "--out", path.join(repoDir, "x.png")], { cwd: repoDir });
-  check("picture: --out inside the current work tree exits 10", r.code, 10);
-  r = await run(["picture", "p1", "--out", path.join(repoDir, "y.png")], { cwd: outside });
-  check("picture: --out inside a work tree, run from outside it, exits 10", r.code, 10);
+  check("picture work tree: a file at the work tree's root is refused", refusedAsWorkTree(r), [10, true]);
+  r = await run(["picture", "p1", "--out", "relative.png"], { cwd: repoDir });
+  check("picture work tree: a relative path, resolved inside the work tree, is refused", refusedAsWorkTree(r), [10, true]);
+  r = await run(["picture", "p1", "--out", path.join(repoDir, "deeper", "folder", "z.png")], { cwd: outside });
+  check("picture work tree: a folder deep inside a work tree, run from outside it, is refused", refusedAsWorkTree(r), [10, true]);
+  const link = path.join(outside, "link-into-work-tree");
+  fs.symlinkSync(repoDir, link, "junction"); // a junction on Windows needs no special rights; elsewhere a plain link
+  r = await run(["picture", "p1", "--out", path.join(link, "via-link.png")], { cwd: outside });
+  check("picture work tree: a path through a link into the work tree is refused", refusedAsWorkTree(r), [10, true]);
   r = await run(["picture", "p1", "--out", path.join(HERE, "pic.png")]);
-  check("picture: --out inside the tool's own repository exits 10", r.code, 10);
+  check("picture work tree: a file inside the tool's own repository is refused", refusedAsWorkTree(r), [10, true]);
+  check("picture work tree: nothing was written through the link", fs.existsSync(path.join(repoDir, "via-link.png")), false);
   check("picture: a refused path never reached the village", desk.log.filter((l) => l.path.endsWith("/picture")).length, 0);
   check("picture: nothing written in the repository", fs.existsSync(path.join(HERE, "pic.png")), false);
 }
@@ -383,10 +393,10 @@ g("commit", "-q", "-m", "base");
 const BASE = g("rev-parse", "HEAD");
 
 /** A commit on its own branch from BASE, and the lane read for it. */
-async function laneOf(name, change, env = {}) {
+async function laneOf(name, change, env = {}, { addAll = true } = {}) {
   g("checkout", "-q", "-B", name, BASE);
   change();
-  g("add", "-A");
+  if (addAll) g("add", "-A");
   g("commit", "-q", "--allow-empty", "-m", name);
   const r = await run(["lane", BASE, "HEAD", "--json"], { cwd: REPO, env });
   let parsed = null;
@@ -441,6 +451,39 @@ async function laneOf(name, change, env = {}) {
 
   r = await laneOf("landedbig", () => write("shared/fixDeskLanded.ts", 'export const FIX_DESK_LANDED = [\n"a",\n"b",\n"c",\n];\n'));
   check("lane: more than one line on the landed list is yellow", r.lane, "yellow");
+
+  r = await laneOf("landedtwo", () => write("shared/fixDeskLanded.ts", 'export const FIX_DESK_LANDED = [\n"a",\n"b",\n];\n'));
+  check("lane: two lines on the landed list is yellow (a fix adds exactly one)", r.lane, "yellow");
+  checkTrue("lane: the landed-list reason says one line, and what this diff did", r.reasons.some((x) => /may gain one line only\. Here it gains 2 and loses 0/.test(x.why)));
+
+  // Links and modes, written straight into the index so they behave the same on every machine.
+  const blob = (text) => spawnSync("git", ["hash-object", "-w", "--stdin"], { cwd: REPO, input: text, encoding: "utf8" }).stdout.trim();
+  r = await laneOf("symlink", () => g("update-index", "--add", "--cacheinfo", `120000,${blob("../../../server/lib/secrets.ts")},client/src/pages/link.ts`), {}, { addAll: false });
+  check("lane: an added link under client/src is never green", r.lane, "yellow");
+  checkTrue("lane: the link reason is a plain sentence", r.reasons.some((x) => x.path === "client/src/pages/link.ts" && /link to another file/.test(x.why)));
+  r = await laneOf("submodule", () => g("update-index", "--add", "--cacheinfo", `160000,${"a".repeat(40)},client/src/pages/nested.ts`), {}, { addAll: false });
+  check("lane: a project added inside the project is never green", r.lane, "yellow");
+  r = await laneOf("modeonly", () => g("update-index", "--chmod=+x", "client/src/pages/Other.tsx"), {}, { addAll: false });
+  check("lane: a mode-only change (a file made executable) is never green", r.lane, "yellow");
+  checkTrue("lane: the mode reason says permissions", r.reasons.some((x) => /permissions/.test(x.why)));
+  r = await laneOf("newexec", () => {
+    g("update-index", "--add", "--cacheinfo", `100755,${blob("export const x = 1;\n")},client/src/pages/Run.tsx`);
+  }, {}, { addAll: false });
+  check("lane: an added file that is executable is never green", r.lane, "yellow");
+  r = await laneOf("plainadd", () => write("client/src/pages/New.tsx", "export const n = 1;\n"));
+  check("lane: an ordinary added client file is still green", r.lane, "green");
+
+  // The client's sign-in machinery, by path and by line.
+  r = await laneOf("sessionfile", () => write("client/src/lib/signedReads.ts", "export const a = 1;\n"));
+  check("lane: the client's sign-in machinery (signedReads) is red", r.lane, "red");
+  checkTrue("lane: the session reason is a plain sentence", r.reasons.some((x) => /how the app carries a member's sign-in, which only a founder may approve/.test(x.why)));
+  r = await laneOf("authcontext", () => write("client/src/contexts/AuthContext.tsx", "export const a = 1;\n"));
+  check("lane: the auth context is red", r.lane, "red");
+  r = await laneOf("sessionline", () => write("client/src/pages/About.tsx", lines(5, "a") + 'export const h = { Authorization: "Bearer " + authToken() };\n'));
+  check("lane: a line that attaches the sign-in, in any client file, is red", r.lane, "red");
+  checkTrue("lane: the sign-in line reason names what it saw", r.reasons.some((x) => x.path === "client/src/pages/About.tsx" && /handles a member's sign-in/.test(x.why)));
+  r = await laneOf("cookieline", () => write("client/src/pages/About.tsx", lines(5, "a") + "export const c = () => document.cookie;\n"));
+  check("lane: a line that reads the cookie is red", r.lane, "red");
 
   r = await laneOf("generatedpo", () => write("client/src/locales/en.po", 'msgid "x"\n'));
   check("lane: the generated catalogue is never green", r.lane, "yellow");
@@ -625,6 +668,20 @@ const assign = (id) => {
   r = await run(["sync-issues"]);
   const order1 = desk.log.filter((l) => l.method === "POST").map((l) => l.path.split("/").pop());
   check("sync report: a member's pull request counts; a queued order is claimed first, then reported", [order1, desk.claimed.get("p1"), desk.reports.at(-1)], [["claim", "report"], `github:o/r#${issueFor(s, "p1").number}`, { id: "p1", state: "in_review", ref: "o/r#54" }]);
+
+  // 300 closed look-alikes from a stranger cannot push the real pull request out of the capped search.
+  desk.orders.set("p2", order("p2"));
+  await run(["sync-issues"]);
+  s = ghState();
+  const spam = Array.from({ length: 300 }, (_, i) => ({ number: 1000 + i, state: "CLOSED", association: "NONE", labels: [], body: "Fix-Desk: p2" }));
+  s.prs = [...spam, ...s.prs, { number: 2000, state: "OPEN", association: "MEMBER", body: "Fix-Desk: p2" }];
+  fs.writeFileSync(GH_STATE, JSON.stringify(s));
+  r = await run(["sync-issues"]);
+  check("sync report: 300 closed look-alikes do not hide the real open pull request", desk.reports.at(-1), { id: "p2", state: "in_review", ref: "o/r#2000" });
+  checkTrue(
+    "sync report: the search asks for open and merged pull requests, never all",
+    ghState().calls.filter((c) => c[0] === "pr" && c[1] === "list").every((c) => ["open", "merged"].includes(c[c.indexOf("--state") + 1])),
+  );
 
   // A dry run reads and writes nothing, and never asks for a picture.
   resetDesk();

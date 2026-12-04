@@ -140,6 +140,11 @@ export const MESSAGES = {
     noSize: "The size of this change could not be read, so it is not green.",
     binary: "A file that is not text (a picture, for example) is never green.",
     landedNew: "Creating the list of landed fixes belongs to another piece of work.",
+    link: "This is a link to another file, or a project inside the project, and that is never green.",
+    modeChanged: "This change alters a file's permissions (for example making it a program), and that is never green.",
+    noMode: "What kind of file this is could not be read, so it is not green.",
+    sessionLine: "This change adds a line that handles a member's sign-in (it names Authorization, Bearer, authToken, the stored sign-in or a cookie), which only a founder may approve.",
+    linesUnread: "The changed lines could not be read, so nothing here can be called green.",
     landedBig: (added, removed) => `The list of landed fixes may gain one line only. Here it gains ${added} and loses ${removed}.`,
     notClient: "Only the app's own client code can be green, and this file is elsewhere.",
     tooManyFiles: (n, max) => `${n} client files changed, and green allows at most ${max}.`,
@@ -170,6 +175,7 @@ export const AREA_WORDS = {
   "sign-in": "the sign-in pages",
   "agent rules": "the rules for agents",
   "the lane tool": "this lane check itself",
+  session: "how the app carries a member's sign-in",
 };
 /** The names of the exit codes, for --json. */
 const EXIT_NAME = Object.fromEntries(Object.entries(EXIT).map(([k, v]) => [v, k]));
@@ -196,6 +202,15 @@ const TEST_FILE = /^(.*)\.test\.(tsx|ts)$/;
  * forward slashes. The paths were found in this tree on 4 Dec 2026; a new file in one of these
  * areas should be added here in the change that creates it.
  */
+/** One source file and the files named after it (its tests): `stem("client/src/lib/gameApi")`. */
+function stem(p) {
+  return new RegExp(`^${p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\.[A-Za-z]+)*\\.tsx?$`);
+}
+/** An added line that handles a member's sign-in, in any file. */
+export const SESSION_LINE = /\b(Authorization|Bearer|authToken|TOKEN_KEY|LEGACY_TOKEN_KEY)\b|document\.cookie/;
+/** The only file modes a green diff may carry: an ordinary file. 120000 is a link, 160000 a project inside the project. */
+const PLAIN_FILE_MODE = "100644";
+
 export const RED_AREAS = [
   // The schema. A migration runs at boot on every village, fail-loud (CLAUDE.md, "Writing a migration").
   { area: "migrations", re: /^drizzle\// },
@@ -231,6 +246,26 @@ export const RED_AREAS = [
   // The agent rules: what an agent may never do (shared/agentAdmin.ts, ALWAYS_A_PERSON), its powers and doors
   // (shared/agent*.ts), and the server's agent accounts, tokens and connector (server/lib/agent*.ts, server/routes/agent*.ts).
   { area: "agent rules", re: /^(shared|server\/lib|server\/routes)\/agent[A-Z][A-Za-z.]*\.ts$/ },
+  // The client's own sign-in and request machinery: what holds the session and attaches it to requests.
+  // The sign-in state every page reads (who is signed in, signing out).
+  { area: "session", re: stem("client/src/contexts/AuthContext") },
+  // The stored session itself (TOKEN_KEY, authToken) and gameFetch, which attaches it to the village's own calls.
+  { area: "session", re: stem("client/src/lib/gameApi") },
+  // Adds the stored sign-in to every bare read of the village's own API, and decides what counts as "own".
+  { area: "session", re: stem("client/src/lib/signedReads") },
+  // Whether the browser may keep a member signed in at all.
+  { area: "session", re: stem("client/src/lib/signInStorage") },
+  // Replays writes made offline with the member's session attached.
+  { area: "session", re: stem("client/src/lib/offlineQueue") },
+  // Who the client treats as holding admin access.
+  { area: "session", re: stem("client/src/lib/adminAccess") },
+  // The break-glass ask and its refusal, on the client.
+  { area: "session", re: stem("client/src/lib/breakGlass") },
+  // Attaches the session to the investor reads behind their gate.
+  { area: "session", re: stem("client/src/lib/investorAccess") },
+  // Every OTHER client file that attaches the session to its own calls (about twenty under client/src/lib) is
+  // caught by its lines instead: a diff that ADDS a line naming Authorization, Bearer, authToken, TOKEN_KEY or
+  // document.cookie reads red wherever it is (SESSION_LINE below).
   // This tool and its self-test: a diff that rewrites the judge is never judged by it.
   { area: "the lane tool", re: /^scripts\/fix-desk(\.test)?\.mjs$/ },
 ];
@@ -528,26 +563,43 @@ export function moneyMatches(paths) {
   }
 }
 
-/** Parse `git diff -z --name-status` into [{ status, path, from? }]. */
-function parseNameStatus(buf) {
+/**
+ * Parse `git diff -z --raw` into [{ status, path, from?, oldMode, newMode }]. Each record is
+ * ":<old mode> <new mode> <old sha> <new sha> <status>" then the path (two paths for a rename or copy).
+ */
+export function parseRaw(buf) {
   const parts = buf.toString("utf8").split("\0");
   if (parts[parts.length - 1] === "") parts.pop();
   const out = [];
   for (let i = 0; i < parts.length; ) {
-    const status = parts[i++];
-    if (!status) return null;
-    if (/^[RC]/.test(status)) {
+    const m = /^:(\d{6}) (\d{6}) [0-9a-f]+ [0-9a-f]+ ([A-Z])\d*$/.exec(parts[i++] ?? "");
+    if (!m) return null;
+    const [, oldMode, newMode, status] = m;
+    if (status === "R" || status === "C") {
       const from = parts[i++];
       const to = parts[i++];
       if (from === undefined || to === undefined) return null;
-      out.push({ status: status[0], path: to, from });
+      out.push({ status, path: to, from, oldMode, newMode });
     } else {
       const p = parts[i++];
       if (p === undefined) return null;
-      out.push({ status: status[0], path: p });
+      out.push({ status, path: p, oldMode, newMode });
     }
   }
   return out;
+}
+
+/** The files whose ADDED lines handle a member's sign-in, from `git diff -U0`. Null when the text cannot be read. */
+export function sessionTouches(buf) {
+  const touched = new Set();
+  let file = null;
+  for (const line of buf.toString("utf8").split("\n")) {
+    if (line.startsWith("+++ ")) {
+      const p = line.slice(4).replace(/\r$/, "");
+      file = p === "/dev/null" ? null : p.replace(/^b\//, "");
+    } else if (line.startsWith("+") && file && /\.[cm]?[jt]sx?$/.test(file) && SESSION_LINE.test(line)) touched.add(file); // code only
+  }
+  return touched;
 }
 
 /** Parse `git diff -z --numstat` into Map(path -> { added, deleted, binary }). */
@@ -576,10 +628,12 @@ function parseNumstat(buf) {
  * GREEN IS EARNED: every file must pass the allow-list and the whole must fit the limits; anything else is yellow
  * at least, and a named area or the money rule is red.
  */
-export function judge(entries, numstat, money) {
+export function judge(entries, numstat, money, session) {
   const reasons = [];
   const add = (lane, why, p) => reasons.push({ lane, why, ...(p ? { path: p } : {}) });
   if (money.error) add("red", MESSAGES.lane.ruleUnread(money.error));
+  // Without the changed lines, nothing can be green: a sign-in line could be anywhere.
+  if (!(session instanceof Set)) add("yellow", MESSAGES.lane.linesUnread);
   if (entries.length === 0) add("yellow", MESSAGES.lane.empty);
   const changed = new Set(entries.map((e) => e.path));
   let countedFiles = 0;
@@ -594,6 +648,10 @@ export function judge(entries, numstat, money) {
     }
     if (money.matched && (money.matched.has(p) || (e.from && money.matched.has(e.from)))) {
       add("red", MESSAGES.lane.money, p);
+      continue;
+    }
+    if (session instanceof Set && session.has(p)) {
+      add("red", MESSAGES.lane.sessionLine, p);
       continue;
     }
     const n = numstat.get(p);
@@ -613,9 +671,22 @@ export function judge(entries, numstat, money) {
       add("yellow", MESSAGES.lane.binary, p);
       continue;
     }
+    // A link (120000), a project inside the project (160000), or any change of mode is never green.
+    if (e.newMode === "120000" || e.newMode === "160000" || e.oldMode === "120000" || e.oldMode === "160000") {
+      add("yellow", MESSAGES.lane.link, p);
+      continue;
+    }
+    if (typeof e.newMode !== "string" || (e.status === "M" && e.oldMode !== e.newMode)) {
+      add("yellow", typeof e.newMode !== "string" ? MESSAGES.lane.noMode : MESSAGES.lane.modeChanged, p);
+      continue;
+    }
+    if (e.newMode !== PLAIN_FILE_MODE) {
+      add("yellow", MESSAGES.lane.modeChanged, p);
+      continue;
+    }
     if (p === LANDED_FILE) {
       if (e.status === "A") add("yellow", MESSAGES.lane.landedNew, p);
-      else if (n.deleted > 0 || n.added > 2) add("yellow", MESSAGES.lane.landedBig(n.added, n.deleted), p);
+      else if (n.deleted > 0 || n.added > 1) add("yellow", MESSAGES.lane.landedBig(n.added, n.deleted), p);
       continue;
     }
     if (SPANISH_FRAGMENT.test(p) && spanish === 0) {
@@ -652,14 +723,15 @@ async function cmdLane(pos, flags) {
     const v = git(["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
     if (v.status !== 0) return unreadable(MESSAGES.lane.notACommit(plain(ref, 80)));
   }
-  const ns = git(["diff", "-z", "--name-status", "-M", base, head, "--"]);
+  const raw = git(["diff", "-z", "--raw", "--no-abbrev", "-M", base, head, "--"]);
   const nm = git(["diff", "-z", "--numstat", "-M", base, head, "--"]);
-  if (ns.status !== 0 || nm.status !== 0) return unreadable(MESSAGES.lane.gitFailed);
-  const entries = parseNameStatus(ns.stdout);
+  const text = git(["diff", "-U0", "--no-color", "--no-ext-diff", "--no-textconv", "-M", base, head, "--"]);
+  if (raw.status !== 0 || nm.status !== 0 || text.status !== 0) return unreadable(MESSAGES.lane.gitFailed);
+  const entries = parseRaw(raw.stdout);
   const numstat = parseNumstat(nm.stdout);
   if (!entries || !numstat) return unreadable(MESSAGES.lane.gitShape);
   const money = moneyMatches(entries.flatMap((e) => (e.from ? [e.path, e.from] : [e.path])));
-  const result = judge(entries, numstat, money);
+  const result = judge(entries, numstat, money, sessionTouches(text.stdout));
   printLane(result, flags);
   return money.error ? EXIT.laneUnreadable : EXIT.ok;
 }
@@ -985,7 +1057,11 @@ async function cmdSyncIssues(_pos, flags) {
   const associations = new Map();
   /** The counted pull request naming this order: open or merged, the exact line, and a trusted author or the label. */
   const countedPr = (id) => {
-    prs ??= ghJson(["pr", "list", ...R, "--state", "all", "--search", "Fix-Desk in:body", "--json", "number,state,body,labels", "--limit", "300"]) ?? [];
+    // Open and merged only, each capped: a closed pull request never counts, so closed ones must never take up the
+    // room under the cap (a stranger could open and close hundreds carrying the line to push a real one out).
+    prs ??= ["open", "merged"].flatMap(
+      (state) => ghJson(["pr", "list", ...R, "--state", state, "--search", "Fix-Desk in:body", "--json", "number,state,body,labels", "--limit", "300"]) ?? [],
+    );
     for (const p of prs) {
       if (!Number.isInteger(p?.number) || String(p.state).toUpperCase() === "CLOSED" || !fixDeskIds(p.body).has(id)) continue;
       if (Array.isArray(p.labels) && p.labels.some((l) => l?.name === "fix-desk")) return p;
