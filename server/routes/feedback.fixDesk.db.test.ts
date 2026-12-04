@@ -232,7 +232,10 @@ describe.skipIf(!configured)("the fix desk's spine, on a real schema", () => {
       expect(text).not.toContain("the root reporter's own answer");
       // The desk's question on the root reaches every reporter of it; another reporter's answer reaches nobody else.
       expect(bens.items[0].notes.map((n: any) => [n.authorKind, n.body])).toEqual([["desk", "Which week was it?"], ["reporter", "Ben answers"]]);
-      expect(text).not.toContain("Ben's own private words");
+      // Ben's own words are his to read back, and they reach nobody else: not the root's reporter, not another repeat's.
+      const cys = JSON.stringify(await (await call("/api/feedback/mine", { as: "m-cy" })).json());
+      expect(cys).not.toContain("Ben's own private words");
+      expect(cys).not.toContain("Ben answers");
     });
 
     it("answers the desk on their own report, and another person's id is a 404", async () => {
