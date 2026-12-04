@@ -44,7 +44,7 @@ export async function fixDeskHelpers(db: Db): Promise<HelperRow[]> {
       "COALESCE(SUM(f.`duplicate_of` IS NULL AND f.`status` IN ('planned','done')), 0) AS accepted, " +
       "COALESCE(SUM(f.`duplicate_of` IS NULL AND f.`status` = 'done'), 0) AS live, " +
       "COALESCE(SUM(f.`reporter_verdict` = 'fixed'), 0) AS confirmed, " +
-      "COALESCE(SUM(r.`id` IS NOT NULL), 0) AS also_reported, " +
+      "COALESCE(SUM(r.`id` IS NOT NULL AND r.`status` IN ('planned','done')), 0) AS also_reported, " +
       "COALESCE(SUM(f.`status` = 'declined'), 0) AS declined, " +
       "MAX(f.`created_at`) AS last_at " +
       "FROM `feedback_items` f " +
