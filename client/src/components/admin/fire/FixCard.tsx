@@ -551,6 +551,8 @@ function AuthorWord({ kind }: { kind: NoteAuthor }) {
       return <Trans context="the Fire, fixes board: a note's author, the desk">The desk</Trans>;
     case "judge":
       return <Trans context="the Fire, fixes board: a note's author, the judge">The judge</Trans>;
+    case "for_builder":
+      return <Trans context="the Fire, fixes board: a note's author, the desk writing to the builder (the reporter never reads it)">The desk, to the builder</Trans>;
     default:
       return <Trans context="the Fire, fixes board: a note's author, a builder">A builder</Trans>;
   }

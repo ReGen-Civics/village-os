@@ -26,6 +26,15 @@ describe("reading the feedback list", () => {
     expect(readFixes({ items: [] })).toMatchObject({ rows: [], total: null, desk: null });
   });
 
+  it("reads every kind of note the desk keeps, the desk's word for the builder among them, and drops a kind it does not know", () => {
+    const notes = [
+      { id: "n1", authorKind: "reporter", body: "r", createdAt: "t" },
+      { id: "n2", authorKind: "for_builder", body: "Looked at the builder's before and after pictures: not yet.", createdAt: "t" },
+      { id: "n3", authorKind: "stranger", body: "s", createdAt: "t" },
+    ];
+    expect(rows(item("a", { notes }))[0].notes.map((n) => n.authorKind)).toEqual(["reporter", "for_builder"]);
+  });
+
   it("keeps every field the old tab showed, and the dials", () => {
     const r = readFixes({ items: [item("a", { screenshot_file: "fb-1.png", page_url: "/wall", relayed_at: "2026-12-02T00:00:00.000Z", judge_lane: "red", reporter_verdict: "fixed" })], totals: { all: 900 }, relayOn: true, relayDialOn: true, hubConfigured: true, desk: { on: true, greenLane: "auto" } })!;
     expect(r.total).toBe(900);

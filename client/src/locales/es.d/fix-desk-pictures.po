@@ -119,9 +119,45 @@ msgstr "Esto le dice a quien construye lo que viste. Integrar el trabajo es un p
 
 # needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
 #: client/src/components/admin/fire/FixPictures.tsx
-msgctxt "the Fire, fixes board: who else reads the desk's word on the pictures"
-msgid "It is also kept as a note on the report, which the person who reported it can read."
-msgstr "También queda como una nota en el reporte, que la persona que lo reportó puede leer."
+msgctxt "the Fire, fixes board: who reads the desk's sentence on the pictures"
+msgid "The builder reads it, and so does anyone reading the public issue on GitHub, so leave out anyone's name."
+msgstr "Quien construye lo lee, y también cualquiera que lea el caso público en GitHub, así que no pongas el nombre de nadie."
+
+# needs-native-review: the builder's own measure on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: the builder's own measure of its change follows"
+msgid "The builder says:"
+msgstr "Quien construye dice:"
+
+# needs-native-review: the builder's own measure on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: how many files the builder says it changed"
+msgid "{files, plural, one {# file} other {# files}}"
+msgstr "{files, plural, one {# archivo} other {# archivos}}"
+
+# needs-native-review: the builder's own measure on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: how many lines the builder says it changed"
+msgid "{lines, plural, one {# changed line} other {# changed lines}}"
+msgstr "{lines, plural, one {# línea cambiada} other {# líneas cambiadas}}"
+
+# needs-native-review: the builder's own measure on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: the builder says its change alters the database"
+msgid "with a change to the database."
+msgstr "con un cambio en la base de datos."
+
+# needs-native-review: the builder's own measure on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: the builder says its change leaves the database as it is"
+msgid "no change to the database."
+msgstr "sin cambios en la base de datos."
+
+# needs-native-review: the desk's word for the builder in a card's history, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a note's author, the desk writing to the builder (the reporter never reads it)"
+msgid "The desk, to the builder"
+msgstr "La mesa, para quien construye"
 
 # needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
 #: client/src/components/admin/fire/FixPictures.tsx

@@ -39,7 +39,7 @@ import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/
 import { register } from "./fixDeskOrders";
 import { register as registerFeedback } from "./feedback";
 import { feedbackShotsDir } from "../lib/feedback";
-import { deskTokenMatches, fixDeskTokenWriteRefusal, runFixDeskClaims, runFixDeskLive } from "../lib/fixDeskOrders";
+import { builderPicturesDir, deskTokenMatches, fixDeskTokenWriteRefusal, runFixDeskClaims, runFixDeskLive } from "../lib/fixDeskOrders";
 import { loadSecrets, putSecret, secretValue } from "../lib/secrets";
 import { decodeToken } from "../lib/memberTokens";
 import { isAgentBearer } from "../lib/agentTokens";
@@ -702,12 +702,12 @@ describe.skipIf(!configured)("the builders' desk, on a real schema", () => {
       const review = await seed({ work_state: "in_review", claimed_by: "pr" });
       await q("UPDATE `feedback_items` SET `claimed_at` = NOW() - INTERVAL 49 HOUR WHERE `id` IN (?, ?)", [old, review]);
       await q("UPDATE `feedback_items` SET `claimed_at` = NOW() - INTERVAL 47 HOUR WHERE `id` = ?", [young]);
-      expect(await runFixDeskClaims(pool)).toBe("1 lapsed claim(s) back in the queue");
+      expect(await runFixDeskClaims(pool, builderPicturesDir(uploadsDir))).toBe("1 lapsed claim(s) back in the queue");
       expect([(await row(old)).work_state, (await row(old)).claimed_by]).toEqual(["queued", null]);
       expect((await notesOf(old)).map((n: any) => [n.author_kind, n.body])).toEqual([["builder", "The claim lapsed: no report came in 48 hours, so the order is back in the queue."]]);
       expect((await row(young)).work_state).toBe("claimed");
       expect((await row(review)).work_state).toBe("in_review");
-      expect(await runFixDeskClaims(pool)).toBe("no claim lapsed");
+      expect(await runFixDeskClaims(pool, builderPicturesDir(uploadsDir))).toBe("no claim lapsed");
     });
   });
 

@@ -88,7 +88,7 @@ import {
 } from "../repos/fixDesk";
 import { acceptFeedback, askReporter, requeueFeedback, serverStamp, tellReporters, type AcceptRefusalReason, type RequeueRefusal } from "../lib/fixDesk";
 import { builderPictureFile, builderPicturesDir } from "../lib/fixDeskOrders";
-import { deskReviewOf, pictureOn, picturesFor, setDeskReview } from "../repos/fixDeskOrders";
+import { deskMeasureOf, deskReviewOf, pictureOn, picturesFor, setDeskReview } from "../repos/fixDeskOrders";
 import { DESK_REVIEW_NOTE_MAX, isDeskReviewVerdict } from "../../shared/fixDeskOrders";
 import { loadMemberNameCheck } from "../lib/fixDeskJudge";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
@@ -536,7 +536,8 @@ export function register(app: Express, deps: Deps): void {
    * folder); the member's own picture is the screenshot route above, and the two never share a route, folder or name.
    *
    * The two reads are ADMINS ONLY, as the board is ("yes admins only for the board"): `isAdmin`, and deliberately not in
-   * server/lib/operatorRoutes.ts, so no power widens them. The review is the desk's press, the same door as Accept.
+   * server/lib/operatorRoutes.ts, so no power widens them. The review is the desk's press behind the same door, and it
+   * is not in that map either (decision C, 4 Dec 2026): whoever judges the pictures must be able to load them.
    */
   app.get("/api/admin/feedback/:id/pictures", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json(DESK_SIGN_IN);
@@ -546,6 +547,8 @@ export function register(app: Express, deps: Deps): void {
     res.json({
       pictures: pictures.map((p) => ({ id: p.id, which: p.which, caption: p.caption, attachedBy: p.attachedBy, at: p.createdAt })),
       review: await deskReviewOf(getPool(), id),
+      // The builder's own count of its change, shown on the card as the builder's word (never checked here).
+      measure: await deskMeasureOf(getPool(), id),
     });
   });
 
@@ -563,7 +566,15 @@ export function register(app: Express, deps: Deps): void {
   /**
    * LOOKS RIGHT, OR NOT YET: what a person saw in the builder's pictures, kept on the report (`desk_review`,
    * `desk_review_note`, `desk_review_at`) so the builder reads it on its order and the bridge writes it on the issue, and a
-   * `desk` note so the history shows it. A person's press only (`deskPerson`: never an agent's account or the connector).
+   * `for_builder` note so the board's history shows it. A person's press only (`deskPerson`: never an agent's account or
+   * the connector), and an admin's alone (decision C): the same people who may load the pictures.
+   *
+   * THE SENTENCE IS PUBLISHED (decision A, 4 Dec 2026). The builder reads it, and on the GitHub route the bridge writes it
+   * on a public issue. So it is scrubbed of addresses, phone numbers and long digit runs (`scrubContextText`), and a
+   * sentence that names a member is REFUSED, by the same check the work order's edit runs (`loadMemberNameCheck`).
+   *
+   * THE REPORTER NEVER READS IT (decision B). It is the desk talking to the builder: a `for_builder` note, which
+   * GET /api/feedback/mine never reads, and nobody is notified.
    *
    * IT DECIDES NOTHING ELSE. It does not accept, land, merge, mark live, notify anybody or move any value; the report's
    * status, work state and pull request are not in its statement (server/repos/fixDeskOrders.ts `setDeskReview`). Landing
@@ -579,18 +590,33 @@ export function register(app: Express, deps: Deps): void {
     if (rawNote !== undefined && rawNote !== null && typeof rawNote !== "string") {
       return res.status(400).json({ error: "Your sentence did not arrive as words. Write or say it again, then press Not yet.", reason: "note_words" });
     }
-    const note = typeof rawNote === "string" ? cleanWords(rawNote.replace(/\s+/g, " "), DESK_REVIEW_NOTE_MAX) : null;
+    const note = typeof rawNote === "string" ? cleanWords(scrubContextText(rawNote).replace(/\s+/g, " "), DESK_REVIEW_NOTE_MAX) : null;
     if (verdict === "not_yet" && !note) {
       return res.status(400).json({ error: "Say in one sentence what is not right yet, so the builder knows what to change.", reason: "note_needed" });
     }
     const pool = getPool();
+    if (note && (await loadMemberNameCheck(pool))(note)) {
+      return res.status(400).json({
+        error: "Your sentence names a member of the village. The builder reads it, and so does anyone reading the public issue on GitHub. Say what is wrong on the page without anyone's name, then press Not yet again.",
+        reason: "names_member",
+      });
+    }
     const row = await deskRowById(pool, reportId(req));
     if (!row) return res.status(404).json({ error: NO_SUCH_REPORT.error, reason: "not_found" });
+    const NOT_BUILDING = { error: "This report is not being built right now, so there is nothing to look at. Reload the board.", reason: "not_building" };
+    if (row.duplicateOf) {
+      return res.status(409).json({ error: "This report is counted with the first report of the same thing. Look at the pictures on that first report.", reason: "is_repeat" });
+    }
+    if (row.status !== "planned" || (row.workState !== "claimed" && row.workState !== "in_review")) return res.status(409).json(NOT_BUILDING);
     if (!(await setDeskReview(pool, row.id, verdict, note))) {
-      return res.status(409).json({ error: "This report is not being built right now, so there is nothing to look at. Reload the board.", reason: "not_building" });
+      const pictures = (await picturesFor(pool, [row.id])).get(row.id) ?? [];
+      if (pictures.length === 0) {
+        return res.status(409).json({ error: "The builder has sent no before and after pictures for this report yet, so there is nothing to look at. Wait for them, then press again.", reason: "no_pictures" });
+      }
+      return res.status(409).json(NOT_BUILDING);
     }
     const said = verdict === "looks_right" ? "looks right" : "not yet";
-    await insertNote(pool, { feedbackId: row.id, authorKind: "desk", authorId: me.id, body: `Looked at the builder's before and after pictures: ${said}.${note ? ` ${note}` : ""}` });
+    await insertNote(pool, { feedbackId: row.id, authorKind: "for_builder", authorId: me.id, body: `Looked at the builder's before and after pictures: ${said}.${note ? ` ${note}` : ""}` });
     void recordEvent(pool, {
       kind: "audit", text: `feedback:desk-review:${verdict}`,
       actorUserId: me.id, entityType: "feedback", entityRef: row.id, audience: "admin",

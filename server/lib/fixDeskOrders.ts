@@ -36,12 +36,14 @@ import {
   markInReview,
   orderById,
   orderIsHeld,
+  clearDeskReview,
   pictureOn,
   picturesFor,
   plannedRootsAmong,
   queuedOrderRows,
   releaseOrder,
   removePicture,
+  removePicturesOf,
   type OrderRow,
   type PictureRow,
 } from "../repos/fixDeskOrders";
@@ -226,13 +228,18 @@ export type DeskRefusal = { ok: false; status: 400 | 404 | 409 | 413 | 503; body
 
 export type ClaimResult = { ok: true; order: FixOrder } | DeskRefusal;
 
-/** CLAIM AN ORDER for the builder labelled `by`: atomic, and only while it is queued. */
-export async function claimFor(pool: Pool, id: string, rawBy: unknown, shotsDir: string): Promise<ClaimResult> {
+/**
+ * CLAIM AN ORDER for the builder labelled `by`: atomic, and only while it is queued. The new build starts clean: the
+ * claim's own statement clears the last build's verdict and measure, and any picture an earlier builder left is taken
+ * away, row and file, before the order is answered (decision D).
+ */
+export async function claimFor(pool: Pool, id: string, rawBy: unknown, shotsDir: string, picturesDir: string): Promise<ClaimResult> {
   const by = cleanWords(rawBy, CLAIM_BY_MAX);
   if (!by) return { ok: false, status: 400, body: DESK_ERRORS.nameNeeded };
   const before = await readOrder(pool, id);
   if (!before) return { ok: false, status: 404, body: DESK_ERRORS.notOnTheList };
   if (!(await claimOrder(pool, id, by))) return { ok: false, status: 409, body: DESK_ERRORS.alreadyTaken };
+  await dropLeftovers(pool, id, picturesDir);
   const after = await readOrder(pool, id);
   if (!after) return { ok: false, status: 409, body: DESK_ERRORS.alreadyTaken };
   return { ok: true, order: await orderOf(pool, after, shotsDir) };
@@ -253,8 +260,20 @@ function builderNote(raw: unknown): string | null {
  * A BUILDER'S MEASURE (section 7b) rides with `in_review` only: `{ files, lines, migration }`, read by `readMeasure`
  * (shared/fixDeskOrders.ts) and kept as sent. A measure that is not well formed, or one sent with another report, is
  * refused before anything moves; a report with none is as it always was.
+ *
+ * `gave_up` and `released` end the build: their statement clears the verdict and the measure, and the builder's pictures
+ * are taken away, rows and files (decision D), so nothing of this build reaches the next.
  */
-export async function reportFor(pool: Pool, id: string, state: ReportState, rawRef: unknown, rawNote: unknown, shotsDir: string, rawMeasure: unknown = undefined): Promise<ReportResult> {
+export async function reportFor(
+  pool: Pool,
+  id: string,
+  state: ReportState,
+  rawRef: unknown,
+  rawNote: unknown,
+  dirs: { shotsDir: string; picturesDir: string },
+  rawMeasure: unknown = undefined,
+): Promise<ReportResult> {
+  const { shotsDir, picturesDir } = dirs;
   const before = await readOrder(pool, id);
   if (!before) return { ok: false, status: 404, body: DESK_ERRORS.notOnTheList };
   const measure = readMeasure(rawMeasure);
@@ -272,6 +291,7 @@ export async function reportFor(pool: Pool, id: string, state: ReportState, rawR
     moved = state === "gave_up" ? await markGaveUp(pool, id) : await releaseOrder(pool, id);
   }
   if (!moved) return { ok: false, status: 409, body: DESK_ERRORS.movedMeanwhile };
+  if (state !== "in_review") await dropLeftovers(pool, id, picturesDir);
   const body = state === "gave_up" ? (note ?? "The builder gave up and left no reason.") : note;
   if (body) await insertNote(pool, { feedbackId: id, authorKind: "builder", authorId: null, body });
   const after = await readOrder(pool, id);
@@ -312,6 +332,22 @@ export function builderPictureFile(p: Pick<PictureRow, "fileName">, dir: string)
 export function pictureCaption(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   return cleanWords(scrubContextText(raw).replace(/\s+/g, " "), PICTURE_CAPTION_MAX);
+}
+
+/**
+ * A BUILD'S PICTURES, GONE: every picture row on the report, and each file this route minted, from the builders' own
+ * folder. The verdict and the measure are cleared by the statement that ended or started the build (server/repos).
+ */
+export async function dropLeftovers(pool: Pool, id: string, dir: string): Promise<void> {
+  for (const stored of await removePicturesOf(pool, id)) {
+    const name = builderPictureName(stored);
+    if (!name) continue;
+    try {
+      fs.rmSync(path.join(dir, name), { force: true });
+    } catch (e) {
+      console.error(`[fix-desk] ${id}: an old build's picture file was not removed: ${String((e as Error)?.message ?? e).slice(0, 120)}`);
+    }
+  }
 }
 
 export type AttachResult = { ok: true; picture: FixPicture; order: FixOrder | null } | DeskRefusal;
@@ -374,18 +410,25 @@ export async function detachPicture(pool: Pool, id: string, pictureId: string, d
   if (!pic || !(await removePicture(pool, id, pictureId))) return { ok: false, status: 404, body: DESK_ERRORS.noSuchPicture };
   const name = builderPictureName(pic.fileName);
   if (name) fs.rmSync(path.join(dir, name), { force: true });
+  // The desk's word was about the pictures it saw, and one of them is gone (decision D).
+  await clearDeskReview(pool, id);
   const after = await readOrder(pool, id);
   return { ok: true, order: after ? await orderOf(pool, after, shotsDir) : null };
 }
 
 // ── The two jobs ────────────────────────────────────────────────────────────
 
-/** THE STALLED-CLAIM JOB (`fix-desk-claims`, hourly): a claim with no report for 48 hours goes back to the queue. */
-export async function runFixDeskClaims(pool: Pool): Promise<string> {
+/**
+ * THE STALLED-CLAIM JOB (`fix-desk-claims`, hourly): a claim with no report for 48 hours goes back to the queue, and
+ * its build's pictures, verdict and measure go with it (decision D). `picturesDir` is the builders' folder
+ * (`builderPicturesDir(uploadsDir)`).
+ */
+export async function runFixDeskClaims(pool: Pool, picturesDir: string): Promise<string> {
   let n = 0;
   for (const id of await lapsedClaimIds(pool)) {
     if (!(await lapseClaim(pool, id))) continue;
     n++;
+    await dropLeftovers(pool, id, picturesDir);
     await insertNote(pool, {
       feedbackId: id,
       authorKind: "builder",

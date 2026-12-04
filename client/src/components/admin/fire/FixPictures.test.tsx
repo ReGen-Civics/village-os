@@ -34,7 +34,7 @@ const WAITING = { ...ROW, id: "fb-wait-1", status: "new", work_state: null, work
 
 type Calls = Array<{ url: string; method: string; body: unknown }>;
 
-function serve(opts: { pictures?: unknown[]; review?: unknown; answer?: { status: number; body: unknown } } = {}): Calls {
+function serve(opts: { pictures?: unknown[]; review?: unknown; measure?: unknown; answer?: { status: number; body: unknown } } = {}): Calls {
   const calls: Calls = [];
   vi.stubGlobal(
     "fetch",
@@ -42,7 +42,7 @@ function serve(opts: { pictures?: unknown[]; review?: unknown; answer?: { status
       const u = String(url);
       calls.push({ url: u, method: init.method ?? "GET", body: init.body ? JSON.parse(String(init.body)) : null });
       if (u.endsWith("/admin/feedback")) return new Response(JSON.stringify({ items: [ROW, WAITING], totals: { all: 2 }, relayOn: false, relayDialOn: false, hubConfigured: true, desk: { on: true, greenLane: "hold" } }), { status: 200 });
-      if (/\/pictures$/.test(u)) return new Response(JSON.stringify({ pictures: opts.pictures ?? [], review: opts.review ?? null }), { status: 200 });
+      if (/\/pictures$/.test(u)) return new Response(JSON.stringify({ pictures: opts.pictures ?? [], review: opts.review ?? null, measure: opts.measure ?? null }), { status: 200 });
       if (/\/pictures\/[^/]+$/.test(u)) return new Response(new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" }), { status: 200 });
       if (u.endsWith("/review")) return new Response(JSON.stringify(opts.answer?.body ?? {}), { status: opts.answer?.status ?? 200 });
       return new Response("{}", { status: 404 });
@@ -89,7 +89,7 @@ describe("the builder's pictures on the card", () => {
     await waitFor(() => expect(container.querySelectorAll("[data-fixes-pic]").length).toBe(2));
     expect(pictureCalls(calls).map((c) => c.url.replace(/^.*\/feedback\//, ""))).toEqual(["fb-build-1/pictures", "fb-build-1/pictures/fdp-1", "fb-build-1/pictures/fdp-2"]);
     const items = Array.from(container.querySelectorAll("[data-fixes-strip] > li"));
-    expect(items.map((li) => li.getAttribute("data-which"))).toEqual(["before", "after"]);
+    expect(items.map((li) => li.getAttribute("data-side"))).toEqual(["before", "after"]);
     expect(items[0].querySelector(".fx-pic-caption")!.textContent).toBe("<b>The empty wall</b>");
     expect(items[0].querySelector("b")).toBeNull();
     fireEvent.click(container.querySelector('[data-fixes-pic="fdp-1"]')!);
@@ -99,6 +99,36 @@ describe("the builder's pictures on the card", () => {
     fireEvent.click(container.querySelector("[data-fixes-pic-close]")!);
     expect(container.querySelector("[data-fixes-pic-large]")).toBeNull();
     expect(container.querySelector("[data-fixes-review-hint]")!.textContent).toContain("This tells the builder what you saw. Landing the work is a separate step.");
+  });
+
+  it("the hint under the box says plainly who reads the sentence: the builder, and anyone reading the public issue (decision A)", async () => {
+    serve({ pictures: TWO });
+    const { container } = render(<FixesView token="t" open="fb-build-1" onOpen={() => {}} />);
+    await waitFor(() => expect(container.querySelector("[data-fixes-review-hint]")).not.toBeNull());
+    const hint = container.querySelector("[data-fixes-review-hint]")!.textContent!;
+    expect(hint).toContain("The builder reads it, and so does anyone reading the public issue on GitHub, so leave out anyone's name.");
+    // The reporter does not read it (decision B), and the card no longer says so.
+    expect(hint).not.toMatch(/person who reported it/);
+  });
+
+  it("shows the builder's own measure beside the pictures, in plain words, as the builder's word (fix 6)", async () => {
+    serve({ pictures: TWO, measure: { files: 3, lines: 41, migration: false } });
+    const { container } = render(<FixesView token="t" open="fb-build-1" onOpen={() => {}} />);
+    await waitFor(() => expect(container.querySelector("[data-fixes-measure]")).not.toBeNull());
+    expect(container.querySelector("[data-fixes-measure]")!.textContent).toBe("The builder says: 3 files, 41 changed lines, no change to the database.");
+    cleanup();
+    serve({ pictures: TWO, measure: { files: 1, lines: 1, migration: true } });
+    const again = render(<FixesView token="t" open="fb-build-1" onOpen={() => {}} />);
+    await waitFor(() => expect(again.container.querySelector("[data-fixes-measure]")).not.toBeNull());
+    expect(again.container.querySelector("[data-fixes-measure]")!.textContent).toBe("The builder says: 1 file, 1 changed line, with a change to the database.");
+  });
+
+  it("a measure with no pictures is still shown, and no act is offered", async () => {
+    serve({ pictures: [], measure: { files: 2, lines: 9, migration: false } });
+    const { container } = render(<FixesView token="t" open="fb-build-1" onOpen={() => {}} />);
+    await waitFor(() => expect(container.querySelector("[data-fixes-measure]")).not.toBeNull());
+    expect(container.querySelector('[data-fixes-act="looks-right"]')).toBeNull();
+    expect(container.querySelector("[data-fixes-strip]")).toBeNull();
   });
 
   it("Looks right sends that verdict alone, and the card says what the server kept", async () => {
@@ -138,7 +168,9 @@ describe("the builder's pictures on the card", () => {
 
   it("reads only the shapes it knows", () => {
     expect(readPictures({})).toBeNull();
-    expect(readPictures({ pictures: [{ id: "a", which: "during" }, { id: 3, which: "before" }, { id: "b", which: "after", caption: " " }], review: { verdict: "ship" } })).toEqual({ pictures: [{ id: "b", which: "after", caption: null }], review: null });
+    expect(readPictures({ pictures: [{ id: "a", which: "during" }, { id: 3, which: "before" }, { id: "b", which: "after", caption: " " }], review: { verdict: "ship" } })).toEqual({ pictures: [{ id: "b", which: "after", caption: null }], review: null, measure: null });
+    expect(readPictures({ pictures: [], measure: { files: 2, lines: 5, migration: true } })!.measure).toEqual({ files: 2, lines: 5, migration: true });
+    for (const bad of [{ files: "2", lines: 5, migration: true }, { files: 2, lines: -1, migration: false }, { files: 2, lines: 5 }, "3 files"]) expect(readPictures({ pictures: [], measure: bad })!.measure).toBeNull();
     expect(reviewSaid({ success: false, review: { verdict: "looks_right" } })).toBeNull();
     expect(reviewSaid({ success: true, review: { verdict: "not_yet", note: "x", at: "t" } })).toEqual({ verdict: "not_yet", note: "x", at: "t" });
   });

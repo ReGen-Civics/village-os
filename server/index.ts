@@ -371,7 +371,7 @@ import { register as registerFeedbackRoutes } from "./routes/feedback";
 import { register as registerFixDeskIntakeRoutes } from "./routes/fixDeskIntake";
 import { registerFixDeskJudge } from "./lib/fixDeskJudge";
 import { register as registerFixDeskOrders, FIX_DESK_CARD } from "./routes/fixDeskOrders";
-import { fixDeskTokenWriteRefusal, runFixDeskClaims, runFixDeskLive } from "./lib/fixDeskOrders";
+import { builderPicturesDir, fixDeskTokenWriteRefusal, runFixDeskClaims, runFixDeskLive } from "./lib/fixDeskOrders";
 import { register as registerSubmissionHandlingRoutes } from "./routes/submissionHandling";
 import { register as registerCharacterPortraitRoutes } from "./routes/characterPortraits";
 import { register as registerCompanionRoutes } from "./routes/companions";
@@ -5404,7 +5404,7 @@ async function startServer() {
     if (r.sent > 0) console.log(`[feedback] relayed ${r.sent} item(s) to the hub`);
   });
   registerFixDeskJudge({ getPool, notify, noteUsage: noteAssistantUsage }); // the fix desk's judge, every 5 minutes while feedback.fix_desk is on (server/lib/fixDeskJudge.ts)
-  registerJob("fix-desk-claims", 60 * 60 * 1000, async () => runFixDeskClaims(getPool())); // a claim with no report for 48 hours goes back to the queue (server/lib/fixDeskOrders.ts)
+  registerJob("fix-desk-claims", 60 * 60 * 1000, async () => runFixDeskClaims(getPool(), builderPicturesDir(UPLOADS_DIR))); // a claim with no report for 48 hours goes back to the queue, its build's pictures with it (server/lib/fixDeskOrders.ts)
   registerJob("fix-desk-live", 15 * 60 * 1000, async () => runFixDeskLive({ getPool, notify })); // a planned report whose line is in shared/fixDeskLanded.ts goes live and its reporters are told
 
   // T1 (Wave 1): the dead-link check, unattended at last — shipped in the

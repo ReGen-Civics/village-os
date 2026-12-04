@@ -95,10 +95,21 @@ export async function orderById(db: Db, id: string): Promise<OrderRow | null> {
   return rows[0] ? orderRow(rows[0]) : null;
 }
 
-/** CLAIM: one statement, so two builders at once cannot both win. True when this call took it. */
+/**
+ * A BUILD'S LEFTOVERS, cleared in the same statement that ends or starts a build (decision D, 4 Dec 2026): the desk's
+ * word on the last builder's pictures and the last builder's measure never reach the next build. The pictures' rows and
+ * files go too, by `removePicturesOf` and the caller (server/lib/fixDeskOrders.ts `dropLeftovers`).
+ */
+const LEFTOVERS_CLEARED =
+  "`desk_review` = NULL, `desk_review_note` = NULL, `desk_review_at` = NULL, `fix_files` = NULL, `fix_lines` = NULL, `fix_migration` = NULL";
+
+/** The desk's word on the pictures, cleared: a picture was added or taken off, so what was said was about other pictures. */
+const VERDICT_CLEARED = "`desk_review` = NULL, `desk_review_note` = NULL, `desk_review_at` = NULL";
+
+/** CLAIM: one statement, so two builders at once cannot both win. True when this call took it. A new build starts clean. */
 export async function claimOrder(db: Db, id: string, by: string): Promise<boolean> {
   const [res] = await db.query<ResultSetHeader>(
-    `UPDATE \`feedback_items\` SET \`work_state\` = 'claimed', \`claimed_by\` = ?, \`claimed_at\` = NOW() WHERE \`id\` = ? AND \`work_state\` = 'queued' AND ${ORDER_WHERE}`,
+    `UPDATE \`feedback_items\` SET \`work_state\` = 'claimed', \`claimed_by\` = ?, \`claimed_at\` = NOW(), ${LEFTOVERS_CLEARED} WHERE \`id\` = ? AND \`work_state\` = 'queued' AND ${ORDER_WHERE}`,
     [by, id],
   );
   return Number(res.affectedRows ?? 0) > 0;
@@ -110,6 +121,9 @@ const HELD = "`work_state` IN ('claimed','in_review')";
  * A pull request is open for it: `in_review`, with the pull request in `work_ref`. Only from claimed or in review.
  * With a builder's measure, its three numbers are kept as sent (`fix_files`, `fix_lines`, `fix_migration`); without one,
  * whatever an earlier report measured stays. No size is worked out here: another piece reads these columns.
+ *
+ * THE MEASURE IS THE BUILDER'S OWN COUNT. Nothing here checks it against the pull request: it is what the builder says,
+ * shown to a person on the Fire's card ("The builder says: ...") before anything is decided from it.
  */
 export async function markInReview(db: Db, id: string, ref: string, measure: FixMeasure | null = null): Promise<boolean> {
   const [res] = measure
@@ -130,7 +144,7 @@ export async function markInReview(db: Db, id: string, ref: string, measure: Fix
  */
 export async function markGaveUp(db: Db, id: string): Promise<boolean> {
   const [res] = await db.query<ResultSetHeader>(
-    `UPDATE \`feedback_items\` SET \`work_state\` = 'gave_up', \`status\` = 'seen', \`claimed_by\` = NULL, \`claimed_at\` = NULL WHERE \`id\` = ? AND ${HELD} AND ${ORDER_WHERE}`,
+    `UPDATE \`feedback_items\` SET \`work_state\` = 'gave_up', \`status\` = 'seen', \`claimed_by\` = NULL, \`claimed_at\` = NULL, ${LEFTOVERS_CLEARED} WHERE \`id\` = ? AND ${HELD} AND ${ORDER_WHERE}`,
     [id],
   );
   return Number(res.affectedRows ?? 0) > 0;
@@ -139,7 +153,7 @@ export async function markGaveUp(db: Db, id: string): Promise<boolean> {
 /** The builder let it go: back to `queued`, nobody holding it. Only from claimed or in review. */
 export async function releaseOrder(db: Db, id: string): Promise<boolean> {
   const [res] = await db.query<ResultSetHeader>(
-    `UPDATE \`feedback_items\` SET \`work_state\` = 'queued', \`claimed_by\` = NULL, \`claimed_at\` = NULL WHERE \`id\` = ? AND ${HELD} AND ${ORDER_WHERE}`,
+    `UPDATE \`feedback_items\` SET \`work_state\` = 'queued', \`claimed_by\` = NULL, \`claimed_at\` = NULL, ${LEFTOVERS_CLEARED} WHERE \`id\` = ? AND ${HELD} AND ${ORDER_WHERE}`,
     [id],
   );
   return Number(res.affectedRows ?? 0) > 0;
@@ -157,7 +171,7 @@ export async function lapsedClaimIds(db: Db): Promise<string[]> {
 /** One lapsed claim back to the queue, guarded again so a report that landed meanwhile is never undone. */
 export async function lapseClaim(db: Db, id: string): Promise<boolean> {
   const [res] = await db.query<ResultSetHeader>(
-    "UPDATE `feedback_items` SET `work_state` = 'queued', `claimed_by` = NULL, `claimed_at` = NULL WHERE `id` = ? AND `work_state` = 'claimed' AND `claimed_at` < NOW() - INTERVAL ? HOUR",
+    `UPDATE \`feedback_items\` SET \`work_state\` = 'queued', \`claimed_by\` = NULL, \`claimed_at\` = NULL, ${LEFTOVERS_CLEARED} WHERE \`id\` = ? AND \`work_state\` = 'claimed' AND \`claimed_at\` < NOW() - INTERVAL ? HOUR`,
     [id, CLAIM_LAPSE_HOURS],
   );
   return Number(res.affectedRows ?? 0) > 0;
@@ -243,6 +257,8 @@ export async function attachPictureHeld(pool: Pool, p: { id: string; feedbackId:
       p.caption,
       attachedBy,
     ]);
+    // The desk's word was about the pictures it saw; with a new one, it is about pictures that are no longer the set.
+    await conn.query(`UPDATE \`feedback_items\` SET ${VERDICT_CLEARED} WHERE \`id\` = ?`, [p.feedbackId]);
     await conn.commit();
     return { ok: true, attachedBy };
   } catch (e) {
@@ -259,6 +275,22 @@ export async function removePicture(db: Db, feedbackId: string, pictureId: strin
   return Number(res.affectedRows ?? 0) > 0;
 }
 
+/** Clear the desk's word on one report's pictures, after the set of pictures changed (decision D). */
+export async function clearDeskReview(db: Db, feedbackId: string): Promise<void> {
+  await db.query(`UPDATE \`feedback_items\` SET ${VERDICT_CLEARED} WHERE \`id\` = ?`, [feedbackId]);
+}
+
+/**
+ * EVERY PICTURE ON ONE REPORT, taken away (decision D: a build's leftovers never reach the next build). Answers the
+ * stored file names of the rows this call removed, for the caller to unlink.
+ */
+export async function removePicturesOf(db: Db, feedbackId: string): Promise<string[]> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT `id`, `file_name` FROM `fix_desk_pictures` WHERE `feedback_id` = ?", [feedbackId]);
+  if (!rows.length) return [];
+  const [res] = await db.query<ResultSetHeader>("DELETE FROM `fix_desk_pictures` WHERE `feedback_id` = ? AND `id` IN (?)", [feedbackId, rows.map((r) => String(r.id))]);
+  return Number(res.affectedRows ?? 0) > 0 ? rows.map((r) => String(r.file_name)) : [];
+}
+
 /** Whether an order is held right now (claimed or in review), by SQL's half of what an order is. */
 export async function orderIsHeld(db: Db, id: string): Promise<boolean> {
   const [rows] = await db.query<RowDataPacket[]>(`SELECT \`id\` FROM \`feedback_items\` WHERE \`id\` = ? AND ${HELD} AND ${ORDER_WHERE} LIMIT 1`, [id]);
@@ -269,14 +301,16 @@ export async function orderIsHeld(db: Db, id: string): Promise<boolean> {
 
 /**
  * KEEP WHAT A PERSON SAID OF THE PICTURES, and nothing else: only the three review columns move, on a root report that
- * is being built (accepted, and claimed or in review). Its status, work state, pull request, lane and acceptance are
- * never touched by this statement. True when the row was there to take it.
+ * is being built (accepted, and claimed or in review) and carries at least one of the builder's pictures (decision E:
+ * a word on pictures nobody sent is no word). Its status, work state, pull request, lane and acceptance are never
+ * touched by this statement. True when the row was there to take it.
  */
 export async function setDeskReview(db: Db, id: string, verdict: DeskReviewVerdict, note: string | null): Promise<boolean> {
   const [res] = await db.query<ResultSetHeader>(
     "UPDATE `feedback_items` SET `desk_review` = ?, `desk_review_note` = ?, `desk_review_at` = NOW() " +
-      "WHERE `id` = ? AND `duplicate_of` IS NULL AND `status` = 'planned' AND `work_state` IN ('claimed','in_review')",
-    [verdict, note, id],
+      "WHERE `id` = ? AND `duplicate_of` IS NULL AND `status` = 'planned' AND `work_state` IN ('claimed','in_review') " +
+      "AND EXISTS (SELECT 1 FROM `fix_desk_pictures` WHERE `feedback_id` = ?)",
+    [verdict, note, id, id],
   );
   return Number(res.affectedRows ?? 0) > 0;
 }
@@ -287,6 +321,17 @@ export async function deskReviewOf(db: Db, id: string): Promise<{ verdict: strin
   const r = rows[0];
   if (!r || r.desk_review == null) return null;
   return { verdict: String(r.desk_review), note: r.desk_review_note == null ? null : String(r.desk_review_note), at: r.desk_review_at == null ? "" : iso(r.desk_review_at) };
+}
+
+/**
+ * THE BUILDER'S MEASURE on one report, for the board's card beside the pictures, or null when none was sent. It is the
+ * builder's own count, kept as sent (`markInReview`), and the card shows it as the builder's word.
+ */
+export async function deskMeasureOf(db: Db, id: string): Promise<FixMeasure | null> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT `fix_files`, `fix_lines`, `fix_migration` FROM `feedback_items` WHERE `id` = ? LIMIT 1", [id]);
+  const r = rows[0];
+  if (!r || r.fix_files == null || r.fix_lines == null || r.fix_migration == null) return null;
+  return { files: Number(r.fix_files), lines: Number(r.fix_lines), migration: Number(r.fix_migration) === 1 };
 }
 
 /** The accepted roots among these ids, with how many times each was reopened: what the live job may mark. */

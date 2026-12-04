@@ -170,7 +170,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await opened(req, res, "write"))) return;
     const id = idOf(req);
     if (!id) return refuse(res, 404, DESK_ERRORS.notOnTheList);
-    const r = await claimFor(getPool(), id, (req.body ?? {}).by, shotsDir);
+    const r = await claimFor(getPool(), id, (req.body ?? {}).by, shotsDir, picturesDir);
     if (!r.ok) return refuse(res, r.status, r.body);
     res.json({ order: r.order });
   });
@@ -181,7 +181,7 @@ export function register(app: Express, deps: Deps): void {
     if (!id) return refuse(res, 404, DESK_ERRORS.notOnTheList);
     const body = (req.body ?? {}) as Record<string, unknown>;
     if (!isReportState(body.state)) return refuse(res, 400, DESK_ERRORS.unknownReport);
-    const r = await reportFor(getPool(), id, body.state, body.ref, body.note, shotsDir, body.measure);
+    const r = await reportFor(getPool(), id, body.state, body.ref, body.note, { shotsDir, picturesDir }, body.measure);
     if (!r.ok) return refuse(res, r.status, r.body);
     res.json({ state: r.state, order: r.order });
   });

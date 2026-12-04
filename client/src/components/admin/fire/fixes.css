@@ -130,7 +130,7 @@ details.fx-section > summary { min-height: 44px; display: flex; align-items: cen
   .fx-pics { grid-template-columns: minmax(0, 1fr); }
 }
 .fx-pic { display: grid; gap: 0.3rem; min-width: 0; align-content: start; }
-.fx-pic[data-which="after"] > .fx-label { color: var(--garden-gold, var(--color-notice)); }
+.fx-pic[data-side="after"] > .fx-label { color: var(--garden-gold, var(--color-notice)); }
 .fx-pic-press { display: block; width: 100%; min-height: 44px; padding: 0; border: 1px solid var(--garden-line, var(--color-border)); border-radius: 0.625rem; background: var(--garden-raised, var(--color-muted)); cursor: zoom-in; overflow: hidden; }
 .fx-pic-press:hover { border-color: var(--garden-gold, var(--color-notice)); }
 .fx-pic-press:focus-visible { outline: 2px solid var(--garden-gold-lit, var(--color-ring)); outline-offset: 2px; }

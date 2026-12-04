@@ -42,7 +42,7 @@ import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/
 import { register as registerDesk } from "./fixDeskOrders";
 import { register as registerFeedback } from "./feedback";
 import { feedbackShotsDir } from "../lib/feedback";
-import { BUILDER_PICTURE_DIRNAME, builderPictureName, builderPicturesDir } from "../lib/fixDeskOrders";
+import { BUILDER_PICTURE_DIRNAME, builderPictureName, builderPicturesDir, runFixDeskClaims } from "../lib/fixDeskOrders";
 import { EXIF_MARKER } from "../lib/uploads";
 
 const configured = testDbConfigured();
@@ -110,9 +110,12 @@ describe.skipIf(!configured)("a builder's measure, pictures and the desk's word,
       ["m-ana", "member", 0],
       ["m-admin", "admin", 0],
       ["m-bot", "founder", 1],
+      ["m-rep", "member", 0],
     ] as const) {
       await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`, `role`, `is_agent`) VALUES (?,?,?,'x',?,?)", [id, `Name ${id}`, `${id}@examples.invalid`, role, agent]);
     }
+    // A member whose name a sentence at the desk might carry (decision A: the sentence is published on a public issue).
+    await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`, `role`, `is_agent`) VALUES ('m-named', 'Ottilie Brandvold', 'm-named@examples.invalid', 'x', 'member', 0)");
     const app = express();
     app.use(express.json());
     registerDesk(app, { getPool: () => pool, overLimit: async () => false, clientIp: (req: any) => String(req.headers["x-test-ip"] ?? "203.0.113.9"), uploadsDir, deskToken: () => TOKEN });
@@ -348,7 +351,10 @@ describe.skipIf(!configured)("a builder's measure, pictures and the desk's word,
       expect(Buffer.from(await r.arrayBuffer()).equals(fs.readFileSync(path.join(picturesDir, p.file_name)))).toBe(true);
       expect((await board(`/api/admin/feedback/${other}/pictures/${p.id}`, { admin: true })).status).toBe(404);
       const list = await (await board(`/api/admin/feedback/${id}/pictures`, { admin: true })).json();
-      expect(list).toEqual({ pictures: [{ id: p.id, which: "after", caption: "after", attachedBy: "github:o/r#9", at: expect.any(String) }], review: null });
+      expect(list).toEqual({ pictures: [{ id: p.id, which: "after", caption: "after", attachedBy: "github:o/r#9", at: expect.any(String) }], review: null, measure: null });
+      // The builder's measure rides beside the pictures once it is sent, as sent.
+      expect((await desk(`/api/fix-desk/orders/${id}/report`, { method: "POST", json: { state: "in_review", ref: "o/r#3", measure: { files: 3, lines: 41, migration: false } } })).status).toBe(200);
+      expect((await (await board(`/api/admin/feedback/${id}/pictures`, { admin: true })).json()).measure).toEqual({ files: 3, lines: 41, migration: false });
     });
   });
 
@@ -387,7 +393,8 @@ describe.skipIf(!configured)("a builder's measure, pictures and the desk's word,
       expect([stored.desk_review, stored.desk_review_note]).toEqual(["not_yet", "The after picture still shows the empty wall."]);
       expect(stored.desk_review_at).not.toBeNull();
       const notes = await q("SELECT `author_kind`, `author_id`, `body` FROM `feedback_notes` WHERE `feedback_id` = ?", [id]);
-      expect(notes).toEqual([{ author_kind: "desk", author_id: "m-admin", body: "Looked at the builder's before and after pictures: not yet. The after picture still shows the empty wall." }]);
+      // A note for the builder (decision B): a kind the reporter's own route never reads.
+      expect(notes).toEqual([{ author_kind: "for_builder", author_id: "m-admin", body: "Looked at the builder's before and after pictures: not yet. The after picture still shows the empty wall." }]);
       const o = await order(id);
       expect(o.deskReview).toEqual({ verdict: "not_yet", note: "The after picture still shows the empty wall.", at: expect.any(String) });
       const list = await (await board(`/api/admin/feedback/${id}/pictures`, { admin: true })).json();
@@ -397,6 +404,7 @@ describe.skipIf(!configured)("a builder's measure, pictures and the desk's word,
     it("DECIDES NOTHING ELSE: every other column of the report is as it was, and nobody is told (the control)", async () => {
       const id = await seed({ work_state: "in_review" });
       await q("UPDATE `feedback_items` SET `work_ref` = 'o/r#77' WHERE `id` = ?", [id]);
+      await attach(id, await png());
       const before = await row(id);
       expect((await review(id, { verdict: "looks_right" })).status).toBe(200);
       const after = await row(id);
@@ -406,6 +414,156 @@ describe.skipIf(!configured)("a builder's measure, pictures and the desk's word,
       expect([after.status, after.work_state, after.work_ref, after.live_at]).toEqual(["planned", "in_review", "o/r#77", null]);
       expect(after.desk_review).toBe("looks_right");
       expect(notices).toEqual([]);
+    });
+
+    it("refuses when the order has no pictures, in a plain sentence, and keeps nothing (E)", async () => {
+      const id = await seed();
+      const r = await review(id, { verdict: "looks_right" });
+      const said = await r.json();
+      expect([r.status, said.reason]).toEqual([409, "no_pictures"]);
+      expect(said.error).toMatch(/no before and after pictures/);
+      expect((await row(id)).desk_review).toBeNull();
+      // The control: the same press lands once a picture is there.
+      await attach(id, await png());
+      expect((await review(id, { verdict: "looks_right" })).status).toBe(200);
+    });
+
+    it("a repeat is told it is counted with the first report of the same thing, never that it is not being built (E)", async () => {
+      const first = await seed();
+      await attach(first, await png());
+      const repeat = await seed({ work_state: null, claimed_by: null, status: "seen" });
+      await q("UPDATE `feedback_items` SET `duplicate_of` = ? WHERE `id` = ?", [first, repeat]);
+      const r = await review(repeat, { verdict: "looks_right" });
+      const said = await r.json();
+      expect([r.status, said.reason]).toEqual([409, "is_repeat"]);
+      expect(said.error).toMatch(/counted with the first report/);
+      expect(said.error).not.toMatch(/not being built/);
+    });
+
+    it("refuses a sentence that names a member: says why without the name, and how to fix it, and keeps nothing (A)", async () => {
+      const id = await seed();
+      await attach(id, await png());
+      const r = await review(id, { verdict: "not_yet", note: "Ottilie Brandvold still sees the empty wall." });
+      const said = await r.json();
+      expect([r.status, said.reason]).toEqual([400, "names_member"]);
+      expect(said.error).not.toContain("Ottilie");
+      expect(said.error).toMatch(/public issue/);
+      expect(said.error).toMatch(/without/);
+      expect((await row(id)).desk_review).toBeNull();
+      expect(await q("SELECT `id` FROM `feedback_notes` WHERE `feedback_id` = ?", [id])).toEqual([]);
+      // The control: the same sentence without the name is kept.
+      expect((await review(id, { verdict: "not_yet", note: "The member still sees the empty wall." })).status).toBe(200);
+    });
+
+    it("scrubs an address and a phone number out of the sentence before it is kept (A)", async () => {
+      const id = await seed();
+      await attach(id, await png());
+      expect((await review(id, { verdict: "not_yet", note: "Still empty, write to ana@example.org or call 555-123-4567." })).status).toBe(200);
+      const kept = String((await row(id)).desk_review_note);
+      expect(kept).toContain("Still empty");
+      expect(kept).not.toContain("ana@example.org");
+      expect(kept).not.toContain("555-123-4567");
+    });
+
+    it("the reporter and a repeat's reporter never read it: not in Your reports, and nobody is told (B)", async () => {
+      const first = await seed();
+      const repeat = await seed({ work_state: null, claimed_by: null, status: "seen" });
+      await q("UPDATE `feedback_items` SET `duplicate_of` = ?, `submitted_by` = 'm-rep' WHERE `id` = ?", [first, repeat]);
+      await attach(first, await png());
+      expect((await review(first, { verdict: "not_yet", note: "The after picture still shows the empty wall." })).status).toBe(200);
+      for (const who of ["m-ana", "m-rep"]) {
+        const mine = await board("/api/feedback/mine", { as: who });
+        expect(mine.status, who).toBe(200);
+        const body = await mine.json();
+        expect(body.items.length, who).toBe(1);
+        expect(JSON.stringify(body), who).not.toContain("empty wall");
+        expect(JSON.stringify(body), who).not.toContain("before and after pictures");
+      }
+      expect(notices).toEqual([]);
+      // The control: the note is there, and the board reads it.
+      expect((await q("SELECT `body` FROM `feedback_notes` WHERE `feedback_id` = ?", [first])).map((n: any) => n.body).join(" ")).toContain("empty wall");
+    });
+
+    it("a new picture after a verdict clears the verdict, and so does taking one off (D)", async () => {
+      const id = await seed();
+      await attach(id, await png());
+      expect((await review(id, { verdict: "looks_right" })).status).toBe(200);
+      expect((await order(id)).deskReview?.verdict).toBe("looks_right");
+      expect((await attach(id, await png(), { which: "after" })).status).toBe(200);
+      expect([(await row(id)).desk_review, (await row(id)).desk_review_note, (await row(id)).desk_review_at]).toEqual([null, null, null]);
+      expect((await order(id)).deskReview).toBeNull();
+      expect((await review(id, { verdict: "not_yet", note: "The after picture is cut off." })).status).toBe(200);
+      const [p] = await pics(id);
+      expect((await desk(`/api/fix-desk/orders/${id}/pictures/${p.id}`, { method: "DELETE" })).status).toBe(200);
+      expect([(await row(id)).desk_review, (await row(id)).desk_review_note, (await row(id)).desk_review_at]).toEqual([null, null, null]);
+    });
+  });
+
+  describe("a build's leftovers never reach the next build (D)", () => {
+    const report = (id: string, json: unknown) => desk(`/api/fix-desk/orders/${id}/report`, { method: "POST", json });
+    const claim = (id: string, by: string) => desk(`/api/fix-desk/orders/${id}/claim`, { method: "POST", json: { by } });
+    const leftovers = async (id: string) => {
+      const r = await row(id);
+      return {
+        pictures: (await pics(id)).length,
+        files: fs.existsSync(picturesDir) ? fs.readdirSync(picturesDir).length : 0,
+        review: [r.desk_review, r.desk_review_note, r.desk_review_at],
+        measure: [r.fix_files, r.fix_lines, r.fix_migration],
+      };
+    };
+    const CLEAN = { pictures: 0, files: 0, review: [null, null, null], measure: [null, null, null] };
+
+    /** Builder A's build: four pictures, a measure, and the desk's Looks right. */
+    async function builderA(id: string, { inReview = true } = {}): Promise<void> {
+      for (let i = 0; i < 4; i++) expect((await attach(id, await png())).status).toBe(200);
+      if (inReview) expect((await report(id, { state: "in_review", ref: "o/r#5", measure: { files: 3, lines: 41, migration: false } })).status).toBe(200);
+      else await q("UPDATE `feedback_items` SET `fix_files` = 3, `fix_lines` = 41, `fix_migration` = 0 WHERE `id` = ?", [id]);
+      expect((await review(id, { verdict: "looks_right" })).status).toBe(200);
+      const l = await leftovers(id);
+      expect([l.pictures, l.files, l.review[0], l.measure]).toEqual([4, 4, "looks_right", [3, 41, 0]]);
+    }
+
+    /** Builder B takes it and starts clean: nothing of A's on the order, and room for four of its own. */
+    async function builderBStartsClean(id: string): Promise<void> {
+      const c = await claim(id, "local:builder-b");
+      expect(c.status).toBe(200);
+      const o = (await c.json()).order;
+      expect([o.pictures, o.deskReview]).toEqual([[], null]);
+      expect(await leftovers(id)).toEqual(CLEAN);
+      for (let i = 0; i < 4; i++) expect((await attach(id, await png())).status).toBe(200);
+      expect((await pics(id)).map((p: any) => p.attached_by)).toEqual(Array(4).fill("local:builder-b"));
+    }
+
+    it("released: A's pictures (rows and files), the verdict and the measure go, and B starts clean", async () => {
+      const id = await seed({ claimed_by: "local:builder-a" });
+      await builderA(id);
+      expect((await report(id, { state: "released" })).status).toBe(200);
+      expect(await leftovers(id)).toEqual(CLEAN);
+      await builderBStartsClean(id);
+    });
+
+    it("given up: the same, the moment it goes back to the Fire", async () => {
+      const id = await seed({ claimed_by: "local:builder-a" });
+      await builderA(id);
+      expect((await report(id, { state: "gave_up", note: "Could not reproduce it." })).status).toBe(200);
+      expect(await leftovers(id)).toEqual(CLEAN);
+    });
+
+    it("a lapsed claim: the same, when the hourly job puts it back in the queue", async () => {
+      const id = await seed({ claimed_by: "local:builder-a" });
+      await builderA(id, { inReview: false });
+      await q("UPDATE `feedback_items` SET `claimed_at` = NOW() - INTERVAL 49 HOUR WHERE `id` = ?", [id]);
+      expect(await runFixDeskClaims(pool, picturesDir)).toBe("1 lapsed claim(s) back in the queue");
+      expect(await leftovers(id)).toEqual(CLEAN);
+      await builderBStartsClean(id);
+    });
+
+    it("claimed anew: an order that came back to the queue some other way still starts clean at the next claim", async () => {
+      const id = await seed({ claimed_by: "local:builder-a" });
+      await builderA(id);
+      // Build it again after it went live, say: back in the queue by another path, with A's leftovers still on it.
+      await q("UPDATE `feedback_items` SET `work_state` = 'queued', `claimed_by` = NULL, `claimed_at` = NULL WHERE `id` = ?", [id]);
+      await builderBStartsClean(id);
     });
   });
 });

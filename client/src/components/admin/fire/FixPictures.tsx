@@ -12,16 +12,40 @@
  * A press on a picture opens it larger; Previous and Next, or a swipe, go through them; on a phone the strip stacks.
  * Captions are text. Under them, Looks right and Not yet (Not yet asks for one sentence, in the standard box with
  * voice). What the card says after a press is read off the server's answer, and nothing is said before it arrives.
+ *
+ * Beside the pictures, the builder's own measure of its change in plain words ("The builder says: 3 files, ..."): it is
+ * what the builder counted, never checked here, and a person reads it before anything is decided from it. The sentence
+ * with Not yet is read by the builder and by anyone reading the public issue on GitHub (decision A, 4 Dec 2026), and
+ * never by the reporter (decision B), and the hint under the buttons says so.
  */
 import { useEffect, useId, useRef, useState } from "react";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import { BTN_PRIMARY, BTN_SECONDARY, FIELD, HINT } from "@/components/journey/look";
-import { DESK_REVIEW_NOTE_MAX } from "@shared/fixDeskOrders";
+import { DESK_REVIEW_NOTE_MAX, type FixMeasure } from "@shared/fixDeskOrders";
 import { readPictures, reviewSaid, type BoardPicture, type BoardReview } from "./fixPicturesModel";
 
-type Load = { state: "loading" } | { state: "failed" } | { state: "ready"; pictures: BoardPicture[]; review: BoardReview | null };
+type Load = { state: "loading" } | { state: "failed" } | { state: "ready"; pictures: BoardPicture[]; review: BoardReview | null; measure: FixMeasure | null };
+
+/** The builder's own measure, in plain words. The numbers are the builder's count, shown as the builder's word. */
+function MeasureLine({ measure }: { measure: FixMeasure }) {
+  const { t } = useLingui();
+  const files = measure.files;
+  const lines = measure.lines;
+  return (
+    <p className="fx-meta" data-fixes-measure="">
+      <Trans context="the Fire, fixes board: the builder's own measure of its change follows">The builder says:</Trans>{" "}
+      <Plural context="the Fire, fixes board: how many files the builder says it changed" value={files} one="# file" other="# files" />
+      {", "}
+      <Plural context="the Fire, fixes board: how many lines the builder says it changed" value={lines} one="# changed line" other="# changed lines" />
+      {", "}
+      {measure.migration
+        ? t({ message: "with a change to the database.", context: "the Fire, fixes board: the builder says its change alters the database" })
+        : t({ message: "no change to the database.", context: "the Fire, fixes board: the builder says its change leaves the database as it is" })}
+    </p>
+  );
+}
 
 export default function FixPictures({ reportId, token }: { reportId: string; token: string }) {
   const { t } = useLingui();
@@ -80,8 +104,15 @@ export default function FixPictures({ reportId, token }: { reportId: string; tok
       </p>
     );
   }
-  const { pictures, review } = load;
-  if (pictures.length === 0) return null;
+  const { pictures, review, measure } = load;
+  if (pictures.length === 0) {
+    // No picture: nothing to judge, so no act is offered. A measure the builder sent is still shown.
+    return measure ? (
+      <section className="fx-section" data-fixes-pictures={0}>
+        <MeasureLine measure={measure} />
+      </section>
+    ) : null;
+  }
 
   const whichWord = (w: BoardPicture["which"]) =>
     w === "before" ? t({ message: "Before", context: "the Fire, fixes board: a builder's picture of the page before the change" }) : t({ message: "After", context: "the Fire, fixes board: a builder's picture of the page after the change" });
@@ -112,7 +143,7 @@ export default function FixPictures({ reportId, token }: { reportId: string; tok
             ? t({ message: "Kept: Looks right. The builder reads it on its order.", context: "the Fire, fixes board: the desk's word was kept, looks right" })
             : t({ message: "Kept: Not yet, with your sentence. The builder reads it on its order.", context: "the Fire, fixes board: the desk's word was kept, not yet" }),
       });
-      setLoad({ state: "ready", pictures, review: kept });
+      setLoad({ state: "ready", pictures, review: kept, measure });
       setBox(false);
       setNote("");
       return;
@@ -135,11 +166,12 @@ export default function FixPictures({ reportId, token }: { reportId: string; tok
       <p className={HINT}>
         <Trans context="the Fire, fixes board: what the builder's pictures are">Pictures the builder took of a test village, the same page before the change and after it.</Trans>
       </p>
+      {measure ? <MeasureLine measure={measure} /> : null}
       <ol className="fx-pics" data-fixes-strip="">
         {pictures.map((p, i) => {
           const url = urls[p.id];
           return (
-            <li key={p.id} className="fx-pic" data-which={p.which}>
+            <li key={p.id} className="fx-pic" data-side={p.which}>
               <span className="fx-label">{whichWord(p.which)}</span>
               {url && url !== "failed" ? (
                 <button type="button" className="fx-pic-press" onClick={() => setLarge(i)} aria-label={t({ message: `Open it larger: ${altOf(p)}`, context: "the Fire, fixes board: open a builder's picture larger" })} data-fixes-pic={p.id}>
@@ -219,7 +251,7 @@ export default function FixPictures({ reportId, token }: { reportId: string; tok
       </div>
       <p className={HINT} data-fixes-review-hint="">
         <Trans context="the Fire, fixes board: what the desk's word on the pictures does">This tells the builder what you saw. Landing the work is a separate step.</Trans>{" "}
-        <Trans context="the Fire, fixes board: who else reads the desk's word on the pictures">It is also kept as a note on the report, which the person who reported it can read.</Trans>
+        <Trans context="the Fire, fixes board: who reads the desk's sentence on the pictures">The builder reads it, and so does anyone reading the public issue on GitHub, so leave out anyone's name.</Trans>
       </p>
       {box ? (
         <div className="fx-box" data-fixes-box="not-yet">
