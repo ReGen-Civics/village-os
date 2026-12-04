@@ -42,6 +42,11 @@ On what a public issue may show, and on how errors read (the spec writer had the
 
 So: an issue shows the page's whole address; and every sentence this feature can show a person, a reporter or whoever connects a builder, says in plain words what happened and what to do next. The secret a builder holds is called "the desk key" wherever a person reads it.
 
+On who reads the board, and on crediting the people who help:
+
+> "yes admins only for the board"
+> "Also we want to track who's giving fixes/feature requests and which ones are accepted so that we can give them tokens for helping evolve it."
+
 Everything else in this file is the spec writer's proposal and may be improved, never against the words above.
 
 ---
@@ -317,6 +322,38 @@ A card shows the title, the kind, the lane with the judge's note, "N people repo
 Above the board, one line while `feedback.green_lane` is `hold`: of the last twenty items a person decided, how many green ones they accepted. That is the evidence for switching the lane to `auto`, which is the founder's press in the Greenhouse.
 
 Admin rules hold: no new lucide icon, no new Tailwind class, the view's own `.css`, lazy inside the Fire's chunk, night by default, every box with voice, new acts registered in `shared/adminActs/`. Do not edit `client/src/components/admin/fire/TodayView.tsx`: two open pull requests hold it.
+
+---
+
+## 7a. Who helped (tracking now; thanks in tokens on Rye's rules)
+
+Rye, 4 Dec 2026: "we want to track who's giving fixes/feature requests and which ones are accepted so that we can give them tokens for helping evolve it."
+
+Two halves, and only the first moves no value.
+
+### Tracking (built now)
+
+A view on the Fire's board, **Who helped**, read from what the desk already keeps (`submitted_by`, `accepted_at`, `status`, `live_at`, `reporter_verdict`, `duplicate_of`): per person, how many reports they sent, how many were accepted, how many are live, and how many their reporters confirmed fixed. A person whose report was linked as a repeat of an accepted one is counted as having reported it too, in its own column. Sorted by live fixes, then accepted. A report nobody signed is counted under "not signed in" and names nobody.
+
+- Admins only, as the board is.
+- It counts what was accepted and what went live, never what was merely sent: a tally that rewards volume invites volume.
+- Who reported still never leaves the village: not in an order, an issue, the hub or a builder's note.
+- Each row can be downloaded with the board's own data, as the Gate's applicants can, for the village's own records.
+
+### Thanks in tokens (specified, not built until Rye rules on the three questions below)
+
+**The rules that bind it** (`CLAUDE.md`, `docs/ECONOMICS.md`, `docs/admin-garden/README.md` section 3 rule 5): nothing moves value without a person's press; no job, judge or agent may; every move goes through `postTransfer`; Gratitude is only ever sent member to member from the giver's own allowance, so the village cannot mint it as a reward; and a person never pays themselves without a second person.
+
+**So the judge never pays anybody, and neither does accepting.** A report the judge accepted on its own was accepted by no person's press.
+
+**What already exists and fits, with no new value code:** the hand-mint a holder of `token.mint` presses (`POST /api/admin/tokens/:slug/mint`: a named member, an amount, a required reason; a second holder or a village vote above the co-sign line or when paying oneself; a cap per moon). The proposal: on a live fix's card, a holder of that power sees **Thank them**, which opens the amount and the reason already filled in ("Helped fix: <the judge's title>") and presses the existing mint. The board then shows that this report was thanked, by whom and when. Nobody without the power sees the button.
+
+**What would be new value code, and so waits for his own words:** paying by a village rule the moment a fix is accepted or goes live, as an accepted Work With Us proposal is paid (`applyAcceptReward`, the `proposal.accepted` rules). That is a new ledger source and a new value route, a red change by this spec's own lanes.
+
+**Three questions for Rye:**
+1. **When is a helper thanked:** when their report is accepted, when the fix is live, or when they confirm it is fixed? (Proposed: when it is live.)
+2. **How much, and who decides:** the holder of the mint power types it each time (what exists today), or a village rule sets it per accepted fix, as it does for an accepted proposal? (Proposed: typed each time to begin, then a rule once there are enough fixes to price one.)
+3. **People who reported the same thing:** are they thanked too, and as much? (Proposed: yes, a smaller amount, since they confirmed it mattered.)
 
 ---
 
