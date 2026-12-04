@@ -69,7 +69,20 @@ export async function tellReporters(
   return told;
 }
 
-export type AcceptResult = { ok: true; queued: boolean; told: number } | { ok: false; reason: AcceptRefusal };
+/**
+ * Why an acceptance did not land: the shared list, and `not_sorted` (a report the judge has not sorted yet, pressed by
+ * somebody who is not a founder while the desk is on). `not_sorted` is the server's alone for now: the board's own
+ * words for each reason (client/src/components/admin/fire/FixCard.tsx) do not name it yet, and until they do the board
+ * says its general sentence for a refused press.
+ */
+export type AcceptRefusalReason = AcceptRefusal | "not_sorted";
+export type AcceptResult = { ok: true; queued: boolean; told: number } | { ok: false; reason: AcceptRefusalReason };
+
+/** Whether the person who pressed acts as a founder right now: role read fresh, never an agent's account. */
+async function pressedByFounder(pool: Pool, byUserId: string | null): Promise<boolean> {
+  if (!byUserId) return false;
+  return actsAsFounder(pool, { id: byUserId, role: await roleOf(pool, byUserId) });
+}
 
 /**
  * ACCEPT A REPORT: status `planned`, who accepted it and how, and `work_state: queued` only while the fix desk is
@@ -92,12 +105,16 @@ export async function acceptFeedback(deps: FixDeskDeps, id: string, how: Accepte
     if (!sender || !(await actsAsFounder(pool, { id: sender, role }))) return { ok: false, reason: "not_founder" };
   }
   if (row.judgeLane === "red") {
-    const role = how === "person" && byUserId ? await roleOf(pool, byUserId) : null;
-    if (how !== "person" || !byUserId || !(await actsAsFounder(pool, { id: byUserId, role }))) return { ok: false, reason: "red_needs_founder" };
+    if (how !== "person" || !(await pressedByFounder(pool, byUserId))) return { ok: false, reason: "red_needs_founder" };
   }
   if (how === "green" && row.judgeLane !== "green") return { ok: false, reason: "not_green" };
 
   const queue = boolVar("feedback.fix_desk");
+  // A REPORT NOBODY HAS SORTED (the security review, 4 Dec 2026): with the desk on, an accepted report becomes a work
+  // order, and a report with no lane has not met the red rule yet (Rye: "yes to your suggestions", a red item is
+  // accepted only by a founder). So only a founder's own press accepts it before the judge has read it. With the desk
+  // off nothing is queued and accepting stays plain triage.
+  if (queue && !row.judgeLane && how === "person" && !(await pressedByFounder(pool, byUserId))) return { ok: false, reason: "not_sorted" };
   const dayCap = Math.max(0, Math.floor(numberVar("feedback.fix_desk_day_orders")));
   if (queue && dayCap <= 0) return { ok: false, reason: "day_cap" };
   const moved = await acceptRow(pool, { id, how, byUserId: how === "person" ? byUserId : null, queue, dayCap });
@@ -148,7 +165,7 @@ export async function askReporter(deps: FixDeskDeps, id: string, body: string, b
 }
 
 /** Why "Build it again" did not land, for the board to say in plain words. */
-export type RequeueRefusal = "not_found" | "is_repeat" | "not_back" | "desk_off" | "red_needs_founder" | "day_cap";
+export type RequeueRefusal = "not_found" | "is_repeat" | "not_back" | "desk_off" | "red_needs_founder" | "not_sorted" | "day_cap";
 export type RequeueResult = { ok: true; told: number } | { ok: false; reason: RequeueRefusal };
 
 /** Whether a report came back to the desk in a shape "Build it again" takes (server/repos/fixDesk.ts `CAME_BACK`). */
@@ -168,10 +185,9 @@ export async function requeueFeedback(deps: FixDeskDeps, id: string, byUserId: s
   if (row.duplicateOf) return { ok: false, reason: "is_repeat" };
   if (!cameBack(row)) return { ok: false, reason: "not_back" };
   if (!boolVar("feedback.fix_desk")) return { ok: false, reason: "desk_off" };
-  if (row.judgeLane === "red") {
-    const role = byUserId ? await roleOf(pool, byUserId) : null;
-    if (!byUserId || !(await actsAsFounder(pool, { id: byUserId, role }))) return { ok: false, reason: "red_needs_founder" };
-  }
+  if (row.judgeLane === "red" && !(await pressedByFounder(pool, byUserId))) return { ok: false, reason: "red_needs_founder" };
+  // A report with no lane has never met the red rule: building it again is a founder's press, as accepting it is.
+  if (!row.judgeLane && !(await pressedByFounder(pool, byUserId))) return { ok: false, reason: "not_sorted" };
   const dayCap = Math.max(0, Math.floor(numberVar("feedback.fix_desk_day_orders")));
   if (dayCap <= 0) return { ok: false, reason: "day_cap" };
   const moved = await requeueRow(pool, { id, byUserId, dayCap });

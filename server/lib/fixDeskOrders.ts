@@ -41,7 +41,7 @@ import {
 } from "../repos/fixDeskOrders";
 import { TOKEN_PREFIX as AGENT_TOKEN_PREFIX } from "./agentTokens";
 import { cleanWords, liveEventKey, NOTE_MAX } from "../../shared/fixDesk";
-import { cleanContextPath, readStoredContext, scrubContextText } from "../../shared/fixDeskContext";
+import { blankSecretsInAddress, blankStoredContextSecrets, cleanContextPath, readStoredContext, scrubContextText, SECRET_MARK } from "../../shared/fixDeskContext";
 import {
   CLAIM_BY_MAX,
   CLAIM_LAPSE_HOURS,
@@ -105,15 +105,23 @@ export function fixDeskTokenWriteRefusal(key: string, value: string): string | n
 
 // ── An order, built from named columns through one function ────────────────
 
-/** The pathname a report came from: its stored address, else the captured context's path. */
+/**
+ * The pathname a report came from: its stored address, else the captured context's path. Whole, by Rye's word (4 Dec
+ * 2026: "The public github issue can have the whole address"), with one exception: a secret segment (a door code, a
+ * link made for one person, a share key) is blanked, because `page_url` is the older column and a row stored before
+ * that rule may still hold one. `cleanContextPath` blanks it (shared/fixDeskContext.ts, SECRET_PATH_SEGMENTS); it is
+ * applied to the raw address before the URL parser percent-encodes anything, and again after.
+ */
 function pagePathOf(row: Pick<OrderRow, "pageUrl">, contextPath: string | null): string | null {
   if (row.pageUrl) {
     let p: string | null = null;
     try {
-      p = new URL(row.pageUrl, "http://village.invalid").pathname;
+      p = new URL(blankSecretsInAddress(row.pageUrl), "http://village.invalid").pathname;
     } catch {
       p = null;
     }
+    // The parser wrote the mark as %E2%80%A6; read back as the mark itself.
+    if (p) p = p.split("/").map((seg) => (seg === encodeURIComponent(SECRET_MARK) ? SECRET_MARK : seg)).join("/");
     const clean = cleanContextPath(p);
     if (clean) return clean;
   }
@@ -135,7 +143,9 @@ export function pictureFileFor(row: Pick<OrderRow, "pictureToBuilders" | "screen
 
 /** THE ONE PLACE AN ORDER IS MADE. Every key is named; nothing is spread from a row. */
 export function buildOrder(row: OrderRow, shotsDir: string): FixOrder {
-  const context = readStoredContext(row.contextJson);
+  // A context stored before the secret-segment rule is blanked again on its way out (shared/fixDeskContext.ts).
+  const stored = readStoredContext(row.contextJson);
+  const context = stored ? blankStoredContextSecrets(stored) : null;
   const view = context?.view ?? null;
   return {
     id: row.id,

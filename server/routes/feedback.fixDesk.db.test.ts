@@ -67,10 +67,11 @@ describe.skipIf(!configured)("the fix desk's spine, on a real schema", () => {
   const wasFrontend = process.env.FRONTEND_URL;
 
   /** The suite's own server: "Bearer member-<id>" signs that member in, "x-admin: 1" is an admin. */
-  function call(p: string, init: { method?: string; as?: string; admin?: boolean; json?: unknown; form?: FormData } = {}): Promise<Response> {
+  function call(p: string, init: { method?: string; as?: string; admin?: boolean; json?: unknown; form?: FormData; connector?: boolean } = {}): Promise<Response> {
     const headers: Record<string, string> = {};
     if (init.as) headers.authorization = `Bearer member-${init.as}`;
     if (init.admin) headers["x-admin"] = "1";
+    if (init.connector) headers["x-village-connector"] = "1";
     if (init.json !== undefined) headers["content-type"] = "application/json";
     return fetch(`${base}${p}`, { method: init.method ?? "GET", headers, body: init.form ?? (init.json !== undefined ? JSON.stringify(init.json) : undefined) }); // module-review-ok: the suite's own in-process server on 127.0.0.1, never an outbound call
   }
@@ -263,6 +264,70 @@ describe.skipIf(!configured)("the fix desk's spine, on a real schema", () => {
     });
   });
 
+  describe("the reporter's doors: the connector, and another person's report", () => {
+    it("refuses Your reports, an answer and a verdict through the connector, with one plain sentence, and writes nothing", async () => {
+      const id = await report("m-ana");
+      await q("UPDATE `feedback_items` SET `status` = 'done', `work_state` = 'live' WHERE `id` = ?", [id]);
+      const doors: Array<[string, string, unknown]> = [
+        ["/api/feedback/mine", "GET", undefined],
+        [`/api/feedback/${id}/notes`, "POST", { body: "Through the connector." }],
+        [`/api/feedback/${id}/verdict`, "POST", { fixed: false }],
+      ];
+      for (const [p, method, json] of doors) {
+        const r = await call(p, { method, as: "m-ana", json, connector: true });
+        expect(r.status, p).toBe(403);
+        expect(await r.json()).toEqual({
+          error: "Only the person who sent a report can read or answer it, from their own browser. Open the village yourself to see it.",
+          reason: "connector",
+        });
+      }
+      expect([(await row(id)).status, (await row(id)).reporter_verdict]).toEqual(["done", null]);
+      expect(await q("SELECT `id` FROM `feedback_notes` WHERE `feedback_id` = ?", [id])).toEqual([]);
+      // Control: the same person without the connector reads their own reports.
+      expect((await call("/api/feedback/mine", { as: "m-ana" })).status).toBe(200);
+    });
+
+    it("a verdict posted on someone else's report answers 404, the same as no report, and writes nothing", async () => {
+      const id = await report("m-ana");
+      await q("UPDATE `feedback_items` SET `status` = 'done', `work_state` = 'live' WHERE `id` = ?", [id]);
+      const theirs = await call(`/api/feedback/${id}/verdict`, { method: "POST", as: "m-ben", json: { fixed: false, words: "Not mine to say." } });
+      const nobody = await call(`/api/feedback/fb-nope/verdict`, { method: "POST", as: "m-ben", json: { fixed: false } });
+      expect(theirs.status).toBe(404);
+      expect(nobody.status).toBe(404);
+      // One answer for both, so an id cannot be confirmed by asking.
+      expect(await theirs.json()).toEqual(await nobody.json());
+      const r = await row(id);
+      expect([r.status, r.work_state, r.reporter_verdict, Number(r.reopen_count)]).toEqual(["done", "live", null, 0]);
+      expect(await q("SELECT `id` FROM `feedback_notes` WHERE `feedback_id` = ?", [id])).toEqual([]);
+    });
+  });
+
+  describe("a secret in a page's address does not travel", () => {
+    it("stores a door page's address with its code blanked, and a profile's whole", async () => {
+      const door = await report("m-ana", { pageUrl: "https://village.example/door/K7Q2ZP?x=1" });
+      const prof = await report("m-ana", { pageUrl: "https://village.example/profile/ana-lucia" });
+      expect((await row(door)).page_url).toBe("https://village.example/door/…");
+      expect((await row(prof)).page_url).toBe("https://village.example/profile/ana-lucia");
+    });
+  });
+
+  describe("a work order the desk writes that names a member", () => {
+    it("is kept (a person decided) and the answer says it names someone, in plain words", async () => {
+      const id = await report("m-ana");
+      await q("UPDATE `users` SET `handle` = 'benito' WHERE `id` = 'm-ben'");
+      const put = (json: unknown) => call(`/api/admin/feedback/${id}`, { method: "PUT", admin: true, as: "m-admin", json });
+      const named = await put({ workBrief: "Fix the wall\nName m-cy saw it blank." });
+      expect(named.status).toBe(200);
+      expect(await named.json()).toEqual({ success: true, notified: false, namesSomeone: true, message: "This names a member. Builders read it, and on GitHub it is public." });
+      expect((await row(id)).work_brief).toBe("Fix the wall\nName m-cy saw it blank.");
+      const handle = await put({ workBrief: "Fix the wall\nAsk @benito which week." });
+      expect((await handle.json()).namesSomeone).toBe(true);
+      // Control: the same press with no member named answers as before.
+      const plain = await put({ workBrief: "Fix the wall\nThe wall shows nothing after a week." });
+      expect(await plain.json()).toEqual({ success: true, notified: false });
+    });
+  });
+
   describe("the desk's GET and PUT", () => {
     it("GET carries the notes, the repeat count, the stored context and the picture's promise", async () => {
       const root = await report("m-ana", { context: CONTEXT });
@@ -303,6 +368,8 @@ describe.skipIf(!configured)("the fix desk's spine, on a real schema", () => {
 
     it("PUT corrects the lane and writes the work order scrubbed, and still refuses an unknown status", async () => {
       const id = await report("m-ana");
+      // Sorted first: a lane on a report the judge has not read is a founder's to set.
+      await q("UPDATE `feedback_items` SET `judged_at` = NOW() WHERE `id` = ?", [id]);
       const put = (json: unknown) => call(`/api/admin/feedback/${id}`, { method: "PUT", admin: true, json });
       expect((await put({ judgeLane: "purple" })).status).toBe(400);
       expect((await put({ status: "lost" })).status).toBe(400);
@@ -317,7 +384,7 @@ describe.skipIf(!configured)("the fix desk's spine, on a real schema", () => {
     it("lets only a founder lower a red lane, changes nothing when it refuses, and lets the desk raise one", async () => {
       const id = await report("m-ana");
       const dup = await report("m-ben");
-      await q("UPDATE `feedback_items` SET `judge_lane` = 'red', `work_brief` = 'Original order.' WHERE `id` = ?", [id]);
+      await q("UPDATE `feedback_items` SET `judged_at` = NOW(), `judge_lane` = 'red', `work_brief` = 'Original order.' WHERE `id` = ?", [id]);
       const put = (as: string, json: unknown) => call(`/api/admin/feedback/${id}`, { method: "PUT", admin: true, as, json });
       for (const lane of ["yellow", "green", null, ""]) {
         const r = await put("m-admin", { judgeLane: lane, workBrief: "Rewritten order.", duplicateOf: dup });
@@ -381,6 +448,9 @@ describe.skipIf(!configured)("the fix desk's spine, on a real schema", () => {
 
       dials.set("feedback.fix_desk", "true");
       const id2 = await report("m-ana");
+      // With the desk on, an unsorted report is a founder's to accept; once the judge has sorted it, any desk person's.
+      expect(await acceptFeedback(deps() as never, id2, "person", "m-admin")).toEqual({ ok: false, reason: "not_sorted" });
+      await q("UPDATE `feedback_items` SET `judged_at` = NOW(), `judge_lane` = 'yellow' WHERE `id` = ?", [id2]);
       expect(await acceptFeedback(deps() as never, id2, "person", "m-admin")).toMatchObject({ ok: true, queued: true });
       expect((await row(id2)).work_state).toBe("queued");
     });
@@ -389,11 +459,13 @@ describe.skipIf(!configured)("the fix desk's spine, on a real schema", () => {
       dials.set("feedback.fix_desk", "true");
       dials.set("feedback.fix_desk_day_orders", "0");
       const id = await report("m-ana");
+      await q("UPDATE `feedback_items` SET `judged_at` = NOW(), `judge_lane` = 'yellow' WHERE `id` = ?", [id]);
       expect(await acceptFeedback(deps() as never, id, "person", "m-admin")).toEqual({ ok: false, reason: "day_cap" });
       expect((await row(id)).status).toBe("new");
       dials.set("feedback.fix_desk_day_orders", "1");
       expect(await acceptFeedback(deps() as never, id, "person", "m-admin")).toMatchObject({ ok: true, queued: true });
       const id2 = await report("m-ana");
+      await q("UPDATE `feedback_items` SET `judged_at` = NOW(), `judge_lane` = 'yellow' WHERE `id` = ?", [id2]);
       expect(await acceptFeedback(deps() as never, id2, "person", "m-admin")).toEqual({ ok: false, reason: "day_cap" });
       expect((await row(id2)).status).toBe("new");
     });

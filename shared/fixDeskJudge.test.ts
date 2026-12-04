@@ -9,9 +9,12 @@ import {
   higherLane,
   intakeSystemPrompt,
   judgeSystemPrompt,
+  memberNameCheck,
   namesMoney,
   readIntakeAnswer,
   readJudgeAnswer,
+  readRepeatAnswer,
+  repeatSystemPrompt,
   INTAKE_QUESTIONS_MAX,
   INTAKE_TITLE_MAX,
   JUDGE_BRIEF_MAX,
@@ -26,6 +29,58 @@ const floorBase = {
   hasPicture: false,
   reporterName: "Ana Lucia",
 };
+
+describe("readRepeatAnswer (the repeat call)", () => {
+  it("honours only an id it listed, and nothing else", () => {
+    expect(readRepeatAnswer({ duplicateOf: "fb-1" }, ["fb-1", "fb-2"])).toBe("fb-1");
+    expect(readRepeatAnswer({ duplicateOf: " fb-2 " }, ["fb-1", "fb-2"])).toBe("fb-2");
+    expect(readRepeatAnswer({ duplicateOf: "fb-9" }, ["fb-1"])).toBeNull();
+    expect(readRepeatAnswer({ duplicateOf: null }, ["fb-1"])).toBeNull();
+    expect(readRepeatAnswer({ duplicateOf: ["fb-1"] }, ["fb-1"])).toBeNull();
+    expect(readRepeatAnswer("fb-1", ["fb-1"])).toBeNull();
+    expect(repeatSystemPrompt()).toContain('{"duplicateOf": string | null}');
+  });
+});
+
+describe("memberNameCheck", () => {
+  const check = memberNameCheck([
+    { name: "Faye Root", handle: "fayeroot" },
+    { name: "Will", handle: "will" },
+    { name: "May", handle: null },
+    { name: "Rosalind", handle: "ros" },
+    { name: "X", handle: null },
+  ]);
+  it("finds a name of two words or five letters in any case, as a whole word", () => {
+    expect(check("faye root saw it")).toBe(true);
+    expect(check("Ask ROSALIND which page")).toBe(true);
+    expect(check("Rosalinda saw it")).toBe(false);
+  });
+  it("finds a short single-word name only in its own case, so ordinary words never trip it", () => {
+    expect(check("Will saw the heading wrong")).toBe(true);
+    expect(check("The page will load. It may read well.")).toBe(false);
+    expect(check("May said so")).toBe(true);
+  });
+  it("finds a handle with its @ always, and without it only when the handle is five letters or longer", () => {
+    expect(check("Ask @FayeRoot")).toBe(true);
+    expect(check("as fayeroot said")).toBe(true);
+    expect(check("ask @ros")).toBe(true);
+    expect(check("ros")).toBe(false);
+    expect(check("ask @will")).toBe(true);
+  });
+  it("never matches a one-letter name, and an empty list matches nothing", () => {
+    expect(check("X marks the spot")).toBe(false);
+    expect(memberNameCheck([])("Anything at all")).toBe(false);
+  });
+});
+
+describe("applyFloors with the member name check", () => {
+  it("does not keep a brief that names another member, and raises the lane to at least yellow", () => {
+    const r = applyFloors({ ...floorBase, brief: "Fix the heading\nFaye Root saw it.", namesMember: memberNameCheck([{ name: "Faye Root", handle: null }]) });
+    expect(r.brief).toBeNull();
+    expect(r.lane).toBe("yellow");
+    expect(r.raised).toContain("names_member");
+  });
+});
 
 describe("readIntakeAnswer", () => {
   const good = { kind: "bug", title: "The wall is blank", understood: "You opened the wall. It showed nothing.", questions: ["Which page?", "Since when?", "A third?"] };
@@ -60,18 +115,21 @@ describe("readIntakeAnswer", () => {
   });
 });
 
-describe("readJudgeAnswer", () => {
-  const good = { lane: "green", note: "A typo.", brief: "Fix it", duplicateOf: null, wordsSuffice: true };
+describe("readJudgeAnswer (the sorting call)", () => {
+  const good = { lane: "green", note: "A typo.", brief: "Fix it", wordsSuffice: true };
   it("keeps a good answer", () => {
-    expect(readJudgeAnswer(good)).toEqual({ lane: "green", note: "A typo.", brief: "Fix it", duplicateOf: null, wordsSuffice: true });
+    expect(readJudgeAnswer(good)).toEqual({ lane: "green", note: "A typo.", brief: "Fix it", wordsSuffice: true });
   });
-  it("refuses a lane outside the three, no note, or a brief or repeat of the wrong type", () => {
+  it("refuses a lane outside the three, no note, or a brief of the wrong type", () => {
     expect(readJudgeAnswer({ ...good, lane: "blue" })).toBeNull();
     expect(readJudgeAnswer({ ...good, lane: "GREEN" })).toBeNull();
     expect(readJudgeAnswer({ ...good, note: " " })).toBeNull();
     expect(readJudgeAnswer({ ...good, brief: 3 })).toBeNull();
-    expect(readJudgeAnswer({ ...good, duplicateOf: ["x"] })).toBeNull();
     expect(readJudgeAnswer("green")).toBeNull();
+  });
+  it("never carries a repeat: a duplicateOf the model volunteers is dropped", () => {
+    expect(readJudgeAnswer({ ...good, duplicateOf: "fb-1" })).toEqual({ lane: "green", note: "A typo.", brief: "Fix it", wordsSuffice: true });
+    expect(judgeSystemPrompt()).not.toContain("duplicateOf");
   });
   it("reads words-suffice as true only when the model said exactly true", () => {
     expect(readJudgeAnswer({ ...good, wordsSuffice: "yes" })!.wordsSuffice).toBe(false);

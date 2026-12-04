@@ -41,14 +41,16 @@ export interface JudgeRow {
 const str = (v: unknown): string | null => (v == null ? null : String(v));
 
 /**
- * Up to `limit` reports waiting for the judge, oldest first: `new`, no repeat, never judged, and tried fewer than
- * JUDGE_ATTEMPTS_MAX times.
+ * Up to `limit` reports waiting for the judge, oldest first: still waiting on the desk (`new`, or `seen` because a
+ * person read it before the judge ran), no repeat, never judged, and tried fewer than JUDGE_ATTEMPTS_MAX times. A
+ * `seen` report is sorted too (the security review, 4 Dec 2026): otherwise moving a report to `seen` kept it from the
+ * judge for good, and an unsorted report can be accepted into the queue only by a founder.
  */
 export async function rowsToJudge(db: Db, limit: number): Promise<JudgeRow[]> {
   const [rows] = await db.query<RowDataPacket[]>(
     "SELECT f.`id`, f.`kind`, f.`title`, f.`detail`, f.`page_url`, f.`context_json`, f.`understood`, f.`answers_json`, f.`submitted_by`, f.`screenshot_file`, u.`name` AS reporter_name " +
       "FROM `feedback_items` f LEFT JOIN `users` u ON u.`id` = f.`submitted_by` " +
-      "WHERE f.`status` = 'new' AND f.`duplicate_of` IS NULL AND f.`judged_at` IS NULL " +
+      "WHERE f.`status` IN ('new','seen') AND f.`duplicate_of` IS NULL AND f.`judged_at` IS NULL " +
       "AND (SELECT COUNT(*) FROM `feedback_notes` n WHERE n.`feedback_id` = f.`id` AND n.`author_kind` = 'judge' AND n.`id` LIKE ?) < ? " +
       "ORDER BY f.`created_at` ASC, f.`id` ASC LIMIT ?",
     [`${JUDGE_ATTEMPT_PREFIX}%`, JUDGE_ATTEMPTS_MAX, Math.max(1, Math.min(50, Math.floor(limit)))],
@@ -90,18 +92,55 @@ export async function openRoots(db: Db, exceptId: string, limit = 300): Promise<
   return rows.map((r) => ({ id: String(r.id), title: String(r.title ?? ""), pageUrl: str(r.page_url), contextJson: str(r.context_json) }));
 }
 
+const LANE_RANK: Record<JudgeLane, number> = { green: 0, yellow: 1, red: 2 };
+const asLane = (v: unknown): JudgeLane | null => (v === "green" || v === "yellow" || v === "red" ? v : null);
+
 /**
- * THE JUDGMENT LANDS: the lane, the reason, the work order and the time, in one statement, only on a row still
- * waiting for the judge. A lane or a work order a person already set at the desk stays: only a person lowers a lane,
- * and a person's own work order is theirs. Returns whether the row moved.
+ * The lane a judgment lands with, given the lane a person set before the judge ran: the STRICTER of the two (green <
+ * yellow < red). Neither side lowers the other: the judge cannot lower a person's red, and a person who set green
+ * before the judge read the report cannot throw away the judge's red or the money floor (the security review, 4 Dec
+ * 2026). A judgment with no lane (how something felt) leaves the person's lane as it is. Pure.
+ */
+export function stricterLane(person: JudgeLane | null, judge: JudgeLane | null): JudgeLane | null {
+  if (!person) return judge;
+  if (!judge) return person;
+  return LANE_RANK[judge] > LANE_RANK[person] ? judge : person;
+}
+
+/**
+ * THE JUDGMENT LANDS: the lane, the reason, the work order and the time, only on a row still waiting for the judge.
+ * The lane is the stricter of the judge's and any a person set first (`stricterLane`), decided here in TypeScript:
+ * the row's lane is read, then written in one statement guarded on the lane still being what was read, so a person's
+ * press in between leaves the row for a later run rather than being overwritten. No statement reads the table it
+ * writes through a subquery. A work order a person already wrote stays theirs. Returns whether the row moved.
  */
 export async function writeJudgment(db: Db, j: { id: string; lane: JudgeLane | null; note: string; brief: string | null }): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT `judge_lane` FROM `feedback_items` WHERE `id` = ? LIMIT 1", [j.id]);
+  if (!rows[0]) return false;
+  const before = rows[0].judge_lane == null ? null : String(rows[0].judge_lane);
+  const lane = stricterLane(asLane(before), j.lane);
   const [res] = await db.query<ResultSetHeader>(
-    "UPDATE `feedback_items` SET `judge_lane` = COALESCE(`judge_lane`, ?), `judge_note` = ?, `work_brief` = COALESCE(`work_brief`, ?), `judged_at` = NOW() " +
-      "WHERE `id` = ? AND `status` = 'new' AND `duplicate_of` IS NULL AND `judged_at` IS NULL",
-    [j.lane, j.note, j.brief, j.id],
+    "UPDATE `feedback_items` SET `judge_lane` = ?, `judge_note` = ?, `work_brief` = COALESCE(`work_brief`, ?), `judged_at` = NOW() " +
+      "WHERE `id` = ? AND `status` IN ('new','seen') AND `duplicate_of` IS NULL AND `judged_at` IS NULL AND `judge_lane` <=> ?",
+    [lane, j.note, j.brief, j.id, before],
   );
   return Number(res.affectedRows ?? 0) > 0;
+}
+
+/** How many members the name check reads at most. Past it, the members who joined earliest are not checked. */
+export const MEMBER_NAMES_MAX = 5000;
+
+/**
+ * Every member's display name and handle, for the name check on a work order (shared/fixDeskJudge.ts
+ * `memberNameCheck`): newest members first, at most `cap`, and whether there were more than that. Never sent to a model.
+ */
+export async function memberNames(db: Db, cap = MEMBER_NAMES_MAX): Promise<{ people: Array<{ name: string | null; handle: string | null }>; more: boolean }> {
+  const limit = Math.max(1, Math.min(MEMBER_NAMES_MAX, Math.floor(cap)));
+  const [rows] = await db.query<RowDataPacket[]>("SELECT `name`, `handle` FROM `users` ORDER BY `joined_at` DESC, `id` DESC LIMIT ?", [limit + 1]);
+  return {
+    people: rows.slice(0, limit).map((r) => ({ name: str(r.name), handle: str(r.handle) })),
+    more: rows.length > limit,
+  };
 }
 
 /**

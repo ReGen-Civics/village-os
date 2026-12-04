@@ -31,6 +31,9 @@ import { INTAKE_WORDS_MAX, intakeSystemPrompt, readIntakeAnswer } from "../../sh
 export const FIX_INTAKE_ROUTE = "/api/feedback/understand";
 /** One person's asks an hour. A report takes one or two. */
 export const FIX_INTAKE_PER_HOUR = 20;
+/** One person's asks a day, beside the hourly limit, so no one person spends the village's day budget for the guide. */
+export const FIX_INTAKE_PER_DAY = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
 /** Spec 2.2: eight seconds of silence and the form falls back. The server gives up a little sooner. */
 export const FIX_INTAKE_TIMEOUT_MS = 7_000;
 const HOUR_MS = 60 * 60 * 1000;
@@ -66,6 +69,9 @@ export function register(app: Express, deps: Deps): void {
     try {
       // This person's hour spent is the guide resting, like a spent day: the form carries on without it.
       if (await overLimit(`fix-intake:${uid}`, FIX_INTAKE_PER_HOUR, HOUR_MS)) return res.json(FALLBACK);
+      // And this person's day (the security review, 4 Dec 2026): twenty an hour against a village day of 150 let one
+      // person spend the whole village's guide. Over it, the same fallback.
+      if (await overLimit(`fix-intake-day:${uid}`, FIX_INTAKE_PER_DAY, DAY_MS)) return res.json(FALLBACK);
       const body = (req.body ?? {}) as Record<string, unknown>;
       const words = typeof body.words === "string" && body.words.length <= INTAKE_WORDS_MAX * 2 ? cleanWords(body.words, INTAKE_WORDS_MAX) : null;
       if (!words) return res.json(FALLBACK);

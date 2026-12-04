@@ -487,6 +487,32 @@ describe.skipIf(!configured)("the builders' desk, on a real schema", () => {
     });
   });
 
+  /*
+   * THE PAGE'S ADDRESS IN AN ORDER. Rye, 4 Dec 2026: "The public github issue can have the whole address". So a profile's
+   * path reaches a builder whole. A door code in the path is a credential, never an address (the security review), so it
+   * arrives blanked, including from a row stored before the rule (its raw page_url and its old context).
+   */
+  describe("the page's address in an order", () => {
+    it("a /profile/<handle> path reaches a builder whole, and a /door/<code> path arrives blanked", async () => {
+      const prof = await seed({ page_url: "https://village.example/profile/ana-lucia", context_json: JSON.stringify({ ...CONTEXT, path: "/profile/ana-lucia", trail: ["/profile/ana-lucia"] }) });
+      const door = await seed({
+        page_url: "https://village.example/door/K7Q2ZP",
+        context_json: JSON.stringify({ ...CONTEXT, path: "/door/K7Q2ZP", trail: ["/door/K7Q2ZP"], failed: [{ method: "GET", path: "/api/rites/door/K7Q2ZP", status: 404, at: 1764842400000 }] }),
+      });
+      const p = (await (await call(`/api/fix-desk/orders/${prof}`)).json()).order;
+      expect(p.pagePath).toBe("/profile/ana-lucia");
+      expect(p.context.path).toBe("/profile/ana-lucia");
+      const d = (await (await call(`/api/fix-desk/orders/${door}`)).json()).order;
+      expect(d.pagePath).toBe("/door/…");
+      expect(d.context.path).toBe("/door/…");
+      expect(d.context.trail).toEqual(["/door/…"]);
+      expect(d.context.failed[0].path).toBe("/api/rites/door/…");
+      const listed = JSON.stringify(await (await call("/api/fix-desk/orders?state=queued")).json());
+      expect(listed).not.toContain("K7Q2ZP");
+      expect(listed).toContain("/profile/ana-lucia");
+    });
+  });
+
   describe("claiming", () => {
     it("two claims at once: one wins, the other is told 409, and the winner's label is kept", async () => {
       const id = await seed();

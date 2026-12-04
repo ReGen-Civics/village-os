@@ -7,6 +7,11 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  blankSecretSegments,
+  blankSecretsInAddress,
+  blankStoredContextSecrets,
+  SECRET_MARK,
+  SECRET_PATH_SEGMENTS,
   CONTEXT_MAX_BYTES,
   CONTEXT_MESSAGE_MAX,
   cleanContextPath,
@@ -221,6 +226,65 @@ describe("a context that is too large is dropped whole", () => {
     const cyclic: Record<string, unknown> = good();
     cyclic.self = cyclic;
     expect(sanitizeReportContext(cyclic)).toBeNull();
+  });
+});
+
+/*
+ * A SECRET IN A PAGE'S ADDRESS (the security review, 4 Dec 2026). Rye: "The public github issue can have the whole
+ * address". But a door code, a link made for one person or a share key carried as a path segment is a credential, never
+ * an address, so that one segment is blanked wherever a path is kept: the path, every entry of the trail, and failed
+ * requests. Nothing else is shortened or masked.
+ */
+describe("a secret segment in a path is blanked, and nothing else", () => {
+  it("blanks a door code, a link made for one person and a share key, in the path, the trail and failed requests", () => {
+    const c = sanitizeReportContext(
+      good({
+        path: "/door/K7Q2ZP",
+        trail: ["/propose-a-role/abc123def", "/role-proposals/shared/s3cr3t", "/profile/ana-lucia"],
+        failed: [
+          { method: "GET", path: "/api/rites/door/K7Q2ZP", status: 404, at: AT },
+          { method: "POST", path: "/api/crews/join/ZZ9", status: 409, at: AT },
+          { method: "GET", path: "/api/governance/role-proposals/shared/s3cr3t/comments", status: 401, at: AT },
+        ],
+      }),
+    )!;
+    expect(c.path).toBe(`/door/${SECRET_MARK}`);
+    expect(c.trail).toEqual([`/propose-a-role/${SECRET_MARK}`, `/role-proposals/shared/${SECRET_MARK}`, "/profile/ana-lucia"]);
+    expect(c.failed.map((f) => f.path)).toEqual([`/api/rites/door/${SECRET_MARK}`, `/api/crews/join/${SECRET_MARK}`, `/api/governance/role-proposals/shared/${SECRET_MARK}/comments`]);
+    const text = JSON.stringify(c);
+    for (const secret of ["K7Q2ZP", "abc123def", "s3cr3t", "ZZ9"]) expect(text).not.toContain(secret);
+  });
+
+  it("CONTROL: an ordinary path, a row id, a profile handle and a page word are kept whole", () => {
+    for (const p of ["/profile/ana-lucia", "/open-proposals/op-ab12cd34ef56ab78cd90", "/role-applications/ra-7", "/messages/th-42", "/propose-a-role/confirm", "/propose-a-role", "/door", "/doors/x", "/quests/q-12"]) {
+      expect(cleanContextPath(p), p).toBe(p);
+    }
+  });
+
+  it("matches the route however it is cased, and blanks only the one segment", () => {
+    expect(blankSecretSegments("/Door/K7Q2ZP/extra")).toBe(`/Door/${SECRET_MARK}/extra`);
+    expect(blankSecretSegments("/door/")).toBe("/door/");
+  });
+
+  it("blanks the segment in a whole address too, keeping the origin and the rest", () => {
+    expect(blankSecretsInAddress("https://village.example/door/K7Q2ZP")).toBe(`https://village.example/door/${SECRET_MARK}`);
+    expect(blankSecretsInAddress("/door/K7Q2ZP")).toBe(`/door/${SECRET_MARK}`);
+    expect(blankSecretsInAddress("https://village.example/profile/ana-lucia")).toBe("https://village.example/profile/ana-lucia");
+  });
+
+  it("a stored context written before the rule is blanked again when it is read for an order", () => {
+    const old = { ...(sanitizeReportContext(good()) as ReportContext), path: "/door/K7Q2ZP", trail: ["/door/K7Q2ZP"], failed: [{ method: "GET", path: "/api/rites/door/K7Q2ZP", status: 404, at: AT }] };
+    const again = blankStoredContextSecrets(old);
+    expect(JSON.stringify(again)).not.toContain("K7Q2ZP");
+    expect(again.path).toBe(`/door/${SECRET_MARK}`);
+  });
+
+  it("each entry in the list says which segment and why", () => {
+    for (const s of SECRET_PATH_SEGMENTS) {
+      expect(s.prefix.startsWith("/")).toBe(true);
+      expect(s.segment).toBe(s.prefix.split("/").length);
+      expect(s.why.length).toBeGreaterThan(10);
+    }
   });
 });
 

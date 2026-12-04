@@ -56,9 +56,11 @@ export interface DeskRow {
   contextJson: string | null;
   /** How many times a reporter said "Not yet" to it going live. */
   reopenCount: number;
+  /** Whether the judge has sorted it (`judged_at` is set). A report it never read has no lane of the judge's. */
+  judged: boolean;
 }
 
-const DESK_COLUMNS = "`id`, `kind`, `title`, `status`, `submitted_by`, `duplicate_of`, `judge_lane`, `work_state`, `page_url`, `context_json`, `reopen_count`";
+const DESK_COLUMNS = "`id`, `kind`, `title`, `status`, `submitted_by`, `duplicate_of`, `judge_lane`, `work_state`, `page_url`, `context_json`, `reopen_count`, `judged_at`";
 
 function deskRow(r: RowDataPacket): DeskRow {
   return {
@@ -73,6 +75,7 @@ function deskRow(r: RowDataPacket): DeskRow {
     pageUrl: r.page_url == null ? null : String(r.page_url),
     contextJson: r.context_json == null ? null : String(r.context_json),
     reopenCount: Number(r.reopen_count ?? 0) || 0,
+    judged: r.judged_at != null,
   };
 }
 
@@ -203,6 +206,22 @@ export async function ownDeskRow(db: Db, id: string, userId: string): Promise<De
 export async function setDuplicateOf(db: Db, id: string, rootId: string | null): Promise<void> {
   await db.query("UPDATE `feedback_items` SET `duplicate_of` = ? WHERE `id` = ?", [rootId, id]);
   if (rootId) await db.query("UPDATE `feedback_items` SET `duplicate_of` = ? WHERE `duplicate_of` = ?", [rootId, id]);
+}
+
+/**
+ * UNLINK A REPEAT (the desk's PUT with `duplicateOf: null`). A repeat the judge linked, or a person linked before the
+ * judge read it, was never sorted: it has no lane of the judge's, and the red rule could not see it. So when it was a
+ * repeat, was never judged and still waits (`new` or `seen`), it goes back to `new`, where the judge picks it up and
+ * sorts it (server/repos/fixDeskJudge.ts `rowsToJudge`). A repeat that was judged before it was linked keeps its status
+ * and its judgment. One guarded statement, which reads no other row. Returns whether the row moved.
+ */
+export async function unlinkRepeat(db: Db, id: string): Promise<boolean> {
+  const [res] = await db.query<ResultSetHeader>(
+    "UPDATE `feedback_items` SET `status` = CASE WHEN `judged_at` IS NULL AND `status` IN ('new','seen') THEN 'new' ELSE `status` END, `duplicate_of` = NULL " +
+      "WHERE `id` = ? AND `duplicate_of` IS NOT NULL",
+    [id],
+  );
+  return Number(res.affectedRows ?? 0) > 0;
 }
 
 /** The work order and the lane a person at the desk wrote or corrected. An absent field is left as it is. */

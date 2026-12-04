@@ -45,10 +45,11 @@ describe.skipIf(!configured)("the Fire's board: the desk's routes, on a real sch
   const q = async (sql: string, params: unknown[] = []) => (await pool.query(sql, params))[0] as any[]; // module-review-ok: fixture SQL against the S5 scratch schema this suite provisioned, never a production table
 
   /** "Bearer member-<id>" signs that member in; an admin is any member whose role is admin or founder, or anyone sending x-admin. */
-  function call(p: string, init: { method?: string; as?: string; admin?: boolean; json?: unknown } = {}): Promise<Response> {
+  function call(p: string, init: { method?: string; as?: string; admin?: boolean; json?: unknown; connector?: boolean } = {}): Promise<Response> {
     const headers: Record<string, string> = {};
     if (init.as) headers.authorization = `Bearer member-${init.as}`;
     if (init.admin) headers["x-admin"] = "1";
+    if (init.connector) headers["x-village-connector"] = "1";
     if (init.json !== undefined) headers["content-type"] = "application/json";
     return fetch(`${base}${p}`, { method: init.method ?? "GET", headers, body: init.json !== undefined ? JSON.stringify(init.json) : undefined }); // module-review-ok: the suite's own in-process server on 127.0.0.1, never an outbound call
   }
@@ -144,6 +145,8 @@ describe.skipIf(!configured)("the Fire's board: the desk's routes, on a real sch
     it("queues it as a work order while the fix desk is on", async () => {
       dials.set("feedback.fix_desk", "true");
       const id = await report("m-ana");
+      // Sorted first: with the desk on, an unsorted report is a founder's to accept (the red rule binds it, below).
+      await q("UPDATE `feedback_items` SET `judged_at` = NOW(), `judge_lane` = 'yellow' WHERE `id` = ?", [id]);
       expect(await (await accept(id, "m-admin")).json()).toMatchObject({ success: true, queued: true });
       expect((await row(id)).work_state).toBe("queued");
     });
@@ -169,6 +172,7 @@ describe.skipIf(!configured)("the Fire's board: the desk's routes, on a real sch
       dials.set("feedback.fix_desk", "true");
       dials.set("feedback.fix_desk_day_orders", "0");
       const capped = await report("m-ana");
+      await q("UPDATE `feedback_items` SET `judged_at` = NOW(), `judge_lane` = 'yellow' WHERE `id` = ?", [capped]);
       const cap = await accept(capped, "m-admin");
       expect(cap.status).toBe(409);
       expect(await cap.json()).toMatchObject({ reason: "day_cap" });
@@ -255,7 +259,7 @@ describe.skipIf(!configured)("the Fire's board: the desk's routes, on a real sch
   describe("the PUT's corrected lane leaves a trace", () => {
     it("records from what to what, by whom, in the admin trail, and nothing when the lane did not change", async () => {
       const id = await report("m-ana");
-      await q("UPDATE `feedback_items` SET `judge_lane` = 'green' WHERE `id` = ?", [id]);
+      await q("UPDATE `feedback_items` SET `judged_at` = NOW(), `judge_lane` = 'green' WHERE `id` = ?", [id]);
       expect((await put(id, "m-admin", { judgeLane: "yellow" })).status).toBe(200);
       expect((await put(id, "m-admin", { judgeLane: "yellow" })).status).toBe(200);
       expect((await put(id, "m-admin", { workBrief: "Fix the wall." })).status).toBe(200);
@@ -290,7 +294,7 @@ describe.skipIf(!configured)("the Fire's board: the desk's routes, on a real sch
 
   describe("POST /api/admin/feedback/:id/requeue: build it again", () => {
     const requeue = (id: string, as: string) => call(`/api/admin/feedback/${id}/requeue`, { method: "POST", as, admin: true });
-    async function cameBack(state: "reopened" | "gave_up", status = "planned", lane: string | null = null): Promise<string> {
+    async function cameBack(state: "reopened" | "gave_up", status = "planned", lane: string | null = "yellow"): Promise<string> {
       const id = await report("m-ana");
       await q("UPDATE `feedback_items` SET `status` = ?, `work_state` = ?, `work_ref` = 'owner/repo#7', `judge_lane` = ?, `accepted_how` = 'person', `accepted_at` = NOW() - INTERVAL 3 DAY WHERE `id` = ?", [status, state, lane, id]);
       return id;
@@ -369,6 +373,138 @@ describe.skipIf(!configured)("the Fire's board: the desk's routes, on a real sch
       expect((await no.json()).reason).toBe("red_needs_founder");
       expect((await row(id)).work_state).toBe("reopened");
       expect((await requeue(id, "m-founder")).status).toBe(200);
+    });
+  });
+
+  /*
+   * THE RED RULE BINDS ONLY REPORTS THE JUDGE HAS ALREADY SORTED (the security review, 4 Dec 2026). Rye: "yes to your
+   * suggestions", one of which: a red item is accepted only by a founder. Before the fix, a report the judge had not
+   * read yet had no lane, and so no red rule: any admin could accept it into the queue, set its lane before the judge
+   * ran, or unlink a repeat of a red report and accept it. Each case below is pressed by an admin who is not a founder
+   * (refused) and then by a founder (lands).
+   */
+  describe("the red rule binds only reports the judge has sorted", () => {
+    const desk = () => {
+      dials.set("feedback.fix_desk", "true");
+      dials.set("feedback.fix_desk_day_orders", "5");
+    };
+
+    it("(a) an unsorted report is not accepted into the queue by an admin who is not a founder; a founder may", async () => {
+      desk();
+      const id = await report("m-ana");
+      const no = await accept(id, "m-admin");
+      expect(no.status).toBe(403);
+      expect(await no.json()).toEqual({ reason: "not_sorted", error: "This one has not been sorted yet. It will be within a few minutes, or a founder can accept it now." });
+      expect([(await row(id)).status, (await row(id)).work_state]).toEqual(["new", null]);
+      expect(notices).toEqual([]);
+      const yes = await accept(id, "m-founder");
+      expect(yes.status).toBe(200);
+      expect([(await row(id)).status, (await row(id)).work_state, (await row(id)).accepted_by]).toEqual(["planned", "queued", "m-founder"]);
+    });
+
+    it("(a) moving it to seen first does not get round it", async () => {
+      desk();
+      const id = await report("m-ana");
+      expect((await put(id, "m-admin", { status: "seen" })).status).toBe(200);
+      expect((await accept(id, "m-admin")).status).toBe(403);
+      expect((await row(id)).status).toBe("seen");
+      expect((await accept(id, "m-founder")).status).toBe(200);
+    });
+
+    it("(a) with the fix desk off nothing changes: accepting is plain triage and nothing is queued", async () => {
+      const id = await report("m-ana");
+      expect((await accept(id, "m-admin")).status).toBe(200);
+      expect([(await row(id)).status, (await row(id)).work_state]).toEqual(["planned", null]);
+    });
+
+    it("(a) Build it again on a report with no lane is a founder's press too", async () => {
+      desk();
+      const id = await report("m-ana");
+      await q("UPDATE `feedback_items` SET `status` = 'planned', `work_state` = 'reopened', `accepted_at` = NOW() - INTERVAL 3 DAY WHERE `id` = ?", [id]);
+      const no = await call(`/api/admin/feedback/${id}/requeue`, { method: "POST", as: "m-admin", admin: true });
+      expect(no.status).toBe(403);
+      expect((await no.json()).reason).toBe("not_sorted");
+      expect((await row(id)).work_state).toBe("reopened");
+      expect((await call(`/api/admin/feedback/${id}/requeue`, { method: "POST", as: "m-founder", admin: true })).status).toBe(200);
+    });
+
+    it("(b) setting a lane on a report the judge has not read is a founder's press, refused before any write", async () => {
+      desk();
+      const id = await report("m-ana");
+      for (const lane of ["green", "yellow", "red", null]) {
+        const no = await put(id, "m-admin", { judgeLane: lane, workBrief: "An order written early." });
+        expect(no.status, String(lane)).toBe(403);
+        expect((await no.json()).reason).toBe("not_sorted");
+      }
+      expect([(await row(id)).judge_lane, (await row(id)).work_brief]).toEqual([null, null]);
+      expect((await put(id, "m-founder", { judgeLane: "yellow" })).status).toBe(200);
+      expect((await row(id)).judge_lane).toBe("yellow");
+      // Control: once the judge has read it, the same admin press lands, so the 403 above is the unsorted rule.
+      const other = await report("m-ana");
+      await q("UPDATE `feedback_items` SET `judged_at` = NOW(), `judge_lane` = 'green' WHERE `id` = ?", [other]);
+      expect((await put(other, "m-admin", { judgeLane: "yellow" })).status).toBe(200);
+    });
+
+    it("(c) unlinking a repeat that was never judged puts it back for the judge, and it cannot be accepted meanwhile", async () => {
+      desk();
+      const root = await report("m-ana");
+      await q("UPDATE `feedback_items` SET `judged_at` = NOW(), `judge_lane` = 'red' WHERE `id` = ?", [root]);
+      const rep = await report("m-ana");
+      expect((await put(rep, "m-admin", { duplicateOf: root })).status).toBe(200);
+      expect((await put(rep, "m-admin", { status: "seen" })).status).toBe(200);
+      expect((await put(rep, "m-admin", { duplicateOf: null })).status).toBe(200);
+      const r = await row(rep);
+      expect([r.duplicate_of, r.status, r.judged_at, r.judge_lane]).toEqual([null, "new", null, null]);
+      const no = await accept(rep, "m-admin");
+      expect(no.status).toBe(403);
+      expect((await no.json()).reason).toBe("not_sorted");
+      expect((await accept(rep, "m-founder")).status).toBe(200);
+    });
+
+    it("(c) unlinking a repeat that had been judged before it was linked leaves its status and judgment", async () => {
+      const root = await report("m-ana");
+      const rep = await report("m-ana");
+      await q("UPDATE `feedback_items` SET `judged_at` = NOW(), `judge_lane` = 'yellow', `status` = 'seen' WHERE `id` = ?", [rep]);
+      expect((await put(rep, "m-admin", { duplicateOf: root })).status).toBe(200);
+      expect((await put(rep, "m-admin", { duplicateOf: null })).status).toBe(200);
+      const r = await row(rep);
+      expect([r.duplicate_of, r.status, r.judge_lane]).toEqual([null, "seen", "yellow"]);
+      expect(r.judged_at).not.toBeNull();
+    });
+  });
+
+  /*
+   * THE CONNECTOR AT THE DESK'S DOORS (the security review, 4 Dec 2026). The guide's route refuses a request that came
+   * through the connector or an agent token; the desk's person routes checked only for an agent's ACCOUNT, so a founder's
+   * own connector could press Accept in their name. Each door, pressed by an admin through the connector: 403, one plain
+   * sentence, nothing written. The control is the same press without the connector header.
+   */
+  describe("the connector at the desk's doors", () => {
+    const viaConnector = (p: string, method: string, json?: unknown) => call(p, { method, as: "m-founder", admin: true, connector: true, json });
+
+    it("refuses Accept, Ask, Build it again, the PUT and the helpers tally through the connector, and writes nothing", async () => {
+      dials.set("feedback.fix_desk", "true");
+      const id = await report("m-ana");
+      const doors: Array<[string, string, unknown]> = [
+        [`/api/admin/feedback/${id}/accept`, "POST", undefined],
+        [`/api/admin/feedback/${id}/ask`, "POST", { body: "Which week?" }],
+        [`/api/admin/feedback/${id}/requeue`, "POST", undefined],
+        [`/api/admin/feedback/${id}`, "PUT", { status: "declined" }],
+        ["/api/admin/feedback/helpers", "GET", undefined],
+      ];
+      for (const [p, method, json] of doors) {
+        const r = await viaConnector(p, method, json);
+        expect(r.status, `${method} ${p}`).toBe(403);
+        const body = await r.json();
+        expect(body.reason, p).toBe("connector");
+        expect(body.error).toBe("This is pressed by a person at the desk. Open the Fire in your own browser and press it there.");
+      }
+      expect((await row(id)).status).toBe("new");
+      expect(await notesOf(id)).toEqual([]);
+      expect(notices).toEqual([]);
+      // Control: the same founder's press without the connector lands.
+      expect((await accept(id, "m-founder")).status).toBe(200);
+      expect((await call("/api/admin/feedback/helpers", { as: "m-founder", admin: true })).status).toBe(200);
     });
   });
 

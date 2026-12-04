@@ -78,8 +78,11 @@ import {
   setDeskFields,
   setDuplicateOf,
   setVerdict,
+  unlinkRepeat,
 } from "../repos/fixDesk";
-import { acceptFeedback, askReporter, requeueFeedback, serverStamp, tellReporters, type RequeueRefusal } from "../lib/fixDesk";
+import { acceptFeedback, askReporter, requeueFeedback, serverStamp, tellReporters, type AcceptRefusalReason, type RequeueRefusal } from "../lib/fixDesk";
+import { loadMemberNameCheck } from "../lib/fixDeskJudge";
+import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { FEEDBACK_DETAIL_MIN, FEEDBACK_SHOT_MAX_BYTES, FEEDBACK_TITLE_MIN, isFeedbackKind, suggestTitle } from "../../shared/feedbackItems";
 import {
   cleanWords,
@@ -94,7 +97,6 @@ import {
   UNDERSTOOD_MAX,
   WORK_BRIEF_MAX,
   type JudgeLane,
-  type AcceptRefusal,
 } from "../../shared/fixDesk";
 import { cleanContextPath, readStoredContext, sanitizeReportContext, scrubContextText, stampReportContext } from "../../shared/fixDeskContext";
 
@@ -149,7 +151,7 @@ export function register(app: Express, deps: Deps): void {
     // Same anti-abuse posture as every public form: an IP limit and a honeypot. The limit is read BEFORE the
     // body is parsed, so an address over it never gets a screenshot buffered into memory (fold QA round 1).
     if (await overLimit(`feedback:${clientIp(req)}`, 5, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "That's a lot of feedback for one hour. Thank you, and give it a rest" });
+      return res.status(429).json({ error: "Thank you for all of these. That is as many as one place can send in an hour, so try this one again in an hour." });
     }
     // The guide's panel sends a screenshot as multipart, with the words as fields beside it.
     const refused = await parseShot(req, res);
@@ -162,7 +164,7 @@ export function register(app: Express, deps: Deps): void {
     const suggested = suggestTitle(detail);
     const title = typed.length >= FEEDBACK_TITLE_MIN ? typed : suggested.length >= FEEDBACK_TITLE_MIN ? suggested : detail.slice(0, 72);
     if (!kind || title.length < FEEDBACK_TITLE_MIN || detail.length < FEEDBACK_DETAIL_MIN) {
-      return res.status(400).json({ error: "Say what kind it is, and enough detail to act on" });
+      return res.status(400).json({ error: "Say what kind it is, and add a few more words about what happened, then send it again." });
     }
     // The screenshot goes through the strip (no metadata, no location) before a byte is kept.
     let screenshotFile: string | null = null;
@@ -176,7 +178,7 @@ export function register(app: Express, deps: Deps): void {
         shotBytes = clean.bytes;
       } catch (e) {
         if (e instanceof CarriesLocationData || e instanceof LocationDataSurvived) {
-          return res.status(400).json({ error: "That screenshot kept hidden data through the strip, so it was not stored. Try another." });
+          return res.status(400).json({ error: "That screenshot carried hidden details we could not remove, such as where it was taken, so it was not kept. Try another picture." });
         }
         return res.status(400).json({ error: "That screenshot could not be read. Try a PNG, JPEG or WebP." });
       }
@@ -231,17 +233,26 @@ export function register(app: Express, deps: Deps): void {
    * only their own rows. Anybody else's id answers 404, never 403, so an id cannot be confirmed by asking.
    */
   async function reporter(req: Request, res: Response): Promise<{ id: string } | null> {
+    // The connector or an agent token is never the person who sent a report, whoever's account it acts for (the
+    // security review, 4 Dec 2026: the guide's route already refused it, these doors did not).
+    if (cameThroughAnAgent(req)) {
+      res.status(403).json({ error: "Only the person who sent a report can read or answer it, from their own browser. Open the village yourself to see it.", reason: "connector" });
+      return null;
+    }
     const user = await authedUser(req);
     if (!user?.id) {
-      res.status(401).json({ error: "auth_required" });
+      res.status(401).json({ error: "auth_required", message: "Sign in to see your reports, then try again." });
       return null;
     }
     if (await isAgentAccount(getPool(), String(user.id))) {
-      res.status(403).json({ error: "Only the person who sent a report reads and answers it." });
+      res.status(403).json({ error: "Only the person who sent a report can read or answer it. Sign in as yourself to see it." });
       return null;
     }
     return { id: String(user.id) };
   }
+
+  /** One answer for a report that is not this person's and for one that does not exist, so an id cannot be confirmed. */
+  const NOT_YOURS = { error: "That report is not among yours. Open Your reports to see the ones you sent." };
 
   const HOUR = 60 * 60 * 1000;
   const reportId = (req: Request) => String(req.params.id ?? "").slice(0, FEEDBACK_ID_MAX);
@@ -254,7 +265,7 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/feedback/mine", async (req, res) => {
     const me = await reporter(req, res);
     if (!me) return;
-    if (await overLimit(`feedback-mine:${me.id}`, 120, HOUR)) return res.status(429).json({ error: "Too many looks for one hour. Try again soon." });
+    if (await overLimit(`feedback-mine:${me.id}`, 120, HOUR)) return res.status(429).json({ error: "You have opened your reports many times this hour. Wait a little, then try again." });
     const pool = getPool();
     const rows = await myReports(pool, me.id);
     const rootOf = (r: { id: string; duplicateOf: string | null }) => r.duplicateOf ?? r.id;
@@ -300,11 +311,11 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/feedback/:id/notes", async (req, res) => {
     const me = await reporter(req, res);
     if (!me) return;
-    if (await overLimit(`feedback-note:${me.id}`, 20, HOUR)) return res.status(429).json({ error: "That is a lot of answers for one hour. Try again soon." });
+    if (await overLimit(`feedback-note:${me.id}`, 20, HOUR)) return res.status(429).json({ error: "You have sent a lot of answers this hour. Wait a little, then send it again." });
     const row = await ownDeskRow(getPool(), reportId(req), me.id);
-    if (!row) return res.status(404).json({ error: "Not found" });
+    if (!row) return res.status(404).json(NOT_YOURS);
     const body = cleanWords(req.body?.body, NOTE_MAX);
-    if (!body) return res.status(400).json({ error: "Say something to send." });
+    if (!body) return res.status(400).json({ error: "Your answer is empty. Write or say a few words, then send it." });
     const noteId = await insertNote(getPool(), { feedbackId: row.id, authorKind: "reporter", authorId: me.id, body });
     void recordEvent(getPool(), {
       kind: "audit", text: `feedback:answered:${row.title.slice(0, 60)}`,
@@ -320,15 +331,15 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/feedback/:id/verdict", async (req, res) => {
     const me = await reporter(req, res);
     if (!me) return;
-    if (await overLimit(`feedback-verdict:${me.id}`, 20, HOUR)) return res.status(429).json({ error: "Too many answers for one hour. Try again soon." });
+    if (await overLimit(`feedback-verdict:${me.id}`, 20, HOUR)) return res.status(429).json({ error: "You have answered a lot this hour. Wait a little, then answer again." });
     const pool = getPool();
     const row = await ownDeskRow(pool, reportId(req), me.id);
-    if (!row) return res.status(404).json({ error: "Not found" });
+    if (!row) return res.status(404).json(NOT_YOURS);
     const fixed = req.body?.fixed;
-    if (typeof fixed !== "boolean") return res.status(400).json({ error: "Say whether it is fixed." });
+    if (typeof fixed !== "boolean") return res.status(400).json({ error: "Press Yes or Not yet to say whether it is fixed." });
     const rootId = row.duplicateOf ?? row.id;
     const root = rootId === row.id ? row : await deskRowById(pool, rootId);
-    if (!root || root.status !== "done") return res.status(409).json({ error: "You can say whether it is fixed once it is live." });
+    if (!root || root.status !== "done") return res.status(409).json({ error: "The fix is not live yet. You will hear in your notifications when it is, and you can say then whether it worked." });
     const verdict = fixed ? "fixed" : "not_fixed";
     await setVerdict(pool, row.id, verdict);
     const words = cleanWords(req.body?.words, NOTE_MAX);
@@ -343,7 +354,7 @@ export function register(app: Express, deps: Deps): void {
   });
 
   app.get("/api/admin/feedback", async (req, res) => {
-    if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
+    if (!(await isAdmin(req))) return res.status(401).json(DESK_SIGN_IN);
     const [rows] = await getPool().query<any[]>(
       "SELECT f.*, u.name AS submitter_name FROM feedback_items f LEFT JOIN users u ON u.id = f.submitted_by " +
         "ORDER BY f.created_at DESC LIMIT 300",
@@ -381,6 +392,23 @@ export function register(app: Express, deps: Deps): void {
     });
   });
 
+  /** A report the board names that is not in the table (any more). */
+  const NO_SUCH_REPORT = { error: "That report is not here any more. Reload the board." };
+
+  /** The desk's doors to anybody who is not signed in as someone who may triage. The machine code stays as it was. */
+  const DESK_SIGN_IN = { error: "auth_required", message: "Sign in as someone who looks after the village's reports, then try again." };
+
+  /**
+   * THE CONNECTOR AT THE DESK'S DOORS (the security review, 4 Dec 2026): the connector or an agent token is never a
+   * person at the desk, whoever's account it acts for. The guide's route already refused it; Accept, Ask, Build it
+   * again, the PUT and the helpers tally now do too. Answers and returns true when it refused.
+   */
+  function refusedConnector(req: Request, res: Response): boolean {
+    if (!cameThroughAnAgent(req)) return false;
+    res.status(403).json({ error: "This is pressed by a person at the desk. Open the Fire in your own browser and press it there.", reason: "connector" });
+    return true;
+  }
+
   /*
    * THE DESK'S TWO PRESSES (docs/FIX_DESK_SPEC.md section 5.2), each a thin door over the spine's function
    * (server/lib/fixDesk.ts). Open to whoever may triage today: `isAdmin`, which also lets a holder of the route's power
@@ -389,24 +417,31 @@ export function register(app: Express, deps: Deps): void {
    */
   async function deskPerson(req: Request, res: Response): Promise<{ id: string | null } | null> {
     if (!(await isAdmin(req))) {
-      res.status(401).json({ error: "auth_required" });
+      res.status(401).json(DESK_SIGN_IN);
       return null;
     }
+    if (refusedConnector(req, res)) return null;
     const me = await authedUser(req);
     const id = me?.id != null ? String(me.id) : null;
     if (id && (await isAgentAccount(getPool(), id))) {
-      res.status(403).json({ error: "A person presses this at the desk. An agent's account cannot.", reason: "agent_account" });
+      res.status(403).json({ error: "A person presses this at the desk. An agent's account cannot, so sign in as yourself.", reason: "agent_account" });
       return null;
     }
     if (await overLimit(`feedback-desk:${id ?? clientIp(req)}`, 300, HOUR)) {
-      res.status(429).json({ error: "That is a lot of presses for one hour. Try again soon.", reason: "rate" });
+      res.status(429).json({ error: "That is a lot of presses for one hour. Wait a little, then press it again.", reason: "rate" });
       return null;
     }
     return { id };
   }
 
+  /**
+   * A report the judge has not sorted yet, pressed by somebody who is not a founder (the security review, 4 Dec 2026;
+   * Rye: "yes to your suggestions", a red item is accepted only by a founder, and an unsorted report may yet be red).
+   */
+  const NOT_SORTED = "This one has not been sorted yet. It will be within a few minutes, or a founder can accept it now.";
+
   /** What each refusal of `acceptFeedback` answers: a status that fits, and one plain sentence the board shows. */
-  const ACCEPT_REFUSED: Record<AcceptRefusal, { status: number; error: string }> = {
+  const ACCEPT_REFUSED: Record<AcceptRefusalReason, { status: number; error: string }> = {
     not_found: { status: 404, error: "That report is not here any more. Reload the board." },
     is_repeat: { status: 409, error: "This report repeats another one. Accept the first report instead." },
     not_waiting: { status: 409, error: "This report is no longer waiting. Somebody has already moved it." },
@@ -414,6 +449,7 @@ export function register(app: Express, deps: Deps): void {
     red_needs_founder: { status: 403, error: "A red report is accepted only by a founder." },
     not_green: { status: 409, error: "Only a report the judge called green is accepted this way." },
     day_cap: { status: 409, error: "Today's work orders are used up. Try again later, or raise Work orders a day in the Greenhouse." },
+    not_sorted: { status: 403, error: NOT_SORTED },
   };
 
   app.post("/api/admin/feedback/:id/accept", async (req, res) => {
@@ -434,7 +470,7 @@ export function register(app: Express, deps: Deps): void {
   const ASK_REFUSED: Record<"not_found" | "empty" | "anonymous", { status: number; error: string }> = {
     not_found: { status: 404, error: "That report is not here any more. Reload the board." },
     empty: { status: 400, error: "Write the question first." },
-    anonymous: { status: 409, error: "Nobody signed this report, so a question cannot reach anyone." },
+    anonymous: { status: 409, error: "Nobody signed this report, so a question cannot reach anyone. Accept or decline it as it stands." },
   };
 
   app.post("/api/admin/feedback/:id/ask", async (req, res) => {
@@ -461,6 +497,7 @@ export function register(app: Express, deps: Deps): void {
     not_back: { status: 409, error: "This report has not come back to the desk, so there is nothing to build again. Reload the board." },
     desk_off: { status: 409, error: "The fix desk is off, so nothing would be built. Turn it on in the Greenhouse first." },
     red_needs_founder: { status: 403, error: "A red report is sent to be built only by a founder. Ask a founder to press it." },
+    not_sorted: { status: 403, error: "This one has never been sorted, so only a founder can send it to be built again. Ask a founder to press it." },
     day_cap: { status: 409, error: "Today's work orders are used up. Try again later, or raise Work orders a day in the Greenhouse." },
   };
 
@@ -500,18 +537,20 @@ export function register(app: Express, deps: Deps): void {
    * headers: `private, no-store`, nosniff and a sandboxing CSP, so no shared cache keeps it.
    */
   app.get("/api/admin/feedback/:id/screenshot", async (req, res) => {
-    if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
+    if (!(await isAdmin(req))) return res.status(401).json(DESK_SIGN_IN);
     const [[row]] = await getPool().query<any[]>("SELECT screenshot_file FROM feedback_items WHERE id = ? LIMIT 1", [req.params.id]);
     const name = feedbackShotName(row?.screenshot_file);
-    if (!name) return res.status(404).json({ error: "Not found" });
+    const gone = { error: "That picture is not here any more. Reload the board." };
+    if (!name) return res.status(404).json(gone);
     const file = path.join(shotsDir, name);
-    if (!fs.existsSync(file)) return res.status(404).json({ error: "Not found" });
+    if (!fs.existsSync(file)) return res.status(404).json(gone);
     res.set(attachmentHeaders(name));
     res.sendFile(file);
   });
 
   app.put("/api/admin/feedback/:id", async (req, res) => {
-    if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
+    if (!(await isAdmin(req))) return res.status(401).json(DESK_SIGN_IN);
+    if (refusedConnector(req, res)) return;
     const body = (req.body ?? {}) as Record<string, unknown>;
     const hasStatus = body.status !== undefined;
     const status = String(body.status ?? "");
@@ -527,19 +566,19 @@ export function register(app: Express, deps: Deps): void {
       // Scrubbed of addresses, phone numbers and long digit runs before it is stored: a builder reads it, and on the
       // GitHub route it becomes a public issue (docs/FIX_DESK_SPEC.md section 6.3).
       else if (typeof body.workBrief === "string") workBrief = cleanWords(scrubContextText(body.workBrief), WORK_BRIEF_MAX);
-      else return res.status(400).json({ error: "The work order is words." });
+      else return res.status(400).json({ error: "The work order did not arrive as words. Write it again, then save." });
     }
     let judgeLane: JudgeLane | null | undefined;
     if (body.judgeLane !== undefined) {
       if (body.judgeLane === null || body.judgeLane === "") judgeLane = null;
       else if (isJudgeLane(body.judgeLane)) judgeLane = body.judgeLane;
-      else return res.status(400).json({ error: "unknown lane" });
+      else return res.status(400).json({ error: "That lane is not one the desk knows. Choose green, yellow or red." });
     }
     let duplicateOf: string | null | undefined;
     if (body.duplicateOf !== undefined) {
       if (body.duplicateOf === null || body.duplicateOf === "") duplicateOf = null;
       else if (typeof body.duplicateOf === "string" && body.duplicateOf.trim().length <= FEEDBACK_ID_MAX) duplicateOf = body.duplicateOf.trim();
-      else return res.status(400).json({ error: "No report has that id" });
+      else return res.status(400).json({ error: "There is no report with that id. Reload the board and choose the report again." });
     }
     /*
      * THE DESK'S OWN SENTENCE WITH A DECLINE (docs/FIX_DESK_SPEC.md sections 2.3 and 7: "Decline (asks for the sentence
@@ -548,13 +587,13 @@ export function register(app: Express, deps: Deps): void {
      */
     let reply: string | null = null;
     if (body.reply !== undefined && body.reply !== null && body.reply !== "") {
-      if (typeof body.reply !== "string") return res.status(400).json({ error: "The sentence to the reporter is words." });
+      if (typeof body.reply !== "string") return res.status(400).json({ error: "The sentence to the reporter did not arrive as words. Write it again, then decline." });
       reply = cleanWords(body.reply, NOTE_MAX);
-      if (reply && status !== "declined") return res.status(400).json({ error: "A sentence to the reporter goes with a decline." });
+      if (reply && status !== "declined") return res.status(400).json({ error: "A sentence to the reporter goes with a decline. Choose Decline, or send it without the sentence." });
     }
     const deskFields = workBrief !== undefined || judgeLane !== undefined || duplicateOf !== undefined;
     if ((hasStatus || !deskFields) && !isFeedbackStatus(status)) {
-      return res.status(400).json({ error: "unknown status" });
+      return res.status(400).json({ error: "That is not a place a report can move to. Reload the board and try again." });
     }
     const pool = getPool();
     /*
@@ -566,15 +605,25 @@ export function register(app: Express, deps: Deps): void {
      */
     if (hasStatus && status === "planned") {
       const row = await deskRowById(pool, req.params.id);
-      if (!row) return res.status(404).json({ error: "no such item" });
+      if (!row) return res.status(404).json(NO_SUCH_REPORT);
       const lane = judgeLane !== undefined ? judgeLane : row.judgeLane;
       if (lane === "red" && row.status !== "planned" && !(await actsAsFounder(pool, await authedUser(req)))) {
         return res.status(403).json({ error: "A red report is accepted only by a founder. Ask a founder to accept it.", reason: "red_needs_founder" });
       }
     }
+    let named: { namesSomeone: true; message: string } | null = null;
     if (deskFields) {
       const row = await deskRowById(pool, req.params.id);
-      if (!row) return res.status(404).json({ error: "no such item" });
+      if (!row) return res.status(404).json(NO_SUCH_REPORT);
+      /*
+       * A LANE ON A REPORT THE JUDGE HAS NOT READ IS A FOUNDER'S TO SET (the security review, 4 Dec 2026). Before the
+       * judge runs, a lane set here was the lane the report kept, and the judge's own red and the money floor were
+       * thrown away; the judge now keeps the stricter of the two (server/repos/fixDeskJudge.ts `stricterLane`), and
+       * setting any lane, or clearing one, on an unsorted report asks for a founder. Decided before any write.
+       */
+      if (judgeLane !== undefined && !row.judged && !(await actsAsFounder(pool, await authedUser(req)))) {
+        return res.status(403).json({ error: "This one has not been sorted yet. It will be within a few minutes, and then you can change its lane, or a founder can set it now.", reason: "not_sorted" });
+      }
       /*
        * A RED LANE IS LOWERED ONLY BY A FOUNDER (Rye, 4 Dec 2026: "yes to your suggestions"). Otherwise any admin could
        * set red to yellow and then accept, which walks around "a red item is accepted only by a founder". Decided
@@ -584,24 +633,36 @@ export function register(app: Express, deps: Deps): void {
       if (row.judgeLane === "red" && judgeLane !== undefined && judgeLane !== "red") {
         const presser = await authedUser(req);
         if (!(await actsAsFounder(pool, presser))) {
-          return res.status(403).json({ error: "Only a founder may move a report out of the red lane." });
+          return res.status(403).json({ error: "Only a founder may move a report out of the red lane. Ask a founder, or keep it red." });
         }
       }
       if (duplicateOf !== undefined) {
         if (duplicateOf === null) {
-          await setDuplicateOf(pool, row.id, null);
+          /*
+           * Unlinking a repeat. A repeat that was never judged goes back to `new` with no judgment, so the judge sorts it
+           * on its next run; until then it has no lane, so only a founder may accept it into the queue (acceptFeedback,
+           * `not_sorted`). A repeat judged before it was linked keeps its status and its lane (server/repos/fixDesk.ts).
+           */
+          await unlinkRepeat(pool, row.id);
         } else {
-          if (duplicateOf === row.id) return res.status(400).json({ error: "A report cannot repeat itself" });
+          if (duplicateOf === row.id) return res.status(400).json({ error: "A report cannot repeat itself. Choose a different report to link it to." });
           const target = await deskRowById(pool, duplicateOf);
-          if (!target) return res.status(400).json({ error: "No report has that id" });
+          if (!target) return res.status(400).json({ error: "There is no report with that id. Reload the board and choose the report again." });
           // Never a chain: a link to a repeat is a link to its root.
           const root = target.duplicateOf ? await deskRowById(pool, target.duplicateOf) : target;
           if (!root || root.duplicateOf) return res.status(400).json({ error: "That report is linked in a way this cannot follow. Link it to the first report instead." });
-          if (root.id === row.id) return res.status(400).json({ error: "That report already repeats this one" });
+          if (root.id === row.id) return res.status(400).json({ error: "That report already repeats this one, so it cannot be linked the other way. Leave it as it is." });
           await setDuplicateOf(pool, row.id, root.id);
         }
       }
       await setDeskFields(pool, row.id, { workBrief, judgeLane });
+      /*
+       * A WORK ORDER THAT NAMES A MEMBER (the security review, 4 Dec 2026). A person wrote it, so it is kept, but the
+       * desk is told, because builders read it and on GitHub it is public. The same check the judge runs.
+       */
+      if (typeof workBrief === "string" && (await loadMemberNameCheck(pool))(workBrief)) {
+        named = { namesSomeone: true, message: "This names a member. Builders read it, and on GitHub it is public." };
+      }
       // A corrected lane leaves a trace in the admin trail: from what to what, and by whom.
       if (judgeLane !== undefined && judgeLane !== row.judgeLane) {
         const presser = await authedUser(req);
@@ -610,7 +671,7 @@ export function register(app: Express, deps: Deps): void {
           actorUserId: presser?.id != null ? String(presser.id) : null, entityType: "feedback", entityRef: row.id, audience: "admin",
         });
       }
-      if (!hasStatus) return res.json({ success: true, notified: false });
+      if (!hasStatus) return res.json({ success: true, notified: false, ...named });
     }
     /*
      * SWEEP (the incomplete loop). Triage moved and the member who reported
@@ -624,8 +685,8 @@ export function register(app: Express, deps: Deps): void {
      * affected rows and answered 404 for an item that plainly exists.
      */
     const before = await deskRowById(pool, req.params.id);
-    if (!before) return res.status(404).json({ error: "no such item" });
-    if (before.status === status) return res.json({ success: true, notified: false });
+    if (!before) return res.status(404).json(NO_SUCH_REPORT);
+    if (before.status === status) return res.json({ success: true, notified: false, ...named });
     // Live: the one function that marks a fix live (it clears the verdicts of a fix reopened before), then the
     // status as the desk set it, which is what this route has always done from any status.
     if (status === "done") await markLive(pool, before.id);
@@ -664,6 +725,6 @@ export function register(app: Express, deps: Deps): void {
       });
       notified = told > 0;
     }
-    res.json(reply ? { success: true, notified, noted } : { success: true, notified });
+    res.json(reply ? { success: true, notified, noted, ...named } : { success: true, notified, ...named });
   });
 }

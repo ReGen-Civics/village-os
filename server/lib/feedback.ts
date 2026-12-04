@@ -26,6 +26,7 @@ import { guardedFetchJson } from "./toolcheck";
 import { boolVar } from "./variables";
 import { insertFeedbackItem } from "../repos/fixDesk";
 import type { FeedbackKind } from "../../shared/feedbackItems";
+import { blankSecretsInAddress } from "../../shared/fixDeskContext";
 
 /**
  * Where this village's feedback relay sends, if anywhere.
@@ -180,7 +181,10 @@ export function feedbackStatusNotice(
 export function pageUrlForRecord(raw: unknown): string | null {
   const text = String(raw ?? "").trim();
   if (!text) return null;
-  const cut = text.split(/[?#]/)[0];
+  // A code that grants something, carried as a path segment (a door code, a link made for one person, a share key), is
+  // a credential and never an address: that one segment is blanked (shared/fixDeskContext.ts, SECRET_PATH_SEGMENTS),
+  // so it is neither stored nor relayed. The rest of the address is kept whole (Rye, 4 Dec 2026).
+  const cut = blankSecretsInAddress(text.split(/[?#]/)[0]);
   return cut ? cut.slice(0, 500) : null;
 }
 

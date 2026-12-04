@@ -39,6 +39,25 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
+describe("a secret in the page's address never leaves the browser", () => {
+  it("blanks a door code in the path and every trail entry before the context is built, and keeps a profile's handle", () => {
+    const c = buildReportContext(env({ pathname: "/door/K7Q2ZP", trail: ["/role-proposals/shared/s3cr3t", "/profile/ana-lucia", "/door/K7Q2ZP"] }));
+    expect(c.path).toBe("/door/…");
+    expect(c.trail).toEqual(["/role-proposals/shared/…", "/profile/ana-lucia", "/door/…"]);
+    expect(JSON.stringify(c)).not.toMatch(/K7Q2ZP|s3cr3t/);
+    // The server's sanitiser takes it back unchanged.
+    expect(sanitizeReportContext(c)).toEqual(c);
+  });
+
+  it("a page the press read through the shell's trail comes out blanked too", () => {
+    // The shell (fixDeskCapture.ts) keeps raw pathnames in memory only, as the address bar does; nothing it holds is sent
+    // until buildReportContext has blanked it, so the first page pays nothing for this rule.
+    notePage("/door/K7Q2ZP");
+    notePage("/profile/ana-lucia");
+    expect(captureReportContext().trail).toEqual(["/door/…", "/profile/ana-lucia"]);
+  });
+});
+
 describe("buildReportContext", () => {
   it("holds the version, the viewport, touch, theme, locale, browser family, bundle and scroll", () => {
     const c = buildReportContext(env());

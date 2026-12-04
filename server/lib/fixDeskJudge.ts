@@ -12,14 +12,20 @@
  * takes up to ten reports that are `new`, no repeat and never judged, oldest first, and for each:
  *
  *   1. A report of how something felt (kind `feedback`) is never sent to a model: no lane, never an order.
- *   2. The model (mode `fixJudge`, no tools, its own day's budget) reads the report fenced as data, the page's path
- *      and state, and the ids and titles of up to twenty open reports on the same page. It answers a lane, a reason,
- *      a work order, a possible repeat, and whether the words alone suffice.
+ *   2. TWO CALLS, kept apart so one person's words never steer how another's report is sorted (the security review,
+ *      4 Dec 2026). The REPEAT call, made only when open root reports sit on the same page and only for a report whose
+ *      sender is not a founder, reads this report's title and the ids and titles of up to twenty of them, and answers
+ *      only which one it repeats. A repeat is linked to its root and judged no further: never a lane, never accepted.
+ *      Only an id it was shown, and only while that report is still an open root; a failed call links nothing. The
+ *      SORTING call (mode `fixJudge`, no tools, its own day's budget, which both calls spend) reads only this report,
+ *      fenced as data, with the page's path and state, and answers a lane, a reason, a work order, and whether the
+ *      words alone suffice.
  *   3. An answer that cannot be read leaves the row unjudged, tried again on a later run, at most JUDGE_ATTEMPTS_MAX
  *      times (server/repos/fixDeskJudge.ts says how that is counted without a new column).
- *   4. A repeat is linked to its root and judged no further: never a lane, never accepted. Only an id the judge was
- *      shown, and only while that report is still an open root.
- *   5. The floors run in code (shared/fixDeskJudge.ts `applyFloors`) and only ever raise a lane.
+ *   4. A founder's own report is never linked as a repeat.
+ *   5. The floors run in code (shared/fixDeskJudge.ts `applyFloors`) and only ever raise a lane. A work order that
+ *      names any member, by display name or handle, is not kept. A lane a person set before the judge ran is kept
+ *      when it is the stricter one, and raised when the judge's is (`stricterLane`).
  *   6. Who is accepted without a wait, decided as the judgment lands (spec 6.4): the reporter acts as a founder and the
  *      lane is green or yellow, as `founder`; else a green lane while `feedback.green_lane` is `auto`, as `green`; else
  *      it waits for a person. Only a report sent in the last 24 hours, by the database's clock: a backlog is judged and
@@ -34,6 +40,7 @@
  * (PLATFORM_ASSISTANT_KEY, with its own smaller day), else none, and with none every row waits. A key is never logged
  * and never put in a result.
  */
+import type { Pool } from "mysql2/promise";
 import { callAssistant, DEFAULT_ASSISTANT_MODEL, parseJsonReply, type AssistantResult } from "./assistant";
 import { acceptFeedback, type FixDeskDeps } from "./fixDesk";
 import { fenceForPrompt } from "./villageReaders";
@@ -41,7 +48,17 @@ import { registerJob } from "./scheduler";
 import { boolVar, stringVar } from "./variables";
 import { actsAsFounder } from "../repos/agentAccounts";
 import { deskRowById, roleOf, setDuplicateOf } from "../repos/fixDesk";
-import { openRoots, recordUnreadableTry, rowsToJudge, sentWithinHours, writeJudgment, writeRepeatNote, type JudgeRow } from "../repos/fixDeskJudge";
+import {
+  MEMBER_NAMES_MAX,
+  memberNames,
+  openRoots,
+  recordUnreadableTry,
+  rowsToJudge,
+  sentWithinHours,
+  writeJudgment,
+  writeRepeatNote,
+  type JudgeRow,
+} from "../repos/fixDeskJudge";
 import { cleanWords, readStoredAnswers } from "../../shared/fixDesk";
 import { cleanContextPath, readStoredContext, scrubContextText } from "../../shared/fixDeskContext";
 import {
@@ -51,7 +68,10 @@ import {
   JUDGE_NOTE_MAX,
   JUDGE_OPEN_ROOTS_MAX,
   judgeSystemPrompt,
+  memberNameCheck,
   readJudgeAnswer,
+  readRepeatAnswer,
+  repeatSystemPrompt,
 } from "../../shared/fixDeskJudge";
 
 /** Reports one run takes. */
@@ -94,8 +114,12 @@ export function pathOf(row: { contextJson: string | null; pageUrl: string | null
   }
 }
 
-/** The report as the model reads it: fenced as data. Never the reporter's name or id. */
-export function judgeMessage(row: JudgeRow, open: Array<{ id: string; title: string }>): string {
+/**
+ * The report as the SORTING call reads it: fenced as data, and only this report. Never the reporter's name or id, and
+ * never another person's words: no other report's title is in it (the security review, 4 Dec 2026), so a stranger's
+ * title on an open report cannot steer how this one is sorted.
+ */
+export function judgeMessage(row: JudgeRow): string {
   const ctx = readStoredContext(row.contextJson);
   return fenceForPrompt("fix-desk.report", {
     kind: row.kind,
@@ -109,17 +133,27 @@ export function judgeMessage(row: JudgeRow, open: Array<{ id: string; title: str
       ? { viewport: ctx.viewport, touch: ctx.touch, theme: ctx.theme, locale: ctx.locale, browser: ctx.browser, errors: ctx.errors, failed: ctx.failed, trail: ctx.trail }
       : null,
     hasPicture: row.hasPicture,
+  });
+}
+
+/**
+ * What the REPEAT call reads: this report's title and the ids and titles of the open reports on its page, fenced as
+ * data. Its answer can only link this report to one of them (`readRepeatAnswer`).
+ */
+export function repeatMessage(row: JudgeRow, open: Array<{ id: string; title: string }>): string {
+  return fenceForPrompt("fix-desk.repeat", {
+    thisReport: row.title.slice(0, 200),
     openReportsOnThisPage: open,
   });
 }
 
 type Asked = { ok: true; text: string } | { ok: false };
 
-async function ask(deps: JudgeDeps, row: JudgeRow, open: Array<{ id: string; title: string }>): Promise<Asked> {
+async function ask(deps: JudgeDeps, system: string, content: string): Promise<Asked> {
   const pending = callAssistant({
     mode: "fixJudge",
-    system: judgeSystemPrompt(),
-    messages: [{ role: "user", content: judgeMessage(row, open) }],
+    system,
+    messages: [{ role: "user", content }],
     model: DEFAULT_ASSISTANT_MODEL,
     // A job has no network and no person: its own burst bucket, and no user, so no member's share is spent.
     clientIp: "fix-desk-judge",
@@ -175,12 +209,28 @@ async function acceptIfAllowed(deps: JudgeDeps, id: string): Promise<boolean> {
   return false;
 }
 
+/**
+ * THE MEMBER NAME CHECK (the security review, 4 Dec 2026): a work order is read by builders and on GitHub it is public,
+ * so before one is stored it is checked against every member's display name and handle (shared/fixDeskJudge.ts
+ * `memberNameCheck` says how). The names are read in one bounded query (server/repos/fixDeskJudge.ts `memberNames`,
+ * MEMBER_NAMES_MAX, newest members first). Past the cap, the members who joined earliest are not checked by this rule;
+ * the reporter's own name is always checked (`containsName`), and the run says so once in the log.
+ */
+export async function loadMemberNameCheck(pool: Pool): Promise<(text: string) => boolean> {
+  const { people, more } = await memberNames(pool);
+  if (more) console.warn(`[fix-desk] the work-order name check read the newest ${MEMBER_NAMES_MAX} members; earlier members are not checked`);
+  return memberNameCheck(people);
+}
+
 /** One run of the judge. Reads nothing at all while `feedback.fix_desk` is off. */
 export async function runFixDeskJudge(deps: JudgeDeps): Promise<JudgeRunSummary> {
   const s: JudgeRunSummary = { off: false, judged: 0, accepted: 0, linked: 0, left: 0, unreadable: 0, modelAway: false, failed: 0 };
   if (!boolVar("feedback.fix_desk")) return { ...s, off: true };
   const pool = deps.getPool();
   const rows = await rowsToJudge(pool, JUDGE_BATCH);
+  // The member name check, built once for the run and only when a work order needs it.
+  let namesMember: ((text: string) => boolean) | null = null;
+  const nameCheck = async () => (namesMember ??= await loadMemberNameCheck(pool));
   for (const row of rows) {
     if (s.modelAway) {
       s.left++;
@@ -195,19 +245,42 @@ export async function runFixDeskJudge(deps: JudgeDeps): Promise<JudgeRunSummary>
       }
 
       const path = pathOf(row);
-      const open = path
-        ? (await openRoots(pool, row.id)).filter((r) => pathOf(r) === path).slice(0, JUDGE_OPEN_ROOTS_MAX).map((r) => ({ id: r.id, title: r.title.slice(0, 200) }))
-        : [];
+      const sender = row.submittedBy;
+      const fromFounder = sender ? await actsAsFounder(pool, { id: sender, role: await roleOf(pool, sender) }) : false;
 
-      // 2. The model. Unreachable for any reason: stop asking, every row left waits.
-      const asked = await ask(deps, row, open);
+      /*
+       * 2. THE REPEAT CALL, apart from the sorting call (the security review, 4 Dec 2026): only when open root reports
+       * sit on the same page, and never for a founder's own report, which is never linked as a repeat. It sees this
+       * report's title and the listed ids and titles, and answers only which one this repeats. Only a listed id, and only
+       * while that report is still an open root, is honoured. If the call fails for any reason, the report is simply not
+       * linked and is sorted as usual. It counts against the judge's day like any other call.
+       */
+      if (path && !fromFounder) {
+        const open = (await openRoots(pool, row.id)).filter((r) => pathOf(r) === path).slice(0, JUDGE_OPEN_ROOTS_MAX).map((r) => ({ id: r.id, title: r.title.slice(0, 200) }));
+        if (open.length) {
+          const asked = await ask(deps, repeatSystemPrompt(), repeatMessage(row, open));
+          const dup = asked.ok ? readRepeatAnswer(parseJsonReply<unknown>(asked.text, null), open.map((o) => o.id)) : null;
+          if (dup) {
+            const root = await deskRowById(pool, dup);
+            if (root && !root.duplicateOf && root.id !== row.id && ["new", "seen", "planned"].includes(root.status)) {
+              await setDuplicateOf(pool, row.id, root.id);
+              await writeRepeatNote(pool, row.id, "The judge found the same report already open, so this one was linked to it.");
+              s.linked++;
+              continue;
+            }
+          }
+        }
+      }
+
+      // 3. THE SORTING CALL: this report alone. Unreachable for any reason: stop asking, every row left waits.
+      const asked = await ask(deps, judgeSystemPrompt(), judgeMessage(row));
       if (!asked.ok) {
         s.modelAway = true;
         s.left++;
         continue;
       }
 
-      // 3. An answer out of shape leaves the row unjudged, and counts one try.
+      // 4. An answer out of shape leaves the row unjudged, and counts one try.
       const answer = readJudgeAnswer(parseJsonReply<unknown>(asked.text, null));
       if (!answer) {
         await recordUnreadableTry(pool, row.id, "The judge's answer could not be read, so this report was left unjudged. It is tried again on a later run, a few times at most, and then it waits for a person.");
@@ -216,18 +289,7 @@ export async function runFixDeskJudge(deps: JudgeDeps): Promise<JudgeRunSummary>
         continue;
       }
 
-      // 4. A repeat: only an id it was shown, only while that report is still an open root. Linked, and judged no further.
-      if (answer.duplicateOf && open.some((o) => o.id === answer.duplicateOf)) {
-        const root = await deskRowById(pool, answer.duplicateOf);
-        if (root && !root.duplicateOf && root.id !== row.id && ["new", "seen", "planned"].includes(root.status)) {
-          await setDuplicateOf(pool, row.id, root.id);
-          await writeRepeatNote(pool, row.id, noteOf(answer.note) || "The judge found the same report already open.");
-          s.linked++;
-          continue;
-        }
-      }
-
-      // 5. The floors, in code.
+      // 5. The floors, in code, with the member name check (built once for the run) on any work order.
       const floors = applyFloors({
         kind: row.kind,
         lane: answer.lane,
@@ -236,6 +298,7 @@ export async function runFixDeskJudge(deps: JudgeDeps): Promise<JudgeRunSummary>
         pagePath: path,
         hasPicture: row.hasPicture,
         reporterName: row.reporterName,
+        namesMember: answer.brief ? await nameCheck() : undefined,
       });
       const note = [noteOf(answer.note), ...floors.raised.map((r) => FLOOR_WORDS[r])].filter(Boolean).join(" ").slice(0, JUDGE_NOTE_MAX + 600);
       if (!(await writeJudgment(pool, { id: row.id, lane: floors.lane, note, brief: floors.brief }))) {

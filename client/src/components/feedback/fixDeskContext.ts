@@ -27,7 +27,14 @@ const CONTROL = /[\u0000-\u001f\u007f]/g;
 const AT_MIN = 1_577_836_800_000;
 const AT_MAX = 4_102_444_800_000;
 
-/** A pathname, made safe to hold: no query, no fragment, no origin, scrubbed, bounded; "/" when it is none of those. Pure. */
+/**
+ * A pathname, made safe to hold: no query, no fragment, no origin, scrubbed, bounded; "/" when it is none of those. Pure.
+ *
+ * A SECRET SEGMENT NEVER LEAVES THE BROWSER: `cleanContextPath` is the server's own rule, so a door code, a link made for
+ * one person or a share key carried in the path (shared/fixDeskContext.ts, SECRET_PATH_SEGMENTS) is blanked here, in the
+ * path and in every trail entry, before the context is shown or sent. The shell's ring (fixDeskCapture.ts) holds raw
+ * pathnames in memory only, as the address bar does, so the first page pays nothing for the rule.
+ */
 export function cleanPath(raw: string): string {
   return cleanContextPath(raw) ?? "/";
 }

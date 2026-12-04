@@ -89,15 +89,81 @@ function cleanMessage(v: unknown): string | null {
   return out || null;
 }
 
+/*
+ * A SECRET IN A PAGE'S ADDRESS (the security review of the fix desk, 4 Dec 2026). Rye, 4 Dec 2026: "The public github
+ * issue can have the whole address". So a page's address goes out whole, and nothing in it is shortened or masked,
+ * with one exception: a route whose path segment is a code that GRANTS something (entry, a link made for one person, a
+ * share key) carries a credential there, never an address, and that one segment is replaced by SECRET_MARK wherever a
+ * path is kept: the path, every entry of the trail, failed requests, the stored page address, and an order.
+ *
+ * The list is read from the client's router (client/src/App.tsx) and the server's routes. An opaque row id is not a
+ * secret: reading the row behind it still asks who you are (`/open-proposals/:id`, `/role-applications/:id`,
+ * `/messages/:id`, `/rites/ceremony/:id`, `/sessions/:id`), and a handle is a public name (`/profile/:handle`). The
+ * applicant's status page (`/application-status/:ref`) carries its secret in the query, which is never kept at all.
+ *
+ * `segment` is the secret's place in `path.split("/")`: "/door/<code>" splits as ["", "door", "<code>"], so 2. `keep`
+ * names the words that sit at that place as pages of their own (`/propose-a-role/confirm`).
+ */
+export interface SecretPathSegment {
+  prefix: string;
+  segment: number;
+  keep?: readonly string[];
+  why: string;
+}
+
+export const SECRET_PATH_SEGMENTS: readonly SecretPathSegment[] = [
+  { prefix: "/door", segment: 2, why: "a door code: whoever holds it may ask to come into the village" },
+  { prefix: "/propose-a-role", segment: 2, keep: ["confirm"], why: "a link made for one applicant, and the link that resumes a saved draft" },
+  { prefix: "/role-proposals/shared", segment: 3, why: "a share key that opens a role proposal to whoever holds it" },
+  { prefix: "/api/rites/door", segment: 4, why: "the same door code, as the door page asks the server about it" },
+  { prefix: "/api/crews/join", segment: 4, why: "a crew's invite code: whoever holds it joins the crew" },
+  { prefix: "/api/governance/role-proposals/shared", segment: 5, why: "the same share key, as the shared proposal page reads it" },
+];
+
+/** What a secret segment becomes: the house's one character for "something left out here". */
+export const SECRET_MARK = "…";
+
+/**
+ * A path with every secret segment (SECRET_PATH_SEGMENTS) replaced by SECRET_MARK, and nothing else changed. The
+ * route's words are matched however they are cased, as the router matches them. Pure.
+ */
+export function blankSecretSegments(path: string): string {
+  if (typeof path !== "string" || !path.startsWith("/")) return path;
+  const parts = path.split("/");
+  let changed = false;
+  for (const s of SECRET_PATH_SEGMENTS) {
+    const pre = s.prefix.split("/");
+    if (parts.length <= s.segment) continue;
+    if (!pre.every((word, i) => parts[i].toLowerCase() === word)) continue;
+    const seg = parts[s.segment];
+    if (!seg || seg === SECRET_MARK || s.keep?.includes(seg.toLowerCase())) continue;
+    parts[s.segment] = SECRET_MARK;
+    changed = true;
+  }
+  return changed ? parts.join("/") : path;
+}
+
+/**
+ * A whole address (`https://host/path` or a bare `/path`) with its path's secret segments blanked; its origin and the
+ * rest of the path kept exactly. Anything else comes back as it was. Pure.
+ */
+export function blankSecretsInAddress(address: string): string {
+  if (typeof address !== "string") return address;
+  if (address.startsWith("/")) return blankSecretSegments(address);
+  const m = /^([a-z][a-z0-9+.-]*:\/\/[^/?#]*)(\/[^?#]*)?([\s\S]*)$/i.exec(address);
+  if (!m || !m[2]) return address;
+  return `${m[1]}${blankSecretSegments(m[2])}${m[3]}`;
+}
+
 /**
  * A pathname as it may be stored, or null: a string starting with one `/`, with no query and no fragment, no
- * origin, no control characters, scrubbed and bounded. Pure.
+ * origin, no control characters, its secret segments blanked (above), scrubbed and bounded. Pure.
  */
 export function cleanContextPath(v: unknown): string | null {
   if (typeof v !== "string") return null;
   const cut = v.split(/[?#]/)[0].replace(CONTROL, "");
   if (!cut.startsWith("/") || cut.startsWith("//") || cut.includes("\\")) return null;
-  const out = scrubContextText(cut).slice(0, CONTEXT_PATH_MAX);
+  const out = scrubContextText(blankSecretSegments(cut)).slice(0, CONTEXT_PATH_MAX);
   return out || null;
 }
 
@@ -233,6 +299,19 @@ export function stampReportContext(ctx: ReportContext | null, server: { version:
   if (!ctx) return null;
   const stored: StoredReportContext = { ...ctx, server: { version: String(server.version).slice(0, 40), build: String(server.build).slice(0, 80) } };
   return contextBytes(stored) > CONTEXT_MAX_BYTES + STAMP_ROOM ? null : stored;
+}
+
+/**
+ * A stored context with its secret segments blanked again: the path, the trail and failed requests. A context stored
+ * before the rule existed may still hold one, so whatever leaves the village (an order) passes through here. Pure.
+ */
+export function blankStoredContextSecrets<T extends ReportContext>(ctx: T): T {
+  return {
+    ...ctx,
+    path: blankSecretSegments(ctx.path),
+    trail: Array.isArray(ctx.trail) ? ctx.trail.map((p) => (typeof p === "string" ? blankSecretSegments(p) : p)) : ctx.trail,
+    failed: Array.isArray(ctx.failed) ? ctx.failed.map((f) => (f && typeof f.path === "string" ? { ...f, path: blankSecretSegments(f.path) } : f)) : ctx.failed,
+  };
 }
 
 /** A stored context read back, or null when the column holds nothing usable. Never throws. */

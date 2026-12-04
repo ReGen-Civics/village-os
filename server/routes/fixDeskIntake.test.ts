@@ -17,14 +17,14 @@ const sent: any[] = [];
 
 const GOOD = JSON.stringify({ kind: "bug", title: "The wall is blank", understood: "You opened the wall. It showed nothing.", questions: ["Which wall?", "Since when?", "A third?"] });
 
-function setup(opts: { user?: any; agent?: boolean; overLimit?: boolean; timeoutMs?: number } = {}) {
+function setup(opts: { user?: any; agent?: boolean; overLimit?: boolean | ((bucket: string, max: number, windowMs: number) => boolean); timeoutMs?: number } = {}) {
   const handlers = new Map<string, Handler>();
   const app = { post: (p: string, h: Handler) => handlers.set(`POST ${p}`, h) } as any;
   const usage: string[] = [];
   register(app, {
     authedUser: async () => (opts.user === undefined ? { id: "u-1", role: "member" } : opts.user),
     clientIp: () => "127.0.0.1",
-    overLimit: async () => opts.overLimit === true,
+    overLimit: async (bucket: string, max: number, windowMs: number) => (typeof opts.overLimit === "function" ? opts.overLimit(bucket, max, windowMs) : opts.overLimit === true),
     getPool: (() => null) as any,
     isAgent: async () => opts.agent === true,
     noteAssistantUsage: async (mode: string) => void usage.push(mode),
@@ -133,6 +133,20 @@ describe("POST /api/feedback/understand: every failure is the fallback, at 200",
   it("this person's hour spent", async () => {
     await fallsBack(setup({ overLimit: true }));
     expect(sent).toHaveLength(0);
+  });
+  it("this person's day spent: thirty a day beside twenty an hour, so one person cannot spend the village's guide", async () => {
+    // The security review, 4 Dec 2026: twenty an hour against a village day of 150 let one person take it all.
+    const asked: Array<[string, number, number]> = [];
+    const s = setup({
+      overLimit: (bucket, max, windowMs) => {
+        asked.push([bucket, max, windowMs]);
+        return bucket.startsWith("fix-intake-day:");
+      },
+    });
+    await fallsBack(s);
+    expect(sent).toHaveLength(0);
+    expect(asked).toContainEqual(["fix-intake-day:u-1", 30, 24 * 60 * 60 * 1000]);
+    expect(asked).toContainEqual(["fix-intake:u-1", 20, 60 * 60 * 1000]);
   });
   it("the provider refuses", async () => {
     httpStatus = 500;
