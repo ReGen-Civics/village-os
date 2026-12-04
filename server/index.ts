@@ -368,6 +368,8 @@ import { REDEMPTION_SUBJECT, openRedemptionBallot, redemptionCloser } from "./li
 import { badgeCapabilityRows } from "./repos/badgeCapabilities";
 import { expireRedemptions, retiredSupply } from "./lib/redemptionStore";
 import { register as registerFeedbackRoutes } from "./routes/feedback";
+import { register as registerFixDeskOrders, FIX_DESK_CARD } from "./routes/fixDeskOrders";
+import { runFixDeskClaims, runFixDeskLive } from "./lib/fixDeskOrders";
 import { register as registerSubmissionHandlingRoutes } from "./routes/submissionHandling";
 import { register as registerCharacterPortraitRoutes } from "./routes/characterPortraits";
 import { register as registerCompanionRoutes } from "./routes/companions";
@@ -5399,6 +5401,8 @@ async function startServer() {
     });
     if (r.sent > 0) console.log(`[feedback] relayed ${r.sent} item(s) to the hub`);
   });
+  registerJob("fix-desk-claims", 60 * 60 * 1000, async () => runFixDeskClaims(getPool())); // a claim with no report for 48 hours goes back to the queue (server/lib/fixDeskOrders.ts)
+  registerJob("fix-desk-live", 15 * 60 * 1000, async () => runFixDeskLive({ getPool, notify })); // a planned report whose line is in shared/fixDeskLanded.ts goes live and its reporters are told
 
   // T1 (Wave 1): the dead-link check, unattended at last — shipped in the
   // SAME change as T2's pinned-IP dialer, never before it. A checker that
@@ -13269,6 +13273,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
 
   // ── S66: feedback — the local queue is the feature, the relay is a copy ──
   registerFeedbackRoutes(app, { isAdmin, authedUser, getPool, notify, overLimit, clientIp, projectName: notifyDeps.projectName, uploadsDir: UPLOADS_DIR });
+  registerFixDeskOrders(app, { getPool, overLimit, clientIp, uploadsDir: UPLOADS_DIR, deskToken: () => secretValue("fix_desk_token") }); // the builders' desk, its own token (docs/FIX_DESK_SPEC.md 8.1)
   registerSubmissionHandlingRoutes(app, { isAdmin, getPool, adminActor });
 
   // S70: the stewards' organizing counsel. Moved to server/routes/organize.ts whole
@@ -17084,7 +17089,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     { key: "assistant_api_key", title: "Anthropic, the AI guide", unlocks: "The AI guide: proposal intake, the launch journey, and call synthesis. Blank means every form still works, with no guide on them.", getAt: "console.anthropic.com", placeholder: "sk-ant-…" },
     { key: "riverside_webhook_secret", title: "Riverside recording deliveries", unlocks: "Call automation's inbound deliveries. It fails closed: with no secret set, every payload is discarded with an inert 200 and nobody is told why.", getAt: "Riverside → webhook settings → send this same value as the x-riverside-secret header", placeholder: "a long random string you choose" },
     { key: "governance_hub_secret", title: "Governance hub deliveries", unlocks: "How a Hypha vote's executed outcome comes home. Fails closed the same way. Until it is set, outcomes are reported by the proposer and applied by an admin.", getAt: "Issued when your fork is registered with the hub", placeholder: "the value the hub issued you" },
-    { key: "basescan_api_key", title: "Basescan token lookup", unlocks: "Game Mechanics, Hypha Bridge lists the token contracts your founder account holds on Base. Without it that lookup answers 409 and addresses can still be pasted by hand.", getAt: "etherscan.io → API keys (one free key serves Base)", placeholder: "your Etherscan API key" }, HYPHA_VOICE_CARD, ...GOOGLE_CARDS, ERROR_WEBHOOK_CARD, BASE_RPC_CARD, ...ROOT_SLOT_CARDS, ...VOICE_TRANSCRIPTION_CARDS, TURNSTILE_CARD, ENTRANCE_PASS_CARD, BREVO_CARD, CALENDAR_BOOKINGS_CARD, CONSENT_HUB_CARD,
+    { key: "basescan_api_key", title: "Basescan token lookup", unlocks: "Game Mechanics, Hypha Bridge lists the token contracts your founder account holds on Base. Without it that lookup answers 409 and addresses can still be pasted by hand.", getAt: "etherscan.io → API keys (one free key serves Base)", placeholder: "your Etherscan API key" }, HYPHA_VOICE_CARD, ...GOOGLE_CARDS, ERROR_WEBHOOK_CARD, BASE_RPC_CARD, ...ROOT_SLOT_CARDS, ...VOICE_TRANSCRIPTION_CARDS, TURNSTILE_CARD, ENTRANCE_PASS_CARD, BREVO_CARD, CALENDAR_BOOKINGS_CARD, CONSENT_HUB_CARD, FIX_DESK_CARD,
   ];
 
   interface IntegrationCard {
