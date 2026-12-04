@@ -36,7 +36,8 @@ export default function FixThanksView({ token }: { token: string }) {
   const { t } = useLingui();
   const [load, setLoad] = useState<Load>({ phase: "loading" });
   const [said, setSaid] = useState<string | null>(null);
-  const [slip, setSlip] = useState<{ userId: string; reportId: string | null } | null>(null);
+  // The slip keeps the figure it opened with, so after the press it still states what was asked for.
+  const [slip, setSlip] = useState<{ userId: string; reportId: string | null; figure: ReturnType<typeof pressFigure> } | null>(null);
   const [answer, setAnswer] = useState<SendAnswer | null>(null);
   const [skipping, setSkipping] = useState<string | null>(null);
   const [why, setWhy] = useState("");
@@ -82,7 +83,7 @@ export default function FixThanksView({ token }: { token: string }) {
       case "owed":
         return t({ message: `Owed: ${i.amount} ${tokenName}`, context: "the Store, thanks for fixes: an item's state" });
       case "sent":
-        return t({ message: `Sent: ${i.sentAmount ?? 0} ${i.sentToken ?? ""}`, context: "the Store, thanks for fixes: an item's state" });
+        return t({ message: `Sent: ${i.sentAmount ?? 0} ${v.choices.find((c) => c.slug === i.sentToken)?.name ?? i.sentToken ?? ""}`, context: "the Store, thanks for fixes: an item's state" });
       case "pending":
         return t({ message: "Waiting for a second person who holds the mint power to sign it, in the Store's mint requests", context: "the Store, thanks for fixes: an item's state" });
       case "skipped":
@@ -99,7 +100,7 @@ export default function FixThanksView({ token }: { token: string }) {
   };
 
   const account = slip ? v.accounts.find((a) => a.userId === slip.userId) ?? null : null;
-  const figure = account ? pressFigure(account, slip!.reportId) : null;
+  const figure = slip ? slip.figure : null;
 
   return (
     <div className="space-y-6" data-store-view="fix-thanks">
@@ -190,7 +191,7 @@ export default function FixThanksView({ token }: { token: string }) {
               day={day}
               onSend={(reportId) => {
                 setAnswer(null);
-                setSlip({ userId: a.userId, reportId });
+                setSlip({ userId: a.userId, reportId, figure: pressFigure(a, reportId) });
               }}
               onSize={(rootId, size) => press("/admin/fix-thanks/size", { rootId, size }, t({ message: "The size is changed.", context: "the Store, thanks for fixes: after a size change" }))}
               onUnskip={(reportId) => press("/admin/fix-thanks/unskip", { reportId, userId: a.userId }, t({ message: "It is owed again.", context: "the Store, thanks for fixes: after un-skip" }))}
