@@ -331,16 +331,18 @@ Opened by a token of its own: a sealed secret slot, `fix_desk_token`, that the f
 | Route | What |
 |---|---|
 | `GET /api/fix-desk/orders?state=queued` | up to 20 orders, oldest first |
-| `GET /api/fix-desk/orders/:id` | one order |
+| `GET /api/fix-desk/orders/:id` | one order, in whatever state it is (queued, claimed or in review), so a builder can see whether it is still free |
 | `POST /api/fix-desk/orders/:id/claim` `{ by }` | atomic: 200 with the order, or 409 when it is no longer queued. `by` is the builder's own label (80 characters), for example `github:owner/repo#123` |
 | `GET /api/fix-desk/orders/:id/picture` | the report's picture, only when its row has `picture_to_builders` set; otherwise 404. Served with the private attachment headers |
-| `POST /api/fix-desk/orders/:id/report` `{ state, ref?, note? }` | `in_review` with `ref` (the pull request), `gave_up` with a note (the item returns to the Fire's Waiting column with the note), or `released` (back to queued) |
+| `POST /api/fix-desk/orders/:id/report` `{ state, ref?, note? }` | `in_review` with `ref` (the pull request, written `owner/repo#number`), `gave_up` with a note (the item returns to the Fire's Waiting column with the note), or `released` (back to queued) |
 
 An order:
 
 ```ts
 interface FixOrder {
   id: string;                 // the report's id
+  state: "queued" | "claimed" | "in_review";
+  claimedBy: string | null;   // the label the claiming builder gave
   kind: "bug" | "idea";
   lane: "green" | "yellow";   // a red item is never an order
   title: string;              // the judge's own title: the brief's first line
@@ -371,9 +373,11 @@ A claim with no report for 48 hours returns to `queued` (a job). The token never
 - It runs on `schedule` and `workflow_dispatch` only, from the default branch. It never runs on `pull_request`, `pull_request_target`, `issues` or `issue_comment`, so no outside contributor's event can reach its secrets, and it adds no check to a pull request.
 - It is off until the repository has `FIX_DESK_URL` (a variable) and `FIX_DESK_TOKEN` (a secret), the pattern `module-review-agent.yml` uses.
 - Permissions: `contents: read`, `issues: write`, `pull-requests: read`.
-- It runs `node scripts/fix-desk.mjs sync-issues`, which does two things:
-  1. **Orders become issues.** (An issue is public, so the bridge never fetches a picture. The issue says only that one exists for whoever holds the token.) For each queued order with no issue yet (found by a hidden marker, `<!-- fix-desk:<id> -->`), it opens one issue: the judge's title, the brief, the page, a short reading of the context, a link to the builder's guide, and the labels `fix-desk` and `lane:green` or `lane:yellow`. It then claims the order as `github:<repo>#<issue>`.
-  2. **Pull requests are reported back.** For each order this repository has claimed, when a pull request whose body carries `Fix-Desk: <id>` exists, it reports `in_review` with the number, once.
+- It runs `node scripts/fix-desk.mjs sync-issues`, which does four things:
+  1. **Orders are shown as issues, and not yet claimed.** For each queued order with no issue yet (found by a hidden marker, `<!-- fix-desk:<id> -->`, on an issue carrying the `fix-desk` label), it opens one issue: the judge's title, the brief, the page's first path segment only (a deeper path can name a person, and an issue is public), a short reading of the context, a link to the builder's guide, and the labels `fix-desk` and `lane:green` or `lane:yellow`. An issue is public, so the bridge never fetches a picture; the issue says only that one exists for whoever holds the token. Showing an order claims nothing, so the founder's own builder and this route never starve each other: whoever starts first has it.
+  2. **Taking an issue claims the order.** When an open `fix-desk` issue has an assignee and its order is still queued, the bridge claims it as `github:<repo>#<issue>`.
+  3. **An order taken elsewhere closes its issue.** When an open issue's order is claimed by another builder, or is no longer an order at all, the bridge closes the issue with one line saying so.
+  4. **Pull requests are reported back.** When a pull request whose body carries the line `Fix-Desk: <id>` exists, opened by an owner, member or collaborator, or carrying the `fix-desk` label (which only a person with triage rights can set), the bridge claims the order if it is still queued and reports `in_review` with `owner/repo#number`, once.
 - From there a maintainer does what they like with the issue: assign a coding agent, run their own tool, or fix it by hand.
 - Order text is untrusted inside the workflow too: it travels through files and environment variables, never through `${{ }}` in a `run:` script.
 
