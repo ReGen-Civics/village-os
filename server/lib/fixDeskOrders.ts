@@ -24,7 +24,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { Pool } from "mysql2/promise";
-import { buildersSeePicture, feedbackShotName } from "./feedback";
+import { buildersSeePicture, feedbackShotName, liveNotice } from "./feedback";
 import { serverStamp, tellReporters, type FixDeskDeps } from "./fixDesk";
 import { insertNote, markLive } from "../repos/fixDesk";
 import {
@@ -257,7 +257,6 @@ export async function runFixDeskClaims(pool: Pool): Promise<string> {
   return n ? `${n} lapsed claim(s) back in the queue` : "no claim lapsed";
 }
 
-const thingOf = (kind: string) => (kind === "idea" ? "idea" : "report");
 
 /**
  * THE LIVE JOB (`fix-desk-live`, every 15 minutes and once at boot): each planned root whose line is in the landed
@@ -275,10 +274,11 @@ export async function runFixDeskLive(deps: FixDeskDeps, landed: readonly string[
     if (!lines.has(landedEntry(root.id, root.reopenCount))) continue;
     if (!(await markLive(pool, root.id))) continue;
     live++;
-    told += await tellReporters(deps, root.id, liveEventKey(root.reopenCount), (r) => ({
-      title: `Live now: ${r.title.slice(0, 120)}`,
-      body: `The change for your ${thingOf(r.kind)} is live on the village. Is it fixed? Open it and say Yes or Not yet.`,
-    }));
+    // The same words a person at the desk sends when they mark it done (liveNotice, feedback.ts).
+    told += await tellReporters(deps, root.id, liveEventKey(root.reopenCount), (r) => {
+      const words = liveNotice(r.kind);
+      return { title: `${words.headline}: ${r.title.slice(0, 120)}`, body: words.line };
+    });
   }
   return live ? `${live} fix(es) live, ${told} reporter(s) told` : "nothing new is live";
 }

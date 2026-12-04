@@ -141,6 +141,18 @@ export function feedbackFingerprint(kind: string, title: string, detail: string)
  * ideas teaches members to stop sending them, and a soft non-answer costs
  * more trust than a clear no.
  */
+/**
+ * WHAT A REPORTER READS WHEN THEIR REPORT IS LIVE, one sentence wherever it comes from: a person at the desk marking it
+ * done (feedbackStatusNotice below) or the live job finding its fix in the running code (runFixDeskLive in
+ * fixDeskOrders.ts). They used to differ ("What you reported has been fixed" and "Live now"); the job's words are the
+ * plain ones, and they ask the question the report's card asks. Both notices read their title as
+ * `<headline>: <the report's title>`.
+ */
+export function liveNotice(kind: string): { headline: string; line: string } {
+  const thing = kind === "idea" ? "idea" : kind === "feedback" ? "feedback" : "report";
+  return { headline: "Live now", line: `The change for your ${thing} is live on the village. Is it fixed? Open it and say Yes or Not yet.` };
+}
+
 export function feedbackStatusNotice(
   status: string,
   kind: string,
@@ -158,10 +170,7 @@ export function feedbackStatusNotice(
         line: "It has a place in the work now. There is no date on it yet.",
       };
     case "done":
-      return {
-        headline: kind === "idea" ? "Your idea has been built" : kind === "feedback" ? "The team acted on your feedback" : "What you reported has been fixed",
-        line: "Have a look, and send it back in if it is still wrong.",
-      };
+      return liveNotice(kind);
     case "declined":
       return {
         headline: `We are leaving your ${thing} where it is`,
