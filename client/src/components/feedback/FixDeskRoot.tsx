@@ -5,7 +5,7 @@
  * lib/guideFeedback.ts describes).
  *
  * In the shell it is only listeners and a lazy boundary. Everything that draws (the sheet, the form, "Your reports",
- * a report's card) is FixDeskPanel's chunk, fetched on the first open.
+ * a report's card) is in the form's lazy chunk, fetched on the first open.
  *
  * What it hears:
  *   - a picture pasted anywhere outside a text field (fixDeskPaste.ts): the form opens with it attached;
@@ -39,7 +39,8 @@ export type DeskOpen =
   | { start: "form"; shot: File | null; capture: CaptureEnv }
   | { start: "reports"; report: string | null };
 
-const FixDeskPanel = lazy(() => import("./FixDeskPanel"));
+// From the form's own chunk, never a file of its own: see the note beside the re-export in GuideFeedback.tsx.
+const FixDeskPanel = lazy(() => import("./GuideFeedback").then((m) => ({ default: m.FixDeskPanel })));
 
 /** Take `#report-<id>` (or any fragment) off the address without a new history entry, so a reload does not reopen it. */
 export function clearHash(): void {

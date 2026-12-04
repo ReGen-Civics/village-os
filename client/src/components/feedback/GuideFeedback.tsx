@@ -58,6 +58,14 @@ import { askGuide, type GuideAnswer, type GuideReply } from "./askGuide";
 import { contextForForm, type ReportContext } from "./fixDeskContext";
 import { editableTarget, imageIn } from "./fixDeskPaste";
 
+/*
+ * THE FIX DESK'S PANEL RIDES IN THIS CHUNK (FixDeskRoot imports it from here). Imported from a file of its own, the
+ * root's lazy import made the panel one of "the shell's own lazy pieces", and the build grouped it into "lazy-shell",
+ * the file every page fetches after its first paint (vite.config.ts, lazyGroupPlan): every visitor would have paid
+ * for "Your reports" whether they opened it or not. Here it loads only with the form.
+ */
+export { default as FixDeskPanel } from "./FixDeskPanel";
+
 /** A computer whose browser offers its own "share this tab" picker. iOS Safari has none, nor does a phone's Chrome. */
 function canCaptureScreen(): boolean {
   try {
