@@ -15,13 +15,13 @@
 # agent a maintainer uses. It never fetches a report's picture: an issue is public.
 #
 # OFF UNTIL ITS SETTINGS EXIST. The job is skipped unless the repository variable FIX_DESK_URL is
-# set (the pattern module-review-agent.yml uses for its key). The token is the repository secret
-# FIX_DESK_TOKEN, made by the village's founder under Admin, Integrations. docs/FORK_RUNBOOK.md
+# set (the pattern module-review-agent.yml uses for its key). The desk key is the repository secret
+# FIX_DESK_TOKEN, saved by the village's founder in Admin, under Integrations (Fixes & features desk). docs/FORK_RUNBOOK.md
 # names both.
 #
 # WHY IT MUST NEVER GAIN A pull_request, pull_request_target, issues OR issue_comment TRIGGER.
-# Those events can be fired by anybody on a public repository. This job holds the desk token and a
-# token that writes issues, and it reads text a stranger can write (issue bodies, comments, pull
+# Those events can be fired by anybody on a public repository. This job holds the desk key and
+# GitHub's own permission to write issues, and it reads text a stranger can write (issue bodies, comments, pull
 # request bodies). On schedule and workflow_dispatch it runs only the default branch's own code,
 # so no outside contributor's event or branch can reach the secret, and it adds no check to any
 # pull request. Order text is untrusted here too: it reaches gh through files and argument lists
