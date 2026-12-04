@@ -36,6 +36,12 @@ On the open questions (the moon calendar above the companions on a phone, a comp
 > "yes to your suggestions"
 > "4. yes to showing the images if possible or whatever the builder needs."
 
+On what a public issue may show, and on how errors read (the spec writer had the bridge trim a page's address to its first part, and the desk answer a wrong key with a terse refusal):
+
+> "The public github issue can have the whole address - instead of "wrong token" give a more helpful error to non-technical people - everyday regular users will be using this game and giving feedback and helping co-create it."
+
+So: an issue shows the page's whole address; and every sentence this feature can show a person, a reporter or whoever connects a builder, says in plain words what happened and what to do next. The secret a builder holds is called "the desk key" wherever a person reads it.
+
 Everything else in this file is the spec writer's proposal and may be improved, never against the words above.
 
 ---
@@ -326,7 +332,7 @@ A builder works as a lane: one order, one branch, one draft pull request. It nev
 
 ### 8.1 The desk API (the general route)
 
-Opened by a token of its own: a sealed secret slot, `fix_desk_token`, that the founder types under Integrations. With no token set every route below answers 404; with a wrong one, 401. The token is compared in constant time, every route has `overLimit`, and the token reaches nothing else on the village.
+Opened by a token of its own: a sealed secret slot, `fix_desk_token`, that the founder types under Integrations. With no token set every route below answers 404; with a wrong one, 401. The token is compared in constant time, every route has `overLimit`, and the token reaches nothing else on the village. A person reads it as "the desk key". Every error the desk answers carries a plain `message` and, where there is something to do, a `whatToDo`, beside its machine code; the two bare 404s (desk off, no key set) confirm nothing and say nothing.
 
 | Route | What |
 |---|---|
@@ -374,7 +380,7 @@ A claim with no report for 48 hours returns to `queued` (a job). The token never
 - It is off until the repository has `FIX_DESK_URL` (a variable) and `FIX_DESK_TOKEN` (a secret), the pattern `module-review-agent.yml` uses.
 - Permissions: `contents: read`, `issues: write`, `pull-requests: read`.
 - It runs `node scripts/fix-desk.mjs sync-issues`, which does four things:
-  1. **Orders are shown as issues, and not yet claimed.** For each queued order with no issue yet (found by a hidden marker, `<!-- fix-desk:<id> -->`, on an issue carrying the `fix-desk` label), it opens one issue: the judge's title, the brief, the page's first path segment only (a deeper path can name a person, and an issue is public), a short reading of the context, a link to the builder's guide, and the labels `fix-desk` and `lane:green` or `lane:yellow`. An issue is public, so the bridge never fetches a picture; the issue says only that one exists for whoever holds the token. Showing an order claims nothing, so the founder's own builder and this route never starve each other: whoever starts first has it.
+  1. **Orders are shown as issues, and not yet claimed.** For each queued order with no issue yet (found by a hidden marker, `<!-- fix-desk:<id> -->`, on an issue carrying the `fix-desk` label), it opens one issue: the judge's title, the brief, the page's whole address (Rye, 4 Dec: "The public github issue can have the whole address"), a short reading of the context, a link to the builder's guide, and the labels `fix-desk` and `lane:green` or `lane:yellow`. An issue is public, so the bridge never fetches a picture; the issue says only that one exists for whoever holds the token. Showing an order claims nothing, so the founder's own builder and this route never starve each other: whoever starts first has it.
   2. **Taking an issue claims the order.** When an open `fix-desk` issue has an assignee and its order is still queued, the bridge claims it as `github:<repo>#<issue>`.
   3. **An order taken elsewhere closes its issue.** When an open issue's order is claimed by another builder, or is no longer an order at all, the bridge closes the issue with one line saying so.
   4. **Pull requests are reported back.** When a pull request whose body carries the line `Fix-Desk: <id>` exists, opened by an owner, member or collaborator, or carrying the `fix-desk` label (which only a person with triage rights can set), the bridge claims the order if it is still queued and reports `in_review` with `owner/repo#number`, once.
