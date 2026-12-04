@@ -1,0 +1,78 @@
+# The fix desk's GitHub bridge (scripts/fix-desk.mjs sync-issues; docs/FIX_DESK_SPEC.md 8.3).
+#
+# WHAT IT DOES. Every 30 minutes it asks the village's fix desk for queued work orders, opens one
+# issue per order (labels fix-desk and lane:green or lane:yellow), claims the order as
+# github:<repo>#<issue>, and reports a pull request back as in_review once its body carries the
+# line "Fix-Desk: <id>". From there a maintainer does what they like with the issue: assign their
+# own coding agent, run their own tool, or fix it by hand. Rye, 4 Dec 2026: "we also want the
+# github or general route for other maintainers".
+#
+# IT HOLDS NO AI KEY AND RUNS NO AGENT. It is a bridge and nothing more, so it serves whatever
+# agent a maintainer uses. It never fetches a report's picture: an issue is public.
+#
+# OFF UNTIL ITS SETTINGS EXIST. The job is skipped unless the repository variable FIX_DESK_URL is
+# set (the pattern module-review-agent.yml uses for its key). The token is the repository secret
+# FIX_DESK_TOKEN, made by the village's founder under Admin, Integrations. docs/FORK_RUNBOOK.md
+# names both.
+#
+# WHY IT MUST NEVER GAIN A pull_request, pull_request_target, issues OR issue_comment TRIGGER.
+# Those events can be fired by anybody on a public repository. This job holds the desk token and a
+# token that writes issues, and it reads text a stranger can write (issue bodies, comments, pull
+# request bodies). On schedule and workflow_dispatch it runs only the default branch's own code,
+# so no outside contributor's event or branch can reach the secret, and it adds no check to any
+# pull request. Order text is untrusted here too: it reaches gh through files and argument lists
+# inside the script, and no ${{ }} expression carrying it appears in a run: line below.
+name: fix-desk
+
+on:
+  schedule:
+    # Every 30 minutes, off the hour so it does not queue behind every other cron.
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Print what it would do, and write nothing"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+# One at a time: two runs together could both open an issue for the same order.
+concurrency:
+  group: fix-desk
+  cancel-in-progress: false
+
+jobs:
+  bridge:
+    # Off until the repository has the variable. `secrets` is not readable in a job-level if; the
+    # script refuses with its own message (exit 3) if the variable is set and the secret is not.
+    if: vars.FIX_DESK_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Orders to issues, pull requests back to the desk
+        env:
+          FIX_DESK_URL: ${{ vars.FIX_DESK_URL }}
+          FIX_DESK_TOKEN: ${{ secrets.FIX_DESK_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          DRY_INPUT: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_INPUT" = "true" ]; then
+            node scripts/fix-desk.mjs sync-issues --dry-run
+          else
+            node scripts/fix-desk.mjs sync-issues
+          fi
