@@ -200,7 +200,7 @@ export interface FixBoard {
  * The board. A repeat whose root is on the board is drawn inside the root's card (its words, who sent it and its picture
  * kept there); a repeat whose root fell beyond the 300 the read sends stands as a card of its own, so nothing goes unseen.
  */
-export function boardOf(rows: readonly FixRow[]): FixBoard {
+export function fixBoardOf(rows: readonly FixRow[]): FixBoard {
   const byId = new Map(rows.map((r) => [r.id, r]));
   const repeatsOf = new Map<string, FixRow[]>();
   const columns: Record<FixColumn, FixRow[]> = { waiting: [], building: [], live: [], declined: [] };

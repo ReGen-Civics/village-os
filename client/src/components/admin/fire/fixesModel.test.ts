@@ -3,7 +3,7 @@
  * root, the vitals, the green lane's tally, who may accept and lower a lane, and a failed read never drawn as a board.
  */
 import { describe, expect, it } from "vitest";
-import { acceptOpen, boardOf, cameBack, columnOf, greenTally, laneChoice, pageLink, readFixes, sameAsChoices, vitalsOf, TALLY_OF, type FixRow } from "./fixesModel";
+import { acceptOpen, fixBoardOf, cameBack, columnOf, greenTally, laneChoice, pageLink, readFixes, sameAsChoices, vitalsOf, TALLY_OF, type FixRow } from "./fixesModel";
 
 const item = (id: string, over: Record<string, unknown> = {}) => ({
   id,
@@ -51,7 +51,7 @@ describe("the columns", () => {
   });
 
   it("orders Waiting on you: red first, then by how many reported it, then the oldest", () => {
-    const b = boardOf(
+    const b = fixBoardOf(
       rows(
         item("old", { created_at: "2026-11-01T00:00:00.000Z" }),
         item("new", { created_at: "2026-12-03T00:00:00.000Z" }),
@@ -64,7 +64,7 @@ describe("the columns", () => {
   });
 
   it("draws a repeat inside its root, and on its own when its root is not on the board", () => {
-    const b = boardOf(rows(item("root", { repeats: 2 }), item("r1", { duplicate_of: "root" }), item("r2", { duplicate_of: "root" }), item("orphan", { duplicate_of: "far-away" })));
+    const b = fixBoardOf(rows(item("root", { repeats: 2 }), item("r1", { duplicate_of: "root" }), item("r2", { duplicate_of: "root" }), item("orphan", { duplicate_of: "far-away" })));
     expect(b.columns.waiting.map((r) => r.id).sort()).toEqual(["orphan", "root"]);
     expect(b.repeatsOf.get("root")?.map((r) => r.id)).toEqual(["r1", "r2"]);
     expect(b.byId.has("r1")).toBe(true);
@@ -73,7 +73,7 @@ describe("the columns", () => {
 
 describe("the vitals and the tally", () => {
   it("counts each column once, and the reporters' word on live fixes, repeats included", () => {
-    const b = boardOf(
+    const b = fixBoardOf(
       rows(
         item("w"),
         item("b", { status: "planned", work_state: "queued" }),
