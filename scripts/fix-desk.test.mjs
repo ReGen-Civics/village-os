@@ -31,7 +31,7 @@ import { AREA_WORDS, HELP, MESSAGES, cleanText, fixDeskIds, issueBody, judge, re
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TOOL = path.join(HERE, "fix-desk.mjs");
-const TOKEN = "fdt_SECRET_9f8e7d6c5b4a_never_printed";
+const TOKEN = "fdt_SECRET_9f8e7d6c5b4a_never_printed"; // module-review-ok: a made-up value the test hands its own stand-in desk, to prove the tool never prints it
 
 let failures = 0;
 let assertions = 0;
@@ -377,6 +377,8 @@ g("init", "-q", "-b", "main");
 g("config", "user.email", "test@example.invalid");
 g("config", "user.name", "test");
 g("config", "core.autocrlf", "false");
+// Windows ignores a file's mode unless told to read it. Reading it here makes this machine behave as CI's does.
+g("config", "core.fileMode", "true");
 const write = (rel, text) => {
   fs.mkdirSync(path.dirname(path.join(REPO, rel)), { recursive: true });
   fs.writeFileSync(path.join(REPO, rel), text);
@@ -394,7 +396,8 @@ const BASE = g("rev-parse", "HEAD");
 
 /** A commit on its own branch from BASE, and the lane read for it. */
 async function laneOf(name, change, env = {}, { addAll = true } = {}) {
-  g("checkout", "-q", "-B", name, BASE);
+  // -f: a case that wrote only to the index (a mode, a link) leaves the files on disk behind it; each case starts from BASE as it was.
+  g("checkout", "-q", "-f", "-B", name, BASE);
   change();
   if (addAll) g("add", "-A");
   g("commit", "-q", "--allow-empty", "-m", name);
