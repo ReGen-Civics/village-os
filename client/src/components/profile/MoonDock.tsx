@@ -52,10 +52,10 @@
  *
  * SINCE 4 DEC 2026 THE PHONE'S LEFT CORNER IS THE COMPANIONS' (Rye: "agents on
  * the left and fab on the right"), so below `md` the two would stand on the
- * same spot. Until Rye rules where the moon goes on a phone (the fix desk's
- * question 2), it stands directly ABOVE the companions in the same left column,
- * both pressable, neither covering the other. From `md` up nothing moved: the
- * moon bottom left, the companions bottom right, level.
+ * same spot. So on a phone the moon stands directly ABOVE the companions in the
+ * same left column, both pressable, neither covering the other (offered as the
+ * fix desk's question 2; Rye, 4 Dec 2026: "yes to your suggestions"). From `md`
+ * up nothing moved: the moon bottom left, the companions bottom right, level.
  *
  * ── REACHABLE WITHOUT A MOUSE ────────────────────────────────────────────
  *
