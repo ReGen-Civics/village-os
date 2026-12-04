@@ -238,7 +238,8 @@ export const NAV: readonly NavEntry[] = [
       { href: "/network", label: "Village Network", module: "network", newcomers: "in-use", sub: "Our story" },
       { href: "/feed", label: "Feed", module: "feed", newcomers: "in-use", sub: "Conversations" },
       { href: "/forum", label: "Forum", module: "forum", newcomers: "in-use", sub: "Conversations" },
-      { href: "/feedback", label: "Share Feedback", sub: "Conversations" },
+      // Fixes & features (the fix desk, 4 Dec 2026: one name on every way in). The address is the old page's, which opens the form.
+      { href: "/feedback", label: "Fixes & features", sub: "Conversations" },
       // Public since #1528 (the lead, 24 Nov 2026: the wall shows a visitor first names only).
       { href: "/gratitude", label: "Gratitude", token: "recognition" },
       { href: "/events", label: "Events", module: "events", newcomers: "in-use", sub: "Gatherings" },
