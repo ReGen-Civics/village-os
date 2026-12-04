@@ -89,6 +89,7 @@ describe("the Fire's board of Fixes & features", () => {
     const { container } = render(<FixesView token="t" open="back" onOpen={() => {}} />);
     await waitFor(() => expect(container.querySelector('[data-fixes-act="requeue"]')).not.toBeNull());
     expect(container.querySelector('[data-fixes-act="accept"]')).toBeNull();
+    expect(container.querySelector('[data-fixes-card="back"]')!.textContent).toContain("A builder gave it up");
     fireEvent.click(container.querySelector('[data-fixes-act="requeue"]')!);
     await waitFor(() => expect(container.querySelector('[data-fixes-open="back"] [data-fixes-said="ok"]')).not.toBeNull());
     expect(calls.filter((c) => c.method === "POST").map((c) => c.url)).toEqual(["/api/admin/feedback/back/requeue"]);

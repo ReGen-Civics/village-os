@@ -25,7 +25,7 @@ import { gardenRead, ReadLine, type GardenRead } from "@/components/admin/garden
 import FeedbackCut from "@/components/admin/FeedbackCut";
 import { BTN_SECONDARY, EYEBROW, HINT } from "@/components/journey/look";
 import { useOptionalAuth } from "@/contexts/AuthContext";
-import { boardOf, greenTally, peopleOn, readFixes, vitalsOf, FIX_COLUMNS, type FixColumn, type FixesRead, type FixRow } from "./fixesModel";
+import { boardOf, cameBack, greenTally, peopleOn, readFixes, vitalsOf, FIX_COLUMNS, type FixColumn, type FixesRead, type FixRow } from "./fixesModel";
 import FixCard from "./FixCard";
 import { DIAL_DOOR, KindWord, LaneMark, openInAdmin, WorkLine, type Said } from "./FixBits";
 
@@ -299,7 +299,7 @@ function Face({ row, on, said, onOpen }: { row: FixRow; on: boolean; said: Said 
           <Plural context="the Fire, fixes board: how many times a live fix came back as not fixed" value={row.reopenCount} one="Came back once" other="Came back # times" />
         </span>
       ) : null}
-      {row.status === "planned" && row.workState ? <WorkLine row={row} /> : null}
+      {(row.status === "planned" || cameBack(row)) && row.workState ? <WorkLine row={row} /> : null}
       {said ? <span className="fx-face-line" data-fixes-said={said.ok ? "ok" : "no"}>{said.text}</span> : null}
     </button>
   );

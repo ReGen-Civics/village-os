@@ -23,7 +23,7 @@ import FeedbackShot from "@/components/admin/FeedbackShot";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import { BTN_PRIMARY, BTN_SECONDARY, FIELD, HINT } from "@/components/journey/look";
 import { NOTE_MAX, WORK_BRIEF_MAX, type FeedbackStatus, type JudgeLane, type NoteAuthor } from "@shared/fixDesk";
-import { acceptOpen, laneChoice, pageLink, peopleOn, sameAsChoices, type AcceptAnswerReason, type FixRow } from "./fixesModel";
+import { acceptOpen, cameBack, laneChoice, pageLink, peopleOn, sameAsChoices, type AcceptAnswerReason, type FixRow } from "./fixesModel";
 import { KindWord, LaneMark, WorkLine, type Said } from "./FixBits";
 
 interface Answer {
@@ -250,7 +250,7 @@ export default function FixCard({ row, repeats, root, rows, token, founder, desk
           <Plural context="the Fire, fixes board: how many times a live fix came back as not fixed" value={row.reopenCount} one="Came back once" other="Came back # times" />
         </p>
       ) : null}
-      {row.status === "planned" ? (
+      {row.status === "planned" || cameBack(row) ? (
         <p className="fx-meta" data-fixes-work={row.workState ?? "none"}>
           {row.workState ? <WorkLine row={row} /> : <Trans context="the Fire, fixes board: accepted while the fix desk was off">Accepted. It is not a work order: the fix desk was off when it was accepted.</Trans>}
         </p>
