@@ -6,6 +6,8 @@
  *          that's in the Hall right now"): Waiting, Held, Decided, Batches, Approvals and Decisions, drawn exactly as
  *          the Hall drew them (hall/panel.tsx ReviewView) at the Fire's own address. Their old Hall addresses land here
  *          (shared/gardenHomes.ts). The one-list rethink is step 5.
+ *          Fixes & features (docs/FIX_DESK_SPEC.md section 7): the board of every report, FixesView.tsx, in this same
+ *          chunk, so it costs a member's page nothing and the Fire one fetch.
  *
  * No Rail of its own: the review views bring the Hall's rail inside their frame. No Dock: Today's one main act is the
  * Next card's door, drawn in the work.
@@ -14,11 +16,19 @@ import type { PlaceViewProps } from "@/components/admin/gardenMount/placeKit";
 import { ReviewView } from "@/components/admin/hall/panel";
 import { FireFrame } from "./frame";
 import TodayView from "./TodayView";
+import FixesView from "./FixesView";
 
 /** The base every review link keeps while the review views live in the Fire. */
 const FIRE_BASE = "/admin?place=fire";
 
-export function View({ view, params, onOpenTab, onOpenView }: PlaceViewProps) {
+export function View({ view, params, token, onOpenTab, onOpenView }: PlaceViewProps) {
+  if (view === "fixes") {
+    return (
+      <FireFrame>
+        <FixesView token={token} open={params.id ?? null} onOpen={(id) => onOpenView("fixes", id ? { id } : {})} />
+      </FireFrame>
+    );
+  }
   if (view !== "today") return <ReviewView view={view} params={params} onOpenView={onOpenView} base={FIRE_BASE} />;
   return (
     <FireFrame>

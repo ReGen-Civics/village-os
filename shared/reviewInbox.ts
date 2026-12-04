@@ -507,11 +507,34 @@ export function fromAssistantDrafts(body: unknown): InboxItem[] {
   });
 }
 
-/** `GET /api/admin/feedback`: feedback nobody has read yet. */
+/**
+ * Whether a report from `GET /api/admin/feedback` waits on the desk (docs/FIX_DESK_SPEC.md section 7):
+ *   - nobody has read it yet (`new`), as always;
+ *   - it was accepted and came back: a reporter said "Not yet" (`work_state` `reopened`) or a builder gave it up
+ *     (`gave_up`), so the desk decides again;
+ *   - it is open (`new`, `seen` or `planned`) and its newest note is the reporter's: they answered the desk's question
+ *     and wait for it to be read.
+ * A body from before the fix desk (no `work_state`, no `notes`) lists exactly what it listed before: the `new` ones.
+ */
+export function feedbackWaits(f: Record<string, unknown>): boolean {
+  const status = f.status === undefined || f.status === null || f.status === "" ? "new" : String(f.status);
+  if (status === "new") return true;
+  if (status === "planned" && (f.work_state === "reopened" || f.work_state === "gave_up")) return true;
+  if (status !== "seen" && status !== "planned") return false;
+  const notes = list(f.notes);
+  const newest = obj(notes[notes.length - 1]);
+  return newest?.authorKind === "reporter";
+}
+
+/**
+ * `GET /api/admin/feedback`: the reports that wait on the desk (`feedbackWaits`). The door is the Feedback tab's own
+ * address, which in the garden opens the Fire's board (the Fire's place.ts `serves`, view `fixes`) and with the garden
+ * off opens the old tab, so the row lands on the board for everyone who has it and on a working page for everyone else.
+ */
 export function fromFeedback(body: unknown): InboxItem[] {
   return list(obj(body)?.items).flatMap((x) => {
     const f = obj(x);
-    if (!f || f.id === undefined || f.id === null || (f.status && f.status !== "new")) return [];
+    if (!f || f.id === undefined || f.id === null || !feedbackWaits(f)) return [];
     return [{ key: `feedback:${f.id}`, source: "feedback" as const, kind: String(f.kind ?? "feedback"), code: null, summary: line(f.title, "Feedback to read"), filedAt: str(f.created_at), batch: null, decideAt: "/admin?tab=feedback", touchesPerson: false }];
   });
 }
@@ -656,7 +679,12 @@ export function fromInviteRequests(body: unknown): InboxItem[] {
  */
 export function unlistedFromFeedback(body: unknown): Partial<Record<InboxSource, number>> {
   const waiting = Number(obj(obj(body)?.totals)?.waiting);
-  const sent = fromFeedback(body).length;
+  // `totals.waiting` counts the unread (`new`) ones only, so only those of the rows sent are taken from it: a reopened
+  // report or an answered question listed above is not one of the unread beyond the 300.
+  const sent = list(obj(body)?.items).filter((x) => {
+    const f = obj(x);
+    return !!f && f.id !== undefined && f.id !== null && (f.status === undefined || f.status === null || f.status === "" || f.status === "new");
+  }).length;
   return { feedback: Number.isFinite(waiting) && waiting > sent ? Math.floor(waiting - sent) : 0 };
 }
 

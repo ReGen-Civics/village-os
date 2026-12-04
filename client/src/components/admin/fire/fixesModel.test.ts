@@ -1,0 +1,140 @@
+/**
+ * THE FIRE'S BOARD AS DATA (docs/FIX_DESK_SPEC.md section 7): the columns, Waiting on you's order, repeats inside their
+ * root, the vitals, the green lane's tally, who may accept and lower a lane, and a failed read never drawn as a board.
+ */
+import { describe, expect, it } from "vitest";
+import { acceptOpen, boardOf, columnOf, greenTally, laneChoice, pageLink, readFixes, sameAsChoices, vitalsOf, TALLY_OF, type FixRow } from "./fixesModel";
+
+const item = (id: string, over: Record<string, unknown> = {}) => ({
+  id,
+  kind: "bug",
+  title: `Report ${id}`,
+  detail: "Words",
+  status: "new",
+  created_at: "2026-12-01T10:00:00.000Z",
+  submitted_by: "m-ana",
+  submitter_name: "Ana",
+  repeats: 0,
+  notes: [],
+  ...over,
+});
+const rows = (...items: Record<string, unknown>[]): FixRow[] => readFixes({ items })!.rows;
+
+describe("reading the feedback list", () => {
+  it("a body that is not the list is a failed read, never an empty board", () => {
+    for (const bad of [null, {}, { items: "x" }, [], "x"]) expect(readFixes(bad)).toBeNull();
+    expect(readFixes({ items: [] })).toMatchObject({ rows: [], total: null, desk: null });
+  });
+
+  it("keeps every field the old tab showed, and the dials", () => {
+    const r = readFixes({ items: [item("a", { screenshot_file: "fb-1.png", page_url: "/wall", relayed_at: "2026-12-02T00:00:00.000Z", judge_lane: "red", reporter_verdict: "fixed" })], totals: { all: 900 }, relayOn: true, relayDialOn: true, hubConfigured: true, desk: { on: true, greenLane: "auto" } })!;
+    expect(r.total).toBe(900);
+    expect(r.desk).toEqual({ on: true, greenLane: "auto" });
+    expect(r.rows[0]).toMatchObject({ kind: "bug", title: "Report a", detail: "Words", submitterName: "Ana", signed: true, hasPicture: true, pageUrl: "/wall", relayedAt: "2026-12-02T00:00:00.000Z", lane: "red", verdict: "fixed", status: "new" });
+    // An unknown lane or state is read as none, never passed through.
+    expect(rows(item("b", { judge_lane: "purple", work_state: "flying" }))[0]).toMatchObject({ lane: null, workState: null });
+  });
+});
+
+describe("the columns", () => {
+  it("Waiting on you holds new, seen, and what came back; Being built the rest of accepted; Live and Declined their own", () => {
+    expect(columnOf({ status: "new", workState: null })).toBe("waiting");
+    expect(columnOf({ status: "seen", workState: null })).toBe("waiting");
+    expect(columnOf({ status: "planned", workState: "reopened" })).toBe("waiting");
+    expect(columnOf({ status: "planned", workState: "gave_up" })).toBe("waiting");
+    for (const s of ["queued", "claimed", "in_review", null] as const) expect(columnOf({ status: "planned", workState: s })).toBe("building");
+    expect(columnOf({ status: "done", workState: "live" })).toBe("live");
+    expect(columnOf({ status: "declined", workState: null })).toBe("declined");
+  });
+
+  it("orders Waiting on you: red first, then by how many reported it, then the oldest", () => {
+    const b = boardOf(
+      rows(
+        item("old", { created_at: "2026-11-01T00:00:00.000Z" }),
+        item("new", { created_at: "2026-12-03T00:00:00.000Z" }),
+        item("many", { repeats: 3, created_at: "2026-12-04T00:00:00.000Z" }),
+        item("red", { judge_lane: "red", created_at: "2026-12-04T00:00:00.000Z" }),
+        item("red-old", { judge_lane: "red", created_at: "2026-11-20T00:00:00.000Z" }),
+      ),
+    );
+    expect(b.columns.waiting.map((r) => r.id)).toEqual(["red-old", "red", "many", "old", "new"]);
+  });
+
+  it("draws a repeat inside its root, and on its own when its root is not on the board", () => {
+    const b = boardOf(rows(item("root", { repeats: 2 }), item("r1", { duplicate_of: "root" }), item("r2", { duplicate_of: "root" }), item("orphan", { duplicate_of: "far-away" })));
+    expect(b.columns.waiting.map((r) => r.id).sort()).toEqual(["orphan", "root"]);
+    expect(b.repeatsOf.get("root")?.map((r) => r.id)).toEqual(["r1", "r2"]);
+    expect(b.byId.has("r1")).toBe(true);
+  });
+});
+
+describe("the vitals and the tally", () => {
+  it("counts each column once, and the reporters' word on live fixes, repeats included", () => {
+    const b = boardOf(
+      rows(
+        item("w"),
+        item("b", { status: "planned", work_state: "queued" }),
+        item("l", { status: "done", work_state: "live", reporter_verdict: "fixed", repeats: 2 }),
+        item("l1", { status: "new", duplicate_of: "l", reporter_verdict: "not_fixed" }),
+        item("l2", { status: "new", duplicate_of: "l" }),
+        item("d", { status: "declined" }),
+      ),
+    );
+    expect(vitalsOf(b)).toEqual({ waiting: 1, building: 1, live: 1, fixed: 1, notFixed: 1, unsaid: 1 });
+  });
+
+  it("reads the last twenty a person decided, and how many green ones they accepted", () => {
+    const decided = Array.from({ length: 25 }, (_, i) =>
+      item(`p${i}`, {
+        judge_lane: i % 2 === 0 ? "green" : "yellow",
+        status: "planned",
+        accepted_how: "person",
+        accepted_at: new Date(Date.UTC(2026, 10, 1 + i)).toISOString(),
+      }),
+    );
+    const others = [
+      item("judge-accepted", { judge_lane: "green", status: "planned", accepted_how: "green", accepted_at: "2026-12-30T00:00:00.000Z" }),
+      item("unjudged", { status: "declined" }),
+      item("declined-green", { judge_lane: "green", status: "declined", created_at: "2026-12-29T00:00:00.000Z" }),
+    ];
+    const t = greenTally(rows(...decided, ...others));
+    expect(t.decided).toBe(TALLY_OF);
+    // The newest twenty: the green decline, then p24 down to p6. Green among them: the decline and p6, p8 ... p24 (10).
+    expect(t.green).toBe(11);
+    expect(t.greenAccepted).toBe(10);
+    expect(greenTally([])).toEqual({ decided: 0, green: 0, greenAccepted: 0 });
+  });
+});
+
+describe("who may press", () => {
+  it("Accept: a red report only for a founder, a repeat never, and only while it waits", () => {
+    expect(acceptOpen({ lane: "red", duplicateOf: null, status: "new" }, false)).toBe("founder-only");
+    expect(acceptOpen({ lane: "red", duplicateOf: null, status: "new" }, true)).toBe("ok");
+    expect(acceptOpen({ lane: "yellow", duplicateOf: null, status: "seen" }, false)).toBe("ok");
+    expect(acceptOpen({ lane: null, duplicateOf: "x", status: "new" }, true)).toBe("repeat");
+    expect(acceptOpen({ lane: null, duplicateOf: null, status: "planned" }, true)).toBe("not-waiting");
+  });
+
+  it("the lane: only a founder lowers red; anyone raises or keeps it", () => {
+    expect(laneChoice("red", "yellow", false)).toBe("founder-only");
+    expect(laneChoice("red", "green", false)).toBe("founder-only");
+    expect(laneChoice("red", "red", false)).toBe("ok");
+    expect(laneChoice("red", "green", true)).toBe("ok");
+    expect(laneChoice("green", "red", false)).toBe("ok");
+    expect(laneChoice(null, "green", false)).toBe("ok");
+  });
+
+  it("Same as: the open roots, never itself, never a repeat, never a closed report", () => {
+    const all = rows(item("self"), item("open"), item("built", { status: "planned" }), item("rep", { duplicate_of: "open" }), item("live", { status: "done" }), item("no", { status: "declined" }));
+    expect(sameAsChoices(all, all[0]).map((r) => r.id).sort()).toEqual(["built", "open"]);
+  });
+});
+
+describe("the page as a link", () => {
+  it("a path of this village only, from the context first", () => {
+    expect(pageLink({ pageUrl: "https://elsewhere.example/x", context: null })).toBeNull();
+    expect(pageLink({ pageUrl: "/wall?x=1", context: null })).toBe("/wall?x=1");
+    expect(pageLink({ pageUrl: "//evil.example/x", context: null })).toBeNull();
+    expect(pageLink({ pageUrl: null, context: { path: "/quests/q-1" } as never })).toBe("/quests/q-1");
+  });
+});
