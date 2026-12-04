@@ -45,6 +45,11 @@ ALTER TABLE `feedback_items`
   ADD COLUMN `claimed_by` varchar(80) NULL,
   ADD COLUMN `claimed_at` timestamp NULL;
 
+-- live_at is when a fix went live on this village (markLive sets it as the root moves), so the Fire's board counts
+-- the fixes that went live in the last 30 days. Its own statement, so it joins cleanly with the other lanes' columns.
+ALTER TABLE `feedback_items`
+  ADD COLUMN `live_at` timestamp NULL;
+
 -- The desk's board reads by how far the work is, and a root report counts its repeats.
 ALTER TABLE `feedback_items`
   ADD KEY `feedback_work_idx` (`work_state`, `created_at`),

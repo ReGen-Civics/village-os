@@ -19,7 +19,7 @@ import { boolVar, numberVar } from "./variables";
 import { PLATFORM_VERSION } from "./identity";
 import { reportLink, villageOrigin } from "./fixDeskLink";
 import { actsAsFounder } from "../repos/agentAccounts";
-import { acceptRow, deskRowById, insertNote, roleOf, rootAndRepeats, type DeskRow } from "../repos/fixDesk";
+import { acceptRow, deskRowById, insertNote, requeueRow, roleOf, rootAndRepeats, type DeskRow } from "../repos/fixDesk";
 import { cleanWords, NOTE_MAX, type AcceptedHow, type AcceptRefusal } from "../../shared/fixDesk";
 import { readStoredContext } from "../../shared/fixDeskContext";
 
@@ -145,4 +145,46 @@ export async function askReporter(deps: FixDeskDeps, id: string, body: string, b
     body: words.slice(0, 300),
   }));
   return { ok: true, noteId, told };
+}
+
+/** Why "Build it again" did not land, for the board to say in plain words. */
+export type RequeueRefusal = "not_found" | "is_repeat" | "not_back" | "desk_off" | "red_needs_founder" | "day_cap";
+export type RequeueResult = { ok: true; told: number } | { ok: false; reason: RequeueRefusal };
+
+/** Whether a report came back to the desk in a shape "Build it again" takes (server/repos/fixDesk.ts `CAME_BACK`). */
+const cameBack = (r: Pick<DeskRow, "status" | "workState">): boolean =>
+  (r.status === "planned" && (r.workState === "reopened" || r.workState === "gave_up")) || (r.status === "seen" && r.workState === "gave_up");
+
+/**
+ * BUILD IT AGAIN: a report that came back (its reporter said "Not yet", or a builder gave it up) becomes a work order
+ * again, in one press. Only while the fix desk is on (off, nothing would build). Counts against the day's orders as an
+ * acceptance does; 0 means none. A red report only on a founder's own press. Tells the reporter and the reporters of its
+ * repeats. Read, decide, then one guarded write (requeueRow), so a refused press changes nothing.
+ */
+export async function requeueFeedback(deps: FixDeskDeps, id: string, byUserId: string | null): Promise<RequeueResult> {
+  const pool = deps.getPool();
+  const row = await deskRowById(pool, id);
+  if (!row) return { ok: false, reason: "not_found" };
+  if (row.duplicateOf) return { ok: false, reason: "is_repeat" };
+  if (!cameBack(row)) return { ok: false, reason: "not_back" };
+  if (!boolVar("feedback.fix_desk")) return { ok: false, reason: "desk_off" };
+  if (row.judgeLane === "red") {
+    const role = byUserId ? await roleOf(pool, byUserId) : null;
+    if (!byUserId || !(await actsAsFounder(pool, { id: byUserId, role }))) return { ok: false, reason: "red_needs_founder" };
+  }
+  const dayCap = Math.max(0, Math.floor(numberVar("feedback.fix_desk_day_orders")));
+  if (dayCap <= 0) return { ok: false, reason: "day_cap" };
+  const moved = await requeueRow(pool, { id, byUserId, dayCap });
+  if (!moved) {
+    const now = await deskRowById(pool, id);
+    if (!now) return { ok: false, reason: "not_found" };
+    if (now.duplicateOf) return { ok: false, reason: "is_repeat" };
+    return { ok: false, reason: cameBack(now) ? "day_cap" : "not_back" };
+  }
+  // A key of its own for each press: the state guard above already stops a second press from ringing twice.
+  const told = await tellReporters(deps, id, `again:${Date.now()}`, (r) => ({
+    title: `We are having another go at this: ${r.title.slice(0, 120)}`,
+    body: "We are having another go at this. You will hear here when it is live, and you can say then whether it is fixed.",
+  }));
+  return { ok: true, told };
 }

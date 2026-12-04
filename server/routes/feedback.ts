@@ -19,6 +19,15 @@
  * returns them with the notes and the repeat count, and PUT /api/admin/feedback/:id takes duplicateOf, workBrief
  * and judgeLane.
  *
+ * The Fire's board (the spec's piece 5, section 7) adds the desk's two presses, with their one caller:
+ *
+ *   POST /api/admin/feedback/:id/accept   accept a waiting report (acceptFeedback, a person's press)
+ *   POST /api/admin/feedback/:id/ask      ask its reporter a question (askReporter)
+ *   POST /api/admin/feedback/:id/requeue  build a report that came back again (requeueFeedback)
+ *   GET  /api/admin/feedback/helpers      who sent the reports the village acted on (section 7a), admins only
+ *
+ * and the PUT takes `reply`, the desk's own sentence with a decline, and leaves an admin trace when a lane is corrected.
+ *
  * MOVED OUT OF server/index.ts UNCHANGED. Every line of the four handlers
  * below is byte for byte what stood in the monolith, with one substitution:
  * `mergedConfig().project.name` is now `projectName()`, the same function under
@@ -38,9 +47,10 @@ import path from "node:path";
 import type { Express, Request, Response } from "express";
 import multer from "multer";
 import type { AppDeps } from "../lib/appDeps";
-import { boolVar } from "../lib/variables";
+import { boolVar, stringVar } from "../lib/variables";
 import { recordEvent } from "../lib/events";
 import { feedbackTotals } from "../repos/feedbackTotals";
+import { fixDeskHelpers } from "../repos/fixDeskHelpers";
 import {
   buildersSeePicture,
   FEEDBACK_SHOT_PREFIX,
@@ -69,7 +79,7 @@ import {
   setDuplicateOf,
   setVerdict,
 } from "../repos/fixDesk";
-import { serverStamp, tellReporters } from "../lib/fixDesk";
+import { acceptFeedback, askReporter, requeueFeedback, serverStamp, tellReporters, type RequeueRefusal } from "../lib/fixDesk";
 import { FEEDBACK_DETAIL_MIN, FEEDBACK_SHOT_MAX_BYTES, FEEDBACK_TITLE_MIN, isFeedbackKind, suggestTitle } from "../../shared/feedbackItems";
 import {
   cleanWords,
@@ -84,6 +94,7 @@ import {
   UNDERSTOOD_MAX,
   WORK_BRIEF_MAX,
   type JudgeLane,
+  type AcceptRefusal,
 } from "../../shared/fixDesk";
 import { cleanContextPath, readStoredContext, sanitizeReportContext, scrubContextText, stampReportContext } from "../../shared/fixDeskContext";
 
@@ -364,7 +375,124 @@ export function register(app: Express, deps: Deps): void {
       relayOn: feedbackIsShared(),
       relayDialOn: boolVar("platform.feedback_relay"),
       hubConfigured: feedbackHubUrl().length > 0,
+      // The Fire's board reads the two dials that change what it says: whether accepted work becomes a work order, and
+      // whether a green report still waits for a person (docs/FIX_DESK_SPEC.md section 7).
+      desk: { on: boolVar("feedback.fix_desk"), greenLane: stringVar("feedback.green_lane") === "auto" ? "auto" : "hold" },
     });
+  });
+
+  /*
+   * THE DESK'S TWO PRESSES (docs/FIX_DESK_SPEC.md section 5.2), each a thin door over the spine's function
+   * (server/lib/fixDesk.ts). Open to whoever may triage today: `isAdmin`, which also lets a holder of the route's power
+   * through (server/lib/operatorRoutes.ts, `intake.moderate`, as the PUT). An agent's account never presses either:
+   * accepting puts work in the queue and asking writes to a member in the desk's name, and both are a person's.
+   */
+  async function deskPerson(req: Request, res: Response): Promise<{ id: string | null } | null> {
+    if (!(await isAdmin(req))) {
+      res.status(401).json({ error: "auth_required" });
+      return null;
+    }
+    const me = await authedUser(req);
+    const id = me?.id != null ? String(me.id) : null;
+    if (id && (await isAgentAccount(getPool(), id))) {
+      res.status(403).json({ error: "A person presses this at the desk. An agent's account cannot.", reason: "agent_account" });
+      return null;
+    }
+    if (await overLimit(`feedback-desk:${id ?? clientIp(req)}`, 300, HOUR)) {
+      res.status(429).json({ error: "That is a lot of presses for one hour. Try again soon.", reason: "rate" });
+      return null;
+    }
+    return { id };
+  }
+
+  /** What each refusal of `acceptFeedback` answers: a status that fits, and one plain sentence the board shows. */
+  const ACCEPT_REFUSED: Record<AcceptRefusal, { status: number; error: string }> = {
+    not_found: { status: 404, error: "That report is not here any more. Reload the board." },
+    is_repeat: { status: 409, error: "This report repeats another one. Accept the first report instead." },
+    not_waiting: { status: 409, error: "This report is no longer waiting. Somebody has already moved it." },
+    not_founder: { status: 403, error: "Only a founder's own report is accepted this way." },
+    red_needs_founder: { status: 403, error: "A red report is accepted only by a founder." },
+    not_green: { status: 409, error: "Only a report the judge called green is accepted this way." },
+    day_cap: { status: 409, error: "Today's work orders are used up. Try again later, or raise Work orders a day in the Greenhouse." },
+  };
+
+  app.post("/api/admin/feedback/:id/accept", async (req, res) => {
+    const me = await deskPerson(req, res);
+    if (!me) return;
+    const r = await acceptFeedback({ getPool, notify }, reportId(req), "person", me.id);
+    if (!r.ok) {
+      const no = ACCEPT_REFUSED[r.reason];
+      return res.status(no.status).json({ error: no.error, reason: r.reason });
+    }
+    void recordEvent(getPool(), {
+      kind: "audit", text: `feedback:accepted:${r.queued ? "queued" : "planned"}`,
+      actorUserId: me.id, entityType: "feedback", entityRef: reportId(req), audience: "admin",
+    });
+    res.json({ success: true, queued: r.queued, told: r.told });
+  });
+
+  const ASK_REFUSED: Record<"not_found" | "empty" | "anonymous", { status: number; error: string }> = {
+    not_found: { status: 404, error: "That report is not here any more. Reload the board." },
+    empty: { status: 400, error: "Write the question first." },
+    anonymous: { status: 409, error: "Nobody signed this report, so a question cannot reach anyone." },
+  };
+
+  app.post("/api/admin/feedback/:id/ask", async (req, res) => {
+    const me = await deskPerson(req, res);
+    if (!me) return;
+    // The note names who asked. A desk with no account behind it has nobody to name, so it does not ask.
+    if (!me.id) return res.status(403).json({ error: "Sign in as yourself to ask a question.", reason: "no_person" });
+    const r = await askReporter({ getPool, notify }, reportId(req), String(req.body?.body ?? ""), me.id);
+    if (!r.ok) {
+      const no = ASK_REFUSED[r.reason];
+      return res.status(no.status).json({ error: no.error, reason: r.reason });
+    }
+    void recordEvent(getPool(), {
+      kind: "audit", text: "feedback:asked",
+      actorUserId: me.id, entityType: "feedback", entityRef: reportId(req), audience: "admin",
+    });
+    res.json({ success: true, noteId: r.noteId, told: r.told });
+  });
+
+  /** What each refusal of `requeueFeedback` answers, in the same plain words. */
+  const REQUEUE_REFUSED: Record<RequeueRefusal, { status: number; error: string }> = {
+    not_found: { status: 404, error: "That report is not here any more. Reload the board." },
+    is_repeat: { status: 409, error: "This report repeats another one. Build the first report again instead." },
+    not_back: { status: 409, error: "This report has not come back to the desk, so there is nothing to build again. Reload the board." },
+    desk_off: { status: 409, error: "The fix desk is off, so nothing would be built. Turn it on in the Greenhouse first." },
+    red_needs_founder: { status: 403, error: "A red report is sent to be built only by a founder. Ask a founder to press it." },
+    day_cap: { status: 409, error: "Today's work orders are used up. Try again later, or raise Work orders a day in the Greenhouse." },
+  };
+
+  /**
+   * BUILD IT AGAIN (the coordinator's review, 4 Dec 2026): a report that came back ("Not yet", or a builder gave it up)
+   * becomes a work order again in one press. Same door as accept and ask.
+   */
+  app.post("/api/admin/feedback/:id/requeue", async (req, res) => {
+    const me = await deskPerson(req, res);
+    if (!me) return;
+    const r = await requeueFeedback({ getPool, notify }, reportId(req), me.id);
+    if (!r.ok) {
+      const no = REQUEUE_REFUSED[r.reason];
+      return res.status(no.status).json({ error: no.error, reason: r.reason });
+    }
+    void recordEvent(getPool(), {
+      kind: "audit", text: "feedback:requeued",
+      actorUserId: me.id, entityType: "feedback", entityRef: reportId(req), audience: "admin",
+    });
+    res.json({ success: true, queued: true, told: r.told });
+  });
+
+  /**
+   * WHO HELPED (docs/FIX_DESK_SPEC.md section 7a, the tracking half). Rye, 4 Dec 2026: "Also we want to track who's
+   * giving fixes/feature requests and which ones are accepted so that we can give them tokens for helping evolve it."
+   * Admins only, by his word ("yes admins only for the board"): deliberately NOT in server/lib/operatorRoutes.ts, so no
+   * power widens it. An agent's account is refused as at the other desk doors. It reads every report and writes nothing.
+   */
+  app.get("/api/admin/feedback/helpers", async (req, res) => {
+    const me = await deskPerson(req, res);
+    if (!me) return;
+    res.json({ people: await fixDeskHelpers(getPool()) });
   });
 
   /**
@@ -413,11 +541,37 @@ export function register(app: Express, deps: Deps): void {
       else if (typeof body.duplicateOf === "string" && body.duplicateOf.trim().length <= FEEDBACK_ID_MAX) duplicateOf = body.duplicateOf.trim();
       else return res.status(400).json({ error: "No report has that id" });
     }
+    /*
+     * THE DESK'S OWN SENTENCE WITH A DECLINE (docs/FIX_DESK_SPEC.md sections 2.3 and 7: "Decline (asks for the sentence
+     * the reporter will read)"). Optional: with none, a decline tells the reporter the stock line, as it always has.
+     * With one, it is kept as a `desk` note on the report and it is the notice's body in place of the stock line.
+     */
+    let reply: string | null = null;
+    if (body.reply !== undefined && body.reply !== null && body.reply !== "") {
+      if (typeof body.reply !== "string") return res.status(400).json({ error: "The sentence to the reporter is words." });
+      reply = cleanWords(body.reply, NOTE_MAX);
+      if (reply && status !== "declined") return res.status(400).json({ error: "A sentence to the reporter goes with a decline." });
+    }
     const deskFields = workBrief !== undefined || judgeLane !== undefined || duplicateOf !== undefined;
     if ((hasStatus || !deskFields) && !isFeedbackStatus(status)) {
       return res.status(400).json({ error: "unknown status" });
     }
     const pool = getPool();
+    /*
+     * A RED REPORT IS ACCEPTED ONLY BY A FOUNDER, on this door too (the coordinator's review of the Fire's board, 4 Dec
+     * 2026; Rye: "yes to your suggestions"). Moving a red report to `planned` here is accepting it by another name, so it
+     * asks what Accept asks (`actsAsFounder`). The lane it is judged by is the one it will have after this press: a lane
+     * raised to red in the same press counts, and lowering red is the founder's already (below). Decided before any
+     * write, so a refused press changes nothing.
+     */
+    if (hasStatus && status === "planned") {
+      const row = await deskRowById(pool, req.params.id);
+      if (!row) return res.status(404).json({ error: "no such item" });
+      const lane = judgeLane !== undefined ? judgeLane : row.judgeLane;
+      if (lane === "red" && row.status !== "planned" && !(await actsAsFounder(pool, await authedUser(req)))) {
+        return res.status(403).json({ error: "A red report is accepted only by a founder. Ask a founder to accept it.", reason: "red_needs_founder" });
+      }
+    }
     if (deskFields) {
       const row = await deskRowById(pool, req.params.id);
       if (!row) return res.status(404).json({ error: "no such item" });
@@ -448,6 +602,14 @@ export function register(app: Express, deps: Deps): void {
         }
       }
       await setDeskFields(pool, row.id, { workBrief, judgeLane });
+      // A corrected lane leaves a trace in the admin trail: from what to what, and by whom.
+      if (judgeLane !== undefined && judgeLane !== row.judgeLane) {
+        const presser = await authedUser(req);
+        void recordEvent(pool, {
+          kind: "audit", text: `feedback:lane:${row.judgeLane ?? "none"}->${judgeLane ?? "none"}:${row.title.slice(0, 60)}`,
+          actorUserId: presser?.id != null ? String(presser.id) : null, entityType: "feedback", entityRef: row.id, audience: "admin",
+        });
+      }
       if (!hasStatus) return res.json({ success: true, notified: false });
     }
     /*
@@ -486,16 +648,22 @@ export function register(app: Express, deps: Deps): void {
      * with it, each about their own report, under their own row's key. The key is unchanged for the row itself.
      */
     let notified = false;
+    let noted = false;
+    if (reply) {
+      const presser = await authedUser(req);
+      await insertNote(pool, { feedbackId: before.id, authorKind: "desk", authorId: presser?.id != null ? String(presser.id) : null, body: reply });
+      noted = true;
+    }
     if (feedbackStatusNotice(status, before.kind)) {
       // Live rings once per going live: `done` the first time, `done:<n>` after the n-th "Not yet", counted on the ROOT.
       const root = before.duplicateOf ? await deskRowById(pool, before.duplicateOf) : before;
       const event = status === "done" ? liveEventKey(root?.reopenCount ?? 0) : status;
       const told = await tellReporters({ getPool, notify }, before.id, event, (r) => {
         const n = feedbackStatusNotice(status, r.kind)!;
-        return { title: `${n.headline}: ${r.title.slice(0, 120)}`, body: n.line };
+        return { title: `${n.headline}: ${r.title.slice(0, 120)}`, body: reply ?? n.line };
       });
       notified = told > 0;
     }
-    res.json({ success: true, notified });
+    res.json(reply ? { success: true, notified, noted } : { success: true, notified });
   });
 }

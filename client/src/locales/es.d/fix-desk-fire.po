@@ -1,0 +1,1209 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8
+"
+"Language: es
+"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a note's author, the reporter"
+msgid "The reporter"
+msgstr "Quien reportó"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: how many times a live fix came back as not fixed"
+msgid "{0, plural, one {Came back once} other {Came back # times}}"
+msgstr "{0, plural, one {Volvió una vez} other {Volvió # veces}}"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the status seen"
+msgid "Read"
+msgstr "Leído"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: an empty column"
+msgid "None."
+msgstr "Ninguno."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the question was sent"
+msgid "Asked."
+msgstr "Pregunta enviada."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the column of reports nobody has decided"
+msgid "Waiting on you"
+msgstr "Esperan por ti"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: no touch"
+msgid "A mouse or trackpad"
+msgstr "Un ratón o un panel táctil"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: the path"
+msgid "Page"
+msgstr "Página"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the work order's hint, desk off"
+msgid "A builder reads this once the fix desk is on. Addresses and phone numbers are taken out when it is saved."
+msgstr "Quien construye lo lee cuando la mesa de arreglos esté encendida. Las direcciones y los teléfonos se quitan al guardarla."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixBits.tsx
+msgctxt "the Fire, fixes board: a report with no lane"
+msgid "Not judged"
+msgstr "Sin juzgar"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the page's state, a heading"
+msgid "What came with it"
+msgstr "Lo que vino con el reporte"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixBits.tsx
+msgctxt "the Fire, fixes board: the kind of a report, a bug"
+msgid "Something broke"
+msgstr "Algo se rompió"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/place.ts
+msgctxt "the Fire, a page: the board of every fix and feature report"
+msgid "Fixes & features"
+msgstr "Arreglos y funciones"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixBits.tsx
+msgctxt "the Fire, fixes board: work state in review, with the pull request"
+msgid "In review: {ref}"
+msgstr "En revisión: {ref}"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: the failed requests"
+msgid "Calls that failed"
+msgstr "Llamadas que fallaron"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: how far down the page"
+msgid "Scrolled"
+msgstr "Desplazamiento"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the same-as list's name for a screen reader"
+msgid "The report this one repeats"
+msgstr "El reporte que este repite"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: accept refused, moved"
+msgid "This report is no longer waiting. Somebody has already moved it."
+msgstr "Este reporte ya no está esperando. Alguien ya lo movió."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a note's author, the desk"
+msgid "The desk"
+msgstr "La mesa"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: accept a report"
+msgid "Accept"
+msgstr "Aceptar"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: open the report this one repeats"
+msgid "Open it"
+msgstr "Abrirlo"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the lane was corrected"
+msgid "Lane set to {0}."
+msgstr "Carril puesto en {0}."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: touch or mouse"
+msgid "Pointer"
+msgstr "Puntero"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the title"
+msgid "Fixes & features"
+msgstr "Arreglos y funciones"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixBits.tsx
+msgctxt "the Fire, fixes board: the yellow lane"
+msgid "Yellow: needs a press"
+msgstr "Amarillo: necesita que alguien lo acepte"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/reviewInbox/sourceWords.ts
+msgctxt "review inbox: a row, what it is"
+msgid "A fix or feature"
+msgstr "Un arreglo o una función"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: no open report to link to"
+msgid "No other open report to link it to."
+msgstr "No hay otro reporte abierto con el que unirlo."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: the locale"
+msgid "Language"
+msgstr "Idioma"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a status set, reporter told"
+msgid "Moved to {0}. The member who reported it has been told."
+msgstr "Movido a {0}. Se avisó a la persona que lo reportó."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the list is loading"
+msgid "Loading the reports..."
+msgstr "Cargando los reportes..."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixBits.tsx
+msgctxt "the Fire, fixes board: work state in review"
+msgid "In review"
+msgstr "En revisión"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the status declined"
+msgid "Declined"
+msgstr "Rechazado"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the decline box's label"
+msgid "The sentence the reporter will read"
+msgstr "La frase que leerá quien lo reportó"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the read-back the reporter confirmed, its label"
+msgid "The guide read it back as:"
+msgstr "La guía lo resumió así:"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: unlink one repeat from inside its root"
+msgid "Not the same"
+msgstr "No es lo mismo"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a lane choice"
+msgid "Green"
+msgstr "Verde"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the column of declined reports"
+msgid "Declined"
+msgstr "Rechazados"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the green lane's tally with nothing decided yet"
+msgid "The green lane holds: every report waits for a person. No report the judge read has been decided by a person yet."
+msgstr "El carril verde espera: cada reporte espera a una persona. Ninguna persona ha decidido todavía un reporte que el juez leyó."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: why Accept is not shown on a repeat"
+msgid "This repeats another report, so the first report is the one to accept."
+msgstr "Este reporte repite otro, así que el que se acepta es el primero."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a lane choice"
+msgid "Yellow"
+msgstr "Amarillo"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: an empty list"
+msgid "None kept"
+msgstr "No se guardó ninguna"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: nothing reported yet"
+msgid "Nothing yet. Reports people send from the footer's button or the guide's panel land here."
+msgstr "Nada todavía. Los reportes que la gente envía desde el botón del pie de página o el panel de la guía llegan aquí."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: link as the same report"
+msgid "Same as this one"
+msgstr "Igual que este"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: no verdict yet"
+msgid "The reporter has not said yet whether it is fixed."
+msgstr "Quien lo reportó todavía no dijo si quedó arreglado."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: linked as a repeat"
+msgid "Linked. It now counts as the same as \"{0}\"."
+msgstr "Unido. Ahora cuenta como lo mismo que \"{0}\"."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board vital: not yet fixed and unanswered counts"
+msgid "{0} not yet, {1} not answered"
+msgstr "{0} todavía no, {1} sin respuesta"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: the trail"
+msgid "Pages before"
+msgstr "Páginas anteriores"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: accept refused, not green"
+msgid "Only a report the judge called green is accepted this way."
+msgstr "Solo un reporte que el juez marcó en verde se acepta así."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: the dark theme"
+msgid "Night"
+msgstr "Noche"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/reviewInbox/sourceWords.ts
+msgctxt "review inbox: a row, the door"
+msgid "Open it"
+msgstr "Abrirlo"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the page a report came from, its label"
+msgid "The page:"
+msgstr "La página:"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixBits.tsx
+msgctxt "the Fire, fixes board: the green lane"
+msgid "Green: small and clear"
+msgstr "Verde: pequeño y claro"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: close a box without sending"
+msgid "Not now"
+msgstr "Ahora no"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the card's acts, a heading"
+msgid "The acts"
+msgstr "Acciones"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: the viewport"
+msgid "Screen"
+msgstr "Pantalla"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: why Accepted is held on a red report"
+msgid "Accepted waits for a founder on a red report."
+msgstr "En un reporte rojo, Aceptado espera a una persona fundadora."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: the theme"
+msgid "Look"
+msgstr "Aspecto"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: what the board is"
+msgid "Every report of something that broke, every idea, and every note on how a page felt. Accept, decline or ask in one press. The reporter hears back in their notifications."
+msgstr "Cada reporte de algo que se rompió, cada idea y cada nota sobre cómo se sintió una página. Acepta, rechaza o pregunta con un toque. Quien lo reportó recibe la respuesta en sus notificaciones."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the work order's hint"
+msgid "A builder reads this, never the reporter's words or name. Addresses and phone numbers are taken out when it is saved."
+msgstr "Quien construye lee esto, nunca las palabras ni el nombre de quien lo reportó. Las direcciones y los teléfonos se quitan al guardarla."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: accept refused, the day's cap"
+msgid "Today's work orders are used up. Try again later, or raise Work orders a day in the Greenhouse."
+msgstr "Las órdenes de trabajo de hoy se agotaron. Inténtalo más tarde, o sube Órdenes de trabajo por día en el Invernadero."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the relay is off"
+msgid "The platform relay is OFF: everything stays local to this village."
+msgstr "El relevo de la plataforma está APAGADO: todo se queda en esta aldea."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: what failed to load"
+msgid "The reports"
+msgstr "Los reportes"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: an address names a report the board does not hold"
+msgid "That report is not on the board. It may be older than the newest the board reads."
+msgstr "Ese reporte no está en el tablero. Puede ser más antiguo que los más recientes que lee el tablero."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: refused to an agent's account"
+msgid "A person presses this at the desk. An agent's account cannot."
+msgstr "Esto lo toca una persona en la mesa. La cuenta de un agente no puede."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: link as a repeat, a heading"
+msgid "Same as another report"
+msgstr "Igual que otro reporte"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: the server's version and build"
+msgid "The server"
+msgstr "El servidor"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the door to the relay's dial"
+msgid "The switch is platform.feedback_relay"
+msgstr "El interruptor es platform.feedback_relay"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board vital: waiting"
+msgid "Nobody has decided these yet, or they came back"
+msgstr "Nadie los ha decidido todavía, o volvieron"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: unlink a repeat"
+msgid "Not the same: let it stand alone"
+msgstr "No es lo mismo: que quede solo"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the relay is on"
+msgid "The platform relay is ON: a copy of each item (content only, never who) also reaches the team who maintain this software, so a fix can ship to every village."
+msgstr "El relevo de la plataforma está ENCENDIDO: una copia de cada reporte (solo el contenido, nunca quién) llega también al equipo que mantiene este software, para que un arreglo llegue a todas las aldeas."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a note's author, a builder"
+msgid "A builder"
+msgstr "Quien construye"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the decline box's hint"
+msgid "Leave it empty and they read the usual line: a steward read it and decided against taking it forward for now."
+msgstr "Si lo dejas vacío leerán la frase de siempre: alguien de la administración lo leyó y decidió no llevarlo adelante por ahora."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the four columns"
+msgid "The board"
+msgstr "El tablero"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: the scroll position"
+msgid "{0} pixels down"
+msgstr "{0} píxeles hacia abajo"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a status set"
+msgid "Moved to {0}."
+msgstr "Movido a {0}."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the reporter's words, a heading"
+msgid "What they said"
+msgstr "Lo que dijeron"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixBits.tsx
+msgctxt "the Fire, fixes board: work state queued"
+msgid "Waiting for a builder"
+msgstr "Esperando a quien construye"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: the last errors"
+msgid "Errors on the page"
+msgstr "Errores en la página"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: accepted, the desk is off"
+msgid "Accepted."
+msgstr "Aceptado."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: declined with the desk's sentence"
+msgid "Declined. The reporter was told, in your words."
+msgstr "Rechazado. Se avisó a quien lo reportó, con tus palabras."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board vital: what reporters said of live fixes"
+msgid "Reporters say"
+msgstr "Quienes reportaron dicen"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: accepted and queued"
+msgid "Accepted. It is a work order now."
+msgstr "Aceptado. Ahora es una orden de trabajo."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: refused, too many presses"
+msgid "That is a lot of presses for one hour. Try again soon."
+msgstr "Son muchos toques para una hora. Inténtalo pronto otra vez."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: no failed calls"
+msgid "None"
+msgstr "Ninguna"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board vital: fixed, after the count"
+msgid "fixed"
+msgstr "arreglados"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the status new"
+msgid "Unread"
+msgstr "Sin leer"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixBits.tsx
+msgctxt "the Fire, fixes board: work state live"
+msgid "Live"
+msgstr "En vivo"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: decline with the usual line"
+msgid "Decline with the usual line"
+msgstr "Rechazar con la frase de siempre"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a note's author, the judge"
+msgid "The judge"
+msgstr "El juez"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: what the form promised about the picture, it stays"
+msgid "The form told them this picture stays in the village."
+msgstr "El formulario le dijo que esta imagen se queda en la aldea."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the question box's hint"
+msgid "They read it in their notifications and answer on the page they reported from."
+msgstr "Lo leen en sus notificaciones y responden en la página desde la que lo reportaron."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the work order, a heading"
+msgid "The work order"
+msgstr "La orden de trabajo"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the status done"
+msgid "Live"
+msgstr "En vivo"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: open the decline box"
+msgid "Decline..."
+msgstr "Rechazar..."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the fix desk's dial is off"
+msgid "The fix desk is off. Reports still arrive and you decide them here by hand, and nothing becomes a work order."
+msgstr "La mesa de arreglos está apagada. Los reportes siguen llegando y los decides aquí a mano, y nada se convierte en orden de trabajo."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the door to the green lane's dial"
+msgid "The dial is in the Greenhouse"
+msgstr "El dial está en el Invernadero"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixBits.tsx
+msgctxt "the Fire, fixes board: work state claimed"
+msgid "A builder took it"
+msgstr "Alguien que construye lo tomó"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: an anonymous report"
+msgid "from someone not signed in"
+msgstr "de alguien sin sesión iniciada"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: move a report to a status"
+msgid "Move to {0}"
+msgstr "Mover a {0}"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the row of counts"
+msgid "The board's vitals"
+msgstr "Los signos vitales del tablero"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: declined, nobody told"
+msgid "Declined. Nobody signed it, so nobody was told."
+msgstr "Rechazado. Nadie lo firmó, así que no se avisó a nadie."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: the viewport's size"
+msgid "{0} by {1}, density {2}"
+msgstr "{0} por {1}, densidad {2}"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/reviewInbox/sourceWords.ts
+msgctxt "review inbox: a row, what deciding it does"
+msgid "Deciding it tells the reporter."
+msgstr "Decidirlo avisa a quien lo reportó."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: accept refused, a repeat"
+msgid "This report repeats another one. Accept the first report instead."
+msgstr "Este reporte repite otro. Acepta el primer reporte."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the column of fixes that are live"
+msgid "Live"
+msgstr "En vivo"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board card face: one person reported it"
+msgid "One report"
+msgstr "Un reporte"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the reporter's verdict, not fixed"
+msgid "The reporter says it is not fixed yet."
+msgstr "Quien lo reportó dice que todavía no está arreglado."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the work order box's name for a screen reader"
+msgid "The work order a builder reads"
+msgstr "La orden de trabajo que lee quien construye"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: decline on a declined report"
+msgid "It was already declined, so nothing was sent."
+msgstr "Ya estaba rechazado, así que no se envió nada."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/reviewInbox/sourceWords.ts
+msgctxt "review inbox: section"
+msgid "Fixes & features"
+msgstr "Arreglos y funciones"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board vital: being built"
+msgid "Accepted, and not live yet"
+msgstr "Aceptados, y todavía no en vivo"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: who sent the report"
+msgid "from {0}"
+msgstr "de {0}"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the lane choices, a heading"
+msgid "The lane"
+msgstr "El carril"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: back to the whole board"
+msgid "Show the whole board"
+msgstr "Mostrar todo el tablero"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the reporter's verdict, fixed"
+msgid "The reporter says it is fixed."
+msgstr "Quien lo reportó dice que está arreglado."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixBits.tsx
+msgctxt "the Fire, fixes board: work state reopened"
+msgid "Came back: the reporter says it is not fixed"
+msgstr "Volvió: quien lo reportó dice que no está arreglado"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: accept refused, not a founder's report"
+msgid "Only a founder's own report is accepted this way."
+msgstr "Solo el propio reporte de una persona fundadora se acepta así."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixBits.tsx
+msgctxt "the Fire, fixes board: the red lane"
+msgid "Red: a founder decides"
+msgstr "Rojo: decide una persona fundadora"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: an anonymous report cannot be told"
+msgid "Nobody signed this report, so nobody can be told or asked."
+msgstr "Nadie firmó este reporte, así que no se puede avisar ni preguntar a nadie."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: the browser"
+msgid "Browser"
+msgstr "Navegador"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the notes, a heading"
+msgid "Between the reporter and the desk"
+msgstr "Entre quien lo reportó y la mesa"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the status planned"
+msgid "Accepted"
+msgstr "Aceptado"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the same-as list's empty choice"
+msgid "Choose an open report"
+msgstr "Elige un reporte abierto"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixBits.tsx
+msgctxt "the Fire, fixes board: the kind of a report, feedback"
+msgid "How it felt"
+msgstr "Cómo se sintió"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: close the open card"
+msgid "Back to the board"
+msgstr "Volver al tablero"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: save the work order"
+msgid "Save the work order"
+msgstr "Guardar la orden de trabajo"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a press that told nobody"
+msgid "Nobody signed it, so nobody was told."
+msgstr "Nadie lo firmó, así que no se avisó a nadie."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: the light theme"
+msgid "Day"
+msgstr "Día"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the eyebrow over the title"
+msgid "The Fire"
+msgstr "El Fuego"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the judge's note, its label"
+msgid "The judge's note:"
+msgstr "La nota del juez:"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a repeat unlinked"
+msgid "Unlinked. It stands on its own again."
+msgstr "Separado. Vuelve a estar solo."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: when the state was captured"
+msgid "Taken"
+msgstr "Tomado"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the question box's label"
+msgid "Your question to the reporter"
+msgstr "Tu pregunta para quien lo reportó"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the work order was saved"
+msgid "Work order saved."
+msgstr "Orden de trabajo guardada."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: the client bundle"
+msgid "The page's build"
+msgstr "La versión de la página"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: how many people reported the same thing"
+msgid "{people, plural, one {# person reported this} other {# people reported this}}"
+msgstr "{people, plural, one {# persona reportó esto} other {# personas reportaron esto}}"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: decline and send the sentence"
+msgid "Decline and send this"
+msgstr "Rechazar y enviar esto"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: touch"
+msgid "A touch screen"
+msgstr "Una pantalla táctil"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: accepted while the fix desk was off"
+msgid "Accepted. It is not a work order: the fix desk was off when it was accepted."
+msgstr "Aceptado. No es una orden de trabajo: la mesa de arreglos estaba apagada cuando se aceptó."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: why Accept is not shown on a red report"
+msgid "A red report is accepted only by a founder. You can ask, decline, or correct its lane."
+msgstr "Un reporte rojo solo lo acepta una persona fundadora. Puedes preguntar, rechazar o corregir su carril."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the door to the fix desk's dial"
+msgid "Turn it on in the Greenhouse's dials"
+msgstr "Enciéndela en los diales del Invernadero"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixBits.tsx
+msgctxt "the Fire, fixes board: the kind of a report, an idea"
+msgid "An idea"
+msgstr "Una idea"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a lane choice"
+msgid "Red"
+msgstr "Rojo"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: what the form promised about the picture, builders may see it"
+msgid "The form told them the village's builders may see this picture."
+msgstr "El formulario le dijo que quienes construyen en la aldea pueden ver esta imagen."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: why a non-founder cannot lower red"
+msgid "Only a founder may move a report out of the red lane. You may keep it red."
+msgstr "Solo una persona fundadora puede sacar un reporte del carril rojo. Puedes dejarlo en rojo."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: open the question box"
+msgid "Ask..."
+msgstr "Preguntar..."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board context: no errors"
+msgid "None"
+msgstr "Ninguno"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the green lane's tally"
+msgid "The green lane holds: every report waits for a person. Of the last {0} reports a person decided, {1} were green and {2} of those were accepted."
+msgstr "El carril verde espera: cada reporte espera a una persona. De los últimos {0} reportes que decidió una persona, {1} eran verdes y se aceptaron {2} de ellos."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: this report repeats another"
+msgid "This repeats \"{0}\"."
+msgstr "Este repite \"{0}\"."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the column of accepted reports"
+msgid "Being built"
+msgstr "En construcción"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: declined with the stock line"
+msgid "Declined. The reporter was told with the usual line."
+msgstr "Rechazado. Se avisó a quien lo reportó con la frase de siempre."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: send the question"
+msgid "Send the question"
+msgstr "Enviar la pregunta"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixBits.tsx
+msgctxt "the Fire, fixes board: work state gave up"
+msgid "A builder gave it up"
+msgstr "Alguien que construye lo dejó"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the five statuses, a heading"
+msgid "Where it stands"
+msgstr "Dónde está"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the relay is on with no hub"
+msgid "The platform relay is switched on and this server has no hub address, so nothing is being sent. Everything stays local to this village until FEEDBACK_HUB_URL is set."
+msgstr "El relevo de la plataforma está encendido y este servidor no tiene dirección del centro, así que no se envía nada. Todo se queda en esta aldea hasta que se configure FEEDBACK_HUB_URL."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a press refused to this reader"
+msgid "Your account cannot do this. Ask a founder or an admin of this village. Nothing changed."
+msgstr "Tu cuenta no puede hacer esto. Pregunta a una persona fundadora o de la administración de esta aldea. No cambió nada."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: refused, the report is gone"
+msgid "That report is not here any more. Reload the board."
+msgstr "Ese reporte ya no está aquí. Vuelve a cargar el tablero."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: open the relay's detail"
+msgid "How to change this"
+msgstr "Cómo cambiar esto"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: send a report that came back to be built again"
+msgid "Build it again"
+msgstr "Construirlo de nuevo"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: no page state came with a report"
+msgid "No details about the page came with it. It was sent before the board kept them, or they did not pass the checks."
+msgstr "No vino ningún detalle de la página. Se envió antes de que el tablero los guardara, o no pasaron las comprobaciones."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: how many reporters a press told"
+msgid "The {count} people who reported it were told in their notifications."
+msgstr "Se avisó en sus notificaciones a las {count} personas que lo reportaron."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: build it again refused, it did not come back"
+msgid "This report has not come back to the desk, so there is nothing to build again. Reload the board."
+msgstr "Este reporte no ha vuelto a la mesa, así que no hay nada que construir de nuevo. Vuelve a cargar el tablero."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the relay in plain words, nothing leaves"
+msgid "Reports stay in this village. Nothing is sent to the platform's team."
+msgstr "Los reportes se quedan en esta aldea. No se envía nada al equipo de la plataforma."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board vital: live, the last 30 days and all"
+msgid "Went live in the last 30 days. {0} live in all."
+msgstr "En vivo en los últimos 30 días. {0} en vivo en total."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the relay's line on a report, waiting"
+msgid "A copy of the words will go to the platform's team"
+msgstr "Una copia de las palabras irá al equipo de la plataforma"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a press that failed"
+msgid "That did not go through, and nothing changed. Reload the board and try again."
+msgstr "Eso no se completó y no cambió nada. Vuelve a cargar el tablero e inténtalo de nuevo."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the server failed"
+msgid "Something went wrong on the village's side. Nothing changed. Try again in a moment."
+msgstr "Algo falló del lado de la aldea. No cambió nada. Inténtalo de nuevo en un momento."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a press that never arrived"
+msgid "That did not reach the village. Check your connection and try again. Nothing changed."
+msgstr "Eso no llegó a la aldea. Revisa tu conexión e inténtalo de nuevo. No cambió nada."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: why Build it again is not shown while the desk is off"
+msgid "This came back, and the fix desk is off, so nothing would be built. Turn the desk on in the Greenhouse to build it again, or decide it here by hand."
+msgstr "Esto volvió, y la mesa de arreglos está apagada, así que no se construiría nada. Enciende la mesa en el Invernadero para construirlo de nuevo, o decídelo aquí a mano."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: build it again landed"
+msgid "Sent to be built again."
+msgstr "Enviado para construirse de nuevo."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a press told one reporter"
+msgid "The person who reported it was told in their notifications."
+msgstr "Se avisó a la persona que lo reportó en sus notificaciones."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the relay's line on a report, local"
+msgid "Stays in this village"
+msgstr "Se queda en esta aldea"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the plain line over the page's details"
+msgid "Details about the page, for whoever fixes it."
+msgstr "Detalles de la página, para quien lo arregle."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the relay in plain words, on"
+msgid "A copy of each report's words goes to the platform's team, so a fix can reach every village. Never who sent it."
+msgstr "Una copia de las palabras de cada reporte va al equipo de la plataforma, para que un arreglo llegue a todas las aldeas. Nunca quién lo envió."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: build it again refused, the desk is off"
+msgid "The fix desk is off, so nothing would be built. Turn it on in the Greenhouse first."
+msgstr "La mesa de arreglos está apagada, así que no se construiría nada. Enciéndela primero en el Invernadero."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: refused, red needs a founder"
+msgid "A red report is decided only by a founder. Ask a founder to press it."
+msgstr "Un reporte rojo solo lo decide una persona fundadora. Pídele a una persona fundadora que lo toque."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: the relay's line on a report, sent"
+msgid "A copy of the words went to the platform's team"
+msgstr "Una copia de las palabras fue al equipo de la plataforma"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: ask refused, no person signed in"
+msgid "Sign in as yourself to ask a question, so the reporter knows who asked."
+msgstr "Inicia sesión con tu propia cuenta para preguntar, así quien lo reportó sabe quién pregunta."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: who each act tells"
+msgid "Every act here tells the reporter, and everyone who reported the same thing, in their notifications."
+msgstr "Cada acción aquí avisa a quien lo reportó, y a todas las personas que reportaron lo mismo, en sus notificaciones."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: closed to this reader, in plain words"
+msgid "Only an admin of this village can read these reports, because they hold people's own words and pictures. If you need to see them, ask a founder."
+msgstr "Solo la administración de esta aldea puede leer estos reportes, porque guardan las palabras e imágenes de las personas. Si necesitas verlos, pregunta a una persona fundadora."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the switch between the board and who helped"
+msgid "Show"
+msgstr "Mostrar"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: on a phone, the last report's date"
+msgid "Last sent {0}"
+msgstr "Último envío {0}"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: an account with no name"
+msgid "No name on the account"
+msgstr "La cuenta no tiene nombre"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: a column, reports accepted"
+msgid "Accepted"
+msgstr "Aceptados"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the switch, who helped"
+msgid "Who helped"
+msgstr "Quién ayudó"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: loading"
+msgid "Loading who helped..."
+msgstr "Cargando quién ayudó..."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: no reports yet"
+msgid "Nobody has sent a report yet. When people do, you will see here who sent them and what came of each."
+msgstr "Nadie ha enviado un reporte todavía. Cuando lo hagan, verás aquí quién los envió y qué pasó con cada uno."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: a column, repeats of an accepted report"
+msgid "Also reported"
+msgstr "También lo reportó"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: a column, reports declined"
+msgid "Declined"
+msgstr "Rechazados"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: thanks in tokens is not built"
+msgid "Thanking people in tokens is not set up yet."
+msgstr "Agradecer a las personas con fichas todavía no está configurado."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: what failed to load"
+msgid "Who helped"
+msgstr "Quién ayudó"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: the column of the last report's date"
+msgid "Last sent"
+msgstr "Último envío"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: the plain lead"
+msgid "Who sent the reports this village acted on. Only admins see this."
+msgstr "Quién envió los reportes sobre los que esta aldea actuó. Solo la administración ve esto."
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: the reports nobody signed"
+msgid "Not signed in"
+msgstr "Sin sesión iniciada"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: a column, reports sent"
+msgid "Sent"
+msgstr "Enviados"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board: the switch, the board"
+msgid "The board"
+msgstr "El tablero"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: the column of names"
+msgid "Who"
+msgstr "Quién"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: a column, reports they said are fixed"
+msgid "Said it is fixed"
+msgstr "Dijo que está arreglado"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: the face's heading"
+msgid "Who helped"
+msgstr "Quién ayudó"
+
+# needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: a column, fixes live"
+msgid "Live"
+msgstr "En vivo"
