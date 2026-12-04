@@ -22,21 +22,21 @@ There is no timestamp and no author line, on purpose. Both would change on every
 
 ## Who may change what
 
-Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 320 open and 82 founder:
+Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 320 open and 86 founder:
 
 - **open**, the whole village. Community-governable. These are the dials the village decides together, through the proposal loop. A founder can close one of these to their community; the platform ceiling says it may be open.
 - **founder**, the founder or an admin. Founder-held. Legal posture, infrastructure, privacy windows and abuse guards. They stay visible to everybody and they are never proposable. Nothing can open one of these to the village.
 
 The BOUNDS are constitutional in every case. Governance moves a value between the min and the max printed below; nothing here moves the min or the max. That is what keeps a vote from turning a dial into a different mechanism.
 
-Each dial also says WHEN a change lands. 375 of them as soon as it is saved, and 27 of them at the next cycle close.
+Each dial also says WHEN a change lands. 379 of them as soon as it is saved, and 27 of them at the next cycle close.
 
 - **instant**, as soon as it is saved. The new value is live immediately.
 - **cycle-close**, at the next cycle close. Changing one of these mid-cycle would move the basis a settlement is already being measured against, so the new value waits for the cycle to close. That gap is deliberate: it gives the village the window between a decision passing and the decision biting.
 
 ## At a glance
 
-402 dials in 41 categories. 195 carry a minimum and a maximum. By type: 156 integer, 21 decimal, 19 percentage, 60 boolean, 41 choice, 92 text, 13 longtext.
+406 dials in 41 categories. 196 carry a minimum and a maximum. By type: 157 integer, 21 decimal, 19 percentage, 62 boolean, 42 choice, 92 text, 13 longtext.
 
 | Category | Dials | the whole village | the founder or an admin |
 | --- | --- | --- | --- |
@@ -71,7 +71,7 @@ Each dial also says WHEN a change lands. 375 of them as soon as it is saved, and
 | Payments | 4 | 4 | 0 |
 | Health | 1 | 1 | 0 |
 | Badges | 1 | 1 | 0 |
-| Platform | 12 | 1 | 11 |
+| Platform | 16 | 1 | 15 |
 | Calendar | 4 | 4 | 0 |
 | Introductions | 4 | 4 | 0 |
 | Exit | 10 | 10 | 0 |
@@ -438,6 +438,10 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Alert when a metric moves this much | `health.alert_change_pct` | Health | integer | `40` | the whole village |
 | Featured badges per member | `badges.max_featured` | Badges | integer | `3` | the whole village |
 | Share bug reports and ideas with the platform team | `platform.feedback_relay` | Platform | boolean | `true` | the founder or an admin |
+| Turn accepted reports into work orders | `feedback.fix_desk` | Platform | boolean | `false` | the founder or an admin |
+| Who accepts a small, clear fix | `feedback.green_lane` | Platform | choice | `hold` | the founder or an admin |
+| Work orders a day | `feedback.fix_desk_day_orders` | Platform | integer | `5` | the founder or an admin |
+| Builders may see a report's picture | `feedback.builders_see_pictures` | Platform | boolean | `false` | the founder or an admin |
 | Cooling-off before a key lands with nobody to co-sign | `platform.cosign_cooling_hours` | Platform | integer | `48` | the founder or an admin |
 | How long a key waits for its co-sign | `platform.cosign_expiry_hours` | Platform | integer | `72` | the founder or an admin |
 | The guide's helper in Admin | `platform.admin_helper` | Platform | boolean | `true` | the founder or an admin |
@@ -6011,7 +6015,7 @@ How many badges a member may pin to their byline (forum posts, map chips). 0 tur
 
 ## Platform
 
-12 dials. 1 for the whole village, 11 for the founder or an admin.
+16 dials. 1 for the whole village, 15 for the founder or an admin.
 
 ### Share bug reports and ideas with the platform team
 
@@ -6022,6 +6026,68 @@ A copy of each bug report and idea submitted here reaches the platform team who 
 | Key | `platform.feedback_relay` |
 | Type | boolean, on or off |
 | Default | `true` |
+| Range | on or off |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Turn accepted reports into work orders
+
+On, a report the desk accepts becomes a work order for the builders, and the judge reads new reports and suggests a lane for each. Off, reports still arrive, the desk still accepts, asks and declines, and reporters still hear back in their notifications. Nothing is judged and nothing is built.
+
+| Fact | Value |
+| --- | --- |
+| Key | `feedback.fix_desk` |
+| Type | boolean, on or off |
+| Default | `false` |
+| Range | on or off |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Who accepts a small, clear fix
+
+A green report is a small fix the words and the page pin down: a typo, a broken link, spacing on one page. Hold keeps every report from someone who is not a founder waiting for a person to accept it. Auto lets a green report accept itself. A founder's own report never waits for this dial.
+
+| Fact | Value |
+| --- | --- |
+| Key | `feedback.green_lane` |
+| Type | choice, one of a fixed list |
+| Default | `hold` |
+| Range | one of the choices below |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+What it may be set to:
+
+- `hold` A person accepts each one. Every report from someone who is not a founder waits at the desk.
+- `auto` Green reports accept themselves. A report the judge calls green becomes a work order with no wait.
+
+### Work orders a day
+
+The most reports that may become work orders in any 24 hours, however they were accepted. Past it, a report waits at the desk until fewer than this many became work orders in the last 24 hours. 0 means none at all.
+
+| Fact | Value |
+| --- | --- |
+| Key | `feedback.fix_desk_day_orders` |
+| Type | integer, a whole number |
+| Default | `5` |
+| Range | 0 to 100 |
+| Counted in | per day |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Builders may see a report's picture
+
+On, while work orders are on too, a builder holding the desk's key may open the picture sent with a report, and the form tells each person so before they send. It applies only to reports sent while it is on: a picture sent under the old promise is never shown to a builder. The picture never goes into an issue, a commit or a pull request.
+
+| Fact | Value |
+| --- | --- |
+| Key | `feedback.builders_see_pictures` |
+| Type | boolean, on or off |
+| Default | `false` |
 | Range | on or off |
 | Who may change it | the founder or an admin |
 | A change takes effect | as soon as it is saved |
