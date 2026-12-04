@@ -177,7 +177,7 @@ describe.skipIf(!configured)("thanks for fixes, on a real schema", () => {
     T++;
     notices.length = 0;
     // Every posting earlier cases made moves to before this moon, so each case starts with this moon's limits unspent.
-    await q("UPDATE `token_ledger` SET `at` = ? WHERE `id` IS NOT NULL", [new Date(mintCycleStart().getTime() - 120_000)]);
+    await q("UPDATE `token_ledger` SET `at` = ? WHERE `id` IS NOT NULL", [new Date(mintCycleStart().getTime() - 120_000)]); // module-review-ok: fixture SQL that moves only the time of this suite's own postings on its S5 scratch schema, never a production table
     dials.clear();
     dials.set("feedback.thanks_token", "gratitude");
     dials.set("feedback.thanks_small", "1");
@@ -316,7 +316,7 @@ describe.skipIf(!configured)("thanks for fixes, on a real schema", () => {
       await report(R("r2"), "m-ana", { size: "medium", sizeBy: "person" });
       let a = await (await send("m-founder", { userId: "m-ana" })).json();
       expect([a.sent, a.stillOwed]).toEqual([1, 1]);
-      await q("UPDATE `token_ledger` SET `at` = ? WHERE `idempotency_key` LIKE 'fix\\_thanks:%'", [new Date(mintCycleStart().getTime() - 60_000)]);
+      await q("UPDATE `token_ledger` SET `at` = ? WHERE `idempotency_key` LIKE 'fix\\_thanks:%'", [new Date(mintCycleStart().getTime() - 60_000)]); // module-review-ok: fixture SQL that moves only the time of this suite's own postings on its S5 scratch schema, never a production table
       a = await (await send("m-founder", { userId: "m-ana" })).json();
       expect(a.sent).toBe(1);
     });

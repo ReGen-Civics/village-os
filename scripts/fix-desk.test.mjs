@@ -31,7 +31,7 @@ import { AREA_WORDS, HELP, MESSAGES, cleanText, fixDeskIds, issueBody, judge, re
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TOOL = path.join(HERE, "fix-desk.mjs");
-const TOKEN = "fdt_SECRET_9f8e7d6c5b4a_never_printed";
+const TOKEN = "fdt_SECRET_9f8e7d6c5b4a_never_printed"; // module-review-ok: a made-up desk key for the tool's own self-test, never a real credential
 
 let failures = 0;
 let assertions = 0;
