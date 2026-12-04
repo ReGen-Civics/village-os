@@ -517,13 +517,10 @@ export function fromAssistantDrafts(body: unknown): InboxItem[] {
  * A body from before the fix desk (no `work_state`, no `notes`) lists exactly what it listed before: the `new` ones.
  */
 export function feedbackWaits(f: Record<string, unknown>): boolean {
-  const status = f.status === undefined || f.status === null || f.status === "" ? "new" : String(f.status);
-  if (status === "new") return true;
-  if (status === "planned" && (f.work_state === "reopened" || f.work_state === "gave_up")) return true;
-  if (status !== "seen" && status !== "planned") return false;
-  const notes = list(f.notes);
-  const newest = obj(notes[notes.length - 1]);
-  return newest?.authorKind === "reporter";
+  // Written short on purpose: this rides /admin/review's chunk, which a member who stewards can open (members' side).
+  const s = f.status;
+  const n = list(f.notes);
+  return !s || s === "new" || (s === "planned" && (f.work_state === "reopened" || f.work_state === "gave_up")) || ((s === "seen" || s === "planned") && obj(n[n.length - 1])?.authorKind === "reporter");
 }
 
 /**
@@ -681,10 +678,7 @@ export function unlistedFromFeedback(body: unknown): Partial<Record<InboxSource,
   const waiting = Number(obj(obj(body)?.totals)?.waiting);
   // `totals.waiting` counts the unread (`new`) ones only, so only those of the rows sent are taken from it: a reopened
   // report or an answered question listed above is not one of the unread beyond the 300.
-  const sent = list(obj(body)?.items).filter((x) => {
-    const f = obj(x);
-    return !!f && f.id !== undefined && f.id !== null && (f.status === undefined || f.status === null || f.status === "" || f.status === "new");
-  }).length;
+  const sent = fromFeedback({ items: list(obj(body)?.items).filter((x) => !obj(x)?.status || obj(x)?.status === "new") }).length;
   return { feedback: Number.isFinite(waiting) && waiting > sent ? Math.floor(waiting - sent) : 0 };
 }
 

@@ -211,10 +211,10 @@ export const SOURCE_WORDS: Record<InboxSource, SourceWords> = {
   },
   feedback: {
     // The fix desk (docs/FIX_DESK_SPEC.md section 7): a row opens the Fire's board of Fixes & features.
-    title: msg({ context: "review inbox: section", message: "Fixes & features to decide" }),
-    what: msg({ context: "review inbox: a row, what it is", message: "A fix or feature report" }),
-    does: msg({ context: "review inbox: a row, what deciding it does", message: "Accepting or declining it tells the reporter." }),
-    door: msg({ context: "review inbox: a row, the door", message: "Open the board" }),
+    title: msg({ context: "review inbox: section", message: "Fixes & features" }),
+    what: msg({ context: "review inbox: a row, what it is", message: "A fix or feature" }),
+    does: msg({ context: "review inbox: a row, what deciding it does", message: "Deciding it tells the reporter." }),
+    door: msg({ context: "review inbox: a row, the door", message: "Open it" }),
   },
   vouch: {
     title: msg({ context: "review inbox: section", message: "Places waiting for your vouch" }),
