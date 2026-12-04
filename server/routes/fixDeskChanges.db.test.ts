@@ -114,7 +114,9 @@ describe.skipIf(!configured)("what people's reports changed, on a real schema", 
       const email = p.kind === "erased" ? `deleted-${p.id}@anonymized.invalid` : `${p.id}@examples.invalid`;
       await q(
         "INSERT INTO `users` (`id`, `name`, `email`, `password_hash`, `role`, `is_agent`, `is_example`, `membership_granted`) VALUES (?,?,?,'x',?,?,?,?)",
-        [p.id, p.name, email, p.kind === "founder" ? "founder" : "member", p.kind === "agent" ? 1 : 0, p.kind === "example" ? 1 : 0, ["member", "agent", "example"].includes(p.kind) ? 1 : 0],
+        // The erased account keeps its admission here, so the test isolates the tombstone rule from the admission rule
+        // (an erasure that stopped after the tombstone and before clearing membership looks exactly like this).
+        [p.id, p.name, email, p.kind === "founder" ? "founder" : "member", p.kind === "agent" ? 1 : 0, p.kind === "example" ? 1 : 0, ["member", "agent", "example", "erased"].includes(p.kind) ? 1 : 0],
       );
     }
     const app = express();
