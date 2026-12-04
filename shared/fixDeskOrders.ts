@@ -32,6 +32,8 @@ export const isReportState = (v: unknown): v is ReportState => typeof v === "str
 
 /** The most orders one list answers. */
 export const ORDER_LIST_MAX = 20;
+/** The most queued rows one list reads, so rows dropped for a blank brief never leave the list short. */
+export const ORDER_READ_MAX = 60;
 /** A builder's own label for itself, as `claimed_by` holds it. */
 export const CLAIM_BY_MAX = 80;
 /** The pull request a builder reports, as `work_ref` holds it (`owner/repo#number`). */
@@ -49,6 +51,7 @@ export interface FixOrder {
   /** The label the claiming builder gave, or null while it is queued. */
   claimedBy: string | null;
   kind: OrderKind;
+  /** The judge's lane. A person's acceptance the judge never saw has none, and reads `yellow`. */
   lane: OrderLane;
   /** The judge's own title: the brief's first line. */
   title: string;

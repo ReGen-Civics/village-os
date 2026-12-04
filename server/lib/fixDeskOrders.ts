@@ -35,15 +35,18 @@ import {
   markInReview,
   orderById,
   plannedRootsAmong,
+  queuedOrderRows,
   releaseOrder,
   type OrderRow,
 } from "../repos/fixDeskOrders";
+import { TOKEN_PREFIX as AGENT_TOKEN_PREFIX } from "./agentTokens";
 import { cleanWords, liveEventKey, NOTE_MAX } from "../../shared/fixDesk";
 import { cleanContextPath, readStoredContext, scrubContextText } from "../../shared/fixDeskContext";
 import {
   CLAIM_BY_MAX,
   CLAIM_LAPSE_HOURS,
   DESK_TOKEN_MIN,
+  ORDER_LIST_MAX,
   landedEntry,
   landedIds,
   landedSet,
@@ -78,6 +81,24 @@ export function deskTokenMatches(given: string | null, token: string): boolean {
   if (!deskTokenUsable(token)) return false;
   const same = crypto.timingSafeEqual(digest(given ?? ""), digest(token));
   return same && given !== null;
+}
+
+/**
+ * THE SAVE-TIME REFUSAL, held at `PUT /api/admin/integrations/:key` the way the Hypha voice secret's is: a desk token
+ * the desk could never use is refused when the founder saves it, with one sentence saying why. Clearing ("") always
+ * passes. Null for any other slot, and for a value the desk can use. Never carries any part of the value.
+ */
+export function fixDeskTokenWriteRefusal(key: string, value: string): string | null {
+  if (key !== "fix_desk_token") return null;
+  const candidate = value.trim();
+  if (!candidate) return null;
+  if (candidate.length < DESK_TOKEN_MIN) {
+    return `That desk token is too short: it needs at least ${DESK_TOKEN_MIN} characters, and a shorter one would open nothing.`;
+  }
+  if (candidate.startsWith(AGENT_TOKEN_PREFIX)) {
+    return `That desk token starts with ${AGENT_TOKEN_PREFIX}, which marks a personal agent token, so the server would refuse it before the desk ever saw it. Make a fresh value.`;
+  }
+  return null;
 }
 
 // ── An order, built from named columns through one function ────────────────
@@ -132,6 +153,22 @@ export function buildOrder(row: OrderRow, shotsDir: string): FixOrder {
   };
 }
 
+/** Whether the brief has words to build from. SQL only asks that one is there; blank lines are decided here. */
+export function hasBrief(row: Pick<OrderRow, "brief">): boolean {
+  return row.brief.trim().length > 0;
+}
+
+/** THE ONE READ OF ONE ORDER: its row when it is an order, else null. Every route and act reads through this. */
+export async function readOrder(pool: Pool, id: string): Promise<OrderRow | null> {
+  const row = await orderById(pool, id);
+  return row && hasBrief(row) ? row : null;
+}
+
+/** The queued orders, oldest first, `ORDER_LIST_MAX` at most, read from a bounded surplus so blank briefs never shorten it. */
+export async function listQueued(pool: Pool): Promise<OrderRow[]> {
+  return (await queuedOrderRows(pool)).filter(hasBrief).slice(0, ORDER_LIST_MAX);
+}
+
 // ── Claim and report ────────────────────────────────────────────────────────
 
 export type ClaimResult = { ok: true; order: FixOrder } | { ok: false; status: 400 | 404 | 409; error: string };
@@ -140,10 +177,10 @@ export type ClaimResult = { ok: true; order: FixOrder } | { ok: false; status: 4
 export async function claimFor(pool: Pool, id: string, rawBy: unknown, shotsDir: string): Promise<ClaimResult> {
   const by = cleanWords(rawBy, CLAIM_BY_MAX);
   if (!by) return { ok: false, status: 400, error: "Say who is claiming it: `by`, your own label, at most 80 characters." };
-  const before = await orderById(pool, id);
+  const before = await readOrder(pool, id);
   if (!before) return { ok: false, status: 404, error: "Not found" };
   if (!(await claimOrder(pool, id, by))) return { ok: false, status: 409, error: "This order is no longer queued." };
-  const after = await orderById(pool, id);
+  const after = await readOrder(pool, id);
   if (!after) return { ok: false, status: 409, error: "This order is no longer queued." };
   return { ok: true, order: buildOrder(after, shotsDir) };
 }
@@ -161,7 +198,7 @@ function builderNote(raw: unknown): string | null {
  * note is written as a `builder` note, never shown to the reporter, never put in an order.
  */
 export async function reportFor(pool: Pool, id: string, state: ReportState, rawRef: unknown, rawNote: unknown, shotsDir: string): Promise<ReportResult> {
-  const before = await orderById(pool, id);
+  const before = await readOrder(pool, id);
   if (!before) return { ok: false, status: 404, error: "Not found" };
   const note = builderNote(rawNote);
   let moved = false;
@@ -177,7 +214,7 @@ export async function reportFor(pool: Pool, id: string, state: ReportState, rawR
   if (!moved) return { ok: false, status: 409, error: "This order moved before the report landed. Read it again." };
   const body = state === "gave_up" ? (note ?? "The builder gave up and left no reason.") : note;
   if (body) await insertNote(pool, { feedbackId: id, authorKind: "builder", authorId: null, body });
-  const after = await orderById(pool, id);
+  const after = await readOrder(pool, id);
   return { ok: true, state, order: after ? buildOrder(after, shotsDir) : null };
 }
 

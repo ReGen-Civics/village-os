@@ -369,7 +369,7 @@ import { badgeCapabilityRows } from "./repos/badgeCapabilities";
 import { expireRedemptions, retiredSupply } from "./lib/redemptionStore";
 import { register as registerFeedbackRoutes } from "./routes/feedback";
 import { register as registerFixDeskOrders, FIX_DESK_CARD } from "./routes/fixDeskOrders";
-import { runFixDeskClaims, runFixDeskLive } from "./lib/fixDeskOrders";
+import { fixDeskTokenWriteRefusal, runFixDeskClaims, runFixDeskLive } from "./lib/fixDeskOrders";
 import { register as registerSubmissionHandlingRoutes } from "./routes/submissionHandling";
 import { register as registerCharacterPortraitRoutes } from "./routes/characterPortraits";
 import { register as registerCompanionRoutes } from "./routes/companions";
@@ -17219,6 +17219,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     }
     // value: "" clears the admin-typed key (env fallback, if any, resumes).
     const voiceRefusal = voiceSecretWriteRefusal(key, value); if (voiceRefusal) return res.status(409).json({ error: voiceRefusal }); // R171: the voice secret's boot check, held at the write
+    const deskRefusal = fixDeskTokenWriteRefusal(key, value); if (deskRefusal) return res.status(409).json({ error: deskRefusal }); // a desk token the desk could never use (server/lib/fixDeskOrders.ts)
     const asked = await plantingDoor(key, value, actor); if (asked) return res.status(202).json(asked); // after launch a keystone waits for a co-sign (server/routes/plantingRequests.ts)
     await putSecret(getPool(), key, value, actor);
     void recordEvent(getPool(), {

@@ -39,7 +39,8 @@ import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/
 import { register } from "./fixDeskOrders";
 import { register as registerFeedback } from "./feedback";
 import { feedbackShotsDir } from "../lib/feedback";
-import { deskTokenMatches, runFixDeskClaims, runFixDeskLive } from "../lib/fixDeskOrders";
+import { deskTokenMatches, fixDeskTokenWriteRefusal, runFixDeskClaims, runFixDeskLive } from "../lib/fixDeskOrders";
+import { loadSecrets, putSecret, secretValue } from "../lib/secrets";
 import { decodeToken } from "../lib/memberTokens";
 import { isAgentBearer } from "../lib/agentTokens";
 import { apiBehindEntrance } from "../../shared/entrance";
@@ -278,6 +279,31 @@ describe.skipIf(!configured)("the builders' desk, on a real schema", () => {
     });
   });
 
+  describe("the token at save time", () => {
+    it("refuses a value under 32 characters and one starting vat_, each with its sentence, and lets a good value save", async () => {
+      expect(fixDeskTokenWriteRefusal("fix_desk_token", "s".repeat(31))).toMatch(/too short: it needs at least 32 characters/);
+      expect(fixDeskTokenWriteRefusal("fix_desk_token", `  ${"s".repeat(31)}  `)).toMatch(/too short/);
+      expect(fixDeskTokenWriteRefusal("fix_desk_token", `vat_${"a".repeat(40)}`)).toMatch(/starts with vat_, which marks a personal agent token/);
+      // The sentence never carries the value.
+      expect(fixDeskTokenWriteRefusal("fix_desk_token", `vat_${"a".repeat(40)}`)).not.toContain("a".repeat(8));
+      // Clearing always passes, a good value passes, and no other slot is this rule's business.
+      expect(fixDeskTokenWriteRefusal("fix_desk_token", "")).toBeNull();
+      expect(fixDeskTokenWriteRefusal("fix_desk_token", TOKEN)).toBeNull();
+      expect(fixDeskTokenWriteRefusal("entrance_pass_token", "short")).toBeNull();
+      // A good value saves, sealed, and is exactly what the desk then compares against.
+      const env = { ...process.env, VILLAGE_SECRETS_KEY: "ab".repeat(32) } as NodeJS.ProcessEnv;
+      await loadSecrets(pool, env, { readOnly: true });
+      await putSecret(pool, "fix_desk_token", TOKEN, "desk-test", env);
+      const stored = secretValue("fix_desk_token", env);
+      expect(stored).toBe(TOKEN);
+      expect(deskTokenMatches(TOKEN, stored)).toBe(true);
+      const raw = JSON.stringify(await q("SELECT `value` FROM `app_config` WHERE `config_key` = 'integration-secrets'"));
+      expect(raw).not.toContain(TOKEN);
+      await putSecret(pool, "fix_desk_token", "", "desk-test", env);
+      expect(secretValue("fix_desk_token", env)).toBe("");
+    });
+  });
+
   describe("the token reaches nothing else", () => {
     it("is no session, no agent token, and a member's own route reads it as nobody", async () => {
       expect(decodeToken("a-test-auth-secret-of-enough-length", TOKEN, 30)).toBeNull();
@@ -293,6 +319,8 @@ describe.skipIf(!configured)("the builders' desk, on a real schema", () => {
       expect(apiBehindEntrance("/api/fix-desk/orders")).toBe(false);
       expect(apiBehindEntrance("/api/fix-desk/orders/fb-1/picture")).toBe(false);
       expect(apiBehindEntrance("/api/fix-desks")).toBe(true);
+      expect(apiBehindEntrance("/api/fix-deskX")).toBe(true);
+      expect(apiBehindEntrance("/api/fix-desk-anything/orders")).toBe(true);
       expect(apiBehindEntrance("/api/feedback/mine")).toBe(true);
     });
   });
@@ -330,7 +358,27 @@ describe.skipIf(!configured)("the builders' desk, on a real schema", () => {
       expect(list.orders.map((o: any) => Object.keys(o))).toEqual([[...FIX_ORDER_KEYS]]);
     });
 
-    it("never makes an order of a red row, a repeat, a feedback kind, a brief-less row, a lane-less row or one not planned", async () => {
+    it("makes an order of a person's acceptance the judge never saw, and reads its lane as yellow", async () => {
+      const id = await seed({ judge_lane: null, accepted_how: "person" });
+      const list = await (await call("/api/fix-desk/orders")).json();
+      expect(list.orders.map((o: any) => [o.id, o.lane, o.acceptedHow])).toEqual([[id, "yellow", "person"]]);
+      expect((await (await call(`/api/fix-desk/orders/${id}`)).json()).order.lane).toBe("yellow");
+      const claimed = await call(`/api/fix-desk/orders/${id}/claim`, { method: "POST", json: { by: "local:rye" } });
+      expect(claimed.status).toBe(200);
+      expect((await claimed.json()).order).toMatchObject({ state: "claimed", lane: "yellow" });
+      // The lane is read, never written: the row still has none.
+      expect((await row(id)).judge_lane).toBeNull();
+    });
+
+    it("lists twenty real orders even when older rows with blank briefs come first", async () => {
+      for (let i = 0; i < 30; i++) await seed({ work_brief: "\n \n" });
+      const real: string[] = [];
+      for (let i = 0; i < 22; i++) real.push(await seed());
+      const list = await (await call("/api/fix-desk/orders")).json();
+      expect(list.orders.map((o: any) => o.id)).toEqual(real.slice(0, 20));
+    });
+
+    it("never makes an order of a red row, a repeat, a feedback kind, a brief-less row, a lane-less row not a person's, or one not planned", async () => {
       const root = await seed();
       const not = [
         await seed({ judge_lane: "red" }),
@@ -339,7 +387,10 @@ describe.skipIf(!configured)("the builders' desk, on a real schema", () => {
         await seed({ kind: "feedback" }),
         await seed({ work_brief: null }),
         await seed({ work_brief: "   \n  " }),
-        await seed({ judge_lane: null }),
+        await seed({ work_brief: "" }),
+        await seed({ judge_lane: null, accepted_how: "founder" }),
+        await seed({ judge_lane: null, accepted_how: "green" }),
+        await seed({ judge_lane: "red", accepted_how: "person" }),
         await seed({ status: "seen" }),
         await seed({ status: "done", work_state: "live" }),
         await seed({ work_state: "gave_up" }),

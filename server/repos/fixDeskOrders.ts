@@ -3,8 +3,10 @@
  *
  * WHAT IS AN ORDER, said once, in `ORDER_WHERE`, and every read and every write below carries it: a root report
  * (never a repeat), kind `bug` or `idea`, status `planned`, work state queued, claimed or in review, the judge's lane
- * green or yellow, a work order with words in it, and a known way it was accepted. A red row is never an order,
- * whatever its work state says, and a row with no brief is never listed, because nobody can build from nothing.
+ * green or yellow (or none, when a person accepted it), a work order, and a known way it was accepted. A red row is
+ * never an order, whatever its work state says. A brief with no words in it is never an order either, because nobody
+ * can build from nothing; that last test is TypeScript's (`hasBrief`), so every reader here goes through
+ * server/lib/fixDeskOrders.ts.
  *
  * WHAT IS NEVER READ HERE: who reported (`submitted_by`), the reporter's words (`title`, `detail`, `understood`,
  * `answers_json`), who accepted (`accepted_by`), and the notes. `ORDER_COLUMNS` names exactly what an order is built
@@ -14,15 +16,19 @@
  * runs, so every move is a plain guarded UPDATE, after a plain SELECT where one is needed.
  */
 import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
-import { CLAIM_LAPSE_HOURS, ORDER_LIST_MAX, type OrderState } from "../../shared/fixDeskOrders";
+import { CLAIM_LAPSE_HOURS, ORDER_READ_MAX, type OrderState } from "../../shared/fixDeskOrders";
 
 type Db = Pool | PoolConnection;
 
 const ORDER_WHERE =
   "`duplicate_of` IS NULL AND `kind` IN ('bug','idea') AND `status` = 'planned' " +
-  "AND `work_state` IN ('queued','claimed','in_review') AND `judge_lane` IN ('green','yellow') " +
-  // A brief with words: TRIM() strips spaces only, so a brief of blank lines would pass it. A NULL brief is never a match.
-  "AND `work_brief` REGEXP '[^[:space:]]' AND `accepted_how` IN ('person','founder','green')";
+  "AND `work_state` IN ('queued','claimed','in_review') " +
+  // The judge's green or yellow; or no lane at all when a PERSON accepted it (the judge never ran: no key, a spent
+  // budget), which a builder reads as yellow. A lane-less row accepted any other way, and a red row, never are.
+  "AND (`judge_lane` IN ('green','yellow') OR (`judge_lane` IS NULL AND `accepted_how` = 'person')) " +
+  // SQL asks only that a brief is there. Whether it has words to build from is decided in TypeScript
+  // (`hasBrief`, server/lib/fixDeskOrders.ts): pattern matching in SQL is where the three engines this code meets differ.
+  "AND `work_brief` IS NOT NULL AND `work_brief` <> '' AND `accepted_how` IN ('person','founder','green')";
 
 const ORDER_COLUMNS =
   "`id`, `kind`, `judge_lane`, `work_state`, `work_brief`, `claimed_by`, `page_url`, `context_json`, `picture_to_builders`, `screenshot_file`, `accepted_how`, `created_at`";
@@ -62,9 +68,12 @@ function orderRow(r: RowDataPacket): OrderRow {
   };
 }
 
-/** The queued orders, oldest first, at most `ORDER_LIST_MAX`. */
-export async function queuedOrders(db: Db, limit = ORDER_LIST_MAX): Promise<OrderRow[]> {
-  const n = Math.max(1, Math.min(ORDER_LIST_MAX, Math.floor(limit)));
+/**
+ * The queued rows, oldest first, at most `ORDER_READ_MAX`: a bounded surplus over the `ORDER_LIST_MAX` a list answers,
+ * so rows whose brief turns out blank (dropped in TypeScript) never eat the page.
+ */
+export async function queuedOrderRows(db: Db, limit = ORDER_READ_MAX): Promise<OrderRow[]> {
+  const n = Math.max(1, Math.min(ORDER_READ_MAX, Math.floor(limit)));
   const [rows] = await db.query<RowDataPacket[]>(
     `SELECT ${ORDER_COLUMNS} FROM \`feedback_items\` WHERE ${ORDER_WHERE} AND \`work_state\` = 'queued' ORDER BY \`created_at\` ASC, \`id\` ASC LIMIT ?`,
     [n],
@@ -72,7 +81,7 @@ export async function queuedOrders(db: Db, limit = ORDER_LIST_MAX): Promise<Orde
   return rows.map(orderRow);
 }
 
-/** One order in any of its three states, or null when the row is not an order. */
+/** One order's row in any of its three states, or null when SQL already says it is not an order (`readOrder` decides the rest). */
 export async function orderById(db: Db, id: string): Promise<OrderRow | null> {
   const [rows] = await db.query<RowDataPacket[]>(`SELECT ${ORDER_COLUMNS} FROM \`feedback_items\` WHERE \`id\` = ? AND ${ORDER_WHERE} LIMIT 1`, [id]);
   return rows[0] ? orderRow(rows[0]) : null;

@@ -32,8 +32,7 @@ import { boolVar } from "../lib/variables";
 import { feedbackShotsDir } from "../lib/feedback";
 import { attachmentHeaders } from "../lib/submissionAttachments";
 import { countInWindow, recordHit } from "../repos/rateHits";
-import { queuedOrders, orderById } from "../repos/fixDeskOrders";
-import { bearerOf, buildOrder, claimFor, deskTokenMatches, deskTokenUsable, pictureFileFor, reportFor } from "../lib/fixDeskOrders";
+import { bearerOf, buildOrder, claimFor, deskTokenMatches, deskTokenUsable, listQueued, pictureFileFor, readOrder, reportFor } from "../lib/fixDeskOrders";
 import { FEEDBACK_ID_MAX } from "../../shared/fixDesk";
 import { isReportState } from "../../shared/fixDeskOrders";
 
@@ -107,14 +106,14 @@ export function register(app: Express, deps: Deps): void {
     if (!(await opened(req, res, "read"))) return;
     const state = String(req.query.state ?? "queued");
     if (state !== "queued") return res.status(400).json({ error: "Only the queued orders are listed: state=queued." });
-    const rows = await queuedOrders(getPool());
+    const rows = await listQueued(getPool());
     res.json({ orders: rows.map((r) => buildOrder(r, shotsDir)) });
   });
 
   app.get("/api/fix-desk/orders/:id", async (req, res) => {
     if (!(await opened(req, res, "read"))) return;
     const id = idOf(req);
-    const row = id ? await orderById(getPool(), id) : null;
+    const row = id ? await readOrder(getPool(), id) : null;
     if (!row) return res.status(404).json({ error: "Not found" });
     res.json({ order: buildOrder(row, shotsDir) });
   });
@@ -147,7 +146,7 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/fix-desk/orders/:id/picture", async (req, res) => {
     if (!(await opened(req, res, "read"))) return;
     const id = idOf(req);
-    const row = id ? await orderById(getPool(), id) : null;
+    const row = id ? await readOrder(getPool(), id) : null;
     const file = row ? pictureFileFor(row, shotsDir) : null;
     if (!file) return res.status(404).json({ error: "Not found" });
     res.set(attachmentHeaders(file.split(/[\\/]/).pop() ?? ""));
