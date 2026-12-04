@@ -303,7 +303,7 @@ export function readOrder(o) {
     kind: o.kind,
     lane: o.lane,
     title: str(o.title, 200),
-    brief: str(o.brief, 20000),
+    brief: str(o.brief, 200000), // cut again, with a note, wherever it is shown
     pagePath: typeof o.pagePath === "string" ? o.pagePath.slice(0, 300) : null,
     view: view
       ? Object.fromEntries(["place", "view", "tab"].filter((k) => typeof view[k] === "string").map((k) => [k, view[k].slice(0, 60)]))
@@ -556,6 +556,7 @@ async function cmdShow(pos, flags) {
   say(plain(order.title, 200));
   say("");
   say(plain(order.brief, 20000).replace(/\r/g, ""));
+  if (order.brief.length > 20000) say(`[cut at 20000 characters; --json has all ${order.brief.length}]`);
   say("-----");
 }
 
