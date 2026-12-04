@@ -24,6 +24,7 @@
  *   POST /api/admin/feedback/:id/accept   accept a waiting report (acceptFeedback, a person's press)
  *   POST /api/admin/feedback/:id/ask      ask its reporter a question (askReporter)
  *   POST /api/admin/feedback/:id/requeue  build a report that came back again (requeueFeedback)
+ *   GET  /api/admin/feedback/helpers      who sent the reports the village acted on (section 7a), admins only
  *
  * and the PUT takes `reply`, the desk's own sentence with a decline, and leaves an admin trace when a lane is corrected.
  *
@@ -49,6 +50,7 @@ import type { AppDeps } from "../lib/appDeps";
 import { boolVar, stringVar } from "../lib/variables";
 import { recordEvent } from "../lib/events";
 import { feedbackTotals } from "../repos/feedbackTotals";
+import { fixDeskHelpers } from "../repos/fixDeskHelpers";
 import {
   buildersSeePicture,
   FEEDBACK_SHOT_PREFIX,
@@ -479,6 +481,18 @@ export function register(app: Express, deps: Deps): void {
       actorUserId: me.id, entityType: "feedback", entityRef: reportId(req), audience: "admin",
     });
     res.json({ success: true, queued: true, told: r.told });
+  });
+
+  /**
+   * WHO HELPED (docs/FIX_DESK_SPEC.md section 7a, the tracking half). Rye, 4 Dec 2026: "Also we want to track who's
+   * giving fixes/feature requests and which ones are accepted so that we can give them tokens for helping evolve it."
+   * Admins only, by his word ("yes admins only for the board"): deliberately NOT in server/lib/operatorRoutes.ts, so no
+   * power widens it. An agent's account is refused as at the other desk doors. It reads every report and writes nothing.
+   */
+  app.get("/api/admin/feedback/helpers", async (req, res) => {
+    const me = await deskPerson(req, res);
+    if (!me) return;
+    res.json({ people: await fixDeskHelpers(getPool()) });
   });
 
   /**
