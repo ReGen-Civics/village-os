@@ -22,9 +22,10 @@ import type { ReportContext } from "@shared/fixDeskContext";
 type View = { at: "form" } | { at: "reports" } | { at: "report"; id: string };
 
 /** The reports half, which reads the list once it is first shown. */
-function Reports({ view, setView }: { view: Extract<View, { at: "reports" } | { at: "report" }>; setView: (v: View) => void }) {
+function Reports({ view, setView, onClose }: { view: Extract<View, { at: "reports" } | { at: "report" }>; setView: (v: View) => void; onClose: () => void }) {
   const { mine, reload } = useMine();
-  if (view.at === "reports") return <YourReportsList mine={mine} reload={reload} onOpen={(id) => setView({ at: "report", id })} />;
+  // The door to the page of fixes closes the panel as it goes, so the page is not under it.
+  if (view.at === "reports") return <YourReportsList mine={mine} reload={reload} onOpen={(id) => setView({ at: "report", id })} onLeave={onClose} />;
   const report = mine.state === "ok" ? (mine.items.find((r) => r.id === view.id) ?? null) : null;
   return (
     <ReportCard
@@ -120,7 +121,7 @@ export default function FixDeskPanel({ open, onClose }: { open: DeskOpen; onClos
             onReports={signedIn ? () => setView({ at: "reports" }) : undefined}
           />
         ) : view.at === "form" ? null : (
-          <Reports view={view} setView={setView} />
+          <Reports view={view} setView={setView} onClose={onClose} />
         )}
       </div>
     </div>

@@ -769,6 +769,14 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                     <Trans context="Layout, Link">Fixes & features</Trans>
                   </button>
                 </li>
+                {/* What people's reports changed (spec 7d): the page of every live fix, for signed-in people. */}
+                {user ? (
+                  <li>
+                    <Link href="/fixes" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                      <Trans context="Layout, Link: the page of every fix that went live from people's reports">What reports changed</Trans>
+                    </Link>
+                  </li>
+                ) : null}
                 {toolsModule && showsHref("/tools") && (
                   <li>
                     <Link href="/tools" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
