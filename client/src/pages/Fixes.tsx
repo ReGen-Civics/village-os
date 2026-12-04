@@ -60,7 +60,8 @@ function Fix({ item }: { item: ChangeItem }) {
         ? t({ message: "A feature people asked for", context: "fixes page: a live feature with no words to show" })
         : t({ message: "A fix people asked for", context: "fixes page: a live fix with no words to show" }));
   const rest = Math.max(0, item.people - item.names.length);
-  const list = joinNames(item.names, i18n.locale);
+  // "Ana, Ben and Cy" when they are everyone; "Ana, Ben and 3 others" when more people reported it.
+  const list = rest === 0 ? joinNames(item.names, i18n.locale) : item.names.join(", ");
   const who =
     item.names.length === 0
       ? t({ message: plural(item.people, { one: "One person reported this", other: "# people reported this" }), context: "fixes page: how many people reported a fix, none of them named" })
