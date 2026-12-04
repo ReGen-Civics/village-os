@@ -107,9 +107,13 @@ export function questionOpen(r: MyReport): boolean {
   return !!last && last.authorKind === "desk";
 }
 
-type T = (d: { message: string; context?: string }) => string;
-
-function statusWords(r: MyReport, t: T): string {
+/**
+ * The words for where a report stands and what kind it is. A hook, so every `t` below is the macro's own and each
+ * sentence reaches the catalog: a `t` handed in as an argument is invisible to extraction.
+ */
+function useReportWords(): { statusWords: (r: MyReport) => string; kindWords: (k: FeedbackKind) => string } {
+  const { t } = useLingui();
+  const statusWords = (r: MyReport): string => {
   const words: Record<ReportStatus, string> = {
     new: t({ message: "Waiting for the team to read it", context: "fix desk, your reports: where a report stands" }),
     seen: t({ message: "The team has read it", context: "fix desk, your reports: where a report stands" }),
@@ -123,15 +127,16 @@ function statusWords(r: MyReport, t: T): string {
     declined: t({ message: "Declined", context: "fix desk, your reports: where a report stands" }),
   };
   return words[r.status];
-}
-
-function kindWords(k: FeedbackKind, t: T): string {
-  const words: Record<FeedbackKind, string> = {
-    bug: t({ message: "Something broke", context: "feedback page: the kind" }),
-    idea: t({ message: "An idea", context: "feedback page: the kind" }),
-    feedback: t({ message: "How it felt", context: "guide feedback: the kind, how something felt" }),
   };
-  return words[k];
+  const kindWords = (k: FeedbackKind): string => {
+    const words: Record<FeedbackKind, string> = {
+      bug: t({ message: "Something broke", context: "feedback page: the kind" }),
+      idea: t({ message: "An idea", context: "feedback page: the kind" }),
+      feedback: t({ message: "How it felt", context: "guide feedback: the kind, how something felt" }),
+    };
+    return words[k];
+  };
+  return { statusWords, kindWords };
 }
 
 const day = (iso: string): string => {
@@ -166,6 +171,7 @@ function FailedLine({ onRetry }: { onRetry: () => void }) {
 /** The list of this person's reports. */
 export function YourReportsList({ mine, reload, onOpen }: { mine: MineState; reload: () => void; onOpen: (id: string) => void }) {
   const { t } = useLingui();
+  const { statusWords } = useReportWords();
   const count = mine.state === "ok" ? mine.items.length : 0;
   return (
     <div className="space-y-4" data-your-reports="">
@@ -191,7 +197,7 @@ export function YourReportsList({ mine, reload, onOpen }: { mine: MineState; rel
               >
                 <span className="text-sm font-semibold">{r.title}</span>
                 <span className="text-xs text-muted-foreground">
-                  {statusWords(r, t)}
+                  {statusWords(r)}
                   {questionOpen(r) ? ` · ${t({ message: "The team asked you something", context: "fix desk, your reports: a row with a question waiting" })}` : ""}
                 </span>
               </button>
@@ -206,6 +212,7 @@ export function YourReportsList({ mine, reload, onOpen }: { mine: MineState; rel
 /** One report's card. `report` is null when the list holds no report by this id: the calm line. */
 export function ReportCard({ report, mine, onBack, onChanged }: { report: MyReport | null; mine: MineState; onBack: () => void; onChanged: () => void }) {
   const { t } = useLingui();
+  const { statusWords, kindWords } = useReportWords();
   const [answer, setAnswer] = useState("");
   const [words, setWords] = useState("");
   const [busy, setBusy] = useState(false);
@@ -260,14 +267,14 @@ export function ReportCard({ report, mine, onBack, onChanged }: { report: MyRepo
     <div className="space-y-4" data-report-card={report.id}>
       {back}
       <div>
-        <p className={EYEBROW}>{kindWords(report.kind, t)}</p>
+        <p className={EYEBROW}>{kindWords(report.kind)}</p>
         <h2 className="font-display text-2xl leading-tight text-foreground">{report.title}</h2>
         <p className={`${HINT} mt-1`}>
           {page ? t({ message: `Sent on ${created}, from ${page}`, context: "fix desk, a report's card: when and from which page" }) : t({ message: `Sent on ${created}`, context: "fix desk, a report's card: when" })}
         </p>
       </div>
       <p className={CHIP_SOFT} data-report-status={report.status}>
-        {statusWords(report, t)}
+        {statusWords(report)}
       </p>
       {others > 0 ? (
         <p className={HINT}>
