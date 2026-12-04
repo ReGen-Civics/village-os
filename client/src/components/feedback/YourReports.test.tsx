@@ -13,7 +13,7 @@ vi.mock("@/lib/gameApi", () => ({ gameFetch: (url: string, init: RequestInit = {
 
 import { ReportCard, YourReportsList, questionOpen, readMine, useMine, type MyReport } from "./YourReports";
 
-const base: MyReport = { id: "r1", kind: "bug", title: "The map is blank", status: "seen", workState: null, pagePath: "/map", createdAt: "2026-12-01T10:00:00Z", verdict: null, others: 0, notes: [] };
+const base: MyReport = { id: "r1", kind: "bug", title: "The map is blank", words: "I opened the map and it was blank.", understood: null, status: "seen", workState: null, pagePath: "/map", createdAt: "2026-12-01T10:00:00Z", verdict: null, others: 0, notes: [] };
 const asked: MyReport = { ...base, id: "r2", title: "Quests stuck", notes: [{ id: "n1", authorKind: "desk", body: "Which phone were you on?", createdAt: "2026-12-02T10:00:00Z" }] };
 const live: MyReport = { ...base, id: "r3", title: "Button fixed", status: "done", others: 3 };
 
@@ -128,6 +128,23 @@ describe("a report's card", () => {
     await waitFor(() => expect(screen.getByText("The map is blank")).toBeInTheDocument());
     expect(screen.queryByText("Is it fixed?")).toBeNull();
     expect(screen.queryByLabelText("Your answer")).toBeNull();
+  });
+});
+
+describe("what they said", () => {
+  it("shows the person's own words, and the read-back they confirmed when there is one", async () => {
+    stubFetch({ status: 200, body: { items: [{ ...base, understood: "The map draws nothing on a phone." }] } });
+    render(<Harness id="r1" />);
+    expect(await screen.findByText("What you said")).toBeInTheDocument();
+    expect(screen.getByText("I opened the map and it was blank.")).toBeInTheDocument();
+    expect(screen.getByText("What you confirmed")).toBeInTheDocument();
+    expect(screen.getByText("The map draws nothing on a phone.")).toBeInTheDocument();
+  });
+  it("shows no read-back when there was none", async () => {
+    stubFetch({ status: 200, body: { items: [base] } });
+    render(<Harness id="r1" />);
+    expect(await screen.findByText("What you said")).toBeInTheDocument();
+    expect(screen.queryByText("What you confirmed")).toBeNull();
   });
 });
 

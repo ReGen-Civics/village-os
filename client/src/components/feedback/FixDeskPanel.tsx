@@ -16,7 +16,8 @@ import { SCARLET_LOOK } from "@shared/companionItems";
 import GuideFeedback from "./GuideFeedback";
 import { ReportCard, YourReportsList, useMine } from "./YourReports";
 import { clearHash, REPORT_HASH, type DeskOpen } from "./FixDeskRoot";
-import { buildReportContext, type ReportContext } from "./fixDeskContext";
+import { buildReportContext } from "./fixDeskContext";
+import type { ReportContext } from "@shared/fixDeskContext";
 
 type View = { at: "form" } | { at: "reports" } | { at: "report"; id: string };
 

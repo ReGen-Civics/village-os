@@ -21,59 +21,39 @@ import BreathingLoader from "@/components/natural/BreathingLoader";
 import { gameFetch } from "@/lib/gameApi";
 import { failureWords } from "@/lib/failureWords";
 import { BTN_PRIMARY, BTN_SECONDARY, CHIP_SOFT, EYEBROW, FIELD, HINT, LABEL, NOTE, TILE } from "@/components/journey/look";
-import { FEEDBACK_DETAIL_MAX, type FeedbackKind } from "@shared/feedbackItems";
+import { FEEDBACK_DETAIL_MAX, isFeedbackKind, type FeedbackKind } from "@shared/feedbackItems";
+import { WORK_STATES, isFeedbackStatus, type FeedbackStatus, type MyReportItem, type MyReportNote, type WorkState } from "@shared/fixDesk";
 
-export type ReportStatus = "new" | "seen" | "planned" | "done" | "declined";
-export type NoteAuthor = "reporter" | "desk" | "judge" | "builder";
-
-export interface ReportNote {
-  id: string;
-  authorKind: NoteAuthor;
-  body: string;
-  createdAt: string;
-}
-
-export interface MyReport {
-  id: string;
-  kind: FeedbackKind;
-  title: string;
-  status: ReportStatus;
-  workState: string | null;
-  pagePath: string | null;
-  createdAt: string;
-  verdict: "fixed" | "not_fixed" | null;
-  others: number;
-  notes: ReportNote[];
-}
+/** One report as `GET /api/feedback/mine` sends it (shared/fixDesk.ts). */
+export type MyReport = MyReportItem;
+type ReportStatus = FeedbackStatus;
 
 export type MineState = { state: "loading" } | { state: "ok"; items: MyReport[] } | { state: "out" } | { state: "failed" };
 
-const STATUSES: readonly ReportStatus[] = ["new", "seen", "planned", "done", "declined"];
-
-/** The list as the route sends it, every row checked; a row of the wrong shape is left out. Pure. */
+/** The list as the route sends it, every row checked against the server's own shape; a row of the wrong shape is left out. Pure. */
 export function readMine(d: unknown): MyReport[] | null {
   const items = (d as { items?: unknown } | null)?.items;
   if (!Array.isArray(items)) return null;
   return items.flatMap((r): MyReport[] => {
     if (!r || typeof r !== "object") return [];
     const o = r as Record<string, unknown>;
-    if (typeof o.id !== "string" || typeof o.title !== "string" || !STATUSES.includes(o.status as ReportStatus)) return [];
-    const kind: FeedbackKind = o.kind === "idea" || o.kind === "feedback" ? o.kind : "bug";
+    if (typeof o.id !== "string" || typeof o.title !== "string" || !isFeedbackStatus(o.status)) return [];
     const notes = Array.isArray(o.notes)
-      ? o.notes.flatMap((n): ReportNote[] => {
+      ? o.notes.flatMap((n): MyReportNote[] => {
           const x = n as Record<string, unknown> | null;
           if (!x || typeof x.body !== "string") return [];
-          const who = ["reporter", "desk", "judge", "builder"].includes(String(x.authorKind)) ? (x.authorKind as NoteAuthor) : "desk";
-          return [{ id: String(x.id ?? ""), authorKind: who, body: x.body, createdAt: String(x.createdAt ?? "") }];
+          return [{ id: String(x.id ?? ""), authorKind: x.authorKind === "reporter" ? "reporter" : "desk", body: x.body, createdAt: String(x.createdAt ?? "") }];
         })
       : [];
     return [
       {
         id: o.id,
-        kind,
+        kind: typeof o.kind === "string" ? o.kind : "bug",
         title: o.title,
-        status: o.status as ReportStatus,
-        workState: typeof o.workState === "string" ? o.workState : null,
+        words: typeof o.words === "string" ? o.words : "",
+        understood: typeof o.understood === "string" && o.understood.trim() ? o.understood : null,
+        status: o.status,
+        workState: (WORK_STATES as readonly unknown[]).includes(o.workState) ? (o.workState as WorkState) : null,
         pagePath: typeof o.pagePath === "string" ? o.pagePath : null,
         createdAt: String(o.createdAt ?? ""),
         verdict: o.verdict === "fixed" || o.verdict === "not_fixed" ? o.verdict : null,
@@ -83,6 +63,9 @@ export function readMine(d: unknown): MyReport[] | null {
     ];
   });
 }
+
+/** The kind as the form knows it; a kind this client does not know reads as a fault. */
+const kindOf = (k: string): FeedbackKind => (isFeedbackKind(k) ? k : "bug");
 
 /** Read this person's reports. A visitor (401) is "out"; any other failure is "failed". */
 export function useMine(): { mine: MineState; reload: () => void } {
@@ -267,7 +250,7 @@ export function ReportCard({ report, mine, onBack, onChanged }: { report: MyRepo
     <div className="space-y-4" data-report-card={report.id}>
       {back}
       <div>
-        <p className={EYEBROW}>{kindWords(report.kind)}</p>
+        <p className={EYEBROW}>{kindWords(kindOf(report.kind))}</p>
         <h2 className="font-display text-2xl leading-tight text-foreground">{report.title}</h2>
         <p className={`${HINT} mt-1`}>
           {page ? t({ message: `Sent on ${created}, from ${page}`, context: "fix desk, a report's card: when and from which page" }) : t({ message: `Sent on ${created}`, context: "fix desk, a report's card: when" })}
@@ -282,6 +265,20 @@ export function ReportCard({ report, mine, onBack, onChanged }: { report: MyRepo
             ? t({ message: "One other person reported this too.", context: "fix desk, a report's card: a count of the same report" })
             : t({ message: `${others} others reported this too.`, context: "fix desk, a report's card: a count of the same report" })}
         </p>
+      ) : null}
+
+      {/* Their own words on this report, and the read-back they confirmed (never anyone else's). */}
+      {report.words ? (
+        <div className="rounded-xl border border-border bg-card p-3" data-report-words="">
+          <p className="text-xs font-semibold text-muted-foreground">{t({ message: "What you said", context: "fix desk, a report's card: the reporter's own words" })}</p>
+          <p className="whitespace-pre-wrap text-sm text-card-foreground">{report.words}</p>
+        </div>
+      ) : null}
+      {report.understood ? (
+        <div className="rounded-xl border border-border bg-card p-3" data-report-understood="">
+          <p className="text-xs font-semibold text-muted-foreground">{t({ message: "What you confirmed", context: "fix desk, a report's card: the read-back the reporter confirmed before sending" })}</p>
+          <p className="whitespace-pre-wrap text-sm text-card-foreground">{report.understood}</p>
+        </div>
       ) : null}
 
       {report.notes.length ? (

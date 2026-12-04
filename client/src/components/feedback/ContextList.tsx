@@ -4,7 +4,7 @@
  * compile error (`lines` below names each key), so the list can never say less than the report holds.
  */
 import { useLingui } from "@lingui/react/macro";
-import type { ReportContext } from "./fixDeskContext";
+import type { ReportContext } from "@shared/fixDeskContext";
 import { HINT } from "@/components/journey/look";
 
 type Line = { key: keyof ReportContext | "view"; text: string; more?: string[] };
@@ -26,7 +26,7 @@ export default function ContextList({ context }: { context: ReportContext }) {
   const none = t({ message: "not known", context: "fix desk, what goes with this: a detail the page could not read" });
   const browser = c.browser || none;
   const bundle = c.bundle || none;
-  const locale = c.locale || none;
+  const locale = c.locale && c.locale !== "und" ? c.locale : none;
 
   // Keyed by every field of the context: one missing is a compile error.
   const lines: Record<keyof ReportContext, Line | null> = {

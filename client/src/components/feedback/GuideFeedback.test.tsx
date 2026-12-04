@@ -27,7 +27,7 @@ vi.mock("./ShotEditor", () => ({
 }));
 
 import GuideFeedback, { reportFields } from "./GuideFeedback";
-import type { ReportContext } from "./fixDeskContext";
+import type { ReportContext } from "@shared/fixDeskContext";
 
 const face = { look: { source: "nature", art: "scarlet-macaw" }, url: null } as never;
 const context: ReportContext = {

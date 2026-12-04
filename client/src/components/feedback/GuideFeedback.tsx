@@ -55,7 +55,8 @@ import ShotEditor, { captureScreen } from "./ShotEditor";
 import MicInput from "@/components/form/MicInput";
 import ContextList from "./ContextList";
 import { askGuide, type GuideAnswer, type GuideReply } from "./askGuide";
-import { contextForForm, type ReportContext } from "./fixDeskContext";
+import { contextForForm } from "./fixDeskContext";
+import type { ReportContext } from "@shared/fixDeskContext";
 import { editableTarget, imageIn } from "./fixDeskPaste";
 
 /*

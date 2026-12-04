@@ -7,7 +7,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { buildReportContext } from "./fixDeskContext";
 import { captureNow, holdCapture, notePage, resetTrailForTests, takeCapture, type CaptureEnv } from "./fixDeskCapture";
 
+import { sanitizeReportContext } from "@shared/fixDeskContext";
+
 const captureReportContext = () => buildReportContext(captureNow());
+/** A believable error time: 4 Dec 2026. */
+const T0 = Date.parse("2026-12-04T09:00:00Z");
 import { recentErrors, reportCrash, resetCrashReportsForTests } from "@/lib/crashReport";
 import { openGuideFeedback } from "@/lib/guideFeedback";
 
@@ -78,7 +82,7 @@ describe("buildReportContext", () => {
   });
 
   it("keeps the last five errors, scrubbed and cut to 300, and the last five pages", () => {
-    const errors = Array.from({ length: 7 }, (_, i) => ({ message: `boom ${i} for x@y.org ${"z".repeat(400)}`, at: i }));
+    const errors = Array.from({ length: 7 }, (_, i) => ({ message: `boom ${i} for x@y.org ${"z".repeat(400)}`, at: T0 + i }));
     const c = buildReportContext(env({ errors, trail: ["/a", "/b?q=1", "/c", "/d", "/e", "/f#g"] }));
     expect(c.errors).toHaveLength(5);
     expect(c.errors[0].message.startsWith("boom 2 for <email>")).toBe(true);
@@ -86,10 +90,41 @@ describe("buildReportContext", () => {
     expect(c.trail).toEqual(["/b", "/c", "/d", "/e", "/f"]);
   });
 
-  it("reads a theme it does not know as light, and a locale of the wrong shape as empty", () => {
+  it("reads a theme it does not know as light, and a locale of the wrong shape as not determined", () => {
     const c = buildReportContext(env({ theme: undefined, locale: "<script>" }));
     expect(c.theme).toBe("light");
-    expect(c.locale).toBe("");
+    expect(c.locale).toBe("und");
+  });
+
+  it("keeps only an error's path, never its query, fragment or origin, and drops an error with no believable time", () => {
+    const c = buildReportContext(env({ errors: [{ message: "Failed at https://user:pw@host.example/api/x?token=abc#f", at: T0 }, { message: "old", at: 5 }] }));
+    expect(c.errors).toEqual([{ message: "Failed at /api/x", at: T0 }]);
+  });
+});
+
+describe("the server takes what the client builds, unchanged (shared/fixDeskContext.ts)", () => {
+  const busy = (over: Partial<CaptureEnv>) =>
+    env({
+      errors: [{ message: "TypeError: x is undefined at https://v.example/assets/a.js?v=2 for me@example.org", at: T0 }, { message: "second", at: T0 + 5 }],
+      trail: ["/", "/quests?tab=mine", "//evil", "/people/12345678"],
+      ...over,
+    });
+  it("a plain page", () => {
+    const built = buildReportContext(busy({ pathname: "/quests", search: "?secret=1" }));
+    expect(sanitizeReportContext(built)).toEqual(built);
+    expect(sanitizeReportContext(JSON.stringify(built))).toEqual(built);
+  });
+  it("an Admin page with place, view and tab", () => {
+    const built = buildReportContext(busy({ pathname: "/admin", search: "?place=fire&view=fixes&tab=feedback&helper=open" }));
+    expect(built.view).toEqual({ place: "fire", view: "fixes", tab: "feedback" });
+    expect(sanitizeReportContext(built)).toEqual(built);
+  });
+  it("the page as the browser reports it, through the shell's reading", () => {
+    window.history.replaceState(null, "", "/admin?place=fire&view=fixes");
+    notePage("/admin");
+    const built = buildReportContext(captureNow());
+    expect(sanitizeReportContext(built)).not.toBeNull();
+    expect(sanitizeReportContext(built)).toEqual(built);
   });
 });
 
