@@ -1725,7 +1725,8 @@ export const PLATFORM_GUILDS: readonly PlatformGuild[] = [
     id: "guide",
     layer: "mycelium",
     title: "The AI guide",
-    seeds: ["anthropic-api-key", "voice-transcription-groq-key", "voice-transcription-key", "voice-transcription-selfhosted-key"],
+    // fix-desk-token: the builders who act on what the guide's Fixes & features form takes in (docs/FIX_DESK_SPEC.md 8.1).
+    seeds: ["anthropic-api-key", "voice-transcription-groq-key", "voice-transcription-key", "voice-transcription-selfhosted-key", "fix-desk-token"],
   },
   {
     id: "entrance",
