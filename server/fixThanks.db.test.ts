@@ -528,6 +528,9 @@ describe.skipIf(!configured)("thanks for fixes, on a real schema", () => {
       const wall = await (await call("/api/game/gratitude/wall")).text();
       const voices = await (await call("/api/game/gratitude/voices")).text();
       expect(wall).toContain("Game Builder thanks you for helping improve the village.");
+      // A stranger reads first names only, and the Game Builder is no person with a first name: it reads whole.
+      const row = (JSON.parse(wall) as any[]).find((e) => e.message === "Game Builder thanks you for helping improve the village.");
+      expect(row.from.name).toBe("Game Builder");
       for (const body of [wall, voices]) {
         expect(body).not.toContain("Zebra");
         expect(body).not.toContain(R("r1"));
