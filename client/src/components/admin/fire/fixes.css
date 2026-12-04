@@ -3,7 +3,7 @@
  * fx-* classes, imported by FixesView.tsx only, so this ships in the Fire's chunk. No new colours: the garden's own
  * tokens, then the app's semantic ones. Night by default, as the garden is.
  */
-.fx { display: grid; gap: 1.25rem; min-width: 0; color: var(--garden-ink, var(--color-foreground)); }
+.fx { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; min-width: 0; color: var(--garden-ink, var(--color-foreground)); }
 .fx-head { display: grid; gap: 0.5rem; max-width: 48rem; }
 .fx-title { margin: 0; font-family: var(--font-display, inherit); font-size: 1.75rem; font-weight: 800; line-height: 1.15; }
 .fx-lede, .fx-relay, .fx-calm, .fx-tally { margin: 0; font-size: 0.95rem; line-height: 1.55; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
@@ -26,14 +26,14 @@
    under another and each folds under its own header. */
 .fx-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
 @media (min-width: 48rem) {
-  .fx-board { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(14rem, 1fr); overflow-x: auto; padding-bottom: 0.5rem; align-items: start; }
+  .fx-board { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(11.5rem, 1fr); overflow-x: auto; padding-bottom: 0.5rem; align-items: start; }
 }
 .fx-col { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; padding: 0.75rem; border-radius: 1rem; border: 1px solid var(--garden-line, var(--color-border)); background: var(--garden-surface, var(--color-card)); }
 .fx-col[data-fixes-col="waiting"] { border-color: var(--garden-gold, var(--color-notice)); }
 .fx-col-head { margin: 0; font-size: 0.9rem; font-weight: 700; }
 .fx-col-fold, .fx-col-name { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.fx-col-fold { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; text-align: left; }
-.fx-col-fold::after { content: ""; width: 0.5rem; height: 0.5rem; margin-left: 0.25rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+.fx-col-fold { justify-content: flex-start; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; text-align: left; }
+.fx-col-fold::after { content: ""; width: 0.5rem; height: 0.5rem; margin-left: auto; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
 .fx-col-fold[aria-expanded="true"]::after { transform: rotate(-135deg); }
 .fx-col-name { display: none; min-height: 2rem; }
 @media (max-width: 47.99rem) {
@@ -61,13 +61,13 @@
 /* The lane: a word beside a mark whose shape differs (circle, diamond, square), so colour is never the only sign. */
 .fx-lane { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 700; }
 .fx-lane-mark { display: inline-block; flex: none; width: 0.6rem; height: 0.6rem; border: 2px solid var(--garden-ink-soft, var(--color-muted-foreground)); border-radius: 2px; background: transparent; }
-[data-lane="green"] > .fx-lane-mark { border-color: var(--garden-living, var(--color-primary)); background: var(--garden-living, var(--color-primary)); border-radius: 50%; }
+[data-lane="green"] > .fx-lane-mark { border-color: var(--color-green-light, var(--garden-living)); background: var(--color-green-light, var(--garden-living)); border-radius: 50%; }
 [data-lane="yellow"] > .fx-lane-mark { border-color: var(--garden-gold, var(--color-notice)); background: var(--garden-gold, var(--color-notice)); transform: rotate(45deg); }
 [data-lane="red"] > .fx-lane-mark { border-color: var(--color-destructive, var(--garden-gold)); background: var(--color-destructive, var(--garden-gold)); border-radius: 0; }
 .fx-lane-choice[aria-pressed="true"] { border-color: var(--garden-gold, var(--color-notice)); font-weight: 700; }
 
 /* The open card: the full width of the work, above the board. */
-.fx-open { display: grid; gap: 0.875rem; min-width: 0; padding: 1rem; border-radius: 1rem; border: 2px solid var(--garden-gold, var(--color-notice)); background: var(--garden-surface, var(--color-card)); }
+.fx-open { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.875rem; min-width: 0; padding: 1rem; border-radius: 1rem; border: 2px solid var(--garden-gold, var(--color-notice)); background: var(--garden-surface, var(--color-card)); }
 .fx-open[data-fixes-lane="red"] { border-color: var(--color-destructive, var(--garden-gold)); }
 .fx-open-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .fx-open-title { margin: 0; font-family: var(--font-display, inherit); font-size: 1.35rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
@@ -75,11 +75,11 @@
 .fx-label { font-size: 0.8rem; font-weight: 700; color: var(--garden-ink, var(--color-foreground)); }
 .fx-said { margin: 0; padding: 0.5rem 0.75rem; border-radius: 0.625rem; border: 1px solid var(--garden-living, var(--color-primary)); font-weight: 600; }
 .fx-said-no { border-color: var(--color-destructive, var(--garden-gold)); }
-.fx-section { display: grid; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--garden-line, var(--color-border)); }
+.fx-section { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--garden-line, var(--color-border)); }
 .fx-section-head { margin: 0; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--garden-gold, var(--color-notice)); }
 details.fx-section > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 .fx-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-.fx-box { display: grid; gap: 0.5rem; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid var(--garden-line, var(--color-border)); background: var(--garden-raised, var(--color-muted)); }
+.fx-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid var(--garden-line, var(--color-border)); background: var(--garden-raised, var(--color-muted)); }
 .fx-words { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
 .fx-qa, .fx-context { display: grid; gap: 0.375rem; margin: 0; }
 .fx-qa dt, .fx-context dt { font-size: 0.8rem; font-weight: 700; }
@@ -90,4 +90,4 @@ details.fx-section > summary { min-height: 44px; display: flex; align-items: cen
 .fx-notes, .fx-repeats { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .fx-note { display: grid; gap: 0.25rem; padding: 0.5rem 0.75rem; border-radius: 0.625rem; border: 1px solid var(--garden-line, var(--color-border)); }
 .fx-note[data-author="reporter"] { border-left: 3px solid var(--garden-gold, var(--color-notice)); }
-.fx-select { min-height: 44px; max-width: 100%; padding: 0 0.75rem; border-radius: 0.5rem; border: 1px solid var(--garden-line, var(--color-border)); background: var(--garden-surface, var(--color-card)); color: inherit; font: inherit; }
+.fx-select { flex: 1 1 12rem; min-width: 0; min-height: 44px; max-width: 100%; padding: 0 0.75rem; border-radius: 0.5rem; border: 1px solid var(--garden-line, var(--color-border)); background: var(--garden-surface, var(--color-card)); color: inherit; font: inherit; }
