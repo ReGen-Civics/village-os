@@ -546,6 +546,17 @@ export function readDeskReview(r) {
   return { verdict: r.verdict, note: typeof r.note === "string" && r.note ? r.note.slice(0, 600) : null, at: typeof r.at === "string" ? r.at.slice(0, 40) : "" };
 }
 
+/**
+ * One order out of the village's answer. `GET /api/fix-desk/orders/:id` answers `{ order }` (server/routes/fixDeskOrders.ts);
+ * a bare order is read too. Found 4 Dec 2026 by booting the real server: `show` and the bridge's per-issue read passed
+ * the wrapper itself to readOrder, so against a real village `show` always exited 8 and every open issue was skipped as
+ * unreadable. The self-test's fake desk answered a bare order, which is why nothing caught it; it now answers as the
+ * village does.
+ */
+function orderIn(answer) {
+  return readOrder(answer && typeof answer === "object" && answer.order && typeof answer.order === "object" ? answer.order : answer);
+}
+
 function ordersOf(answer) {
   const list = Array.isArray(answer) ? answer : Array.isArray(answer?.orders) ? answer.orders : null;
   if (!list) throw new Fail(EXIT.badAnswer, MESSAGES.desk.strange, { cause: "orders not a list" });
@@ -839,7 +850,7 @@ async function cmdOrders(_pos, flags) {
 async function cmdShow(pos, flags) {
   const id = orderId(pos[0]);
   const cfg = deskConfig();
-  const order = readOrder(await deskJson(cfg, "GET", `/api/fix-desk/orders/${encodeURIComponent(id)}`, null, { kind: "order", id }));
+  const order = orderIn(await deskJson(cfg, "GET", `/api/fix-desk/orders/${encodeURIComponent(id)}`, null, { kind: "order", id }));
   if (!order) throw new Fail(EXIT.badAnswer, MESSAGES.desk.strange, { cause: "order does not match the contract" });
   if (flags.json) return say(JSON.stringify({ order }, null, 2));
   say(`Order ${order.id}: ${order.kind}, ${order.lane} lane, accepted by ${plain(order.acceptedHow, 16) || "?"}`);
@@ -961,7 +972,7 @@ async function cmdAttach(pos, flags) {
 async function cmdPictures(pos, flags) {
   const id = orderId(pos[0]);
   const cfg = deskConfig();
-  const order = readOrder(await deskJson(cfg, "GET", `/api/fix-desk/orders/${encodeURIComponent(id)}`, null, { kind: "order", id }));
+  const order = orderIn(await deskJson(cfg, "GET", `/api/fix-desk/orders/${encodeURIComponent(id)}`, null, { kind: "order", id }));
   if (!order) throw new Fail(EXIT.badAnswer, MESSAGES.desk.strange, { cause: "order does not match the contract" });
   if (flags.json) return say(JSON.stringify({ order: id, pictures: order.pictures, deskReview: order.deskReview }, null, 2));
   if (order.pictures.length === 0) say(MESSAGES.pictures.none(id));
@@ -1271,7 +1282,7 @@ async function cmdSyncIssues(_pos, flags) {
   for (const [id, issue] of open) {
     let order;
     try {
-      order = readOrder(await deskJson(cfg, "GET", `/api/fix-desk/orders/${encodeURIComponent(id)}`, null, { kind: "order", id }));
+      order = orderIn(await deskJson(cfg, "GET", `/api/fix-desk/orders/${encodeURIComponent(id)}`, null, { kind: "order", id }));
     } catch (e) {
       if (e instanceof Fail && e.code === EXIT.notFound) {
         close(id, issue, MESSAGES.sync.gone);

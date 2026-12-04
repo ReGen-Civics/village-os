@@ -128,7 +128,8 @@ const server = http.createServer((req, res) => {
     if (!id) return send(200, { orders: [...desk.orders.values()].filter((o) => stateOf(o) === "queued").map(asSent) });
     const o = desk.orders.get(id);
     if (!o) return send(404, { error: "no such order" });
-    if (!act) return send(200, asSent(o));
+    // The village answers one order inside { order }, exactly as server/routes/fixDeskOrders.ts does.
+    if (!act) return send(200, { order: asSent(o) });
     if (act === "claim") {
       // What GitHub held at the moment of the claim: the bridge must have opened the issue first.
       try {
