@@ -56,7 +56,7 @@ import MicInput from "@/components/form/MicInput";
 import ContextList from "./ContextList";
 import { askGuide, type GuideAnswer, type GuideReply } from "./askGuide";
 import { contextForForm } from "./fixDeskContext";
-import type { ReportContext } from "@shared/fixDeskContext";
+import { blankSecretsInAddress, type ReportContext } from "@shared/fixDeskContext";
 import { editableTarget, imageIn } from "./fixDeskPaste";
 
 /*
@@ -90,7 +90,9 @@ export function reportFields(o: {
   understood?: string;
   answers?: GuideAnswer[];
 }): { plain: Record<string, string>; json: Record<string, unknown> } {
-  const plain: Record<string, string> = { kind: o.kind, title: o.title, detail: o.detail, hp: o.hp, pageUrl: o.pageUrl };
+  // A code that grants something, carried in the page's path (a door code, a link made for one person, a share key), is
+  // blanked before it leaves the browser (shared/fixDeskContext.ts, SECRET_PATH_SEGMENTS). The rest goes out whole.
+  const plain: Record<string, string> = { kind: o.kind, title: o.title, detail: o.detail, hp: o.hp, pageUrl: blankSecretsInAddress(o.pageUrl) };
   const json: Record<string, unknown> = { ...plain };
   if (o.context) {
     plain.context = JSON.stringify(o.context);
@@ -141,12 +143,29 @@ export default function GuideFeedback({
   const [detail, setDetail] = useState("");
   const [title, setTitle] = useState("");
   const [titleTouched, setTitleTouched] = useState(false);
+  // THE PICTURE, IN TWO HANDS (the fix desk's browser run, 4 Dec 2026). `shot` is what the editor shows while it is on
+  // the screen; `held` is the picture the report carries, taken OUT of the editor (shrunk, marks drawn in) the moment the
+  // person leaves the picture step. The editor gives its export handle back when it unmounts, so on the steps after the
+  // picture there is no handle, and the guided path once sent no picture while its read-back promised one. Send uses
+  // the held picture there, and every sentence about a screenshot is checked against what Send will carry.
   const [shot, setShot] = useState<Blob | null>(pasted ?? null);
+  const [held, setHeld] = useState<File | null>(null);
+  // Marks already drawn into the held picture, and the ones on the editor now: together, the marks the person made.
+  const [heldMarks, setHeldMarks] = useState(0);
   // A picture that would not open is no picture (ShotEditor's onBroken): it is dropped everywhere, and this says so.
   const [shotBroken, setShotBroken] = useState(false);
   const attach = (b: Blob) => {
     setShotBroken(false);
+    setHeld(null);
+    setHeldMarks(0);
     setShot(b);
+  };
+  const dropPicture = (broken: boolean) => {
+    setShot(null);
+    setHeld(null);
+    setHeldMarks(0);
+    setMarks(0);
+    setShotBroken(broken);
   };
   const [marks, setMarks] = useState(0);
   const [hp, setHp] = useState("");
@@ -192,6 +211,26 @@ export default function GuideFeedback({
   const titleShort = shownTitle.trim().length > 0 && shownTitle.trim().length < FEEDBACK_TITLE_MIN;
   const onMarks = useCallback((n: number) => setMarks(n), []);
   const questions = reply?.questions ?? [];
+
+  /**
+   * Leave the picture step: take the picture out of the editor, marks and all, and hold it. The editor reopens on the
+   * held picture if the person comes back, so what they drew stays. A picture the editor cannot export (one that never
+   * opened) is held as none, so nothing promises it.
+   */
+  const leavePicture = async (to: FormStep) => {
+    if (shot && exportShot.current) {
+      const out = await exportShot.current();
+      if (out) {
+        setHeld(out);
+        setShot(out);
+        setHeldMarks((n) => n + marks);
+      } else {
+        setHeld(null);
+      }
+      setMarks(0);
+    }
+    setStep(to);
+  };
 
   const takeScreen = async () => {
     setError("");
@@ -251,7 +290,9 @@ export default function GuideFeedback({
         understood: fromGuide ? reply.understood : undefined,
         answers: fromGuide ? guideAnswers() : undefined,
       });
-      const file = shot && exportShot.current ? await exportShot.current() : null;
+      // The editor on the screen (today's form draws one beside Send) exports what it shows now; on every other step the
+      // picture taken out of the editor as the person left the picture step is the one that goes.
+      const file = shot && exportShot.current ? await exportShot.current() : held;
       const token = authToken();
       const auth: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
       let body: BodyInit;
@@ -282,8 +323,7 @@ export default function GuideFeedback({
     setDetail("");
     setTitle("");
     setTitleTouched(false);
-    setShot(null);
-    setMarks(0);
+    dropPicture(false);
     setReply(null);
     setAnswers([]);
     setStep("picture");
@@ -345,11 +385,16 @@ export default function GuideFeedback({
         ? t({ message: `An idea, sent from the ${page} page.`, context: "guide feedback: what the guide heard, an idea and its page" })
         : t({ message: `How the ${page} page felt to you.`, context: "guide feedback: what the guide heard, feedback and its page" });
 
-  const shotLine = shot ? (
+  // Whether Send will carry a picture: the editor's, where it is on the screen with Send (today's form) or on the
+  // picture step, and the held one everywhere else. Every sentence about a screenshot reads this, never the handle.
+  const editorOn = (step === "picture" || step === "form") && !!shot;
+  const pictureGoes = editorOn || !!held;
+  const markCount = heldMarks + marks;
+  const shotLine = pictureGoes ? (
     <li>
-      {marks > 1
-        ? t({ message: `With your screenshot, and ${marks} marks on it.`, context: "guide feedback: what the guide heard, a marked screenshot" })
-        : marks === 1
+      {markCount > 1
+        ? t({ message: `With your screenshot, and ${markCount} marks on it.`, context: "guide feedback: what the guide heard, a marked screenshot" })
+        : markCount === 1
           ? t({ message: "With your screenshot, and one mark on it.", context: "guide feedback: what the guide heard, a screenshot with one mark" })
           : t({ message: "With your screenshot.", context: "guide feedback: what the guide heard, a screenshot" })}
     </li>
@@ -385,15 +430,8 @@ export default function GuideFeedback({
             source={shot}
             exportRef={exportShot}
             onMarks={onMarks}
-            onRemove={() => {
-              setShot(null);
-              setMarks(0);
-            }}
-            onBroken={() => {
-              setShot(null);
-              setMarks(0);
-              setShotBroken(true);
-            }}
+            onRemove={() => dropPicture(false)}
+            onBroken={() => dropPicture(true)}
           />
           <p className={HINT}>{t({ message: "Draw an arrow to the spot, or circle it with the pen.", context: "guide feedback: how to mark the screenshot" })}</p>
         </>
@@ -443,7 +481,7 @@ export default function GuideFeedback({
   // (the hub's address, server/routes/feedback.ts), never from this code, so a fork says its own.
   // With a picture attached in a village whose builders may see it (spec 2.2 and 5.3), neither line says the screenshot
   // stays: they say who may see it. Every other case keeps today's sentence word for word.
-  const pictureSeen = !!shot && cfg?.buildersSeePicture === true;
+  const pictureSeen = pictureGoes && cfg?.buildersSeePicture === true;
   const whereItGoes = (
     <p className="border-t border-border pt-3 text-sm text-muted-foreground" data-where-it-goes="">
       {cfg?.relayOn
@@ -501,7 +539,7 @@ export default function GuideFeedback({
       // A picture pasted inside the form, outside its text boxes, becomes the screenshot while there is none. The
       // root's own listener leaves pastes inside this panel alone (fixDeskPaste.ts), so the two never both take one.
       onPaste={(e) => {
-        if (shot || editableTarget(e.target)) return;
+        if (shot || editableTarget(e.target) || (step !== "picture" && step !== "form")) return;
         const f = imageIn(e.nativeEvent);
         if (!f) return;
         e.preventDefault();
@@ -546,7 +584,7 @@ export default function GuideFeedback({
           ) : null}
           {pictureTile}
           {shotBroken ? null : (
-          <button type="button" onClick={() => setStep(signedIn ? "say" : "form")} className={`${BTN_PRIMARY} w-full`}>
+          <button type="button" onClick={() => void leavePicture(signedIn ? "say" : "form")} className={`${BTN_PRIMARY} w-full`}>
             {shot ? t({ message: "Next", context: "fix desk: on to the next step of the form" }) : t({ message: "Go on with no picture", context: "fix desk: the picture step, going on without one" })}
           </button>
           )}
@@ -624,7 +662,7 @@ export default function GuideFeedback({
               <p className={EYEBROW}>{t({ message: "Here is what I understood", context: "fix desk: the guide's read-back heading" })}</p>
             </div>
             <p className="mb-3 whitespace-pre-wrap text-sm text-card-foreground">{reply.understood}</p>
-            {shot ? <ul className="mb-3 list-none p-0 text-sm text-card-foreground">{shotLine}</ul> : null}
+            {shotLine ? <ul className="mb-3 list-none p-0 text-sm text-card-foreground">{shotLine}</ul> : null}
             {titleField}
             <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t({ message: "What kind of feedback", context: "feedback page: the kind" })}>
               {kinds.map(({ k, label }) => (

@@ -78,10 +78,11 @@ describe("buildReportContext", () => {
     });
   });
 
-  it("keeps the pathname only, scrubbed: no query, no fragment, no address or long number", () => {
+  it("keeps the pathname only, scrubbed: no query, no fragment, no address; a page's numeric id stays whole", () => {
+    // A path is not prose (the coordinator, 4 Dec 2026): digits are a page's own id and go out whole.
     const c = buildReportContext(env({ pathname: "/people/someone@example.org/12345678?x=1#y", search: "?token=abc" }));
-    expect(c.path).toBe("/people/<email>/<number>");
-    expect(JSON.stringify(c)).not.toMatch(/token|abc|example\.org|12345678/);
+    expect(c.path).toBe("/people/<email>/12345678");
+    expect(JSON.stringify(c)).not.toMatch(/token|abc|example\.org/);
   });
 
   it("takes place, view and tab on Admin, and nothing else from the query", () => {

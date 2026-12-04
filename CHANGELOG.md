@@ -42,6 +42,41 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.47 (2026-12-04)
+
+### What changed for your village
+
+- **Fixes & features: one easy way for anyone to say what broke or what they wish for.** It replaces "Share feedback" everywhere and keeps everything that did.
+  - **On a phone,** a round button at the bottom right of every page opens it in one press. The companions and the guide moved to the bottom left to make room. On a computer nothing moved.
+  - **On a computer,** copy a screenshot and paste it anywhere on a page outside a text box, and the form opens with the picture attached. The footer and the menu carry a "Fixes & features" link too.
+  - **The form asks one thing first:** "What happened, or what do you wish it did?", typed or spoken. When your village has its own AI key, the guide may ask one or two short questions and reads back what it understood. Without a key, or whenever the guide is slow, the form is the one you know.
+  - **"What goes with this"** lists, in plain words, the page details sent with a report (the page, the screen's size, the browser, recent errors on the page). Never a name, a message or anything stored on the device. A private code inside a page's address, such as a door code, is blanked before it leaves the browser.
+  - **The person who reported hears back** in their notifications when the report is accepted, when the team has a question, and when the change is live, each time with a link back to the page they reported from. "Your reports" shows where each one stands, and a live fix asks "Is it fixed?" with Yes and Not yet. "Not yet" sends it back to the team.
+- **The Fire has a board for them.** The Feedback tab is now a board with four columns: Waiting on you, Being built, Live and Declined. On a card you can accept in one press, decline with a sentence the person will read, ask them a question, mark a report as the same as another, and send one that came back to be built again. A second face, "Who helped", counts for each person the reports they sent, how many were accepted, went live and were confirmed fixed. Only admins see the board. The old address still opens it.
+- **New, and off until you turn it on: the fix desk.** It lets a village sort reports with help and hand accepted work to a builder it trusts.
+  - A judge (it uses your village's AI key) sorts each waiting report into green (small and clear), yellow (needs a person's press) or red (a founder decides), says why, and drafts a work order in its own words. It links repeats of the same report.
+  - A founder's own fresh report is accepted without a wait, unless it is red. Everyone else's waits for a person, until you choose otherwise with the green lane setting.
+  - A builder, a person or an AI helper of any kind, can read accepted work orders and report back through a small door opened by a key you make up yourself (the "Fixes & features desk key", under Integrations). An order never carries who reported or their own words. A builder sees a report's picture only if you allow it and the person was told so before they sent it.
+  - `docs/FIX_DESK_BUILDERS.md` is the guide for whoever builds, and `scripts/fix-desk.mjs` is their tool. A village that keeps its own copy of the code on GitHub can also show orders as issues there (`.github/workflows/fix-desk.yml`, off until its two settings exist).
+- **Every message in this feature says what happened and what to do next,** in plain words.
+
+### What you must do
+
+Nothing. Everything new about sorting and building is off.
+
+If you want the fix desk, in this order:
+1. In Admin, Game Mechanics, Platform, turn on "Turn accepted reports into work orders". Leave "Who accepts a small, clear fix" on "A person accepts each one" to begin with: the board then shows the judge's lane beside your own decisions, so you can see whether you agree with it before letting green reports go on their own.
+2. To let a builder in, make up a long random string of 32 characters or more with no spaces (a password manager's generator makes a good one) and save it under Admin, Integrations, "Fixes & features desk key". Give the same key to your builder.
+3. Only if you want builders to see pictures, turn on "Builders may see a report's picture" in the same place. From then on the form tells people so before they send.
+
+### Does it touch your data
+
+One migration, `0455_the_fix_desk`. It only adds: new empty columns on the reports table (`feedback_items`) and one new table for the notes between a reporter and the team (`feedback_notes`). Nothing existing is changed or removed. Going back to 1.4.46 is safe: that release ignores the new columns and the new table.
+
+One thing about new reports only: the page address stored with a report now has a private code in it blanked, and is no longer stripped of ordinary numbers. Reports already stored are not rewritten.
+
+---
+
 ## 1.4.46 (2026-12-03)
 
 ### What changed for your village

@@ -97,6 +97,22 @@ export function readStoredAnswers(raw: unknown): GuideAnswer[] {
   }
 }
 
+/*
+ * THE DESK'S OWN SENTENCES, said once for the server that answers them and the board that draws them, so the two cannot
+ * drift (the board's own words are translated; its test holds their English to these). Each says what happened and what
+ * to do next (Rye, 4 Dec 2026: "give a more helpful error to non-technical people").
+ */
+/** Accept on a report the judge has not sorted, while the desk is on, by somebody who is not a founder. */
+export const NOT_SORTED_WORDS = "This one has not been sorted yet. It will be within a few minutes, or a founder can accept it now.";
+/** A lane set on a report the judge has not sorted, by somebody who is not a founder. */
+export const NOT_SORTED_LANE_WORDS = "This one has not been sorted yet. It will be within a few minutes, and then you can change its lane, or a founder can set it now.";
+/** A desk press that came through the connector or an agent token. */
+export const CONNECTOR_DESK_WORDS = "This is pressed by a person at the desk. Open the Fire in your own browser and press it there.";
+/** Build it again on a report of how something felt. */
+export const HOW_IT_FELT_WORDS = "This report says how something felt, and those are never built. Read it, and accept it to say it was heard.";
+/** A work order a person saved that names a member: kept, and said. */
+export const NAMES_A_MEMBER_WORDS = "This names a member. Builders read it, and on GitHub it is public.";
+
 /** Why an acceptance did not land (server/lib/fixDesk.ts `acceptFeedback`), for the desk's board and the judge to say. */
 export const ACCEPT_REFUSALS = ["not_found", "is_repeat", "not_waiting", "not_founder", "red_needs_founder", "not_green", "day_cap"] as const;
 export type AcceptRefusal = (typeof ACCEPT_REFUSALS)[number];

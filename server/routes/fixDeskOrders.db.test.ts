@@ -39,7 +39,7 @@ import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/
 import { register } from "./fixDeskOrders";
 import { register as registerFeedback } from "./feedback";
 import { feedbackShotsDir } from "../lib/feedback";
-import { deskTokenMatches, fixDeskTokenWriteRefusal, runFixDeskClaims, runFixDeskLive } from "../lib/fixDeskOrders";
+import { DESK_KEY_HAS_SPACES, deskTokenMatches, fixDeskTokenWriteRefusal, runFixDeskClaims, runFixDeskLive } from "../lib/fixDeskOrders";
 import { loadSecrets, putSecret, secretValue } from "../lib/secrets";
 import { decodeToken } from "../lib/memberTokens";
 import { isAgentBearer } from "../lib/agentTokens";
@@ -346,13 +346,21 @@ describe.skipIf(!configured)("the builders' desk, on a real schema", () => {
   describe("the token at save time", () => {
     it("refuses a value under 32 characters and one starting vat_, each with its sentence, and lets a good value save", async () => {
       expect(fixDeskTokenWriteRefusal("fix_desk_token", "s".repeat(31))).toBe(
-        "That desk key is too short to keep the village safe. Make it longer: at least 32 characters. A sentence only you would write works well.",
+        "That desk key is too short to keep the village safe. Make it longer: at least 32 characters, with no spaces. A password manager's generator makes a good one.",
       );
       expect(fixDeskTokenWriteRefusal("fix_desk_token", `  ${"s".repeat(31)}  `)).toMatch(/too short/);
       expect(fixDeskTokenWriteRefusal("fix_desk_token", `vat_${"a".repeat(40)}`)).toBe(
-        "That starts with vat_, so it looks like an agent's own key, which is a different thing and would never reach the desk. Make up a new phrase for the desk instead, at least 32 characters long.",
+        "That starts with vat_, so it looks like an agent's own key, which is a different thing and would never reach the desk. Make up a new key for the desk instead: a long random string with no spaces, at least 32 characters long.",
       );
-      for (const v of ["s".repeat(31), `vat_${"a".repeat(40)}`]) expect(fixDeskTokenWriteRefusal("fix_desk_token", v)).not.toMatch(UNFRIENDLY);
+      // A bearer value cannot carry a space, so a key with any whitespace inside it is refused where the founder saves it.
+      const spaced = "a long phrase only the founder would write, 2026";
+      for (const v of [spaced, `${"k".repeat(20)}\t${"k".repeat(20)}`, `${"k".repeat(20)}\n${"k".repeat(20)}`]) {
+        expect(fixDeskTokenWriteRefusal("fix_desk_token", v)).toBe(DESK_KEY_HAS_SPACES);
+      }
+      expect(DESK_KEY_HAS_SPACES).toBe("A desk key cannot have spaces in it. Join the words with dashes, or use a password manager's generator, and make it at least 32 characters.");
+      // Spaces only at the ends are trimmed off, never refused.
+      expect(fixDeskTokenWriteRefusal("fix_desk_token", `  ${TOKEN}  `)).toBeNull();
+      for (const v of ["s".repeat(31), `vat_${"a".repeat(40)}`, spaced]) expect(fixDeskTokenWriteRefusal("fix_desk_token", v)).not.toMatch(UNFRIENDLY);
       // The sentence never carries the value.
       expect(fixDeskTokenWriteRefusal("fix_desk_token", `vat_${"a".repeat(40)}`)).not.toContain("a".repeat(8));
       // Clearing always passes, a good value passes, and no other slot is this rule's business.
