@@ -56,6 +56,11 @@ On thanking helpers in tokens, on the further pieces, and on who lands this (his
 > "5. Yes and you're going to be the coordinator right now as the other one is off - so you can play that role for this weekend get everything live and tested e2e and fixed and live again keep going until you find no faults"
 > "6. you can switch it on during step 5 to test live"
 
+And on which token thanks are paid in, and on releasing train 187's two waiting changes with this work:
+
+> "2. Let's pay in gratitude for now but have a selector in the store to decide what to pay in."
+> "Yes, ship them"
+
 Everything else in this file is the spec writer's proposal and may be improved, never against the words above.
 
 ---
@@ -363,11 +368,13 @@ A view on the Fire's board, **Who helped**, read from what the desk already keep
 - each person who reported the same thing is owed the small amount ("Yes all with the small");
 - a report nobody signed, an agent's account and a departed member are owed nothing.
 
-**The amounts** are three settings shown and edited in the Store: 1 for small, 5 for medium, 10 for large. A fourth says which token thanks are paid in. It has no default, and nothing can be sent until a founder picks one.
+**The amounts** are three settings shown and edited in the Store: 1 for small, 5 for medium, 10 for large. A fourth, a selector in the Store, says how thanks are paid. It starts on Gratitude ("Let's pay in gratitude for now but have a selector in the store to decide what to pay in").
+
+**Thanks in Gratitude are a person thanking a person.** The platform's rule stands: the village never mints, grants or pays Gratitude; it is only ever sent from one member to another (`GRATITUDE_ONLY_SENT`). So on this way the person who presses Send gives it from their own gratitude for the moon, through the gratitude door that already exists, with a note saying what it was for. That door's own limits hold (the sender's allowance, the share any one person may receive, never oneself); an item they stop stays owed and the Store says so. **Any other token on the selector is minted** by the village through the mint door, as below.
 
 **The Store's view, "Thanks for fixes"** (`/admin?place=store&view=fix-thanks`): one row per account with every change they helped with (the judge's title, what they did, its size, when it was confirmed, the amount), the total owed and the total already sent. A holder of the mint power presses **Send all** for an account, or **Send** on one item ("so I can confirm a total amount for an account or piecemeal"), or **Skip** an item with a sentence. The Fire's "Who helped" shows what each person has been sent.
 
-**How value moves.** One new route, opened by `token.mint` and closed to agents, that posts from the token's faucet to the member through the same `mint()` the hand-mint uses, one posting per (report, person) with the idempotency key `fix_thanks:<report id>:<user id>`. A second press, a total after a piecemeal send, and a retry therefore pay once. The existing cap per moon applies, and a send to oneself or over the co-sign line takes the existing second-person path. The route, its ledger source and its place in the contribution lists are registered where `shared/valueRoutes.ts` and its tests require. The reporter is told, and their report's card says what they were thanked.
+**How value moves on the mint way.** One new route, closed to agents, that (for a minted token, where it needs `token.mint`) posts from the token's faucet to the member through the same `mint()` the hand-mint uses, one posting per (report, person) with the idempotency key `fix_thanks:<report id>:<user id>`. A second press, a total after a piecemeal send, and a retry therefore pay once. The existing cap per moon applies, and a send to oneself or over the co-sign line takes the existing second-person path. The route, its ledger source and its place in the contribution lists are registered where `shared/valueRoutes.ts` and its tests require. The reporter is told, and their report's card says what they were thanked.
 
 ## 7b. Before and after, on the card
 
