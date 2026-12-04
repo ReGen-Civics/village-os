@@ -500,3 +500,21 @@ msgstr "Una falla, una idea o cómo se sintió algo, con una captura de pantalla
 msgctxt "the guide's panel: under the help door"
 msgid "Who to ask, and where things are"
 msgstr "A quién preguntar y dónde están las cosas"
+
+# needs-native-review: fix desk intake, a broken picture, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: a picture that does not decode is dropped from the report"
+msgid "That picture could not be opened, so it will not be sent."
+msgstr "Esa imagen no se pudo abrir, así que no se enviará."
+
+# needs-native-review: fix desk intake, a broken picture, 4 Dec 2026
+#: client/src/components/feedback/GuideFeedback.tsx
+msgctxt "fix desk: after a picture could not be opened"
+msgid "Choose another picture"
+msgstr "Elegir otra imagen"
+
+# needs-native-review: fix desk intake, the menu's one name, 4 Dec 2026
+#: client/src/config/navWords.ts
+msgctxt "site menu"
+msgid "Fixes & features"
+msgstr "Arreglos y mejoras"
