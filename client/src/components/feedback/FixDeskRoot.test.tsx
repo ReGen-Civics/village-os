@@ -7,7 +7,7 @@
  * phone's round button itself.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 
 // The panel is the lazy chunk: a stand-in shows what it was opened with.
 vi.mock("./FixDeskPanel", () => ({
@@ -20,7 +20,7 @@ vi.mock("./FixDeskPanel", () => ({
   ),
 }));
 
-import { ABOVE_ADMIN_BAR, FixDeskRoot } from "./FixDeskRoot";
+import { ABOVE_ADMIN_BAR, FixDeskRoot, adminFootReach } from "./FixDeskRoot";
 import { pastedPicture } from "./fixDeskPaste";
 import { OPEN_FEEDBACK_EVENT, openGuideFeedback } from "@/lib/guideFeedback";
 
@@ -173,9 +173,30 @@ describe("the phone's round button where no corner is drawn", () => {
     // Every corner rule in index.css (hidden under a dialog or sheet, while a field has focus) is keyed on this.
     expect(corner.hasAttribute("data-mobile-fab")).toBe(true);
     expect(corner.className.split(" ")).toContain("md:hidden");
-    expect(corner.style.getPropertyValue("--fab-bottom")).toBe(ABOVE_ADMIN_BAR);
+    // No bar on this bare test page: it stands just above the window's foot once it has looked.
+    await waitFor(() => expect(corner.style.getPropertyValue("--fab-bottom")).not.toBe(ABOVE_ADMIN_BAR));
+    expect(corner.style.getPropertyValue("--fab-bottom")).toContain("1rem");
     act(() => button.click());
     expect((await screen.findByTestId("desk")).dataset.start).toBe("form");
+  });
+
+  it("stands 0.75rem clear of Admin's own foot, measured: the garden's bar, or the old admin's", async () => {
+    window.history.replaceState(null, "", "/admin");
+    const foot = document.createElement("div");
+    foot.setAttribute("data-kit-foot", "");
+    foot.getBoundingClientRect = () => ({ top: window.innerHeight - 120, height: 120, bottom: window.innerHeight, left: 0, right: 390, width: 390, x: 0, y: window.innerHeight - 120, toJSON: () => ({}) });
+    document.body.appendChild(foot);
+    expect(adminFootReach()).toBe(120);
+    render(<FixDeskRoot />);
+    const corner = (await screen.findByRole("button", { name: "Fixes & features" })).closest("[data-fixes-corner]") as HTMLElement;
+    await waitFor(() => expect(corner.style.getPropertyValue("--fab-bottom")).toBe("calc(120px + 0.75rem)"));
+  });
+
+  it("reads no reach from a bar that is not drawn", () => {
+    const bar = document.createElement("div");
+    bar.setAttribute("data-admin-bottom-bar", "");
+    document.body.appendChild(bar);
+    expect(adminFootReach()).toBe(0);
   });
 
   it("stands on a page under /admin/ too, which the corner leaves alone", async () => {

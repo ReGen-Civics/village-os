@@ -41,17 +41,57 @@ export type DeskOpen =
 const FixDeskPanel = lazy(() => import("./GuideFeedback").then((m) => ({ default: m.FixDeskPanel })));
 
 /*
- * Admin's phone bar (components/admin/AdminMobileNav.tsx, read, never imported) is a 1px top border, `pt-1`, one
- * 44px row and `pb-[max(0.5rem,env(safe-area-inset-bottom))]`: its top edge stands 3rem + 1px + max(0.5rem, the safe
- * area) above the window's foot. The button stands 0.75rem clear of it.
+ * ADMIN'S OWN FOOT ON A PHONE. Two bars can hold it, read and never imported: the old admin's phone bar
+ * (components/admin/AdminMobileNav.tsx, `[data-admin-bottom-bar]`: a 1px top border, `pt-1`, one 44px row and
+ * `pb-[max(0.5rem,env(safe-area-inset-bottom))]`), and the garden's foot (components/kit/KitPage.tsx, `[data-kit-foot]`:
+ * its dock and the "Find and the guide" bar, as tall as what it holds). The button stands 0.75rem clear of whichever
+ * is drawn, MEASURED from its box on the page (the garden's grows with its dock); until it is measured, it stands
+ * clear of the old bar's height read off its classes.
  */
 export const ABOVE_ADMIN_BAR = "calc(max(0.5rem, env(safe-area-inset-bottom, 0px)) + 3rem + 1px + 0.75rem)";
-const ADMIN_LIFT = { "--fab-bottom": ABOVE_ADMIN_BAR } as React.CSSProperties;
+export const ADMIN_FEET = "[data-admin-bottom-bar], [data-kit-foot]";
 const keep = () => {};
+
+/** How far above the window's foot Admin's own bars reach, in px; 0 when none is drawn. Pure over the page. */
+export function adminFootReach(doc: Document = document, innerHeight: number = window.innerHeight): number {
+  let reach = 0;
+  for (const el of Array.from(doc.querySelectorAll<HTMLElement>(ADMIN_FEET))) {
+    const r = el.getBoundingClientRect();
+    if (r.height > 0 && r.top < innerHeight) reach = Math.max(reach, Math.round(innerHeight - r.top));
+  }
+  return reach;
+}
+
+/** The button's offset over Admin's foot, followed as the page changes. */
+function useAdminLift(): React.CSSProperties {
+  const [reach, setReach] = useState<number | null>(null);
+  useEffect(() => {
+    let frame = 0;
+    const read = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => setReach(adminFootReach()));
+    };
+    read();
+    const seen = new MutationObserver(read);
+    seen.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("resize", read);
+    return () => {
+      cancelAnimationFrame(frame);
+      seen.disconnect();
+      window.removeEventListener("resize", read);
+    };
+  }, []);
+  const bottom = reach === null ? ABOVE_ADMIN_BAR : reach > 0 ? `calc(${reach}px + 0.75rem)` : "max(calc(env(safe-area-inset-bottom, 0px) + 1rem), 1rem)";
+  return { "--fab-bottom": bottom } as React.CSSProperties;
+}
 
 /** The corner's own round button, fetched only on a page that draws no corner. */
 const ShellLessFixes = lazy(() =>
-  import("@/components/mobile/FixesButton").then((m) => ({ default: () => <m.FixesButton hidden={false} style={ADMIN_LIFT} onFocus={keep} /> })),
+  import("@/components/mobile/FixesButton").then((m) => ({
+    default: function AdminFixes() {
+      return <m.FixesButton hidden={false} style={useAdminLift()} onFocus={keep} />;
+    },
+  })),
 );
 
 /** Take a fragment off the address without a new history entry, so a reload does not reopen what it opened. */
