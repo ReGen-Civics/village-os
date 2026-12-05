@@ -114,6 +114,11 @@ describe("a fix's title", () => {
       "La lista de misiones de la página de miembros deja de desplazarse a la mitad en los teléfonos pequeños y no se ve el resto",
       "La lista de misiones de la página de miembros deja de desplazarse a la mitad…",
     ],
+    [
+      "a dash left at the cut comes off",
+      "Fix the shed page heading so it reads well on the smallest phones and on old tablets — the words run off the edge",
+      "Fix the shed page heading so it reads well on the smallest phones and on old tablets…",
+    ],
     ["one very long word is the only cut inside a word", "Z".repeat(150), `${"Z".repeat(89)}…`],
     ["a line exactly at the limit stays whole", exactly90, exactly90],
     ["one character over the limit is cut", `${exactly90}s`, "Show the opening hours of the tool shed on its page, under the heading, in a village's…"],

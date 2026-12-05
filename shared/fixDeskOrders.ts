@@ -353,18 +353,25 @@ function charsOf(s: string): string[] {
 /**
  * Where the line's first sentence ends (the index just past its closing mark), or -1 when the line is one sentence.
  * A mark ends a sentence only when whitespace follows it and the next word starts like a sentence (a capital, a digit,
- * or an opening mark such as ¿ ¡ or a quote). So a full stop inside 1.4.48, 3.5, amora.cr or fixDesk.ts never ends one,
+ * or an opening mark such as ¿ ¡ or a quote). So a full stop inside 1.4.48, 3.5, village.example.org or fixDesk.ts never ends one,
  * nor does one after an abbreviation (e.g., etc., Sr.) or a single initial.
  */
+const SENTENCE_MARK = String.raw`[.!?…]+["'”’)\]]*(?=\s+["'“‘(¿¡]?[\p{Lu}\p{N}])`;
+const ONE_LETTER = new RegExp(String.raw`^\p{L}$`, "u");
+const DOTTED_SHORT = new RegExp(String.raw`^(\p{L}{1,2}\.)+\p{L}{1,2}$`, "u");
+/** Spaces, commas, colons, dashes (the hyphen, U+2013 and U+2014, written as codes) and opening marks. */
+const CUT_END_MARKS = new RegExp(String.raw`[\s,;:\-` + String.fromCharCode(0x2013, 0x2014) + String.raw`(\[{"'“‘¿¡]+$`, "u");
+const SPACE = new RegExp(String.raw`^\s$`, "u");
+
 function firstSentenceEnd(line: string): number {
-  const re = /[.!?…]+["'”’)\]]*(?=\s+["'“‘(¿¡]?[\p{Lu}\p{N}])/gu;
+  const re = new RegExp(SENTENCE_MARK, "gu");
   for (let m = re.exec(line); m; m = re.exec(line)) {
     if (m[0].startsWith(".") && !m[0].startsWith("...")) {
       const word = (line.slice(0, m.index).match(/(\S+)$/)?.[1] ?? "").replace(/^["'“‘(¿¡]+/, "");
       const lower = word.toLowerCase();
       if (ABBREVIATIONS.has(lower)) continue;
-      // A single letter (an initial) or dotted short pieces (U.S, p.ej) are abbreviations; amora.cr is not.
-      if (/^\p{L}$/u.test(word) || /^(\p{L}{1,2}\.)+\p{L}{1,2}$/u.test(word)) continue;
+      // A single letter (an initial) or dotted short pieces (U.S, p.ej) are abbreviations; example.org is not.
+      if (ONE_LETTER.test(word) || DOTTED_SHORT.test(word)) continue;
     }
     return m.index + m[0].length;
   }
@@ -375,7 +382,7 @@ function firstSentenceEnd(line: string): number {
 function tidyCutEnd(s: string): string {
   let out = s;
   for (;;) {
-    const next = out.replace(/[\s,;:\-–—(\[{"'“‘¿¡]+$/u, "");
+    const next = out.replace(CUT_END_MARKS, "");
     const words = next.split(/\s+/);
     const last = (words[words.length - 1] ?? "").toLowerCase();
     const dropped = words.length > 1 && CONNECTIVES.has(last) ? words.slice(0, -1).join(" ") : next;
@@ -391,8 +398,8 @@ function cutAtWord(text: string, max: number): string {
   if (chars.length <= max) return text;
   const room = chars.slice(0, max - 1);
   // The last whitespace inside the room, or the space just after it when the room ends exactly on a word.
-  let cut = chars[max - 1] && /^\s$/u.test(chars[max - 1]) ? max - 1 : -1;
-  if (cut < 0) for (let i = room.length - 1; i > 0; i--) if (/^\s$/u.test(room[i])) { cut = i; break; }
+  let cut = chars[max - 1] && SPACE.test(chars[max - 1]) ? max - 1 : -1;
+  if (cut < 0) for (let i = room.length - 1; i > 0; i--) if (SPACE.test(room[i])) { cut = i; break; }
   const head = cut > 0 ? tidyCutEnd(room.slice(0, cut).join("")) : room.join("").trimEnd();
   return `${head}…`;
 }
