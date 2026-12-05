@@ -4549,6 +4549,70 @@ export const VARIABLES: VariableDef[] = [
     default: "false",
   },
   /*
+   * THANKS FOR FIXES (docs/FIX_DESK_SPEC.md section 7a; server/lib/fixThanks.ts). Rye, 4 Dec 2026: "2. Let's start
+   * simple with 1 token for small fixes 5 for medium and 10 for large with a setting in the store for me to edit these
+   * numbers", and "2. Let's pay in gratitude for now but have a selector in the store to decide what to pay in". Money
+   * dials, so they sit with the mint's own in Ledger, the open ring, changed by whoever holds `dial.set` (and, after the
+   * launch, by the village). Each amount fails closed: 0 sends nothing for that size. Shown and edited in the Store.
+   */
+  {
+    key: "feedback.thanks_small",
+    category: "Ledger",
+    label: "Thanks for a small fix",
+    description:
+      "How much a person is thanked for a small fix they reported, once it is live and someone confirmed it works. Everyone who reported the same thing is thanked this much too. Small is a fix of at most 8 files and 150 changed lines, in the app's pages only, with no change to the database. 0 sends nothing.",
+    type: "integer",
+    default: "1",
+    min: 0,
+    max: 1000,
+    unit: "tokens",
+  },
+  {
+    key: "feedback.thanks_medium",
+    category: "Ledger",
+    label: "Thanks for a medium fix",
+    description:
+      "How much the person who first reported it is thanked for a medium fix, once it is live and someone confirmed it works. Medium is anything between small and large. 0 sends nothing.",
+    type: "integer",
+    default: "5",
+    min: 0,
+    max: 1000,
+    unit: "tokens",
+  },
+  {
+    key: "feedback.thanks_large",
+    category: "Ledger",
+    label: "Thanks for a large fix",
+    description:
+      "How much the person who first reported it is thanked for a large fix, once it is live and someone confirmed it works. Large is more than 20 files or 600 changed lines, or a change to the database. 0 sends nothing.",
+    type: "integer",
+    default: "10",
+    min: 0,
+    max: 1000,
+    unit: "tokens",
+  },
+  {
+    key: "feedback.thanks_token",
+    category: "Ledger",
+    label: "What thanks for fixes are paid in",
+    description:
+      "The recognition token, given by Game Builder: the village gives it, up to its limit each moon, and it counts toward each person's share of the moon's pool. Or any token the Treasury's mint could mint, minted to them under the same limits as a hand-mint. Choose it in the Store.",
+    type: "text",
+    default: "gratitude",
+  },
+  {
+    key: "feedback.thanks_gratitude_moon_cap",
+    category: "Ledger",
+    label: "Most recognition Game Builder gives in a moon",
+    description:
+      "The most of the recognition token Game Builder gives in one moon, across the whole village, as thanks for fixes. The recognition each person received decides their share of the moon's pool, so what Game Builder gives counts in that share. Past it, thanks wait for the next moon. 0 means none at all.",
+    type: "integer",
+    default: "200",
+    min: 0,
+    max: 100000,
+    unit: "Gratitude",
+  },
+  /*
    * THE SETUP GAME'S CO-SIGN (migration 0306, server/lib/plantingRequests.ts).
    * After launch a keystone key waits for a second admin, or, in a village with
    * nobody else to co-sign, lands after a cooling-off the steward and founder

@@ -31,6 +31,7 @@ import { storyPageShown } from "@/lib/brochure";
 import { MachineTranslationNote } from "@/i18n/machineTranslation";
 import { useNewcomerShows } from "@/lib/newcomer";
 import FooterBlurb from "@/components/FooterBlurb";
+import { FooterFixes } from "@/components/feedback/FooterFixes";
 import FooterJoin from "@/components/FooterJoin";
 import MenuIcon from "@/components/nav/MenuIcon";
 import LitRule from "@/components/nav/LitRule";
@@ -657,6 +658,8 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                 </div>
               ) : null}
               <FooterBlurb text={cfg?.project?.footerBlurb} />
+              {/* Fixes & features, the obvious way in (feedback/FooterFixes.tsx); the Community column keeps its link. */}
+              <FooterFixes />
             </div>
 
             {user ? null : joinColumn}
@@ -769,6 +772,14 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                     <Trans context="Layout, Link">Fixes & features</Trans>
                   </button>
                 </li>
+                {/* What people's reports changed (spec 7d): the page of every live fix, for signed-in people. */}
+                {user ? (
+                  <li>
+                    <Link href="/fixes" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                      <Trans context="Layout, Link: the page of every fix that went live from people's reports">What reports changed</Trans>
+                    </Link>
+                  </li>
+                ) : null}
                 {toolsModule && showsHref("/tools") && (
                   <li>
                     <Link href="/tools" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">

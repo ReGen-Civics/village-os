@@ -34,6 +34,7 @@ import { numberVar } from "./variables";
 import { activeClock } from "./gratitude-cycles";
 import { givenByRealMembersInWindow, reversedFromRealMembersInWindow } from "../repos/gratitude";
 import { realMemberIdRows } from "../repos/users";
+import { distinctGivers } from "../../shared/fixThanks";
 
 export interface SnapshotCycle {
   id: string;
@@ -100,7 +101,8 @@ export async function snapshotCycle(
   );
   const eligibleCount = senders.filter((s) => eligibleSenders.has(String(s.from_id))).length;
   await insertSnapshot(pool, cycle.cycleNumber, "gratitude_senders_distinct", eligibleCount, {
-    rawSenders: senders.length,
+    // People who gave: the Game Builder is the village thanking someone, never a sender (fix desk thanks, 4 Dec 2026).
+    rawSenders: distinctGivers(senders.map((s) => String(s.from_id))),
   });
   const [[recipientsRow]] = await pool.query<any[]>(
     "SELECT COUNT(DISTINCT to_id) AS n FROM gratitude_log WHERE cycle_id = ?",

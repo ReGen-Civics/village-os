@@ -22,9 +22,10 @@ import type { ReportContext } from "@shared/fixDeskContext";
 type View = { at: "form" } | { at: "reports" } | { at: "report"; id: string };
 
 /** The reports half, which reads the list once it is first shown. */
-function Reports({ view, setView }: { view: Extract<View, { at: "reports" } | { at: "report" }>; setView: (v: View) => void }) {
+function Reports({ view, setView, onClose, onForm }: { view: Extract<View, { at: "reports" } | { at: "report" }>; setView: (v: View) => void; onClose: () => void; onForm: () => void }) {
   const { mine, reload } = useMine();
-  if (view.at === "reports") return <YourReportsList mine={mine} reload={reload} onOpen={(id) => setView({ at: "report", id })} />;
+  // The door to the page of fixes closes the panel as it goes, so the page is not under it.
+  if (view.at === "reports") return <YourReportsList mine={mine} reload={reload} onOpen={(id) => setView({ at: "report", id })} onLeave={onClose} onBack={onForm} />;
   const report = mine.state === "ok" ? (mine.items.find((r) => r.id === view.id) ?? null) : null;
   return (
     <ReportCard
@@ -84,11 +85,34 @@ export default function FixDeskPanel({ open, onClose }: { open: DeskOpen; onClos
     };
   }, []);
 
+  /*
+   * BACK FROM "YOUR REPORTS" TO THE FORM (the live test of 1.4.47: the list was a dead end). The form stays mounted,
+   * hidden, while the list is shown, so the picture, its marks and the words are all still there when the person comes
+   * back; focus returns to the door they left by. A panel opened on a report (a notification's link) has no form yet,
+   * and Back opens one, reading the page now.
+   */
+  const [formOn, setFormOn] = useState(open.start === "form");
+  const [backToForm, setBackToForm] = useState(false);
+  const toForm = () => {
+    if (REPORT_HASH.test(window.location.hash)) clearHash();
+    setFormOn(true);
+    setView({ at: "form" });
+    setBackToForm(true);
+  };
+  useEffect(() => {
+    if (!backToForm || view.at !== "form") return;
+    setBackToForm(false);
+    const door = box.current?.querySelector<HTMLElement>("[data-your-reports-door]");
+    (door ?? closeBtn.current)?.focus();
+  }, [backToForm, view]);
+
   const title = t({ message: "Fixes & features", context: "fix desk: the eyebrow over its panels" });
 
   return (
     <div className={`fixed inset-0 z-[72] ${aside ? "pointer-events-none" : ""}`} data-fix-desk="" data-takes-pictures="">
-      <button type="button" tabIndex={-1} aria-hidden="true" onClick={onClose} className={`absolute inset-0 h-full w-full cursor-default bg-black/40 ${aside ? "invisible" : ""}`} />
+      {/* The scrim: a click outside closes the panel. It is no button and is hidden from assistive tech, so the only
+          way to close the panel read aloud is the named close button (the live test found an unnamed button here). */}
+      <div aria-hidden="true" tabIndex={-1} onClick={onClose} data-fix-desk-scrim="" className={`absolute inset-0 h-full w-full cursor-default bg-black/40 ${aside ? "invisible" : ""}`} />
       <div
         ref={box}
         role="dialog"
@@ -108,20 +132,21 @@ export default function FixDeskPanel({ open, onClose }: { open: DeskOpen; onClos
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
-        {view.at === "form" && open.start === "form" ? (
-          <GuideFeedback
-            guide={guide}
-            face={face}
-            aside={aside}
-            onAside={setAside}
-            onClose={onClose}
-            context={context}
-            shot={open.shot}
-            onReports={signedIn ? () => setView({ at: "reports" }) : undefined}
-          />
-        ) : view.at === "form" ? null : (
-          <Reports view={view} setView={setView} />
-        )}
+        {formOn ? (
+          <div hidden={view.at !== "form"}>
+            <GuideFeedback
+              guide={guide}
+              face={face}
+              aside={aside}
+              onAside={setAside}
+              onClose={onClose}
+              context={context}
+              shot={open.start === "form" ? open.shot : null}
+              onReports={signedIn ? () => setView({ at: "reports" }) : undefined}
+            />
+          </div>
+        ) : null}
+        {view.at === "form" ? null : <Reports view={view} setView={setView} onClose={onClose} onForm={toForm} />}
       </div>
     </div>
   );

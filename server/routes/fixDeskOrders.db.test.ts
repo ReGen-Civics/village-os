@@ -39,7 +39,7 @@ import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/
 import { register } from "./fixDeskOrders";
 import { register as registerFeedback } from "./feedback";
 import { feedbackShotsDir } from "../lib/feedback";
-import { DESK_KEY_HAS_SPACES, deskTokenMatches, fixDeskTokenWriteRefusal, runFixDeskClaims, runFixDeskLive } from "../lib/fixDeskOrders";
+import { builderPicturesDir, DESK_KEY_HAS_SPACES, deskTokenMatches, fixDeskTokenWriteRefusal, runFixDeskClaims, runFixDeskLive } from "../lib/fixDeskOrders";
 import { loadSecrets, putSecret, secretValue } from "../lib/secrets";
 import { decodeToken } from "../lib/memberTokens";
 import { isAgentBearer } from "../lib/agentTokens";
@@ -97,6 +97,22 @@ describe.skipIf(!configured)("the builders' desk, on a real schema", () => {
     if (init.json !== undefined) headers["content-type"] = "application/json";
     return fetch(`${base}${p}`, { method: init.method ?? "GET", headers, body: init.json !== undefined ? JSON.stringify(init.json) : undefined }); // module-review-ok: the suite's own in-process server on 127.0.0.1, never an outbound call
   }
+
+  /** A builder's picture, as multipart; `null` sends no body at all. */
+  function upload(id: string, form: Record<string, string | Blob> | null, init: { from?: string } = {}): Promise<Response> {
+    const headers: Record<string, string> = { "x-test-ip": init.from ?? ip, authorization: `Bearer ${TOKEN}` };
+    let body: FormData | undefined;
+    if (form) {
+      body = new FormData();
+      for (const [k, v] of Object.entries(form)) {
+        if (typeof v === "string") body.set(k, v);
+        else body.set(k, v, "picture.png");
+      }
+    }
+    return fetch(`${base}/api/fix-desk/orders/${id}/pictures`, { method: "POST", headers, body }); // module-review-ok: the suite's own in-process server on 127.0.0.1, never an outbound call
+  }
+  /** A real, tiny PNG that sharp can open. */
+  const tinyPng = async (): Promise<Buffer> => (await import("sharp")).default({ create: { width: 4, height: 4, channels: 3, background: "#336699" } }).png().toBuffer();
 
   let seq = 0;
   /** One report row, as the desk would hold it once accepted. Every field can be overridden. */
@@ -191,6 +207,7 @@ describe.skipIf(!configured)("the builders' desk, on a real schema", () => {
     ip = `198.51.100.${++ipSeq}`;
     await q("DELETE FROM `feedback_notes` WHERE `id` IS NOT NULL");
     await q("DELETE FROM `feedback_items` WHERE `id` IS NOT NULL");
+    await q("DELETE FROM `fix_desk_pictures` WHERE `id` IS NOT NULL");
   });
 
   const ROUTES = (id: string): Array<[string, string, unknown?]> => [
@@ -199,6 +216,9 @@ describe.skipIf(!configured)("the builders' desk, on a real schema", () => {
     ["POST", `/api/fix-desk/orders/${id}/claim`, { by: "github:o/r#1" }],
     ["POST", `/api/fix-desk/orders/${id}/report`, { state: "released" }],
     ["GET", `/api/fix-desk/orders/${id}/picture`],
+    // The builder's before and after pictures (spec 7b): the same door, before any body is read.
+    ["POST", `/api/fix-desk/orders/${id}/pictures`, { which: "before" }],
+    ["DELETE", `/api/fix-desk/orders/${id}/pictures/fdp-nothing`],
   ];
 
   describe("the door", () => {
@@ -226,8 +246,9 @@ describe.skipIf(!configured)("the builders' desk, on a real schema", () => {
 
     it("answers 401, never 404, to a wrong token, a missing header and a header that is not a bearer", async () => {
       const id = await seed();
-      for (const [method, p, json] of ROUTES(id)) {
-        expect((await call(p, { method, json, token: TOKEN.slice(0, -1) + "X" })).status, `wrong: ${method} ${p}`).toBe(401);
+      // Each route from its own address, so seven wrong keys never spend one address's ten.
+      for (const [i, [method, p, json]] of ROUTES(id).entries()) {
+        expect((await call(p, { method, json, token: TOKEN.slice(0, -1) + "X", from: `192.0.2.${10 + i}` })).status, `wrong: ${method} ${p}`).toBe(401);
       }
       expect((await call("/api/fix-desk/orders", { token: null })).status).toBe(401);
       expect((await call("/api/fix-desk/orders", { header: TOKEN })).status).toBe(401);
@@ -315,6 +336,50 @@ describe.skipIf(!configured)("the builders' desk, on a real schema", () => {
       const from = "192.0.2.200";
       for (let i = 0; i < 10; i++) await call("/api/fix-desk/orders", { token: `a-wrong-desk-key-number-${i}-0000000000`, from });
       await take("paused after wrong keys", call("/api/fix-desk/orders", { from }), 429);
+
+      // The builder's measure and its before and after pictures (spec 7b).
+      const report = (id: string, json: unknown) => call(`/api/fix-desk/orders/${id}/report`, { method: "POST", json });
+      await take("a measure it cannot read", report(taken, { state: "in_review", ref: "o/r#1", measure: { files: 1.5, lines: 2, migration: false } }), 400);
+      await take("a measure with another report", report(taken, { state: "released", measure: { files: 1, lines: 2, migration: false } }), 400);
+      const pic = (id: string, form: Record<string, string | Blob> | null, init: { from?: string } = {}) => upload(id, form, init);
+      const png = new Blob([await tinyPng()], { type: "image/png" });
+      await take("a picture on work nobody holds", pic(queued, { which: "before", picture: png }), 409);
+      await take("a picture with no which", pic(taken, { picture: png }), 400);
+      await take("no picture at all", pic(taken, null), 400);
+      await take("a picture of the wrong kind", pic(taken, { which: "after", picture: new Blob(["<svg xmlns='http://www.w3.org/2000/svg'/>"], { type: "image/png" }) }), 400);
+      await take("a picture that cannot be opened", pic(taken, { which: "after", picture: new Blob([PNG], { type: "image/png" }) }), 400);
+      {
+        // Past the pixel ceiling: a real 1x1 PNG whose header then declares 8000 by 8000, its CRC made good again.
+        const sharp = (await import("sharp")).default;
+        const huge = Buffer.from(await sharp({ create: { width: 1, height: 1, channels: 3, background: "#000" } }).png().toBuffer());
+        huge.writeUInt32BE(8000, 16);
+        huge.writeUInt32BE(8000, 20);
+        let c = ~0 >>> 0;
+        for (const byte of huge.subarray(12, 29)) {
+          c ^= byte;
+          for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1;
+        }
+        huge.writeUInt32BE(~c >>> 0, 29);
+        await take("a picture past the pixel ceiling", pic(taken, { which: "after", picture: new Blob([huge], { type: "image/png" }) }), 400);
+        const frame = (bg: string) => sharp({ create: { width: 4, height: 4, channels: 3, background: bg } }).png().toBuffer();
+        const gif = await sharp([await frame("#f00"), await frame("#00f")], { join: { animated: true } }).gif().toBuffer();
+        await take("a picture that moves", pic(taken, { which: "after", picture: new Blob([gif], { type: "image/gif" }) }), 400);
+      }
+      await take("a picture too large", pic(taken, { which: "after", picture: new Blob([Buffer.alloc(4 * 1024 * 1024 + 10, 1)], { type: "image/png" }) }), 413);
+      await take("taking off a picture that is not there", call(`/api/fix-desk/orders/${taken}/pictures/fdp-nobody`, { method: "DELETE" }), 404);
+      // The village cannot store it: the builders' folder is a file, so the write fails and the row is taken back.
+      const picDir = path.join(path.dirname(uploadsDir), "private-fix-desk-pictures");
+      fs.rmSync(picDir, { recursive: true, force: true });
+      fs.mkdirSync(path.dirname(picDir), { recursive: true });
+      fs.writeFileSync(picDir, "not a folder");
+      await take("a picture the village cannot store", pic(taken, { which: "after", picture: png }), 503);
+      fs.rmSync(picDir, { force: true });
+      expect(await q("SELECT * FROM `fix_desk_pictures` WHERE `feedback_id` = ?", [taken])).toEqual([]);
+      for (let i = 0; i < 4; i++) expect((await pic(taken, { which: "before", picture: png })).status).toBe(200);
+      await take("a fifth picture", pic(taken, { which: "after", picture: png }), 409);
+      overBuckets.add("fix-desk-token:pictures");
+      await take("the key sent a great many pictures", pic(taken, { which: "after", picture: png }), 429);
+      overBuckets.clear();
 
       for (const { path: label, body } of seen) {
         expect(Object.keys(body).sort(), label).toEqual(["error", "message", "whatToDo"]);
@@ -662,12 +727,12 @@ describe.skipIf(!configured)("the builders' desk, on a real schema", () => {
       const review = await seed({ work_state: "in_review", claimed_by: "pr" });
       await q("UPDATE `feedback_items` SET `claimed_at` = NOW() - INTERVAL 49 HOUR WHERE `id` IN (?, ?)", [old, review]);
       await q("UPDATE `feedback_items` SET `claimed_at` = NOW() - INTERVAL 47 HOUR WHERE `id` = ?", [young]);
-      expect(await runFixDeskClaims(pool)).toBe("1 lapsed claim(s) back in the queue");
+      expect(await runFixDeskClaims(pool, builderPicturesDir(uploadsDir))).toBe("1 lapsed claim(s) back in the queue");
       expect([(await row(old)).work_state, (await row(old)).claimed_by]).toEqual(["queued", null]);
       expect((await notesOf(old)).map((n: any) => [n.author_kind, n.body])).toEqual([["builder", "The claim lapsed: no report came in 48 hours, so the order is back in the queue."]]);
       expect((await row(young)).work_state).toBe("claimed");
       expect((await row(review)).work_state).toBe("in_review");
-      expect(await runFixDeskClaims(pool)).toBe("no claim lapsed");
+      expect(await runFixDeskClaims(pool, builderPicturesDir(uploadsDir))).toBe("no claim lapsed");
     });
   });
 

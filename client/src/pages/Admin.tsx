@@ -93,6 +93,7 @@ import BrevoListNumber from "@/components/admin/BrevoListNumber";
 import { saveBlob } from "@/lib/notebookCopy";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { modulesTabWaitsForGarden, useInGarden } from "@/components/admin/gardenMount/useGardenDial";
+import { FeedbackMoved } from "@/components/admin/FeedbackMoved"; // the old Feedback tab's pointer to the garden's board
 import { useMemberGarden } from "@/components/admin/gardenMount/useMemberGarden";
 import { hasAdminAccess } from "@/lib/adminAccess";
 import { authToken } from "@/lib/gameApi";
@@ -7114,6 +7115,7 @@ export function FeedbackAdminTab({ password }: { password: string }) { const { t
 
   return (
     <div>
+      <FeedbackMoved />
       <div className="mb-6">
         <h2 className="text-xl font-bold text-gray-900"><Trans context="Admin, h2">Feedback</Trans></h2>
         <p className="text-sm text-gray-500 mt-1">

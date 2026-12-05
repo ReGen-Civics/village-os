@@ -48,6 +48,7 @@ import {
   type CycleClock,
 } from "../../shared/cycleClock";
 import { VARIABLES } from "../../shared/gameVariables";
+import { isGameBuilder } from "../../shared/fixThanks";
 import { stringVar } from "./variables";
 
 /**
@@ -326,7 +327,17 @@ export function settleCycle(
     else row.acks += amount;
     // One eligibility test, applied to BOTH the breadth metric and the
     // amount that will decide a share of real value.
-    if (!eligibleSenders || eligibleSenders.has(e.fromId)) {
+    if (isGameBuilder(e.fromId)) {
+      /*
+       * THE GAME BUILDER'S THANKS COUNTS TOWARD THE SHARE, AND IS NOT A PERSON (Rye, 4 Dec 2026: "Yes but gratitude
+       * DOES distribute earnings tokens (whether credits, or the Amora token or some combination) from what's in the
+       * Gratitude pool so it will translate to a reward that way."). Its giver is no member, so the Sybil roll above
+       * never holds it; its amount is counted as any member's gift is, and it is never one of the distinct senders a
+       * breadth metric reads. Decided BEFORE the roll, so a caller that hands no roll cannot count it as a person either
+       * (the coordinator's review, 4 Dec 2026). Written only by `giveGameBuilderThanks` (server/lib/fixThanks.ts).
+       */
+      row.eligible += amount;
+    } else if (!eligibleSenders || eligibleSenders.has(e.fromId)) {
       row.senders.add(e.fromId);
       row.eligible += amount;
     }

@@ -28,7 +28,8 @@
  *      when it is the stricter one, and raised when the judge's is (`stricterLane`).
  *   6. Who is accepted without a wait, decided as the judgment lands (spec 6.4): the reporter acts as a founder and the
  *      lane is green or yellow, as `founder`; else a green lane while `feedback.green_lane` is `auto`, as `green`; else
- *      it waits for a person. Only a report sent in the last 24 hours, by the database's clock: a backlog is judged and
+ *      it waits for a person. A report that calls itself a test is never accepted here, whoever sent it
+ *      (`callsItselfATest`). Only a report sent in the last 24 hours, by the database's clock: a backlog is judged and
  *      never accepted without a press. `acceptFeedback` keeps its own refusals (the day's cap, not a founder, red), and on any
  *      refusal the row simply waits.
  *
@@ -48,6 +49,8 @@ import { registerJob } from "./scheduler";
 import { boolVar, stringVar } from "./variables";
 import { actsAsFounder } from "../repos/agentAccounts";
 import { deskRowById, roleOf, setDuplicateOf } from "../repos/fixDesk";
+import { setJudgeSize } from "../repos/fixThanks";
+import { judgeSizeFor } from "../../shared/fixThanks";
 import {
   MEMBER_NAMES_MAX,
   memberNames,
@@ -63,6 +66,7 @@ import { cleanWords, readStoredAnswers } from "../../shared/fixDesk";
 import { cleanContextPath, readStoredContext, scrubContextText } from "../../shared/fixDeskContext";
 import {
   applyFloors,
+  callsItselfATest,
   FEEDBACK_KIND_NOTE,
   FLOOR_WORDS,
   JUDGE_NOTE_MAX,
@@ -195,7 +199,11 @@ const noteOf = (text: string): string => cleanWords(scrubContextText(text), JUDG
  * for a person's press. The age is read in SQL on the database's own clock (`sentWithinHours`), never a JS clock held
  * against a stored timestamp, because the two can sit in different offsets.
  */
-async function acceptIfAllowed(deps: JudgeDeps, id: string): Promise<boolean> {
+async function acceptIfAllowed(deps: JudgeDeps, row: JudgeRow): Promise<boolean> {
+  // A report that calls itself a test is never accepted without a person's press, not even a founder's (the live test
+  // of 1.4.47, 4 Dec 2026): read again here from the reporter's own words, whatever lane the judgment landed on.
+  if (callsItselfATest(row.title, row.detail)) return false;
+  const id = row.id;
   const pool = deps.getPool();
   const now = await deskRowById(pool, id);
   if (!now || now.kind === "feedback" || now.duplicateOf) return false;
@@ -299,6 +307,8 @@ export async function runFixDeskJudge(deps: JudgeDeps): Promise<JudgeRunSummary>
         hasPicture: row.hasPicture,
         reporterName: row.reporterName,
         namesMember: answer.brief ? await nameCheck() : undefined,
+        title: row.title,
+        words: row.detail,
       });
       const note = [noteOf(answer.note), ...floors.raised.map((r) => FLOOR_WORDS[r])].filter(Boolean).join(" ").slice(0, JUDGE_NOTE_MAX + 600);
       if (!(await writeJudgment(pool, { id: row.id, lane: floors.lane, note, brief: floors.brief }))) {
@@ -307,9 +317,14 @@ export async function runFixDeskJudge(deps: JudgeDeps): Promise<JudgeRunSummary>
         continue;
       }
       s.judged++;
+      // 5a. THE SIZE (thanks for fixes, docs/FIX_DESK_SPEC.md 7a): green is always small, yellow is the model's word or
+      // medium, red gets none. Its own guarded statement, after the judgment landed, and never over a size a person or a
+      // builder set (server/repos/fixThanks.ts `setJudgeSize`). It changes no lane and no floor.
+      const size = judgeSizeFor(floors.lane, row.kind, answer.size);
+      if (size) await setJudgeSize(pool, row.id, size);
 
       // 6. Accepted without a wait, or it waits.
-      if (await acceptIfAllowed(deps, row.id)) s.accepted++;
+      if (await acceptIfAllowed(deps, row)) s.accepted++;
       else s.left++;
     } catch (e) {
       // One report's failure is that report's: it stays unjudged and the run goes on. The message carries no words.

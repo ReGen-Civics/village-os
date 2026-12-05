@@ -4,7 +4,6 @@
  */
 import { describe, expect, it } from "vitest";
 import { acceptOpen, fixBoardOf, cameBack, columnOf, greenTally, laneChoice, pageLink, readFixes, sameAsChoices, vitalsOf, TALLY_OF, type FixRow } from "./fixesModel";
-
 const item = (id: string, over: Record<string, unknown> = {}) => ({
   id,
   kind: "bug",
@@ -24,6 +23,15 @@ describe("reading the feedback list", () => {
   it("a body that is not the list is a failed read, never an empty board", () => {
     for (const bad of [null, {}, { items: "x" }, [], "x"]) expect(readFixes(bad)).toBeNull();
     expect(readFixes({ items: [] })).toMatchObject({ rows: [], total: null, desk: null });
+  });
+
+  it("reads every kind of note the desk keeps, the desk's word for the builder among them, and drops a kind it does not know", () => {
+    const notes = [
+      { id: "n1", authorKind: "reporter", body: "r", createdAt: "t" },
+      { id: "n2", authorKind: "for_builder", body: "Looked at the builder's before and after pictures: not yet.", createdAt: "t" },
+      { id: "n3", authorKind: "stranger", body: "s", createdAt: "t" },
+    ];
+    expect(rows(item("a", { notes }))[0].notes.map((n) => n.authorKind)).toEqual(["reporter", "for_builder"]);
   });
 
   it("keeps every field the old tab showed, and the dials", () => {
@@ -68,6 +76,34 @@ describe("the columns", () => {
     expect(b.columns.waiting.map((r) => r.id).sort()).toEqual(["orphan", "root"]);
     expect(b.repeatsOf.get("root")?.map((r) => r.id)).toEqual(["r1", "r2"]);
     expect(b.byId.has("r1")).toBe(true);
+  });
+});
+
+describe("a live fix the watch flagged (docs/FIX_DESK_SPEC.md 7c)", () => {
+  const NOTE = JSON.stringify({ v: 1, page: "/roles", before: 2, after: 9 });
+  const live = { status: "done", work_state: "live", live_at: "2026-12-03T10:00:00.000Z" };
+
+  it("reads the note as data, and refuses one out of shape", () => {
+    expect(rows(item("a", { ...live, watch_note: NOTE }))[0].watch).toEqual({ v: 1, page: "/roles", before: 2, after: 9 });
+    for (const bad of [null, "", "not json", JSON.stringify({ v: 2, page: "/x", before: 1, after: 4 }), JSON.stringify({ v: 1, page: "x", before: 1, after: 4 }), JSON.stringify({ v: 1, page: "/x", before: -1, after: 4 })]) {
+      expect(rows(item("b", { ...live, watch_note: bad }))[0].watch, String(bad)).toBeNull();
+    }
+  });
+
+  it("waits on you, counts among what needs a person, and is still counted live; the review list's rule agrees", () => {
+    const b = fixBoardOf(rows(item("w", { ...live, watch_note: NOTE }), item("l", live), item("n")));
+    expect(b.columns.waiting.map((r) => r.id).sort()).toEqual(["n", "w"]);
+    expect(b.columns.live.map((r) => r.id)).toEqual(["l"]);
+    const v = vitalsOf(b, Date.parse("2026-12-04T00:00:00.000Z"));
+    expect([v.waiting, v.live, v.liveRecent, v.unsaid]).toEqual([2, 2, 2, 2]);
+    expect(rows(item("w", { ...live, watch_note: NOTE }))[0].waits).toBe(true);
+    // Control: the same live fix with no note, or after Seen emptied it, is Live and waits on nobody.
+    for (const over of [{}, { watch_note: null }]) {
+      const r = rows(item("c", { ...live, ...over }))[0];
+      expect([columnOf(r), r.waits]).toEqual(["live", false]);
+    }
+    // A note on a report that is not live does not move it.
+    expect(columnOf(rows(item("d", { status: "declined", watch_note: NOTE }))[0])).toBe("declined");
   });
 });
 

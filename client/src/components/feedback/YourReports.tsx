@@ -12,7 +12,7 @@
  * A report that is not this person's (the list does not hold it, or a route answers 404) gets a calm line, never an
  * error. A visitor is asked to sign in.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "wouter";
@@ -20,15 +20,17 @@ import VoiceArea from "@/components/voice/VoiceArea";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { gameFetch } from "@/lib/gameApi";
 import { failureWords } from "@/lib/failureWords";
-import { BTN_PRIMARY, BTN_SECONDARY, CHIP_SOFT, EYEBROW, FIELD, HINT, LABEL, NOTE, TILE } from "@/components/journey/look";
+import { BTN_PRIMARY, BTN_SECONDARY, CHIP_SOFT, EYEBROW, FIELD, HINT, LABEL, LINK, NOTE, TICK, TILE } from "@/components/journey/look";
 import { FEEDBACK_DETAIL_MAX, isFeedbackKind, type FeedbackKind } from "@shared/feedbackItems";
+import { SHOW_NAME_CHANGED } from "@shared/fixDeskChanges";
 import { WORK_STATES, isFeedbackStatus, type FeedbackStatus, type MyReportItem, type MyReportNote, type WorkState } from "@shared/fixDesk";
 
 /** One report as `GET /api/feedback/mine` sends it (shared/fixDesk.ts). */
 export type MyReport = MyReportItem;
 type ReportStatus = FeedbackStatus;
 
-export type MineState = { state: "loading" } | { state: "ok"; items: MyReport[] } | { state: "out" } | { state: "failed" };
+/** `showName`: the person's one choice, "Show my name beside fixes I reported" (spec 7d), as the server holds it. */
+export type MineState = { state: "loading" } | { state: "ok"; items: MyReport[]; showName: boolean } | { state: "out" } | { state: "failed" };
 
 /** The list as the route sends it, every row checked against the server's own shape; a row of the wrong shape is left out. Pure. */
 export function readMine(d: unknown): MyReport[] | null {
@@ -59,9 +61,16 @@ export function readMine(d: unknown): MyReport[] | null {
         verdict: o.verdict === "fixed" || o.verdict === "not_fixed" ? o.verdict : null,
         others: typeof o.others === "number" && o.others > 0 ? Math.floor(o.others) : 0,
         notes,
+        thanked: readThanked(o.thanked),
       },
     ];
   });
+}
+
+/** What they were thanked on this report (thanks for fixes): an amount and a token's name, or nothing. */
+function readThanked(v: unknown): MyReport["thanked"] {
+  const x = v as { amount?: unknown; tokenName?: unknown } | null;
+  return x && typeof x.amount === "number" && x.amount > 0 && typeof x.tokenName === "string" ? { amount: x.amount, tokenName: x.tokenName } : null;
 }
 
 /** The kind as the form knows it; a kind this client does not know reads as a fault. */
@@ -74,8 +83,9 @@ export function useMine(): { mine: MineState; reload: () => void } {
     gameFetch("/api/feedback/mine")
       .then(async (r) => {
         if (r.status === 401 || r.status === 403) return setMine({ state: "out" });
-        const items = r.ok ? readMine(await r.json().catch(() => null)) : null;
-        setMine(items ? { state: "ok", items } : { state: "failed" });
+        const d = r.ok ? await r.json().catch(() => null) : null;
+        const items = readMine(d);
+        setMine(items ? { state: "ok", items, showName: (d as { showName?: unknown }).showName === true } : { state: "failed" });
       })
       .catch(() => setMine({ state: "failed" }));
   }, []);
@@ -151,13 +161,84 @@ function FailedLine({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-/** The list of this person's reports. */
-export function YourReportsList({ mine, reload, onOpen }: { mine: MineState; reload: () => void; onOpen: (id: string) => void }) {
+/**
+ * "SHOW MY NAME BESIDE FIXES I REPORTED" (spec 7d): one switch, off unless the person turns it on. It sets the choice on
+ * every report they sent (`POST /api/feedback/mine/show-name`), and a report they send later takes it from the server.
+ * The box shows what the server holds; a press that fails puts it back and says so.
+ */
+function ShowMyName({ initial }: { initial: boolean }) {
+  const { t } = useLingui();
+  const [on, setOn] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => setOn(initial), [initial]);
+  const press = async (next: boolean) => {
+    setBusy(true);
+    setError("");
+    setOn(next);
+    try {
+      const r = await gameFetch("/api/feedback/mine/show-name", { method: "POST", body: JSON.stringify({ on: next }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.message ?? d.error ?? t({ message: "That did not save. Try again.", context: "fix desk, your reports: the name switch did not save" }));
+      // An open /fixes under the panel reads its list again, so the name appears or goes at once.
+      window.dispatchEvent(new Event(SHOW_NAME_CHANGED));
+    } catch (e) {
+      setOn(!next);
+      setError(failureWords(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className={`${TILE} space-y-1`} data-show-my-name="">
+      <label className="flex items-start gap-3">
+        <input type="checkbox" role="switch" checked={on} disabled={busy} onChange={(e) => void press(e.target.checked)} className={`${TICK} mt-0.5`} aria-describedby="fix-desk-show-name-hint" />
+        <span className={LABEL}>{t({ message: "Show my name beside fixes I reported", context: "fix desk, your reports: the switch that shows the reporter's first name on the page of fixes" })}</span>
+      </label>
+      <p id="fix-desk-show-name-hint" className={`${HINT} pl-9`}>
+        {t({ message: "Off unless you turn it on. Only your first name shows, and only to people signed in to the village.", context: "fix desk, your reports: under the name switch" })}
+      </p>
+      {error ? (
+        <p role="alert" className="pl-9 text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** The door to the page of fixes, from Your reports. `onLeave` closes the panel the list is in. */
+function ChangesDoor({ onLeave }: { onLeave?: () => void }) {
+  const { t } = useLingui();
+  return (
+    <p className={HINT}>
+      <Link href="/fixes" onClick={onLeave} className={LINK} data-changes-door="">
+        {t({ message: "See what people's reports changed", context: "fix desk, your reports: the link to the page of every fix that went live" })}
+      </Link>
+    </p>
+  );
+}
+
+/**
+ * The list of this person's reports. `onBack`, when given, draws "Back to the form" first, and it takes focus when the
+ * list opens from inside the panel (the live test of 1.4.47: the list had no way back).
+ */
+export function YourReportsList({ mine, reload, onOpen, onLeave, onBack }: { mine: MineState; reload: () => void; onOpen: (id: string) => void; onLeave?: () => void; onBack?: () => void }) {
   const { t } = useLingui();
   const { statusWords } = useReportWords();
   const count = mine.state === "ok" ? mine.items.length : 0;
+  const backBtn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    backBtn.current?.focus();
+  }, []);
   return (
     <div className="space-y-4" data-your-reports="">
+      {onBack ? (
+        <button ref={backBtn} type="button" onClick={onBack} data-reports-back="" className="jw-btn inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted">
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          {t({ message: "Back to the form", context: "fix desk, your reports: back to the form, with what was entered still there" })}
+        </button>
+      ) : null}
       <div>
         <p className={EYEBROW}>{t({ message: "Fixes & features", context: "fix desk: the eyebrow over its panels" })}</p>
         <h2 className="font-display text-2xl leading-tight text-foreground">
@@ -167,6 +248,8 @@ export function YourReportsList({ mine, reload, onOpen }: { mine: MineState; rel
       {mine.state === "loading" ? <BreathingLoader /> : null}
       {mine.state === "out" ? <SignInLine /> : null}
       {mine.state === "failed" ? <FailedLine onRetry={reload} /> : null}
+      {mine.state === "ok" ? <ChangesDoor onLeave={onLeave} /> : null}
+      {mine.state === "ok" ? <ShowMyName initial={mine.showName} /> : null}
       {mine.state === "ok" && count === 0 ? <p className={NOTE}>{t({ message: "Nothing sent yet. What you send shows here, with where it stands.", context: "fix desk, your reports: an empty list" })}</p> : null}
       {mine.state === "ok" && count > 0 ? (
         <ul className="grid list-none gap-2 p-0">
@@ -259,6 +342,11 @@ export function ReportCard({ report, mine, onBack, onChanged }: { report: MyRepo
       <p className={CHIP_SOFT} data-report-status={report.status}>
         {statusWords(report)}
       </p>
+      {report.thanked ? (
+        <p className={HINT} data-report-thanked="">
+          {t({ message: `You were thanked ${report.thanked.amount} ${report.thanked.tokenName} for this.`, context: "fix desk, a report's card: the thanks they were sent for it" })}
+        </p>
+      ) : null}
       {others > 0 ? (
         <p className={HINT}>
           {others === 1

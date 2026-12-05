@@ -143,6 +143,23 @@ export const FIRE_ACTS = inPlace("fire", [
     route: POST("/api/admin/feedback/:id/requeue"),
   },
   {
+    // The builder's before and after pictures (docs/FIX_DESK_SPEC.md 7b). The server takes it from a person only, and an
+    // admin only: no holder, since the pictures it judges load for admins alone (decision C, 4 Dec 2026).
+    id: "fire.fixes.review", tab: "feedback", power: "admin",
+    title: "Say whether a builder's fix looks right",
+    help: "Look at the builder's before and after pictures on a report being built, then press Looks right, or Not yet with one sentence. The builder reads it, and so does anyone reading the public issue on GitHub, so leave out anyone's name. It decides nothing else: landing the work is a separate step.",
+    synonyms: ["looks right", "not yet", "before and after", "pictures", "screenshots", "review the fix", "approve fix", "fixes and features"],
+    route: POST("/api/admin/feedback/:id/review"),
+    fields: [choice("verdict", "What you saw", ["looks_right", "not_yet"]), long("note", "One sentence for the builder")],
+  },
+  {
+    id: "fire.fixes.watch-seen", tab: "feedback", power: "admin", holder: "intake.moderate",
+    title: "Say you have seen a fix's error warning",
+    help: "A fix's page had more errors in people's browsers after it went live, and its card says so. Press Seen once you have looked: the warning goes and is not raised again for that fix. Nothing is reverted; a person decides.",
+    synonyms: ["seen", "errors rose", "fix made it worse", "warning", "crashes after fix", "fixes and features"],
+    route: POST("/api/admin/feedback/:id/watch-seen"),
+  },
+  {
     id: "fire.fixes.ask", tab: "feedback", power: "admin", holder: "intake.moderate",
     title: "Ask the reporter a question",
     help: "Send the person who reported a fix or feature a question. They read it in their notifications and answer on the page they reported from.",

@@ -142,6 +142,19 @@ export async function idempotencyKeyRows(pool: Pool, idempotencyKey: string): Pr
 }
 
 /**
+ * The posting stored under exactly this key (compared byte for byte, since the index folds case), or null. The fix
+ * desk's thanks reads it to record truthfully what a thanks already moved, whatever token is chosen today.
+ */
+export async function postingByKey(pool: Pool, idempotencyKey: string): Promise<{ token: string; amount: number; source: string; toAccount: string } | null> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    "SELECT idempotency_key, token_type, amount, source, to_account FROM token_ledger WHERE idempotency_key = ? LIMIT 5",
+    [idempotencyKey],
+  );
+  const r = rows.find((x) => String(x.idempotency_key) === idempotencyKey);
+  return r ? { token: String(r.token_type), amount: Number(r.amount), source: String(r.source), toAccount: String(r.to_account) } : null;
+}
+
+/**
  * The stored keys that collate equal to either of two keys. The caller
  * compares byte for byte, because the index folds case and pads spaces.
  */

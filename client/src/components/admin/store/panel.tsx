@@ -17,6 +17,7 @@ import { gardenNeeds } from "@/components/admin/gardenMount/needs";
 import { useLanterns } from "@/components/admin/gardenMount/useLanterns";
 import { StoreFrame } from "./frame";
 import CapitalPlansView from "./CapitalPlansView";
+import FixThanksView from "./FixThanksView";
 import CommandCentre from "./CommandCentre";
 import InvestorsRoom from "./InvestorsRoom";
 import NowView from "./NowView";
@@ -37,7 +38,7 @@ export function View({ view, token, params, onOpenView, onOpenTab }: PlaceViewPr
   if (v === "now") return <StoreFrame rail={null}><CommandCentre token={token} onOpenView={onOpenView} onOpenTab={onOpenTab} /></StoreFrame>;
   return (
     <StoreFrame rail={<Rail onOpenView={onOpenView} />}>
-      {v === "record" ? <RecordView token={token} params={params} onOpenView={onOpenView} /> : v === "person" ? <PersonView token={token} params={params} /> : v === "pay" ? <PayView token={token} params={params} /> : v === "investors" ? <InvestorsRoom token={token} /> : v === "plans" ? <CapitalPlansView token={token} /> : <NowView token={token} onOpenView={onOpenView} />}
+      {v === "record" ? <RecordView token={token} params={params} onOpenView={onOpenView} /> : v === "person" ? <PersonView token={token} params={params} /> : v === "pay" ? <PayView token={token} params={params} /> : v === "investors" ? <InvestorsRoom token={token} /> : v === "plans" ? <CapitalPlansView token={token} /> : v === "fix-thanks" ? <FixThanksView token={token} /> : <NowView token={token} onOpenView={onOpenView} />}
     </StoreFrame>
   );
 }

@@ -129,6 +129,38 @@ export class LocationDataSurvived extends Error {
   }
 }
 
+/** Thrown when a caller set a pixel ceiling and the picture's own header declares more pixels than it. */
+export class TooManyPixels extends Error {
+  constructor(public pixels: number, public limit: number) {
+    super(`The picture declares ${pixels} pixels, past the ceiling of ${limit}.`);
+    this.name = "TooManyPixels";
+  }
+}
+
+/** Thrown when a caller asked for one still picture and the file holds several frames or pages. */
+export class NotOneStill extends Error {
+  constructor(public pages: number) {
+    super(`The picture holds ${pages} frames or pages, and one still picture was asked for.`);
+    this.name = "NotOneStill";
+  }
+}
+
+/**
+ * What a caller may ask of the door beyond the defaults. Both are OFF unless named, which is the behaviour every caller
+ * had before they existed (4 Dec 2026), so no other upload changes.
+ *
+ *   limitInputPixels  the most pixels the picture may declare. Read from its header before anything is decoded
+ *                     (TooManyPixels), and passed to sharp as well, so the decode is held to it too. Without it, sharp's
+ *                     own default applies, as before. The builders' pictures pass MAX_INPUT_PIXELS (uploadVariants.ts),
+ *                     the ceiling placePhotos.ts, shareCard.ts and uploadVariants.ts already hold.
+ *   stillOnly         refuse an animation or a picture of several pages (NotOneStill). Without it, an animation is
+ *                     re-encoded as an animation, as before.
+ */
+export interface SanitiseOptions {
+  limitInputPixels?: number;
+  stillOnly?: boolean;
+}
+
 /** Thrown when a file we cannot rewrite carries coordinates. Refused, not published. */
 export class CarriesLocationData extends Error {
   constructor(detail: string) {
@@ -239,7 +271,7 @@ const FORMAT_EXT: Record<string, string> = {
  * `LocationDataSurvived` for the case that must never happen and has to be
  * loud if it ever does.
  */
-export async function sanitiseForVolume(input: Buffer, originalName = ""): Promise<Sanitised> {
+export async function sanitiseForVolume(input: Buffer, originalName = "", opts: SanitiseOptions = {}): Promise<Sanitised> {
   const kind = sniffKind(input);
 
   if (kind === "pdf") {
@@ -257,8 +289,18 @@ export async function sanitiseForVolume(input: Buffer, originalName = ""): Promi
   }
 
   const sharp = (await import("sharp")).default;
+  const limit = opts.limitInputPixels;
+  // With a ceiling, sharp is told it on the decode below; without one, nothing is passed and sharp keeps its own default.
+  // The header is read with no ceiling (reading it decodes no pixel), so a refusal is ours and says what it is.
+  const bounded = limit !== undefined ? { limitInputPixels: limit } : {};
   const meta = await sharp(input).metadata();
   const format = String(meta.format ?? "");
+  if (limit !== undefined) {
+    // The header's own word, before a pixel is decoded: a small file can declare an enormous picture.
+    const pixels = Number(meta.width ?? 0) * Number(meta.height ?? 0) * Math.max(1, Number(meta.pages ?? 1));
+    if (!Number.isFinite(pixels) || pixels > limit) throw new TooManyPixels(pixels, limit);
+  }
+  if (opts.stillOnly && Number(meta.pages ?? 1) > 1) throw new NotOneStill(Number(meta.pages));
   /*
    * A GIF or a WebP can hold more than one frame, and sharp decodes only the
    * first unless it is told otherwise. Re-encoding an animation without this
@@ -272,7 +314,7 @@ export async function sanitiseForVolume(input: Buffer, originalName = ""): Promi
    * single-frame path IS tested, so this cannot regress the common case.
    */
   const animated = Number(meta.pages ?? 1) > 1;
-  const read = animated ? { animated: true } : {};
+  const read = animated ? { animated: true, ...bounded } : bounded;
   // No resize anywhere in this call: a scanned document has to come out the
   // size it went in. The place-photo path resizes because a gallery renders
   // thumbnails, and it has its own function for that.

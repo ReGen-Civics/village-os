@@ -14,6 +14,7 @@
 import { randomUUID } from "node:crypto";
 import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import type { AcceptedHow, JudgeLane, NoteAuthor, ReporterVerdict } from "../../shared/fixDesk";
+import { showNameOf } from "./fixDeskChanges";
 
 type Db = Pool | PoolConnection;
 
@@ -34,11 +35,19 @@ export interface FeedbackRowInput {
   pictureToBuilders: boolean;
 }
 
-/** THE ONE INSERT into feedback_items, every column named (recordFeedback, server/lib/feedback.ts, calls it). */
+/**
+ * THE ONE INSERT into feedback_items, every column named (recordFeedback, server/lib/feedback.ts, calls it).
+ *
+ * `show_name` is the reporter's own standing choice ("Show my name beside fixes I reported", docs/FIX_DESK_SPEC.md
+ * section 7d), read from their newest report before the insert, never from the request: a report sent after they turned
+ * it on is on, after they turned it off is off, and a report nobody signed is off. Read first in its own statement, never
+ * an INSERT that reads its own table.
+ */
 export async function insertFeedbackItem(db: Db, r: FeedbackRowInput): Promise<void> {
+  const showName = r.submittedBy ? await showNameOf(db, r.submittedBy) : false;
   await db.query(
-    "INSERT INTO feedback_items (id, kind, title, detail, page_url, submitted_by, fingerprint, may_relay, screenshot_file, context_json, understood, answers_json, picture_to_builders) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-    [r.id, r.kind, r.title, r.detail, r.pageUrl, r.submittedBy, r.fingerprint, r.mayRelay ? 1 : 0, r.screenshotFile, r.contextJson, r.understood, r.answersJson, r.pictureToBuilders ? 1 : 0],
+    "INSERT INTO feedback_items (id, kind, title, detail, page_url, submitted_by, fingerprint, may_relay, screenshot_file, context_json, understood, answers_json, picture_to_builders, show_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    [r.id, r.kind, r.title, r.detail, r.pageUrl, r.submittedBy, r.fingerprint, r.mayRelay ? 1 : 0, r.screenshotFile, r.contextJson, r.understood, r.answersJson, r.pictureToBuilders ? 1 : 0, showName ? 1 : 0],
   );
 }
 
@@ -302,6 +311,9 @@ export async function markLive(db: Db, rootId: string): Promise<boolean> {
     const [rows] = await db.query<RowDataPacket[]>("SELECT `reopen_count` FROM `feedback_items` WHERE `id` = ? LIMIT 1", [rootId]);
     if (Number(rows[0]?.reopen_count ?? 0) > 0) {
       await db.query("UPDATE `feedback_items` SET `reporter_verdict` = NULL WHERE `id` = ? OR `duplicate_of` = ?", [rootId, rootId]);
+      // A founder's "Confirm it works" was about the fix that came back, so the second fix is confirmed afresh before
+      // anybody new is owed thanks for it (the coordinator's review, 4 Dec 2026). Thanks already sent stay sent.
+      await db.query("UPDATE `feedback_items` SET `confirmed_at` = NULL, `confirmed_by` = NULL WHERE `id` = ? AND `confirmed_at` IS NOT NULL", [rootId]);
     }
   }
   return moved;

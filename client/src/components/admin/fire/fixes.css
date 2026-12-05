@@ -122,3 +122,23 @@ details.fx-section > summary { min-height: 44px; display: flex; align-items: cen
   .fx-helpers-wide { display: none; }
   .fx-helpers-narrow { display: grid; }
 }
+
+/* ── The builder's before and after pictures (docs/FIX_DESK_SPEC.md 7b; FixPictures.tsx). Small thumbnails side by side
+   on a wide screen; on a phone they stack, one under another. A press opens one larger, under the strip. ── */
+.fx-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+@media (max-width: 30rem) {
+  .fx-pics { grid-template-columns: minmax(0, 1fr); }
+}
+.fx-pic { display: grid; gap: 0.3rem; min-width: 0; align-content: start; }
+.fx-pic[data-side="after"] > .fx-label { color: var(--garden-gold, var(--color-notice)); }
+.fx-pic-press { display: block; width: 100%; min-height: 44px; padding: 0; border: 1px solid var(--garden-line, var(--color-border)); border-radius: 0.625rem; background: var(--garden-raised, var(--color-muted)); cursor: zoom-in; overflow: hidden; }
+.fx-pic-press:hover { border-color: var(--garden-gold, var(--color-notice)); }
+.fx-pic-press:focus-visible { outline: 2px solid var(--garden-gold-lit, var(--color-ring)); outline-offset: 2px; }
+.fx-pic-img { display: block; width: 100%; height: 7.5rem; object-fit: cover; object-position: top; }
+@media (max-width: 30rem) {
+  .fx-pic-img { height: auto; max-height: 16rem; object-fit: contain; }
+}
+.fx-pic-wait { display: grid; place-items: center; min-height: 7.5rem; padding: 0.5rem; border-radius: 0.625rem; border: 1px dashed var(--garden-line, var(--color-border)); font-size: 0.8rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); text-align: center; }
+.fx-pic-caption { font-size: 0.82rem; line-height: 1.4; color: var(--garden-ink-soft, var(--color-muted-foreground)); overflow-wrap: anywhere; }
+.fx-pic-large { display: grid; gap: 0.5rem; margin: 0; padding: 0.75rem; border-radius: 0.875rem; border: 1px solid var(--garden-gold, var(--color-notice)); background: var(--garden-raised, var(--color-muted)); touch-action: pan-y; }
+.fx-pic-large-img { display: block; width: 100%; max-height: 75vh; object-fit: contain; border-radius: 0.5rem; user-select: none; }

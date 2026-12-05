@@ -61,6 +61,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("a live fix whose page had more errors after it went live (docs/FIX_DESK_SPEC.md 7c)", () => {
+  it("stands in Waiting on you with a line that says why, and counts in the waiting vital", async () => {
+    const note = JSON.stringify({ v: 1, page: "/roles", before: 2, after: 9 });
+    serve({}, { ...BODY, items: [...BODY.items, item("l2", { status: "done", work_state: "live", live_at: "2026-12-03T10:00:00.000Z", watch_note: note })] });
+    const { container } = render(<FixesView token="t" open={null} onOpen={() => {}} />);
+    await waitFor(() => expect(container.querySelector('[data-fixes-col="waiting"]')).not.toBeNull());
+    const ids = (col: string) => Array.from(container.querySelectorAll(`[data-fixes-col="${col}"] [data-fixes-card]`)).map((e) => e.getAttribute("data-fixes-card"));
+    expect(ids("waiting")).toContain("l2");
+    expect(ids("live")).toEqual(["l1"]);
+    expect(container.querySelector('[data-fixes-card="l2"] [data-fixes-face-watch]')!.textContent).toBe("Live, and its page has more errors since");
+    expect(container.querySelector('[data-fixes-card="l1"] [data-fixes-face-watch]')).toBeNull();
+    expect(container.querySelector('[data-fixes-vital="waiting"] .fx-vital-n')!.textContent).toBe("4");
+  });
+});
+
 describe("the Fire's board of Fixes & features", () => {
   it("draws four columns and the vitals from one read, repeats inside their root, and the desk-off line", async () => {
     serve();

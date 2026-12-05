@@ -310,6 +310,27 @@ describe("the guide's way (signed in)", () => {
     await user.click(screen.getByRole("button", { name: "Next" }));
   }
 
+  // The live test of 1.4.47: the words step showed "at least ten characters" before the person had typed anything.
+  it("says the words are too short only once something short is typed, announced, and Next stays disabled until then", async () => {
+    stubFetch();
+    const user = userEvent.setup();
+    show();
+    await user.click(screen.getByRole("button", { name: "Go on with no picture" }));
+    const tooShort = /Add a little more detail, at least ten characters/;
+    expect(screen.queryByText(tooShort)).toBeNull();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    await user.type(screen.getByLabelText("What happened, or what do you wish it did?"), "Broken");
+    const line = screen.getByText(tooShort);
+    expect(line.closest("[role='status']")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    // Emptied again, it stays said: they have tried.
+    await user.clear(screen.getByLabelText("What happened, or what do you wish it did?"));
+    expect(screen.getByText(tooShort)).toBeInTheDocument();
+    await user.type(screen.getByLabelText("What happened, or what do you wish it did?"), "The map is blank today.");
+    expect(screen.queryByText(tooShort)).toBeNull();
+    expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+  });
+
   it("asks one question, then the guide's two, reads back with a changeable kind, and sends what was confirmed", async () => {
     const calls = stubFetch(undefined, [
       { status: 200, body: { kind: "bug", title: "Quest list will not scroll", understood: "The quest list is stuck on a phone.", questions: ["Which phone?", "Since when?", "A third one never shows"] } },

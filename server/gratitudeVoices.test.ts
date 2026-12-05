@@ -18,6 +18,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { loadExampleSeed, loadExampleState, retireExamples, seedExamples } from "./lib/examples";
 import { heroVoices, realVoiceCount, wallEntries, type WallLogRow } from "./lib/gratitudeVoices";
+import { GAME_BUILDER_ID } from "../shared/fixThanks";
 import { HERO_SLOTS } from "../shared/gratitudeVoices";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb } from "./db/testDb";
 
@@ -261,6 +262,30 @@ describe.skipIf(!configured)("the hero blends real voices over examples", () => 
   it("ignores an empty message, which is a row and not a voice", async () => {
     await say("e1", "   ");
     expect(await realVoiceCount(pool)).toBe(0);
+  });
+
+  it("does not count the Game Builder's thanks as a voice: only a member's own gratitude retires the examples", async () => {
+    await pool.query( // module-review-ok: fixture SQL against the S5 scratch schema this suite provisions and drops, never a production table
+      "INSERT INTO `gratitude_log` (`id`, `village_id`, `kind`, `from_id`, `from_name`, `to_id`, `amount`, `message`, `cycle_id`) " +
+        "VALUES ('gb1', 'v', 'gratitude', ?, 'Game Builder', 'b', 1, 'Game Builder thanks you for helping improve the village.', 'lunar-000900')",
+      [GAME_BUILDER_ID],
+    );
+    expect(await realVoiceCount(pool)).toBe(0);
+    await say("m1", "You fixed the pump before anyone asked.");
+    expect(await realVoiceCount(pool)).toBe(1);
+  });
+
+  it("marks the Game Builder's thanks as the village's on the wall, and nobody else's", async () => {
+    await pool.query( // module-review-ok: fixture SQL against the S5 scratch schema this suite provisions and drops, never a production table
+      "INSERT INTO `gratitude_log` (`id`, `village_id`, `kind`, `from_id`, `from_name`, `to_id`, `amount`, `message`, `cycle_id`) " +
+        "VALUES ('gb2', 'v', 'gratitude', ?, 'Game Builder', 'b', 1, 'Game Builder thanks you for helping improve the village.', 'lunar-000900')",
+      [GAME_BUILDER_ID],
+    );
+    await say("m2", "You walked the fence line twice.");
+    const entries = await wallEntries(pool, await logRows());
+    const byId = new Map(entries.map((e) => [e.id, e]));
+    expect(byId.get("gb2")?.byVillage).toBe(true);
+    expect(byId.get("m2")?.byVillage).toBeUndefined();
   });
 
   /**

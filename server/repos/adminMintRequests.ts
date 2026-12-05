@@ -28,10 +28,17 @@ export interface MintRequestRow {
   decisionNote: string | null;
   /** What stood behind the grant (0407): cash put in, or any other contribution. */
   contribution: ContributionKind;
+  /**
+   * The posting the approval makes, when the grant was asked for through a door that names its own (0457_fix_thanks):
+   * the fix desk's thanks in a minted token sets `fix_thanks` and `fix_thanks:<report>:<user>`. Null for every grant
+   * asked for through the hand-mint itself, which posts `admin_mint` under `admin_mint:req:<id>` as it always did.
+   */
+  ledgerSource: string | null;
+  ledgerKey: string | null;
 }
 
 const COLUMNS =
-  "id, token_slug, to_user_id, amount, reason, requested_by, requested_at, status, decided_by, decided_at, decision_note, contribution_kind";
+  "id, token_slug, to_user_id, amount, reason, requested_by, requested_at, status, decided_by, decided_at, decision_note, contribution_kind, ledger_source, ledger_key";
 
 export function mintRequestRow(r: any): MintRequestRow {
   return {
@@ -48,7 +55,68 @@ export function mintRequestRow(r: any): MintRequestRow {
     decisionNote: r.decision_note ?? null,
     // Anything but a stored "cash" reads as other, the meaning before the tag.
     contribution: r.contribution_kind === "cash" ? "cash" : "other",
+    ledgerSource: r.ledger_source == null ? null : String(r.ledger_source),
+    ledgerKey: r.ledger_key == null ? null : String(r.ledger_key),
   };
+}
+
+/** A grant to record as waiting for a second signer. Every column named. */
+export interface NewMintRequest {
+  id: string;
+  tokenSlug: string;
+  toUserId: string;
+  amount: number;
+  reason: string;
+  requestedBy: string;
+  contribution: ContributionKind;
+  ledgerSource: string | null;
+  ledgerKey: string | null;
+}
+
+/** Record a grant that waits (moved out of the hand-mint route with `handMint`, server/lib/handMint.ts). */
+export async function insertMintRequest(pool: Pool, r: NewMintRequest): Promise<void> {
+  await pool.query(
+    "INSERT INTO admin_mint_requests (id, token_slug, to_user_id, amount, reason, requested_by, status, contribution_kind, ledger_source, ledger_key) " +
+      "VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)",
+    [r.id, r.tokenSlug, r.toUserId, r.amount, r.reason, r.requestedBy, r.contribution, r.ledgerSource, r.ledgerKey],
+  );
+}
+
+/**
+ * 0106: what is already asked for and waiting for a second steward, in whole tokens (moved out of server/index.ts's
+ * `pendingMints` with `handMint`, the same statement).
+ *
+ * A PENDING GRANT IS SPOKEN FOR. It counts against the cap alongside what has actually been minted, because otherwise
+ * an admin who cannot mint over the cap in one call raises a hundred requests just under it and holds a hundred times
+ * the cap, each needing one signature. A cap that only counts completed acts is a cap on paperwork.
+ *
+ * NOT filtered by cycle, on purpose. A grant raised last lunation and signed this one mints THIS lunation, so it has to
+ * be spoken for now.
+ */
+export async function pendingMintTotal(pool: Pool, slug: string): Promise<number> {
+  const [[row]] = await pool.query<any[]>(
+    "SELECT COALESCE(SUM(amount), 0) AS waiting FROM admin_mint_requests " +
+      "WHERE status = 'pending' AND token_slug = ?",
+    [slug],
+  );
+  return Number(row?.waiting ?? 0);
+}
+
+/** A grant still waiting under this posting key, or null. Only a door that names its own key ever finds one. */
+export async function waitingRequestForKey(pool: Pool, ledgerKey: string): Promise<MintRequestRow | null> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    `SELECT ${COLUMNS} FROM admin_mint_requests WHERE ledger_key = ? AND status = 'pending' ORDER BY requested_at ASC LIMIT 1`,
+    [ledgerKey],
+  );
+  return rows[0] ? mintRequestRow(rows[0]) : null;
+}
+
+/** The grants these ids name, for the fix desk's thanks that wait on one. */
+export async function mintRequestsByIds(pool: Pool, ids: readonly string[]): Promise<MintRequestRow[]> {
+  const list = Array.from(new Set(ids.filter(Boolean)));
+  if (!list.length) return [];
+  const [rows] = await pool.query<RowDataPacket[]>(`SELECT ${COLUMNS} FROM admin_mint_requests WHERE id IN (?)`, [list]);
+  return rows.map(mintRequestRow);
 }
 
 export async function mintRequestById(pool: Pool, id: string): Promise<MintRequestRow | null> {

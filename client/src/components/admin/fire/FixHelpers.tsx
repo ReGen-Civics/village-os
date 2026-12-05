@@ -26,6 +26,8 @@ export interface Helper {
   alsoReported: number;
   declined: number;
   lastAt: string | null;
+  /** What they have been sent in thanks for fixes, per token (the Store's "Thanks for fixes"). */
+  thanked: Array<{ token: string; amount: number }>;
 }
 
 const num = (v: unknown): number => (Number.isFinite(Number(v)) ? Math.max(0, Math.floor(Number(v))) : 0);
@@ -47,6 +49,9 @@ export function readHelpers(body: unknown): Helper[] | null {
       alsoReported: num(p.alsoReported),
       declined: num(p.declined),
       lastAt: typeof p.lastAt === "string" ? p.lastAt : null,
+      thanked: Array.isArray(p.thanked)
+        ? p.thanked.flatMap((x: unknown) => (x && typeof x === "object" && typeof (x as { token?: unknown }).token === "string" ? [{ token: (x as { token: string }).token, amount: num((x as { amount?: unknown }).amount) }] : []))
+        : [],
     }];
   });
 }
@@ -81,6 +86,7 @@ export default function FixHelpers({ token }: { token: string }) {
     return Number.isFinite(at) ? new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
   };
   const people = read.phase === "ready" ? read.data : null;
+  const thanked = (h: Helper): string => h.thanked.map((x) => `${x.amount} ${x.token}`).join(", ");
 
   return (
     <section className="fx-helpers" data-fixes-helpers="" aria-labelledby="fx-helpers-title">
@@ -91,7 +97,7 @@ export default function FixHelpers({ token }: { token: string }) {
         <Trans context="the Fire, who helped: the plain lead">Who sent the reports this village acted on. Only admins see this.</Trans>
       </p>
       <p className={HINT} data-fixes-thanks-later="">
-        <Trans context="the Fire, who helped: thanks in tokens is not built">Thanking people in tokens is not set up yet.</Trans>
+        <Trans context="the Fire, who helped: where thanks are sent">Thanks for fixes are sent from the Store, under Thanks for fixes.</Trans>
       </p>
       {read.phase === "loading" ? (
         <p className={HINT}>
@@ -126,6 +132,9 @@ export default function FixHelpers({ token }: { token: string }) {
                     </th>
                   ))}
                   <th scope="col">
+                    <Trans context="the Fire, who helped: the column of what each was sent in thanks">Thanked</Trans>
+                  </th>
+                  <th scope="col">
                     <Trans context="the Fire, who helped: the column of the last report's date">Last sent</Trans>
                   </th>
                 </tr>
@@ -139,6 +148,7 @@ export default function FixHelpers({ token }: { token: string }) {
                         {h[c]}
                       </td>
                     ))}
+                    <td data-count="thanked">{thanked(h)}</td>
                     <td>{last(h)}</td>
                   </tr>
                 ))}
@@ -157,6 +167,11 @@ export default function FixHelpers({ token }: { token: string }) {
                     </div>
                   ))}
                 </dl>
+                {thanked(h) ? (
+                  <p className="fx-face-line">
+                    <Trans context="the Fire, who helped: on a phone, what they were sent in thanks">Thanked {thanked(h)}</Trans>
+                  </p>
+                ) : null}
                 {last(h) ? (
                   <p className="fx-face-line">
                     <Trans context="the Fire, who helped: on a phone, the last report's date">Last sent {last(h)}</Trans>

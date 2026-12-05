@@ -542,6 +542,72 @@ describe.skipIf(!configured)("the Fire's board: the desk's routes, on a real sch
     });
   });
 
+  /*
+   * SEEN (docs/FIX_DESK_SPEC.md section 7c): a person read the watch's warning. Who may press it is who may triage: an
+   * admin, or a holder of `intake.moderate`, whom the real isAdmin lets through for exactly the routes
+   * server/lib/operatorRoutes.ts names (the permission matrix's powerHolder column proves that door on the real stack).
+   * A member, a stranger, an agent's account and the connector are refused, and the press writes watch_note alone.
+   */
+  describe("POST /api/admin/feedback/:id/watch-seen", () => {
+    const NOTE = JSON.stringify({ v: 1, page: "/wall", before: 2, after: 9 });
+    const seen = (id: string, init: { as?: string; admin?: boolean; connector?: boolean } = {}) => call(`/api/admin/feedback/${id}/watch-seen`, { method: "POST", ...init });
+    async function watched(): Promise<string> {
+      const id = await report("m-ana");
+      await q("UPDATE `feedback_items` SET `status` = 'done', `work_state` = 'live', `live_at` = ?, `watch_note` = ?, `watch_at` = ? WHERE `id` = ?", [new Date(Date.now() - 3 * 3_600_000), NOTE, new Date(Date.now() - 3_600_000), id]);
+      return id;
+    }
+
+    it("is a triage power: the same one as accept, ask and requeue", async () => {
+      const { routePower } = await import("../lib/operatorRoutes");
+      expect(routePower("POST", "/api/admin/feedback/:id/watch-seen")).toBe("intake.moderate");
+      expect(routePower("POST", "/api/admin/feedback/:id/watch-seen")).toBe(routePower("POST", "/api/admin/feedback/:id/requeue"));
+    });
+
+    it("refuses a stranger, a member, an agent's account and the connector, and writes nothing", async () => {
+      const id = await watched();
+      expect((await seen(id)).status).toBe(401);
+      expect((await seen(id, { as: "m-ana" })).status).toBe(401);
+      const bot = await seen(id, { as: "m-bot", admin: true });
+      expect(bot.status).toBe(403);
+      expect((await bot.json()).reason).toBe("agent_account");
+      const via = await seen(id, { as: "m-founder", admin: true, connector: true });
+      expect(via.status).toBe(403);
+      expect((await via.json()).reason).toBe("connector");
+      expect((await row(id)).watch_note).toBe(NOTE);
+      // Control: the same founder without the connector lands.
+      expect((await seen(id, { as: "m-founder", admin: true })).status).toBe(200);
+    });
+
+    it("an admin's press empties watch_note, keeps watch_at, changes nothing else, tells nobody and leaves an audit line", async () => {
+      const id = await watched();
+      const before = await row(id);
+      const res = await seen(id, { as: "m-admin", admin: true });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ success: true, seen: true });
+      const after = await row(id);
+      expect(after.watch_note).toBeNull();
+      const { watch_note: _a, ...restAfter } = after;
+      const { watch_note: _b, ...restBefore } = before;
+      expect(restAfter).toEqual(restBefore);
+      expect(after.watch_at).not.toBeNull();
+      expect(notices).toEqual([]);
+      await new Promise((r) => setTimeout(r, 50));
+      const audit = await q("SELECT `text`, `actor_user_id`, `audience` FROM `health_events` WHERE `entity_ref` = ? AND `text` LIKE 'feedback:watch%'", [id]);
+      expect(audit).toEqual([{ text: "feedback:watch-seen", actor_user_id: "m-admin", audience: "admin" }]);
+    });
+
+    it("answers a second press and an unknown report in plain words", async () => {
+      const id = await watched();
+      expect((await seen(id, { as: "m-admin", admin: true })).status).toBe(200);
+      const again = await seen(id, { as: "m-admin", admin: true });
+      expect(again.status).toBe(409);
+      expect(await again.json()).toEqual({ reason: "no_warning", error: "There is no warning on this report any more. Reload the board." });
+      const none = await seen("fb-nope", { as: "m-admin", admin: true });
+      expect(none.status).toBe(404);
+      expect((await none.json()).reason).toBe("not_found");
+    });
+  });
+
   it("marking a fix live stamps when it went live", async () => {
     const id = await report("m-ana");
     await q("UPDATE `feedback_items` SET `status` = 'planned', `work_state` = 'queued' WHERE `id` = ?", [id]);

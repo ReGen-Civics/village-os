@@ -293,6 +293,8 @@ const Wallet = lazyPage(() => import("./pages/Wallet"));
 const Pay = lazyPage(() => import("./pages/Pay"));
 const Badges = lazyPage(() => import("./pages/Badges"));
 const Powers = lazyPage(() => import("./pages/Powers"));
+// What people's reports changed (docs/FIX_DESK_SPEC.md section 7d): every live fix, for signed-in people.
+const Fixes = lazyPage(() => import("./pages/Fixes"));
 // The village's one Treasury (the lead, 27 Nov 2026): the cash budget every member reads, and the desks a holder of a
 // treasury power opens (End of Moon pay, cash to pay out, quest prices, the mint). /budget, /treasury, /cash-payouts
 // and /pricing redirect to their sections (client/src/lib/treasuryAddress.ts).
@@ -390,6 +392,7 @@ function Router() {
       <Route path="/claim" component={Bootstrap} />
       {/* Feedback lives in the guide's panel since the fold (26 Nov 2026): back to the page they came from, panel open (lib/guideFeedback.ts). */}
       <Route path="/feedback">{() => <Redirect to={feedbackRedirectTarget()} replace />}</Route>
+      <Route path="/fixes" component={Fixes} />
       <Route path="/network" component={Network} />
       <Route path="/contribute" component={Contribute} />
       <Route path="/seasonal-festivals" component={SeasonalFestivals} />

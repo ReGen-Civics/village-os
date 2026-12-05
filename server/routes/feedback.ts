@@ -15,6 +15,11 @@
  *   POST /api/feedback/:id/notes     the reporter answers the desk's question
  *   POST /api/feedback/:id/verdict   the reporter says whether a live fix worked; "not yet" reopens it
  *
+ * and, registered from here (server/routes/fixDeskChanges.ts, section 7d):
+ *
+ *   GET  /api/feedback/changes       every fix live on this village, for members
+ *   POST /api/feedback/mine/show-name   a person's one choice to show their name beside fixes they reported
+ *
  * and POST /api/feedback takes the page's state, the read-back and the guide's answers, GET /api/admin/feedback
  * returns them with the notes and the repeat count, and PUT /api/admin/feedback/:id takes duplicateOf, workBrief
  * and judgeLane.
@@ -24,7 +29,14 @@
  *   POST /api/admin/feedback/:id/accept   accept a waiting report (acceptFeedback, a person's press)
  *   POST /api/admin/feedback/:id/ask      ask its reporter a question (askReporter)
  *   POST /api/admin/feedback/:id/requeue  build a report that came back again (requeueFeedback)
+ *   POST /api/admin/feedback/:id/watch-seen  a person read the watch's warning on a live fix (section 7c, seeWatch)
  *   GET  /api/admin/feedback/helpers      who sent the reports the village acted on (section 7a), admins only
+ *
+ * and the builder's before and after pictures (section 7b), each its own block below requeue:
+ *
+ *   GET  /api/admin/feedback/:id/pictures             the pictures a builder attached, and the desk's word on them
+ *   GET  /api/admin/feedback/:id/pictures/:pictureId  one of them, to an admin alone
+ *   POST /api/admin/feedback/:id/review               Looks right, or Not yet with one sentence; it decides nothing else
  *
  * and the PUT takes `reply`, the desk's own sentence with a decline, and leaves an admin trace when a lane is corrected.
  *
@@ -51,6 +63,8 @@ import { boolVar, stringVar } from "../lib/variables";
 import { recordEvent } from "../lib/events";
 import { feedbackTotals } from "../repos/feedbackTotals";
 import { fixDeskHelpers } from "../repos/fixDeskHelpers";
+import { thanksOfReporter } from "../repos/fixThanks";
+import { tokenDef } from "../lib/ledger";
 import {
   buildersSeePicture,
   FEEDBACK_SHOT_PREFIX,
@@ -81,7 +95,13 @@ import {
   unlinkRepeat,
 } from "../repos/fixDesk";
 import { acceptFeedback, askReporter, requeueFeedback, serverStamp, tellReporters, type AcceptRefusalReason, type RequeueRefusal } from "../lib/fixDesk";
+import { builderPictureFile, builderPicturesDir } from "../lib/fixDeskOrders";
+import { deskBuildOf, deskReviewOf, pictureOn, picturesFor, setDeskReview } from "../repos/fixDeskOrders";
+import { DESK_REVIEW_NOTE_MAX, isDeskReviewVerdict } from "../../shared/fixDeskOrders";
 import { loadMemberNameCheck } from "../lib/fixDeskJudge";
+import { seeWatch } from "../lib/fixDeskWatch";
+import { showNameOf } from "../repos/fixDeskChanges";
+import { register as registerFixDeskChanges } from "./fixDeskChanges";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { FEEDBACK_DETAIL_MIN, FEEDBACK_SHOT_MAX_BYTES, FEEDBACK_TITLE_MIN, isFeedbackKind, suggestTitle } from "../../shared/feedbackItems";
 import {
@@ -274,10 +294,14 @@ export function register(app: Express, deps: Deps): void {
     const pool = getPool();
     const rows = await myReports(pool, me.id);
     const rootOf = (r: { id: string; duplicateOf: string | null }) => r.duplicateOf ?? r.id;
-    const [counts, notes] = await Promise.all([
+    const [counts, notes, thanks, showName] = await Promise.all([
       repeatCounts(pool, rows.map(rootOf)),
       notesFor(pool, Array.from(new Set(rows.flatMap((r) => [r.id, rootOf(r)])))),
+      thanksOfReporter(pool, me.id),
+      showNameOf(pool, me.id),
     ]);
+    // What they were thanked on each report: the amount and the token's name, and nothing else (no presser, no note).
+    const thankedOn = new Map(thanks.map((t) => [t.feedbackId, { amount: t.amount, tokenName: tokenDef(t.tokenSlug)?.name ?? t.tokenSlug }]));
     const items = rows.map((r): MyReportItem => {
       const root = rootOf(r);
       const isRepeat = root !== r.id;
@@ -307,10 +331,15 @@ export function register(app: Express, deps: Deps): void {
         verdict: r.verdict as MyReportItem["verdict"],
         others,
         createdAt: r.createdAt,
+        thanked: thankedOn.get(r.id) ?? null,
       };
     });
-    res.json({ items });
+    // `showName`: their one choice, "Show my name beside fixes I reported" (docs/FIX_DESK_SPEC.md section 7d).
+    res.json({ items, showName });
   });
+
+  // What people's reports changed, and the switch above (server/routes/fixDeskChanges.ts).
+  registerFixDeskChanges(app, { authedUser, getPool, overLimit });
 
   /** The reporter answers the desk's question, on their own report. */
   app.post("/api/feedback/:id/notes", async (req, res) => {
@@ -524,6 +553,122 @@ export function register(app: Express, deps: Deps): void {
       actorUserId: me.id, entityType: "feedback", entityRef: reportId(req), audience: "admin",
     });
     res.json({ success: true, queued: true, told: r.told });
+  });
+
+  /*
+   * ── THE BUILDER'S BEFORE AND AFTER PICTURES, AND A PERSON'S WORD ON THEM (docs/FIX_DESK_SPEC.md 7b) ──────────────
+   * Rye, 4 Dec 2026: "4. yes go with all of them" (before-and-after pictures on the card, so he can approve from the
+   * board on his phone). These are pictures a builder made of a TEST village (fix_desk_pictures, in their own private
+   * folder); the member's own picture is the screenshot route above, and the two never share a route, folder or name.
+   *
+   * The two reads are ADMINS ONLY, as the board is ("yes admins only for the board"): `isAdmin`, and deliberately not in
+   * server/lib/operatorRoutes.ts, so no power widens them. The review is the desk's press behind the same door, and it
+   * is not in that map either (decision C, 4 Dec 2026): whoever judges the pictures must be able to load them.
+   */
+  app.get("/api/admin/feedback/:id/pictures", async (req, res) => {
+    if (!(await isAdmin(req))) return res.status(401).json(DESK_SIGN_IN);
+    res.set("Cache-Control", "no-store");
+    const id = reportId(req);
+    const pictures = (await picturesFor(getPool(), [id])).get(id) ?? [];
+    const build = await deskBuildOf(getPool(), id);
+    res.json({
+      pictures: pictures.map((p) => ({ id: p.id, which: p.which, caption: p.caption, attachedBy: p.attachedBy, at: p.createdAt })),
+      review: await deskReviewOf(getPool(), id),
+      // The builder's own count of its change, shown on the card as the builder's word (never checked here), and the
+      // label of the builder who claimed the order: the desk key is shared, so the card says whose build it is.
+      measure: build.measure,
+      claimedBy: build.claimedBy,
+    });
+  });
+
+  /** One builder's picture, to an admin alone, with the attachment door's private headers. Never a redirect. */
+  app.get("/api/admin/feedback/:id/pictures/:pictureId", async (req, res) => {
+    if (!(await isAdmin(req))) return res.status(401).json(DESK_SIGN_IN);
+    const gone = { error: "That picture is not here any more. Reload the board." };
+    const pic = await pictureOn(getPool(), reportId(req), String(req.params.pictureId ?? "").slice(0, 64));
+    const file = pic ? builderPictureFile(pic, builderPicturesDir(uploadsDir)) : null;
+    if (!file) return res.status(404).json(gone);
+    res.set(attachmentHeaders(path.basename(file)));
+    res.sendFile(file);
+  });
+
+  /**
+   * LOOKS RIGHT, OR NOT YET: what a person saw in the builder's pictures, kept on the report (`desk_review`,
+   * `desk_review_note`, `desk_review_at`) so the builder reads it on its order and the bridge writes it on the issue, and a
+   * `for_builder` note so the board's history shows it. A person's press only (`deskPerson`: never an agent's account or
+   * the connector), and an admin's alone (decision C): the same people who may load the pictures.
+   *
+   * THE SENTENCE IS PUBLISHED (decision A, 4 Dec 2026). The builder reads it, and on the GitHub route the bridge writes it
+   * on a public issue. So it is scrubbed of addresses, phone numbers and long digit runs (`scrubContextText`), and a
+   * sentence that names a member is REFUSED, by the same check the work order's edit runs (`loadMemberNameCheck`).
+   *
+   * THE REPORTER NEVER READS IT (decision B). It is the desk talking to the builder: a `for_builder` note, which
+   * GET /api/feedback/mine never reads, and nobody is notified.
+   *
+   * IT DECIDES NOTHING ELSE. It does not accept, land, merge, mark live, notify anybody or move any value; the report's
+   * status, work state and pull request are not in its statement (server/repos/fixDeskOrders.ts `setDeskReview`). Landing
+   * the work stays the coordinator's.
+   */
+  app.post("/api/admin/feedback/:id/review", async (req, res) => {
+    const me = await deskPerson(req, res);
+    if (!me) return;
+    if (!me.id) return res.status(403).json({ error: "Sign in as yourself to say what you saw, so the builder knows a person looked.", reason: "no_person" });
+    const verdict = req.body?.verdict;
+    if (!isDeskReviewVerdict(verdict)) return res.status(400).json({ error: "Press Looks right or Not yet to say what you saw.", reason: "no_verdict" });
+    const rawNote = req.body?.note;
+    if (rawNote !== undefined && rawNote !== null && typeof rawNote !== "string") {
+      return res.status(400).json({ error: "Your sentence did not arrive as words. Write or say it again, then press Not yet.", reason: "note_words" });
+    }
+    const note = typeof rawNote === "string" ? cleanWords(scrubContextText(rawNote).replace(/\s+/g, " "), DESK_REVIEW_NOTE_MAX) : null;
+    if (verdict === "not_yet" && !note) {
+      return res.status(400).json({ error: "Say in one sentence what is not right yet, so the builder knows what to change.", reason: "note_needed" });
+    }
+    const pool = getPool();
+    if (note && (await loadMemberNameCheck(pool))(note)) {
+      return res.status(400).json({
+        error: "Your sentence names a member of the village. The builder reads it, and so does anyone reading the public issue on GitHub. Say what is wrong on the page without anyone's name, then press Not yet again.",
+        reason: "names_member",
+      });
+    }
+    const row = await deskRowById(pool, reportId(req));
+    if (!row) return res.status(404).json({ error: NO_SUCH_REPORT.error, reason: "not_found" });
+    const NOT_BUILDING = { error: "This report is not being built right now, so there is nothing to look at. Reload the board.", reason: "not_building" };
+    if (row.duplicateOf) {
+      return res.status(409).json({ error: "This report is counted with the first report of the same thing. Look at the pictures on that first report.", reason: "is_repeat" });
+    }
+    if (row.status !== "planned" || (row.workState !== "claimed" && row.workState !== "in_review")) return res.status(409).json(NOT_BUILDING);
+    if (!(await setDeskReview(pool, row.id, verdict, note))) {
+      const pictures = (await picturesFor(pool, [row.id])).get(row.id) ?? [];
+      if (pictures.length === 0) {
+        return res.status(409).json({ error: "The builder has sent no before and after pictures for this report yet, so there is nothing to look at. Wait for them, then press again.", reason: "no_pictures" });
+      }
+      return res.status(409).json(NOT_BUILDING);
+    }
+    const said = verdict === "looks_right" ? "looks right" : "not yet";
+    await insertNote(pool, { feedbackId: row.id, authorKind: "for_builder", authorId: me.id, body: `Looked at the builder's before and after pictures: ${said}.${note ? ` ${note}` : ""}` });
+    void recordEvent(pool, {
+      kind: "audit", text: `feedback:desk-review:${verdict}`,
+      actorUserId: me.id, entityType: "feedback", entityRef: row.id, audience: "admin",
+    });
+    res.json({ success: true, review: await deskReviewOf(pool, row.id), noted: true });
+  });
+
+  /**
+   * SEEN (docs/FIX_DESK_SPEC.md section 7c): a person read the watch's warning that a fix's page had more errors after it
+   * went live. The note goes and `watch_at` stays, so the `fix-desk-watch` job never raises that fix again. It reverts
+   * nothing and tells nobody: a person decides what to do about the fix. Same door as accept, ask and requeue.
+   */
+  app.post("/api/admin/feedback/:id/watch-seen", async (req, res) => {
+    const me = await deskPerson(req, res);
+    if (!me) return;
+    const r = await seeWatch(getPool(), reportId(req));
+    if (r === "not_found") return res.status(404).json({ ...NO_SUCH_REPORT, reason: "not_found" });
+    if (r === "nothing") return res.status(409).json({ error: "There is no warning on this report any more. Reload the board.", reason: "no_warning" });
+    void recordEvent(getPool(), {
+      kind: "audit", text: "feedback:watch-seen",
+      actorUserId: me.id, entityType: "feedback", entityRef: reportId(req), audience: "admin",
+    });
+    res.json({ success: true, seen: true });
   });
 
   /**

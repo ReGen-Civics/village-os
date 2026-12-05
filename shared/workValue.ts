@@ -152,6 +152,12 @@ export function ceilingBinds(trigger: string): boolean {
  * using the send gratitude function, gratitude is not distributed in any other
  * way!"): a hand-mint, a circle treasury, a badge multiplier.
  */
+//
+// ONE NAMED EXCEPTION, 4 Dec 2026. Rye: "Let's have the village mint it from a Game Builder account so their things i
+// "Game builder thanks you for your feedback abc, about what they did"". Thanks for a fix a reporter confirmed, sent by
+// a person holding `token.mint` from the Store, given in the name of the Game Builder, bounded by
+// `feedback.thanks_gratitude_moon_cap`. It lives in one function, `giveGameBuilderThanks` in server/lib/fixThanks.ts,
+// that only the fix desk's send route reaches; every door that refuses Gratitude with this sentence still refuses it.
 export const GRATITUDE_ONLY_SENT = "Gratitude is only ever sent from one member to another, so it cannot be minted, granted or paid here.";
 
 /** The one token that never pays for work. */
