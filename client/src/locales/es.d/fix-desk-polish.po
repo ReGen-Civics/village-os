@@ -8,3 +8,33 @@ msgstr ""
 msgctxt "fix desk, your reports: under the name switch, for a signed-in person not yet admitted as a member, whose name cannot show yet"
 msgid "Your first name will show on the page of fixes once you are a member of the village. Until then, your choice is kept for later."
 msgstr "Su nombre de pila se mostrará en la página de arreglos cuando sea miembro de la aldea. Hasta entonces, su elección queda guardada para más adelante."
+
+# needs-native-review: the Store's thanks for fixes, a fix's size and who set it, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a fix's size, set by a person at the desk"
+msgid "{size}, set by a person"
+msgstr "{size}, la fijó una persona"
+
+# needs-native-review: the Store's thanks for fixes, a fix's size and who set it, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a fix's size, from the files and lines the builder measured"
+msgid "{size}, from the builder's own count"
+msgstr "{size}, según lo que contó quien construye"
+
+# needs-native-review: the Store's thanks for fixes, a fix's size and who set it, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a fix's size, as the judge guessed it"
+msgid "{size}, the judge's call"
+msgstr "{size}, según el juez"
+
+# needs-native-review: the Store's thanks for fixes, a fix nobody sized, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a fix nobody sized"
+msgid "nobody sized it yet, so it counts as small"
+msgstr "nadie le dio tamaño todavía, así que cuenta como pequeña"
+
+# needs-native-review: the Store's thanks for fixes, how it was confirmed, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: how it was confirmed"
+msgid "Confirmed by a founder on {0}"
+msgstr "Confirmado por un fundador el {0}"

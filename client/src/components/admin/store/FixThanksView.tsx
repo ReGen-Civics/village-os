@@ -75,11 +75,15 @@ export default function FixThanksView({ token }: { token: string }) {
     medium: t({ message: "medium", context: "the Store, thanks for fixes: a fix's size" }),
     large: t({ message: "large", context: "the Store, thanks for fixes: a fix's size" }),
   };
-  const byWord: Record<ThanksItem["sizeBy"], string> = {
-    person: t({ message: "set by a person", context: "the Store, thanks for fixes: who set a size" }),
-    builder: t({ message: "measured from the fix", context: "the Store, thanks for fixes: who set a size" }),
-    judge: t({ message: "the judge's call, never more than medium", context: "the Store, thanks for fixes: who set a size" }),
-    none: t({ message: "nobody sized it, so it counts as small", context: "the Store, thanks for fixes: who set a size" }),
+  /**
+   * A fix's size and who set it, as one short phrase with no word said twice (the live test of 1.4.48 read "small,
+   * nobody sized it, so it counts as small"). Keyed by the union, so a new way of sizing cannot draw an empty phrase.
+   */
+  const sizePhrase: Record<ThanksItem["sizeBy"], (size: string) => string> = {
+    person: (size) => t({ message: `${size}, set by a person`, context: "the Store, thanks for fixes: a fix's size, set by a person at the desk" }),
+    builder: (size) => t({ message: `${size}, from the builder's own count`, context: "the Store, thanks for fixes: a fix's size, from the files and lines the builder measured" }),
+    judge: (size) => t({ message: `${size}, the judge's call`, context: "the Store, thanks for fixes: a fix's size, as the judge guessed it" }),
+    none: () => t({ message: "nobody sized it yet, so it counts as small", context: "the Store, thanks for fixes: a fix nobody sized" }),
   };
   const stateWord = (i: ThanksItem): string => {
     switch (i.state) {
@@ -189,7 +193,7 @@ export default function FixThanksView({ token }: { token: string }) {
               view={v}
               tokenName={tokenName}
               sizeWord={sizeWord}
-              byWord={byWord}
+              sizePhrase={sizePhrase}
               stateWord={stateWord}
               day={day}
               onSend={(reportId) => {
@@ -246,7 +250,7 @@ interface CardProps {
   view: ThanksView;
   tokenName: string;
   sizeWord: Record<FixSize, string>;
-  byWord: Record<ThanksItem["sizeBy"], string>;
+  sizePhrase: Record<ThanksItem["sizeBy"], (size: string) => string>;
   stateWord: (i: ThanksItem) => string;
   day: (iso: string | null) => string;
   onSend: (reportId: string | null) => void;
@@ -260,7 +264,7 @@ interface CardProps {
   onSkip: (reportId: string) => Promise<void>;
 }
 
-function AccountCard({ a, own, view, tokenName, sizeWord, byWord, stateWord, day, onSend, onSize, onUnskip, onResolve, skipping, setSkipping, why, setWhy, onSkip }: CardProps) {
+function AccountCard({ a, own, view, tokenName, sizeWord, sizePhrase, stateWord, day, onSend, onSize, onUnskip, onResolve, skipping, setSkipping, why, setWhy, onSkip }: CardProps) {
   const { t } = useLingui();
   const all = pressFigure(a, null);
   const may = view.maySend && !own && !view.blocked;
@@ -284,13 +288,13 @@ function AccountCard({ a, own, view, tokenName, sizeWord, byWord, stateWord, day
         {a.items.map((i) => (
           <li key={i.reportId} className="store-thanks-item space-y-1" data-store-thanks-item={i.reportId} data-state={i.state}>
             <p className="text-sm font-semibold text-foreground">{i.title ?? t({ message: "A fix with no title", context: "the Store, thanks for fixes: an item with no title" })}</p>
-            <p className={HINT}>
+            <p className={HINT} data-store-thanks-line="">
               {i.role === "reported" ? t({ message: "Reported it", context: "the Store, thanks for fixes: the person's part" }) : t({ message: "Also reported it", context: "the Store, thanks for fixes: the person's part" })}
               {" · "}
-              {t({ message: `${sizeWord[i.size]}, ${byWord[i.sizeBy]}`, context: "the Store, thanks for fixes: the size and who set it" })}
+              {sizePhrase[i.sizeBy](sizeWord[i.size])}
               {" · "}
               {i.confirmedHow === "founder"
-                ? t({ message: `Confirmed by a founder ${day(i.confirmedAt)}`, context: "the Store, thanks for fixes: how it was confirmed" })
+                ? t({ message: `Confirmed by a founder on ${day(i.confirmedAt)}`, context: "the Store, thanks for fixes: how it was confirmed" })
                 : t({ message: `A reporter said it is fixed. Live since ${day(i.confirmedAt)}`, context: "the Store, thanks for fixes: how it was confirmed" })}
             </p>
             <p className="text-sm text-foreground">{stateWord(i)}</p>
