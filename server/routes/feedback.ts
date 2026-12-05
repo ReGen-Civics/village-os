@@ -100,7 +100,7 @@ import { deskBuildOf, deskReviewOf, pictureOn, picturesFor, setDeskReview } from
 import { DESK_REVIEW_NOTE_MAX, isDeskReviewVerdict } from "../../shared/fixDeskOrders";
 import { loadMemberNameCheck } from "../lib/fixDeskJudge";
 import { seeWatch } from "../lib/fixDeskWatch";
-import { showNameOf } from "../repos/fixDeskChanges";
+import { nameCanShow, showNameOf } from "../repos/fixDeskChanges";
 import { register as registerFixDeskChanges } from "./fixDeskChanges";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { FEEDBACK_DETAIL_MIN, FEEDBACK_SHOT_MAX_BYTES, FEEDBACK_TITLE_MIN, isFeedbackKind, suggestTitle } from "../../shared/feedbackItems";
@@ -294,11 +294,12 @@ export function register(app: Express, deps: Deps): void {
     const pool = getPool();
     const rows = await myReports(pool, me.id);
     const rootOf = (r: { id: string; duplicateOf: string | null }) => r.duplicateOf ?? r.id;
-    const [counts, notes, thanks, showName] = await Promise.all([
+    const [counts, notes, thanks, showName, canShow] = await Promise.all([
       repeatCounts(pool, rows.map(rootOf)),
       notesFor(pool, Array.from(new Set(rows.flatMap((r) => [r.id, rootOf(r)])))),
       thanksOfReporter(pool, me.id),
       showNameOf(pool, me.id),
+      nameCanShow(pool, me.id),
     ]);
     // What they were thanked on each report: the amount and the token's name, and nothing else (no presser, no note).
     const thankedOn = new Map(thanks.map((t) => [t.feedbackId, { amount: t.amount, tokenName: tokenDef(t.tokenSlug)?.name ?? t.tokenSlug }]));
@@ -335,7 +336,9 @@ export function register(app: Express, deps: Deps): void {
       };
     });
     // `showName`: their one choice, "Show my name beside fixes I reported" (docs/FIX_DESK_SPEC.md section 7d).
-    res.json({ items, showName });
+    // `nameCanShow`: whether the page of fixes may show their name yet, by the list's own rule (`nameCanShow`,
+    // server/repos/fixDeskChanges.ts). One boolean, so the line under the switch can say so to a person not yet admitted.
+    res.json({ items, showName, nameCanShow: canShow });
   });
 
   // What people's reports changed, and the switch above (server/routes/fixDeskChanges.ts).

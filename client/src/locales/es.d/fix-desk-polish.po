@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the line under the name switch for a person not yet a member, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: under the name switch, for a signed-in person not yet admitted as a member, whose name cannot show yet"
+msgid "Your first name will show on the page of fixes once you are a member of the village. Until then, your choice is kept for later."
+msgstr "Su nombre de pila se mostrará en la página de arreglos cuando sea miembro de la aldea. Hasta entonces, su elección queda guardada para más adelante."
