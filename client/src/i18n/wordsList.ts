@@ -53,9 +53,9 @@ export class WordsCollector implements WordsListSink {
 
   body(): WordsBody {
     const found = new Map<string, { json: string; context: string; files: Set<string> }>();
-    for (const [moduleId, messages] of this.byModule) {
+    for (const [moduleId, messages] of Array.from(this.byModule)) {
       const file = this.fileOf(moduleId);
-      for (const [id, { json, context }] of messages) {
+      for (const [id, { json, context }] of Array.from(messages)) {
         const seen = found.get(id);
         if (seen) seen.files.add(file);
         else found.set(id, { json, context, files: new Set([file]) });

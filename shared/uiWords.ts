@@ -128,7 +128,9 @@ function analyse(c: unknown): Analysis {
   return { ok: true, parts: { pre, cx, post, args } };
 }
 
-const hasWords = (toks: readonly Tok[]) => toks.some((t) => typeof t === "string" && t !== "#" && /[\p{L}\p{N}]/u.test(t));
+/** A letter or a digit in any script. Written without the `u` flag, which the compile target does not have; punctuation and symbols (U+2000 to U+2BFF) are left out. */
+const WORD_CHAR = /[0-9A-Za-zÀ-῿Ⰰ-￿]/;
+const hasWords = (toks: readonly Tok[]) => toks.some((t) => typeof t === "string" && t !== "#" && WORD_CHAR.test(t));
 const allToks = (p: Parts): Tok[] => [...p.pre, ...(p.cx ? p.cx.branches.flatMap((b) => b.toks) : []), ...p.post];
 
 /** What the boxes show for a run of pieces. */
@@ -147,7 +149,8 @@ function tagsOf(toks: readonly Tok[]): string[] {
   const out: string[] = [];
   for (const t of toks) {
     if (typeof t !== "string") continue;
-    for (const m of t.matchAll(TAG)) out.push(m[0]);
+    const at = new RegExp(TAG.source, "g");
+    for (let m = at.exec(t); m; m = at.exec(t)) out.push(m[0]);
   }
   return out;
 }
@@ -297,6 +300,15 @@ function canon(c: Compiled): string {
   return JSON.stringify(norm(normal));
 }
 
+/** Do two compiled messages say the same words in the same shape, however they were spelled? */
+export function sameWords(a: unknown, b: unknown): boolean {
+  try {
+    return canon(a as Compiled) === canon(b as Compiled);
+  } catch {
+    return false;
+  }
+}
+
 const loose = (o?: WordsCheckOptions) => !!o?.locale && o.locale !== "en" && !o.locale.startsWith("en-");
 
 /** The argument names a message needs kept: the ones in its words, and the one a plural or select reads. */
@@ -370,8 +382,8 @@ export function fromFields(
         // Tags: the same ones, the same number of times.
         const have = countBy(tagsOf(toks));
         const want = countBy(tagsOf(slot.toks));
-        for (const [t, n] of want) if ((have.get(t) ?? 0) < n) return { ok: false, why: "missing_fixed", field: key, detail: t };
-        for (const [t, n] of have) if (n > (want.get(t) ?? 0)) return { ok: false, why: "extra_fixed", field: key, detail: t };
+        for (const [t, n] of Array.from(want)) if ((have.get(t) ?? 0) < n) return { ok: false, why: "missing_fixed", field: key, detail: t };
+        for (const [t, n] of Array.from(have)) if (n > (want.get(t) ?? 0)) return { ok: false, why: "extra_fixed", field: key, detail: t };
       }
     }
     if (parts.cx && shape === "same") {
@@ -385,13 +397,13 @@ export function fromFields(
       const used = new Set<string>();
       for (const t of allToks(parts)) if (typeof t !== "string") used.add(t[0] as string);
       if (parts.cx) used.add(parts.cx.name);
-      for (const n of needed(src)) if (!used.has(n)) return { ok: false, why: "missing_fixed", detail: `{${n}}` };
+      for (const n of Array.from(needed(src))) if (!used.has(n)) return { ok: false, why: "missing_fixed", detail: `{${n}}` };
       // Tags: every way through the sentence has the tags the source's own sentence has.
       const wantTags = countBy(tagsOf([...src.pre, ...(src.cx ? (src.cx.branches.find((b) => b.key === "other")?.toks ?? []) : []), ...src.post]));
       for (const path of pathsOf(parts)) {
         const have = countBy(tagsOf(path));
-        for (const [t, n] of wantTags) if ((have.get(t) ?? 0) < n) return { ok: false, why: "missing_fixed", detail: t };
-        for (const [t, n] of have) if (n > (wantTags.get(t) ?? 0)) return { ok: false, why: "extra_fixed", detail: t };
+        for (const [t, n] of Array.from(wantTags)) if ((have.get(t) ?? 0) < n) return { ok: false, why: "missing_fixed", detail: t };
+        for (const [t, n] of Array.from(have)) if (n > (wantTags.get(t) ?? 0)) return { ok: false, why: "extra_fixed", detail: t };
       }
     }
 

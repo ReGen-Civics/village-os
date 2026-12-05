@@ -372,6 +372,8 @@ import { register as registerFixDeskIntakeRoutes } from "./routes/fixDeskIntake"
 import { registerFixDeskJudge } from "./lib/fixDeskJudge";
 import { register as registerFixDeskOrders, FIX_DESK_CARD } from "./routes/fixDeskOrders";
 import { register as registerFixThanks } from "./routes/fixThanks";
+import { register as registerUiWords } from "./routes/uiWords"; // changing the app's own words in place (docs/EDIT_WORDS_SPEC.md)
+import { reconcileWithList, runDailyPublish, wordsVersions, type UiWordsDeps } from "./lib/uiWords";
 import { cosignOver, handMint } from "./lib/handMint";
 import { distinctGivers } from "../shared/fixThanks";
 import { builderPicturesDir, fixDeskTokenWriteRefusal, runFixDeskClaims, runFixDeskLive } from "./lib/fixDeskOrders";
@@ -11204,6 +11206,25 @@ async function startServer() {
    * template work over readers (calendarBrief.ts), and the harm-metric test
    * holds assistant_usage and the assistant-day buckets unchanged.
    */
+  /*
+   * THE WORDS DESK'S CLOCK AND DIALS (docs/EDIT_WORDS_SPEC.md 5.3 and 5.4; server/lib/uiWords.ts): the village's own time
+   * zone, the publish hour, whether editing is on, and the languages it offers.
+   */
+  const uiWordsClock = (): Omit<UiWordsDeps, "pool" | "notify"> => ({
+    timezone: () => getSeasonConfig().timezone || "UTC",
+    publishHour: () => numberVar("words.publish_hour"),
+    editOn: () => boolVar("words.edit_in_place"),
+    locales: () => villageLocaleTags((tag) => boolVar(offerLocaleKey(tag))),
+  });
+  const uiWordsDeps = (): UiWordsDeps => ({ ...uiWordsClock(), pool: getPool(), notify: notify as UiWordsDeps["notify"] });
+  /*
+   * WORDS-PUBLISH, hourly: from the village's publish hour on, every waiting change to the app's words that was made
+   * before that hour goes live in one transaction, and each person whose changes went live is told once. A village
+   * that was down at the hour catches up on its next run. It never publishes a drafted row and never touches a
+   * binding screen's words, and a run with nothing waiting writes nothing.
+   */
+  registerJob("words-publish", 60 * 60 * 1000, async () => runDailyPublish(uiWordsDeps()));
+
   registerJob("weekly-brief", 60 * 60 * 1000, async () => {
     const cfg = (moduleConfig<any>("events")?.brief ?? {}) as { enabled?: unknown; day?: unknown; hour?: unknown };
     const enabled = cfg.enabled !== false;
@@ -13285,6 +13306,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
   registerFixDeskOrders(app, { getPool, overLimit, clientIp, uploadsDir: UPLOADS_DIR, deskToken: () => secretValue("fix_desk_token") }); // the builders' desk, its own token (docs/FIX_DESK_SPEC.md 8.1)
   registerFixThanks(app, { isAdmin, authedUser, getPool, notify, overLimit, mayAct, guardCapability, members }); // thanks for fixes, from the Store (docs/FIX_DESK_SPEC.md 7a; server/routes/fixThanks.ts)
   registerSubmissionHandlingRoutes(app, { isAdmin, getPool, adminActor });
+  registerUiWords(app, { authedUser, getPool, notify, overLimit, guardCapability, words: uiWordsClock() }); // the words desk: change the app's own words in place (docs/EDIT_WORDS_SPEC.md; server/routes/uiWords.ts)
 
   // S70: the stewards' organizing counsel. Moved to server/routes/organize.ts whole
   // (Wave 4) and registered HERE, the spot it left: after /api/admin's audit row and
@@ -18403,6 +18425,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       defaultLocale: String(stringVar("village.default_locale")), // the language a visitor gets when the browser names none we offer (spec i18n US3)
       offeredLocales: villageLocaleTags((tag) => boolVar(offerLocaleKey(tag))), // the languages this village offers: one switch each (shared/i18nLocales.ts)
       lightPaper: String(stringVar("look.light_paper")), // light mode's paper: "plain" or "sea-chart" (client/src/lib/paperLook.ts)
+      wordsVersion: await wordsVersions(uiWordsDeps()), // the village's own changes to the app's words, one version for each language, null when it has none (server/lib/uiWords.ts)
     });
   });
 
@@ -26224,6 +26247,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
   // Arm the scheduler tick only now that every boot stage has succeeded and
   // every registerJob call above has run. See the note at the old call site.
   startScheduler(getPool());
+  // After an update, a change whose sentence is gone can no longer show (docs/EDIT_WORDS_SPEC.md section 7). Never stops a boot.
+  void reconcileWithList(getPool()).catch((e) => console.error("[startup] the words desk could not check its changes against the build's list (continuing)", e));
   // The dials a previous release saved while this one booted (server/lib/variables.ts, refreshVariables).
   await refreshVariables(getPool());
   startVariablesRefresh(getPool());

@@ -5604,6 +5604,34 @@ VARIABLES.push(
   ),
 );
 
+/**
+ * CHANGING THE APP'S OWN WORDS IN PLACE (docs/EDIT_WORDS_SPEC.md section 5.3; server/lib/uiWords.ts). Rye, 5 Dec 2026:
+ * admins edit text on the app, changes go into a queue, and every 24 hours everything in the queue is applied. Off hides
+ * the switch and refuses every write; words already live keep showing. The hour is read in the village's own time zone.
+ */
+VARIABLES.push(
+  {
+    key: "words.edit_in_place",
+    category: "Platform",
+    label: "Let admins change the app's words in place",
+    description:
+      "On, an admin who may write the village's page words can switch on Edit words, tap any words in the app and change them. A change shows at once for the person who made it and goes live for everyone at the daily publish. Words on sign-in, payment, agreement, leaving and voting screens can never be changed this way. Off hides the switch and refuses every change; words already live keep showing.",
+    type: "boolean",
+    default: "true",
+  },
+  {
+    key: "words.publish_hour",
+    category: "Platform",
+    label: "Hour the changed words go live",
+    description:
+      "The hour of the day, in the village's own time zone, when every waiting change to the app's words goes live for everyone. 0 is midnight and 23 is eleven at night. A founder can also publish at once.",
+    type: "integer",
+    default: "4",
+    min: 0,
+    max: 23,
+  },
+);
+
 /** Lookup by key, for validation and defaults. */
 export const VARIABLES_BY_KEY: Record<string, VariableDef> = Object.fromEntries(
   VARIABLES.map((v) => [v.key, v]),

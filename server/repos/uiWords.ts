@@ -279,3 +279,13 @@ export async function liveWordsOf(db: Db, locale: string): Promise<Array<{ msgId
   }
   return out;
 }
+
+/** Names and addresses for these people, so a row can say who made it; an address is only used to tell a departed member. */
+export async function peopleNamed(db: Db, ids: readonly string[]): Promise<Map<string, { name: string; email: string }>> {
+  const out = new Map<string, { name: string; email: string }>();
+  const unique = Array.from(new Set(ids.filter(Boolean)));
+  if (unique.length === 0) return out;
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT \`id\`, \`name\`, \`email\` FROM \`users\` WHERE \`id\` IN (${unique.map(() => "?").join(",")})`, unique);
+  for (const r of rows) out.set(String(r.id), { name: String(r.name ?? ""), email: String(r.email ?? "") });
+  return out;
+}
