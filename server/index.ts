@@ -374,7 +374,7 @@ import { register as registerFixDeskOrders, FIX_DESK_CARD } from "./routes/fixDe
 import { register as registerFixThanks } from "./routes/fixThanks";
 import { cosignOver, handMint } from "./lib/handMint";
 import { distinctGivers } from "../shared/fixThanks";
-import { builderPicturesDir, fixDeskTokenWriteRefusal, runFixDeskClaims, runFixDeskLive } from "./lib/fixDeskOrders";
+import { builderPicturesDir, fixDeskLiveAfterBoot, fixDeskTokenWriteRefusal, runFixDeskClaims, runFixDeskLive } from "./lib/fixDeskOrders";
 import { registerFixDeskWatch } from "./lib/fixDeskWatch";
 import { register as registerSubmissionHandlingRoutes } from "./routes/submissionHandling";
 import { register as registerCharacterPortraitRoutes } from "./routes/characterPortraits";
@@ -776,7 +776,7 @@ import {
   runWeeklyBrief,
   type NotifyDeps, type NoticeAbout,
 } from "./lib/notify";
-import { registerJob, registeredJobs, startScheduler } from "./lib/scheduler";
+import { registerJob, registeredJobs, schedulerEnabled, startScheduler } from "./lib/scheduler";
 import { cyclePoolProblem } from "./lib/cyclePool";
 import { onReplyCreated, onThreadCreated, processMentions, subscribe } from "./lib/forum";
 import { auditLastMessageAt } from "./lib/messaging";
@@ -5409,7 +5409,7 @@ async function startServer() {
   });
   registerFixDeskJudge({ getPool, notify, noteUsage: noteAssistantUsage }); // the fix desk's judge, every 5 minutes while feedback.fix_desk is on (server/lib/fixDeskJudge.ts)
   registerJob("fix-desk-claims", 60 * 60 * 1000, async () => runFixDeskClaims(getPool(), builderPicturesDir(UPLOADS_DIR))); // a claim with no report for 48 hours goes back to the queue, its build's pictures with it (server/lib/fixDeskOrders.ts)
-  registerJob("fix-desk-live", 15 * 60 * 1000, async () => runFixDeskLive({ getPool, notify })); // a planned report whose line is in shared/fixDeskLanded.ts goes live and its reporters are told
+  registerJob("fix-desk-live", 15 * 60 * 1000, async () => runFixDeskLive({ getPool, notify })); // a planned report whose line is in shared/fixDeskLanded.ts goes live and its reporters are told; also once after listen, below
   registerFixDeskWatch({ getPool }); // hourly while feedback.fix_desk is on: a live fix whose page's errors rose is flagged for a person (server/lib/fixDeskWatch.ts)
 
   // T1 (Wave 1): the dead-link check, unattended at last — shipped in the
@@ -26264,6 +26264,10 @@ Send an empty drafts array when you are still listening. A role payload is {name
   void markNameFreeJournalLinesPublic(getPool())
     .then((n) => n && console.log(`[startup] role journal: ${n} name-free line(s) re-marked public`))
     .catch((e) => console.error("[startup] role journal re-mark failed (continuing)", e));
+  // The fix desk's live job once, shortly after listen, so a new release marks the fixes it carries live at once instead
+  // of waiting for the scheduler to find the job due (up to a quarter hour after the old release last ran it). Only
+  // where background work runs; a repeat changes nothing and tells nobody (server/lib/fixDeskOrders.ts).
+  void fixDeskLiveAfterBoot({ enabled: schedulerEnabled(), run: () => runFixDeskLive({ getPool, notify }) });
   /*
    * A DEPLOY IS NOT A CRASH, and until now this process could not tell the
    * difference. `installCrashHandlers` above wires `unhandledRejection` and

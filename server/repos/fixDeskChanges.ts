@@ -75,6 +75,22 @@ export async function peopleCounts(db: Db, rootIds: readonly string[]): Promise<
   return new Map(rows.map((r) => [String(r.root), Math.max(1, Math.floor(Number(r.people ?? 1)) || 1)]));
 }
 
+/**
+ * THE ONE RULE for whose name may show on the page of fixes, over the `users` row aliased `u`: still a person of this
+ * village (not an example account, not an agent's, not erased) and admitted (see the header). The list reads names
+ * through it, and `nameCanShow` asks it of one person for the line under their switch, so the two can never disagree.
+ */
+const NAMEABLE =
+  "(COALESCE(u.`is_example`, 0) = 0 AND COALESCE(u.`is_agent`, 0) = 0 " +
+  "AND LOWER(u.`email`) NOT LIKE '%@anonymized.invalid' " +
+  "AND (u.`membership_granted` = 1 OR (u.`stage_granted` IS NOT NULL AND u.`stage_granted` <> '') OR u.`role` = 'founder'))";
+
+/** Whether this person's name can show on the page of fixes yet, by the list's own rule (`NAMEABLE`). */
+export async function nameCanShow(db: Db, userId: string): Promise<boolean> {
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT 1 AS ok FROM \`users\` u WHERE u.\`id\` = ? AND ${NAMEABLE} LIMIT 1`, [userId]);
+  return rows.length > 0;
+}
+
 /** At most this many named reporters are read in one go, across the whole page. */
 export const NAMED_READ_MAX = 1000;
 
@@ -90,9 +106,7 @@ export async function namedReporters(db: Db, rootIds: readonly string[]): Promis
       "FROM `feedback_items` f JOIN `users` u ON u.`id` = f.`submitted_by` " +
       "WHERE (f.`id` IN (?) OR (f.`duplicate_of` IN (?) AND f.`status` <> 'declined')) " +
       "AND f.`show_name` = 1 " +
-      "AND COALESCE(u.`is_example`, 0) = 0 AND COALESCE(u.`is_agent`, 0) = 0 " +
-      "AND LOWER(u.`email`) NOT LIKE '%@anonymized.invalid' " +
-      "AND (u.`membership_granted` = 1 OR (u.`stage_granted` IS NOT NULL AND u.`stage_granted` <> '') OR u.`role` = 'founder') " +
+      `AND ${NAMEABLE} ` +
       "ORDER BY f.`created_at` ASC, f.`id` ASC LIMIT ?",
     [ids, ids, NAMED_READ_MAX],
   );

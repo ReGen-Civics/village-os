@@ -269,6 +269,28 @@ describe.skipIf(!configured)("what people's reports changed, on a real schema", 
       expect((await (await call("/api/feedback/mine", { as: "m-ana" })).json()).showName).toBe(false);
     });
 
+    it("says, with one boolean, whether this person's name can show yet: by the same rule the list uses", async () => {
+      // Tested on a live village (4 Dec 2026): a signed-in person not yet admitted turned the switch on, it stayed on,
+      // and /fixes never showed their name, with nothing to say why. The rule stays; the answer now tells the truth.
+      const root = await put({ liveAgo: 100, who: "m-guest" });
+      for (const who of ["m-ana", "m-founder"]) await put({ who, dup: root });
+      for (const who of ["m-guest", "m-ana", "m-founder"]) {
+        expect((await call("/api/feedback/mine/show-name", { method: "POST", as: who, json: { on: true } })).status, who).toBe(200);
+      }
+      const named = (await list("m-dov")).body.items[0].names as string[];
+      for (const [who, can] of [["m-ana", true], ["m-founder", true], ["m-guest", false]] as const) {
+        const mine = await (await call("/api/feedback/mine", { as: who })).json();
+        // Their choice is kept for later either way; whether it can show yet is its own answer.
+        expect(mine.showName, who).toBe(true);
+        expect(mine.nameCanShow, who).toBe(can);
+        // The same rule as the list: a name shows there exactly when this says it can.
+        const first = PEOPLE.find((x) => x.id === who)!.name.split(" ")[0];
+        expect(named.includes(first), who).toBe(can);
+        // One boolean about it, and nothing more about the person's standing.
+        expect(Object.keys(mine).sort(), who).toEqual(["items", "nameCanShow", "showName"]);
+      }
+    });
+
     it("a report sent after switching on is on, and after switching off is off; a first report is off", async () => {
       const send = async () => {
         const r = await call("/api/feedback", { method: "POST", as: "m-cy", json: { kind: "bug", title: "The wall is blank", detail: "The gratitude wall shows nothing after a week." } });

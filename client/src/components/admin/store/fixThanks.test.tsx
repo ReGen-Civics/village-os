@@ -109,6 +109,37 @@ describe("the list", () => {
   });
 });
 
+describe("a fix's line: who reported it, its size, and how it was confirmed", () => {
+  // Tested on a live village (4 Dec 2026): "Reported it · small, nobody sized it, so it counts as small · ...".
+  it("says each way a size was set in one short phrase, and never repeats a word", async () => {
+    view = VIEW({
+      accounts: [
+        {
+          userId: "u-ana", name: "Ana Torres", owed: 4, sent: {},
+          items: [
+            item("p1", { size: "large", sizeBy: "person" }),
+            item("b1", { size: "small", sizeBy: "builder" }),
+            item("j1", { size: "medium", sizeBy: "judge" }),
+            item("n1", { size: "small", sizeBy: "none", confirmedHow: "founder" }),
+          ],
+        },
+      ] as never,
+    });
+    const { container } = render(<FixThanksView token="tok" />);
+    await waitFor(() => expect(container.querySelector('[data-store-thanks-item="n1"]')).not.toBeNull());
+    const line = (id: string) => container.querySelector(`[data-store-thanks-item="${id}"] [data-store-thanks-line]`)!.textContent ?? "";
+    expect(line("p1")).toContain("Reported it · large, set by a person · ");
+    expect(line("b1")).toContain(" · small, from the builder's own count · ");
+    expect(line("j1")).toContain(" · medium, the judge's call · ");
+    expect(line("n1")).toContain(" · nobody sized it yet, so it counts as small · Confirmed by a founder on ");
+    for (const id of ["p1", "b1", "j1", "n1"]) {
+      const words: string[] = line(id).toLowerCase().match(/[a-z']+/g) ?? [];
+      const twice = words.filter((w, k) => words.indexOf(w) !== k && !["a", "it"].includes(w));
+      expect(twice, `${id}: ${line(id)}`).toEqual([]);
+    }
+  });
+});
+
 describe("a village that renamed its recognition token", () => {
   afterEach(() => {
     names.name = "Gratitude";

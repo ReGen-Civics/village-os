@@ -317,6 +317,13 @@ describe("the prompts", () => {
   it("the judge's prompt forbids naming anybody and quoting at length", () => {
     expect(judgeSystemPrompt()).toContain("Never quote the person at length. Never name anybody.");
   });
+  it("the judge's prompt asks for a short title of a few words on its own line, then a blank line, then the detail", () => {
+    // Tested on a live village (4 Dec 2026): a paragraph sat on the title line. titleOfBrief (shared/fixDeskOrders.ts)
+    // is the floor whatever the model writes; this asks the model for the right shape in the first place.
+    const p = judgeSystemPrompt();
+    expect(p).toContain("Its first line is a short title of a few words, on a line of its own, with no full stop.");
+    expect(p).toContain("Then one blank line, then the detail:");
+  });
   it("the guide asks nothing more once answered", () => {
     expect(intakeSystemPrompt(true)).toContain("Always [].");
   });

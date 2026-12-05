@@ -306,7 +306,7 @@ It cannot see the picture: `callAssistant` carries no image today. The note says
 
 ### 6.3 The work order (`work_brief`)
 
-Written by the judge in its own words: a first line that is its title, then what is wrong or wanted, where (the path and view), what done looks like, and what it could not tell. It is scrubbed in code (emails, phone numbers, long digit runs) before it is stored, because on the GitHub route it becomes a public issue. **It never quotes the person at length, never names them, and never carries the picture.** A person at the desk may edit it before accepting.
+Written by the judge in its own words: a first line that is a short title of a few words, then a blank line, then what is wrong or wanted, where (the path and view), what done looks like, and what it could not tell. It is scrubbed in code (emails, phone numbers, long digit runs) before it is stored, because on the GitHub route it becomes a public issue. **It never quotes the person at length, never names them, and never carries the picture.** A person at the desk may edit it before accepting.
 
 ### 6.4 Who is accepted without a wait
 
@@ -429,7 +429,7 @@ interface FixOrder {
   claimedBy: string | null;   // the label the claiming builder gave
   kind: "bug" | "idea";
   lane: "green" | "yellow";   // a red item is never an order
-  title: string;              // the judge's own title: the brief's first line
+  title: string;              // the judge's own title: the brief's first line, held to a title by titleOfBrief (its first sentence, at most 90 characters, cut at a word with an ellipsis)
   brief: string;              // section 6.3
   pagePath: string | null;
   view: { place?: string; view?: string; tab?: string } | null;
@@ -469,7 +469,7 @@ A village that keeps its own fork runs the same workflow in its fork, pointed at
 
 ### 8.4 Knowing a fix is live, with no call to GitHub
 
-Each fix's pull request adds one line, the report's id, to `shared/fixDeskLanded.ts` (`.gitattributes` gives the file `merge=union`, so two fixes never conflict). A job on the village, `fix-desk-live`, marks a `planned` row `done` and `work_state: live` when its id is in the list the running code carries, and tells the reporters with the link from 2.3. "Live" is therefore true exactly when this village runs code that holds the fix, on any village, whoever built it.
+Each fix's pull request adds one line, the report's id, to `shared/fixDeskLanded.ts` (`.gitattributes` gives the file `merge=union`, so two fixes never conflict). A job on the village, `fix-desk-live`, marks a `planned` row `done` and `work_state: live` when its id is in the list the running code carries, and tells the reporters with the link from 2.3. "Live" is therefore true exactly when this village runs code that holds the fix, on any village, whoever built it. The job runs when the scheduler finds it due (it checks every 5 minutes, and the job is due 15 minutes after its last run, on any process), which is not at boot, so the server also runs it once about 20 seconds after it starts listening (`fixDeskLiveAfterBoot`, only where background work runs): a new release marks the fixes it carries live within a minute of starting.
 
 ### 8.5 The lane, read from the diff
 
