@@ -31,6 +31,7 @@ import { storyPageShown } from "@/lib/brochure";
 import { MachineTranslationNote } from "@/i18n/machineTranslation";
 import { useNewcomerShows } from "@/lib/newcomer";
 import FooterBlurb from "@/components/FooterBlurb";
+import { FooterFixes } from "@/components/feedback/FooterFixes";
 import FooterJoin from "@/components/FooterJoin";
 import MenuIcon from "@/components/nav/MenuIcon";
 import LitRule from "@/components/nav/LitRule";
@@ -657,6 +658,8 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                 </div>
               ) : null}
               <FooterBlurb text={cfg?.project?.footerBlurb} />
+              {/* Fixes & features, the obvious way in (feedback/FooterFixes.tsx); the Community column keeps its link. */}
+              <FooterFixes />
             </div>
 
             {user ? null : joinColumn}

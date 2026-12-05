@@ -17,8 +17,8 @@
  * route, a founding page or the portal entrance), its offset over the tab bar, and its tuck while the reader
  * scrolls down.
  *
- * No lucide icon: each new one costs every first view (the icons chunk). The glyph is drawn inline, a speech
- * bubble with a plus.
+ * No lucide icon: each new one costs every first view (the icons chunk). The glyph is the form's mark, a speech
+ * bubble with a plus, drawn inline (FixesMark, feedback/FooterFixes.tsx, which the footer's button draws too).
  *
  * THE PAGE'S ONE CLEAR CALL (the live test of 1.4.47: a dark circle with a thin outline on a dark page was hard to
  * see). It is filled the way the form's own primary buttons are (BTN_PRIMARY in journey/look.ts: `bg-notice`, the ink
@@ -29,6 +29,7 @@
 import { forwardRef } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { openGuideFeedback } from "@/lib/guideFeedback";
+import { FixesMark } from "@/components/feedback/FooterFixes";
 
 export const FixesButton = forwardRef<
   HTMLButtonElement,
@@ -59,10 +60,7 @@ export const FixesButton = forwardRef<
           hidden ? "pointer-events-none scale-0 opacity-0" : "pointer-events-auto"
         }`}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M20 15a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z" />
-          <path d="M12 7.5v6M9 10.5h6" />
-        </svg>
+        <FixesMark className="size-6" />
       </button>
     </div>
   );
