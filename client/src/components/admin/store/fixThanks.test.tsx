@@ -133,7 +133,7 @@ describe("a fix's line: who reported it, its size, and how it was confirmed", ()
     expect(line("j1")).toContain(" · medium, the judge's call · ");
     expect(line("n1")).toContain(" · nobody sized it yet, so it counts as small · Confirmed by a founder on ");
     for (const id of ["p1", "b1", "j1", "n1"]) {
-      const words = line(id).toLowerCase().match(/[a-z']+/g) ?? [];
+      const words: string[] = line(id).toLowerCase().match(/[a-z']+/g) ?? [];
       const twice = words.filter((w, k) => words.indexOf(w) !== k && !["a", "it"].includes(w));
       expect(twice, `${id}: ${line(id)}`).toEqual([]);
     }
