@@ -23,7 +23,12 @@ export type WorkState = (typeof WORK_STATES)[number];
 export const REPORTER_VERDICTS = ["fixed", "not_fixed"] as const;
 export type ReporterVerdict = (typeof REPORTER_VERDICTS)[number];
 
-export const NOTE_AUTHORS = ["reporter", "desk", "judge", "builder"] as const;
+/**
+ * Who wrote a note. `for_builder` is the desk talking to the builder (what a person said of the builder's before and after
+ * pictures, docs/FIX_DESK_SPEC.md 7b): written by a person at the desk, read on the board and by the builder, and never by
+ * a reporter, whose own route reads `reporter` and `desk` notes alone (server/routes/feedback.ts, GET /api/feedback/mine).
+ */
+export const NOTE_AUTHORS = ["reporter", "desk", "judge", "builder", "for_builder"] as const;
 export type NoteAuthor = (typeof NOTE_AUTHORS)[number];
 
 /** The statuses as the table holds them, unchanged by the fix desk. */

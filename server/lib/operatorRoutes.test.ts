@@ -37,6 +37,13 @@ describe("ROUTE_POWERS: which power opens each admin-only route", () => {
     }
   });
 
+  it("leaves the desk's word on a builder's pictures to the admins who may load them, and to no holder (decision C, 4 Dec 2026)", () => {
+    // Whoever judges the before and after pictures must be able to see them, and the two picture reads are admins only.
+    expect(routePower("POST", "/api/admin/feedback/:id/review")).toBeNull();
+    expect(routePower("GET", "/api/admin/feedback/:id/pictures")).toBeNull();
+    expect(routePower("GET", "/api/admin/feedback/:id/pictures/:pictureId")).toBeNull();
+  });
+
   it("leaves the launch and the two hand-over doors to the admin, on purpose", () => {
     expect(routePower("POST", "/api/admin/launch/confirm")).toBeNull();
     expect(routePower("PUT", "/api/admin/capabilities/:capability/holding")).toBeNull();

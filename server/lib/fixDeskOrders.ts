@@ -28,17 +28,27 @@ import { buildersSeePicture, feedbackShotName, liveNotice } from "./feedback";
 import { serverStamp, tellReporters, type FixDeskDeps } from "./fixDesk";
 import { insertNote, markLive } from "../repos/fixDesk";
 import {
+  attachPictureHeld,
   claimOrder,
   lapseClaim,
   lapsedClaimIds,
   markGaveUp,
   markInReview,
   orderById,
+  orderIsHeld,
+  clearDeskReview,
+  pictureOn,
+  picturesFor,
   plannedRootsAmong,
   queuedOrderRows,
   releaseOrder,
+  removePicture,
+  removePicturesOf,
   type OrderRow,
+  type PictureRow,
 } from "../repos/fixDeskOrders";
+import { NotOneStill, sanitiseForVolume, sniffKind, stampedName, stampTail, TooManyPixels, writeToVolume, type Sanitised } from "./uploads";
+import { MAX_INPUT_PIXELS } from "./uploadVariants";
 import { TOKEN_PREFIX as AGENT_TOKEN_PREFIX } from "./agentTokens";
 import { cleanWords, liveEventKey, NOTE_MAX } from "../../shared/fixDesk";
 import { blankSecretsInAddress, blankStoredContextSecrets, cleanContextPath, readStoredContext, scrubContextText, SECRET_MARK } from "../../shared/fixDeskContext";
@@ -48,13 +58,19 @@ import {
   DESK_ERRORS,
   DESK_TOKEN_MIN,
   ORDER_LIST_MAX,
+  PICTURE_CAPTION_MAX,
+  isDeskReviewVerdict,
+  isPictureWhich,
   landedEntry,
   landedIds,
   landedSet,
+  readMeasure,
   titleOfBrief,
   WORK_REF_MAX,
   type DeskError,
+  type DeskReview,
   type FixOrder,
+  type FixPicture,
   type ReportState,
 } from "../../shared/fixDeskOrders";
 import { FIX_DESK_LANDED } from "../../shared/fixDeskLanded";
@@ -147,8 +163,20 @@ export function pictureFileFor(row: Pick<OrderRow, "pictureToBuilders" | "screen
   return fs.existsSync(file) ? file : null;
 }
 
-/** THE ONE PLACE AN ORDER IS MADE. Every key is named; nothing is spread from a row. */
-export function buildOrder(row: OrderRow, shotsDir: string): FixOrder {
+/** A stored review as an order carries it, or null when nobody has said anything (or what is stored is not a verdict). */
+function deskReviewOf(row: Pick<OrderRow, "deskReview" | "deskReviewNote" | "deskReviewAt">): DeskReview | null {
+  if (!isDeskReviewVerdict(row.deskReview)) return null;
+  return { verdict: row.deskReview, note: row.deskReviewNote, at: row.deskReviewAt ?? "" };
+}
+
+/** A builder's picture as an order lists it: its id, which, and its caption. Never the file's name. */
+const listedPicture = (p: PictureRow): FixPicture => ({ id: p.id, which: p.which, caption: p.caption });
+
+/**
+ * THE ONE PLACE AN ORDER IS MADE. Every key is named; nothing is spread from a row. `pictures` are the builder's own
+ * (fix_desk_pictures), read by the caller; the member's picture is only ever `hasPicture`.
+ */
+export function buildOrder(row: OrderRow, shotsDir: string, pictures: readonly PictureRow[] = []): FixOrder {
   // A context stored before the secret-segment rule is blanked again on its way out (shared/fixDeskContext.ts).
   const stored = readStoredContext(row.contextJson);
   const context = stored ? blankStoredContextSecrets(stored) : null;
@@ -168,7 +196,20 @@ export function buildOrder(row: OrderRow, shotsDir: string): FixOrder {
     acceptedHow: row.acceptedHow === "founder" ? "founder" : row.acceptedHow === "green" ? "green" : "person",
     village: serverStamp(),
     createdAt: row.createdAt,
+    pictures: pictures.map(listedPicture),
+    deskReview: deskReviewOf(row),
   };
+}
+
+/** Orders for these rows, each with its builder's pictures, in one read for them all. */
+export async function ordersOf(pool: Pool, rows: readonly OrderRow[], shotsDir: string): Promise<FixOrder[]> {
+  const pics = rows.length ? await picturesFor(pool, rows.map((r) => r.id)) : new Map<string, PictureRow[]>();
+  return rows.map((r) => buildOrder(r, shotsDir, pics.get(r.id) ?? []));
+}
+
+/** One order with its builder's pictures. */
+export async function orderOf(pool: Pool, row: OrderRow, shotsDir: string): Promise<FixOrder> {
+  return (await ordersOf(pool, [row], shotsDir))[0];
 }
 
 /** Whether the brief has words to build from. SQL only asks that one is there; blank lines are decided here. */
@@ -190,20 +231,25 @@ export async function listQueued(pool: Pool): Promise<OrderRow[]> {
 // ── Claim and report ────────────────────────────────────────────────────────
 
 /** A refusal: the status a route answers with, and the body a person reads (shared/fixDeskOrders.ts `DESK_ERRORS`). */
-export type DeskRefusal = { ok: false; status: 400 | 404 | 409; body: DeskError };
+export type DeskRefusal = { ok: false; status: 400 | 404 | 409 | 413 | 503; body: DeskError };
 
 export type ClaimResult = { ok: true; order: FixOrder } | DeskRefusal;
 
-/** CLAIM AN ORDER for the builder labelled `by`: atomic, and only while it is queued. */
-export async function claimFor(pool: Pool, id: string, rawBy: unknown, shotsDir: string): Promise<ClaimResult> {
+/**
+ * CLAIM AN ORDER for the builder labelled `by`: atomic, and only while it is queued. The new build starts clean: the
+ * claim's own statement clears the last build's verdict and measure, and any picture an earlier builder left is taken
+ * away, row and file, before the order is answered (decision D).
+ */
+export async function claimFor(pool: Pool, id: string, rawBy: unknown, shotsDir: string, picturesDir: string): Promise<ClaimResult> {
   const by = cleanWords(rawBy, CLAIM_BY_MAX);
   if (!by) return { ok: false, status: 400, body: DESK_ERRORS.nameNeeded };
   const before = await readOrder(pool, id);
   if (!before) return { ok: false, status: 404, body: DESK_ERRORS.notOnTheList };
   if (!(await claimOrder(pool, id, by))) return { ok: false, status: 409, body: DESK_ERRORS.alreadyTaken };
+  await dropLeftovers(pool, id, picturesDir);
   const after = await readOrder(pool, id);
   if (!after) return { ok: false, status: 409, body: DESK_ERRORS.alreadyTaken };
-  return { ok: true, order: buildOrder(after, shotsDir) };
+  return { ok: true, order: await orderOf(pool, after, shotsDir) };
 }
 
 export type ReportResult = { ok: true; state: ReportState; order: FixOrder | null } | DeskRefusal;
@@ -217,36 +263,183 @@ function builderNote(raw: unknown): string | null {
  * REPORT ON AN ORDER the builder holds (claimed or in review). `in_review` stores the pull request in `work_ref`;
  * `gave_up` sends the report back to the Fire with the builder's note; `released` puts it back in the queue. Any
  * note is written as a `builder` note, never shown to the reporter, never put in an order.
+ *
+ * A BUILDER'S MEASURE (section 7b) rides with `in_review` only: `{ files, lines, migration }`, read by `readMeasure`
+ * (shared/fixDeskOrders.ts) and kept as sent. A measure that is not well formed, or one sent with another report, is
+ * refused before anything moves; a report with none is as it always was.
+ *
+ * `gave_up` and `released` end the build: their statement clears the verdict and the measure, and the builder's pictures
+ * are taken away, rows and files (decision D), so nothing of this build reaches the next.
  */
-export async function reportFor(pool: Pool, id: string, state: ReportState, rawRef: unknown, rawNote: unknown, shotsDir: string): Promise<ReportResult> {
+export async function reportFor(
+  pool: Pool,
+  id: string,
+  state: ReportState,
+  rawRef: unknown,
+  rawNote: unknown,
+  dirs: { shotsDir: string; picturesDir: string },
+  rawMeasure: unknown = undefined,
+): Promise<ReportResult> {
+  const { shotsDir, picturesDir } = dirs;
   const before = await readOrder(pool, id);
   if (!before) return { ok: false, status: 404, body: DESK_ERRORS.notOnTheList };
+  const measure = readMeasure(rawMeasure);
+  if (measure === false) return { ok: false, status: 400, body: DESK_ERRORS.badMeasure };
+  if (measure && state !== "in_review") return { ok: false, status: 400, body: DESK_ERRORS.measureInReviewOnly };
   const note = builderNote(rawNote);
   let moved = false;
   if (state === "in_review") {
     const ref = cleanWords(rawRef, WORK_REF_MAX);
     if (!ref) return { ok: false, status: 400, body: DESK_ERRORS.pullRequestNeeded };
     if (before.state === "queued") return { ok: false, status: 409, body: DESK_ERRORS.notTakenYet };
-    moved = await markInReview(pool, id, ref);
+    moved = await markInReview(pool, id, ref, measure);
   } else {
     if (before.state === "queued") return { ok: false, status: 409, body: DESK_ERRORS.notTakenYet };
     moved = state === "gave_up" ? await markGaveUp(pool, id) : await releaseOrder(pool, id);
   }
   if (!moved) return { ok: false, status: 409, body: DESK_ERRORS.movedMeanwhile };
+  if (state !== "in_review") await dropLeftovers(pool, id, picturesDir);
   const body = state === "gave_up" ? (note ?? "The builder gave up and left no reason.") : note;
   if (body) await insertNote(pool, { feedbackId: id, authorKind: "builder", authorId: null, body });
   const after = await readOrder(pool, id);
-  return { ok: true, state, order: after ? buildOrder(after, shotsDir) : null };
+  return { ok: true, state, order: after ? await orderOf(pool, after, shotsDir) : null };
+}
+
+// ── A builder's before and after pictures (docs/FIX_DESK_SPEC.md 7b) ────────────────────────────────────────────────
+
+/**
+ * THE BUILDERS' PICTURE FOLDER, beside the uploads volume and never inside it, and never the member's folder.
+ * `/api/uploads/:filename` answers anybody holding a name, so nothing here is ever written there. These are pictures a
+ * builder made of a TEST village; the member's own picture keeps `private-feedback-shots` (server/lib/feedback.ts) and its
+ * own promise, and no name, folder or route is shared between the two.
+ */
+export const BUILDER_PICTURE_DIRNAME = "private-fix-desk-pictures";
+/** The prefix every stored builder's picture carries, so a door reads only names this route minted. */
+export const BUILDER_PICTURE_PREFIX = "fixdeskpic";
+
+export function builderPicturesDir(uploadsDir: string): string {
+  return path.join(path.dirname(uploadsDir), BUILDER_PICTURE_DIRNAME);
+}
+
+/** A stored name this route minted, basenamed, or null. Strict: the prefix, a time, an eight-character tail, a picture's extension. Pure. */
+export function builderPictureName(raw: unknown): string | null {
+  const name = path.basename(String(raw ?? "").trim());
+  return /^fixdeskpic-\d{10,16}-[a-z0-9]{8}\.(jpg|png|webp|avif|gif)$/.test(name) ? name : null;
+}
+
+/** The file behind a stored picture, when its name is one this route minted and it is there. Else null. */
+export function builderPictureFile(p: Pick<PictureRow, "fileName">, dir: string): string | null {
+  const name = builderPictureName(p.fileName);
+  if (!name) return null;
+  const file = path.join(dir, name);
+  return fs.existsSync(file) ? file : null;
+}
+
+/** A caption as the desk keeps it: one line, scrubbed of addresses, phone numbers and long digit runs, bounded. */
+export function pictureCaption(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  return cleanWords(scrubContextText(raw).replace(/\s+/g, " "), PICTURE_CAPTION_MAX);
+}
+
+/**
+ * A BUILD'S PICTURES, GONE: every picture row on the report, and each file this route minted, from the builders' own
+ * folder. The verdict and the measure are cleared by the statement that ended or started the build (server/repos).
+ */
+export async function dropLeftovers(pool: Pool, id: string, dir: string): Promise<void> {
+  for (const stored of await removePicturesOf(pool, id)) {
+    const name = builderPictureName(stored);
+    if (!name) continue;
+    try {
+      fs.rmSync(path.join(dir, name), { force: true });
+    } catch (e) {
+      console.error(`[fix-desk] ${id}: an old build's picture file was not removed: ${String((e as Error)?.message ?? e).slice(0, 120)}`);
+    }
+  }
+}
+
+export type AttachResult = { ok: true; picture: FixPicture; order: FixOrder | null } | DeskRefusal;
+
+/**
+ * ATTACH ONE PICTURE to an order the builder holds. In this order: the order is one (404); it is held, never queued
+ * (409); `which` is before or after (400); a picture came (400); the bytes are a picture, read from the bytes and never
+ * from the name or the header, and SVG never is (400); it goes through the one door (`sanitiseForVolume`), which
+ * re-encodes it so its metadata is gone and checks its own output (400 when it cannot be opened); the row is kept under
+ * a lock on the order, never a fifth (409); and only then is the file written, into the builders' private folder. A
+ * write that fails takes the row away again, so no row ever names a file that is not there.
+ */
+export async function attachPicture(
+  pool: Pool,
+  id: string,
+  input: { bytes: Buffer | null; which: unknown; caption: unknown },
+  dir: string,
+  shotsDir: string,
+): Promise<AttachResult> {
+  const before = await readOrder(pool, id);
+  if (!before) return { ok: false, status: 404, body: DESK_ERRORS.notOnTheList };
+  if (before.state === "queued") return { ok: false, status: 409, body: DESK_ERRORS.holdFirst };
+  if (!isPictureWhich(input.which)) return { ok: false, status: 400, body: DESK_ERRORS.whichPicture };
+  if (!input.bytes || input.bytes.length === 0) return { ok: false, status: 400, body: DESK_ERRORS.pictureMissing };
+  if (sniffKind(input.bytes) !== "image") return { ok: false, status: 400, body: DESK_ERRORS.notAPicture };
+  let clean: Sanitised;
+  try {
+    // The same pixel ceiling every other picture door holds (placePhotos.ts, shareCard.ts, uploadVariants.ts), read from
+    // the header before a pixel is decoded, and one still picture: a before or an after is one moment of one page.
+    clean = await sanitiseForVolume(input.bytes, "", { limitInputPixels: MAX_INPUT_PIXELS, stillOnly: true });
+  } catch (e) {
+    if (e instanceof TooManyPixels) return { ok: false, status: 400, body: DESK_ERRORS.pictureTooManyPixels };
+    if (e instanceof NotOneStill) return { ok: false, status: 400, body: DESK_ERRORS.oneStillPicture };
+    // A file sharp cannot open, or (never expected) metadata that survived the re-encode: either way nothing is kept.
+    return { ok: false, status: 400, body: DESK_ERRORS.pictureUnreadable };
+  }
+  if (clean.kind !== "image" || !/^\.(jpg|png|webp|avif|gif)$/.test(clean.ext)) return { ok: false, status: 400, body: DESK_ERRORS.notAPicture };
+  const which = input.which;
+  const caption = pictureCaption(input.caption);
+  const fileName = stampedName(BUILDER_PICTURE_PREFIX, clean.ext);
+  // The time leads, so two pictures attached within one second still list in the order they came.
+  const pictureId = `fdp-${Date.now()}-${stampTail()}`;
+  const kept = await attachPictureHeld(pool, { id: pictureId, feedbackId: id, which, fileName, caption });
+  if (!kept.ok) return kept.reason === "full" ? { ok: false, status: 409, body: DESK_ERRORS.picturesFull } : { ok: false, status: 409, body: DESK_ERRORS.movedMeanwhile };
+  try {
+    writeToVolume(dir, fileName, clean.bytes);
+  } catch (e) {
+    console.error(`[fix-desk] ${id}: a builder's picture was not stored: ${String((e as Error)?.message ?? e).slice(0, 120)}`);
+    await removePicture(pool, id, pictureId);
+    return { ok: false, status: 503, body: DESK_ERRORS.pictureNotKept };
+  }
+  const after = await readOrder(pool, id);
+  return { ok: true, picture: { id: pictureId, which, caption }, order: after ? await orderOf(pool, after, shotsDir) : null };
+}
+
+export type DetachResult = { ok: true; order: FixOrder | null } | DeskRefusal;
+
+/** TAKE ONE PICTURE OFF an order the builder holds: the row, then its file. Another order's picture is never reachable. */
+export async function detachPicture(pool: Pool, id: string, pictureId: string, dir: string, shotsDir: string): Promise<DetachResult> {
+  const before = await readOrder(pool, id);
+  if (!before) return { ok: false, status: 404, body: DESK_ERRORS.notOnTheList };
+  if (before.state === "queued" || !(await orderIsHeld(pool, id))) return { ok: false, status: 409, body: DESK_ERRORS.holdFirst };
+  const pic = await pictureOn(pool, id, pictureId);
+  if (!pic || !(await removePicture(pool, id, pictureId))) return { ok: false, status: 404, body: DESK_ERRORS.noSuchPicture };
+  const name = builderPictureName(pic.fileName);
+  if (name) fs.rmSync(path.join(dir, name), { force: true });
+  // The desk's word was about the pictures it saw, and one of them is gone (decision D).
+  await clearDeskReview(pool, id);
+  const after = await readOrder(pool, id);
+  return { ok: true, order: after ? await orderOf(pool, after, shotsDir) : null };
 }
 
 // ── The two jobs ────────────────────────────────────────────────────────────
 
-/** THE STALLED-CLAIM JOB (`fix-desk-claims`, hourly): a claim with no report for 48 hours goes back to the queue. */
-export async function runFixDeskClaims(pool: Pool): Promise<string> {
+/**
+ * THE STALLED-CLAIM JOB (`fix-desk-claims`, hourly): a claim with no report for 48 hours goes back to the queue, and
+ * its build's pictures, verdict and measure go with it (decision D). `picturesDir` is the builders' folder
+ * (`builderPicturesDir(uploadsDir)`).
+ */
+export async function runFixDeskClaims(pool: Pool, picturesDir: string): Promise<string> {
   let n = 0;
   for (const id of await lapsedClaimIds(pool)) {
     if (!(await lapseClaim(pool, id))) continue;
     n++;
+    await dropLeftovers(pool, id, picturesDir);
     await insertNote(pool, {
       feedbackId: id,
       authorKind: "builder",

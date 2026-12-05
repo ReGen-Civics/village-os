@@ -80,7 +80,9 @@ export interface FixesRead {
 const STATUSES: readonly FeedbackStatus[] = ["new", "seen", "planned", "done", "declined"];
 const LANES: readonly JudgeLane[] = ["green", "yellow", "red"];
 const STATES: readonly WorkState[] = ["queued", "claimed", "in_review", "live", "reopened", "gave_up"];
-const AUTHORS: readonly NoteAuthor[] = ["reporter", "desk", "judge", "builder"];
+// Keyed by the union, so a kind added in shared/fixDesk.ts and missing here is a compile error (CLAUDE.md, the hand-kept map trap).
+const AUTHOR_KNOWN: Record<NoteAuthor, true> = { reporter: true, desk: true, judge: true, builder: true, for_builder: true };
+const AUTHORS = Object.keys(AUTHOR_KNOWN) as NoteAuthor[];
 
 const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 const text = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v : null);
