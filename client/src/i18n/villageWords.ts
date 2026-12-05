@@ -112,4 +112,76 @@ export function layVillageWords(): void {
   }
   put(preview, false);
   if (moved) i18n.load(locale, {});
+  // A language switched to after boot has its own published words to fetch (once per switch).
+  if (locale !== askedFor) {
+    askedFor = locale;
+    fetchWords(SOURCE);
+    fetchWords(locale);
+  }
+}
+
+/** What the config says each language's published version is; null or absent means nothing is published. */
+type Versions = Record<string, string | null | undefined>;
+let versions: Versions = {};
+/** The version of each language already asked for, so one version is fetched once. */
+const asked = new Map<string, string>();
+let askedFor = "";
+
+function fetchWords(locale: string): void {
+  const version = versions[locale];
+  if (!version || asked.get(locale) === version) return;
+  asked.set(locale, version);
+  fetch(`/api/words/${encodeURIComponent(locale)}?v=${encodeURIComponent(version)}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((body: { messages?: unknown } | null) => {
+      const messages = body?.messages;
+      if (messages && typeof messages === "object") setVillageWords(locale, messages as CompiledCatalog);
+      else asked.delete(locale);
+    })
+    // A failed read leaves the platform's words, and is asked again the next time the language is switched to.
+    .catch(() => asked.delete(locale));
+}
+
+/**
+ * Boot: `wordsVersion` from GET /api/game/config. Fetches the English changes and the active language's, and
+ * only for a language that has a version. A village with no changes (null, absent) makes no request.
+ */
+export function loadVillageWords(wordsVersion: Versions | null | undefined): void {
+  versions = wordsVersion ?? {};
+  askedFor = i18n.locale;
+  // A language that no longer has a version has no published change: forget it, so it is asked for if one comes back.
+  for (const locale of [...asked.keys()]) {
+    if (versions[locale]) continue;
+    asked.delete(locale);
+    setVillageWords(locale, {});
+  }
+  fetchWords(SOURCE);
+  fetchWords(i18n.locale);
+}
+
+/**
+ * The holder's waiting changes, read once after sign-in from GET /api/words-desk (`mine`). Asked only of a person
+ * the server says holds `story.tell`; everyone else makes no request. Its code loads lazily, so the first page
+ * does not carry it. A failed read changes nothing.
+ */
+export async function loadMyWords(): Promise<void> {
+  try {
+    const { heldCapabilities } = await import("@/lib/myCapabilities");
+    const held = await heldCapabilities();
+    if (!held?.has("story.tell")) return clearMyWords();
+    const { gameFetch } = await import("@/lib/gameApi");
+    const r = await gameFetch("/api/words-desk");
+    if (!r.ok) return;
+    const body = (await r.json()) as { mine?: Record<string, CompiledCatalog> } | null;
+    const next = body?.mine && typeof body.mine === "object" ? body.mine : {};
+    for (const locale of new Set([...Object.keys(mine), ...Object.keys(next)])) setMyWords(locale, next[locale] ?? {});
+  } catch {
+    // The holder keeps what they had; the page reads as the platform's words and the village's.
+  }
+}
+
+/** Forget the holder's waiting changes (signed out, or a person who no longer holds the power). */
+export function clearMyWords(): void {
+  for (const locale of Object.keys(mine)) delete mine[locale];
+  layVillageWords();
 }
