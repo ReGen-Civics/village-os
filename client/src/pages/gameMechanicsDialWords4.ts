@@ -127,4 +127,12 @@ export const DIAL_WORDS_4: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "Most recognition Game Builder gives in a moon", context: "game variable feedback.thanks_gratitude_moon_cap, label" }),
     description: msg({ message: "The most of the recognition token Game Builder gives in one moon, across the whole village, as thanks for fixes. The recognition each person received decides their share of the moon's pool, so what Game Builder gives counts in that share. Past it, thanks wait for the next moon. 0 means none at all.", context: "game variable feedback.thanks_gratitude_moon_cap, description" }),
   },
+  "words.edit_in_place": {
+    label: msg({ message: "Let admins change the app's words in place", context: "game variable words.edit_in_place, label" }),
+    description: msg({ message: "On, an admin who may write the village's page words can switch on Edit words, tap any words in the app and change them. A change shows at once for the person who made it and goes live for everyone at the daily publish. Words on sign-in, payment, agreement, leaving and voting screens can never be changed this way. Off hides the switch and refuses every change; words already live keep showing.", context: "game variable words.edit_in_place, description" }),
+  },
+  "words.publish_hour": {
+    label: msg({ message: "Hour the changed words go live", context: "game variable words.publish_hour, label" }),
+    description: msg({ message: "The hour of the day, in the village's own time zone, when every waiting change to the app's words goes live for everyone. 0 is midnight and 23 is eleven at night. A founder can also publish at once.", context: "game variable words.publish_hour, description" }),
+  },
 };

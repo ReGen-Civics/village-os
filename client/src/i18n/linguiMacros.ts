@@ -1,5 +1,5 @@
 import { lingui } from "@lingui/vite-plugin";
-import { precompileEnglish, type LongCopySink } from "./precompileEnglish";
+import { precompileEnglish, type LongCopySink, type WordsListSink } from "./precompileEnglish";
 
 /**
  * The Lingui macro transform, shared by vite.config.ts and vitest.config.ts so
@@ -17,8 +17,11 @@ import { precompileEnglish, type LongCopySink } from "./precompileEnglish";
  * messages back out of the lazy chunks in a production build, into parts the
  * chunk loads before it runs: client/src/i18n/copySplit.ts. Boot chunks keep
  * theirs inline, so the first page still downloads no catalog.
+ *
+ * `wordsList` (vite.config.ts only) collects every message of the build, with its context and the files that use it,
+ * for dist/i18n/en.words.json: the list the words desk edits against (client/src/i18n/wordsList.ts).
  */
-export function linguiMacros(splitLongEnglish?: LongCopySink) {
+export function linguiMacros(splitLongEnglish?: LongCopySink, wordsList?: WordsListSink) {
   return [
     lingui({
       macroTransform: {
@@ -29,6 +32,6 @@ export function linguiMacros(splitLongEnglish?: LongCopySink) {
         },
       },
     }),
-    precompileEnglish(splitLongEnglish),
+    precompileEnglish(splitLongEnglish, wordsList),
   ];
 }
