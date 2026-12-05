@@ -14545,6 +14545,11 @@ msgctxt "visitor profile: an application's status"
 msgid "Waiting for you to confirm your email"
 msgstr "Waiting for you to confirm your email"
 
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a fix's size, as the judge guessed it"
+msgid "{size}, the judge's call"
+msgstr "{size}, the judge's call"
+
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, what agents may do, the lede, brief"
 msgid "An agent never does more than its person."
@@ -20081,6 +20086,12 @@ msgctxt "the Tower, the weekly brief read, named in a line that says it did not 
 msgid "The weekly brief"
 msgstr "The weekly brief"
 
+#. placeholder {0}: day(i.confirmedAt)
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: how it was confirmed"
+msgid "Confirmed by a founder on {0}"
+msgstr "Confirmed by a founder on {0}"
+
 #: client/src/components/admin/GuideSetupStep.tsx
 msgctxt "setup guide step, key label"
 msgid "Replace your village's Anthropic key"
@@ -20728,9 +20739,9 @@ msgstr "Shortlist {first}"
 #. placeholder {0}: sizeWord[i.size]
 #. placeholder {1}: byWord[i.sizeBy]
 #: client/src/components/admin/store/FixThanksView.tsx
-msgctxt "the Store, thanks for fixes: the size and who set it"
-msgid "{0}, {1}"
-msgstr "{0}, {1}"
+#~ msgctxt "the Store, thanks for fixes: the size and who set it"
+#~ msgid "{0}, {1}"
+#~ msgstr "{0}, {1}"
 
 #: client/src/components/openProposal/onboardingWords.ts
 msgctxt "applicant onboarding: sendToCircle.yes"
@@ -21078,9 +21089,9 @@ msgstr " to spend, {0} to your name"
 
 #. placeholder {0}: day(i.confirmedAt)
 #: client/src/components/admin/store/FixThanksView.tsx
-msgctxt "the Store, thanks for fixes: how it was confirmed"
-msgid "Confirmed by a founder {0}"
-msgstr "Confirmed by a founder {0}"
+#~ msgctxt "the Store, thanks for fixes: how it was confirmed"
+#~ msgid "Confirmed by a founder {0}"
+#~ msgstr "Confirmed by a founder {0}"
 
 #: client/src/pages/TodayCard.tsx
 msgctxt "today's card: the page's heading"
@@ -27194,9 +27205,9 @@ msgid "Which roles you propose to hold. Pick every role you would hold this seas
 msgstr "Which roles you propose to hold. Pick every role you would hold this season, up to three, and your terms cover them all."
 
 #: client/src/components/admin/store/FixThanksView.tsx
-msgctxt "the Store, thanks for fixes: who set a size"
-msgid "the judge's call, never more than medium"
-msgstr "the judge's call, never more than medium"
+#~ msgctxt "the Store, thanks for fixes: who set a size"
+#~ msgid "the judge's call, never more than medium"
+#~ msgstr "the judge's call, never more than medium"
 
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.reply_window_moons, description"
@@ -33740,6 +33751,11 @@ msgctxt "price popup: above the cap, with no figure"
 msgid "That's more than a proposal can ask for this role at your commitment. Choose a lower amount, or negotiate on the first call."
 msgstr "That's more than a proposal can ask for this role at your commitment. Choose a lower amount, or negotiate on the first call."
 
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this: the window's size, and how many screen dots make one pixel (the device pixel ratio)"
+msgid "Your window: {w} by {h} pixels, screen sharpness {dpr}"
+msgstr "Your window: {w} by {h} pixels, screen sharpness {dpr}"
+
 #: client/src/components/budgets/budgetWords.ts
 msgctxt "budget line status"
 msgid "Draft"
@@ -36719,6 +36735,11 @@ msgctxt "game variable org.reassignment_cadence, choice never, hint"
 msgid "Roles end only on their own term date, or when somebody steps down."
 msgstr "Roles end only on their own term date, or when somebody steps down."
 
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a fix nobody sized"
+msgid "nobody sized it yet, so it counts as small"
+msgstr "nobody sized it yet, so it counts as small"
+
 #: client/src/components/SwapCard.tsx
 msgctxt "SwapCard, label"
 msgid "You receive"
@@ -37750,9 +37771,9 @@ msgid "The season goal it serves"
 msgstr "The season goal it serves"
 
 #: client/src/components/admin/store/FixThanksView.tsx
-msgctxt "the Store, thanks for fixes: who set a size"
-msgid "set by a person"
-msgstr "set by a person"
+#~ msgctxt "the Store, thanks for fixes: who set a size"
+#~ msgid "set by a person"
+#~ msgstr "set by a person"
 
 #: client/src/components/playerCard/playerCardMessages.ts
 msgctxt "player card, load step heavy"
@@ -40146,9 +40167,9 @@ msgid "No power answers that. Try another word."
 msgstr "No power answers that. Try another word."
 
 #: client/src/components/admin/store/FixThanksView.tsx
-msgctxt "the Store, thanks for fixes: who set a size"
-msgid "measured from the fix"
-msgstr "measured from the fix"
+#~ msgctxt "the Store, thanks for fixes: who set a size"
+#~ msgid "measured from the fix"
+#~ msgstr "measured from the fix"
 
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable season_crew.picker_role, label"
@@ -58496,9 +58517,9 @@ msgid "A tension raised with a role you hold has waited 2 business days. Take it
 msgstr "A tension raised with a role you hold has waited 2 business days. Take it, answer it, or bring it to the circle."
 
 #: client/src/components/admin/store/FixThanksView.tsx
-msgctxt "the Store, thanks for fixes: who set a size"
-msgid "nobody sized it, so it counts as small"
-msgstr "nobody sized it, so it counts as small"
+#~ msgctxt "the Store, thanks for fixes: who set a size"
+#~ msgid "nobody sized it, so it counts as small"
+#~ msgstr "nobody sized it, so it counts as small"
 
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: MY_MOON_WORDS: role"
@@ -80137,6 +80158,11 @@ msgctxt "role terms: a setting a check names"
 msgid "Term"
 msgstr "Term"
 
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a fix's size, set by a person at the desk"
+msgid "{size}, set by a person"
+msgstr "{size}, set by a person"
+
 #: client/src/components/review/SeraDifferences.tsx
 msgctxt "sera changes"
 msgid "Small changes"
@@ -81804,9 +81830,9 @@ msgid "What people's reports changed"
 msgstr "What people's reports changed"
 
 #: client/src/components/feedback/ContextList.tsx
-msgctxt "fix desk, what goes with this: the window's size and pixel ratio"
-msgid "Your window: {w} by {h} pixels, pixel ratio {dpr}"
-msgstr "Your window: {w} by {h} pixels, pixel ratio {dpr}"
+#~ msgctxt "fix desk, what goes with this: the window's size and pixel ratio"
+#~ msgid "Your window: {w} by {h} pixels, pixel ratio {dpr}"
+#~ msgstr "Your window: {w} by {h} pixels, pixel ratio {dpr}"
 
 #: client/src/components/rights/LeavingWellChapter.tsx
 msgid "A rupture is not an exit. The restorative path comes first, and its content reaches only the people in the room:"
@@ -88020,6 +88046,11 @@ msgstr "Why this compensation"
 msgctxt "prosperity packet form"
 msgid "Your name"
 msgstr "Your name"
+
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a fix's size, from the files and lines the builder measured"
+msgid "{size}, from the builder's own count"
+msgstr "{size}, from the builder's own count"
 
 #: client/src/components/admin/PowerGroupDialogs.tsx
 msgctxt "PowerGroupDialogs, DialogTitle"
@@ -103788,6 +103819,11 @@ msgstr "Village Network"
 msgctxt "guide dock, a suggested question"
 msgid "Where do I set the season's dates?"
 msgstr "Where do I set the season's dates?"
+
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: under the name switch, for a signed-in person not yet admitted as a member, whose name cannot show yet"
+msgid "Your first name will show on the page of fixes once you are a member of the village. Until then, your choice is kept for later."
+msgstr "Your first name will show on the page of fixes once you are a member of the village. Until then, your choice is kept for later."
 
 #: client/src/pages/ProposeARole.tsx
 #~ msgctxt "open proposal stone"

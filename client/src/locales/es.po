@@ -17126,6 +17126,12 @@ msgctxt "visitor profile: an application's status"
 msgid "Waiting for you to confirm your email"
 msgstr "Esperando que confirme su correo"
 
+# needs-native-review: the Store's thanks for fixes, a fix's size and who set it, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a fix's size, as the judge guessed it"
+msgid "{size}, the judge's call"
+msgstr "{size}, según el juez"
+
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, what agents may do, the lede, brief"
 msgid "An agent never does more than its person."
@@ -23666,6 +23672,13 @@ msgctxt "the Tower, the weekly brief read, named in a line that says it did not 
 msgid "The weekly brief"
 msgstr "El resumen semanal"
 
+# needs-native-review: the Store's thanks for fixes, how it was confirmed, 4 Dec 2026
+#. placeholder {0}: day(i.confirmedAt)
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: how it was confirmed"
+msgid "Confirmed by a founder on {0}"
+msgstr "Confirmado por un fundador el {0}"
+
 # needs-native-review: make this yours, step 1, 26 Nov 2026
 #: client/src/components/admin/GuideSetupStep.tsx
 msgctxt "setup guide step, key label"
@@ -24423,9 +24436,9 @@ msgstr "Preseleccionar a {first}"
 #. placeholder {0}: sizeWord[i.size]
 #. placeholder {1}: byWord[i.sizeBy]
 #: client/src/components/admin/store/FixThanksView.tsx
-msgctxt "the Store, thanks for fixes: the size and who set it"
-msgid "{0}, {1}"
-msgstr "{0}, {1}"
+#~ msgctxt "the Store, thanks for fixes: the size and who set it"
+#~ msgid "{0}, {1}"
+#~ msgstr "{0}, {1}"
 
 # needs-native-review: ruling 7 and the reference rule, 27 Nov 2026
 #: client/src/components/openProposal/onboardingWords.ts
@@ -24843,9 +24856,9 @@ msgstr " para gastar, {0} a su nombre"
 # needs-native-review: thanks for fixes, 4 Dec 2026
 #. placeholder {0}: day(i.confirmedAt)
 #: client/src/components/admin/store/FixThanksView.tsx
-msgctxt "the Store, thanks for fixes: how it was confirmed"
-msgid "Confirmed by a founder {0}"
-msgstr "Confirmado por un fundador el {0}"
+#~ msgctxt "the Store, thanks for fixes: how it was confirmed"
+#~ msgid "Confirmed by a founder {0}"
+#~ msgstr "Confirmado por un fundador el {0}"
 
 # needs-native-review: Pull a card, today's card, 27 Nov 2026
 #: client/src/pages/TodayCard.tsx
@@ -32044,9 +32057,9 @@ msgstr "Qué roles propone ocupar. Elija cada rol que ocuparía esta temporada, 
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
 #: client/src/components/admin/store/FixThanksView.tsx
-msgctxt "the Store, thanks for fixes: who set a size"
-msgid "the judge's call, never more than medium"
-msgstr "según el juez, nunca más que mediana"
+#~ msgctxt "the Store, thanks for fixes: who set a size"
+#~ msgid "the judge's call, never more than medium"
+#~ msgstr "según el juez, nunca más que mediana"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
@@ -39764,6 +39777,12 @@ msgctxt "price popup: above the cap, with no figure"
 msgid "That's more than a proposal can ask for this role at your commitment. Choose a lower amount, or negotiate on the first call."
 msgstr "Eso supera lo que una propuesta puede pedir para este rol con su compromiso. Elija un monto menor, o negocie en la primera llamada."
 
+# needs-native-review: what goes with a report, the window line in plain words, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this: the window's size, and how many screen dots make one pixel (the device pixel ratio)"
+msgid "Your window: {w} by {h} pixels, screen sharpness {dpr}"
+msgstr "Su ventana: {w} por {h} píxeles, nitidez de la pantalla {dpr}"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/budgets/budgetWords.ts
 msgctxt "budget line status"
@@ -43288,6 +43307,12 @@ msgctxt "game variable org.reassignment_cadence, choice never, hint"
 msgid "Roles end only on their own term date, or when somebody steps down."
 msgstr "Los roles terminan solo en la fecha de fin de su propio período, o cuando alguien deja el puesto."
 
+# needs-native-review: the Store's thanks for fixes, a fix nobody sized, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a fix nobody sized"
+msgid "nobody sized it yet, so it counts as small"
+msgstr "nadie le dio tamaño todavía, así que cuenta como pequeña"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/SwapCard.tsx
 msgctxt "SwapCard, label"
@@ -44500,9 +44525,9 @@ msgstr "La meta de la temporada a la que sirve"
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
 #: client/src/components/admin/store/FixThanksView.tsx
-msgctxt "the Store, thanks for fixes: who set a size"
-msgid "set by a person"
-msgstr "lo fijó una persona"
+#~ msgctxt "the Store, thanks for fixes: who set a size"
+#~ msgid "set by a person"
+#~ msgstr "lo fijó una persona"
 
 # needs-native-review: player card, 26 Nov 2026
 #: client/src/components/playerCard/playerCardMessages.ts
@@ -47336,9 +47361,9 @@ msgstr "Ningún poder responde a eso. Prueba otra palabra."
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
 #: client/src/components/admin/store/FixThanksView.tsx
-msgctxt "the Store, thanks for fixes: who set a size"
-msgid "measured from the fix"
-msgstr "medido a partir de la corrección"
+#~ msgctxt "the Store, thanks for fixes: who set a size"
+#~ msgid "measured from the fix"
+#~ msgstr "medido a partir de la corrección"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
@@ -68970,9 +68995,9 @@ msgstr "Una tensión con un rol que usted ocupa lleva 2 días hábiles esperando
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
 #: client/src/components/admin/store/FixThanksView.tsx
-msgctxt "the Store, thanks for fixes: who set a size"
-msgid "nobody sized it, so it counts as small"
-msgstr "nadie le dio tamaño, así que cuenta como pequeña"
+#~ msgctxt "the Store, thanks for fixes: who set a size"
+#~ msgid "nobody sized it, so it counts as small"
+#~ msgstr "nadie le dio tamaño, así que cuenta como pequeña"
 
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
@@ -94524,6 +94549,12 @@ msgctxt "role terms: a setting a check names"
 msgid "Term"
 msgstr "Plazo"
 
+# needs-native-review: the Store's thanks for fixes, a fix's size and who set it, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a fix's size, set by a person at the desk"
+msgid "{size}, set by a person"
+msgstr "{size}, la fijó una persona"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/SeraDifferences.tsx
 msgctxt "sera changes"
@@ -96493,9 +96524,9 @@ msgstr "Lo que cambiaron los reportes de la gente"
 
 # needs-native-review: fix desk intake, 4 Dec 2026
 #: client/src/components/feedback/ContextList.tsx
-msgctxt "fix desk, what goes with this: the window's size and pixel ratio"
-msgid "Your window: {w} by {h} pixels, pixel ratio {dpr}"
-msgstr "Su ventana: {w} por {h} píxeles, densidad de píxeles {dpr}"
+#~ msgctxt "fix desk, what goes with this: the window's size and pixel ratio"
+#~ msgid "Your window: {w} by {h} pixels, pixel ratio {dpr}"
+#~ msgstr "Su ventana: {w} por {h} píxeles, densidad de píxeles {dpr}"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/rights/LeavingWellChapter.tsx
@@ -103834,6 +103865,12 @@ msgstr "Por qué esta compensación"
 msgctxt "prosperity packet form"
 msgid "Your name"
 msgstr "Su nombre"
+
+# needs-native-review: the Store's thanks for fixes, a fix's size and who set it, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a fix's size, from the files and lines the builder measured"
+msgid "{size}, from the builder's own count"
+msgstr "{size}, según lo que contó quien construye"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/PowerGroupDialogs.tsx
@@ -122403,6 +122440,12 @@ msgstr "Red de aldeas"
 msgctxt "guide dock, a suggested question"
 msgid "Where do I set the season's dates?"
 msgstr "¿Dónde fijo las fechas de la temporada?"
+
+# needs-native-review: the line under the name switch for a person not yet a member, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: under the name switch, for a signed-in person not yet admitted as a member, whose name cannot show yet"
+msgid "Your first name will show on the page of fixes once you are a member of the village. Until then, your choice is kept for later."
+msgstr "Su nombre de pila se mostrará en la página de arreglos cuando sea miembro de la aldea. Hasta entonces, su elección queda guardada para más adelante."
 
 #: client/src/pages/ProposeARole.tsx
 #~ msgctxt "open proposal stone"
