@@ -2,6 +2,7 @@ import { Toaster } from "@/components/ui/sonner";
 import BreakGlass from "@/components/BreakGlass";
 import { FindAnythingRoot } from "@/components/search/FindAnything";
 import { FixDeskRoot } from "@/components/feedback/FixDeskRoot";
+import EditWordsRoot from "@/components/words/EditWordsRoot";
 import { isShellLess } from "@/lib/shellLess";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
@@ -681,6 +682,8 @@ function App() {
               * every page, Admin and the not-found page included. Only listeners until asked; the panel is a lazy chunk.
               */}
             <FixDeskRoot />
+            {/* Edit words' root (components/words/EditWordsRoot.tsx): nothing until the switch is on; every screen is one lazy chunk. */}
+            <EditWordsRoot />
             <Router />
           </TooltipProvider>
 
