@@ -22,21 +22,21 @@ There is no timestamp and no author line, on purpose. Both would change on every
 
 ## Who may change what
 
-Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 320 open and 86 founder:
+Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 325 open and 86 founder:
 
 - **open**, the whole village. Community-governable. These are the dials the village decides together, through the proposal loop. A founder can close one of these to their community; the platform ceiling says it may be open.
 - **founder**, the founder or an admin. Founder-held. Legal posture, infrastructure, privacy windows and abuse guards. They stay visible to everybody and they are never proposable. Nothing can open one of these to the village.
 
 The BOUNDS are constitutional in every case. Governance moves a value between the min and the max printed below; nothing here moves the min or the max. That is what keeps a vote from turning a dial into a different mechanism.
 
-Each dial also says WHEN a change lands. 379 of them as soon as it is saved, and 27 of them at the next cycle close.
+Each dial also says WHEN a change lands. 384 of them as soon as it is saved, and 27 of them at the next cycle close.
 
 - **instant**, as soon as it is saved. The new value is live immediately.
 - **cycle-close**, at the next cycle close. Changing one of these mid-cycle would move the basis a settlement is already being measured against, so the new value waits for the cycle to close. That gap is deliberate: it gives the village the window between a decision passing and the decision biting.
 
 ## At a glance
 
-406 dials in 41 categories. 196 carry a minimum and a maximum. By type: 157 integer, 21 decimal, 19 percentage, 62 boolean, 42 choice, 92 text, 13 longtext.
+411 dials in 41 categories. 200 carry a minimum and a maximum. By type: 161 integer, 21 decimal, 19 percentage, 62 boolean, 42 choice, 93 text, 13 longtext.
 
 | Category | Dials | the whole village | the founder or an admin |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ Each dial also says WHEN a change lands. 379 of them as soon as it is saved, and
 | Governance | 60 | 50 | 10 |
 | Village | 14 | 13 | 1 |
 | Gratitude | 11 | 11 | 0 |
-| Ledger | 25 | 13 | 12 |
+| Ledger | 30 | 18 | 12 |
 | The Mint | 7 | 6 | 1 |
 | Progression | 35 | 35 | 0 |
 | Quests | 3 | 3 | 0 |
@@ -206,6 +206,11 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Most the village will redeem per cycle, in money | `redemption.max_village_per_cycle` | Ledger | decimal | blank, which is no ceiling | the whole village |
 | How far under the suggestion one person may set pay | `valuation.band_below_pct` | Ledger | integer | blank, which is follows the valuation model | the whole village |
 | How far over the suggestion one person may set pay | `valuation.band_above_pct` | Ledger | integer | blank, which is follows the valuation model | the whole village |
+| Thanks for a small fix | `feedback.thanks_small` | Ledger | integer | `1` | the whole village |
+| Thanks for a medium fix | `feedback.thanks_medium` | Ledger | integer | `5` | the whole village |
+| Thanks for a large fix | `feedback.thanks_large` | Ledger | integer | `10` | the whole village |
+| What thanks for fixes are paid in | `feedback.thanks_token` | Ledger | text | `gratitude` | the whole village |
+| Most recognition Game Builder gives in a moon | `feedback.thanks_gratitude_moon_cap` | Ledger | integer | `200` | the whole village |
 | Voice needed before a member can claim | `economy.voice_claim_threshold` | The Mint | integer | `100` | the whole village |
 | Earned equity needed before a member can claim | `economy.equity_claim_threshold` | The Mint | integer | `1` | the whole village |
 | How many days Claims Week stays open | `economy.claims_week_days` | The Mint | integer | `7` | the whole village |
@@ -1937,7 +1942,7 @@ How many separate taps of appreciation one member can leave for another in a cyc
 
 ## Ledger
 
-25 dials. 13 for the whole village, 12 for the founder or an admin.
+30 dials. 18 for the whole village, 12 for the founder or an admin.
 
 ### Issuance cap per lunar cycle
 
@@ -2304,6 +2309,80 @@ The other side of the same band. A figure from the bottom of the band up to this
 | Range | 0 to 100 |
 | Counted in | % |
 | Left blank | follows the valuation model, and 0 is the number zero |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Thanks for a small fix
+
+How much a person is thanked for a small fix they reported, once it is live and someone confirmed it works. Everyone who reported the same thing is thanked this much too. Small is a fix of at most 8 files and 150 changed lines, in the app's pages only, with no change to the database. 0 sends nothing.
+
+| Fact | Value |
+| --- | --- |
+| Key | `feedback.thanks_small` |
+| Type | integer, a whole number |
+| Default | `1` |
+| Range | 0 to 1000 |
+| Counted in | tokens |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Thanks for a medium fix
+
+How much the person who first reported it is thanked for a medium fix, once it is live and someone confirmed it works. Medium is anything between small and large. 0 sends nothing.
+
+| Fact | Value |
+| --- | --- |
+| Key | `feedback.thanks_medium` |
+| Type | integer, a whole number |
+| Default | `5` |
+| Range | 0 to 1000 |
+| Counted in | tokens |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Thanks for a large fix
+
+How much the person who first reported it is thanked for a large fix, once it is live and someone confirmed it works. Large is more than 20 files or 600 changed lines, or a change to the database. 0 sends nothing.
+
+| Fact | Value |
+| --- | --- |
+| Key | `feedback.thanks_large` |
+| Type | integer, a whole number |
+| Default | `10` |
+| Range | 0 to 1000 |
+| Counted in | tokens |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### What thanks for fixes are paid in
+
+The recognition token, given by Game Builder: the village gives it, up to its limit each moon, and it counts toward each person's share of the moon's pool. Or any token the Treasury's mint could mint, minted to them under the same limits as a hand-mint. Choose it in the Store.
+
+| Fact | Value |
+| --- | --- |
+| Key | `feedback.thanks_token` |
+| Type | text, free text, one line |
+| Default | `gratitude` |
+| Range | no bounds are set |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Most recognition Game Builder gives in a moon
+
+The most of the recognition token Game Builder gives in one moon, across the whole village, as thanks for fixes. The recognition each person received decides their share of the moon's pool, so what Game Builder gives counts in that share. Past it, thanks wait for the next moon. 0 means none at all.
+
+| Fact | Value |
+| --- | --- |
+| Key | `feedback.thanks_gratitude_moon_cap` |
+| Type | integer, a whole number |
+| Default | `200` |
+| Range | 0 to 100000 |
+| Counted in | Gratitude |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |

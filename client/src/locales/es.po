@@ -1669,6 +1669,12 @@ msgctxt "four ways to build: a partnership, what you bring"
 msgid "Your project or business, and what you offer the village."
 msgstr "Su iniciativa o negocio, y lo que ofrece a la aldea."
 
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: open the box to say what is not right yet"
+msgid "Not yet..."
+msgstr "Todavía no..."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, h3"
@@ -5029,6 +5035,12 @@ msgctxt "game variable org.reassignment_cadence, choice season_turn, label"
 msgid "Every season turn"
 msgstr "En cada cambio de temporada"
 
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: the link to the page of every fix that went live"
+msgid "See what people's reports changed"
+msgstr "Ver lo que cambiaron los reportes de la gente"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/ChangeRequestsSection.tsx
 #: client/src/pages/ChangeRequest.tsx
@@ -5081,6 +5093,12 @@ msgstr "Cuántos de los puntos de siembra propios de un miembro debe avalar otra
 msgctxt "Mint, p"
 msgid "This rule pays nobody: {0}."
 msgstr "Esta regla no le paga a nadie: {0}."
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the sign-in card's line"
+msgid "Every fix and feature that went live because someone reported it."
+msgstr "Cada arreglo y mejora que quedó activo porque alguien lo reportó."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/components/companionWelcome/LensSheet.tsx
@@ -5288,6 +5306,12 @@ msgstr "Las capacidades se abren a medida que las personas crecen"
 msgctxt "visitor sign-in: Google for a visitor who entered with it"
 msgid "Came in with Google? Continue with Google"
 msgstr "¿Entraste con Google? Continúa con Google"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.thanks_token, label"
+msgid "What thanks for fixes are paid in"
+msgstr "En qué se pagan los agradecimientos por correcciones"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/PlayerCard.tsx
@@ -6094,6 +6118,12 @@ msgctxt "ProposalWizard, p"
 msgid "Each kind asks different questions and travels a different road. Pick the one that fits and the rest follows."
 msgstr "Cada tipo hace preguntas distintas y sigue un camino distinto. Elija el que corresponda y lo demás sigue solo."
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: after a skip"
+msgid "Skipped. Nothing moved."
+msgstr "Omitido. No se movió nada."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: creditSale.open ? "OPEN" : "CLOSED"
 #: client/src/pages/Admin.tsx
@@ -6477,6 +6507,12 @@ msgstr "Líneas de Gene Keys y cómo trabaja mejor esta persona."
 #: client/src/components/ClosingPolicyCard.tsx
 msgid "The words you suggest, whole, as members would read them"
 msgstr "Las palabras que sugiere, completas, tal como las leerían los miembros"
+
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: a builder's picture of the page after the change"
+msgid "After"
+msgstr "Después"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/TreasurySync.tsx
@@ -7165,6 +7201,12 @@ msgctxt "module builder journey"
 msgid "It says what a module may do, what it must never touch, and how a village switches it on and off."
 msgstr "Dice qué puede hacer un módulo, qué no debe tocar nunca, y cómo una aldea lo enciende y lo apaga."
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: after un-skip"
+msgid "It is owed again."
+msgstr "Se debe otra vez."
+
 # needs-native-review: circle consent between meetings, 30 Nov 2026
 #: client/src/pages/ConsentProposal.tsx
 msgctxt "consent between meetings: what silence means here, high priority"
@@ -7401,6 +7443,12 @@ msgstr "No se pudieron leer las propuestas ahora. Inténtelo de nuevo en un mome
 msgctxt "guide dock, who answers, brief"
 msgid "{name}, on a lent key."
 msgstr "{name}, con una clave prestada."
+
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: the desk's word was kept, not yet"
+msgid "Kept: Not yet, with your sentence. The builder reads it on its order."
+msgstr "Guardado: Todavía no, con tu frase. Quien construye lo lee en su orden."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 #: client/src/pages/ApplicationStatus.tsx
@@ -8607,6 +8655,12 @@ msgctxt "moon recap: ADMIN_WORDS: rhythm.overrides"
 msgid "Moved days"
 msgstr "Días movidos"
 
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the kind, a fix"
+msgid "A fix"
+msgstr "Un arreglo"
+
 # needs-native-review: Admin save bar, 2026-11-26
 #: client/src/components/admin/PlayersTab.tsx
 msgctxt "PlayersTab, access refused"
@@ -9521,6 +9575,12 @@ msgctxt "founding application why starter"
 msgid "Why now:"
 msgstr "Por qué ahora:"
 
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: a live fix with no words to show"
+msgid "A fix people asked for"
+msgstr "Un arreglo que la gente pidió"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/proposals/ProposalEditor.tsx
 msgctxt "proposed changes"
@@ -9715,6 +9775,12 @@ msgstr "Esto no es un paquete de luna. Pegue el paquete completo que le dio la i
 msgctxt "ModuleStewardPanel, p"
 msgid "Stored settings name module id(s) this platform does not know, and they are ignored: {0}."
 msgstr "La configuración guardada nombra módulos que esta plataforma no conoce, y se ignoran: {0}."
+
+# needs-native-review: the builder's own measure on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: the builder's own measure of its change follows"
+msgid "The builder says:"
+msgstr "Quien construye dice:"
 
 # needs-native-review: the living map's chips, 26 Nov 2026
 #: client/src/components/map/statChipWords.ts
@@ -10111,6 +10177,12 @@ msgctxt "applicant onboarding: reopenNeedsNo"
 msgid "Only a shortlist answered no can be reopened."
 msgstr "Solo se puede reabrir una preselección respondida con un no."
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: the reader's own account"
+msgid "These are your own reports. Another holder of the mint power sends your thanks."
+msgstr "Estos son tus propios reportes. Otra persona con el poder de acuñar envía tu agradecimiento."
+
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, automatic with comms off"
@@ -10475,6 +10547,12 @@ msgstr "Aún no hay un tope de pago"
 msgctxt "valuation receipt"
 msgid "Wide range"
 msgstr "Rango amplio"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: read the list again"
+msgid "Try again"
+msgstr "Intentar de nuevo"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -11209,6 +11287,12 @@ msgctxt "ResourcesPanel, p"
 msgid "Reading the rules…"
 msgstr "Leyendo las reglas…"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a setting"
+msgid "Most {recognition} Game Builder gives in a moon"
+msgstr "Máximo de {recognition} que Game Builder da en una luna"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/SaberraOutboxPanel.tsx
 msgctxt "SaberraOutboxPanel, h3"
@@ -11252,6 +11336,12 @@ msgstr "Otros correos"
 msgctxt "the bell: why a notice of this kind matters, kind exchange"
 msgid "An exchange order settled, and what you bought is in your wallet."
 msgstr "Se liquidó una orden de intercambio, y lo que compró ya está en su billetera."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: where thanks are sent"
+msgid "Thanks for fixes are sent from the Store, under Thanks for fixes."
+msgstr "Los agradecimientos por correcciones se envían desde la Tienda, en Agradecimientos por correcciones."
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/canvas/ConflictAgreementEditor.tsx
@@ -11339,6 +11429,12 @@ msgstr "Esperando a la persona solicitante"
 #~ msgctxt "application safety net"
 #~ msgid "Download my application"
 #~ msgstr "Descargar mi solicitud"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the empty state's first line"
+msgid "Nothing has gone live from people's reports yet."
+msgstr "Todavía no hay nada activo a partir de los reportes de la gente."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/HyphaModulePanel.tsx
@@ -11504,6 +11600,13 @@ msgstr "Cerrar Arreglos y mejoras"
 msgctxt "economics view heading"
 msgid "Module health"
 msgstr "Estado de los módulos"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#. placeholder {0}: i.note ?? ""
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: an item's state"
+msgid "Skipped: {0}"
+msgstr "Omitido: {0}"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: e.kind
@@ -12229,6 +12332,12 @@ msgctxt "module quests, data"
 msgid "Quests, claims and submissions, tied to the named members who made them."
 msgstr "Misiones, tomas y entregas, ligadas a los miembros con nombre que las hicieron."
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a setting"
+msgid "A small fix, and everyone who also reported a fix"
+msgstr "Una corrección pequeña, y cada persona que también reportó una corrección"
+
 #: client/src/pages/Entrance.tsx
 #, needs-native-review
 #~ msgctxt "portal entrance: the privacy line, the email list"
@@ -12297,6 +12406,12 @@ msgstr "Elija una forma"
 msgctxt "proposal goals list"
 msgid "Pick one"
 msgstr "Elija una"
+
+# needs-native-review: the fix desk's watch, when a fix makes errors rise, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: Seen answered without saying it landed"
+msgid "Nothing changed. Reload the board."
+msgstr "No cambió nada. Vuelve a cargar el tablero."
 
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/dockWords.tsx
@@ -13193,6 +13308,12 @@ msgctxt "game variable economy.hypha_space, description"
 msgid "The DHO slug that voice claims are raised into, from app.hypha.earth. Until this is set, voice gathers correctly and cannot be claimed, and members are told exactly that. Nobody is shown a button that would fail. Set it ONLY to a space your village controls: a claim is a proposal to move real value, and an intent aimed somewhere else is value leaving through a door you did not open."
 msgstr "El identificador DHO al que se elevan los reclamos de voz, de app.hypha.earth. Hasta que esto esté configurado, la voz se acumula correctamente y no se puede reclamar, y a los miembros se les dice exactamente eso. A nadie se le muestra un botón que fallaría. Configúrelo SOLO con un espacio que su aldea controle: un reclamo es una propuesta para mover valor real, y una intención dirigida a otro lugar es valor que sale por una puerta que usted no abrió."
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: the size picker"
+msgid "Size"
+msgstr "Tamaño"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: guide.name
 #: client/src/components/geneKeys/GeneKeysMoon.tsx
@@ -13700,6 +13821,12 @@ msgstr "Listo"
 #: client/src/components/canvas/DecisionMatrixRows.tsx
 msgid "{notesArePublic} \"Nobody yet\" is an answer."
 msgstr "{notesArePublic} \"Nadie todavía\" es una respuesta."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: save a setting"
+msgid "Save"
+msgstr "Guardar"
 
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
@@ -15708,6 +15835,12 @@ msgctxt "budget line error"
 msgid "That did not save. Try again in a moment."
 msgstr "Eso no se guardó. Intente de nuevo en un momento."
 
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: the builder's pictures did not load"
+msgid "The builder's pictures did not load. Close the card and open it again to try once more."
+msgstr "Las imágenes de quien construye no cargaron. Cierra la tarjeta y ábrela de nuevo para intentarlo otra vez."
+
 # needs-native-review: Mail settings, 2026-11-25
 #: client/src/components/admin/comms/DeliveryDangerZone.tsx
 msgctxt "Mail settings, danger zone"
@@ -15966,6 +16099,12 @@ msgstr "{by} quitó un comentario de la tarjeta."
 msgctxt "VillageMap, button"
 msgid "Now"
 msgstr "Ahora"
+
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: what the builder's pictures are"
+msgid "Pictures the builder took of a test village, the same page before the change and after it."
+msgstr "Imágenes que quien construye tomó de una aldea de prueba: la misma página antes del cambio y después."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
@@ -18871,6 +19010,13 @@ msgctxt "NeedsPanel, h3"
 msgid "What this village is for"
 msgstr "Para qué es esta aldea"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#. placeholder {0}: thanked(h)
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: on a phone, what they were sent in thanks"
+msgid "Thanked {0}"
+msgstr "Agradecido {0}"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/CrowdpoolCampaign.tsx
 msgctxt "CrowdpoolCampaign, p"
@@ -19849,6 +19995,12 @@ msgstr "Pausa de reflexión antes de que una clave quede guardada sin nadie que 
 #~ msgid "Every place on the land that somebody has stood in front of with a camera."
 #~ msgstr "Cada lugar de la tierra frente al que alguien se ha parado con una cámara."
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.thanks_large, description"
+msgid "How much the person who first reported it is thanked for a large fix, once it is live and someone confirmed it works. Large is more than 20 files or 600 changed lines, or a change to the database. 0 sends nothing."
+msgstr "Cuánto se agradece a quien lo reportó primero por una corrección grande, cuando está publicada y alguien confirmó que funciona. Grande es más de 20 archivos o 600 líneas cambiadas, o un cambio en la base de datos. 0 no envía nada."
+
 # needs-native-review: the org chart draft page, 26 Nov 2026
 #: client/src/components/orgDraft/FieldDiff.tsx
 msgctxt "draft page: a field"
@@ -20114,6 +20266,12 @@ msgctxt "fix desk, your reports: the heading"
 msgid "Your reports"
 msgstr "Sus reportes"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: send one item"
+msgid "Send"
+msgstr "Enviar"
+
 # needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
 #: client/src/components/admin/fire/FixBits.tsx
 msgctxt "the Fire, fixes board: work state in review"
@@ -20376,6 +20534,12 @@ msgstr "Eso no llegó al servidor"
 #~ msgctxt "Layout, Link"
 #~ msgid "Report a Bug / Share an Idea"
 #~ msgstr "Reportar un error o compartir una idea"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the people who chose to be named beside a fix, and nobody else reported it"
+msgid "Reported by {list}"
+msgstr "Lo reportaron {list}"
 
 #: client/src/pages/Entrance.tsx
 #: client/src/pages/VisitorProfile.tsx
@@ -20673,6 +20837,12 @@ msgstr "Aquí los votos llevan nombre, así que la página se abre para miembros
 msgctxt "game variable needs.default_depth_target, description"
 msgid "The depth a need starts at when the village adopts it without choosing one. The ladder runs Deprived, Unmet, Alive, Satisfied, Thriving, lowest first, and most villages aim at Satisfied across the board and reach for Thriving on two or three. Every need can be moved on its own afterwards; this is only where it starts. The scope editor reads this: a need adopted without a rung is written at whatever this says, and a need adopted WITH one keeps the rung that was named."
 msgstr "La profundidad con la que empieza una necesidad cuando la aldea la adopta sin elegir una. La escalera va Carente, Sin cubrir, Viva, Satisfecha, Floreciente, de la más baja a la más alta, y la mayoría de las aldeas apuntan a Satisfecha en todo y buscan Floreciente en dos o tres. Cada necesidad se puede mover por separado después; esto es solo donde empieza. El editor de alcance lee esto: una necesidad adoptada sin peldaño se escribe en lo que diga esto, y una necesidad adoptada CON uno conserva el peldaño que se nombró."
+
+# needs-native-review: the builder's own measure on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: the builder says its change alters the database"
+msgid "with a change to the database."
+msgstr "con un cambio en la base de datos."
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -21601,6 +21771,12 @@ msgctxt "admin, AI setup banner"
 msgid "Set up your AI guide first"
 msgstr "Primero configure su guía de IA"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: the token's name when none is chosen"
+msgid "tokens"
+msgstr "tokens"
+
 # needs-native-review: player card signs, 26 Nov 2026
 #: client/src/components/playerCard/roleSignMessages.ts
 msgctxt "role sign sheet, not answered"
@@ -21996,6 +22172,12 @@ msgstr "Déjelo vacío y los canjes se cuentan en la moneda en que cuenta esta a
 msgctxt "review inbox: held"
 msgid "What it asks for is already live."
 msgstr "Lo que pide ya está publicado."
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: reads the next, older page of fixes"
+msgid "Show older fixes"
+msgstr "Ver arreglos anteriores"
 
 #: client/src/components/openProposal/RoleCardBridge.tsx
 msgid "No season goal served"
@@ -22434,6 +22616,12 @@ msgstr "Una misión"
 msgctxt "circle consent: notAsked"
 msgid "This proposal did not ask you. The circle's holders answer it."
 msgstr "Esta propuesta no le pregunta a usted. La responden quienes ocupan roles en el círculo."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a setting refused"
+msgid "That was not saved. Nothing changed."
+msgstr "No se guardó. No cambió nada."
 
 # needs-native-review: fold of Game Mechanics into How we work together, 26 Nov 2026
 #: client/src/pages/GameMechanics.tsx
@@ -22874,6 +23062,12 @@ msgctxt "module funding-rounds, for whom"
 msgid "Villages with a budget to share that want the people doing the work to choose where it goes."
 msgstr "Aldeas con un presupuesto para compartir que quieren que quienes hacen el trabajo elijan a dónde va."
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: after confirming"
+msgid "Confirmed. Its reporters are now owed thanks."
+msgstr "Confirmado. Ahora se les debe agradecimiento a quienes lo reportaron."
+
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
 msgctxt "moon recap: SERA_STATE_WORDS: failed"
@@ -22951,6 +23145,12 @@ msgstr "Fijar los precios"
 msgctxt "NeedsPanel, button"
 msgid "Back"
 msgstr "Atrás"
+
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: a builder's picture is loading"
+msgid "Loading the picture"
+msgstr "Cargando la imagen"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -23131,6 +23331,12 @@ msgstr "licencia"
 msgctxt "role proposal: goFailed"
 msgid "That did not save, so you are still on this step. Your words are kept on this page. Check your connection, then try again."
 msgstr "Eso no se guardó, así que sigue en este paso. Sus palabras quedan en esta página. Revise su conexión e intente de nuevo."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: after a send"
+msgid "What the server answered"
+msgstr "Lo que respondió el servidor"
 
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/GuideDock.tsx
@@ -24213,6 +24419,14 @@ msgctxt "admin gate board, the confirm's press for a shortlist"
 msgid "Shortlist {first}"
 msgstr "Preseleccionar a {first}"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#. placeholder {0}: sizeWord[i.size]
+#. placeholder {1}: byWord[i.sizeBy]
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: the size and who set it"
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
+
 # needs-native-review: ruling 7 and the reference rule, 27 Nov 2026
 #: client/src/components/openProposal/onboardingWords.ts
 msgctxt "applicant onboarding: sendToCircle.yes"
@@ -24625,6 +24839,13 @@ msgstr "Funciona mejor en horizontal. Las fotos grandes se redimensionan y compr
 msgctxt "Library, span"
 msgid " to spend, {0} to your name"
 msgstr " para gastar, {0} a su nombre"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#. placeholder {0}: day(i.confirmedAt)
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: how it was confirmed"
+msgid "Confirmed by a founder {0}"
+msgstr "Confirmado por un fundador el {0}"
 
 # needs-native-review: Pull a card, today's card, 27 Nov 2026
 #: client/src/pages/TodayCard.tsx
@@ -25289,6 +25510,12 @@ msgstr "Campo norte"
 msgctxt "garden, a small count said as a word"
 msgid "seven"
 msgstr "siete"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a fix's size"
+msgid "medium"
+msgstr "mediana"
 
 # needs-native-review: role settings checks, usted, 2026-11-29
 #: client/src/components/governance/settingsChecks.ts
@@ -28699,6 +28926,13 @@ msgctxt "SeatSettingsFields, label"
 msgid "How quests are agreed"
 msgstr "Cómo se acuerdan las misiones"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#. placeholder {0}: all.total
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: send everything owed to one person"
+msgid "Send all ({0} {tokenName})"
+msgstr "Enviar todo ({0} {tokenName})"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/notebook/NotebookAdd.tsx
 msgctxt "document title field"
@@ -29169,6 +29403,12 @@ msgstr "El {0}"
 msgctxt "roles directory chip"
 msgid "Can be held by an agent"
 msgstr "Lo puede ocupar un agente"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: the name switch did not save"
+msgid "That did not save. Try again."
+msgstr "No se guardó. Inténtelo de nuevo."
 
 # needs-native-review: the places fold, 26 Nov 2026
 #: client/src/pages/Places.tsx
@@ -29843,6 +30083,12 @@ msgctxt "WalkEditorPanel, placeholder"
 msgid "What the guide says when someone opens the map"
 msgstr "Lo que dice la guía cuando alguien abre el mapa"
 
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: the builder's pictures look right"
+msgid "Looks right"
+msgstr "Se ve bien"
+
 # needs-native-review: new words, 15 Nov 2026
 #: client/src/components/roleCard/rewardWords.ts
 msgctxt "role card rewards: the one footnote"
@@ -30399,6 +30645,12 @@ msgctxt "moon recap: QUEUE_WORDS: loading"
 msgid "Reading the invoices."
 msgstr "Leyendo las facturas."
 
+# needs-native-review: the fix desk's watch, when a fix makes errors rise, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: Seen refused, the warning is already gone"
+msgid "There is no warning on this report any more. Reload the board."
+msgstr "Este reporte ya no tiene ningún aviso. Vuelve a cargar el tablero."
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable redemption.max_village_per_cycle, description"
@@ -30869,6 +31121,12 @@ msgstr "Antes de que esto se active"
 msgctxt "GameMechanics, button"
 msgid "Adopt this"
 msgstr "Adoptar esto"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a fix's size"
+msgid "small"
+msgstr "pequeña"
 
 # needs-native-review: the bell, 26 Nov 2026
 #: client/src/lib/noticeKindWordsI18n.ts
@@ -31784,6 +32042,12 @@ msgctxt "proposal wizard"
 msgid "Which roles you propose to hold. Pick every role you would hold this season, up to three, and your terms cover them all."
 msgstr "Qué roles propone ocupar. Elija cada rol que ocuparía esta temporada, hasta tres, y sus términos los cubren todos."
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: who set a size"
+msgid "the judge's call, never more than medium"
+msgstr "según el juez, nunca más que mediana"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.reply_window_moons, description"
@@ -32398,6 +32662,12 @@ msgctxt "admin gate inbound, a card's arrival"
 msgid "Arrived {0}"
 msgstr "Llegó {0}"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: heading"
+msgid "Thanks for fixes"
+msgstr "Agradecimientos por correcciones"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Introductions.tsx
 msgctxt "Introductions, p"
@@ -32746,6 +33016,12 @@ msgstr "Misiones"
 msgctxt "the Fire, fixes board context: the dark theme"
 msgid "Night"
 msgstr "Noche"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: a live feature with no words to show"
+msgid "A feature people asked for"
+msgstr "Una mejora que la gente pidió"
 
 #: client/src/components/Layout.tsx
 msgctxt "site footer"
@@ -33733,6 +34009,12 @@ msgstr "{keptFor} marca este."
 msgctxt "module canvas, for whom"
 msgid "Villages that want to see where their governance stands before they ask members to start."
 msgstr "Aldeas que quieren ver dónde está su gobernanza antes de pedir a los miembros que empiecen."
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: under the name switch"
+msgid "Off unless you turn it on. Only your first name shows, and only to people signed in to the village."
+msgstr "Está apagado hasta que usted lo encienda. Solo se muestra su nombre de pila, y solo a quienes iniciaron sesión en la aldea."
 
 # needs-native-review: the team page's kickers and one-line privacy notes, QA round 4
 #: client/src/components/openProposal/onboardingWords.ts
@@ -35651,6 +35933,12 @@ msgstr "Prueba: nada de esto obliga todavía. Todo funciona para que el círculo
 msgid "Roles carrying on into the next moon"
 msgstr "Roles que siguen en la próxima luna"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.thanks_medium, description"
+msgid "How much the person who first reported it is thanked for a medium fix, once it is live and someone confirmed it works. Medium is anything between small and large. 0 sends nothing."
+msgstr "Cuánto se agradece a quien lo reportó primero por una corrección mediana, cuando está publicada y alguien confirmó que funciona. Mediana es todo lo que está entre pequeña y grande. 0 no envía nada."
+
 # needs-native-review: the Power groups page, 1 Dec 2026
 #: client/src/components/admin/powerGroups/powerGroupsWords.ts
 msgctxt "power groups, the Steward role's line in the list"
@@ -35909,6 +36197,7 @@ msgstr "Una persona del pueblo"
 
 # needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
 #: client/src/components/admin/fire/FixCard.tsx
+#: client/src/components/admin/fire/FixPictures.tsx
 msgctxt "the Fire, fixes board: close a box without sending"
 msgid "Not now"
 msgstr "Ahora no"
@@ -37151,6 +37440,12 @@ msgstr "Darle un lugar"
 msgctxt "player card, tagline in circles"
 msgid "{roles} in {circles}"
 msgstr "{roles} en {circles}"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a setting"
+msgid "A large fix"
+msgstr "Una corrección grande"
 
 #: client/src/pages/RoleDraft.tsx
 #~ msgid "We don't track time and we don't pay for it. We pay for contracted work and the contributions you lay out each month and season. Commitment is how much energy and attention the role asks."
@@ -40421,11 +40716,23 @@ msgctxt "admin protocols editor"
 msgid "Step {n}"
 msgstr "Paso {n}"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: what the moon limit does"
+msgid "The most {recognitionLower} Game Builder gives in one moon. The {recognitionLower} each person received decides their share of the moon's pool."
+msgstr "Lo máximo de {recognitionLower} que Game Builder da en una luna. La {recognitionLower} que cada persona recibió decide su parte en el fondo de la luna."
+
 # needs-native-review: new words, 20 Nov 2026
 #: client/src/components/admin/CompareTab.tsx
 msgctxt "admin compare"
 msgid "Put the suggestion back"
 msgstr "Volver a la sugerencia"
+
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: close the large picture"
+msgid "Close the picture"
+msgstr "Cerrar la imagen"
 
 # needs-native-review: the applicant's walk and the onboarding path, 26 Nov 2026
 #: client/src/components/openProposal/onboardingWords.ts
@@ -40864,6 +41171,12 @@ msgctxt "role progress, a measure"
 msgid "Final conversations adopted"
 msgstr "Conversaciones finales adoptadas"
 
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the list did not load"
+msgid "The fixes could not be read just now."
+msgstr "No se pudieron leer los arreglos en este momento."
+
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module progression, benefit 1"
@@ -41195,6 +41508,12 @@ msgstr "Va a {n} personas: {list} y {more} más."
 msgctxt "ReserveHome, h1"
 msgid "Reserve your home"
 msgstr "Reserve su hogar"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: the person's part"
+msgid "Reported it"
+msgstr "Lo reportó"
 
 # needs-native-review: the Power groups page, 1 Dec 2026
 #: client/src/components/admin/powerGroups/powerGroupsWords.ts
@@ -42084,6 +42403,12 @@ msgctxt "prosperity packet form: the optional note"
 msgid "Anything else"
 msgstr "Algo más"
 
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: a fix in money, sign-in or members' details, its detail kept private"
+msgid "A fix in a careful part of the village"
+msgstr "Un arreglo en una parte delicada de la aldea"
+
 #: client/src/pages/GratitudeWall.tsx
 msgctxt "thanks wall: signed out door"
 msgid "Sign in"
@@ -42661,6 +42986,12 @@ msgctxt "button that closes the closing-policy ask"
 msgid "Not now"
 msgstr "Ahora no"
 
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the older fixes did not load"
+msgid "The older fixes could not be read just now. Try again."
+msgstr "No se pudieron leer los arreglos anteriores en este momento. Inténtelo de nuevo."
+
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the desk, a field"
@@ -42768,6 +43099,12 @@ msgstr "Retirar la solicitud"
 msgctxt "map chip seats_open, under the number"
 msgid "openings waiting for someone"
 msgstr "puestos que esperan a alguien"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: the notice"
+msgid "Game Builder thanks you for your feedback: the fix's title."
+msgstr "Game Builder te agradece tus comentarios: el título de la corrección."
 
 #: client/src/components/admin/greenhouse/SeasonView.tsx
 msgctxt "greenhouse season"
@@ -43330,6 +43667,12 @@ msgctxt "game variable calendar.seasons, label"
 msgid "Your village's own seasons"
 msgstr "Las temporadas propias de su aldea"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: confirm the skip"
+msgid "Skip it"
+msgstr "Omitirlo"
+
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/openProposal/PlaceQuestions.tsx
 #: client/src/components/profile/JoiningWordsRead.tsx
@@ -43487,6 +43830,12 @@ msgstr ""
 msgctxt "proposed changes"
 msgid "Waiting"
 msgstr "Pendientes"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a setting saved"
+msgid "Saved."
+msgstr "Guardado."
 
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
@@ -43850,6 +44199,12 @@ msgctxt "Decisions, Link"
 msgid "<0/>Start a proposal"
 msgstr "<0/>Iniciar una propuesta"
 
+# needs-native-review: the fix desk's live fixes, 4 Dec 2026
+#: client/src/components/admin/FeedbackMoved.tsx
+msgctxt "old admin, feedback tab: the button that returns to the garden on the fixes board"
+msgid "Open the board in the Garden"
+msgstr "Abrir el tablero en el Jardín"
+
 # needs-native-review: proposal, never application (the lead, 30 Nov 2026)
 #: client/src/components/roleCard/frontWords.ts
 msgctxt "role card front: the apply-by ribbon, a short date"
@@ -44142,6 +44497,12 @@ msgstr "Sesiones en vivo"
 msgctxt "founding application value"
 msgid "The season goal it serves"
 msgstr "La meta de la temporada a la que sirve"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: who set a size"
+msgid "set by a person"
+msgstr "lo fijó una persona"
 
 # needs-native-review: player card, 26 Nov 2026
 #: client/src/components/playerCard/playerCardMessages.ts
@@ -44539,6 +44900,12 @@ msgstr "Liquidar una lunación registra lo que la aldea reconoció y libera el f
 msgctxt "notification bell"
 msgid "Waits on you"
 msgstr "Espera por usted"
+
+# needs-native-review: the builder's own measure on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: how many lines the builder says it changed"
+msgid "{lines, plural, one {# changed line} other {# changed lines}}"
+msgstr "{lines, plural, one {# línea cambiada} other {# líneas cambiadas}}"
 
 #. placeholder {0}: data.pct
 #. placeholder {1}: moneyWords(r.atCommitment, r.full.currency)
@@ -46967,6 +47334,12 @@ msgctxt "power groups, an empty power search"
 msgid "No power answers that. Try another word."
 msgstr "Ningún poder responde a eso. Prueba otra palabra."
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: who set a size"
+msgid "measured from the fix"
+msgstr "medido a partir de la corrección"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable season_crew.picker_role, label"
@@ -48166,6 +48539,13 @@ msgstr "Encendido. La lista de rutas permitidas del agente sigue siendo suya par
 #~ msgid "Nothing waiting is called {foundCode}, among what you may see."
 #~ msgstr "Nada de lo que espera se llama {foundCode}, entre lo que usted puede ver."
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#. placeholder {0}: account.name
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: the slip's heading"
+msgid "Thanks to {0}"
+msgstr "Agradecimiento para {0}"
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/power/HandsForPower.tsx
 msgctxt "HandsForPower, p"
@@ -48844,6 +49224,12 @@ msgctxt "admin art library: a painting no role uses"
 msgid "Not on a role yet"
 msgstr "Todavía sin rol"
 
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: the builder's before and after pictures, a heading"
+msgid "Before and after"
+msgstr "Antes y después"
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #. placeholder {0}: fmt(r.startsAt)
 #. placeholder {1}: fmt(new Date(r.endsAt.getTime() - 60_000))
@@ -49056,6 +49442,13 @@ msgstr "1 hora"
 msgctxt "open proposal decide: conversationUnheld"
 msgid "Nobody holds {role} right now, so nobody can hold that conversation. Seat somebody in {role} on the chart, and they can hold it."
 msgstr "Nadie ocupa {role} ahora, así que nadie puede tener esa conversación. Asigne a alguien a {role} en el organigrama, y podrá tenerla."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#. placeholder {0}: view.gameBuilderLeft
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: the moon's room"
+msgid "Game Builder can still give {0} {recognition} this moon."
+msgstr "Game Builder todavía puede dar {0} de {recognition} esta luna."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
@@ -50052,6 +50445,12 @@ msgstr ""
 #~ msgid "Just inside are the village's roles, its game and the work of building it together. Tell us who you are and the way opens."
 #~ msgstr "Justo adentro están los roles de la aldea, su juego y el trabajo de construirla juntos. Cuéntanos quién eres y el camino se abre."
 
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the empty state"
+msgid "When something on this site is broken or could be better, tell us. Each fix that goes live shows here, with how many people asked for it."
+msgstr "Cuando algo en este sitio no funcione o pueda mejorar, cuéntenos. Cada arreglo que quede activo aparece aquí, con cuántas personas lo pidieron."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Review.tsx
 #~ msgctxt "Review, p"
@@ -50522,6 +50921,12 @@ msgstr "Calendario"
 msgctxt "GuestRsvpForm, button"
 msgid "Come as a guest"
 msgstr "Venir como invitado"
+
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: one builder's picture failed"
+msgid "This picture did not load."
+msgstr "Esta imagen no cargó."
 
 #: client/src/components/circleCard/HearthSections.tsx
 msgctxt "circle hearth, we meet"
@@ -52262,6 +52667,14 @@ msgctxt "game variable category"
 msgid "Tools"
 msgstr "Herramientas"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#. placeholder {0}: report.thanked.amount
+#. placeholder {1}: report.thanked.tokenName
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, a report's card: the thanks they were sent for it"
+msgid "You were thanked {0} {1} for this."
+msgstr "Se te agradeció con {0} {1} por esto."
+
 #: client/src/components/openProposal/TermsWeOffer.tsx
 msgid "They have not chosen"
 msgstr "Todavía no ha elegido"
@@ -52964,6 +53377,7 @@ msgid "Add a sound"
 msgstr "Agregar un sonido"
 
 # needs-native-review: fix desk intake, 4 Dec 2026
+#: client/src/components/feedback/FooterFixes.tsx
 #: client/src/components/Layout.tsx
 msgctxt "Layout, Link"
 msgid "Fixes & features"
@@ -53938,6 +54352,12 @@ msgctxt "the Tower, the record lede"
 msgid "Every email the village wrote: what it was, who it went to, when, and what became of it. Read only."
 msgstr "Cada correo que escribió la aldea: qué era, a quién fue, cuándo y qué pasó con él. Solo lectura."
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.thanks_gratitude_moon_cap, label"
+msgid "Most recognition Game Builder gives in a moon"
+msgstr "Máximo de reconocimiento que Game Builder da en una luna"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/LandTab.tsx
 msgctxt "LandTab, h2"
@@ -54133,6 +54553,12 @@ msgstr "Mostrar puntos a miembros cuyo mapa no se ha abierto"
 msgctxt "Bootstrap, label"
 msgid "This village’s bootstrap password"
 msgstr "La contraseña de arranque de esta aldea"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.thanks_gratitude_moon_cap, description"
+msgid "The most of the recognition token Game Builder gives in one moon, across the whole village, as thanks for fixes. The recognition each person received decides their share of the moon's pool, so what Game Builder gives counts in that share. Past it, thanks wait for the next moon. 0 means none at all."
+msgstr "Lo máximo del token de reconocimiento que Game Builder da en una luna, en toda la aldea, como agradecimiento por correcciones. El reconocimiento que recibió cada persona decide su parte en el fondo de la luna, así que lo que da Game Builder cuenta en esa parte. Pasado ese límite, los agradecimientos esperan a la luna siguiente. 0 significa ninguno."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
@@ -55299,6 +55725,12 @@ msgctxt "game variable valuation.band_above_pct, label"
 msgid "How far over the suggestion one person may set pay"
 msgstr "Cuánto por encima de la sugerencia puede fijar el pago una sola persona"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.thanks_small, description"
+msgid "How much a person is thanked for a small fix they reported, once it is live and someone confirmed it works. Everyone who reported the same thing is thanked this much too. Small is a fix of at most 8 files and 150 changed lines, in the app's pages only, with no change to the database. 0 sends nothing."
+msgstr "Cuánto se agradece a una persona por una corrección pequeña que reportó, cuando está publicada y alguien confirmó que funciona. A cada persona que reportó lo mismo también se le agradece esto. Pequeña es una corrección de hasta 8 archivos y 150 líneas cambiadas, solo en las páginas de la aplicación, sin cambios en la base de datos. 0 no envía nada."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/ReserveHome.tsx
 msgctxt "ReserveHome, p"
@@ -55494,6 +55926,13 @@ msgctxt "admin garden, the Hall's group"
 msgid "Elsewhere in the garden"
 msgstr ""
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#. placeholder {0}: a.owed
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: an account's total owed"
+msgid "Owed {0} {tokenName}"
+msgstr "Se debe {0} {tokenName}"
+
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/dockWords.tsx
 msgctxt "guide dock, the same drafted change already waits, brief"
@@ -55683,6 +56122,12 @@ msgstr "aceptación"
 msgctxt "review inbox: decided"
 msgid "Decided, newest first"
 msgstr "Decididas, las más recientes primero"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.thanks_token, description"
+msgid "The recognition token, given by Game Builder: the village gives it, up to its limit each moon, and it counts toward each person's share of the moon's pool. Or any token the Treasury's mint could mint, minted to them under the same limits as a hand-mint. Choose it in the Store."
+msgstr "El token de reconocimiento, dado por Game Builder: la aldea lo da, hasta su límite de cada luna, y cuenta para la parte de cada persona en el fondo de la luna. O cualquier token que la acuñación del Tesoro podría acuñar, acuñado para esa persona con los mismos límites que una acuñación a mano. Elígelo en la Tienda."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/PowerGroupDialogs.tsx
@@ -56071,6 +56516,12 @@ msgstr "Cargando las direcciones actuales..."
 msgctxt "companion welcome"
 msgid "Birth time (if you know it)"
 msgstr "Hora de nacimiento (si la sabe)"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a setting"
+msgid "A medium fix"
+msgstr "Una corrección mediana"
 
 # needs-native-review: the deciders' one list, a section, 25 Nov 2026
 #: client/src/components/reviewInbox/sourceWords.ts
@@ -56913,6 +57364,12 @@ msgstr "Todavía no hay un propósito escrito"
 #~ msgctxt "price popup"
 #~ msgid "Use this price"
 #~ msgstr "Usar este precio"
+
+# needs-native-review: the fix desk's watch, when a fix makes errors rise, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a person has seen the warning that a live fix's page had more errors"
+msgid "Seen"
+msgstr "Visto"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/TypeCards.tsx
@@ -58808,9 +59265,9 @@ msgstr "{count, plural, one {# misión abierta hace crecer {text}} other {# misi
 
 # needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
 #: client/src/components/admin/fire/FixHelpers.tsx
-msgctxt "the Fire, who helped: thanks in tokens is not built"
-msgid "Thanking people in tokens is not set up yet."
-msgstr "Agradecer a las personas con fichas todavía no está configurado."
+#~ msgctxt "the Fire, who helped: thanks in tokens is not built"
+#~ msgid "Thanking people in tokens is not set up yet."
+#~ msgstr "Agradecer a las personas con fichas todavía no está configurado."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/SeraOnReview.tsx
@@ -60792,6 +61249,14 @@ msgctxt "the Store, Capital plans: after a plan was changed"
 msgid "Saved: {0}."
 msgstr "Guardado: {0}."
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#. placeholder {0}: i.sentAmount ?? 0
+#. placeholder {1}: v.choices.find((c) => c.slug === i.sentToken)?.name ?? i.sentToken ?? ""
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: an item's state"
+msgid "Sent: {0} {1}"
+msgstr "Enviado: {0} {1}"
+
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
 msgctxt "greenhouse leaf rung line"
 msgid "Off: its pages and its menu entry close to members. Nothing anyone made is deleted."
@@ -60839,6 +61304,12 @@ msgstr "Reconocimiento del piloto"
 #~ msgctxt "role draft stat"
 #~ msgid "Roughly: {hours}"
 #~ msgstr ""
+
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: a builder's picture of the page before the change"
+msgid "Before"
+msgstr "Antes"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -61741,6 +62212,12 @@ msgctxt "Messages, newcomer refusal"
 msgid "Once the village welcomes you as a member, you can write to anyone here. Until then, your path shows the next step."
 msgstr "Cuando la aldea le reciba como miembro, podrá escribirle a cualquier persona aquí. Mientras tanto, su camino le muestra el siguiente paso."
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: what paying in a minted token means"
+msgid "The village mints it, as the Treasury's mint does, under the same limits."
+msgstr "La aldea lo acuña, como lo hace la acuñación del Tesoro, con los mismos límites."
+
 # needs-native-review: a garden read that failed, 29 Nov 2026
 #: client/src/components/admin/gardenMount/gardenRead.tsx
 msgctxt "admin garden, try a failed read again"
@@ -62078,6 +62555,13 @@ msgctxt "game variable ledger.org_accounts_open, label"
 msgid "Members can pay a venture's account"
 msgstr "Los miembros pueden pagar a la cuenta de un emprendimiento"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#. placeholder {0}: v.settings.gratitudeMoonCap
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: the limit"
+msgid "Game Builder gives at most {0} {recognition} a moon. Past it, the rest waits for next moon."
+msgstr "Game Builder da como máximo {0} de {recognition} por luna. Pasado ese límite, el resto espera a la luna siguiente."
+
 #: client/src/components/openProposal/TermsWeOffer.tsx
 msgctxt "reviewer's terms panel for a proposal"
 msgid "Counter-offer"
@@ -62210,6 +62694,12 @@ msgctxt "module protocols, description"
 msgid "Named checklists the village walks together: opening up, closing down, anything done the same careful way each time. Any member starts a run and ticks the steps, a step can be kept for one role, and a run with a required step still open cannot be marked complete. Every run records who ticked what and when. It works on a phone with no signal and offers to add itself to the home screen."
 msgstr "Listas de verificación con nombre que la aldea recorre en conjunto: abrir, cerrar, cualquier cosa que se hace con el mismo cuidado cada vez. Cualquier miembro empieza un recorrido y marca los pasos, un paso puede reservarse para un rol, y un recorrido con un paso obligatorio pendiente no se puede dar por terminado. Cada recorrido registra quién marcó qué y cuándo. Funciona en un teléfono sin señal y ofrece agregarse a la pantalla de inicio."
 
+# needs-native-review: the fix desk's live fixes, 4 Dec 2026
+#: client/src/components/admin/FeedbackMoved.tsx
+msgctxt "old admin, feedback tab: the notice that the fixes board lives in the garden"
+msgid "The board for these now lives in the Garden: The Fire, Fixes & features. There each report is sorted, shows where it stands, and keeps its conversation with the person who sent it. This old list goes away on 12 December."
+msgstr "El tablero para estos ahora vive en el Jardín: El Fuego, Arreglos y funciones. Allí cada reporte se ordena, muestra en qué punto está y guarda su conversación con la persona que lo envió. Esta lista antigua desaparece el 12 de diciembre."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, p"
@@ -62239,6 +62729,12 @@ msgstr "{n} de {of} partes escritas: falta {missing}"
 msgctxt "task board: bell.open"
 msgid "Open"
 msgstr "Abrir"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: the settings' heading"
+msgid "Settings"
+msgstr "Ajustes"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/SeatSettingsFields.tsx
@@ -64792,6 +65288,12 @@ msgstr "No se avisa a nadie. Quien abra la página {page} lee las palabras nueva
 msgctxt "the Tower, what Pause all does"
 msgid "Holds gathering emails, path emails and letters in the queue until you let email flow again. A held email that runs past its time is dropped."
 msgstr "Retiene en la cola los correos de encuentros, de caminos y las cartas hasta que deje fluir el correo de nuevo. Un correo retenido que pasa de su hora se descarta."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a refusal with no words"
+msgid "That did not go through. Nothing changed."
+msgstr "Eso no se completó. No cambió nada."
 
 # needs-native-review: the rows of /admin/review, 25 Nov 2026
 #: client/src/components/reviewInbox/sourceWords.ts
@@ -67750,6 +68252,14 @@ msgctxt "library word card, undoes the put back"
 msgid "Undo"
 msgstr "Deshacer"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#. placeholder {0}: day(w.liveAt)
+#. placeholder {1}: w.people
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a waiting fix"
+msgid "Live since {0}. {1} reported it. Nobody has said whether it works yet."
+msgstr "Publicada desde el {0}. {1} lo reportaron. Nadie ha dicho todavía si funciona."
+
 # needs-native-review: the bell, 26 Nov 2026
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: why a notice of this kind matters, kind submission"
@@ -68146,6 +68656,12 @@ msgctxt "admin garden, the Hall's rail"
 msgid "Ways in"
 msgstr ""
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: an item with no title"
+msgid "A fix with no title"
+msgstr "Una corrección sin título"
+
 # needs-native-review: the bell, 26 Nov 2026
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: why a notice of this kind matters, kind application_stale"
@@ -68451,6 +68967,12 @@ msgstr "Ronda {0}"
 msgctxt "the bell: why a notice of this kind matters, kind role_tension_reminder"
 msgid "A tension raised with a role you hold has waited 2 business days. Take it, answer it, or bring it to the circle."
 msgstr "Una tensión con un rol que usted ocupa lleva 2 días hábiles esperando. Tómela, respóndala o llévela al círculo."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: who set a size"
+msgid "nobody sized it, so it counts as small"
+msgstr "nadie le dio tamaño, así que cuenta como pequeña"
 
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
@@ -69317,6 +69839,12 @@ msgstr "Todavía no hay nada registrado para este rol. Los cambios de aquí en a
 msgctxt "the Sun Watchtower, a page: the village's status at a glance"
 msgid "Vitals"
 msgstr "Signos vitales"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: opens the Fixes & features form"
+msgid "Tell us about a fix or a feature"
+msgstr "Cuéntenos de un arreglo o una mejora"
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
@@ -71029,6 +71557,13 @@ msgctxt "MapVocabularyPanel, toast"
 msgid "Words saved. The map reads them on its next load"
 msgstr "Palabras guardadas. El mapa las lee la próxima vez que cargue"
 
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#. placeholder {0}: altOf(p)
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: open a builder's picture larger"
+msgid "Open it larger: {0}"
+msgstr "Verla más grande: {0}"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/GameMechanics.tsx
 msgctxt "GameMechanics, span"
@@ -71407,6 +71942,12 @@ msgctxt "WizardField, span"
 msgid "allowed {0} to {1}"
 msgstr "permitido de {0} a {1}"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: the skip box"
+msgid "Why is this one skipped? The sentence is kept with it."
+msgstr "¿Por qué se omite este? La frase se guarda con él."
+
 # needs-native-review: player card, 26 Nov 2026
 #: client/src/components/playerCard/playerCardMessages.ts
 msgctxt "player card, pay"
@@ -71533,6 +72074,12 @@ msgstr "Cosecha"
 msgctxt "moon recap: MY_MOON_WORDS: thanksSavedOnSend"
 msgid "Saved with your recap when you send it."
 msgstr "Se guarda con su resumen cuando lo envíe."
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: when a fix went live, then a date"
+msgid "Live since <0>{day}</0>"
+msgstr "Activo desde el <0>{day}</0>"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -71759,6 +72306,13 @@ msgstr "Sí, escríbanme sobre este rol y otras maneras de entrar en la aldea. U
 msgctxt "game variable feed.heart_amount, label"
 msgid "Gratitude each heart sends"
 msgstr "Gratitud que envía cada corazón"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#. placeholder {0}: figure.count
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: how many notices"
+msgid "{0} notices, one for each fix"
+msgstr "{0} avisos, uno por cada corrección"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/HyphaModulePanel.tsx
@@ -72223,6 +72777,12 @@ msgstr "Cupo"
 msgctxt "character card, joins two links"
 msgid "or"
 msgstr "o"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: lede"
+msgid "Everyone whose report became a fix that is live, and that someone confirmed works. Send each person their thanks all at once, or one fix at a time."
+msgstr "Cada persona cuyo reporte se convirtió en una corrección publicada que alguien confirmó que funciona. Envía a cada persona su agradecimiento todo de una vez, o una corrección a la vez."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: q.title
@@ -73297,6 +73857,12 @@ msgctxt "PathLadder, p"
 msgid "Where you stand"
 msgstr "Dónde está usted"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: who confirms"
+msgid "A founder confirms a fix works when nobody who reported it has answered."
+msgstr "Un fundador confirma que una corrección funciona cuando nadie que la reportó ha respondido."
+
 #: client/src/components/circles/CircleName.tsx
 msgctxt "circle name"
 msgid "Anchor circle"
@@ -73585,6 +74151,12 @@ msgstr "Salas"
 msgctxt "CashOwedPanel, button"
 msgid "Download cash received in {y}"
 msgstr "Descargar el efectivo recibido en {y}"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: the second signer"
+msgid "Above what one person may mint alone, a second holder of the mint power signs it."
+msgstr "Por encima de lo que una persona puede acuñar sola, una segunda persona con el poder de acuñar lo firma."
 
 # needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
 #: client/src/components/openProposal/decideWords.ts
@@ -74766,6 +75338,13 @@ msgctxt "fix desk, what goes with this"
 msgid "You use a touch screen"
 msgstr "Usa una pantalla táctil"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#. placeholder {0}: i.amount
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: an item's state"
+msgid "Owed: {0} {tokenName}"
+msgstr "Se debe: {0} {tokenName}"
+
 #: client/src/components/admin/AgentFullAccessPanel.tsx
 #~ msgid "Warning: with this on, the agent of whoever holds this role can make most admin changes, change settings, send email and accept proposals, each one approved in the chat and recorded, and every email names who it goes to before the yes. Money, secrets, erasure, the veto and the agent accounts stay a person's act."
 #~ msgstr ""
@@ -75559,6 +76138,12 @@ msgctxt "guide dock, a reply is on its way"
 msgid "{guide} is thinking"
 msgstr "{guide} está pensando"
 
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: the picture after this one"
+msgid "Next"
+msgstr "Siguiente"
+
 # needs-native-review: the Store's command centre, 2026-11-30
 #: client/src/components/admin/store/commandWords.ts
 msgctxt "the Store, the This moon in and out vital: its line"
@@ -76175,6 +76760,12 @@ msgstr "<0/> SVG"
 msgctxt "Decision, p"
 msgid "Members read the document once they sign in."
 msgstr "Los miembros leen el documento cuando inician sesión."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a failed read"
+msgid "The list could not be read. Try again in a moment."
+msgstr "No se pudo leer la lista. Inténtalo de nuevo en un momento."
 
 # needs-native-review: the Gate says a letter's real outcome (QA P4-3), 30 Nov 2026
 #: client/src/components/admin/gate/gateActs.ts
@@ -77955,6 +78546,12 @@ msgctxt "season page"
 msgid "What you align with"
 msgstr "Con lo que usted se alinea"
 
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: what the desk's word on the pictures does"
+msgid "This tells the builder what you saw. Landing the work is a separate step."
+msgstr "Esto le dice a quien construye lo que viste. Integrar el trabajo es un paso aparte."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/OpenProposal.tsx
 msgctxt "open proposal: an agent's proposal heading"
@@ -78550,6 +79147,12 @@ msgstr "Siddhi"
 msgctxt "conversation notes: save a written note"
 msgid "Save the note"
 msgstr "Guardar la nota"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: owe a skipped item again"
+msgid "Un-skip"
+msgstr "Dejar de omitir"
 
 # needs-native-review: I've read this under How we work together, 27 Nov 2026
 #: client/src/pages/Governance.tsx
@@ -80064,6 +80667,12 @@ msgctxt "GoLiveCard, button"
 msgid "Members only"
 msgstr "Solo miembros"
 
+# needs-native-review: the fix desk's watch, when a fix makes errors rise, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: Seen landed on a fix's error warning"
+msgid "Marked as seen. The warning will not come back for this fix."
+msgstr "Marcado como visto. El aviso no volverá a aparecer para este arreglo."
+
 # needs-native-review: deciding on /admin/review, 25 Nov 2026
 #: client/src/components/reviewInbox/ConflictCard.tsx
 msgctxt "review inbox: a conflict card"
@@ -80756,6 +81365,12 @@ msgctxt "how the limits work"
 msgid "If an answer runs over, every word stays in the box, and we show how much to trim before it can be sent."
 msgstr "Si una respuesta se pasa, cada palabra se queda en la casilla, y le mostramos cuánto recortar antes de poder enviarla."
 
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: the label of the builder who claimed this order follows"
+msgid "The builder who claimed it:"
+msgstr "Quien la tomó para construirla:"
+
 #: client/src/pages/ProposeARole.tsx
 #~ msgctxt "open proposal season"
 #~ msgid "next season"
@@ -80852,6 +81467,12 @@ msgctxt "moon recap: QUEUE_WORDS: heading"
 msgid "Moon reviews"
 msgstr "Revisiones de luna"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/fire/FixHelpers.tsx
+msgctxt "the Fire, who helped: the column of what each was sent in thanks"
+msgid "Thanked"
+msgstr "Agradecido"
+
 # needs-native-review: the Stage, 28 Nov 2026
 #: client/src/components/admin/stage/stageWords.ts
 #~ msgctxt "stage, an unproven investor answer"
@@ -80869,6 +81490,12 @@ msgstr "Cómo habla su guía"
 msgctxt "game variable nav.excluded, description"
 msgid "Addresses that never take a place on the bar, for the village or for a member's own place, however often they are visited. Separate them with commas or new lines."
 msgstr "Direcciones que nunca ocupan un lugar en la barra, ni para la aldea ni para el espacio propio de un miembro, por más que se visiten. Sepárelas con comas o con saltos de línea."
+
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: the stored word on the pictures, looks right"
+msgid "The desk said: Looks right."
+msgstr "La mesa dijo: Se ve bien."
 
 # needs-native-review: Beyond the role (the lead, 1 Dec 2026)
 #: client/src/components/beyond/beyondWords.ts
@@ -81805,6 +82432,12 @@ msgstr ""
 msgctxt "stage, a page's state"
 msgid "Showing"
 msgstr "Visible"
+
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: send not yet with the sentence"
+msgid "Send Not yet"
+msgstr "Enviar Todavía no"
 
 # needs-native-review: the investor interest form, 27 Nov 2026
 #: client/src/components/investor/InvestorInterest.tsx
@@ -83293,6 +83926,12 @@ msgctxt "admin garden, a breadcrumb in the Hall to Reports at the Fire"
 msgid "Look at reports at the Fire"
 msgstr "Revise los reportes en el Fuego"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a fix's size"
+msgid "large"
+msgstr "grande"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/GeneKeys.tsx
 msgctxt "GeneKeys, legend"
@@ -84226,6 +84865,12 @@ msgctxt "YourCompanions, button"
 msgid "Rename or restyle"
 msgstr "Renombrar o cambiar estilo"
 
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the people who chose to be named beside a fix, and how many others"
+msgid "{rest, plural, one {Reported by {list} and one other person} other {Reported by {list} and # others}}"
+msgstr "{rest, plural, one {Lo reportaron {list} y una persona más} other {Lo reportaron {list} y # personas más}}"
+
 # needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
 msgctxt "admin gate story"
@@ -84410,6 +85055,12 @@ msgstr "Agregue cada registro de abajo. Presione Copiar y pegue el valor."
 msgctxt "the Fire, who helped: the plain lead"
 msgid "Who sent the reports this village acted on. Only admins see this."
 msgstr "Quién envió los reportes sobre los que esta aldea actuó. Solo la administración ve esto."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: the notice's body"
+msgid "The amount and {tokenName}."
+msgstr "La cantidad y {tokenName}."
 
 # needs-native-review: the places fold, 26 Nov 2026
 #: client/src/components/places/PlaceGallery.tsx
@@ -84956,6 +85607,12 @@ msgctxt "AgentsPanel, h3"
 msgid "Agent accounts"
 msgstr "Cuentas de agentes"
 
+# needs-native-review: the fix desk's live fixes, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: back to the form, with what was entered still there"
+msgid "Back to the form"
+msgstr "Volver al formulario"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Decision.tsx
 msgctxt "Decision, Link"
@@ -85284,6 +85941,12 @@ msgstr "¿Cómo se sintió la facilitación?"
 msgctxt "pay page, search"
 msgid "Nobody by that name or handle. Ask for their link or code."
 msgstr "Nadie con ese nombre o usuario. Pídele su enlace o código."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: no token chosen"
+msgid "Nothing can be sent until you choose how thanks are paid."
+msgstr "No se puede enviar nada hasta que elijas cómo se pagan los agradecimientos."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/power/SetupWalk.tsx
@@ -87428,6 +88091,15 @@ msgctxt "game variable org.beyond_prompt_gift, label"
 msgid "Beyond the role: the prompt about a gift beyond the role"
 msgstr "Más allá del rol: la pregunta sobre un don más allá del rol"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#. placeholder {0}: account.name
+#. placeholder {1}: figure.count
+#. placeholder {2}: figure.total
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: the press, naming the account, the count, the total and the token"
+msgid "Send {0} {1} thanks, {2} {tokenName} in all"
+msgstr "Enviar a {0} {1} agradecimientos, {2} {tokenName} en total"
+
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: offAgenda"
@@ -87618,6 +88290,13 @@ msgstr "Ningún peldaño de esta escalera está ocupado ahora."
 msgctxt "meeting room, save a person's top priority"
 msgid "Keep it"
 msgstr "Guardarla"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#. placeholder {0}: item.people
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: how many people reported a fix, none of them named"
+msgid "{0, plural, one {One person reported this} other {# people reported this}}"
+msgstr "{0, plural, one {Una persona lo reportó} other {# personas lo reportaron}}"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/canvas/CanvasSuggestionForm.tsx
@@ -88308,6 +88987,12 @@ msgctxt "moon recap: PACK_SKIP_WORDS: outside_moon"
 msgid "Its date is outside this moon"
 msgstr "Su fecha está fuera de esta luna"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: the power used"
+msgid "As a holder of the mint power"
+msgstr "Como persona con el poder de acuñar"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, toast"
@@ -88447,6 +89132,12 @@ msgstr "Se declinó a {done} de {0}. Leerán las palabras de usted en su perfil.
 msgctxt "admin compare"
 msgid "You see the quest part of Compare: quest ideas only, since you approve quests."
 msgstr "Ve la parte de misiones de Comparar: solo ideas de misiones, porque aprueba misiones."
+
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: the stored word on the pictures, not yet"
+msgid "The desk said: Not yet."
+msgstr "La mesa dijo: Todavía no."
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
@@ -89856,6 +90547,12 @@ msgstr "Más filtros"
 msgctxt "the bell: why a notice of this kind matters, kind season_crew_applied"
 msgid "Somebody applied to take part this season with a circle you pick for."
 msgstr "Alguien se postuló para participar esta temporada con un círculo donde usted elige al equipo."
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the eyebrow"
+msgid "Fixes & features"
+msgstr "Arreglos y mejoras"
 
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/dockWords.tsx
@@ -91532,6 +92229,12 @@ msgctxt "live sessions: carriedTitle"
 msgid "From last time"
 msgstr "De la vez anterior"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: an item's state"
+msgid "A send stopped part way. Check it to see whether it moved."
+msgstr "Un envío se detuvo a medias. Revísalo para ver si se movió."
+
 # needs-native-review: player card health, 26 Nov 2026
 #: client/src/components/playerCard/playerCardHealthMessages.ts
 msgctxt "player card health, handover check purpose"
@@ -92075,6 +92778,12 @@ msgstr "Un código nuevo va camino a {sentTo}."
 msgctxt "live session room: winsHelp"
 msgid "Something you won at, finished, or want the circle to celebrate. It goes into the record."
 msgstr "Algo que logró, terminó, o quiere que el círculo celebre. Queda en el registro."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.thanks_small, label"
+msgid "Thanks for a small fix"
+msgstr "Agradecimiento por una corrección pequeña"
 
 # needs-native-review: the bell, 26 Nov 2026
 #: client/src/lib/noticeKindWordsI18n.ts
@@ -92726,6 +93435,12 @@ msgstr "Energía y atención. Lo acordamos juntos."
 #~ msgctxt "admin role applications waiting"
 #~ msgid "Open the role application"
 #~ msgstr "Abrir la solicitud de rol"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: what paying in the recognition token means"
+msgid "Given by Game Builder. The village mints it, up to its limit each moon."
+msgstr "La da Game Builder. La aldea la acuña, hasta su límite de cada luna."
 
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
@@ -94775,6 +95490,12 @@ msgctxt "voice invite"
 msgid "Your browser's speech service turns what you say into text as you talk: Google's in Chrome, Apple's in Safari. Fix anything it got wrong."
 msgstr "El servicio de voz de su navegador convierte en texto lo que dice mientras habla: el de Google en Chrome, el de Apple en Safari. Corrija lo que haya entendido mal."
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: nothing waiting"
+msgid "No live fix is waiting to be confirmed."
+msgstr "Ninguna corrección publicada espera confirmación."
+
 # needs-native-review: the role card, 26 Nov 2026
 #: client/src/components/power/roleSheetMirror.ts
 msgctxt "role card"
@@ -94897,6 +95618,12 @@ msgstr "Dar este paso"
 msgctxt "roles page, empty directory"
 msgid "The roles open now are the founding roles above."
 msgstr "Los roles abiertos ahora son los roles fundadores de arriba."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: who gives the recognition token"
+msgid "Game Builder"
+msgstr "Game Builder"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -95757,6 +96484,12 @@ msgstr "Tiene"
 msgctxt "live session room: facilitationSend"
 msgid "Send it unsigned"
 msgstr "Enviarla sin firma"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the title"
+msgid "What people's reports changed"
+msgstr "Lo que cambiaron los reportes de la gente"
 
 # needs-native-review: fix desk intake, 4 Dec 2026
 #: client/src/components/feedback/ContextList.tsx
@@ -96993,6 +97726,12 @@ msgstr "¿Retirar este borrador? Se guarda en el registro y ya no se puede publi
 msgctxt "circle card heading, tensions"
 msgid "How tensions flow"
 msgstr "Cómo fluyen las tensiones"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: loading"
+msgid "Loading thanks for fixes..."
+msgstr "Cargando los agradecimientos por correcciones..."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/review/SeraInDraft.tsx
@@ -98785,6 +99524,12 @@ msgstr "Volver a la sala"
 msgid "With this on, the same agent may read the village's pages without a listed path, as a plain member reads them, so an admin's wider view never reaches it. Writes still need your yes in Your work. Secrets and keys, money and pay, applicant data, members' contact details and legal names, sign-in and tokens, the agent list, voice recordings and erasure records stay closed."
 msgstr "Con esto activado, el mismo agente puede leer las páginas de la aldea sin una ruta en la lista, como las lee un miembro común, así que la vista más amplia de un admin nunca le llega. Las escrituras siguen necesitando tu sí en Tu trabajo. Los secretos y las claves, el dinero y la paga, los datos de postulantes, los contactos y nombres legales de los miembros, el inicio de sesión y los tokens, la lista de agentes, las grabaciones de voz y los registros de borrado siguen cerrados."
 
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the kind, a feature"
+msgid "A new feature"
+msgstr "Una mejora nueva"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/ArtLibraryTab.tsx
 msgctxt "admin art library filter"
@@ -99029,6 +99774,12 @@ msgstr "Unas palabras para nosotros"
 #~ msgctxt "FirstWalk, p"
 #~ msgid "{0}/{1} stops"
 #~ msgstr "{0}/{1} paradas"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the lede"
+msgid "Every fix and feature here is live in the village because someone took the time to report it. Thank you to everyone who did."
+msgstr "Cada arreglo y mejora de esta lista está activo en la aldea porque alguien se tomó el tiempo de reportarlo. Gracias a todas las personas que lo hicieron."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: e.email
@@ -99387,6 +100138,12 @@ msgstr "Cancelar"
 msgctxt "WizardField, span"
 msgid "now <0>{0}</0>{1}"
 msgstr "ahora <0>{0}</0>{1}"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: the switch that shows the reporter's first name on the page of fixes"
+msgid "Show my name beside fixes I reported"
+msgstr "Mostrar mi nombre junto a los arreglos que reporté"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
@@ -101412,6 +102169,12 @@ msgctxt "governance now: stage"
 msgid "Sent"
 msgstr "Enviada"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/place.ts
+msgctxt "the Store, a page: who is owed thanks for the fixes they reported, and sending it"
+msgid "Thanks for fixes"
+msgstr "Agradecimientos por correcciones"
+
 #: client/src/components/calendar/MoonSpiral.tsx
 msgctxt "calendar spiral: what is on a day"
 msgid "a gathering"
@@ -101575,6 +102338,12 @@ msgstr "Planificar mi temporada"
 msgctxt "road to launch, open the launch guide"
 msgid "Ask the guide"
 msgstr "Preguntar a la guía"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a holder"
+msgid "Minted new"
+msgstr "Acuñado nuevo"
 
 # needs-native-review: the task board, 26 Nov 2026
 #: client/src/components/tasks/taskWords.ts
@@ -101997,6 +102766,12 @@ msgctxt "member garden, the band's line"
 msgid "Every place of the village, open where you can act."
 msgstr "Cada lugar del pueblo, abierto donde usted puede actuar."
 
+# needs-native-review: the desk's word for the builder in a card's history, 4 Dec 2026
+#: client/src/components/admin/fire/FixCard.tsx
+msgctxt "the Fire, fixes board: a note's author, the desk writing to the builder (the reporter never reads it)"
+msgid "The desk, to the builder"
+msgstr "La mesa, para quien construye"
+
 #: client/src/pages/RoleDraft.tsx
 #~ msgctxt "role draft step"
 #~ msgid "Apply"
@@ -102034,6 +102809,13 @@ msgstr "Abrirla"
 #: client/src/pages/StewardJourney.tsx
 msgid "How leaving a role works"
 msgstr "Cómo funciona dejar un rol"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#. placeholder {0}: day(i.confirmedAt)
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: how it was confirmed"
+msgid "A reporter said it is fixed. Live since {0}"
+msgstr "Alguien que lo reportó dijo que está arreglado. Publicada desde el {0}"
 
 # needs-native-review: the Sun Watchtower, its name on the grounds, 29 Nov 2026
 #: client/src/components/admin/garden/places.ts
@@ -102081,6 +102863,12 @@ msgstr "Una propuesta puede incluir como máximo {max} roles."
 msgctxt "admin portal visitors: what drew them"
 msgid "Curious"
 msgstr "Curiosidad"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: an unreadable answer"
+msgid "The answer could not be read. Read the list again before sending anything more."
+msgstr "No se pudo leer la respuesta. Vuelve a leer la lista antes de enviar algo más."
 
 #: client/src/pages/RoleDraft.tsx
 msgctxt "role draft button label"
@@ -103315,6 +104103,12 @@ msgctxt "SpringPackets, p"
 msgid "Reports arrive at {0}."
 msgstr "Los informes llegan a {0}."
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: after a size change"
+msgid "The size is changed."
+msgstr "El tamaño cambió."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/fundingRounds/RoundParts.tsx
 msgid "Thank you. Your pledge is shown on this quest."
@@ -104353,6 +105147,12 @@ msgstr "Resumen"
 #~ msgctxt "voice transcription"
 #~ msgid "You changed this answer, so we left it as you wrote it. The written-down words go with your clip."
 #~ msgstr "Cambiaste esta respuesta, así que la dejamos como la escribiste. Las palabras escritas van con tu clip."
+
+# needs-native-review: the fix desk's watch, when a fix makes errors rise, 4 Dec 2026
+#: client/src/components/admin/fire/FixesView.tsx
+msgctxt "the Fire, fixes board card face: a live fix whose page had more errors after it went live"
+msgid "Live, and its page has more errors since"
+msgstr "En vivo, y su página tiene más errores desde entonces"
 
 # needs-native-review: circle consent dials, 30 Nov 2026
 #: client/src/pages/gameMechanicsDialWords4.ts
@@ -106041,6 +106841,12 @@ msgctxt "ModuleStewardPanel, span"
 msgid "pool: <0>{0}</0>"
 msgstr "fondo: <0>{0}</0>"
 
+# needs-native-review: the builder's own measure on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: how many files the builder says it changed"
+msgid "{files, plural, one {# file} other {# files}}"
+msgstr "{files, plural, one {# archivo} other {# archivos}}"
+
 # needs-native-review: the places fold, 26 Nov 2026
 #: client/src/components/places/PlaceGallery.tsx
 msgctxt "place page"
@@ -106322,6 +107128,12 @@ msgstr "Un ritmo de reuniones"
 msgctxt "admin quests: the per-quest example switch"
 msgid "Mark as example"
 msgstr "Marcar como ejemplo"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: how a name comes to show beside a fix"
+msgid "A name shows beside a fix only when that person chose it, in Your reports. Everyone else is counted, never named."
+msgstr "Un nombre aparece junto a un arreglo solo cuando esa persona lo eligió, en Sus reportes. A las demás personas se las cuenta, nunca se las nombra."
 
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/roleProposal/proposalWordsMirror.ts
@@ -107318,6 +108130,12 @@ msgctxt "notice season ending, the ask"
 msgid "Before it turns, run the end-of-season governance: record what this season did, and seat people for the next season. Roles end with the season by default, so the roles filled now are the roles the next season starts with."
 msgstr "Antes de que cambie, haga la gobernanza de fin de temporada: registre lo que hizo esta temporada, y asigne personas para la próxima. Los roles terminan con la temporada de forma predeterminada, así que los roles que se llenen ahora son los roles con los que empieza la próxima temporada."
 
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: who reads the desk's sentence on the pictures"
+msgid "The builder reads it, and so does anyone reading the public issue on GitHub, so leave out anyone's name."
+msgstr "Quien construye lo lee, y también cualquiera que lea el caso público en GitHub, así que no pongas el nombre de nadie."
+
 # needs-native-review: letters to applicants and the proposal form's letters tick, 1 Dec 2026
 #: client/src/components/admin/comms/LetterComposer.tsx
 msgctxt "LetterComposer: a letter to applicants opened without the applicant desk"
@@ -107928,6 +108746,12 @@ msgstr "Guardar pasos"
 msgid "Could not load. Are you signed in as {0}?"
 msgstr "No se pudo cargar. ¿Inició sesión como {0}?"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.thanks_medium, label"
+msgid "Thanks for a medium fix"
+msgstr "Agradecimiento por una corrección mediana"
+
 # needs-native-review: the village's speech server, usted, 2026-11-30
 #: client/src/components/admin/VoiceTranscriptionPicker.tsx
 msgctxt "voice transcription choice"
@@ -107939,6 +108763,12 @@ msgstr "El servidor de voz de la aldea"
 msgctxt "the platform's half of the Decision Matrix"
 msgid "The Decision Matrix"
 msgstr "La matriz de decisiones"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: while the list loads"
+msgid "Gathering the fixes"
+msgstr "Reuniendo los arreglos"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -109528,6 +110358,12 @@ msgctxt "library shelf, the Spanish house rule, brief"
 msgid "Usted, for everyone."
 msgstr "De usted, para todos."
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: no token chosen"
+msgid "Choose how thanks are paid"
+msgstr "Elige cómo se pagan los agradecimientos"
+
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: nightHint"
@@ -110005,6 +110841,12 @@ msgctxt "Admin, p"
 msgid "AI body (write-once, untouchable)"
 msgstr "Texto de IA (se escribe una vez, no se toca)"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: the notice"
+msgid "Thanks for helping fix: the fix's title"
+msgstr "Gracias por ayudar a corregir: el título de la corrección"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.show_pay_ranges, description"
@@ -110373,6 +111215,12 @@ msgstr "{0} círculo{1} · {2} rol{3} · {4} de {5} ocupados"
 #: client/src/components/governance/VillageAgreements.tsx
 msgid "Agreements the village adopted by its own vote, exactly as written, and the ones at a vote now."
 msgstr "Acuerdos que la aldea adoptó por su propio voto, tal como están escritos, y los que están en votación ahora."
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: why a careful fix shows no detail"
+msgid "It touched money, signing in or members' details, so how it worked stays private."
+msgstr "Tocaba el dinero, el inicio de sesión o los datos de los miembros, así que los detalles quedan en privado."
 
 #: client/src/components/calendar/DayStrip.tsx
 msgctxt "calendar day strip: what is on a day"
@@ -111102,6 +111950,12 @@ msgctxt "the Store, one person: a heading"
 msgid "Their departure"
 msgstr ""
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: empty"
+msgid "Nobody is owed thanks yet. When a fix someone reported goes live and is confirmed, they appear here."
+msgstr "Todavía no se le debe agradecimiento a nadie. Cuando una corrección que alguien reportó se publica y se confirma, aparece aquí."
+
 # needs-native-review: the task board, 26 Nov 2026
 #: client/src/components/tasks/taskWords.ts
 msgctxt "task board: heldSeat, the role then its holders' first names"
@@ -111229,6 +112083,12 @@ msgstr "Su consejo"
 msgctxt "game variable nav.refresh_days, description"
 msgid "The village's most visited pages are worked out again at most this often, from the visits of the four periods before. Between times the bar stays exactly as it is, so a member's thumb learns where things are."
 msgstr "Las páginas más visitadas de la aldea se recalculan como mucho con esta frecuencia, a partir de las visitas de los cuatro periodos anteriores. Entre una vez y otra, la barra se queda exactamente igual, para que el pulgar de cada miembro aprenda dónde están las cosas."
+
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: the picture before this one"
+msgid "Previous"
+msgstr "Anterior"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/asks/AsksPanel.tsx
@@ -111549,6 +112409,12 @@ msgstr "Cada acción aquí avisa a quien lo reportó, y a todas las personas que
 msgctxt "player card, how it helps missing"
 msgid "How it helps is not written yet"
 msgstr "Aún no se ha escrito cómo ayuda"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a refusal with no words"
+msgid "That send did not go through. Nothing moved."
+msgstr "Ese envío no se completó. No se movió nada."
 
 # needs-native-review: visitor profile, 2026-11-25
 #: client/src/pages/VisitorProfile.tsx
@@ -113029,6 +113895,12 @@ msgctxt "review inbox: more rows of one kind"
 msgid "Show all {n}"
 msgstr "Mostrar los {n}"
 
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: the not-yet box's label"
+msgid "In one sentence, what is not right yet?"
+msgstr "En una frase, ¿qué no está bien todavía?"
+
 # needs-native-review: the org chart draft page, 26 Nov 2026
 #: client/src/components/orgDraft/DraftChangeCard.tsx
 msgctxt "draft page: a change's kind"
@@ -113228,6 +114100,12 @@ msgstr "Borrar mi selección"
 #~ msgctxt "founding application know us fork"
 #~ msgid "Already feel like a strong fit? Carry on with your application."
 #~ msgstr "¿Ya sientes que encajas bien? Sigue con tu solicitud."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: an account's total sent"
+msgid "Sent before: {sent}"
+msgstr "Enviado antes: {sent}"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/protocols/InstallCard.tsx
@@ -114018,6 +114896,12 @@ msgstr "Agregar uno"
 msgid "On for the agent of whoever holds {roleName}. Set by {setBy}."
 msgstr "Activo para el agente de quien ocupe {roleName}. Lo activó {setBy}."
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: a founder's press"
+msgid "Confirm it works"
+msgstr "Confirmar que funciona"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/asks/AsksPanel.tsx
 msgctxt "AsksPanel, aria-label"
@@ -114293,6 +115177,12 @@ msgstr "Cómo se comportan la oficina de correo y los recorridos: horas de silen
 msgctxt "funding round stage"
 msgid "Choosing which quests to fund"
 msgstr "Eligiendo qué misiones financiar"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: the token selector"
+msgid "Thanks are paid in"
+msgstr "Los agradecimientos se pagan en"
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 23 Nov 2026
@@ -114606,6 +115496,12 @@ msgctxt "role editor"
 msgid "a year"
 msgstr "al año"
 
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/components/Layout.tsx
+msgctxt "Layout, Link: the page of every fix that went live from people's reports"
+msgid "What reports changed"
+msgstr "Lo que cambiaron los reportes"
+
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/dockWords.tsx
 msgctxt "guide dock, the list of what the guide prepared is empty, brief"
@@ -114716,6 +115612,12 @@ msgstr "Personaje"
 msgctxt "ResourcesPanel, p"
 msgid "Sign in to see which rules name you."
 msgstr "Inicie sesión para ver qué reglas lo nombran."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable feedback.thanks_large, label"
+msgid "Thanks for a large fix"
+msgstr "Agradecimiento por una corrección grande"
 
 #: client/src/pages/Roles.tsx
 #~ msgid "is a way to hold some of it with your own hands, by"
@@ -114988,6 +115890,12 @@ msgstr "Esta luna"
 msgctxt "CommunityCalendarCard, label"
 msgid "What"
 msgstr "Qué"
+
+# needs-native-review: the builder's own measure on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: the builder says its change leaves the database as it is"
+msgid "no change to the database."
+msgstr "sin cambios en la base de datos."
 
 # needs-native-review: the org chart draft page, 26 Nov 2026
 #: client/src/components/orgDraft/DraftChangeCard.tsx
@@ -116140,6 +117048,12 @@ msgctxt "module redemption, setup"
 msgid "Write how a member actually gets paid, pick the currency, follow the exchange's price or set your own, and set the limits before going live. The legal card comes first."
 msgstr "Escriba cómo recibe el pago un miembro, elija la moneda, siga el precio del intercambio o defina el suyo, y ponga los límites antes de abrir. Primero va la tarjeta legal."
 
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: a feature in money, sign-in or members' details, its detail kept private"
+msgid "A change in a careful part of the village"
+msgstr "Un cambio en una parte delicada de la aldea"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/helperPieces.tsx
 msgctxt "admin helper, declines the proposed change"
@@ -116928,6 +117842,12 @@ msgctxt "game variable assistant.account_day_share_floor, description"
 msgid "A floor under the share above, for a way of asking whose whole day is small: one account may always use at least this many calls a day, while the share is above 0. It is never more than that way's whole day. 0 means no floor."
 msgstr "Un piso por debajo de la proporción de arriba, para una forma de consulta cuyo día completo es pequeño: una cuenta siempre puede usar al menos esta cantidad de llamadas al día, mientras la proporción sea mayor que 0. Nunca es más que el día completo de esa forma de consulta. 0 significa sin piso."
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: an item's state"
+msgid "Waiting for a second person who holds the mint power to sign it, in the Store's mint requests"
+msgstr "Espera a que una segunda persona con el poder de acuñar lo firme, en las solicitudes de acuñación de la Tienda"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.newsletter_link, description"
@@ -117136,6 +118056,12 @@ msgstr "Con seguimiento"
 msgctxt "visitor profile: keep in touch answer"
 msgid "You have not answered."
 msgstr "No ha respondido."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: the person's part"
+msgid "Also reported it"
+msgstr "También lo reportó"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/CanvasWorkbook.tsx
@@ -117771,6 +118697,12 @@ msgctxt "ProfileJourney, h2"
 msgid "Your Progression"
 msgstr "Su progreso"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: after a check"
+msgid "Checked against the ledger. The list shows where it stands now."
+msgstr "Revisado con el libro contable. La lista muestra cómo está ahora."
+
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the desk, the letter as it arrives"
@@ -118228,6 +119160,12 @@ msgstr "Inicie sesión para verla"
 msgctxt "SeasonTimezoneField, p"
 msgid "A season turns at midnight where the village is."
 msgstr "Una temporada cambia a la medianoche donde está la aldea."
+
+# needs-native-review: the fix desk's watch, when a fix makes errors rise, 4 Dec 2026
+#: client/src/components/admin/fire/FixBits.tsx
+msgctxt "the Fire, fixes board: a live fix's page had more errors in people's browsers after it went live, with both counts"
+msgid "Since this fix went live, the page {page} has had {after} errors in people's browsers. In the two days before it had {before}. Someone should look."
+msgstr "Desde que este arreglo está en vivo, la página {page} ha tenido {after} errores en los navegadores de la gente. En los dos días anteriores tuvo {before}. Alguien debería revisarlo."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/SetPassword.tsx
@@ -118870,6 +119808,12 @@ msgstr ""
 #~ msgid "Raised by {0} on {1}{2}"
 #~ msgstr "Reportado por {0} el {1}{2}"
 
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: skip one item"
+msgid "Skip"
+msgstr "Omitir"
+
 #: client/src/pages/RoleDraft.tsx
 msgctxt "role draft button label"
 msgid "Full card for {roleName}"
@@ -119467,6 +120411,12 @@ msgctxt "OnchainCard, p"
 msgid "as of {0}. The chain didn't answer just now, so this is the last true value"
 msgstr "al {0}. La cadena no respondió en este momento, así que este es el último valor confirmado"
 
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: the desk's word was kept, looks right"
+msgid "Kept: Looks right. The builder reads it on its order."
+msgstr "Guardado: Se ve bien. Quien construye lo lee en su orden."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/ModuleStewardPanel.tsx
 msgctxt "ModuleStewardPanel, p"
@@ -119819,6 +120769,12 @@ msgstr "su guía"
 msgctxt "Quests, h2"
 msgid "Don't see your gift here?"
 msgstr "¿No ve su don aquí?"
+
+# needs-native-review: the builder's before and after pictures on the Fire's card, 4 Dec 2026
+#: client/src/components/admin/fire/FixPictures.tsx
+msgctxt "the Fire, fixes board: the desk's word never arrived"
+msgid "That did not reach the village, so nothing was kept. Check your connection and press it again."
+msgstr "Eso no llegó a la aldea, así que no se guardó nada. Revisa tu conexión y vuelve a presionarlo."
 
 # needs-native-review: role application checks, usted, 2026-11-26
 #: client/src/components/governance/applicationChecks.ts
@@ -120327,6 +121283,12 @@ msgstr "Pagos y donaciones"
 msgctxt "module health, benefit 2"
 msgid "The land's own ledger: trees, water, hectares, as absolute counts"
 msgstr "El propio libro de la tierra: árboles, agua, hectáreas, en conteos absolutos"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: settle a send that stopped part way"
+msgid "Check it"
+msgstr "Revisarlo"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords2.ts
@@ -121652,6 +122614,12 @@ msgstr "Inténtalo de nuevo"
 msgctxt "stage, the Love Letter opened while the rest are off"
 msgid "Showing to visitors"
 msgstr "Visible para visitantes"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+#: client/src/components/admin/store/FixThanksView.tsx
+msgctxt "the Store, thanks for fixes: the waiting list's heading"
+msgid "Waiting for someone to say it is fixed"
+msgstr "Esperando a que alguien diga que está arreglado"
 
 # needs-native-review: the season page, 27 Nov 2026
 #: client/src/pages/Season.tsx
