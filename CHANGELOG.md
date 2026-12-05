@@ -42,6 +42,27 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.49 (2026-12-05)
+
+### What changed for your village
+
+Small things found by using Fixes & features on a live village a second time.
+
+- **A fix's title reads as a title.** On "What reports changed", in the Store's thanks list, in notices and on a builder's order, a long first line used to be cut mid-sentence with no mark. Now it shows the first sentence, or stops at a whole word with an ellipsis. A person's own title in a notice is cut the same careful way.
+- **The name switch tells the truth.** "Show my name beside fixes I reported" can be turned on by someone who is not yet a member of the village, and their name still cannot show. The line under the switch now says so: their first name will show once they are a member, and the choice is kept until then.
+- **A new release marks its fixes live within a minute.** It used to take up to a quarter of an hour after the village restarted on new code.
+- **Plainer words in three places.** The Store says how a fix got its size in one short phrase ("small, from the builder's own count"; "nobody sized it yet, so it counts as small"). "What goes with this" says "screen sharpness" where it said "pixel ratio". The notice for a fix being built again no longer repeats its own title.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. There is no migration in this release.
+
+---
+
 ## 1.4.48 (2026-12-05)
 
 ### What changed for your village
