@@ -21,7 +21,7 @@ let answer: Answer = "unknown";
 let askedFor: string | null = null;
 let editing = readDevice();
 const listeners = new Set<() => void>();
-const say = () => listeners.forEach((l) => l());
+const say = () => listeners.forEach(l => l());
 
 function readDevice(): boolean {
   try {
@@ -80,13 +80,21 @@ export function useCanEditWords(): boolean {
       say();
     }
   }, [token]);
-  const now = useSyncExternalStore(subscribe, () => answer, () => "unknown" as Answer);
+  const now = useSyncExternalStore(
+    subscribe,
+    () => answer,
+    () => "unknown" as Answer
+  );
   return !!token && now === "yes";
 }
 
 /** Whether the switch is on, on this device. */
 export function useEditing(): boolean {
-  return useSyncExternalStore(subscribe, () => editing, () => false);
+  return useSyncExternalStore(
+    subscribe,
+    () => editing,
+    () => false
+  );
 }
 
 export function setEditing(on: boolean): void {

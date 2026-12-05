@@ -118,6 +118,7 @@ export default function GuideFeedback({
   onClose,
   context: given,
   shot: pasted,
+  prefill,
   onReports,
 }: {
   guide: string;
@@ -131,6 +132,8 @@ export default function GuideFeedback({
   context?: ReportContext | null;
   /** A picture pasted onto the page: the form opens with it attached. */
   shot?: Blob | null;
+  /** Words a door wrote for the person to start from (openGuideFeedbackWith). */
+  prefill?: string;
   /** Opens "Your reports" (the fix desk's panel, for a signed-in person). */
   onReports?: () => void;
 }) {
@@ -140,7 +143,7 @@ export default function GuideFeedback({
   const [cfg, setCfg] = useState<{ relayOn: boolean; villageName: string; hubName?: string | null; buildersSeePicture?: boolean } | null>(null);
   const [step, setStep] = useState<FormStep>("picture");
   const [kind, setKind] = useState<FeedbackKind>("bug");
-  const [detail, setDetail] = useState("");
+  const [detail, setDetail] = useState(prefill ?? "");
   const [title, setTitle] = useState("");
   const [titleTouched, setTitleTouched] = useState(false);
   // THE PICTURE, IN TWO HANDS (the fix desk's browser run, 4 Dec 2026). `shot` is what the editor shows while it is on
