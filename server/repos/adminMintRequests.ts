@@ -29,7 +29,7 @@ export interface MintRequestRow {
   /** What stood behind the grant (0407): cash put in, or any other contribution. */
   contribution: ContributionKind;
   /**
-   * The posting the approval makes, when the grant was asked for through a door that names its own (9999_fix_thanks):
+   * The posting the approval makes, when the grant was asked for through a door that names its own (0457_fix_thanks):
    * the fix desk's thanks in a minted token sets `fix_thanks` and `fix_thanks:<report>:<user>`. Null for every grant
    * asked for through the hand-mint itself, which posts `admin_mint` under `admin_mint:req:<id>` as it always did.
    */

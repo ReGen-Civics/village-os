@@ -1,5 +1,5 @@
 /**
- * THE FIX DESK'S THANKS: its rows and statements (docs/FIX_DESK_SPEC.md section 7a; migration 9999_fix_thanks).
+ * THE FIX DESK'S THANKS: its rows and statements (docs/FIX_DESK_SPEC.md section 7a; migration 0457_fix_thanks).
  *
  *   feedback_items     the reports, read here and written only for a report's size and a founder's "Confirm it works"
  *   feedback_thanks    one row per (report, person) once a person pressed Send or Skip; no row means still owed

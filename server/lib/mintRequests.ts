@@ -188,7 +188,7 @@ export async function approveMintRequest(deps: MintRequestDeps, input: ApproveIn
   }
 
   /*
-   * THE POSTING THE ROW NAMES (9999_fix_thanks). A grant asked for through the hand-mint posts `admin_mint` under
+   * THE POSTING THE ROW NAMES (0457_fix_thanks). A grant asked for through the hand-mint posts `admin_mint` under
    * `admin_mint:req:<id>`, as it always has. A grant the fix desk's thanks asked for (server/lib/handMint.ts, its `tag`)
    * carries its own source and key, so the thanks it pays can never move twice whichever door moves it. Only the one
    * source that door writes is honoured; any other value on the row is refused and the claim is put back.

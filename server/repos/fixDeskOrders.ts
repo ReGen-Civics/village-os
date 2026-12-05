@@ -177,7 +177,7 @@ export async function lapseClaim(db: Db, id: string): Promise<boolean> {
   return Number(res.affectedRows ?? 0) > 0;
 }
 
-// ── A builder's before and after pictures (docs/FIX_DESK_SPEC.md 7b; migration 9999_fix_desk_pictures.sql) ──────────
+// ── A builder's before and after pictures (docs/FIX_DESK_SPEC.md 7b; migration 0456_fix_desk_pictures.sql) ──────────
 
 /** One stored picture's row. `fileName` is the stamped name in the private folder, never shown to a builder. */
 export interface PictureRow {
