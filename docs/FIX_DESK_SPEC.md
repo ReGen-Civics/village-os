@@ -469,7 +469,7 @@ A village that keeps its own fork runs the same workflow in its fork, pointed at
 
 ### 8.4 Knowing a fix is live, with no call to GitHub
 
-Each fix's pull request adds one line, the report's id, to `shared/fixDeskLanded.ts` (`.gitattributes` gives the file `merge=union`, so two fixes never conflict). A job on the village, `fix-desk-live`, marks a `planned` row `done` and `work_state: live` when its id is in the list the running code carries, and tells the reporters with the link from 2.3. "Live" is therefore true exactly when this village runs code that holds the fix, on any village, whoever built it.
+Each fix's pull request adds one line, the report's id, to `shared/fixDeskLanded.ts` (`.gitattributes` gives the file `merge=union`, so two fixes never conflict). A job on the village, `fix-desk-live`, marks a `planned` row `done` and `work_state: live` when its id is in the list the running code carries, and tells the reporters with the link from 2.3. "Live" is therefore true exactly when this village runs code that holds the fix, on any village, whoever built it. The job runs when the scheduler finds it due (it checks every 5 minutes, and the job is due 15 minutes after its last run, on any process), which is not at boot, so the server also runs it once about 20 seconds after it starts listening (`fixDeskLiveAfterBoot`, only where background work runs): a new release marks the fixes it carries live within a minute of starting.
 
 ### 8.5 The lane, read from the diff
 
