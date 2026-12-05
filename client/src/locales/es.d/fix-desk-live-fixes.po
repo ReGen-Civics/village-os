@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the fix desk's live fixes, 4 Dec 2026
+msgctxt "fix desk, your reports: back to the form, with what was entered still there"
+msgid "Back to the form"
+msgstr "Volver al formulario"
+
+# needs-native-review: the fix desk's live fixes, 4 Dec 2026
+msgctxt "old admin, feedback tab: the notice that the fixes board lives in the garden"
+msgid "The board for these now lives in the Garden: The Fire, Fixes & features. There each report is sorted, shows where it stands, and keeps its conversation with the person who sent it. This old list goes away on 12 December."
+msgstr "El tablero para estos ahora vive en el Jardín: El Fuego, Arreglos y funciones. Allí cada reporte se ordena, muestra en qué punto está y guarda su conversación con la persona que lo envió. Esta lista antigua desaparece el 12 de diciembre."
+
+# needs-native-review: the fix desk's live fixes, 4 Dec 2026
+msgctxt "old admin, feedback tab: the button that returns to the garden on the fixes board"
+msgid "Open the board in the Garden"
+msgstr "Abrir el tablero en el Jardín"
