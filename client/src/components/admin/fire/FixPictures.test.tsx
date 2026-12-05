@@ -43,7 +43,9 @@ function serve(opts: { pictures?: unknown[]; review?: unknown; measure?: unknown
       calls.push({ url: u, method: init.method ?? "GET", body: init.body ? JSON.parse(String(init.body)) : null });
       if (u.endsWith("/admin/feedback")) return new Response(JSON.stringify({ items: [ROW, WAITING], totals: { all: 2 }, relayOn: false, relayDialOn: false, hubConfigured: true, desk: { on: true, greenLane: "hold" } }), { status: 200 });
       if (/\/pictures$/.test(u)) return new Response(JSON.stringify({ pictures: opts.pictures ?? [], review: opts.review ?? null, measure: opts.measure ?? null, claimedBy: opts.claimedBy ?? null }), { status: 200 });
-      if (/\/pictures\/[^/]+$/.test(u)) return new Response(new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" }), { status: 200 });
+      // Bytes with a type header, never a Blob: on Node 22 (CI) a Response refuses this environment's own Blob
+      // ("object.stream is not a function"), so every picture read as failed there while Node 25 let it through.
+      if (/\/pictures\/[^/]+$/.test(u)) return new Response(new Uint8Array([137, 80, 78, 71]), { status: 200, headers: { "Content-Type": "image/png" } });
       if (u.endsWith("/review")) return new Response(JSON.stringify(opts.answer?.body ?? {}), { status: opts.answer?.status ?? 200 });
       return new Response("{}", { status: 404 });
     }),
