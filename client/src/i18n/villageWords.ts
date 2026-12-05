@@ -86,11 +86,11 @@ export function layVillageWords(): void {
   const messages = i18n.messages as Record<string, unknown>;
   const catalog = base.catalog();
   let moved = laid.size > 0;
-  for (const id of laid) {
+  laid.forEach((id) => {
     const under = has(catalog, id) ? catalog[id] : base.english[id];
     if (under === undefined) delete messages[id];
     else messages[id] = under;
-  }
+  });
   laid.clear();
   const put = (layer: Layer | undefined, onlyUntranslated: boolean) => {
     if (!layer) return;
@@ -150,7 +150,7 @@ export function loadVillageWords(wordsVersion: Versions | null | undefined): voi
   versions = wordsVersion ?? {};
   askedFor = i18n.locale;
   // A language that no longer has a version has no published change: forget it, so it is asked for if one comes back.
-  for (const locale of [...asked.keys()]) {
+  for (const locale of Array.from(asked.keys())) {
     if (versions[locale]) continue;
     asked.delete(locale);
     setVillageWords(locale, {});
@@ -174,7 +174,7 @@ export async function loadMyWords(): Promise<void> {
     if (!r.ok) return;
     const body = (await r.json()) as { mine?: Record<string, CompiledCatalog> } | null;
     const next = body?.mine && typeof body.mine === "object" ? body.mine : {};
-    for (const locale of new Set([...Object.keys(mine), ...Object.keys(next)])) setMyWords(locale, next[locale] ?? {});
+    for (const locale of Object.keys({ ...mine, ...next })) setMyWords(locale, next[locale] ?? {});
   } catch {
     // The holder keeps what they had; the page reads as the platform's words and the village's.
   }

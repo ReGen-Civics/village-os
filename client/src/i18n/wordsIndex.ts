@@ -65,7 +65,7 @@ export function clearWordsIndex(): void {
 function matchesFor(text: string): WordsMatch[] | null {
   const folded = fold(text);
   const byId = folded ? index.get(folded) : undefined;
-  return byId ? [...byId.values()] : null;
+  return byId ? Array.from(byId.values()) : null;
 }
 
 /** The text node under a screen point, where the browser can say (no jsdom, and not every engine). */
@@ -85,7 +85,7 @@ function nodeAt(at: { x: number; y: number }): Node | null {
 function tryElement(el: Element, at?: { x: number; y: number }): { matches: WordsMatch[]; text: string } | null {
   const whole = matchesFor(el.textContent ?? "");
   if (whole) return { matches: whole, text: whole[0].text };
-  const pieces = [...el.childNodes].filter((n) => n.nodeType === 3 && fold(n.textContent ?? ""));
+  const pieces = Array.from(el.childNodes).filter((n) => n.nodeType === 3 && fold(n.textContent ?? ""));
   const under = at ? nodeAt(at) : null;
   const ordered = under && pieces.includes(under as ChildNode) ? [under, ...pieces.filter((n) => n !== under)] : pieces;
   for (const piece of ordered) {

@@ -149,7 +149,7 @@ describe("findWords", () => {
     const p = screen.getByTestId("p");
     // Without a point, the first message that matches is the answer; with one, the text under it.
     expect(findWords(p)?.text).toBe("First message here");
-    const second = [...p.childNodes].find((n) => n.textContent === "Second message here")!;
+    const second = Array.from(p.childNodes).find((n) => n.textContent === "Second message here")!;
     const range = { startContainer: second, startOffset: 3 };
     (document as unknown as { caretRangeFromPoint: unknown }).caretRangeFromPoint = () => range;
     expect(findWords(p, { x: 10, y: 10 })?.text).toBe("Second message here");
