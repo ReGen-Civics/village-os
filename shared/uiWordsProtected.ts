@@ -73,7 +73,7 @@ export const PROTECTED_PATHS: readonly ProtectedPath[] = [
 
   // Consent boxes in the apply and membership flows.
   { group: "consent_boxes", path: "client/src/pages/RequestMembership.tsx", screen: "asking for membership" },
-  { group: "consent_boxes", path: "client/src/pages/SeatApplication.tsx", screen: "applying for a seat" },
+  { group: "consent_boxes", path: "client/src/pages/SeatApplication.tsx", screen: "applying for a role" },
   { group: "consent_boxes", path: "client/src/components/fireflyPath/ApplySteps.tsx", screen: "the steps of an application, with its agreement boxes" },
   { group: "consent_boxes", path: "client/src/components/fireflyPath/applyWords.ts", screen: "the words of the application's steps and agreement boxes" },
   { group: "consent_boxes", path: "client/src/components/fireflyPath/applyWordsT.ts", screen: "the words of the application's steps and agreement boxes" },
