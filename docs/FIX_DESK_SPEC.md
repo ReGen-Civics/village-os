@@ -306,7 +306,7 @@ It cannot see the picture: `callAssistant` carries no image today. The note says
 
 ### 6.3 The work order (`work_brief`)
 
-Written by the judge in its own words: a first line that is its title, then what is wrong or wanted, where (the path and view), what done looks like, and what it could not tell. It is scrubbed in code (emails, phone numbers, long digit runs) before it is stored, because on the GitHub route it becomes a public issue. **It never quotes the person at length, never names them, and never carries the picture.** A person at the desk may edit it before accepting.
+Written by the judge in its own words: a first line that is a short title of a few words, then a blank line, then what is wrong or wanted, where (the path and view), what done looks like, and what it could not tell. It is scrubbed in code (emails, phone numbers, long digit runs) before it is stored, because on the GitHub route it becomes a public issue. **It never quotes the person at length, never names them, and never carries the picture.** A person at the desk may edit it before accepting.
 
 ### 6.4 Who is accepted without a wait
 
@@ -429,7 +429,7 @@ interface FixOrder {
   claimedBy: string | null;   // the label the claiming builder gave
   kind: "bug" | "idea";
   lane: "green" | "yellow";   // a red item is never an order
-  title: string;              // the judge's own title: the brief's first line
+  title: string;              // the judge's own title: the brief's first line, held to a title by titleOfBrief (its first sentence, at most 90 characters, cut at a word with an ellipsis)
   brief: string;              // section 6.3
   pagePath: string | null;
   view: { place?: string; view?: string; tab?: string } | null;

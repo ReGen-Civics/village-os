@@ -5,7 +5,7 @@
  * route answers with these bodies is server/routes/fixDeskOrders.db.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import { DESK_ERRORS, FIX_ORDER_KEYS, MEASURE_FILES_MAX, MEASURE_LINES_MAX, readMeasure } from "./fixDeskOrders";
+import { DESK_ERRORS, FIX_ORDER_KEYS, MEASURE_FILES_MAX, MEASURE_LINES_MAX, TITLE_MAX, readMeasure, titleOfBrief } from "./fixDeskOrders";
 
 /*
  * THE ORDER'S KEYS, PINNED BY HAND. The HTTP walk compares an answer with FIX_ORDER_KEYS, which only proves the two
@@ -76,5 +76,74 @@ describe("the desk's refusals", () => {
     expect(DESK_ERRORS.alreadyTaken.message).toBe("Someone else has already taken this one.");
     expect(DESK_ERRORS.noPicture.message).toBe("There is no picture a builder may see for this one.");
     expect(DESK_ERRORS.pausedAfterWrongKeys.whatToDo).toMatch(/^Wait an hour/);
+  });
+});
+
+/*
+ * A FIX'S TITLE (tested on a live village, 4 Dec 2026): the judge wrote a paragraph on the brief's first line and the
+ * old rule cut it at 200 characters mid-sentence with no mark. Every row is what a person reads on /fixes, in the
+ * Store's thanks list, in the thanks notice, in a builder's order and as the GitHub issue's title.
+ */
+describe("a fix's title", () => {
+  const LIVE =
+    "Add a Back button to the reports list view inside the reports panel. When a member opens and reads a report, they can click Back to return to the form for sending a new fix or feature, without closing the panel.\nThe rest of the order.";
+  const count = (s: string) => Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(s)).length;
+  const exactly90 = "Show the opening hours of the tool shed on its page, under the heading, in a village's own";
+  const cafe90 = `${"Café 👍 ñandú ".repeat(6)}Café 👨‍👩‍👧 ñandú`;
+
+  const table: Array<[string, string, string]> = [
+    ["the live village's line takes its first sentence", LIVE, "Add a Back button to the reports list view inside the reports panel"],
+    ["a short line is its own title", "Older fix title\nThe rest of the work order.", "Older fix title"],
+    ["a Spanish line takes its first sentence", "Añadir un botón Atrás en la lista de informes. Cuando un miembro abre un informe, puede volver al formulario.", "Añadir un botón Atrás en la lista de informes"],
+    ["a Spanish question keeps its marks", "¿Por qué no carga el mapa en el móvil? Al abrirlo se queda en blanco.", "¿Por qué no carga el mapa en el móvil?"],
+    ["a version number is not a sentence end", "Update the footer to say 1.4.48 on every page. It still shows the old one.", "Update the footer to say 1.4.48 on every page"],
+    ["an address is not a sentence end", "Fix the link to village.example.org on the welcome page. It opens a blank tab.", "Fix the link to village.example.org on the welcome page"],
+    ["a file name is not a sentence end", "The heading in Fixes.tsx is spelled wrong. Change Fxes to Fixes.", "The heading in Fixes.tsx is spelled wrong"],
+    ["a decimal is not a sentence end", "Show 3.5 hours as the default shift length. Members asked for it.", "Show 3.5 hours as the default shift length"],
+    ["an English abbreviation is not a sentence end", "Show tools, e.g. Hammer and saw, on the shed page. Today it shows none.", "Show tools, e.g. Hammer and saw, on the shed page"],
+    ["a Spanish abbreviation is not a sentence end", "Corregir la dirección Av. Central en el mapa. Aparece en otro sitio.", "Corregir la dirección Av. Central en el mapa"],
+    ["a first sentence too short to stand alone keeps the line", "Bug. The map shows nothing on phones.", "Bug. The map shows nothing on phones"],
+    ["a heading mark comes off", "## Wall heading typo\nThe heading says Gratitdue.", "Wall heading typo"],
+    [
+      "one long sentence is cut at a word, with no trailing comma or connective",
+      "The quest list on the members page stops scrolling halfway down on small phones, and the rest of the quests cannot be reached at all",
+      "The quest list on the members page stops scrolling halfway down on small phones…",
+    ],
+    [
+      "a long Spanish sentence is cut the same way",
+      "La lista de misiones de la página de miembros deja de desplazarse a la mitad en los teléfonos pequeños y no se ve el resto",
+      "La lista de misiones de la página de miembros deja de desplazarse a la mitad…",
+    ],
+    ["one very long word is the only cut inside a word", "Z".repeat(150), `${"Z".repeat(89)}…`],
+    ["a line exactly at the limit stays whole", exactly90, exactly90],
+    ["one character over the limit is cut", `${exactly90}s`, "Show the opening hours of the tool shed on its page, under the heading, in a village's…"],
+    ["emoji and accented letters count as one character each", cafe90, cafe90],
+    ["a blank brief has no title", " \n\t\n ", ""],
+  ];
+
+  it.each(table)("%s", (_name, brief, want) => {
+    expect(titleOfBrief(brief)).toBe(want);
+  });
+
+  it("the fixtures measure what their names say", () => {
+    expect(count(exactly90)).toBe(TITLE_MAX);
+    expect(count(cafe90)).toBe(TITLE_MAX);
+    expect(new TextEncoder().encode(cafe90).length, "far more bytes than characters").toBeGreaterThan(TITLE_MAX + 30);
+  });
+
+  it("every title fits, is never empty for a line with words, and never ends on a comma, a connective or a cut word", () => {
+    for (const [, brief] of table) {
+      const t = titleOfBrief(brief);
+      expect(count(t)).toBeLessThanOrEqual(TITLE_MAX);
+      if (brief.trim()) expect(t.length).toBeGreaterThan(0);
+      expect(t).not.toMatch(/[,;:]…?$/);
+      expect(t).not.toMatch(/\s(and|or|the|a|to|of|y|de|la|el|en|para)…$/i);
+      if (t.endsWith("…") && /\s/.test(t)) {
+        const kept = t.slice(0, -1);
+        const line = brief.split("\n")[0];
+        expect(line.startsWith(kept)).toBe(true);
+        expect(line.charAt(kept.length)).toMatch(/[\s,]/);
+      }
+    }
   });
 });

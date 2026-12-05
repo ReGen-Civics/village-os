@@ -100,6 +100,9 @@ describe("the words and the key", () => {
     expect(thanksSentence("also_reported", "The wall loads again", true)).toBe("Game Builder thanks you for also reporting: The wall loads again.");
     expect(thanksSentence("reported", null, true)).toBe("Game Builder thanks you for your feedback.");
     expect(thanksSentence("reported", "The wall", false)).toBe("Thanks for helping fix: The wall");
+    // A title that already closes (a question, or one cut with an ellipsis) takes no second mark.
+    expect(thanksSentence("reported", "¿Por qué no carga el mapa?", true)).toBe("Game Builder thanks you for your feedback: ¿Por qué no carga el mapa?");
+    expect(thanksSentence("reported", "The quest list stops scrolling…", true)).toBe("Game Builder thanks you for your feedback: The quest list stops scrolling…");
   });
   it("one key per (report, person), the same on every path", () => {
     expect(thanksKey("fb-1", "u-2")).toBe("fix_thanks:fb-1:u-2");
