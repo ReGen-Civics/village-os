@@ -42,6 +42,47 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.48 (2026-12-05)
+
+### What changed for your village
+
+- **Thanks in tokens for the people whose reports became fixes.** In Admin, the Store has a new list, "Thanks for fixes".
+  - It shows each person whose report became a fix that is live and that a founder has confirmed works: what they helped with, the size of each fix, what is owed and what was already sent. You can send one person's whole total in one press, or one fix at a time, or skip one with a sentence saying why.
+  - **Nothing is sent until a founder confirms the fix works, and nothing is ever sent without a person pressing Send.** Nobody can send thanks to themselves, an AI helper's account can never send it, and the same thanks can never be sent twice.
+  - **The amounts are yours to set:** 1 for a small fix, 5 for a medium one, 10 for a large one to begin with. The size comes from the builder's own count of the change when there is one, and from the judge otherwise; the judge alone never calls a fix large. You can set a size by hand, except on a report you sent yourself. Someone who reported the same thing as another person gets the small amount.
+  - **Paid in Gratitude unless you choose another token.** In Gratitude, the thanks comes from the village itself under the name "Game Builder", up to a limit each moon that you set (200 to begin with). It counts in that person's share of the moon's Gratitude pool like any other Gratitude they received. The Game Builder is the village and never counts as a person: it is not a face on the gratitude wall's web, it retires no example cards, and it is not counted among the people who thanked someone.
+  - The gratitude wall says only "Game Builder thanks you for helping improve the village." What the fix was about stays in that person's own notification and in Your reports, so the public wall never shows what somebody reported.
+  - If your village requires a second signature above an amount, a thanks above that amount waits for one too, and the person being thanked cannot be the one who signs.
+- **A builder can show you its fix before it lands.** A builder working on an accepted report can attach up to four pictures, each marked before or after. They appear on the report's card in the Fire, with what the builder says it changed ("3 files, 41 changed lines, no change to the database"). An admin answers **Looks right** or **Not yet** with one sentence. The builder reads that sentence, and on a village that shows orders as GitHub issues it is written there too, so the form refuses a sentence that names a member. Pictures are of a test village, never of a member's screen. They are kept in a private folder, only admins can open them, and they are removed when a build is given up or handed to someone else.
+- **A warning when a fix makes a page worse.** Once an hour the village looks at each fix that went live in the last seven days and compares the errors people's browsers reported on that page in the two days after with the two days before. If they rose (at least three more, and at least double), the report comes back to "Waiting on you" on the board with one plain sentence and both numbers. Press **Seen** once you have looked. Nothing is ever undone by the village on its own.
+- **A page that shows what people's reports changed.** Signed-in people can open "What reports changed" from the footer or from Your reports: every fix that is live, newest first, in a line of plain words, with how many people reported it. A person's first name shows beside a fix only if they turned on "Show my name beside fixes I reported" in Your reports. It is off until they do. A fix that touched money, signing in or members' details is listed without its detail.
+- **Smaller things found by testing Fixes & features on a live village:**
+  - Your reports has a Back button to the form.
+  - The footer has a clear Fixes & features button, and the phone's round button is easier to see.
+  - A report that calls itself a test is never accepted without a person, and the judge no longer takes a report's own word that something was checked or approved.
+  - The old admin's Feedback tab points to the new board.
+  - The form no longer asks for more detail before you have typed anything.
+- **A builder's tool says more.** `scripts/fix-desk.mjs` can attach pictures (`attach`), reads one order correctly (`show`), gives a refused picture its own plain sentence and exit code, and only sends a picture file from the folder it is run in or the computer's temporary folder.
+
+### What you must do
+
+Nothing. Thanks are only sent by a person, from the Store.
+
+If you use the fix desk and want to thank people in tokens:
+1. A founder confirms each live fix works, on its row in the Store's "Thanks for fixes" list.
+2. Look at the three amounts and the token beside the list, and change them if you wish.
+3. Press Send for a person, or for one fix.
+
+### Does it touch your data
+
+Two migrations, both additions only.
+- `0456_fix_desk_pictures`: one new table for builders' before and after pictures.
+- `0457_fix_thanks`: one new table that records each thanks, and two new empty columns and an index on the table of grants waiting for a second signature.
+
+Nothing existing is changed or removed. Going back to 1.4.47 is safe. One thing to know if you do: a thanks that was waiting for a second signature when you went back would be signed by 1.4.47 as an ordinary grant by hand, so finish or decline waiting ones first.
+
+---
+
 ## 1.4.47 (2026-12-04)
 
 ### What changed for your village
