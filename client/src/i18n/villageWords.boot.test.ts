@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activateLocale, i18n, registerEnglish } from "./i18n";
-import { clearMyWords, loadMyWords, loadVillageWords, setMyWords, setVillageWords } from "./villageWords";
+import { loadMyWords } from "./holderWords";
+import { clearMyWords, loadVillageWords, setMyWords, setVillageWords } from "./villageWords";
 
 /**
  * BOOT (spec section 8.1): the config says which languages have published changes (`wordsVersion`),
@@ -9,12 +10,17 @@ import { clearMyWords, loadMyWords, loadVillageWords, setMyWords, setVillageWord
  * waiting words come from one read of GET /api/words-desk, asked only of a person who holds the power.
  */
 
-const held = vi.hoisted(() => ({ value: null as ReadonlySet<string> | null }));
-vi.mock("@/lib/myCapabilities", () => ({ heldCapabilities: async () => held.value }));
+/** The keys the stand-in server says this person holds; null is a visitor with no sign-in. */
+const held = { value: null as ReadonlySet<string> | null };
 
 /** A stand-in for the server's answer. A plain object, never a `new Response(new Blob(...))`. */
 const answer = (body: unknown, ok = true) => ({ ok, status: ok ? 200 : 500, json: async () => body }) as unknown as Response;
 const settle = () => new Promise<void>((done) => setTimeout(done, 0));
+
+const signIn = (keys: string[]) => {
+  localStorage.setItem("village-auth-token", "tok");
+  held.value = new Set(keys);
+};
 
 let calls: string[];
 let routes: Record<string, () => Promise<Response> | Response>;
@@ -23,11 +29,13 @@ beforeEach(() => {
   calls = [];
   routes = {};
   held.value = null;
+  localStorage.clear();
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       calls.push(url);
+      if (url === "/api/me/capabilities") return answer({ capabilities: [...(held.value ?? [])] });
       const route = routes[url];
       if (!route) throw new Error(`no stand-in for ${url}`);
       return route();
@@ -170,28 +178,35 @@ describe("the village's published words", () => {
 describe("the holder's waiting words", () => {
   const desk = (mine: unknown) => () => answer({ on: true, mine });
 
-  it("are not asked for when nobody is signed in", async () => {
-    held.value = null;
+  it("are not asked for when nobody is signed in: no request at all", async () => {
     await loadMyWords();
     expect(calls).toEqual([]);
   });
 
-  it("are not asked for by a person who does not hold the power", async () => {
-    held.value = new Set(["quests.review"]);
+  it("are not asked for by a person who does not hold the power: the desk is never called", async () => {
+    signIn(["quests.review"]);
     await loadMyWords();
-    expect(calls).toEqual([]);
+    expect(calls).toEqual(["/api/me/capabilities"]);
+  });
+
+  it("are not asked for when the server will not say what the person holds", async () => {
+    signIn(["story.tell"]);
+    routes["/api/words-desk"] = desk({ en: { bt1: ["Waiting one"] } });
+    (fetch as unknown as ReturnType<typeof vi.fn>).mockImplementationOnce(async () => answer({}, false));
+    await loadMyWords();
+    expect(calls).not.toContain("/api/words-desk");
   });
 
   it("are read once from the words desk for a holder, and laid", async () => {
-    held.value = new Set(["story.tell"]);
+    signIn(["story.tell"]);
     routes["/api/words-desk"] = desk({ en: { bt1: ["Waiting one"] }, es: {} });
     await loadMyWords();
-    expect(calls).toEqual(["/api/words-desk"]);
+    expect(calls).toEqual(["/api/me/capabilities", "/api/words-desk"]);
     expect(i18n._("bt1")).toBe("Waiting one");
   });
 
   it("are laid over the village's live ones", async () => {
-    held.value = new Set(["story.tell"]);
+    signIn(["story.tell"]);
     setVillageWords("en", { bt1: ["Live one"] });
     routes["/api/words-desk"] = desk({ en: { bt1: ["Waiting one"] } });
     await loadMyWords();
@@ -199,7 +214,7 @@ describe("the holder's waiting words", () => {
   });
 
   it("drop a language the desk no longer lists when they are read again", async () => {
-    held.value = new Set(["story.tell"]);
+    signIn(["story.tell"]);
     routes["/api/words-desk"] = desk({ en: { bt1: ["Waiting one"] } });
     await loadMyWords();
     routes["/api/words-desk"] = desk({});
@@ -208,7 +223,7 @@ describe("the holder's waiting words", () => {
   });
 
   it("keep what is laid when the desk answers with an error, and say nothing", async () => {
-    held.value = new Set(["story.tell"]);
+    signIn(["story.tell"]);
     routes["/api/words-desk"] = desk({ en: { bt1: ["Waiting one"] } });
     await loadMyWords();
     routes["/api/words-desk"] = () => answer({ error: "no" }, false);
@@ -217,7 +232,7 @@ describe("the holder's waiting words", () => {
   });
 
   it("go when the person signs out", async () => {
-    held.value = new Set(["story.tell"]);
+    signIn(["story.tell"]);
     routes["/api/words-desk"] = desk({ en: { bt1: ["Waiting one"] } });
     await loadMyWords();
     clearMyWords();

@@ -25,36 +25,33 @@ import type { CompiledCatalog } from "./i18n";
 type Compiled = ReadonlyArray<string | ReadonlyArray<unknown>>;
 type Layer = Record<string, Compiled>;
 
-/** What i18n.ts hands over once, so this file never imports its values (that import would be a cycle). */
-interface Base {
-  /** The active language's catalog, as `activateLocale` was given it. */
-  catalog: () => CompiledCatalog;
-  /** The English the build moved out of the chunks, kept for the life of the page. */
-  english: CompiledCatalog;
-}
-
 const SOURCE = "en";
-const ID = /^[A-Za-z0-9_-]{1,16}$/;
+const ID = /^[\w-]{1,16}$/;
 const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
 
-let base: Base = { catalog: () => ({}), english: {} };
+/** What i18n.ts keeps current, so this file never imports its values (that import would be a cycle). */
+export const wordsBase: {
+  /** The active language's catalog, as `activateLocale` was given it. */
+  catalog: CompiledCatalog;
+  /** The English the build moved out of the chunks, kept for the life of the page. */
+  english: CompiledCatalog;
+} = { catalog: {}, english: {} };
+
 const village: Record<string, Layer> = {};
 const mine: Record<string, Layer> = {};
 const preview: Layer = {};
 /** The ids this file has written over the loaded set, so the next lay can put each one back first. */
 const laid = new Set<string>();
 
-export function bindWordsBase(next: Base): void {
-  base = next;
-}
-
-/** Only an array under an id the catalog could have made: an answer from a server is not trusted to be either. */
+/**
+ * Only an array under an id the catalog could have made: an answer from a server is not trusted to be either. The layers are
+ * plain objects read by their own keys, so a key named "__proto__" sets a prototype nobody reads and never reaches the loaded set.
+ */
 function clean(messages: CompiledCatalog): Layer {
-  const out: Layer = Object.create(null);
-  for (const id of Object.keys(messages ?? {})) {
-    const compiled = messages[id];
-    if (ID.test(id) && Array.isArray(compiled)) out[id] = compiled as Compiled;
-  }
+  const out: Layer = {};
+  Object.keys(messages ?? {}).forEach((id) => {
+    if (ID.test(id) && Array.isArray(messages[id])) out[id] = messages[id] as Compiled;
+  });
   return out;
 }
 
@@ -67,6 +64,12 @@ export function setVillageWords(locale: string, messages: CompiledCatalog): void
 /** Remember the holder's waiting changes for a language (replacing what was held for it) and lay them. */
 export function setMyWords(locale: string, messages: CompiledCatalog): void {
   mine[locale] = clean(messages);
+  layVillageWords();
+}
+
+/** Forget the holder's waiting changes (signed out, or a person who no longer holds the power). */
+export function clearMyWords(): void {
+  Object.keys(mine).forEach((locale) => delete mine[locale]);
   layVillageWords();
 }
 
@@ -84,33 +87,30 @@ export function previewWords(id: string, compiled: Compiled | null): void {
 export function layVillageWords(): void {
   const locale = i18n.locale;
   const messages = i18n.messages as Record<string, unknown>;
-  const catalog = base.catalog();
+  const { catalog, english } = wordsBase;
   let moved = laid.size > 0;
   laid.forEach((id) => {
-    const under = has(catalog, id) ? catalog[id] : base.english[id];
+    const under = has(catalog, id) ? catalog[id] : english[id];
     if (under === undefined) delete messages[id];
     else messages[id] = under;
   });
   laid.clear();
-  const put = (layer: Layer | undefined, onlyUntranslated: boolean) => {
-    if (!layer) return;
-    for (const id of Object.keys(layer)) {
-      if (onlyUntranslated && has(catalog, id)) continue;
-      messages[id] = layer[id];
+  // Lowest first. The `true` layers are English under another language: only for ids its catalog does not translate.
+  const layers: Array<[Layer | undefined, boolean]> = [
+    [village[SOURCE], locale !== SOURCE],
+    [village[locale], false],
+    [mine[SOURCE], locale !== SOURCE],
+    [mine[locale], false],
+    [preview, false],
+  ];
+  layers.forEach(([layer, untranslated]) => {
+    Object.keys(layer ?? {}).forEach((id) => {
+      if (untranslated && has(catalog, id)) return;
+      messages[id] = layer![id];
       laid.add(id);
       moved = true;
-    }
-  };
-  if (locale !== SOURCE) {
-    put(village[SOURCE], true);
-    put(village[locale], false);
-    put(mine[SOURCE], true);
-    put(mine[locale], false);
-  } else {
-    put(village[SOURCE], false);
-    put(mine[SOURCE], false);
-  }
-  put(preview, false);
+    });
+  });
   if (moved) i18n.load(locale, {});
   // A language switched to after boot has its own published words to fetch (once per switch).
   if (locale !== askedFor) {
@@ -124,22 +124,21 @@ export function layVillageWords(): void {
 type Versions = Record<string, string | null | undefined>;
 let versions: Versions = {};
 /** The version of each language already asked for, so one version is fetched once. */
-const asked = new Map<string, string>();
+const asked: Record<string, string | undefined> = {};
 let askedFor = "";
 
 function fetchWords(locale: string): void {
   const version = versions[locale];
-  if (!version || asked.get(locale) === version) return;
-  asked.set(locale, version);
-  fetch(`/api/words/${encodeURIComponent(locale)}?v=${encodeURIComponent(version)}`)
+  if (!version || asked[locale] === version) return;
+  asked[locale] = version;
+  fetch(`/api/words/${locale}?v=${encodeURIComponent(version)}`)
     .then((r) => (r.ok ? r.json() : null))
     .then((body: { messages?: unknown } | null) => {
-      const messages = body?.messages;
-      if (messages && typeof messages === "object") setVillageWords(locale, messages as CompiledCatalog);
-      else asked.delete(locale);
+      if (typeof body?.messages === "object" && body.messages) setVillageWords(locale, body.messages as CompiledCatalog);
+      else asked[locale] = undefined;
     })
     // A failed read leaves the platform's words, and is asked again the next time the language is switched to.
-    .catch(() => asked.delete(locale));
+    .catch(() => (asked[locale] = undefined));
 }
 
 /**
@@ -150,38 +149,11 @@ export function loadVillageWords(wordsVersion: Versions | null | undefined): voi
   versions = wordsVersion ?? {};
   askedFor = i18n.locale;
   // A language that no longer has a version has no published change: forget it, so it is asked for if one comes back.
-  for (const locale of Array.from(asked.keys())) {
-    if (versions[locale]) continue;
-    asked.delete(locale);
+  Object.keys(asked).forEach((locale) => {
+    if (versions[locale] || !asked[locale]) return;
+    asked[locale] = undefined;
     setVillageWords(locale, {});
-  }
+  });
   fetchWords(SOURCE);
   fetchWords(i18n.locale);
-}
-
-/**
- * The holder's waiting changes, read once after sign-in from GET /api/words-desk (`mine`). Asked only of a person
- * the server says holds `story.tell`; everyone else makes no request. Its code loads lazily, so the first page
- * does not carry it. A failed read changes nothing.
- */
-export async function loadMyWords(): Promise<void> {
-  try {
-    const { heldCapabilities } = await import("@/lib/myCapabilities");
-    const held = await heldCapabilities();
-    if (!held?.has("story.tell")) return clearMyWords();
-    const { gameFetch } = await import("@/lib/gameApi");
-    const r = await gameFetch("/api/words-desk");
-    if (!r.ok) return;
-    const body = (await r.json()) as { mine?: Record<string, CompiledCatalog> } | null;
-    const next = body?.mine && typeof body.mine === "object" ? body.mine : {};
-    for (const locale of Object.keys({ ...mine, ...next })) setMyWords(locale, next[locale] ?? {});
-  } catch {
-    // The holder keeps what they had; the page reads as the platform's words and the village's.
-  }
-}
-
-/** Forget the holder's waiting changes (signed out, or a person who no longer holds the power). */
-export function clearMyWords(): void {
-  for (const locale of Object.keys(mine)) delete mine[locale];
-  layVillageWords();
 }

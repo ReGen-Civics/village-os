@@ -10,14 +10,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const auth = { user: null as null | { id: string; prefs?: { locale?: string } } };
 const config = { value: null as null | { wordsVersion?: Record<string, string | null> } };
-const held = { value: null as ReadonlySet<string> | null };
+const held = { value: [] as string[] };
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("@/lib/gameApi", () => ({
   useGameConfig: () => config.value,
   authToken: () => (auth.user ? "tok" : null),
   gameFetch: (path: string) => fetch(path),
 }));
-vi.mock("@/lib/myCapabilities", () => ({ heldCapabilities: async () => held.value }));
 
 import { Trans } from "./runtime";
 import { LocaleRoot } from "./LocaleRoot";
@@ -35,7 +34,7 @@ beforeEach(() => {
   localStorage.clear();
   auth.user = null;
   config.value = null;
-  held.value = null;
+  held.value = [];
   requested = [];
   registerEnglish({ rt1: ["Platform words"] });
   vi.stubGlobal("navigator", { ...navigator, languages: ["en-US"], language: "en-US" });
@@ -45,6 +44,7 @@ beforeEach(() => {
       const url = String(input);
       requested.push(url);
       if (url.startsWith("/api/words/en")) return answer({ messages: { rt1: ["Village words"] } });
+      if (url === "/api/me/capabilities") return answer({ capabilities: held.value });
       if (url === "/api/words-desk") return answer({ on: true, mine: { en: { rt1: ["My waiting words"] } } });
       return answer({ messages: {} });
     }),
@@ -89,7 +89,7 @@ describe("LocaleRoot and the village's words", () => {
   it("reads a holder's waiting words once and shows them over the village's", async () => {
     config.value = { wordsVersion: { en: "abc123" } };
     auth.user = { id: "u1" };
-    held.value = new Set(["story.tell"]);
+    held.value = ["story.tell"];
     render(<LocaleRoot><Probe /></LocaleRoot>);
     await waitFor(() => expect(screen.getByTestId("words").textContent).toBe("My waiting words"));
     expect(requested.filter((u) => u === "/api/words-desk")).toHaveLength(1);
@@ -97,7 +97,7 @@ describe("LocaleRoot and the village's words", () => {
 
   it("does not ask the desk of a signed-in member who lacks the power", async () => {
     auth.user = { id: "u2" };
-    held.value = new Set(["quests.review"]);
+    held.value = ["quests.review"];
     render(<LocaleRoot><Probe /></LocaleRoot>);
     await screen.findByText("Platform words");
     await act(async () => {});

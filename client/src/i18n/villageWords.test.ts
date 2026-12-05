@@ -232,5 +232,6 @@ describe("what a server answer may carry", () => {
     expect(read("lx1")).toBe("Plain");
     expect(i18n.messages).not.toHaveProperty("a b");
     expect(Object.keys(i18n.messages)).not.toContain("__proto__");
+    expect(Array.isArray(Object.getPrototypeOf(i18n.messages))).toBe(false);
   });
 });
