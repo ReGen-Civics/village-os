@@ -24,9 +24,9 @@ msgid "These are your own reports. Another holder of the mint power sends your t
 msgstr "Estos son tus propios reportes. Otra persona con el poder de acuñar envía tu agradecimiento."
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
-msgctxt "the Store, thanks for fixes: the moon's room"
-msgid "Game Builder can still give {0} Gratitude this moon."
-msgstr "Game Builder todavía puede dar {0} de Gratitud esta luna."
+msgctxt "the Store, thanks for fixes: a setting"
+msgid "Most {recognition} Game Builder gives in a moon"
+msgstr "Máximo de {recognition} que Game Builder da en una luna"
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
 msgctxt "the Fire, who helped: where thanks are sent"
@@ -52,16 +52,6 @@ msgstr "Tamaño"
 msgctxt "the Store, thanks for fixes: save a setting"
 msgid "Save"
 msgstr "Guardar"
-
-# needs-native-review: thanks for fixes, 4 Dec 2026
-msgctxt "the Store, thanks for fixes: what paying in Gratitude means"
-msgid "Given by Game Builder. The village mints it, up to its limit each moon."
-msgstr "La da Game Builder. La aldea la acuña, hasta su límite de cada luna."
-
-# needs-native-review: thanks for fixes, 4 Dec 2026
-msgctxt "game variable feedback.thanks_token, description"
-msgid "Gratitude, given by Game Builder: the village gives it, up to its limit each moon, and it counts toward each person's share of the moon's pool. Or any token the Treasury's mint could mint, minted to them under the same limits as a hand-mint. Choose it in the Store."
-msgstr "Gratitud, dada por Game Builder: la aldea la da, hasta su límite de cada luna, y cuenta para la parte de cada persona en el fondo de la luna. O cualquier token que la acuñación del Tesoro podría acuñar, acuñado para esa persona con los mismos límites que una acuñación a mano. Elígelo en la Tienda."
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
 msgctxt "the Fire, who helped: on a phone, what they were sent in thanks"
@@ -134,11 +124,6 @@ msgid "Thanks for fixes"
 msgstr "Agradecimientos por correcciones"
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
-msgctxt "game variable feedback.thanks_gratitude_moon_cap, label"
-msgid "Most Gratitude Game Builder gives in a moon"
-msgstr "Máximo de Gratitud que Game Builder da en una luna"
-
-# needs-native-review: thanks for fixes, 4 Dec 2026
 msgctxt "game variable feedback.thanks_medium, description"
 msgid "How much the person who first reported it is thanked for a medium fix, once it is live and someone confirmed it works. Medium is anything between small and large. 0 sends nothing."
 msgstr "Cuánto se agradece a quien lo reportó primero por una corrección mediana, cuando está publicada y alguien confirmó que funciona. Mediana es todo lo que está entre pequeña y grande. 0 no envía nada."
@@ -147,6 +132,11 @@ msgstr "Cuánto se agradece a quien lo reportó primero por una corrección medi
 msgctxt "the Store, thanks for fixes: a setting"
 msgid "A large fix"
 msgstr "Una corrección grande"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: what the moon limit does"
+msgid "The most {recognitionLower} Game Builder gives in one moon. The {recognitionLower} each person received decides their share of the moon's pool."
+msgstr "Lo máximo de {recognitionLower} que Game Builder da en una luna. La {recognitionLower} que cada persona recibió decide su parte en el fondo de la luna."
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
 msgctxt "the Store, thanks for fixes: the person's part"
@@ -184,9 +174,24 @@ msgid "Thanks to {0}"
 msgstr "Agradecimiento para {0}"
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the moon's room"
+msgid "Game Builder can still give {0} {recognition} this moon."
+msgstr "Game Builder todavía puede dar {0} de {recognition} esta luna."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
 msgctxt "fix desk, a report's card: the thanks they were sent for it"
 msgid "You were thanked {0} {1} for this."
 msgstr "Se te agradeció con {0} {1} por esto."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "game variable feedback.thanks_gratitude_moon_cap, label"
+msgid "Most recognition Game Builder gives in a moon"
+msgstr "Máximo de reconocimiento que Game Builder da en una luna"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "game variable feedback.thanks_gratitude_moon_cap, description"
+msgid "The most of the recognition token Game Builder gives in one moon, across the whole village, as thanks for fixes. The recognition each person received decides their share of the moon's pool, so what Game Builder gives counts in that share. Past it, thanks wait for the next moon. 0 means none at all."
+msgstr "Lo máximo del token de reconocimiento que Game Builder da en una luna, en toda la aldea, como agradecimiento por correcciones. El reconocimiento que recibió cada persona decide su parte en el fondo de la luna, así que lo que da Game Builder cuenta en esa parte. Pasado ese límite, los agradecimientos esperan a la luna siguiente. 0 significa ninguno."
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
 msgctxt "game variable feedback.thanks_small, description"
@@ -199,14 +204,14 @@ msgid "Owed {0} {tokenName}"
 msgstr "Se debe {0} {tokenName}"
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "game variable feedback.thanks_token, description"
+msgid "The recognition token, given by Game Builder: the village gives it, up to its limit each moon, and it counts toward each person's share of the moon's pool. Or any token the Treasury's mint could mint, minted to them under the same limits as a hand-mint. Choose it in the Store."
+msgstr "El token de reconocimiento, dado por Game Builder: la aldea lo da, hasta su límite de cada luna, y cuenta para la parte de cada persona en el fondo de la luna. O cualquier token que la acuñación del Tesoro podría acuñar, acuñado para esa persona con los mismos límites que una acuñación a mano. Elígelo en la Tienda."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
 msgctxt "the Store, thanks for fixes: a setting"
 msgid "A medium fix"
 msgstr "Una corrección mediana"
-
-# needs-native-review: thanks for fixes, 4 Dec 2026
-msgctxt "the Store, thanks for fixes: who gives Gratitude"
-msgid "Game Builder"
-msgstr "Game Builder"
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
 msgctxt "the Store, thanks for fixes: an item's state"
@@ -219,14 +224,14 @@ msgid "The village mints it, as the Treasury's mint does, under the same limits.
 msgstr "La aldea lo acuña, como lo hace la acuñación del Tesoro, con los mismos límites."
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the limit"
+msgid "Game Builder gives at most {0} {recognition} a moon. Past it, the rest waits for next moon."
+msgstr "Game Builder da como máximo {0} de {recognition} por luna. Pasado ese límite, el resto espera a la luna siguiente."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
 msgctxt "the Store, thanks for fixes: the settings' heading"
 msgid "Settings"
 msgstr "Ajustes"
-
-# needs-native-review: thanks for fixes, 4 Dec 2026
-msgctxt "game variable feedback.thanks_gratitude_moon_cap, description"
-msgid "The most Gratitude Game Builder gives in one moon, across the whole village, as thanks for fixes. Gratitude received decides each person's share of the moon's pool, so what Game Builder gives counts in that share. Past it, thanks wait for the next moon. 0 means none at all."
-msgstr "Lo máximo de Gratitud que Game Builder da en una luna, en toda la aldea, como agradecimiento por correcciones. La Gratitud recibida decide la parte de cada persona en el fondo de la luna, así que lo que da Game Builder cuenta en esa parte. Pasado ese límite, los agradecimientos esperan a la luna siguiente. 0 significa ninguno."
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
 msgctxt "the Store, thanks for fixes: a refusal with no words"
@@ -262,11 +267,6 @@ msgstr "{0} avisos, uno por cada corrección"
 msgctxt "the Store, thanks for fixes: lede"
 msgid "Everyone whose report became a fix that is live, and that someone confirmed works. Send each person their thanks all at once, or one fix at a time."
 msgstr "Cada persona cuyo reporte se convirtió en una corrección publicada que alguien confirmó que funciona. Envía a cada persona su agradecimiento todo de una vez, o una corrección a la vez."
-
-# needs-native-review: thanks for fixes, 4 Dec 2026
-msgctxt "the Store, thanks for fixes: a setting"
-msgid "Most Gratitude Game Builder gives in a moon"
-msgstr "Máximo de Gratitud que Game Builder da en una luna"
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
 msgctxt "the Store, thanks for fixes: who confirms"
@@ -334,9 +334,19 @@ msgid "Thanks for a small fix"
 msgstr "Agradecimiento por una corrección pequeña"
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: what paying in the recognition token means"
+msgid "Given by Game Builder. The village mints it, up to its limit each moon."
+msgstr "La da Game Builder. La aldea la acuña, hasta su límite de cada luna."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
 msgctxt "the Store, thanks for fixes: nothing waiting"
 msgid "No live fix is waiting to be confirmed."
 msgstr "Ninguna corrección publicada espera confirmación."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: who gives the recognition token"
+msgid "Game Builder"
+msgstr "Game Builder"
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
 msgctxt "the Store, thanks for fixes: loading"
@@ -367,11 +377,6 @@ msgstr "No se pudo leer la respuesta. Vuelve a leer la lista antes de enviar alg
 msgctxt "the Store, thanks for fixes: after a size change"
 msgid "The size is changed."
 msgstr "El tamaño cambió."
-
-# needs-native-review: thanks for fixes, 4 Dec 2026
-msgctxt "the Store, thanks for fixes: what the moon limit does"
-msgid "The most gratitude Game Builder gives in one moon. Gratitude received decides each person's share of the moon's pool."
-msgstr "Lo máximo de gratitud que Game Builder da en una luna. La Gratitud recibida decide la parte de cada persona en el fondo de la luna."
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
 msgctxt "game variable feedback.thanks_medium, label"
@@ -442,11 +447,6 @@ msgstr "Omitir"
 msgctxt "the Store, thanks for fixes: settle a send that stopped part way"
 msgid "Check it"
 msgstr "Revisarlo"
-
-# needs-native-review: thanks for fixes, 4 Dec 2026
-msgctxt "the Store, thanks for fixes: the limit"
-msgid "Game Builder gives at most {0} Gratitude a moon. Past it, the rest waits for next moon."
-msgstr "Game Builder da como máximo {0} de Gratitud por luna. Pasado ese límite, el resto espera a la luna siguiente."
 
 # needs-native-review: thanks for fixes, 4 Dec 2026
 msgctxt "the Store, thanks for fixes: the waiting list's heading"
