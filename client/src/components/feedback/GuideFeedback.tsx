@@ -207,6 +207,9 @@ export default function GuideFeedback({
   const village = cfg?.villageName || t({ message: "your village", context: "feedback page: where it goes, before the village name loads" });
   const hub = cfg?.hubName || t({ message: "the platform's hub", context: "guide feedback: where the copy goes, when the hub gives no name" });
   const detailShort = detail.trim().length < FEEDBACK_DETAIL_MIN;
+  // Whether they have typed anything yet (spoken words count): until then the words step says nothing about length.
+  const [typed, setTyped] = useState(false);
+  if (detail && !typed) setTyped(true);
   // An emptied title is fine (the server takes the guide's suggestion); one to three letters is not a title yet.
   const titleShort = shownTitle.trim().length > 0 && shownTitle.trim().length < FEEDBACK_TITLE_MIN;
   const onMarks = useCallback((n: number) => setMarks(n), []);
@@ -321,6 +324,7 @@ export default function GuideFeedback({
   const reset = () => {
     setSent(null);
     setDetail("");
+    setTyped(false);
     setTitle("");
     setTitleTouched(false);
     dropPicture(false);
@@ -601,8 +605,12 @@ export default function GuideFeedback({
             <VoiceArea value={detail} onValue={setDetail}>
               <textarea id="guide-feedback-detail" value={detail} onChange={(e) => setDetail(e.target.value)} rows={4} maxLength={FEEDBACK_DETAIL_MAX} className={`${FIELD} text-base`} />
             </VoiceArea>
+            {/* Why Next waits, said only once they have typed something still too short (the live test of 1.4.47: it
+                scolded before a word was typed). The live region is always there, so the line is read when it appears. */}
+            <p role="status" className={detailShort && typed ? `${HINT} mt-2` : undefined}>
+              {detailShort && typed ? t({ message: "Add a little more detail, at least ten characters, so somebody can act on it.", context: "feedback page: why Send waits" }) : null}
+            </p>
           </div>
-          {detailShort ? <p className={HINT}>{t({ message: "Add a little more detail, at least ten characters, so somebody can act on it.", context: "feedback page: why Send waits" })}</p> : null}
           <div className="flex flex-wrap gap-2">
             {back("picture")}
             <button type="button" onClick={understand} disabled={detailShort} aria-disabled={detailShort} className={`${BTN_PRIMARY} flex-1`}>

@@ -15,4 +15,5 @@
  * per line, each a plain string with a trailing comma, and never reorder or remove a line.
  */
 export const FIX_DESK_LANDED: readonly string[] = [
+  "fb-1796428334438-97172c20",
 ];

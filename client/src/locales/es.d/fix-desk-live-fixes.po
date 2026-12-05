@@ -1,0 +1,9 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the fix desk's live fixes, 4 Dec 2026
+msgctxt "fix desk, your reports: back to the form, with what was entered still there"
+msgid "Back to the form"
+msgstr "Volver al formulario"

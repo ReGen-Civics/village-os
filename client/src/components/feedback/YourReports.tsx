@@ -12,7 +12,7 @@
  * A report that is not this person's (the list does not hold it, or a route answers 404) gets a calm line, never an
  * error. A visitor is asked to sign in.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "wouter";
@@ -158,13 +158,26 @@ function FailedLine({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-/** The list of this person's reports. */
-export function YourReportsList({ mine, reload, onOpen }: { mine: MineState; reload: () => void; onOpen: (id: string) => void }) {
+/**
+ * The list of this person's reports. `onBack`, when given, draws "Back to the form" first, and it takes focus when the
+ * list opens from inside the panel (the live test of 1.4.47: the list had no way back).
+ */
+export function YourReportsList({ mine, reload, onOpen, onBack }: { mine: MineState; reload: () => void; onOpen: (id: string) => void; onBack?: () => void }) {
   const { t } = useLingui();
   const { statusWords } = useReportWords();
   const count = mine.state === "ok" ? mine.items.length : 0;
+  const backBtn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    backBtn.current?.focus();
+  }, []);
   return (
     <div className="space-y-4" data-your-reports="">
+      {onBack ? (
+        <button ref={backBtn} type="button" onClick={onBack} data-reports-back="" className="jw-btn inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted">
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          {t({ message: "Back to the form", context: "fix desk, your reports: back to the form, with what was entered still there" })}
+        </button>
+      ) : null}
       <div>
         <p className={EYEBROW}>{t({ message: "Fixes & features", context: "fix desk: the eyebrow over its panels" })}</p>
         <h2 className="font-display text-2xl leading-tight text-foreground">
