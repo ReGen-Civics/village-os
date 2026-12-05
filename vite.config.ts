@@ -18,6 +18,7 @@ import { LAUNCH_PIECES_CHUNK, isLaunchPiece } from "./client/src/lib/launchPiece
 import { adminCodeOnMemberFiles, adminFolderOnMemberFiles, adminOnlyModules, adminRootPages, drawsAdminOnly, exceptionsInFirstView, mayJoinSharedGroup, memberFiles, opensPrivileged } from "./client/src/lib/privilegedChunks";
 import { allLazyInBoot, bootIntrudersMessage, judgeRoute, kb, lazyModulesInBoot, pageChunk, routeVerdictMessage, shortId, type BootChunkFacts, type RouteChunkFacts } from "./client/src/lib/bootSet";
 import { CopyCollector, copyPartRead, partsBesideFiles, splitLongCopy } from "./client/src/i18n/copySplit";
+import { WordsCollector, writeWordsListPlugin } from "./client/src/i18n/wordsList";
 import { splitArtifact, type SplitResult } from "./server/lib/groundsSplit";
 
 /**
@@ -1309,6 +1310,9 @@ function writeChunkGraph(): Plugin {
  */
 const longCopy = new CopyCollector();
 const LONG_COPY_PARTS = path.resolve(import.meta.dirname, "dist", "i18n", "parts", "en");
+/** Every message of the build with its files, written as dist/i18n/en.words.json for the words desk (client/src/i18n/wordsList.ts). */
+const wordsList = new WordsCollector(import.meta.dirname);
+const WORDS_LIST_FILE = path.resolve(import.meta.dirname, "dist", "i18n", "en.words.json");
 
 /**
  * The chunk a module joins under the rules above, before the "keyset-" groups
@@ -1577,7 +1581,7 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
 }
 
 export default defineConfig({
-  plugins: [linguiMacros(longCopy), splitLongCopy(longCopy, LONG_COPY_PARTS), react(), tailwindcss(), serveGroundsInDev(), dropLegacyWoffFallback(), useUnhintedFonts(), routeChunkPreload(), preloadDisplayFace(), guardBootSet(), guardRouteFirstViews(), capturePreloadBundle(), writeChunkGraph()],
+  plugins: [linguiMacros(longCopy, wordsList), splitLongCopy(longCopy, LONG_COPY_PARTS), writeWordsListPlugin(wordsList, WORDS_LIST_FILE), react(), tailwindcss(), serveGroundsInDev(), dropLegacyWoffFallback(), useUnhintedFonts(), routeChunkPreload(), preloadDisplayFace(), guardBootSet(), guardRouteFirstViews(), capturePreloadBundle(), writeChunkGraph()],
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),
