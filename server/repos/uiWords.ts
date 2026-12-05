@@ -1,6 +1,6 @@
 /**
  * THE VILLAGE'S CHANGES TO THE APP'S OWN WORDS: their rows and statements (docs/EDIT_WORDS_SPEC.md section 5.1;
- * migration 9999_ui_word_changes, numbered by the integrator).
+ * migration 0458_ui_word_changes, numbered by the integrator).
  *
  *   ui_word_changes   one row for each change to one message in one language
  *

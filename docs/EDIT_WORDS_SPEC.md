@@ -123,7 +123,7 @@ Rules:
 
 ## 5. Data and routes
 
-### 5.1 The migration (`drizzle/9999_ui_word_changes.sql`; the integrator gives it its number)
+### 5.1 The migration (`drizzle/0458_ui_word_changes.sql`)
 
 One new table. Nothing existing is altered.
 
