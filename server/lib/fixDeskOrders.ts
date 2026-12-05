@@ -55,6 +55,7 @@ import { blankSecretsInAddress, blankStoredContextSecrets, cleanContextPath, rea
 import {
   CLAIM_BY_MAX,
   CLAIM_LAPSE_HOURS,
+  clipToWord,
   DESK_ERRORS,
   DESK_TOKEN_MIN,
   ORDER_LIST_MAX,
@@ -452,10 +453,16 @@ export async function runFixDeskClaims(pool: Pool, picturesDir: string): Promise
 
 
 /**
- * THE LIVE JOB (`fix-desk-live`, every 15 minutes and once at boot): each planned root whose line is in the landed
+ * THE LIVE JOB (`fix-desk-live`): each planned root whose line is in the landed
  * list this code carries (`<id>`, or `<id>#<n>` after n reopenings) becomes live, and its reporters and the reporters
  * of its repeats are told, with the link to their page and the question "Is it fixed?". A row whose line is absent
  * is never touched. A second run finds the row done and tells nobody, and every notice has its own key besides.
+ *
+ * WHEN IT RUNS. The scheduler runs it when it finds it due (server/lib/scheduler.ts): it checks every 5 minutes, and
+ * the job is due 15 minutes after its last run, on any process. That is not at boot: a deploy made soon after the old
+ * release ran it waited out the rest of the quarter hour (about fifteen minutes on the live village, 4 Dec 2026). So
+ * server/index.ts also runs it once shortly after `listen` (`fixDeskLiveAfterBoot` below), and a new release marks its
+ * fixes live within a minute of starting.
  */
 export async function runFixDeskLive(deps: FixDeskDeps, landed: readonly string[] = FIX_DESK_LANDED): Promise<string> {
   const lines = landedSet(landed);
@@ -470,8 +477,37 @@ export async function runFixDeskLive(deps: FixDeskDeps, landed: readonly string[
     // The same words a person at the desk sends when they mark it done (liveNotice, feedback.ts).
     told += await tellReporters(deps, root.id, liveEventKey(root.reopenCount), (r) => {
       const words = liveNotice(r.kind);
-      return { title: `${words.headline}: ${r.title.slice(0, 120)}`, body: words.line };
+      return { title: `${words.headline}: ${clipToWord(r.title, 120)}`, body: words.line };
     });
   }
   return live ? `${live} fix(es) live, ${told} reporter(s) told` : "nothing new is live";
+}
+
+/** How long after boot the one boot run of `fix-desk-live` waits: past the first health check, like the scheduler's own first tick. */
+export const FIX_DESK_LIVE_BOOT_DELAY_MS = 20 * 1000;
+
+/**
+ * THE LIVE JOB ONCE AFTER BOOT (server/index.ts, after `listen`, beside the other boot work whose WHERE makes a repeat
+ * a no-op). Runs `fix-desk-live` once, FIX_DESK_LIVE_BOOT_DELAY_MS after boot, only where background work runs at all
+ * (`enabled` is `schedulerEnabled()`, so an e2e suite with SCHEDULER_ENABLED=0 sees nothing). Safe beside the
+ * scheduler's own run and on two processes at once: `markLive` changes a row only while it is planned, and every
+ * notice has its own key. A failure is logged and never reaches the boot. Answers the job's summary, or null.
+ */
+export function fixDeskLiveAfterBoot(o: { enabled: boolean; run: () => Promise<string>; delayMs?: number }): Promise<string | null> {
+  if (!o.enabled) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const t = setTimeout(() => {
+      o.run()
+        .then((summary) => {
+          console.log(`[startup] fix-desk-live after boot: ${summary}`);
+          resolve(summary);
+        })
+        .catch((e) => {
+          console.error("[startup] fix-desk-live after boot failed (continuing; the scheduler runs it again when due)", e);
+          resolve(null);
+        });
+    }, o.delayMs ?? FIX_DESK_LIVE_BOOT_DELAY_MS);
+    // Never hold the process open just for this.
+    t.unref?.();
+  });
 }

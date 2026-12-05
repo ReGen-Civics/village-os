@@ -202,7 +202,8 @@ export function thanksSentence(role: ThanksRole, title: string | null, viaGameBu
   const what = (title ?? "").trim();
   if (viaGameBuilder) {
     const head = role === "also_reported" ? `${GAME_BUILDER} thanks you for also reporting` : `${GAME_BUILDER} thanks you for your feedback`;
-    return what ? `${head}: ${what}.` : `${head}.`;
+    // A title that already closes (a question, or one cut with an ellipsis: shared/fixDeskOrders.ts titleOfBrief) takes no second mark.
+    return what ? `${head}: ${what}${/[.!?…]$/.test(what) ? "" : "."}` : `${head}.`;
   }
   const head = role === "also_reported" ? "Thanks for also reporting" : "Thanks for helping fix";
   return what ? `${head}: ${what}` : `${head} the village's app`;

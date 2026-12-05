@@ -22,6 +22,7 @@ import { actsAsFounder } from "../repos/agentAccounts";
 import { acceptRow, deskRowById, insertNote, requeueRow, roleOf, rootAndRepeats, type DeskRow } from "../repos/fixDesk";
 import { cleanWords, NOTE_MAX, type AcceptedHow, type AcceptRefusal } from "../../shared/fixDesk";
 import { readStoredContext } from "../../shared/fixDeskContext";
+import { clipToWord } from "../../shared/fixDeskOrders";
 
 declare const __BUILD_MARKER__: string | undefined;
 
@@ -133,7 +134,7 @@ export async function acceptFeedback(deps: FixDeskDeps, id: string, how: Accepte
   const told = await tellReporters(deps, id, "accepted", (r) => {
     const thing = thingOf(r.kind);
     return {
-      title: `Your ${thing} is accepted: ${r.title.slice(0, 120)}`,
+      title: `Your ${thing} is accepted: ${clipToWord(r.title, 120)}`,
       body: queue
         ? "It is on the list to build now. You will hear here when it is live, and you can say then whether it is fixed."
         : "It has a place in the work now. There is no date on it yet.",
@@ -161,7 +162,7 @@ export async function askReporter(deps: FixDeskDeps, id: string, body: string, b
   if (!everyone.some((r) => r.submittedBy)) return { ok: false, reason: "anonymous" };
   const noteId = await insertNote(pool, { feedbackId: rootId, authorKind: "desk", authorId: byUserId, body: words });
   const told = await tellReporters(deps, rootId, `ask:${noteId}`, (r) => ({
-    title: `A question about your ${thingOf(r.kind)}: ${r.title.slice(0, 120)}`,
+    title: `A question about your ${thingOf(r.kind)}: ${clipToWord(r.title, 120)}`,
     body: words.slice(0, 300),
   }));
   return { ok: true, noteId, told };
@@ -204,8 +205,8 @@ export async function requeueFeedback(deps: FixDeskDeps, id: string, byUserId: s
   }
   // A key of its own for each press: the state guard above already stops a second press from ringing twice.
   const told = await tellReporters(deps, id, `again:${Date.now()}`, (r) => ({
-    title: `We are having another go at this: ${r.title.slice(0, 120)}`,
-    body: "We are having another go at this. You will hear here when it is live, and you can say then whether it is fixed.",
+    title: `We are having another go at this: ${clipToWord(r.title, 120)}`,
+    body: "You will hear here when it is live, and you can say then whether it is fixed.",
   }));
   return { ok: true, told };
 }

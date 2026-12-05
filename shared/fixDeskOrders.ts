@@ -320,10 +320,121 @@ export const FIX_ORDER_KEYS = [
   "deskReview",
 ] as const satisfies readonly (keyof FixOrder)[];
 
-/** An order's title: the brief's first non-empty line, bounded. Pure. */
+// ── A fix's title, as people read it ────────────────────────────────────────────────────────────────────────────────
+// Tested on a live village (4 Dec 2026): the judge wrote a whole paragraph on the brief's first line and the old rule
+// cut it at 200 characters, mid-sentence, with no mark. A title now reads as a title wherever it is shown (the /fixes
+// page, the Store's thanks list, the thanks notice, a builder's order, the GitHub issue the bridge opens).
+
+/** The longest title, in characters as a person counts them (an emoji or an accented letter is one). */
+export const TITLE_MAX = 90;
+/** The shortest first sentence that stands as a title alone. A shorter one ("Bug.") would say nothing. */
+export const TITLE_SENTENCE_MIN = 12;
+
+/** Short words a full stop follows without ending a sentence, English and Spanish, compared in lower case. */
+const ABBREVIATIONS = new Set([
+  "e.g", "i.e", "etc", "vs", "approx", "cf", "fig", "no", "nos", "vol", "mr", "mrs", "ms", "dr", "st", "sr", "sra", "srta",
+  "dra", "prof", "jr", "mt", "ud", "uds", "p.ej", "pág", "núm", "aprox", "av", "avda", "tel",
+]);
+
+/** Words a title never ends on: a cut that leaves one drops it. Compared in lower case. */
+const CONNECTIVES = new Set([
+  "and", "or", "but", "nor", "so", "to", "the", "a", "an", "of", "with", "without", "for", "from", "in", "on", "at", "by",
+  "into", "that", "which", "when", "while", "if", "as", "is", "are", "y", "e", "o", "u", "ni", "pero", "de", "del", "la",
+  "el", "los", "las", "un", "una", "unos", "unas", "para", "con", "sin", "que", "en", "por", "al", "si", "cuando", "como",
+]);
+
+/** A text's characters as a person counts them: grapheme clusters where the runtime can tell, code points otherwise. */
+function charsOf(s: string): string[] {
+  const Seg = (Intl as unknown as { Segmenter?: new (l?: string, o?: { granularity: "grapheme" }) => { segment(t: string): Iterable<{ segment: string }> } }).Segmenter;
+  if (Seg) return Array.from(new Seg(undefined, { granularity: "grapheme" }).segment(s), (x) => x.segment);
+  return Array.from(s);
+}
+
+/**
+ * Where the line's first sentence ends (the index just past its closing mark), or -1 when the line is one sentence.
+ * A mark ends a sentence only when whitespace follows it and the next word starts like a sentence (a capital, a digit,
+ * or an opening mark such as ¿ ¡ or a quote). So a full stop inside 1.4.48, 3.5, village.example.org or fixDesk.ts never ends one,
+ * nor does one after an abbreviation (e.g., etc., Sr.) or a single initial.
+ */
+const SENTENCE_MARK = String.raw`[.!?…]+["'”’)\]]*(?=\s+["'“‘(¿¡]?[\p{Lu}\p{N}])`;
+const ONE_LETTER = new RegExp(String.raw`^\p{L}$`, "u");
+const DOTTED_SHORT = new RegExp(String.raw`^(\p{L}{1,2}\.)+\p{L}{1,2}$`, "u");
+/** Spaces, commas, colons, dashes (the hyphen, U+2013 and U+2014, written as codes) and opening marks. */
+const CUT_END_MARKS = new RegExp(String.raw`[\s,;:\-` + String.fromCharCode(0x2013, 0x2014) + String.raw`(\[{"'“‘¿¡]+$`, "u");
+const SPACE = new RegExp(String.raw`^\s$`, "u");
+
+function firstSentenceEnd(line: string): number {
+  const re = new RegExp(SENTENCE_MARK, "gu");
+  for (let m = re.exec(line); m; m = re.exec(line)) {
+    if (m[0].startsWith(".") && !m[0].startsWith("...")) {
+      const word = (line.slice(0, m.index).match(/(\S+)$/)?.[1] ?? "").replace(/^["'“‘(¿¡]+/, "");
+      const lower = word.toLowerCase();
+      if (ABBREVIATIONS.has(lower)) continue;
+      // A single letter (an initial) or dotted short pieces (U.S, p.ej) are abbreviations; example.org is not.
+      if (ONE_LETTER.test(word) || DOTTED_SHORT.test(word)) continue;
+    }
+    return m.index + m[0].length;
+  }
+  return -1;
+}
+
+/** A trailing comma, colon, dash or connective word off a cut title, never leaving it empty. */
+function tidyCutEnd(s: string): string {
+  let out = s;
+  for (;;) {
+    const next = out.replace(CUT_END_MARKS, "");
+    const words = next.split(/\s+/);
+    const last = (words[words.length - 1] ?? "").toLowerCase();
+    const dropped = words.length > 1 && CONNECTIVES.has(last) ? words.slice(0, -1).join(" ") : next;
+    if (dropped === out || !dropped) return dropped || out;
+    out = dropped;
+  }
+}
+
+/** A title cut to `max` characters at a word boundary, closed with an ellipsis. A single word longer than the limit is
+ * the one case cut inside a word, since keeping nothing would leave no title at all. */
+function cutAtWord(text: string, max: number): string {
+  const chars = charsOf(text);
+  if (chars.length <= max) return text;
+  const room = chars.slice(0, max - 1);
+  // The last whitespace inside the room, or the space just after it when the room ends exactly on a word.
+  let cut = chars[max - 1] && SPACE.test(chars[max - 1]) ? max - 1 : -1;
+  if (cut < 0) for (let i = room.length - 1; i > 0; i--) if (SPACE.test(room[i])) { cut = i; break; }
+  const head = cut > 0 ? tidyCutEnd(room.slice(0, cut).join("")) : room.join("").trimEnd();
+  return `${head}…`;
+}
+
+/**
+ * A person's line shortened for a notice's title (server/lib/fixDesk.ts, the live job, the desk's own "done"): its
+ * spaces folded to one, at most `max` characters, cut at a whole word with an ellipsis like a fix's title. Pure.
+ */
+export function clipToWord(text: string, max: number): string {
+  return cutAtWord(String(text ?? "").replace(/\s+/g, " ").trim(), Math.max(2, Math.floor(max)));
+}
+
+/**
+ * An order's title, from its brief. Pure, and the one rule every reader of a title uses.
+ *   1. The brief's first non-empty line, without a Markdown heading mark.
+ *   2. When that line holds more than one sentence and its first sentence has TITLE_SENTENCE_MIN to TITLE_MAX
+ *      characters, that sentence alone.
+ *   3. Still longer than TITLE_MAX: cut at the last whole word that fits, with no trailing comma or connective, and
+ *      an ellipsis (…) to show it was cut.
+ *   4. A single closing full stop comes off, as a title has none. The answer is empty only when the brief is.
+ * Characters are counted as a person sees them, never as bytes.
+ */
 export function titleOfBrief(brief: string): string {
-  const first = brief.split(/\r?\n/).map((l) => l.trim()).find((l) => l.length > 0) ?? "";
-  return first.slice(0, 200);
+  const first = String(brief ?? "").split(/\r?\n/).map((l) => l.trim()).find((l) => l.length > 0) ?? "";
+  const line = first.replace(/^#{1,6}\s+/, "").trim() || first;
+  let title = line;
+  const end = firstSentenceEnd(line);
+  if (end > 0) {
+    const sentence = line.slice(0, end).trim();
+    const n = charsOf(sentence).length;
+    if (n >= TITLE_SENTENCE_MIN && n <= TITLE_MAX) title = sentence;
+  }
+  title = cutAtWord(title, TITLE_MAX);
+  const bare = title.replace(/(?<![.])\.$/, "").trimEnd();
+  return bare || title;
 }
 
 /**

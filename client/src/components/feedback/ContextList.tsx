@@ -33,7 +33,7 @@ export default function ContextList({ context }: { context: ReportContext }) {
     v: null,
     path: { key: "path", text: t({ message: `The page: ${path}`, context: "fix desk, what goes with this: the page's address, without anything after it" }) },
     view: viewWords ? { key: "view", text: t({ message: `The Admin view: ${viewWords}`, context: "fix desk, what goes with this: the place, view and tab on Admin" }) } : null,
-    viewport: { key: "viewport", text: t({ message: `Your window: ${w} by ${h} pixels, pixel ratio ${dpr}`, context: "fix desk, what goes with this: the window's size and pixel ratio" }) },
+    viewport: { key: "viewport", text: t({ message: `Your window: ${w} by ${h} pixels, screen sharpness ${dpr}`, context: "fix desk, what goes with this: the window's size, and how many screen dots make one pixel (the device pixel ratio)" }) },
     touch: { key: "touch", text: c.touch ? t({ message: "You use a touch screen", context: "fix desk, what goes with this" }) : t({ message: "You use a mouse or a trackpad", context: "fix desk, what goes with this" }) },
     theme: { key: "theme", text: c.theme === "dark" ? t({ message: "The page is dark", context: "fix desk, what goes with this: the colour mode" }) : t({ message: "The page is light", context: "fix desk, what goes with this: the colour mode" }) },
     locale: { key: "locale", text: t({ message: `Your language: ${locale}`, context: "fix desk, what goes with this" }) },

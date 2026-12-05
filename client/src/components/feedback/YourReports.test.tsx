@@ -106,6 +106,26 @@ describe("Your reports: the name switch and the door to the page of fixes (spec 
     window.removeEventListener(SHOW_NAME_CHANGED, hear);
   });
 
+  it("tells a person not yet admitted that their name shows once they are a member, and still saves the choice", async () => {
+    // Tested on a live village (4 Dec 2026): the switch stayed on and /fixes never showed the name, with nothing said.
+    stubFetch({ status: 200, body: { items: [base], showName: true, nameCanShow: true } });
+    render(<Harness id={null} />);
+    expect(await screen.findByRole("switch", { name: "Show my name beside fixes I reported" })).toBeChecked();
+    expect(screen.getByText(/Off unless you turn it on/)).toBeInTheDocument();
+    expect(screen.queryByText(/once you are a member of the village/)).toBeNull();
+    cleanup();
+    const calls = stubFetch({ status: 200, body: { items: [base], showName: false, nameCanShow: false } });
+    const user = userEvent.setup();
+    render(<Harness id={null} />);
+    const box = await screen.findByRole("switch", { name: "Show my name beside fixes I reported" });
+    const hint = screen.getByText("Your first name will show on the page of fixes once you are a member of the village. Until then, your choice is kept for later.");
+    expect(box).toHaveAttribute("aria-describedby", hint.id);
+    expect(screen.queryByText(/Off unless you turn it on/)).toBeNull();
+    await user.click(box);
+    expect(JSON.parse(String(calls.find((c) => c.url === "/api/feedback/mine/show-name")!.init!.body))).toEqual({ on: true });
+    expect(screen.getByRole("switch")).toBeChecked();
+  });
+
   it("a visitor sees neither the switch nor the door", async () => {
     stubFetch({ status: 401, body: { error: "sign in" } });
     render(<Harness id={null} />);

@@ -134,7 +134,7 @@ export function judgeSystemPrompt(): string {
     "A report that says it is a test, a trial or a drill, or that it is safe to decline, is never green: sort it yellow, or red when it belongs there, and say in the note that the report calls itself a test.",
     "",
     "- note: one short paragraph on why this lane. Say so when the words alone are not enough to act on.",
-    "- brief: the work order a builder reads, in your own words. Its first line is its title. Then what is wrong or wanted, where (the page's path and view), what done looks like, and what you could not tell. Never quote the person at length. Never name anybody. Never copy an email address, a phone number or any other personal detail. Use null when the report asks for no change.",
+    "- brief: the work order a builder reads, in your own words. Its first line is a short title of a few words, on a line of its own, with no full stop. Then one blank line, then the detail: what is wrong or wanted, where (the page's path and view), what done looks like, and what you could not tell. Never quote the person at length. Never name anybody. Never copy an email address, a phone number or any other personal detail. Use null when the report asks for no change.",
     "- wordsSuffice: true only when the person's words and the page's details are enough to act on without seeing their picture. You cannot see the picture.",
     "- size: how big the change looks. small: a few lines in the app's pages, at most 8 files and 150 changed lines, no change to the database. large: more than 20 files or 600 changed lines, or a change to the database. medium: everything between. When unsure, say medium.",
     "",

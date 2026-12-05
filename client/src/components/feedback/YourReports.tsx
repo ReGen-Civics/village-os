@@ -29,8 +29,12 @@ import { WORK_STATES, isFeedbackStatus, type FeedbackStatus, type MyReportItem, 
 export type MyReport = MyReportItem;
 type ReportStatus = FeedbackStatus;
 
-/** `showName`: the person's one choice, "Show my name beside fixes I reported" (spec 7d), as the server holds it. */
-export type MineState = { state: "loading" } | { state: "ok"; items: MyReport[]; showName: boolean } | { state: "out" } | { state: "failed" };
+/**
+ * `showName`: the person's one choice, "Show my name beside fixes I reported" (spec 7d), as the server holds it.
+ * `nameCanShow`: whether the page of fixes may show their name yet (only an admitted member's can). A server that does
+ * not say reads as yes, which is what the ordinary line under the switch already promised.
+ */
+export type MineState = { state: "loading" } | { state: "ok"; items: MyReport[]; showName: boolean; nameCanShow: boolean } | { state: "out" } | { state: "failed" };
 
 /** The list as the route sends it, every row checked against the server's own shape; a row of the wrong shape is left out. Pure. */
 export function readMine(d: unknown): MyReport[] | null {
@@ -85,7 +89,8 @@ export function useMine(): { mine: MineState; reload: () => void } {
         if (r.status === 401 || r.status === 403) return setMine({ state: "out" });
         const d = r.ok ? await r.json().catch(() => null) : null;
         const items = readMine(d);
-        setMine(items ? { state: "ok", items, showName: (d as { showName?: unknown }).showName === true } : { state: "failed" });
+        const said = d as { showName?: unknown; nameCanShow?: unknown };
+        setMine(items ? { state: "ok", items, showName: said.showName === true, nameCanShow: said.nameCanShow !== false } : { state: "failed" });
       })
       .catch(() => setMine({ state: "failed" }));
   }, []);
@@ -164,9 +169,10 @@ function FailedLine({ onRetry }: { onRetry: () => void }) {
 /**
  * "SHOW MY NAME BESIDE FIXES I REPORTED" (spec 7d): one switch, off unless the person turns it on. It sets the choice on
  * every report they sent (`POST /api/feedback/mine/show-name`), and a report they send later takes it from the server.
- * The box shows what the server holds; a press that fails puts it back and says so.
+ * The box shows what the server holds; a press that fails puts it back and says so. For a person not yet admitted the line
+ * under it says their name shows once they are a member (the live test of 1.4.48: it stayed on and showed nothing).
  */
-function ShowMyName({ initial }: { initial: boolean }) {
+function ShowMyName({ initial, canShow }: { initial: boolean; canShow: boolean }) {
   const { t } = useLingui();
   const [on, setOn] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -196,7 +202,9 @@ function ShowMyName({ initial }: { initial: boolean }) {
         <span className={LABEL}>{t({ message: "Show my name beside fixes I reported", context: "fix desk, your reports: the switch that shows the reporter's first name on the page of fixes" })}</span>
       </label>
       <p id="fix-desk-show-name-hint" className={`${HINT} pl-9`}>
-        {t({ message: "Off unless you turn it on. Only your first name shows, and only to people signed in to the village.", context: "fix desk, your reports: under the name switch" })}
+        {canShow
+          ? t({ message: "Off unless you turn it on. Only your first name shows, and only to people signed in to the village.", context: "fix desk, your reports: under the name switch" })
+          : t({ message: "Your first name will show on the page of fixes once you are a member of the village. Until then, your choice is kept for later.", context: "fix desk, your reports: under the name switch, for a signed-in person not yet admitted as a member, whose name cannot show yet" })}
       </p>
       {error ? (
         <p role="alert" className="pl-9 text-sm text-destructive">
@@ -249,7 +257,7 @@ export function YourReportsList({ mine, reload, onOpen, onLeave, onBack }: { min
       {mine.state === "out" ? <SignInLine /> : null}
       {mine.state === "failed" ? <FailedLine onRetry={reload} /> : null}
       {mine.state === "ok" ? <ChangesDoor onLeave={onLeave} /> : null}
-      {mine.state === "ok" ? <ShowMyName initial={mine.showName} /> : null}
+      {mine.state === "ok" ? <ShowMyName initial={mine.showName} canShow={mine.nameCanShow} /> : null}
       {mine.state === "ok" && count === 0 ? <p className={NOTE}>{t({ message: "Nothing sent yet. What you send shows here, with where it stands.", context: "fix desk, your reports: an empty list" })}</p> : null}
       {mine.state === "ok" && count > 0 ? (
         <ul className="grid list-none gap-2 p-0">
