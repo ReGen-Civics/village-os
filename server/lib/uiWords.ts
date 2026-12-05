@@ -130,8 +130,9 @@ export function problemSentence(why: WordsProblem, detail?: string): string {
           ? `The part ${part} is missing. The app fills it in when the sentence is shown, so put it back where it fits and save again.`
           : "A part of the sentence that the app fills in is missing. Put it back where it fits and save again.";
     case "extra_fixed":
+      if (detail === "{" || detail === "}") return "A curly bracket needs the name of one of the sentence's own parts inside it, like {count}. Fix it or take it out, then save again.";
       return part
-        ? `${part} is not one of this sentence's parts, so the app cannot fill it in. Take it out and save again.`
+        ? `The sentence has no part called ${part}, so the app cannot fill it in. Take it out and save again.`
         : "These words use a part that this sentence does not have. Take it out and save again.";
     case "broken_tag":
       return "A marked part is opened or closed in the wrong place. Keep each opening mark before its closing mark, and save again.";
@@ -497,14 +498,15 @@ export interface PublishResult {
 }
 
 async function publish(deps: UiWordsDeps, opts: { madeBeforeTs?: number; by: string }): Promise<PublishResult> {
-  await reconcileWithList(deps.pool);
+  const reconciled = await reconcileWithList(deps.pool);
   const runId = `wp-${Date.now()}-${randomBytes(4).toString("hex")}`;
   const { went, lost } = await repo.publishWaiting(deps.pool, {
     runId,
     madeBeforeTs: opts.madeBeforeTs,
     classify: (id) => (entryOf(id) ? (isProtectedMessage(entryOf(id)!.o) ? "protected" : "ok") : "gone"),
   });
-  if (went.length === 0 && lost.length === 0) return { published: 0, runId: null, lost: 0 };
+  const lostAll = lost.length + reconciled.lost;
+  if (went.length === 0 && lostAll === 0) return { published: 0, runId: null, lost: 0 };
   forgetLiveWords();
   if (went.length > 0) {
     void recordEvent(deps.pool, { kind: "audit", text: `words:publish:${went.length}:${runId}`, actorUserId: opts.by === "job" ? null : opts.by, entityType: "ui_words", entityRef: runId, audience: "admin" });
@@ -527,7 +529,7 @@ async function publish(deps: UiWordsDeps, opts: { madeBeforeTs?: number; by: str
       }
     }
   }
-  return { published: went.length, runId, lost: lost.length };
+  return { published: went.length, runId, lost: lostAll };
 }
 
 /** A founder's "Publish now": every waiting row that is not drafted goes live at once. */

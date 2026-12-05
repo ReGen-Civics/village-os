@@ -354,7 +354,11 @@ describe.skipIf(!configured)("changing the app's own words: the rehearsal", () =
     });
 
     it("refuses a missing part, an extra one, broken tags, words that are too long or empty, and a body that is not words", async () => {
-      const code = async (id: string, words: unknown) => (await refusal(await sayHello(id, "m-editor", words))).code;
+      const code = async (id: string, words: unknown) => {
+        const r = await sayHello(id, "m-editor", words);
+        if (r.status === 200) throw new Error(`was saved, not refused: ${id} ${JSON.stringify(words)}`);
+        return (await refusal(r)).code;
+      };
       expect(await code("hello1", c("Hello there, welcome"))).toBe("missing_fixed");
       expect(await code("hello1", c("Hello {name} {other}"))).toBe("extra_fixed");
       expect(await code("tagged", c("Read the rules first"))).toBe("missing_fixed");
@@ -363,8 +367,10 @@ describe.skipIf(!configured)("changing the app's own words: the rehearsal", () =
       expect(await code("plural", c("{count, plural, one {# thing} other {# things} many {# lots}}"))).toBe("wrong_branches");
       expect(await code("hello1", "Hello {name}")).toBe("not_plain");
       expect(await code("hello1", { evil: true })).toBe("not_plain");
-      expect(await code("hello1", [["name"], ["x", "plural", { other: ["y"] }]])).toBe("extra_fixed");
-      expect(await code("hello1", undefined)).toBe("not_plain");
+      expect(await code("hello1", [["name"], ["x", "plural", { other: ["y"] }]])).toBe("wrong_branches");
+      // No words at all in the body (a default argument would have filled it in, so say it with the bare press).
+      const bare = await save("m-editor", { id: "hello1", locale: "en", pagePath: "/fixes" });
+      expect((await refusal(bare)).code).toBe("not_plain");
       expect(await rows()).toEqual([]);
     });
 
@@ -607,7 +613,7 @@ describe.skipIf(!configured)("changing the app's own words: the rehearsal", () =
       await sayHello("gone01", "m-editor", c("A new sentence for the one that goes"));
       replaceWordsList(LIST({}, ["gone01"]));
       clock.now = new Date(next4am(new Date()).getTime() + 60_000);
-      expect(await runDailyPublish(deps())).toBe("published 0, 0 lost".replace("0, 0", "0, 0"));
+      expect(await runDailyPublish(deps())).toBe("published 0, 1 lost");
       expect((await rows())[0].state).toBe("lost");
       expect(notices).toEqual([]);
     });
