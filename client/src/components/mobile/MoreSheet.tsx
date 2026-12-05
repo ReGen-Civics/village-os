@@ -50,6 +50,7 @@ import AccountCount from "@/components/nav/AccountCount";
 import { MenuFirefly } from "@/components/nav/menuFolders";
 import SearchSlot from "@/components/search/SearchSlot";
 import SpeedCards from "./SpeedCards";
+import EditWordsRow from "@/components/words/EditWordsMenuRow";
 
 type AccountLink = NavLink;
 
@@ -283,6 +284,7 @@ function Sheet({ entries, itemsOf, account, onClose, villageDefault, lit = null 
           ) : null}
         </section>
 
+        <EditWordsRow variant="sheet" onDone={close} />
         <div className="mt-4 flex items-center gap-2 pb-16 text-foreground" data-more-foot="">
           <LanguagePicker villageDefault={villageDefault ?? null} tone="onSheet" />
           <ThemeSwitch />

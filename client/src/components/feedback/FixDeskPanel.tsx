@@ -142,6 +142,7 @@ export default function FixDeskPanel({ open, onClose }: { open: DeskOpen; onClos
               onClose={onClose}
               context={context}
               shot={open.start === "form" ? open.shot : null}
+              prefill={open.start === "form" ? open.prefill : undefined}
               onReports={signedIn ? () => setView({ at: "reports" }) : undefined}
             />
           </div>

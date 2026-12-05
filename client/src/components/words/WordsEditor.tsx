@@ -1,0 +1,678 @@
+/**
+ * THE EDITOR (docs/EDIT_WORDS_SPEC.md 2.3): a small panel anchored to the words on a computer, a bottom sheet on a phone.
+ *
+ * It opens on what a tap found, asks the server about each message (`GET /api/words-desk/message/:id`), and then is one of
+ * four things: a note that the words belong to a binding screen, a note that they cannot be changed here, the boxes, or
+ * (while it waits) a quiet line. The boxes come from the shared rules (`toFields`) and go back through them
+ * (`fromFields`) on every key, so the page changes as the person types (`previewWords`) and a sentence that would break a
+ * moving part is refused in plain words before it is sent. Save sends exactly the body 5.2 gives.
+ *
+ * Esc closes it, focus goes back where it was, and every refusal is in a live region so a screen reader hears it.
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLingui } from "@lingui/react/macro";
+import { X } from "lucide-react";
+import VoiceArea from "@/components/voice/VoiceArea";
+import BreathingLoader from "@/components/natural/BreathingLoader";
+import {
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  EYEBROW,
+  FIELD,
+  HINT,
+  LABEL,
+  NOTE,
+  TILE,
+} from "@/components/journey/look";
+import { openGuideFeedbackWith } from "@/lib/guideFeedback";
+import {
+  editable,
+  fromFields,
+  getMessage,
+  plainText,
+  previewWords,
+  saveWords,
+  toFields,
+  undoChange,
+  type Compiled,
+  type WordsField,
+  type WordsMatch,
+  type WordsMessage,
+  type WordsProblem,
+} from "./wordsApi";
+import {
+  liveRowFor,
+  reloadDesk,
+  useWordsDesk,
+  waitingRowFor,
+} from "./wordsDesk";
+import { useEscape, useFocusBack } from "./wordsKeys";
+import { sitsOnAButton } from "./wordsPointing";
+import { exampleText, useSentences } from "./wordsSentences";
+
+/** What opened the editor: the words a tap found, or a change the list sent here. */
+export interface EditorTarget {
+  matches: WordsMatch[];
+  /** The words as they read on the page. */
+  text: string;
+  /** The element the words sit in; null when the list opened the editor. */
+  el: Element | null;
+  /** The language to change; the page's own when missing. */
+  locale?: string;
+  pagePath: string;
+}
+
+type Loaded =
+  | { state: "loading" }
+  | { state: "failed"; error: string }
+  | { state: "ready"; msgs: WordsMessage[] };
+
+/** The words a person sees now for one message in one language, as compiled words. */
+function currentFor(
+  msg: WordsMessage,
+  locale: string,
+  heard: (id: string) => Compiled | undefined
+): Compiled {
+  return (
+    msg.waiting[locale] ??
+    msg.live[locale] ??
+    (locale === "en" ? undefined : heard(msg.id)) ??
+    msg.source
+  );
+}
+
+export default function WordsEditor({
+  target,
+  onClose,
+  onGoThere,
+  onSaved,
+}: {
+  target: EditorTarget;
+  onClose: () => void;
+  /** Does what the tap would have done. Missing when the words sit on nothing that acts. */
+  onGoThere?: () => void;
+  /** Said once a save or a put back has gone through, with the sentence the bar reads aloud. */
+  onSaved: (said: string) => void;
+}) {
+  const { t, i18n } = useLingui();
+  const { problemSentence, boxLabel } = useSentences();
+  const locale = target.locale ?? i18n.locale;
+  const { desk } = useWordsDesk();
+  const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
+  const [fields, setFields] = useState<WordsField[]>([]);
+  const [first, setFirst] = useState<WordsField[]>([]);
+  const [heard, setHeard] = useState<Record<string, Compiled | undefined>>({});
+  const [which, setWhich] = useState<"all" | number>("all");
+  const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  const [wide] = useState(
+    () =>
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(min-width: 768px)").matches
+  );
+
+  useEscape(onClose);
+  useFocusBack();
+
+  // Ask about every message the words are, once.
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const told = await Promise.all(target.matches.map(m => getMessage(m.id)));
+      const bad = told.find(r => !r.ok);
+      if (!alive) return;
+      if (bad && !bad.ok) {
+        // A message the build does not list is the same note as one that cannot be changed.
+        setLoaded(
+          bad.status === 404
+            ? { state: "ready", msgs: [] }
+            : { state: "failed", error: bad.error }
+        );
+        return;
+      }
+      const msgs = told.flatMap(r => (r.ok ? [r.data] : []));
+      // What the active language already says for each message, when it has words of its own.
+      const ears: Record<string, Compiled | undefined> = {};
+      const catalog =
+        (i18n as unknown as { messages?: Record<string, unknown> }).messages ??
+        {};
+      if (locale !== "en")
+        for (const m of msgs)
+          ears[m.id] = Array.isArray(catalog[m.id])
+            ? (catalog[m.id] as Compiled)
+            : undefined;
+      setHeard(ears);
+      setLoaded({ state: "ready", msgs });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [target, locale]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const msgs = loaded.state === "ready" ? loaded.msgs : [];
+  const shown =
+    msgs.length === 0
+      ? null
+      : which === "all"
+        ? msgs[0]!
+        : (msgs[which] ?? msgs[0]!);
+  const binding = msgs.some(m => m.protected);
+  const stuck = msgs.length === 0 || msgs.some(m => !editable(m.source).ok);
+
+  // The boxes, from the message as it stands for this language; redone when a different place is picked.
+  useEffect(() => {
+    if (!shown || binding || stuck) return;
+    const f = toFields(
+      currentFor(shown, locale, id => heard[id]),
+      shown.source
+    );
+    setFields(f);
+    setFirst(f);
+    setRefusal("");
+  }, [shown?.id, binding, stuck, locale, heard]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Focus goes to the first box once it is there.
+  const focused = useRef(false);
+  useEffect(() => {
+    if (fields.length === 0 || focused.current) return;
+    focused.current = true;
+    box.current?.querySelector<HTMLTextAreaElement>("textarea")?.focus();
+  }, [fields.length]);
+
+  // Which messages a save would touch, and what each would become.
+  const targets = shown ? (which === "all" ? msgs : [shown]) : [];
+  const built = useMemo(() => {
+    if (!shown || fields.length === 0) return null;
+    return targets.map(m => ({
+      msg: m,
+      result: fromFields(
+        fields.map(f => ({ ...f })),
+        m.source
+      ),
+    }));
+  }, [fields, which, shown?.id, msgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dirty = fields.some((f, i) => f.text !== first[i]?.text);
+  const bad = built?.find(b => !b.result.ok);
+  const problem = dirty && bad && !bad.result.ok ? bad.result : null;
+  const ready = dirty && !!built && built.every(b => b.result.ok);
+
+  // The page changes as the person types: every message the words are shows the new words, for this person only.
+  useEffect(() => {
+    if (!built) return;
+    for (const b of built) {
+      if (!dirty) previewWords(b.msg.id, null);
+      else if (b.result.ok) previewWords(b.msg.id, b.result.compiled);
+    }
+  }, [built, dirty]);
+  useEffect(
+    () => () => {
+      for (const m of target.matches) previewWords(m.id, null);
+    },
+    [target]
+  );
+
+  // On a phone the sheet covers the foot of the page: bring the words up above it.
+  useEffect(() => {
+    if (wide || !target.el) return;
+    const r = target.el.getBoundingClientRect();
+    if (r.bottom > window.innerHeight * 0.45)
+      window.scrollBy({ top: r.bottom - window.innerHeight * 0.35 });
+  }, [wide, target.el]);
+
+  const reasonLine = (p: { why: WordsProblem; detail?: string }) =>
+    problemSentence(p.why, p.detail);
+  const wrapWarning =
+    !!target.el &&
+    sitsOnAButton(target.el) &&
+    dirty &&
+    (fields[0]?.text.length ?? 0) > (first[0]?.text.length ?? 0) * 1.5;
+
+  const finish = async (said: string) => {
+    await reloadDesk();
+    for (const m of target.matches) previewWords(m.id, null);
+    onSaved(said);
+    onClose();
+  };
+
+  const save = async () => {
+    if (!built || !ready || busy) return;
+    setBusy(true);
+    setRefusal("");
+    for (const b of built) {
+      if (!b.result.ok) continue;
+      const r = await saveWords({
+        id: b.msg.id,
+        locale,
+        words: b.result.compiled,
+        pagePath: target.pagePath,
+      });
+      if (!r.ok) {
+        setRefusal(r.error);
+        setBusy(false);
+        await reloadDesk();
+        return;
+      }
+    }
+    setBusy(false);
+    await finish(
+      t({
+        message: "Saved. It is waiting to go live for everyone.",
+        context: "edit words: read aloud after a save",
+      })
+    );
+  };
+
+  const putBack = async () => {
+    if (!shown || busy) return;
+    setBusy(true);
+    setRefusal("");
+    for (const m of targets) {
+      const waiting = waitingRowFor(desk, m.id, locale);
+      const live = !!liveRowFor(desk, m.id, locale) || !!m.live[locale];
+      // Words only waiting are simply withdrawn; words already live are put back with an empty change.
+      const r = live
+        ? await saveWords({
+            id: m.id,
+            locale,
+            words: null,
+            pagePath: target.pagePath,
+          })
+        : waiting
+          ? await undoChange(waiting.id)
+          : null;
+      if (r && !r.ok) {
+        setRefusal(r.error);
+        setBusy(false);
+        await reloadDesk();
+        return;
+      }
+    }
+    setBusy(false);
+    await finish(
+      t({
+        message: "The platform's words are on their way back.",
+        context:
+          "edit words: read aloud after putting the platform's words back",
+      })
+    );
+  };
+
+  const askForAChange = () => {
+    const page = target.pagePath;
+    const words = target.text;
+    onClose();
+    openGuideFeedbackWith(
+      t({
+        message: `These words on ${page} need a change: "${words}". What I would like them to say instead: `,
+        context:
+          "edit words: the first lines of a Fixes and features report about words that cannot be changed here",
+      })
+    );
+  };
+
+  const fixed =
+    shown && editable(shown.source).ok
+      ? (
+          editable(shown.source) as { ok: true; shape: { fixed: string[] } }
+        ).shape.fixed.join(" ")
+      : "";
+  const places = msgs.length;
+  const onlyPlace = (n: number) =>
+    t({
+      message: `Only place ${n}`,
+      context: "edit words: change just one of the places the words appear in",
+    });
+  const screens = shown?.screens ?? 0;
+  const hasChange =
+    !!shown && (!!shown.waiting[locale] || !!shown.live[locale]);
+  const liveText = shown?.live[locale] ? plainText(shown.live[locale]!) : null;
+
+  // Where it stands: beside the words on a computer, as a sheet on a phone.
+  const place: React.CSSProperties | undefined = (() => {
+    if (!wide) return undefined;
+    const r = target.el?.getBoundingClientRect();
+    const w = Math.min(448, window.innerWidth - 16);
+    if (!r) return { left: (window.innerWidth - w) / 2, top: 64, width: w };
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+    return r.bottom + 460 < window.innerHeight
+      ? { left, top: r.bottom + 10, width: w }
+      : {
+          left,
+          bottom: Math.max(8, window.innerHeight - r.top + 10),
+          width: w,
+        };
+  })();
+
+  const title = t({
+    message: "Change these words",
+    context: "edit words: the editor's title",
+  });
+  const refusalId = "words-editor-refusal";
+  const noteStyle = `${TILE} flex flex-col gap-3`;
+
+  return (
+    <div
+      ref={box}
+      role="dialog"
+      aria-label={title}
+      aria-describedby={refusalId}
+      data-words-ui=""
+      data-words-editor=""
+      data-scene=""
+      style={place}
+      className={`sheet-night fixed z-[71] overflow-y-auto border border-border bg-background p-4 shadow-sm ${
+        wide
+          ? "max-h-[min(34rem,calc(100vh-1rem))] rounded-2xl"
+          : "inset-x-0 bottom-0 max-h-[min(80vh,calc(var(--vvh,100vh)-1rem))] rounded-t-2xl"
+      }`}
+    >
+      <div className="mb-2 flex items-start justify-between gap-2">
+        <div>
+          <p className={EYEBROW}>
+            {t({
+              message: "Edit words",
+              context: "edit words: the switch's name over the editor",
+            })}
+          </p>
+          <h2 className="font-display text-xl font-bold text-card-foreground">
+            {title}
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t({
+            message: "Close",
+            context: "edit words: the editor's close button, read aloud",
+          })}
+          className="jw-btn inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-foreground hover:bg-muted"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div
+        role="status"
+        aria-live="polite"
+        className={loaded.state === "loading" ? "py-4" : "sr-only"}
+      >
+        {loaded.state === "loading" ? <BreathingLoader /> : null}
+      </div>
+
+      {loaded.state === "failed" ? (
+        <p role="alert" className="text-destructive">
+          {loaded.error}
+        </p>
+      ) : null}
+
+      {loaded.state === "ready" && binding ? (
+        <div className={noteStyle} data-words-note="binding">
+          <p className={NOTE}>
+            {t({
+              message:
+                "These words are part of a binding screen and are changed elsewhere.",
+              context: "edit words: the note for words on a binding screen",
+            })}
+          </p>
+        </div>
+      ) : null}
+
+      {loaded.state === "ready" && !binding && stuck ? (
+        <div className={noteStyle} data-words-note="other">
+          <p className={NOTE}>
+            {t({
+              message:
+                "These words come from your village's own content or cannot be changed here yet.",
+              context:
+                "edit words: the note for words that cannot be changed here",
+            })}
+          </p>
+          <button
+            type="button"
+            onClick={askForAChange}
+            className={`${BTN_SECONDARY} self-start`}
+          >
+            {t({
+              message: "Ask for a change",
+              context:
+                "edit words: opens Fixes and features with the words filled in",
+            })}
+          </button>
+        </div>
+      ) : null}
+
+      {loaded.state === "ready" && !binding && !stuck && shown ? (
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={e => {
+            e.preventDefault();
+            void save();
+          }}
+        >
+          <div>
+            <p className={LABEL}>
+              {t({
+                message: "The platform's words",
+                context: "edit words: the label over the platform's own words",
+              })}
+            </p>
+            <p className={`${HINT} mt-0.5`} data-words-source="">
+              {shown.sourceText}
+            </p>
+          </div>
+          {liveText !== null ? (
+            <div>
+              <p className={LABEL}>
+                {t({
+                  message: "Your village's words now",
+                  context:
+                    "edit words: the label over the words the village has live",
+                })}
+              </p>
+              <p className={`${HINT} mt-0.5`}>{liveText}</p>
+            </div>
+          ) : null}
+          {locale !== "en" ? (
+            <p className={HINT}>
+              {t({
+                message:
+                  "You are changing the words people read in this language.",
+                context:
+                  "edit words: said when the person is editing another language than English",
+              })}
+            </p>
+          ) : null}
+
+          {fields.map((f, i) => {
+            const id = `words-box-${f.key}`;
+            const example = exampleText(f.text, f.key, shown.source);
+            const mine = problem && (!problem.field || problem.field === f.key);
+            return (
+              <div key={f.key}>
+                <label htmlFor={id} className={LABEL}>
+                  {boxLabel(f.key, shown.source)}
+                </label>
+                <VoiceArea
+                  value={f.text}
+                  onValue={v =>
+                    setFields(all =>
+                      all.map((x, j) => (j === i ? { ...x, text: v } : x))
+                    )
+                  }
+                >
+                  <textarea
+                    id={id}
+                    value={f.text}
+                    rows={2}
+                    onChange={e => {
+                      const v = e.target.value;
+                      setFields(all =>
+                        all.map((x, j) => (j === i ? { ...x, text: v } : x))
+                      );
+                    }}
+                    aria-invalid={mine ? true : undefined}
+                    aria-describedby={`${id}-hint`}
+                    className={`${FIELD} text-base`}
+                  />
+                </VoiceArea>
+                <p id={`${id}-hint`} className={`${HINT} mt-1`}>
+                  {example !== null
+                    ? t({
+                        message: `Example: ${example}`,
+                        context:
+                          "edit words: an example of how a box reads with a number in it",
+                      })
+                    : null}
+                </p>
+              </div>
+            );
+          })}
+
+          {fixed ? (
+            <p className={HINT} data-words-fixed="">
+              {t({
+                message: `Keep these as they are: ${fixed}`,
+                context: "edit words: the fixed parts of a sentence",
+              })}
+            </p>
+          ) : null}
+
+          {msgs.length > 1 ? (
+            <fieldset
+              className={`${TILE} flex flex-col gap-1`}
+              data-words-places=""
+            >
+              <legend className={LABEL}>
+                {t({
+                  message: `These words appear in ${places} places here`,
+                  context:
+                    "edit words: the same words are used in more than one place",
+                })}
+              </legend>
+              <label className="flex min-h-11 items-center gap-2 text-sm text-foreground">
+                <input
+                  type="radio"
+                  name="wordsWhich"
+                  checked={which === "all"}
+                  onChange={() => setWhich("all")}
+                  className="size-5 accent-notice"
+                />
+                {t({
+                  message: `Change all ${places}`,
+                  context: "edit words: change every place the words appear in",
+                })}
+              </label>
+              {msgs.map((m, i) => (
+                <label
+                  key={m.id}
+                  className="flex min-h-11 items-center gap-2 text-sm text-foreground"
+                >
+                  <input
+                    type="radio"
+                    name="wordsWhich"
+                    checked={which === i}
+                    onChange={() => setWhich(i)}
+                    className="size-5 accent-notice"
+                  />
+                  {onlyPlace(i + 1)}
+                </label>
+              ))}
+            </fieldset>
+          ) : null}
+
+          {screens > 1 ? (
+            <p className={HINT}>
+              {t({
+                message: `Also used on about ${screens} screens.`,
+                context: "edit words: the words are used in more than one file",
+              })}
+            </p>
+          ) : null}
+          {wrapWarning ? (
+            <p className={HINT}>
+              {t({
+                message:
+                  "These words are much longer than before and may not fit on the button.",
+                context:
+                  "edit words: a warning that longer words may not fit on a button",
+              })}
+            </p>
+          ) : null}
+
+          <div
+            id={refusalId}
+            role="alert"
+            aria-live="assertive"
+            data-words-refusal=""
+          >
+            {problem ? (
+              <p className="text-sm text-destructive">{reasonLine(problem)}</p>
+            ) : null}
+            {refusal ? (
+              <p className="text-sm text-destructive">{refusal}</p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={!ready || busy}
+              aria-disabled={!ready || busy}
+              className={`${BTN_PRIMARY} flex-1`}
+            >
+              {t({
+                message: "Save",
+                context: "edit words: saves the new words",
+              })}
+            </button>
+            <button type="button" onClick={onClose} className={BTN_SECONDARY}>
+              {t({
+                message: "Cancel",
+                context: "edit words: closes the editor with nothing saved",
+              })}
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {hasChange ? (
+              <button
+                type="button"
+                onClick={() => void putBack()}
+                disabled={busy}
+                className={BTN_SECONDARY}
+              >
+                {t({
+                  message: "Put back the platform's words",
+                  context: "edit words: removes the village's change",
+                })}
+              </button>
+            ) : null}
+            {onGoThere ? (
+              <button
+                type="button"
+                onClick={onGoThere}
+                className={BTN_SECONDARY}
+              >
+                {t({
+                  message: "Go there",
+                  context: "edit words: does what the tap would have done",
+                })}
+              </button>
+            ) : null}
+          </div>
+        </form>
+      ) : null}
+
+      {loaded.state === "ready" && (binding || stuck) && onGoThere ? (
+        <div className="mt-2">
+          <button type="button" onClick={onGoThere} className={BTN_SECONDARY}>
+            {t({
+              message: "Go there",
+              context: "edit words: does what the tap would have done",
+            })}
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

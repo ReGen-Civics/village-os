@@ -20,6 +20,7 @@ import { usePlacedMenu, useVillageMenu } from "@/hooks/useVillageMenu";
 import { useSiteMenuWords } from "@/hooks/useSiteMenuWords";
 import { useTokenName } from "@/hooks/useTokenNames";
 import MobileTabBar, { isBareRoute } from "./mobile/MobileTabBar";
+import EditWordsRow from "./words/EditWordsMenuRow"; // Edit words: one row, drawn only for a person the server says may edit words
 const MobileFab = lazy(() => import("./mobile/MobileFab")); // the corner: companions and help (phone doors v4), fixed, so it arrives after the page and shifts nothing
 const MoreSheet = lazy(() => import("./mobile/MoreSheet")); // the phone's one menu, opened by the bar's More and the header's menu button (27 Nov 2026)
 const PathsSheet = lazy(() => import("./mobile/PathsSheet")); // the village's paths, opened by the phone header's Paths (27 Nov 2026)
@@ -419,6 +420,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                             <MenuIcon href={item.href} fallback={item.icon} />{item.label}<AccountCount count={item.count} who={user.id} /><Firefly href={item.href} />
                           </Link>
                         )} />
+                        <EditWordsRow variant="menu" onDone={() => setAccountOpen(false)} />
                         <button
                           type="button"
                           onClick={() => { setAccountOpen(false); logout(); }}
@@ -581,6 +583,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                           <AccountCount count={item.count} who={user.id} /><Firefly href={item.href} />
                         </Link>
                       )} />
+                      <EditWordsRow variant="drawer" onDone={() => setMobileMenuOpen(false)} />
                       <button
                         onClick={() => { setMobileMenuOpen(false); logout(); }}
                         className="flex min-h-11 items-center text-white hover:opacity-80 transition-opacity text-sm py-2 text-left"

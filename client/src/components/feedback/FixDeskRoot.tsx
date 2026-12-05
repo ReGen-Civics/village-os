@@ -24,7 +24,7 @@
  */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { FEEDBACK_HASH, OPEN_FEEDBACK_EVENT, rememberPage } from "@/lib/guideFeedback";
+import { FEEDBACK_HASH, OPEN_FEEDBACK_EVENT, rememberPage, takePrefill } from "@/lib/guideFeedback";
 import { standsFixesButtonWithoutShell } from "@/lib/shellLess";
 import { captureNow, notePage, takeCapture, type CaptureEnv } from "./fixDeskCapture";
 import { pastedPicture } from "./fixDeskPaste";
@@ -34,7 +34,7 @@ export const REPORT_HASH = /^#report-([\w-]{1,64})$/;
 
 /** What the panel opens on. */
 export type DeskOpen =
-  | { start: "form"; shot: File | null; capture: CaptureEnv }
+  | { start: "form"; shot: File | null; capture: CaptureEnv; /** Words a door wrote for the person to start from. */ prefill?: string }
   | { start: "reports"; report: string | null };
 
 // From the form's own chunk, never a file of its own: see the note beside the re-export in GuideFeedback.tsx.
@@ -155,7 +155,7 @@ export function FixDeskRoot() {
   // The open event: the footer's button, the guide's door, the phone's round button. The reading was taken in the
   // press itself (openGuideFeedback); one taken now stands in only when nothing was held for this page.
   useEffect(() => {
-    const onOpen = () => setDesk((now) => now ?? { start: "form", shot: null, capture: takeCapture() ?? captureNow() });
+    const onOpen = () => setDesk((now) => now ?? { start: "form", shot: null, capture: takeCapture() ?? captureNow(), prefill: takePrefill() });
     window.addEventListener(OPEN_FEEDBACK_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_FEEDBACK_EVENT, onOpen);
   }, []);

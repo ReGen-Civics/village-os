@@ -1,0 +1,718 @@
+// @vitest-environment jsdom
+/**
+ * EDIT WORDS, THE SCREENS (docs/EDIT_WORDS_SPEC.md section 2), against a stand-in for the server's routes and the
+ * stand-ins in wordsApi.ts. Taps, the editor, the bar and the keyboard path.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+
+const net = vi.hoisted(() => ({
+  fetch: vi.fn(),
+  previews: [] as Array<[string, unknown]>,
+}));
+vi.mock("@/lib/gameApi", () => ({
+  gameFetch: (...a: unknown[]) => net.fetch(...a),
+  authToken: () => "t1",
+}));
+vi.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({ user: { id: "u1" }, token: "t1" }),
+  useOptionalAuth: () => ({ user: { id: "u1" }, token: "t1" }),
+}));
+vi.mock("./wordsApi", async orig => {
+  const real = await orig<typeof import("./wordsApi")>();
+  return {
+    ...real,
+    previewWords: (id: string, c: unknown) => net.previews.push([id, c]),
+  };
+});
+
+import EditWords from "./EditWords";
+import { forgetDesk } from "./wordsDesk";
+import { forgetWordsSwitch } from "./wordsSwitch";
+import { OPEN_FEEDBACK_EVENT, takePrefill } from "@/lib/guideFeedback";
+import type { Compiled, WordsDesk, WordsMessage, WordsRow } from "./wordsApi";
+
+const answer = (status: number, body: unknown) => ({
+  ok: status >= 200 && status < 300,
+  status,
+  json: async () => body,
+});
+
+const row = (o: Partial<WordsRow>): WordsRow => ({
+  id: "uw-1-aaaaaaaa",
+  msgId: "aaa111",
+  locale: "en",
+  state: "waiting",
+  wordsText: "Tell us your idea",
+  sourceText: "Send your idea",
+  pagePath: "/quests",
+  drafted: false,
+  madeBy: { name: "Ana Ruiz" },
+  madeAt: "2026-12-05T10:00:00.000Z",
+  liveAt: null,
+  ...o,
+});
+const message = (
+  id: string,
+  source: Compiled,
+  sourceText: string,
+  o: Partial<WordsMessage> = {}
+): WordsMessage => ({
+  id,
+  source,
+  sourceText,
+  context: "",
+  screens: 1,
+  protected: false,
+  live: {},
+  waiting: {},
+  ...o,
+});
+
+const MESSAGES: Record<string, WordsMessage> = {
+  aaa111: message("aaa111", ["Send your idea"], "Send your idea"),
+  bbb222: message(
+    "bbb222",
+    [["count", "plural", { one: ["#", " report"], other: ["#", " reports"] }]],
+    "# reports"
+  ),
+  ccc333: message("ccc333", ["Sign in"], "Sign in", {
+    protected: true,
+    why: "binding",
+  }),
+  ddd444: message("ddd444", ["Back to your page"], "Back to your page"),
+  eee555: message("eee555", ["Back to your page"], "Back to your page"),
+  fff666: message(
+    "fff666",
+    ["Hello ", ["name"], ", welcome"],
+    "Hello {name}, welcome"
+  ),
+};
+
+const srv = {
+  desk: null as unknown as WordsDesk,
+  saved: [] as unknown[],
+  refuse: null as null | { error: string; code: string },
+  posts: [] as Array<{ path: string; body: unknown }>,
+  published: 0,
+};
+
+function freshDesk(o: Partial<WordsDesk> = {}): WordsDesk {
+  return {
+    on: true,
+    canPublishNow: false,
+    publishHour: 4,
+    timezone: "America/Costa_Rica",
+    nextPublishAt: null,
+    waiting: [row({})],
+    live: [],
+    lost: [],
+    history: [],
+    mine: { en: {}, es: {} },
+    ...o,
+  };
+}
+
+function route() {
+  net.fetch.mockImplementation(
+    async (path: string, init?: { method?: string; body?: string }) => {
+      if (init?.method === "POST") {
+        const body = JSON.parse(init.body ?? "{}");
+        srv.posts.push({ path, body });
+        if (srv.refuse) return answer(422, srv.refuse);
+        if (path.endsWith("/save")) {
+          srv.saved.push(body);
+          srv.desk = {
+            ...srv.desk,
+            waiting: [
+              ...srv.desk.waiting,
+              row({ id: `uw-${srv.saved.length}-bbbbbbbb`, msgId: body.id }),
+            ],
+          };
+          return answer(200, row({ msgId: body.id }));
+        }
+        if (path.endsWith("/undo"))
+          srv.desk = {
+            ...srv.desk,
+            waiting: srv.desk.waiting.filter(r => r.id !== body.changeId),
+          };
+        if (path.endsWith("/yes"))
+          srv.desk = {
+            ...srv.desk,
+            waiting: srv.desk.waiting.map(r =>
+              r.id === body.changeId ? { ...r, drafted: false } : r
+            ),
+          };
+        if (path.endsWith("/dismiss"))
+          srv.desk = {
+            ...srv.desk,
+            lost: srv.desk.lost.filter(r => r.id !== body.changeId),
+          };
+        if (path.endsWith("/publish"))
+          return answer(200, { published: srv.published });
+        return answer(200, {});
+      }
+      if (path === "/api/words-desk") return answer(200, srv.desk);
+      if (path.startsWith("/api/words-desk/message/")) {
+        const m = MESSAGES[decodeURIComponent(path.split("/").pop()!)];
+        return m
+          ? answer(200, m)
+          : answer(404, {
+              error: "These words are not in the build.",
+              code: "unknown_message",
+            });
+      }
+      return answer(404, {});
+    }
+  );
+}
+
+const entry = (
+  id: string,
+  text: string,
+  values: Record<string, unknown> = {}
+) => ({ id, values, text, find: text });
+
+function Page({
+  onLink = vi.fn(),
+  onButton = vi.fn(),
+}: {
+  onLink?: () => void;
+  onButton?: () => void;
+}) {
+  return (
+    <main>
+      <a href="/somewhere" onClick={onLink} data-testid="link">
+        Send your idea
+      </a>
+      <button type="button" onClick={onButton}>
+        Back to your page
+      </button>
+      <p data-testid="count">5 reports</p>
+      <p data-testid="sign">Sign in</p>
+      <p data-testid="village">Welcome to the Garden Village</p>
+      <input aria-label="A field" defaultValue="typing here" />
+      <p data-testid="hello">Hello Ana, welcome</p>
+    </main>
+  );
+}
+
+const rect = {
+  x: 10,
+  y: 10,
+  width: 120,
+  height: 24,
+  top: 10,
+  left: 10,
+  right: 130,
+  bottom: 34,
+  toJSON: () => ({}),
+};
+
+beforeEach(() => {
+  forgetDesk();
+  forgetWordsSwitch();
+  srv.desk = freshDesk();
+  srv.saved = [];
+  srv.posts = [];
+  srv.refuse = null;
+  net.previews.length = 0;
+  route();
+  window.__standInWords = [
+    entry("aaa111", "Send your idea"),
+    entry("ddd444", "Back to your page"),
+    entry("eee555", "Back to your page"),
+    entry("bbb222", "5 reports", { count: 5 }),
+    entry("ccc333", "Sign in"),
+    entry("fff666", "Hello Ana, welcome", { name: "Ana" }),
+  ];
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
+    rect as DOMRect
+  );
+  window.history.replaceState(null, "", "/quests");
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  document.body.style.paddingTop = "";
+  window.__standInWords = undefined;
+});
+
+const tap = (el: Element) => fireEvent.click(el);
+const open = async (testid: string) => {
+  tap(screen.getByTestId(testid));
+  return screen.findByRole("dialog", { name: /change these words/i });
+};
+
+describe("the bar", () => {
+  it("says it is on, counts what waits, and makes room for itself", async () => {
+    render(<EditWords />);
+    expect(
+      screen.getByText("Edit words is on. Tap any words to change them.")
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: /words waiting: 1/i })
+    ).toHaveTextContent("1 waiting");
+  });
+
+  it("pauses taps until resumed, and Done turns the switch off", async () => {
+    const onLink = vi.fn();
+    render(
+      <>
+        <EditWords />
+        <Page onLink={onLink} />
+      </>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    expect(
+      screen.getByText("Edit words is paused. Taps work as usual.")
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("link"));
+    expect(onLink).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+    fireEvent.click(screen.getByTestId("link"));
+    expect(onLink).toHaveBeenCalledTimes(1);
+    expect(
+      await screen.findByRole("dialog", { name: /change these words/i })
+    ).toBeInTheDocument();
+  });
+});
+
+describe("a tap on words that can be changed", () => {
+  it("opens the editor and neither presses the button nor follows the link under the words", async () => {
+    const onLink = vi.fn();
+    const onButton = vi.fn();
+    render(
+      <>
+        <EditWords />
+        <Page onLink={onLink} onButton={onButton} />
+      </>
+    );
+    const dialog = await open("link");
+    expect(dialog).toBeInTheDocument();
+    expect(onLink).not.toHaveBeenCalled();
+    tap(screen.getByRole("button", { name: "Back to your page" }));
+    expect(onButton).not.toHaveBeenCalled();
+  });
+
+  it("Go there does what the tap would have done", async () => {
+    const onLink = vi.fn((e: React.MouseEvent) => e.preventDefault());
+    render(
+      <>
+        <EditWords />
+        <Page onLink={onLink as unknown as () => void} />
+      </>
+    );
+    await open("link");
+    expect(onLink).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "Go there" }));
+    await waitFor(() => expect(onLink).toHaveBeenCalledTimes(1));
+    expect(
+      screen.queryByRole("dialog", { name: /change these words/i })
+    ).toBeNull();
+  });
+
+  it("leaves a tap on a form field, and a tap in a dialog, alone", async () => {
+    render(
+      <>
+        <EditWords />
+        <Page />
+        <div role="dialog" aria-label="Some other dialog">
+          <button type="button">Inside</button>
+        </div>
+      </>
+    );
+    const stop = vi.fn();
+    document.addEventListener("click", stop);
+    fireEvent.click(screen.getByLabelText("A field"));
+    fireEvent.click(screen.getByRole("button", { name: "Inside" }));
+    expect(stop).toHaveBeenCalledTimes(2);
+    expect(
+      screen.queryByRole("dialog", { name: /change these words/i })
+    ).toBeNull();
+    document.removeEventListener("click", stop);
+  });
+
+  it("leaves a tap in the bar alone", async () => {
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("a tap on words that cannot be changed", () => {
+  it("says a binding screen's words are changed elsewhere", async () => {
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    const dialog = await open("sign");
+    expect(
+      await within(dialog).findByText(
+        "These words are part of a binding screen and are changed elsewhere."
+      )
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    expect(
+      within(dialog).queryByRole("button", { name: "Ask for a change" })
+    ).toBeNull();
+  });
+
+  it("says words from the village's own content cannot be changed here yet, and Ask for a change opens Fixes and features with them filled in", async () => {
+    const opened = vi.fn();
+    window.addEventListener(OPEN_FEEDBACK_EVENT, opened);
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    const dialog = await open("village");
+    expect(
+      await within(dialog).findByText(
+        "These words come from your village's own content or cannot be changed here yet."
+      )
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Ask for a change" })
+    );
+    expect(opened).toHaveBeenCalledTimes(1);
+    const prefill = takePrefill();
+    expect(prefill).toContain("Welcome to the Garden Village");
+    expect(prefill).toContain("/quests");
+    window.removeEventListener(OPEN_FEEDBACK_EVENT, opened);
+  });
+
+  it("gives the same note for words the build does not list", async () => {
+    window.__standInWords = [entry("zzz999", "Welcome to the Garden Village")];
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    const dialog = await open("village");
+    expect(
+      await within(dialog).findByText(/cannot be changed here yet/)
+    ).toBeInTheDocument();
+  });
+});
+
+describe("typing and saving", () => {
+  it("shows the new words in place as the person types, and takes them away on Cancel", async () => {
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    const dialog = await open("link");
+    const box = await within(dialog).findByRole("textbox", {
+      name: "Your words",
+    });
+    expect(box).toHaveValue("Send your idea");
+    fireEvent.change(box, { target: { value: "Tell us your idea" } });
+    await waitFor(() =>
+      expect(net.previews.at(-1)).toEqual(["aaa111", ["Tell us your idea"]])
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(net.previews.at(-1)).toEqual(["aaa111", null]);
+    expect(
+      screen.queryByRole("dialog", { name: /change these words/i })
+    ).toBeNull();
+  });
+
+  it("shows the platform's words and the sentence about fixed parts", async () => {
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    tap(screen.getByTestId("hello"));
+    const dialog = await screen.findByRole("dialog", {
+      name: /change these words/i,
+    });
+    expect(
+      await within(dialog).findByText("Hello {name}, welcome", {
+        selector: "[data-words-source]",
+      })
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Keep these as they are: {name}")
+    ).toBeInTheDocument();
+  });
+
+  it("sends exactly the body of the spec on Save, and the count in the bar goes up", async () => {
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    await screen.findByText("1 waiting");
+    const dialog = await open("link");
+    const box = await within(dialog).findByRole("textbox", {
+      name: "Your words",
+    });
+    expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+    fireEvent.change(box, { target: { value: "Tell us your idea" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(srv.saved).toHaveLength(1));
+    expect(srv.saved[0]).toEqual({
+      id: "aaa111",
+      locale: "en",
+      words: ["Tell us your idea"],
+      pagePath: "/quests",
+    });
+    expect(srv.posts[0]!.path).toBe("/api/words-desk/save");
+    expect(await screen.findByText("2 waiting")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: /change these words/i })
+      ).toBeNull()
+    );
+  });
+
+  it("shows a refusal from the server as its own sentence, and keeps what was typed", async () => {
+    srv.refuse = {
+      error: "Someone changed these words a moment ago. Open them again.",
+      code: "stale",
+    };
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    const dialog = await open("link");
+    const box = await within(dialog).findByRole("textbox", {
+      name: "Your words",
+    });
+    fireEvent.change(box, { target: { value: "Tell us your idea" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(
+      await within(dialog).findByText(
+        "Someone changed these words a moment ago. Open them again."
+      )
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(
+      "Someone changed these words"
+    );
+    expect(box).toHaveValue("Tell us your idea");
+  });
+
+  it("refuses in plain words, before sending, a sentence that loses a fixed part", async () => {
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    tap(screen.getByTestId("hello"));
+    const dialog = await screen.findByRole("dialog", {
+      name: /change these words/i,
+    });
+    const box = await within(dialog).findByRole("textbox", {
+      name: "Your words",
+    });
+    fireEvent.change(box, { target: { value: "Hello friend" } });
+    expect(
+      await within(dialog).findByText(
+        "Keep {name} in your words. It fills itself in."
+      )
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(srv.posts).toHaveLength(0);
+  });
+
+  it("shows two boxes for a plural, each with an example", async () => {
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    const dialog = await open("count");
+    expect(
+      await within(dialog).findByRole("textbox", { name: "When there is one" })
+    ).toHaveValue("# report");
+    expect(
+      within(dialog).getByRole("textbox", { name: "When there are more" })
+    ).toHaveValue("# reports");
+    expect(within(dialog).getByText("Example: 1 report")).toBeInTheDocument();
+    expect(within(dialog).getByText("Example: 5 reports")).toBeInTheDocument();
+  });
+
+  it("offers Change all N when the same words are used in more than one place, and saves each", async () => {
+    window.__standInWords = [
+      entry("ddd444", "Back to your page"),
+      entry("eee555", "Back to your page"),
+    ];
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    const dialog = await open("link");
+    // the link reads "Send your idea" here, so tap the button that reads "Back to your page"
+    cleanup();
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    tap(screen.getByRole("button", { name: "Back to your page" }));
+    const two = await screen.findByRole("dialog", {
+      name: /change these words/i,
+    });
+    expect(
+      await within(two).findByText("These words appear in 2 places here")
+    ).toBeInTheDocument();
+    expect(
+      within(two).getByRole("radio", { name: "Change all 2" })
+    ).toBeChecked();
+    fireEvent.change(
+      await within(two).findByRole("textbox", { name: "Your words" }),
+      { target: { value: "Return to your page" } }
+    );
+    fireEvent.click(within(two).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(srv.saved).toHaveLength(2));
+    expect(srv.saved.map(b => (b as { id: string }).id)).toEqual([
+      "ddd444",
+      "eee555",
+    ]);
+    void dialog;
+  });
+
+  it("changes only one place when asked", async () => {
+    window.__standInWords = [
+      entry("ddd444", "Back to your page"),
+      entry("eee555", "Back to your page"),
+    ];
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    tap(screen.getByRole("button", { name: "Back to your page" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: /change these words/i,
+    });
+    fireEvent.click(
+      await within(dialog).findByRole("radio", { name: "Only place 2" })
+    );
+    fireEvent.change(
+      await within(dialog).findByRole("textbox", { name: "Your words" }),
+      { target: { value: "Return to your page" } }
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(srv.saved).toHaveLength(1));
+    expect((srv.saved[0] as { id: string }).id).toBe("eee555");
+  });
+
+  it("puts the platform's words back from the editor when a change is live", async () => {
+    MESSAGES.aaa111 = message("aaa111", ["Send your idea"], "Send your idea", {
+      live: { en: ["Tell us your idea"] },
+    });
+    srv.desk = freshDesk({ waiting: [], live: [row({ state: "live" })] });
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    const dialog = await open("link");
+    expect(
+      await within(dialog).findByText("Tell us your idea")
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: "Put back the platform's words",
+      })
+    );
+    await waitFor(() => expect(srv.saved).toHaveLength(1));
+    expect(srv.saved[0]).toEqual({
+      id: "aaa111",
+      locale: "en",
+      words: null,
+      pagePath: "/quests",
+    });
+    MESSAGES.aaa111 = message("aaa111", ["Send your idea"], "Send your idea");
+  });
+});
+
+describe("the keyboard path", () => {
+  it("walks a ring through the changeable words with Alt+W and opens the editor on Enter", async () => {
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    fireEvent.keyDown(window, { key: "w", code: "KeyW", altKey: true });
+    expect(
+      document.querySelector("[data-words-outline='ring']")
+    ).not.toBeNull();
+    expect(
+      await screen.findByText(/Words 1 of \d+: Send your idea/)
+    ).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(
+      await screen.findByRole("dialog", { name: /change these words/i })
+    ).toBeInTheDocument();
+  });
+
+  it("Esc closes the editor and focus goes back where it was", async () => {
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    const link = screen.getByTestId("link");
+    link.focus();
+    await open("link");
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: /change these words/i })
+      ).toBeNull()
+    );
+    await waitFor(() => expect(document.activeElement).toBe(link));
+  });
+});
+
+describe("on a phone", () => {
+  it("stands as a bottom sheet that stays inside the screen's width", async () => {
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    const dialog = await open("link");
+    expect(dialog.className).toMatch(/inset-x-0/);
+    expect(dialog.className).toMatch(/bottom-0/);
+    expect(dialog.getAttribute("style") ?? "").not.toMatch(/width/);
+  });
+});
