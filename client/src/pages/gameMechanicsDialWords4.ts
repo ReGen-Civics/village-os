@@ -121,10 +121,10 @@ export const DIAL_WORDS_4: Readonly<Record<string, DialWords>> = {
   },
   "feedback.thanks_token": {
     label: msg({ message: "What thanks for fixes are paid in", context: "game variable feedback.thanks_token, label" }),
-    description: msg({ message: "Gratitude, given by Game Builder: the village gives it, up to its limit each moon, and it counts toward each person's share of the moon's pool. Or any token the Treasury's mint could mint, minted to them under the same limits as a hand-mint. Choose it in the Store.", context: "game variable feedback.thanks_token, description" }),
+    description: msg({ message: "The recognition token, given by Game Builder: the village gives it, up to its limit each moon, and it counts toward each person's share of the moon's pool. Or any token the Treasury's mint could mint, minted to them under the same limits as a hand-mint. Choose it in the Store.", context: "game variable feedback.thanks_token, description" }),
   },
   "feedback.thanks_gratitude_moon_cap": {
-    label: msg({ message: "Most Gratitude Game Builder gives in a moon", context: "game variable feedback.thanks_gratitude_moon_cap, label" }),
-    description: msg({ message: "The most Gratitude Game Builder gives in one moon, across the whole village, as thanks for fixes. Gratitude received decides each person's share of the moon's pool, so what Game Builder gives counts in that share. Past it, thanks wait for the next moon. 0 means none at all.", context: "game variable feedback.thanks_gratitude_moon_cap, description" }),
+    label: msg({ message: "Most recognition Game Builder gives in a moon", context: "game variable feedback.thanks_gratitude_moon_cap, label" }),
+    description: msg({ message: "The most of the recognition token Game Builder gives in one moon, across the whole village, as thanks for fixes. The recognition each person received decides their share of the moon's pool, so what Game Builder gives counts in that share. Past it, thanks wait for the next moon. 0 means none at all.", context: "game variable feedback.thanks_gratitude_moon_cap, description" }),
   },
 };

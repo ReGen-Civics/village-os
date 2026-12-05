@@ -12,6 +12,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ThanksView } from "@shared/fixThanks";
+// The village's own name for its recognition token: a village may rename it, and the view reads it, never writes it.
+const names = vi.hoisted(() => ({ name: "Gratitude", lower: "gratitude" }));
+vi.mock("@/hooks/useTokenNames", () => ({ useTokenName: () => names.name, useTokenNameLower: () => names.lower }));
 import FixThanksView from "./FixThanksView";
 import { PLACE, storeView } from "./place";
 import { pressFigure, readSendAnswer, readThanksView } from "./fixThanks";
@@ -74,7 +77,7 @@ describe("the list", () => {
     await waitFor(() => expect(container.querySelector('[data-store-view="fix-thanks"]')).not.toBeNull());
     const small = container.querySelector('[data-store-thanks-dial="feedback.thanks_small"] input') as HTMLInputElement;
     expect(small.value).toBe("1");
-    expect((container.querySelector('[data-store-thanks-dial="feedback.thanks_gratitude_moon_cap"]')!.textContent)).toContain("Gratitude received decides each person's share of the moon's pool.");
+    expect((container.querySelector('[data-store-thanks-dial="feedback.thanks_gratitude_moon_cap"]')!.textContent)).toContain("The gratitude each person received decides their share of the moon's pool.");
     expect(container.querySelector('[data-store-thanks-dial="feedback.thanks_token"]')!.textContent).toContain("Given by Game Builder. The village mints it, up to its limit each moon.");
     expect(Array.from(container.querySelectorAll("[data-store-thanks-account]")).map((e) => e.getAttribute("data-store-thanks-account"))).toEqual(["u-ana", "u-me"]);
     expect(screen.getByText("Send all (6 Gratitude)")).toBeTruthy();
@@ -103,6 +106,27 @@ describe("the list", () => {
     const mine = container.querySelector('[data-store-thanks-account="u-me"]')!;
     expect(mine.querySelector("[data-store-thanks-send-all]")).toBeNull();
     expect(mine.textContent).toContain("These are your own reports.");
+  });
+});
+
+describe("a village that renamed its recognition token", () => {
+  afterEach(() => {
+    names.name = "Gratitude";
+    names.lower = "gratitude";
+  });
+  it("reads the village's name in the settings, the room left, the slip and the selector, and never the stock name", async () => {
+    names.name = "Kudos";
+    names.lower = "kudos";
+    view = VIEW({ tokenName: "Kudos", choices: [{ slug: "gratitude", name: "Kudos", way: "game_builder" }, { slug: "credits", name: "Village Credits", way: "mint" }] });
+    const { container } = render(<FixThanksView token="tok" />);
+    await waitFor(() => expect(container.querySelector('[data-store-view="fix-thanks"]')).not.toBeNull());
+    const settings = container.querySelector("[data-store-thanks-settings]")!.textContent ?? "";
+    expect(settings).toContain("Most Kudos Game Builder gives in a moon");
+    expect(settings).toContain("The most kudos Game Builder gives in one moon. The kudos each person received decides their share of the moon's pool.");
+    expect(settings).toContain("Game Builder can still give 190 Kudos this moon.");
+    fireEvent.click(await screen.findByText("Send all (6 Kudos)"));
+    expect(await screen.findByText("Game Builder gives at most 200 Kudos a moon. Past it, the rest waits for next moon.")).toBeTruthy();
+    expect(container.textContent ?? "").not.toMatch(/Gratitude/);
   });
 });
 

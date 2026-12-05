@@ -19,6 +19,7 @@ import { KitTextBox } from "@/components/kit/textBox";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { THANKS_DIALS, type FixSize, type SendAnswer, type ThanksAccount, type ThanksItem, type ThanksView } from "@shared/fixThanks";
 import { ownAccount, pressFigure, readSendAnswer, readThanksView } from "./fixThanks";
+import { useTokenName, useTokenNameLower } from "@/hooks/useTokenNames";
 
 type Load = { phase: "loading" } | { phase: "ready"; view: ThanksView } | { phase: "failed"; said: string };
 
@@ -34,6 +35,8 @@ async function call(path: string, token: string, method: "GET" | "POST" | "PUT",
 
 export default function FixThanksView({ token }: { token: string }) {
   const { t } = useLingui();
+  // The recognition token's name is the village's own (client/src/hooks/useTokenNames.ts), never written here.
+  const recognition = useTokenName();
   const [load, setLoad] = useState<Load>({ phase: "loading" });
   const [said, setSaid] = useState<string | null>(null);
   // The slip keeps the figure it opened with, so after the press it still states what was asked for.
@@ -136,7 +139,7 @@ export default function FixThanksView({ token }: { token: string }) {
           title={t({ message: `Thanks to ${account.name}`, context: "the Store, thanks for fixes: the slip's heading" })}
           moves={{
             lines: figure.items.map((i) => ({
-              from: { kind: "account" as const, name: gratitude ? t({ message: "Game Builder", context: "the Store, thanks for fixes: who gives Gratitude" }) : t({ message: "Minted new", context: "the Store, thanks for fixes: a holder" }) },
+              from: { kind: "account" as const, name: gratitude ? t({ message: "Game Builder", context: "the Store, thanks for fixes: who gives the recognition token" }) : t({ message: "Minted new", context: "the Store, thanks for fixes: a holder" }) },
               to: { kind: "person" as const, name: account.name },
               amount: i.amount,
               unit: { kind: "token" as const, name: tokenName, decimals: 0 },
@@ -152,7 +155,7 @@ export default function FixThanksView({ token }: { token: string }) {
           power={{
             power: t({ message: "As a holder of the mint power", context: "the Store, thanks for fixes: the power used" }),
             second: gratitude
-              ? t({ message: `Game Builder gives at most ${v.settings.gratitudeMoonCap} Gratitude a moon. Past it, the rest waits for next moon.`, context: "the Store, thanks for fixes: the limit" })
+              ? t({ message: `Game Builder gives at most ${v.settings.gratitudeMoonCap} ${recognition} a moon. Past it, the rest waits for next moon.`, context: "the Store, thanks for fixes: the limit" })
               : t({ message: "Above what one person may mint alone, a second holder of the mint power signs it.", context: "the Store, thanks for fixes: the second signer" }),
           }}
           actLabel={t({ message: `Send ${account.name} ${figure.count} thanks, ${figure.total} ${tokenName} in all`, context: "the Store, thanks for fixes: the press, naming the account, the count, the total and the token" })}
@@ -346,6 +349,8 @@ function AccountCard({ a, own, view, tokenName, sizeWord, byWord, stateWord, day
 /** The four amounts and the token, at the top: each saved through the dial route, its refusal said in its own words. */
 function Settings({ view, token, onSaved }: { view: ThanksView; token: string; onSaved: () => Promise<unknown> }) {
   const { t } = useLingui();
+  const recognition = useTokenName();
+  const recognitionLower = useTokenNameLower();
   const s = view.settings;
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [said, setSaid] = useState<Record<string, string>>({});
@@ -366,15 +371,15 @@ function Settings({ view, token, onSaved }: { view: ThanksView; token: string; o
     { key: THANKS_DIALS.large, label: t({ message: "A large fix", context: "the Store, thanks for fixes: a setting" }), value: s.large },
     {
       key: THANKS_DIALS.gratitudeMoonCap,
-      label: t({ message: "Most Gratitude Game Builder gives in a moon", context: "the Store, thanks for fixes: a setting" }),
+      label: t({ message: `Most ${recognition} Game Builder gives in a moon`, context: "the Store, thanks for fixes: a setting" }),
       value: s.gratitudeMoonCap,
-      line: t({ message: "The most gratitude Game Builder gives in one moon. Gratitude received decides each person's share of the moon's pool.", context: "the Store, thanks for fixes: what the moon limit does" }),
+      line: t({ message: `The most ${recognitionLower} Game Builder gives in one moon. The ${recognitionLower} each person received decides their share of the moon's pool.`, context: "the Store, thanks for fixes: what the moon limit does" }),
     },
   ];
   const chosen = view.choices.find((c) => c.slug === s.token) ?? null;
   const meaning = (way: "game_builder" | "mint") =>
     way === "game_builder"
-      ? t({ message: "Given by Game Builder. The village mints it, up to its limit each moon.", context: "the Store, thanks for fixes: what paying in Gratitude means" })
+      ? t({ message: "Given by Game Builder. The village mints it, up to its limit each moon.", context: "the Store, thanks for fixes: what paying in the recognition token means" })
       : t({ message: "The village mints it, as the Treasury's mint does, under the same limits.", context: "the Store, thanks for fixes: what paying in a minted token means" });
   return (
     <section className={`${TILE} space-y-3`} aria-labelledby="store-thanks-settings" data-store-thanks-settings="">
@@ -409,7 +414,7 @@ function Settings({ view, token, onSaved }: { view: ThanksView; token: string; o
       </div>
       {!chosen ? <p className="text-sm text-destructive">{t({ message: "Nothing can be sent until you choose how thanks are paid.", context: "the Store, thanks for fixes: no token chosen" })}</p> : null}
       {view.gameBuilderLeft !== null ? (
-        <p className={HINT}>{t({ message: `Game Builder can still give ${view.gameBuilderLeft} Gratitude this moon.`, context: "the Store, thanks for fixes: the moon's room" })}</p>
+        <p className={HINT}>{t({ message: `Game Builder can still give ${view.gameBuilderLeft} ${recognition} this moon.`, context: "the Store, thanks for fixes: the moon's room" })}</p>
       ) : null}
     </section>
   );

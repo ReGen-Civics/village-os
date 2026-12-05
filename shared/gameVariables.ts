@@ -4596,16 +4596,16 @@ export const VARIABLES: VariableDef[] = [
     category: "Ledger",
     label: "What thanks for fixes are paid in",
     description:
-      "Gratitude, given by Game Builder: the village gives it, up to its limit each moon, and it counts toward each person's share of the moon's pool. Or any token the Treasury's mint could mint, minted to them under the same limits as a hand-mint. Choose it in the Store.",
+      "The recognition token, given by Game Builder: the village gives it, up to its limit each moon, and it counts toward each person's share of the moon's pool. Or any token the Treasury's mint could mint, minted to them under the same limits as a hand-mint. Choose it in the Store.",
     type: "text",
     default: "gratitude",
   },
   {
     key: "feedback.thanks_gratitude_moon_cap",
     category: "Ledger",
-    label: "Most Gratitude Game Builder gives in a moon",
+    label: "Most recognition Game Builder gives in a moon",
     description:
-      "The most Gratitude Game Builder gives in one moon, across the whole village, as thanks for fixes. Gratitude received decides each person's share of the moon's pool, so what Game Builder gives counts in that share. Past it, thanks wait for the next moon. 0 means none at all.",
+      "The most of the recognition token Game Builder gives in one moon, across the whole village, as thanks for fixes. The recognition each person received decides their share of the moon's pool, so what Game Builder gives counts in that share. Past it, thanks wait for the next moon. 0 means none at all.",
     type: "integer",
     default: "200",
     min: 0,
