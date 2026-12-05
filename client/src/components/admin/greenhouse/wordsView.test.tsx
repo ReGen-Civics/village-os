@@ -18,10 +18,10 @@ afterEach(() => cleanup());
 
 describe("the Words view", () => {
   it("is one of the Greenhouse's own views, after Changes, and never a hidden one", () => {
-    const keys = PLACE.views.map((v) => v.key);
+    const keys = (PLACE.views ?? []).map((v) => v.key);
     expect(keys).toContain("words");
     expect(keys.indexOf("words")).toBe(keys.indexOf("changes") + 1);
-    expect(PLACE.views.find((v) => v.key === "words")?.hidden).toBeFalsy();
+    expect((PLACE.views ?? []).find((v) => v.key === "words")?.hidden).toBeFalsy();
   });
 
   it("is addressed like the other views", () => {
