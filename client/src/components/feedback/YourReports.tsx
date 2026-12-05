@@ -59,9 +59,16 @@ export function readMine(d: unknown): MyReport[] | null {
         verdict: o.verdict === "fixed" || o.verdict === "not_fixed" ? o.verdict : null,
         others: typeof o.others === "number" && o.others > 0 ? Math.floor(o.others) : 0,
         notes,
+        thanked: readThanked(o.thanked),
       },
     ];
   });
+}
+
+/** What they were thanked on this report (thanks for fixes): an amount and a token's name, or nothing. */
+function readThanked(v: unknown): MyReport["thanked"] {
+  const x = v as { amount?: unknown; tokenName?: unknown } | null;
+  return x && typeof x.amount === "number" && x.amount > 0 && typeof x.tokenName === "string" ? { amount: x.amount, tokenName: x.tokenName } : null;
 }
 
 /** The kind as the form knows it; a kind this client does not know reads as a fault. */
@@ -259,6 +266,11 @@ export function ReportCard({ report, mine, onBack, onChanged }: { report: MyRepo
       <p className={CHIP_SOFT} data-report-status={report.status}>
         {statusWords(report)}
       </p>
+      {report.thanked ? (
+        <p className={HINT} data-report-thanked="">
+          {t({ message: `You were thanked ${report.thanked.amount} ${report.thanked.tokenName} for this.`, context: "fix desk, a report's card: the thanks they were sent for it" })}
+        </p>
+      ) : null}
       {others > 0 ? (
         <p className={HINT}>
           {others === 1

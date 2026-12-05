@@ -148,6 +148,8 @@ export interface MyReportItem {
   /** How many other people reported the same thing. Never their words or names. */
   others: number;
   createdAt: string;
+  /** What they were thanked for this report, once it was sent (thanks for fixes, server/lib/fixThanks.ts). Nothing else. */
+  thanked?: { amount: number; tokenName: string } | null;
 }
 
 /** The key a "live" notice rings under: one per going live, so a fix live again after "Not yet" rings again. */

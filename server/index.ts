@@ -371,6 +371,9 @@ import { register as registerFeedbackRoutes } from "./routes/feedback";
 import { register as registerFixDeskIntakeRoutes } from "./routes/fixDeskIntake";
 import { registerFixDeskJudge } from "./lib/fixDeskJudge";
 import { register as registerFixDeskOrders, FIX_DESK_CARD } from "./routes/fixDeskOrders";
+import { register as registerFixThanks } from "./routes/fixThanks";
+import { cosignOver, handMint } from "./lib/handMint";
+import { distinctGivers } from "../shared/fixThanks";
 import { builderPicturesDir, fixDeskTokenWriteRefusal, runFixDeskClaims, runFixDeskLive } from "./lib/fixDeskOrders";
 import { register as registerSubmissionHandlingRoutes } from "./routes/submissionHandling";
 import { register as registerCharacterPortraitRoutes } from "./routes/characterPortraits";
@@ -1042,7 +1045,7 @@ import {
 import { applyAcceptReward } from "./lib/proposalAward";
 import { cashNotGivenUp, statedProposalCash } from "./lib/cashOwed"; // 0285: a proposal's cash, owed when it is accepted; R4-4: deleting gives unpaid cash up
 import { GRATITUDE_ONLY_SENT } from "../shared/workValue";
-import { handMintSource, parseContributionKind } from "../shared/voiceSourceCaps";
+import { parseContributionKind } from "../shared/voiceSourceCaps";
 import { buildRetrospective, proposeNextPattern } from "./lib/seasonRetrospective";
 import {
   assertCanPurchase,
@@ -13278,6 +13281,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
   registerFeedbackRoutes(app, { isAdmin, authedUser, getPool, notify, overLimit, clientIp, projectName: notifyDeps.projectName, uploadsDir: UPLOADS_DIR });
   registerFixDeskIntakeRoutes(app, { authedUser, clientIp, overLimit, getPool, noteAssistantUsage }); // POST /api/feedback/understand, the fix desk's guide (server/routes/fixDeskIntake.ts)
   registerFixDeskOrders(app, { getPool, overLimit, clientIp, uploadsDir: UPLOADS_DIR, deskToken: () => secretValue("fix_desk_token") }); // the builders' desk, its own token (docs/FIX_DESK_SPEC.md 8.1)
+  registerFixThanks(app, { isAdmin, authedUser, getPool, notify, overLimit, mayAct, guardCapability, members }); // thanks for fixes, from the Store (docs/FIX_DESK_SPEC.md 7a; server/routes/fixThanks.ts)
   registerSubmissionHandlingRoutes(app, { isAdmin, getPool, adminActor });
 
   // S70: the stewards' organizing counsel. Moved to server/routes/organize.ts whole
@@ -16272,31 +16276,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
   const issuedThisCycle = async (slug: string) =>
     readCycleIssuance(getPool(), slug, mintCycleStart());
 
-  /**
-   * 0106: what is already asked for and waiting for a second steward.
-   *
-   * A PENDING GRANT IS SPOKEN FOR. It counts against the cap alongside what
-   * has actually been minted, because otherwise an admin who cannot mint over
-   * the cap in one call raises a hundred requests just under it and holds a
-   * hundred times the cap, each needing one signature. A cap that only counts
-   * completed acts is a cap on paperwork.
-   *
-   * NOT filtered by cycle, on purpose. A grant raised last lunation and signed
-   * this one mints THIS lunation, so it has to be spoken for now.
-   */
-  async function pendingMints(slug: string): Promise<number> {
-    const [[row]] = await getPool().query<any[]>(
-      "SELECT COALESCE(SUM(amount), 0) AS waiting FROM admin_mint_requests " +
-        "WHERE status = 'pending' AND token_slug = ?",
-      [slug],
-    );
-    return Number(row?.waiting ?? 0);
-  }
-
-  /** The threshold above which a hand-mint waits for a second steward. 0 is off. */
-  function cosignOver(): number {
-    return numberVar("ledger.admin_mint_cosign_over");
-  }
+  // What is already waiting for a second steward is `pendingMintTotal` (server/repos/adminMintRequests.ts), read by
+  // `handMint` (server/lib/handMint.ts), where the hand-mint's decision moved on 4 Dec 2026. The co-sign line is
+  // `cosignOver` there too, and the list below reads it from there.
 
   // The rows and their statements: server/repos/adminMintRequests.ts. The
   // decisions: server/lib/mintRequests.ts, shared with the village's vote.
@@ -16474,161 +16456,11 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const contribution = parseContributionKind(req.body?.contribution);
     if (!contribution) return res.status(400).json({ error: 'Say what was contributed: "cash" or "other". Nothing was minted' });
     const amt = Number(amount) || 0; // HUMAN, as typed. Finer than the token holds is refused below, never truncated: 2.5 once minted 2 and said "Minted"
-    const def = tokenDef(slug);
-    if (!def) return res.status(404).json({ error: `unknown token "${slug}"` });
-    // Same rule as stocking: a hand-mint is a real ledger row against a slug
-    // that retirement deletes, and the next boot then refuses to serve.
-    if (def.isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
-    if (def.governance !== "platform") {
-      return res.status(400).json({ error: `${slug} is issued on Hypha and cannot be minted here` });
-    }
-    // Rye, 2026-10-23: Gratitude is only sent member to member.
-    if (slug === HEARTS) return res.status(400).json({ error: GRATITUDE_ONLY_SENT });
-    if (!toUserId || !Number.isFinite(amt) || amt <= 0) return res.status(400).json({ error: "toUserId and a positive amount are required" });
-    if (finerThanScale(amt, def.decimals)) return res.status(400).json({ error: `${def.name} ${def.decimals > 0 ? `goes to ${def.decimals} decimal places` : "is minted in whole amounts"}, so ${amt} cannot be minted exactly. Nothing was minted` });
-    if (!String(reason ?? "").trim()) {
-      return res.status(400).json({ error: "A reason is required. Every hand-mint must explain itself" });
-    }
-    const target = await members.byId(String(toUserId));
-    const refused = mintRecipientRefusal(target); if (!target || refused) return res.status(refused?.status ?? 404).json(refused?.body ?? { error: "Member not found" }); // nothing is minted to a tombstone or a standing example: server/lib/gratitude.ts
-
-    /*
-     * 0106: NOBODY GRANTS THEMSELVES POWER ALONE.
-     *
-     * QA-2 self-granted 25 through this route and watched their own balance go
-     * from 20 to 45. Every guard above is real and not one of them looked at
-     * who the tokens were going to. The sharp edge is `village-voice`: under
-     * `governance.weight_mode = token` that balance IS voting weight, so the
-     * scaffolding could mint itself the electorate.
-     *
-     * A GRANT TO YOURSELF WAITS FOR A SECOND SIGNER, at any amount (Rye,
-     * 2026-11-15: founders and Treasurers mint from pay requests, which can be
-     * their own). It is recorded as a pending request below and moves only when
-     * somebody else holding `token.mint` signs it. It was refused flat before.
-     *
-     * The actor is the signed-in account (`authedUser`): `adminActor` is null
-     * for a steward or Treasurer who is not an admin. An unnamed actor refuses.
-     */
+    // Everything from here is `handMint` (server/lib/handMint.ts), moved there unchanged so the fix desk's thanks
+    // passes the very same guards: the token, the recipient, the cap with what waits, the co-sign line, the self-grant.
     const acting = await authedUser(req);
-    if (!acting) return res.status(401).json({ error: "auth_required" });
-    const toSelf = String(acting.id) === String(target.id);
-
-    // The dial is WHOLE tokens, and this pre-flight weighs it in whole tokens:
-    // `minted` below is `fromLedgerUnits(issuance.net)` and `amt` is what the
-    // steward typed, so both sides of the comparison are the same unit. The
-    // conversion happens on the LEDGER side here and on the DIAL side inside
-    // `mintCapGuard`, which is the enforcement and counts in minor units.
-    const cap = numberVar("ledger.admin_mint_cycle_cap");
-    if (cap <= 0) return res.status(403).json({ error: "Manual minting is disabled (ledger.admin_mint_cycle_cap is 0)" });
-    // Pre-flight for a readable refusal; the guard on the post is the rule.
-    // A grant already waiting for a second steward is spoken for and counts
-    // here, or a hundred requests just under the cap would hold a hundred
-    // times it (`pendingMints`).
-    const issuance = await issuedThisCycle(slug);
-    const minted = fromLedgerUnits(slug, issuance.net);
-    const waiting = await pendingMints(slug);
-    if (minted + waiting + amt > cap) {
-      return res.status(409).json({
-        error: capRefusal(slug, cap, issuance) +
-          (waiting > 0 ? `, and ${waiting} more is waiting for a second steward` : ""),
-        minted,
-        waiting,
-        cap,
-        remaining: Math.max(0, cap - minted - waiting),
-      });
-    }
-
-    /*
-     * 0106: A GRANT OVER THE THRESHOLD WAITS FOR A SECOND STEWARD.
-     *
-     * `docs/FOUNDATION_HANDOFF_2026-08-11.md` section 3b recorded this as
-     * specified and unbuilt. The threshold is a village dial with the same
-     * shape as `library.intake_dual_signoff_over`, which is the one second
-     * signature this codebase had already built, so this follows it rather
-     * than inventing a scheme. 0 turns it off.
-     *
-     * NOTHING MOVES HERE. The row holds the token, the recipient, the amount
-     * and the reason exactly as they were asked for, and the approval reads
-     * every one of them back from the row. An approval that does not pin the
-     * amount is an approval of nothing.
-     */
-    // WHOLE TOKENS on both sides. `amt` is what the steward typed and the
-    // dial is a whole-token figure, so they are weighed as they are; the
-    // only conversion on this route is `toLedgerUnits(slug, amt)` at the
-    // post. Scaling the dial up to meet a ledger amount is right only on a
-    // route that takes ledger amounts, and this one does not: it would
-    // raise the co-sign threshold by the token's scale, which is a
-    // governance weakening wearing a units fix.
-    const threshold = cosignOver();
-    if (toSelf || (threshold > 0 && amt > threshold)) {
-      const why = toSelf ? "This grant pays you, so it waits for a second signer" : `${amt} ${def.name} is over the ${threshold} a steward may grant alone`;
-      if (!Number.isInteger(amt)) return res.status(400).json({ error: `${why}, and a grant that waits for a second steward is recorded in whole ${def.name}. Ask for a whole amount. Nothing was recorded` }); // admin_mint_requests.amount is BIGINT
-      const requestId = `amr-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      await getPool().query(
-        "INSERT INTO admin_mint_requests (id, token_slug, to_user_id, amount, reason, requested_by, status, contribution_kind) " +
-          "VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)",
-        [requestId, slug, target.id, amt, String(reason).trim().slice(0, 500), acting.id, contribution],
-      );
-      void recordEvent(getPool(), {
-        kind: "audit",
-        text: `mint-requested:${amt}:${slug}`,
-        actorUserId: acting.id,
-        entityType: "user",
-        entityRef: target.id,
-        audience: "admin",
-      });
-      return res.status(202).json({
-        pending: true,
-        requestId,
-        tokenSlug: slug,
-        toUserId: target.id,
-        amount: amt,
-        contribution,
-        cosignOver: threshold,
-        toSelf,
-        message: toSelf
-          ? "Recorded. This grant pays you, so it waits for a second signer to agree"
-          : `Recorded. ${amt} ${def.name} is over the ${threshold} a village steward may grant alone, so it waits for a second steward to agree`,
-      });
-    }
-
-    const r = await postTransfer(getPool(), {
-      from: "sys:mint",
-      to: memberAccount(target.id),
-      tokenType: slug,
-      amount: toLedgerUnits(slug, amt),
-      source: handMintSource(contribution), // admin_mint, or admin_mint_cash for cash put in
-      sourceRef: String(acting.id),
-      description: String(reason).trim().slice(0, 500),
-      idempotencyKey: String(req.body?.requestId ?? "").trim()
-        ? `admin_mint:${slug}:${String(req.body.requestId).trim().slice(0, 60)}`
-        : `admin_mint:${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    }, mintCapGuard(slug, toLedgerUnits(slug, amt)));
-    if (!r.ok) return res.status(r.error?.includes("mint cap") ? 409 : 400).json({ error: r.error });
-    // Recognition minted by hand still updates the profile's cached balance.
-    if (slug === "gratitude") {
-      await members.update(target.id, (u: any) => { u.recognitionBalance = r.toBalance; });
-    }
-    void recordEvent(getPool(), {
-      kind: "audit",
-      text: `mint:${amt}:${slug}`,
-      actorUserId: String(acting.id),
-      entityType: "user",
-      entityRef: target.id,
-      audience: "admin",
-    });
-    // `waiting` is subtracted here too, or this number would tell an admin
-    // they have room the next grant will be refused for. The 409 above already
-    // counts it; a success body that did not would be the same claim made
-    // quietly.
-    res.json({
-      success: true,
-      toBalance: r.toBalance,
-      minted: minted + amt,
-      waiting,
-      cap,
-      remaining: Math.max(0, cap - minted - waiting - amt),
-    });
+    const out = await handMint({ pool: getPool(), members }, { slug, toUserId, amount: amt, reason, contribution, actingId: acting ? String(acting.id) : null, requestId: req.body?.requestId });
+    res.status(out.status).json(out.body);
   });
 
   /**
@@ -19806,7 +19638,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       totals: {
         received: log.filter((g) => g.toId === user.id).reduce((n, g) => n + (Number(g.amount) || 0), 0),
         sent: log.filter((g) => g.fromId === user.id).reduce((n, g) => n + (Number(g.amount) || 0), 0),
-        distinctAcknowledgers: new Set(log.filter((g) => g.toId === user.id).map((g) => g.fromId)).size,
+        distinctAcknowledgers: distinctGivers(log.filter((g) => g.toId === user.id).map((g) => g.fromId)), // people only, never the Game Builder (shared/fixThanks.ts)
       },
       byCycle: await memberMoonFlows(getPool(), dists, user.id, closedCycleIds),
     });

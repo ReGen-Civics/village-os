@@ -309,7 +309,9 @@ export default function GratitudeWall() {
   }, [sheetOpen, wide, closeSheet]);
 
   const mutual = useMemo(() => bothWays(wall ?? []), [wall]);
-  const thisMoon = useMemo(() => sinceMoment(wall ?? [], moonStart), [wall, moonStart]);
+  // The web is threads between people: the village's own thanks (a Game Builder thanks for a fix) stays on the list
+  // and is never drawn as a face or a thread.
+  const thisMoon = useMemo(() => sinceMoment((wall ?? []).filter((e) => !e.byVillage), moonStart), [wall, moonStart]);
   const asSheet = !wide;
   const sheetHidden = asSheet && !sheetOpen;
   // M9: on a phone the keyboard covers the sheet's foot, and the field sat off screen. The open sheet

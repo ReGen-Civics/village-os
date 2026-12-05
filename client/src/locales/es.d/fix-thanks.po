@@ -1,0 +1,454 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "game variable feedback.thanks_token, label"
+msgid "What thanks for fixes are paid in"
+msgstr "En qué se pagan los agradecimientos por correcciones"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: after a skip"
+msgid "Skipped. Nothing moved."
+msgstr "Omitido. No se movió nada."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: after un-skip"
+msgid "It is owed again."
+msgstr "Se debe otra vez."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the reader's own account"
+msgid "These are your own reports. Another holder of the mint power sends your thanks."
+msgstr "Estos son tus propios reportes. Otra persona con el poder de acuñar envía tu agradecimiento."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the moon's room"
+msgid "Game Builder can still give {0} Gratitude this moon."
+msgstr "Game Builder todavía puede dar {0} de Gratitud esta luna."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Fire, who helped: where thanks are sent"
+msgid "Thanks for fixes are sent from the Store, under Thanks for fixes."
+msgstr "Los agradecimientos por correcciones se envían desde la Tienda, en Agradecimientos por correcciones."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: an item's state"
+msgid "Skipped: {0}"
+msgstr "Omitido: {0}"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: a setting"
+msgid "A small fix, and everyone who also reported a fix"
+msgstr "Una corrección pequeña, y cada persona que también reportó una corrección"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the size picker"
+msgid "Size"
+msgstr "Tamaño"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: save a setting"
+msgid "Save"
+msgstr "Guardar"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: what paying in Gratitude means"
+msgid "Given by Game Builder. The village mints it, up to its limit each moon."
+msgstr "La da Game Builder. La aldea la acuña, hasta su límite de cada luna."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "game variable feedback.thanks_token, description"
+msgid "Gratitude, given by Game Builder: the village gives it, up to its limit each moon, and it counts toward each person's share of the moon's pool. Or any token the Treasury's mint could mint, minted to them under the same limits as a hand-mint. Choose it in the Store."
+msgstr "Gratitud, dada por Game Builder: la aldea la da, hasta su límite de cada luna, y cuenta para la parte de cada persona en el fondo de la luna. O cualquier token que la acuñación del Tesoro podría acuñar, acuñado para esa persona con los mismos límites que una acuñación a mano. Elígelo en la Tienda."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Fire, who helped: on a phone, what they were sent in thanks"
+msgid "Thanked {0}"
+msgstr "Agradecido {0}"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "game variable feedback.thanks_large, description"
+msgid "How much the person who first reported it is thanked for a large fix, once it is live and someone confirmed it works. Large is more than 20 files or 600 changed lines, or a change to the database. 0 sends nothing."
+msgstr "Cuánto se agradece a quien lo reportó primero por una corrección grande, cuando está publicada y alguien confirmó que funciona. Grande es más de 20 archivos o 600 líneas cambiadas, o un cambio en la base de datos. 0 no envía nada."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: send one item"
+msgid "Send"
+msgstr "Enviar"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the token's name when none is chosen"
+msgid "tokens"
+msgstr "tokens"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: a setting refused"
+msgid "That was not saved. Nothing changed."
+msgstr "No se guardó. No cambió nada."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: after confirming"
+msgid "Confirmed. Its reporters are now owed thanks."
+msgstr "Confirmado. Ahora se les debe agradecimiento a quienes lo reportaron."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: after a send"
+msgid "What the server answered"
+msgstr "Lo que respondió el servidor"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the size and who set it"
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: how it was confirmed"
+msgid "Confirmed by a founder {0}"
+msgstr "Confirmado por un fundador el {0}"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: a fix's size"
+msgid "medium"
+msgstr "mediana"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: send everything owed to one person"
+msgid "Send all ({0} {tokenName})"
+msgstr "Enviar todo ({0} {tokenName})"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: a fix's size"
+msgid "small"
+msgstr "pequeña"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: who set a size"
+msgid "the judge's call, never more than medium"
+msgstr "según el juez, nunca más que mediana"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: heading"
+msgid "Thanks for fixes"
+msgstr "Agradecimientos por correcciones"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "game variable feedback.thanks_gratitude_moon_cap, label"
+msgid "Most Gratitude Game Builder gives in a moon"
+msgstr "Máximo de Gratitud que Game Builder da en una luna"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "game variable feedback.thanks_medium, description"
+msgid "How much the person who first reported it is thanked for a medium fix, once it is live and someone confirmed it works. Medium is anything between small and large. 0 sends nothing."
+msgstr "Cuánto se agradece a quien lo reportó primero por una corrección mediana, cuando está publicada y alguien confirmó que funciona. Mediana es todo lo que está entre pequeña y grande. 0 no envía nada."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: a setting"
+msgid "A large fix"
+msgstr "Una corrección grande"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the person's part"
+msgid "Reported it"
+msgstr "Lo reportó"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the notice"
+msgid "Game Builder thanks you for your feedback: the fix's title."
+msgstr "Game Builder te agradece tus comentarios: el título de la corrección."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: confirm the skip"
+msgid "Skip it"
+msgstr "Omitirlo"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: a setting saved"
+msgid "Saved."
+msgstr "Guardado."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: who set a size"
+msgid "set by a person"
+msgstr "lo fijó una persona"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: who set a size"
+msgid "measured from the fix"
+msgstr "medido a partir de la corrección"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the slip's heading"
+msgid "Thanks to {0}"
+msgstr "Agradecimiento para {0}"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "fix desk, a report's card: the thanks they were sent for it"
+msgid "You were thanked {0} {1} for this."
+msgstr "Se te agradeció con {0} {1} por esto."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "game variable feedback.thanks_small, description"
+msgid "How much a person is thanked for a small fix they reported, once it is live and someone confirmed it works. Everyone who reported the same thing is thanked this much too. Small is a fix of at most 8 files and 150 changed lines, in the app's pages only, with no change to the database. 0 sends nothing."
+msgstr "Cuánto se agradece a una persona por una corrección pequeña que reportó, cuando está publicada y alguien confirmó que funciona. A cada persona que reportó lo mismo también se le agradece esto. Pequeña es una corrección de hasta 8 archivos y 150 líneas cambiadas, solo en las páginas de la aplicación, sin cambios en la base de datos. 0 no envía nada."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: an account's total owed"
+msgid "Owed {0} {tokenName}"
+msgstr "Se debe {0} {tokenName}"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: a setting"
+msgid "A medium fix"
+msgstr "Una corrección mediana"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: who gives Gratitude"
+msgid "Game Builder"
+msgstr "Game Builder"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: an item's state"
+msgid "Sent: {0} {1}"
+msgstr "Enviado: {0} {1}"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: what paying in a minted token means"
+msgid "The village mints it, as the Treasury's mint does, under the same limits."
+msgstr "La aldea lo acuña, como lo hace la acuñación del Tesoro, con los mismos límites."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the settings' heading"
+msgid "Settings"
+msgstr "Ajustes"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "game variable feedback.thanks_gratitude_moon_cap, description"
+msgid "The most Gratitude Game Builder gives in one moon, across the whole village, as thanks for fixes. Gratitude received decides each person's share of the moon's pool, so what Game Builder gives counts in that share. Past it, thanks wait for the next moon. 0 means none at all."
+msgstr "Lo máximo de Gratitud que Game Builder da en una luna, en toda la aldea, como agradecimiento por correcciones. La Gratitud recibida decide la parte de cada persona en el fondo de la luna, así que lo que da Game Builder cuenta en esa parte. Pasado ese límite, los agradecimientos esperan a la luna siguiente. 0 significa ninguno."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: a refusal with no words"
+msgid "That did not go through. Nothing changed."
+msgstr "Eso no se completó. No cambió nada."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: a waiting fix"
+msgid "Live since {0}. {1} reported it. Nobody has said whether it works yet."
+msgstr "Publicada desde el {0}. {1} lo reportaron. Nadie ha dicho todavía si funciona."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: an item with no title"
+msgid "A fix with no title"
+msgstr "Una corrección sin título"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: who set a size"
+msgid "nobody sized it, so it counts as small"
+msgstr "nadie le dio tamaño, así que cuenta como pequeña"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the skip box"
+msgid "Why is this one skipped? The sentence is kept with it."
+msgstr "¿Por qué se omite este? La frase se guarda con él."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: how many notices"
+msgid "{0} notices, one for each fix"
+msgstr "{0} avisos, uno por cada corrección"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: lede"
+msgid "Everyone whose report became a fix that is live, and that someone confirmed works. Send each person their thanks all at once, or one fix at a time."
+msgstr "Cada persona cuyo reporte se convirtió en una corrección publicada que alguien confirmó que funciona. Envía a cada persona su agradecimiento todo de una vez, o una corrección a la vez."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: a setting"
+msgid "Most Gratitude Game Builder gives in a moon"
+msgstr "Máximo de Gratitud que Game Builder da en una luna"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: who confirms"
+msgid "A founder confirms a fix works when nobody who reported it has answered."
+msgstr "Un fundador confirma que una corrección funciona cuando nadie que la reportó ha respondido."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the second signer"
+msgid "Above what one person may mint alone, a second holder of the mint power signs it."
+msgstr "Por encima de lo que una persona puede acuñar sola, una segunda persona con el poder de acuñar lo firma."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: an item's state"
+msgid "Owed: {0} {tokenName}"
+msgstr "Se debe: {0} {tokenName}"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: a failed read"
+msgid "The list could not be read. Try again in a moment."
+msgstr "No se pudo leer la lista. Inténtalo de nuevo en un momento."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: owe a skipped item again"
+msgid "Un-skip"
+msgstr "Dejar de omitir"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Fire, who helped: the column of what each was sent in thanks"
+msgid "Thanked"
+msgstr "Agradecido"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: a fix's size"
+msgid "large"
+msgstr "grande"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the notice's body"
+msgid "The amount and {tokenName}."
+msgstr "La cantidad y {tokenName}."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: no token chosen"
+msgid "Nothing can be sent until you choose how thanks are paid."
+msgstr "No se puede enviar nada hasta que elijas cómo se pagan los agradecimientos."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the press, naming the account, the count, the total and the token"
+msgid "Send {0} {1} thanks, {2} {tokenName} in all"
+msgstr "Enviar a {0} {1} agradecimientos, {2} {tokenName} en total"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the power used"
+msgid "As a holder of the mint power"
+msgstr "Como persona con el poder de acuñar"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: an item's state"
+msgid "A send stopped part way. Check it to see whether it moved."
+msgstr "Un envío se detuvo a medias. Revísalo para ver si se movió."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "game variable feedback.thanks_small, label"
+msgid "Thanks for a small fix"
+msgstr "Agradecimiento por una corrección pequeña"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: nothing waiting"
+msgid "No live fix is waiting to be confirmed."
+msgstr "Ninguna corrección publicada espera confirmación."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: loading"
+msgid "Loading thanks for fixes..."
+msgstr "Cargando los agradecimientos por correcciones..."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, a page: who is owed thanks for the fixes they reported, and sending it"
+msgid "Thanks for fixes"
+msgstr "Agradecimientos por correcciones"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: a holder"
+msgid "Minted new"
+msgstr "Acuñado nuevo"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: how it was confirmed"
+msgid "A reporter said it is fixed. Live since {0}"
+msgstr "Alguien que lo reportó dijo que está arreglado. Publicada desde el {0}"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: an unreadable answer"
+msgid "The answer could not be read. Read the list again before sending anything more."
+msgstr "No se pudo leer la respuesta. Vuelve a leer la lista antes de enviar algo más."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: after a size change"
+msgid "The size is changed."
+msgstr "El tamaño cambió."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: what the moon limit does"
+msgid "The most gratitude Game Builder gives in one moon. Gratitude received decides each person's share of the moon's pool."
+msgstr "Lo máximo de gratitud que Game Builder da en una luna. La Gratitud recibida decide la parte de cada persona en el fondo de la luna."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "game variable feedback.thanks_medium, label"
+msgid "Thanks for a medium fix"
+msgstr "Agradecimiento por una corrección mediana"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: no token chosen"
+msgid "Choose how thanks are paid"
+msgstr "Elige cómo se pagan los agradecimientos"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the notice"
+msgid "Thanks for helping fix: the fix's title"
+msgstr "Gracias por ayudar a corregir: el título de la corrección"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: empty"
+msgid "Nobody is owed thanks yet. When a fix someone reported goes live and is confirmed, they appear here."
+msgstr "Todavía no se le debe agradecimiento a nadie. Cuando una corrección que alguien reportó se publica y se confirma, aparece aquí."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: a refusal with no words"
+msgid "That send did not go through. Nothing moved."
+msgstr "Ese envío no se completó. No se movió nada."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: an account's total sent"
+msgid "Sent before: {sent}"
+msgstr "Enviado antes: {sent}"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: a founder's press"
+msgid "Confirm it works"
+msgstr "Confirmar que funciona"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the token selector"
+msgid "Thanks are paid in"
+msgstr "Los agradecimientos se pagan en"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "game variable feedback.thanks_large, label"
+msgid "Thanks for a large fix"
+msgstr "Agradecimiento por una corrección grande"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: an item's state"
+msgid "Waiting for a second person who holds the mint power to sign it, in the Store's mint requests"
+msgstr "Espera a que una segunda persona con el poder de acuñar lo firme, en las solicitudes de acuñación de la Tienda"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the person's part"
+msgid "Also reported it"
+msgstr "También lo reportó"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: after a check"
+msgid "Checked against the ledger. The list shows where it stands now."
+msgstr "Revisado con el libro contable. La lista muestra cómo está ahora."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: skip one item"
+msgid "Skip"
+msgstr "Omitir"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: settle a send that stopped part way"
+msgid "Check it"
+msgstr "Revisarlo"
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the limit"
+msgid "Game Builder gives at most {0} Gratitude a moon. Past it, the rest waits for next moon."
+msgstr "Game Builder da como máximo {0} de Gratitud por luna. Pasado ese límite, el resto espera a la luna siguiente."
+
+# needs-native-review: thanks for fixes, 4 Dec 2026
+msgctxt "the Store, thanks for fixes: the waiting list's heading"
+msgid "Waiting for someone to say it is fixed"
+msgstr "Esperando a que alguien diga que está arreglado"

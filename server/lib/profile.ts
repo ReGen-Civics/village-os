@@ -25,6 +25,7 @@
  * they have borrowed and where they will be on Thursday are the second.
  */
 import type { Pool, RowDataPacket } from "mysql2/promise";
+import { GAME_BUILDER_ID } from "../../shared/fixThanks";
 import type { Inventory } from "../../shared/profileInventory";
 import { readPrivacyBlobs } from "../repos/profileInventory";
 
@@ -250,13 +251,14 @@ export async function loadGratitude(
 ): Promise<{ receivedThisSeason: number; givenThisSeason: number; lifetime: number }> {
   const [rows] = await pool.query<RowDataPacket[]>(
     "SELECT " +
+      // People, never the Game Builder: it is the village thanking them, not one more person (fix desk thanks, 4 Dec 2026).
       "(SELECT COUNT(DISTINCT `from_id`) FROM `gratitude_log` " +
-      "  WHERE `village_id` = ? AND `to_id` = ? AND `at` >= ?) AS received_people, " +
+      "  WHERE `village_id` = ? AND `to_id` = ? AND `at` >= ? AND `from_id` <> ?) AS received_people, " +
       "(SELECT COUNT(DISTINCT `to_id`) FROM `gratitude_log` " +
       "  WHERE `village_id` = ? AND `from_id` = ? AND `at` >= ?) AS given_people, " +
       "(SELECT COALESCE(SUM(`amount`), 0) FROM `gratitude_log` " +
       "  WHERE `village_id` = ? AND `to_id` = ?) AS lifetime",
-    [villageId, userId, seasonStart, villageId, userId, seasonStart, villageId, userId],
+    [villageId, userId, seasonStart, GAME_BUILDER_ID, villageId, userId, seasonStart, villageId, userId],
   );
   return {
     receivedThisSeason: Number(rows[0]?.received_people ?? 0),

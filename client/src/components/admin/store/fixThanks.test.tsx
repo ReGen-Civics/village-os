@@ -1,0 +1,141 @@
+// @vitest-environment jsdom
+/**
+ * THE STORE'S THANKS FOR FIXES (Rye, 4 Dec 2026: "token sending is in the store with a list of which accounts did what
+ * changes and how many total tokens"). Every name here is invented. What it holds:
+ *
+ *   - the settings show their values, and a missing token says nothing can be sent;
+ *   - a reader the server says may not send gets no press, and one line saying who sends;
+ *   - Send all opens one slip that states the account, the count, the total and the token, and only its press sends;
+ *   - after the press, what the server answered is drawn line by line;
+ *   - the reader's own account has no press; the place declares the view and its address opens it.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ThanksView } from "@shared/fixThanks";
+import FixThanksView from "./FixThanksView";
+import { PLACE, storeView } from "./place";
+import { pressFigure, readSendAnswer, readThanksView } from "./fixThanks";
+
+const item = (id: string, o: Record<string, unknown> = {}) => ({
+  reportId: id, rootId: id, title: `Fix ${id}`, role: "reported", size: "medium", sizeBy: "judge", confirmedAt: "2026-12-01T10:00:00.000Z",
+  confirmedHow: "reporter", amount: 5, state: "owed", sentAmount: null, sentToken: null, note: null, mintRequestId: null, ...o,
+});
+const VIEW = (o: Partial<ThanksView> = {}): ThanksView => ({
+  settings: { small: 1, medium: 5, large: 10, token: "gratitude", gratitudeMoonCap: 200 },
+  tokenName: "Gratitude",
+  blocked: null,
+  choices: [{ slug: "gratitude", name: "Gratitude", way: "game_builder" }, { slug: "credits", name: "Village Credits", way: "mint" }],
+  accounts: [
+    { userId: "u-ana", name: "Ana Torres", owed: 6, sent: {}, items: [item("r1"), item("r2", { role: "also_reported", size: "small", amount: 1 })] as never },
+    { userId: "u-me", name: "Me Myself", owed: 1, sent: {}, items: [item("r3", { amount: 1, size: "small" })] as never },
+  ],
+  waiting: [{ rootId: "r9", title: "Fix r9", liveAt: "2026-12-02T10:00:00.000Z", people: 2 }],
+  maySend: true,
+  mayConfirm: true,
+  whoMaySend: "Thanks are sent by a person who holds the power to mint tokens (token.mint).",
+  gameBuilderLeft: 190,
+  me: "u-me",
+  ...o,
+});
+
+let view: ThanksView = VIEW();
+let posts: Array<{ url: string; body: any }> = [];
+
+beforeEach(() => {
+  view = VIEW();
+  posts = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      if (method !== "GET") {
+        const body = JSON.parse(String(init?.body ?? "null"));
+        posts.push({ url, body });
+        if (String(url).endsWith("/admin/fix-thanks/send")) {
+          return new Response(JSON.stringify({ sent: 2, pending: 0, stillOwed: 0, summary: "2 sent.", items: [
+            { reportId: "r1", userId: "u-ana", outcome: "sent", amount: 5, token: "gratitude", said: "5 Gratitude given by Game Builder." },
+            { reportId: "r2", userId: "u-ana", outcome: "sent", amount: 1, token: "gratitude", said: "1 Gratitude given by Game Builder." },
+          ] }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ success: true }), { status: 200 });
+      }
+      return new Response(JSON.stringify(view), { status: 200 });
+    }),
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("the list", () => {
+  it("shows the settings with their values, one card per account, and the fixes waiting to be confirmed", async () => {
+    const { container } = render(<FixThanksView token="tok" />);
+    await waitFor(() => expect(container.querySelector('[data-store-view="fix-thanks"]')).not.toBeNull());
+    const small = container.querySelector('[data-store-thanks-dial="feedback.thanks_small"] input') as HTMLInputElement;
+    expect(small.value).toBe("1");
+    expect((container.querySelector('[data-store-thanks-dial="feedback.thanks_gratitude_moon_cap"]')!.textContent)).toContain("Gratitude received decides each person's share of the moon's pool.");
+    expect(container.querySelector('[data-store-thanks-dial="feedback.thanks_token"]')!.textContent).toContain("Given by Game Builder. The village mints it, up to its limit each moon.");
+    expect(Array.from(container.querySelectorAll("[data-store-thanks-account]")).map((e) => e.getAttribute("data-store-thanks-account"))).toEqual(["u-ana", "u-me"]);
+    expect(screen.getByText("Send all (6 Gratitude)")).toBeTruthy();
+    expect(screen.getByText("Confirm it works")).toBeTruthy();
+  });
+
+  it("with no token chosen, says nothing can be sent until one is", async () => {
+    view = VIEW({ settings: { small: 1, medium: 5, large: 10, token: "", gratitudeMoonCap: 200 }, tokenName: null, blocked: "No token is chosen for thanks yet. Choose which token thanks are paid in, in the Store's settings, then send again." });
+    render(<FixThanksView token="tok" />);
+    expect(await screen.findByText("Nothing can be sent until you choose how thanks are paid.")).toBeTruthy();
+    expect(screen.queryByText(/Send all/)).toBeNull();
+  });
+
+  it("a reader who may not send reads the list with one line saying who sends, and no press", async () => {
+    view = VIEW({ maySend: false, mayConfirm: false });
+    const { container } = render(<FixThanksView token="tok" />);
+    expect(await screen.findByText(view.whoMaySend)).toBeTruthy();
+    expect(container.querySelector("[data-store-thanks-send-all]")).toBeNull();
+    expect(screen.queryByText("Send")).toBeNull();
+    expect(screen.queryByText("Confirm it works")).toBeNull();
+  });
+
+  it("the reader's own account has no press, and says another holder sends it", async () => {
+    const { container } = render(<FixThanksView token="tok" />);
+    await waitFor(() => expect(container.querySelector('[data-store-thanks-account="u-me"]')).not.toBeNull());
+    const mine = container.querySelector('[data-store-thanks-account="u-me"]')!;
+    expect(mine.querySelector("[data-store-thanks-send-all]")).toBeNull();
+    expect(mine.textContent).toContain("These are your own reports.");
+  });
+});
+
+describe("the press", () => {
+  it("Send all opens one slip stating the account, the count, the total and the token; only its press sends; the answer is drawn", async () => {
+    render(<FixThanksView token="tok" />);
+    fireEvent.click(await screen.findByText("Send all (6 Gratitude)"));
+    expect(posts).toEqual([]);
+    const press = await screen.findByText("Send Ana Torres 2 thanks, 6 Gratitude in all");
+    fireEvent.click(press);
+    await waitFor(() => expect(posts.map((p) => p.body)).toEqual([{ userId: "u-ana" }]));
+    await waitFor(() => expect(screen.getAllByText("2 sent.").length).toBeGreaterThan(0));
+    expect(screen.getAllByText("5 Gratitude given by Game Builder.").length).toBeGreaterThan(0);
+  });
+
+  it("Skip needs a sentence before it can be pressed", async () => {
+    render(<FixThanksView token="tok" />);
+    await screen.findByText("Send all (6 Gratitude)");
+    fireEvent.click(screen.getAllByText("Skip")[0]);
+    const go = screen.getByText("Skip it") as HTMLButtonElement;
+    expect(go.disabled).toBe(true);
+  });
+});
+
+describe("the reads and the place", () => {
+  it("a body that is not the list is never read as nobody", () => {
+    for (const bad of [null, {}, { settings: {}, accounts: "x" }]) expect(readThanksView(bad)).toBeNull();
+    expect(readSendAnswer({ items: [] })).toBeNull();
+    expect(pressFigure(VIEW().accounts[0], null)).toMatchObject({ count: 2, total: 6 });
+    expect(pressFigure(VIEW().accounts[0], "r2")).toMatchObject({ count: 1, total: 1 });
+  });
+  it("the Store declares the view and its address opens it", () => {
+    expect((PLACE.views ?? []).some((v) => v.key === "fix-thanks")).toBe(true);
+    expect(storeView("fix-thanks")).toBe("fix-thanks");
+  });
+});

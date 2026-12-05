@@ -107,4 +107,24 @@ export const DIAL_WORDS_4: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "Builders may see a report's picture", context: "game variable feedback.builders_see_pictures, label" }),
     description: msg({ message: "On, while work orders are on too, a builder holding the desk's key may open the picture sent with a report, and the form tells each person so before they send. It applies only to reports sent while it is on: a picture sent under the old promise is never shown to a builder. The picture never goes into an issue, a commit or a pull request.", context: "game variable feedback.builders_see_pictures, description" }),
   },
+  "feedback.thanks_small": {
+    label: msg({ message: "Thanks for a small fix", context: "game variable feedback.thanks_small, label" }),
+    description: msg({ message: "How much a person is thanked for a small fix they reported, once it is live and someone confirmed it works. Everyone who reported the same thing is thanked this much too. Small is a fix of at most 8 files and 150 changed lines, in the app's pages only, with no change to the database. 0 sends nothing.", context: "game variable feedback.thanks_small, description" }),
+  },
+  "feedback.thanks_medium": {
+    label: msg({ message: "Thanks for a medium fix", context: "game variable feedback.thanks_medium, label" }),
+    description: msg({ message: "How much the person who first reported it is thanked for a medium fix, once it is live and someone confirmed it works. Medium is anything between small and large. 0 sends nothing.", context: "game variable feedback.thanks_medium, description" }),
+  },
+  "feedback.thanks_large": {
+    label: msg({ message: "Thanks for a large fix", context: "game variable feedback.thanks_large, label" }),
+    description: msg({ message: "How much the person who first reported it is thanked for a large fix, once it is live and someone confirmed it works. Large is more than 20 files or 600 changed lines, or a change to the database. 0 sends nothing.", context: "game variable feedback.thanks_large, description" }),
+  },
+  "feedback.thanks_token": {
+    label: msg({ message: "What thanks for fixes are paid in", context: "game variable feedback.thanks_token, label" }),
+    description: msg({ message: "Gratitude, given by Game Builder: the village gives it, up to its limit each moon, and it counts toward each person's share of the moon's pool. Or any token the Treasury's mint could mint, minted to them under the same limits as a hand-mint. Choose it in the Store.", context: "game variable feedback.thanks_token, description" }),
+  },
+  "feedback.thanks_gratitude_moon_cap": {
+    label: msg({ message: "Most Gratitude Game Builder gives in a moon", context: "game variable feedback.thanks_gratitude_moon_cap, label" }),
+    description: msg({ message: "The most Gratitude Game Builder gives in one moon, across the whole village, as thanks for fixes. Gratitude received decides each person's share of the moon's pool, so what Game Builder gives counts in that share. Past it, thanks wait for the next moon. 0 means none at all.", context: "game variable feedback.thanks_gratitude_moon_cap, description" }),
+  },
 };

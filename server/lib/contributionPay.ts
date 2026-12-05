@@ -58,6 +58,11 @@ export const LEDGER_SOURCE_PAYS_A_CONTRIBUTION: Readonly<Record<string, boolean>
   admin_mint: true,
   // The same hand-mint, marked as cash put in (0407): money counts, as above.
   admin_mint_cash: true,
+  // Thanks for a fix in a minted token (server/lib/fixThanks.ts): the hand-mint's own door, a person holding the mint
+  // power deliberately granting tokens for an accepted contribution (Rye, 4 Dec 2026: "so that we can give them tokens
+  // for helping evolve it"). Counts as `admin_mint` does. A thanks in Gratitude posts `gratitude_received`, which does
+  // not count below: like a member's thanks, it reaches pay only through the moon's split (`gratitude_pool`).
+  fix_thanks: true,
   circle_treasury_spend: true,
 
   // Buying something for yourself.
