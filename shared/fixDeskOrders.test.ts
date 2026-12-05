@@ -5,7 +5,7 @@
  * route answers with these bodies is server/routes/fixDeskOrders.db.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import { DESK_ERRORS, FIX_ORDER_KEYS, MEASURE_FILES_MAX, MEASURE_LINES_MAX, TITLE_MAX, readMeasure, titleOfBrief } from "./fixDeskOrders";
+import { DESK_ERRORS, FIX_ORDER_KEYS, MEASURE_FILES_MAX, MEASURE_LINES_MAX, TITLE_MAX, clipToWord, readMeasure, titleOfBrief } from "./fixDeskOrders";
 
 /*
  * THE ORDER'S KEYS, PINNED BY HAND. The HTTP walk compares an answer with FIX_ORDER_KEYS, which only proves the two
@@ -150,5 +150,21 @@ describe("a fix's title", () => {
         expect(line.charAt(kept.length)).toMatch(/[\s,]/);
       }
     }
+  });
+});
+
+/*
+ * A PERSON'S TITLE IN A NOTICE ("Your fix is accepted: ...", "A question about your idea: ...", the live notice): the
+ * notices cut it at 120 characters, mid-word with no mark. They now cut at a whole word with an ellipsis, by the same
+ * rule as a fix's title.
+ */
+describe("a title shortened for a notice", () => {
+  it("leaves a short title alone and cuts a long one at a word, with an ellipsis", () => {
+    expect(clipToWord("The map is blank", 120)).toBe("The map is blank");
+    const long = "When I open the map on my phone the pins near the well sit on top of each other and I cannot tap the one I want to see";
+    const clipped = clipToWord(long, 60);
+    expect(clipped).toBe("When I open the map on my phone the pins near the well sit…");
+    expect(Array.from(clipped).length).toBeLessThanOrEqual(60);
+    expect(clipToWord("  two   spaces\tand a tab  ", 120)).toBe("two spaces and a tab");
   });
 });

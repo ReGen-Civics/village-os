@@ -311,6 +311,8 @@ describe.skipIf(!configured)("the Fire's board: the desk's routes, on a real sch
       const r = await row(id);
       expect([r.status, r.work_state, r.work_ref, r.accepted_how, r.accepted_by]).toEqual(["planned", "queued", null, "person", "m-admin"]);
       expect(notices.map((n) => n.title)).toEqual(["We are having another go at this: The wall is blank", "We are having another go at this: The wall is blank"]);
+      // The body does not say the title again (the live test of 1.4.48: the card read the same sentence twice).
+      expect(notices[0].body).toBe("You will hear here when it is live, and you can say then whether it is fixed.");
       expect(notices[0].dedupeKey).toMatch(new RegExp(`^feedback:${id}:again:`));
       // A second press finds nothing to build again, and rings nobody.
       const again = await requeue(id, "m-admin");

@@ -55,6 +55,7 @@ import { blankSecretsInAddress, blankStoredContextSecrets, cleanContextPath, rea
 import {
   CLAIM_BY_MAX,
   CLAIM_LAPSE_HOURS,
+  clipToWord,
   DESK_ERRORS,
   DESK_TOKEN_MIN,
   ORDER_LIST_MAX,
@@ -476,7 +477,7 @@ export async function runFixDeskLive(deps: FixDeskDeps, landed: readonly string[
     // The same words a person at the desk sends when they mark it done (liveNotice, feedback.ts).
     told += await tellReporters(deps, root.id, liveEventKey(root.reopenCount), (r) => {
       const words = liveNotice(r.kind);
-      return { title: `${words.headline}: ${r.title.slice(0, 120)}`, body: words.line };
+      return { title: `${words.headline}: ${clipToWord(r.title, 120)}`, body: words.line };
     });
   }
   return live ? `${live} fix(es) live, ${told} reporter(s) told` : "nothing new is live";

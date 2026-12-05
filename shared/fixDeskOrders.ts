@@ -405,6 +405,14 @@ function cutAtWord(text: string, max: number): string {
 }
 
 /**
+ * A person's line shortened for a notice's title (server/lib/fixDesk.ts, the live job, the desk's own "done"): its
+ * spaces folded to one, at most `max` characters, cut at a whole word with an ellipsis like a fix's title. Pure.
+ */
+export function clipToWord(text: string, max: number): string {
+  return cutAtWord(String(text ?? "").replace(/\s+/g, " ").trim(), Math.max(2, Math.floor(max)));
+}
+
+/**
  * An order's title, from its brief. Pure, and the one rule every reader of a title uses.
  *   1. The brief's first non-empty line, without a Markdown heading mark.
  *   2. When that line holds more than one sentence and its first sentence has TITLE_SENTENCE_MIN to TITLE_MAX

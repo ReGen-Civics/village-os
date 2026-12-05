@@ -292,6 +292,9 @@ describe("today's form, the fallback (a visitor)", () => {
     expect(list.textContent).toContain("What goes with this");
     expect(list.textContent).toContain("The page: /quests");
     expect(list.textContent).toContain("1280 by 720");
+    // In words a person knows: "pixel ratio" is a developer's word (the live test of 1.4.48).
+    expect(list.textContent).toContain("Your window: 1280 by 720 pixels, screen sharpness 1");
+    expect(list.textContent).not.toContain("pixel ratio");
     expect(list.textContent).toContain("x is undefined");
     expect(list.textContent).toContain("index-abc");
     const keys = Array.from(list.querySelectorAll("[data-context-line]")).map((l) => l.getAttribute("data-context-line"));

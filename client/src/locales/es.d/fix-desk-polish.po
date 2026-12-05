@@ -38,3 +38,15 @@ msgstr "nadie le dio tamaño todavía, así que cuenta como pequeña"
 msgctxt "the Store, thanks for fixes: how it was confirmed"
 msgid "Confirmed by a founder on {0}"
 msgstr "Confirmado por un fundador el {0}"
+
+# needs-native-review: what goes with a report, the window line in plain words, 4 Dec 2026
+#: client/src/components/feedback/ContextList.tsx
+msgctxt "fix desk, what goes with this: the window's size, and how many screen dots make one pixel (the device pixel ratio)"
+msgid "Your window: {w} by {h} pixels, screen sharpness {dpr}"
+msgstr "Su ventana: {w} por {h} píxeles, nitidez de la pantalla {dpr}"
+
+# needs-native-review: the page of fixes, why a careful fix shows no detail, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: why a careful fix shows no detail"
+msgid "It touched money, signing in or members' details, so what changed stays private."
+msgstr "Tocaba el dinero, el inicio de sesión o los datos de los miembros, así que lo que cambió queda en privado."

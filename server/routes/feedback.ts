@@ -97,7 +97,7 @@ import {
 import { acceptFeedback, askReporter, requeueFeedback, serverStamp, tellReporters, type AcceptRefusalReason, type RequeueRefusal } from "../lib/fixDesk";
 import { builderPictureFile, builderPicturesDir } from "../lib/fixDeskOrders";
 import { deskBuildOf, deskReviewOf, pictureOn, picturesFor, setDeskReview } from "../repos/fixDeskOrders";
-import { DESK_REVIEW_NOTE_MAX, isDeskReviewVerdict } from "../../shared/fixDeskOrders";
+import { clipToWord, DESK_REVIEW_NOTE_MAX, isDeskReviewVerdict } from "../../shared/fixDeskOrders";
 import { loadMemberNameCheck } from "../lib/fixDeskJudge";
 import { seeWatch } from "../lib/fixDeskWatch";
 import { nameCanShow, showNameOf } from "../repos/fixDeskChanges";
@@ -875,7 +875,7 @@ export function register(app: Express, deps: Deps): void {
       const event = status === "done" ? liveEventKey(root?.reopenCount ?? 0) : status;
       const told = await tellReporters({ getPool, notify }, before.id, event, (r) => {
         const n = feedbackStatusNotice(status, r.kind)!;
-        return { title: `${n.headline}: ${r.title.slice(0, 120)}`, body: reply ?? n.line };
+        return { title: `${n.headline}: ${clipToWord(r.title, 120)}`, body: reply ?? n.line };
       });
       notified = told > 0;
     }

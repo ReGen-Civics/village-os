@@ -81,7 +81,7 @@ function Fix({ item }: { item: ChangeItem }) {
       <h2 className="font-display text-xl leading-snug text-card-foreground">{title}</h2>
       {item.guarded ? (
         <p className={HINT} data-fix-guarded="">
-          {t({ message: "It touched money, signing in or members' details, so how it worked stays private.", context: "fixes page: why a careful fix shows no detail" })}
+          {t({ message: "It touched money, signing in or members' details, so what changed stays private.", context: "fixes page: why a careful fix shows no detail" })}
         </p>
       ) : null}
       <p className={NOTE}>{who}</p>
