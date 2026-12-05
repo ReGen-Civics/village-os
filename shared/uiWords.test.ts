@@ -174,8 +174,10 @@ describe("fromFields", () => {
   });
   it("does not let a branch named __proto__ change what a plural is", () => {
     const hostile = wire([["count", "plural", JSON.parse('{"one":["x"],"other":["y"],"__proto__":["z"]}')]]);
-    const r = sameShape(hostile, PLURAL);
-    expect(r.ok).toBe(false);
+    expect(sameShape(hostile, PLURAL).ok).toBe(false);
+    // Nor in another language, where the branches may differ from the source's.
+    expect(sameShape(hostile, PLURAL, { locale: "es" }).ok).toBe(false);
+    expect(editable(hostile as never)).toEqual({ ok: false, why: "format" });
   });
 });
 

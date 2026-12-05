@@ -60,7 +60,7 @@ interface Parts {
 type Analysis = { ok: true; parts: Parts } | { ok: false; why: "nested" | "format" };
 
 const COMPLEX_TYPES = new Set<string>(["plural", "select", "selectordinal"]);
-const BRANCH_KEY = /^[A-Za-z0-9_]{1,40}$/;
+const BRANCH_KEY = /^(?!__proto__$|constructor$|prototype$)[A-Za-z0-9_]{1,40}$/;
 const NAME = /^[A-Za-z0-9_$.]{1,60}$/;
 const MAX_TOKENS = 600;
 const MAX_BRANCHES = 24;
