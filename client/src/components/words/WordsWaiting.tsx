@@ -272,10 +272,12 @@ export function WordsWaitingList({
         ))}
       </div>
 
-      <div role="status" aria-live="polite">
+      <div
+        role="status"
+        aria-live="polite"
+        className={said || problem ? "flex flex-col gap-1" : "sr-only"}
+      >
         {said ? <p className={NOTE}>{said}</p> : null}
-      </div>
-      <div role="alert">
         {problem ? <p className="text-sm text-destructive">{problem}</p> : null}
       </div>
 

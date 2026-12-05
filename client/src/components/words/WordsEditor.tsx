@@ -553,7 +553,7 @@ export default function WordsEditor({
               <label className="flex min-h-11 items-center gap-2 text-sm text-foreground">
                 <input
                   type="radio"
-                  name="words-which"
+                  name="wordsWhich"
                   checked={which === "all"}
                   onChange={() => setWhich("all")}
                   className="size-5 accent-notice"
@@ -570,7 +570,7 @@ export default function WordsEditor({
                 >
                   <input
                     type="radio"
-                    name="words-which"
+                    name="wordsWhich"
                     checked={which === i}
                     onChange={() => setWhich(i)}
                     className="size-5 accent-notice"

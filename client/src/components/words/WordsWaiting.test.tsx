@@ -149,6 +149,15 @@ describe("the list as a view", () => {
   });
 });
 
+describe("words are text", () => {
+  it("shows a change that holds markup as the letters it is, never as markup", async () => {
+    desk.waiting = [row({ wordsText: "<b>bold</b> <img src=x onerror=alert(1)>" })];
+    const { container } = render(<WordsWaiting variant="view" />);
+    expect(await screen.findByText("<b>bold</b> <img src=x onerror=alert(1)>")).toBeInTheDocument();
+    expect(container.querySelector("b, img")).toBeNull();
+  });
+});
+
 describe("the list as a sheet", () => {
   it("is a dialog that Esc and the close button leave", async () => {
     const onClose = vi.fn();
