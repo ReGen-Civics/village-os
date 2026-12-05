@@ -83,7 +83,7 @@ describe("the page of fixes", () => {
     state.pages.push({ status: 200, body: { items: [fix({ guarded: true, title: "Payout ledger double spend" })], older: null } });
     render(<Fixes />);
     expect(await screen.findByRole("heading", { level: 2, name: "A fix in a careful part of the village" })).toBeInTheDocument();
-    expect(screen.getByText("It touched money, signing in or members' details, so what changed stays private.")).toBeInTheDocument();
+    expect(screen.getByText("It touched money, signing in or members' details, so how it worked stays private.")).toBeInTheDocument();
     expect(screen.queryByText(/Payout/)).toBeNull();
   });
 
