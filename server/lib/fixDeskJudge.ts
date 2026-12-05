@@ -28,7 +28,8 @@
  *      when it is the stricter one, and raised when the judge's is (`stricterLane`).
  *   6. Who is accepted without a wait, decided as the judgment lands (spec 6.4): the reporter acts as a founder and the
  *      lane is green or yellow, as `founder`; else a green lane while `feedback.green_lane` is `auto`, as `green`; else
- *      it waits for a person. Only a report sent in the last 24 hours, by the database's clock: a backlog is judged and
+ *      it waits for a person. A report that calls itself a test is never accepted here, whoever sent it
+ *      (`callsItselfATest`). Only a report sent in the last 24 hours, by the database's clock: a backlog is judged and
  *      never accepted without a press. `acceptFeedback` keeps its own refusals (the day's cap, not a founder, red), and on any
  *      refusal the row simply waits.
  *
@@ -65,6 +66,7 @@ import { cleanWords, readStoredAnswers } from "../../shared/fixDesk";
 import { cleanContextPath, readStoredContext, scrubContextText } from "../../shared/fixDeskContext";
 import {
   applyFloors,
+  callsItselfATest,
   FEEDBACK_KIND_NOTE,
   FLOOR_WORDS,
   JUDGE_NOTE_MAX,
@@ -197,7 +199,11 @@ const noteOf = (text: string): string => cleanWords(scrubContextText(text), JUDG
  * for a person's press. The age is read in SQL on the database's own clock (`sentWithinHours`), never a JS clock held
  * against a stored timestamp, because the two can sit in different offsets.
  */
-async function acceptIfAllowed(deps: JudgeDeps, id: string): Promise<boolean> {
+async function acceptIfAllowed(deps: JudgeDeps, row: JudgeRow): Promise<boolean> {
+  // A report that calls itself a test is never accepted without a person's press, not even a founder's (the live test
+  // of 1.4.47, 4 Dec 2026): read again here from the reporter's own words, whatever lane the judgment landed on.
+  if (callsItselfATest(row.title, row.detail)) return false;
+  const id = row.id;
   const pool = deps.getPool();
   const now = await deskRowById(pool, id);
   if (!now || now.kind === "feedback" || now.duplicateOf) return false;
@@ -301,6 +307,8 @@ export async function runFixDeskJudge(deps: JudgeDeps): Promise<JudgeRunSummary>
         hasPicture: row.hasPicture,
         reporterName: row.reporterName,
         namesMember: answer.brief ? await nameCheck() : undefined,
+        title: row.title,
+        words: row.detail,
       });
       const note = [noteOf(answer.note), ...floors.raised.map((r) => FLOOR_WORDS[r])].filter(Boolean).join(" ").slice(0, JUDGE_NOTE_MAX + 600);
       if (!(await writeJudgment(pool, { id: row.id, lane: floors.lane, note, brief: floors.brief }))) {
@@ -316,7 +324,7 @@ export async function runFixDeskJudge(deps: JudgeDeps): Promise<JudgeRunSummary>
       if (size) await setJudgeSize(pool, row.id, size);
 
       // 6. Accepted without a wait, or it waits.
-      if (await acceptIfAllowed(deps, row.id)) s.accepted++;
+      if (await acceptIfAllowed(deps, row)) s.accepted++;
       else s.left++;
     } catch (e) {
       // One report's failure is that report's: it stays unjudged and the run goes on. The message carries no words.
