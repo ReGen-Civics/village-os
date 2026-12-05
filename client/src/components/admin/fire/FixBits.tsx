@@ -5,6 +5,7 @@
  */
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { JudgeLane } from "@shared/fixDesk";
+import type { WatchNote } from "@shared/fixDeskWatch";
 import type { FixRow } from "./fixesModel";
 
 /** What a card says after a press: true of the route's answer, kept by the board so it survives the reload. */
@@ -21,6 +22,21 @@ export function openInAdmin(address: string): void {
 
 /** A dial's card in the Greenhouse's dials (`?tab=variables` is served by that view in the garden, and opens the old tab outside it). */
 export const DIAL_DOOR = (key: string): string => `/admin?tab=variables&variable=${encodeURIComponent(key)}`;
+
+/**
+ * THE WATCH'S WARNING in plain words (docs/FIX_DESK_SPEC.md 7c): the job keeps the page and the two counts as data, and
+ * the sentence is made here, in the reader's language.
+ */
+export function WatchWords({ watch }: { watch: WatchNote }) {
+  const page = watch.page;
+  const after = watch.after;
+  const before = watch.before;
+  return (
+    <Trans context="the Fire, fixes board: a live fix's page had more errors in people's browsers after it went live, with both counts">
+      Since this fix went live, the page {page} has had {after} errors in people's browsers. In the two days before it had {before}. Someone should look.
+    </Trans>
+  );
+}
 
 /** The kind as a word. */
 export function KindWord({ kind }: { kind: string }) {

@@ -6,7 +6,8 @@
  * one database, one walk through the whole loop, through the real route handlers and the real jobs, in order.
  *
  * WHAT IS REAL: every route (`register` from server/routes/feedback.ts, fixDeskIntake.ts and fixDeskOrders.ts, mounted on
- * one Express app over real HTTP), the judge (`runFixDeskJudge`), the live job (`runFixDeskLive`), the relay
+ * one Express app over real HTTP), the judge (`runFixDeskJudge`), the live job (`runFixDeskLive`), the watch
+ * (`runFixDeskWatch`, over crashes written by the crash route's own `recordSighting`), the relay
  * (`relayFeedback`), the dials (`setVariable`, the real write path), the desk key (`putSecret`, sealed), the migration,
  * the screenshot strip and the picture folder.
  *
@@ -51,6 +52,11 @@ import { feedbackShotsDir, relayFeedback } from "./lib/feedback";
 import { runFixDeskJudge, type JudgeDeps } from "./lib/fixDeskJudge";
 import { DESK_KEY_HAS_SPACES, fixDeskTokenWriteRefusal, runFixDeskLive } from "./lib/fixDeskOrders";
 import { loadVariables, setVariable } from "./lib/variables";
+import { runFixDeskWatch } from "./lib/fixDeskWatch";
+import { TRIAGE_DEFAULTS } from "./lib/crashTriage";
+import { recordSighting } from "./repos/clientCrashes";
+import { readWatchNote } from "../shared/fixDeskWatch";
+import { fromFeedback } from "../shared/reviewInbox";
 import { loadSecrets, putSecret, secretValue } from "./lib/secrets";
 import { FIX_ORDER_KEYS } from "../shared/fixDeskOrders";
 
@@ -420,6 +426,32 @@ describe.skipIf(!configured)("the fix desk, rehearsed end to end on one database
     const fixed = await call(`/api/feedback/${ana}/verdict`, { method: "POST", as: "m-ana", json: { fixed: true } });
     expect(await fixed.json()).toEqual({ success: true, verdict: "fixed", reopened: false });
     expect((await row(ana)).reporter_verdict).toBe("fixed");
+  });
+
+  it("9b. the watch: the live fix's page records more crashes after it went live than before, the job flags it once with both numbers, the board lists it as waiting, and Seen clears it for good", async () => {
+    // live_at was written by the database's own NOW() in step 9; every time here is read back from it, never from a calendar.
+    const liveMs = Number((await q("SELECT UNIX_TIMESTAMP(`live_at`) AS s FROM `feedback_items` WHERE `id` = ?", [ana]))[0].s) * 1000;
+    const crash = (atMs: number, i: number) =>
+      recordSighting(pool, { message: "list is undefined", frames: [], browser: "Safari 17 iOS", route: "/quests/q-12", visitor: `rehearsal${i}`.padEnd(16, "0").slice(0, 16), now: new Date(atMs) }, TRIAGE_DEFAULTS);
+    await crash(liveMs - 10 * 3_600_000, 0);
+    for (let i = 1; i <= 4; i++) await crash(liveMs + i * 1_000, i);
+    const watch = (afterMs: number) => runFixDeskWatch({ getPool: () => pool, now: () => new Date(liveMs + afterMs) });
+    const from = notices.length;
+    expect(await watch(10 * 60_000)).toMatchObject({ flagged: 1 });
+    expect(readWatchNote((await row(ana)).watch_note)).toEqual({ v: 1, page: "/quests/q-12", before: 1, after: 4 });
+    const listed = (await (await call("/api/admin/feedback", { as: "m-admin", admin: true })).json()).items;
+    expect(fromFeedback({ items: listed }).map((i) => i.key)).toContain(`feedback:${ana}`);
+    // It tells nobody and moves nothing: the status stays live.
+    expect(keysSince(from)).toEqual([]);
+    expect([(await row(ana)).status, (await row(ana)).work_state]).toEqual(["done", "live"]);
+
+    const seen = await call(`/api/admin/feedback/${ana}/watch-seen`, { method: "POST", as: "m-admin", admin: true });
+    expect(await seen.json()).toEqual({ success: true, seen: true });
+    for (let i = 5; i <= 12; i++) await crash(liveMs + i * 1_000, i);
+    expect(await watch(20 * 60_000)).toMatchObject({ flagged: 0 });
+    const r = await row(ana);
+    expect(r.watch_note).toBeNull();
+    expect(r.watch_at).not.toBeNull();
   });
 
   it("10. Who helped: the first member with one live and one said-fixed, the second with one also-reported", async () => {

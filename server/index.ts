@@ -375,6 +375,7 @@ import { register as registerFixThanks } from "./routes/fixThanks";
 import { cosignOver, handMint } from "./lib/handMint";
 import { distinctGivers } from "../shared/fixThanks";
 import { builderPicturesDir, fixDeskTokenWriteRefusal, runFixDeskClaims, runFixDeskLive } from "./lib/fixDeskOrders";
+import { registerFixDeskWatch } from "./lib/fixDeskWatch";
 import { register as registerSubmissionHandlingRoutes } from "./routes/submissionHandling";
 import { register as registerCharacterPortraitRoutes } from "./routes/characterPortraits";
 import { register as registerCompanionRoutes } from "./routes/companions";
@@ -5409,6 +5410,7 @@ async function startServer() {
   registerFixDeskJudge({ getPool, notify, noteUsage: noteAssistantUsage }); // the fix desk's judge, every 5 minutes while feedback.fix_desk is on (server/lib/fixDeskJudge.ts)
   registerJob("fix-desk-claims", 60 * 60 * 1000, async () => runFixDeskClaims(getPool(), builderPicturesDir(UPLOADS_DIR))); // a claim with no report for 48 hours goes back to the queue, its build's pictures with it (server/lib/fixDeskOrders.ts)
   registerJob("fix-desk-live", 15 * 60 * 1000, async () => runFixDeskLive({ getPool, notify })); // a planned report whose line is in shared/fixDeskLanded.ts goes live and its reporters are told
+  registerFixDeskWatch({ getPool }); // hourly while feedback.fix_desk is on: a live fix whose page's errors rose is flagged for a person (server/lib/fixDeskWatch.ts)
 
   // T1 (Wave 1): the dead-link check, unattended at last — shipped in the
   // SAME change as T2's pinned-IP dialer, never before it. A checker that

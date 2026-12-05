@@ -24,6 +24,7 @@
  *   POST /api/admin/feedback/:id/accept   accept a waiting report (acceptFeedback, a person's press)
  *   POST /api/admin/feedback/:id/ask      ask its reporter a question (askReporter)
  *   POST /api/admin/feedback/:id/requeue  build a report that came back again (requeueFeedback)
+ *   POST /api/admin/feedback/:id/watch-seen  a person read the watch's warning on a live fix (section 7c, seeWatch)
  *   GET  /api/admin/feedback/helpers      who sent the reports the village acted on (section 7a), admins only
  *
  * and the builder's before and after pictures (section 7b), each its own block below requeue:
@@ -93,6 +94,7 @@ import { builderPictureFile, builderPicturesDir } from "../lib/fixDeskOrders";
 import { deskBuildOf, deskReviewOf, pictureOn, picturesFor, setDeskReview } from "../repos/fixDeskOrders";
 import { DESK_REVIEW_NOTE_MAX, isDeskReviewVerdict } from "../../shared/fixDeskOrders";
 import { loadMemberNameCheck } from "../lib/fixDeskJudge";
+import { seeWatch } from "../lib/fixDeskWatch";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { FEEDBACK_DETAIL_MIN, FEEDBACK_SHOT_MAX_BYTES, FEEDBACK_TITLE_MIN, isFeedbackKind, suggestTitle } from "../../shared/feedbackItems";
 import {
@@ -637,6 +639,24 @@ export function register(app: Express, deps: Deps): void {
       actorUserId: me.id, entityType: "feedback", entityRef: row.id, audience: "admin",
     });
     res.json({ success: true, review: await deskReviewOf(pool, row.id), noted: true });
+  });
+
+  /**
+   * SEEN (docs/FIX_DESK_SPEC.md section 7c): a person read the watch's warning that a fix's page had more errors after it
+   * went live. The note goes and `watch_at` stays, so the `fix-desk-watch` job never raises that fix again. It reverts
+   * nothing and tells nobody: a person decides what to do about the fix. Same door as accept, ask and requeue.
+   */
+  app.post("/api/admin/feedback/:id/watch-seen", async (req, res) => {
+    const me = await deskPerson(req, res);
+    if (!me) return;
+    const r = await seeWatch(getPool(), reportId(req));
+    if (r === "not_found") return res.status(404).json({ ...NO_SUCH_REPORT, reason: "not_found" });
+    if (r === "nothing") return res.status(409).json({ error: "There is no warning on this report any more. Reload the board.", reason: "no_warning" });
+    void recordEvent(getPool(), {
+      kind: "audit", text: "feedback:watch-seen",
+      actorUserId: me.id, entityType: "feedback", entityRef: reportId(req), audience: "admin",
+    });
+    res.json({ success: true, seen: true });
   });
 
   /**

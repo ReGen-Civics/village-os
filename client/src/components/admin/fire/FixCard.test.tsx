@@ -120,6 +120,48 @@ describe("a work order that names a member", () => {
   });
 });
 
+describe("a live fix whose page had more errors after it went live (docs/FIX_DESK_SPEC.md 7c)", () => {
+  const live = { status: "done", work_state: "live", live_at: "2026-12-03T10:00:00.000Z", judge_lane: "green", judged_at: "2026-12-01T10:00:00.000Z" };
+  const NOTE = JSON.stringify({ v: 1, page: "/roles", before: 2, after: 9 });
+  const watch = (c: HTMLElement) => c.querySelector("[data-fixes-watch]");
+  const seen = (c: HTMLElement) => c.querySelector('[data-fixes-act="watch-seen"]') as HTMLButtonElement | null;
+
+  it("says so in plain words with both numbers and the page, beside a Seen button", () => {
+    serve({});
+    const { container } = render(<Card row={rowOf({ ...live, watch_note: NOTE })} founder={false} deskOn />);
+    expect(watch(container)!.textContent).toContain(
+      "Since this fix went live, the page /roles has had 9 errors in people's browsers. In the two days before it had 2. Someone should look.",
+    );
+    expect(seen(container)!.textContent).toBe("Seen");
+  });
+
+  it("CONTROL: shows neither the sentence nor Seen on the same live fix with no note, or after Seen emptied it", () => {
+    serve({});
+    for (const over of [{}, { watch_note: null }, { watch_note: "" }]) {
+      const { container } = render(<Card row={rowOf({ ...live, ...over })} founder deskOn />);
+      expect(watch(container)).toBeNull();
+      expect(seen(container)).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("Seen presses the route once and says what the answer says", async () => {
+    const calls = serve({ "POST /api/admin/feedback/r1/watch-seen": { status: 200, body: { success: true, seen: true } } });
+    const { container } = render(<Card row={rowOf({ ...live, watch_note: NOTE })} founder={false} deskOn />);
+    fireEvent.click(seen(container)!);
+    await waitFor(() => expect(said(container)).toBe("Marked as seen. The warning will not come back for this fix."));
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual(["POST /api/admin/feedback/r1/watch-seen"]);
+  });
+
+  it("a refused Seen says the reason in the board's words", async () => {
+    serve({ "POST /api/admin/feedback/r1/watch-seen": { status: 409, body: { reason: "no_warning", error: "server words" } } });
+    const { container } = render(<Card row={rowOf({ ...live, watch_note: NOTE })} founder={false} deskOn />);
+    fireEvent.click(seen(container)!);
+    await waitFor(() => expect(container.querySelector('[data-fixes-said="no"]')).not.toBeNull());
+    expect(said(container)).toBe("There is no warning on this report any more. Reload the board.");
+  });
+});
+
 describe("a report of how something felt", () => {
   it("says it is never built, and Accept reads as acknowledging it, for anyone, desk on", async () => {
     serve({ "POST /api/admin/feedback/r1/accept": { status: 200, body: { success: true, queued: false, told: 1 } } });

@@ -111,6 +111,7 @@ export const ROUTE_POWERS: Readonly<Record<string, Capability>> = {
   "POST /api/admin/feedback/:id/accept": "intake.moderate",
   "POST /api/admin/feedback/:id/ask": "intake.moderate",
   "POST /api/admin/feedback/:id/requeue": "intake.moderate",
+  "POST /api/admin/feedback/:id/watch-seen": "intake.moderate",
   // Deliberately NOT here: POST /api/admin/feedback/:id/review, the desk's word on a builder's before and after pictures
   // (docs/FIX_DESK_SPEC.md 7b), and the two picture reads beside it. Whoever judges the pictures must be able to load
   // them, and they are admins only (decision C, 4 Dec 2026), so a holder of intake.moderate passes none of the three.

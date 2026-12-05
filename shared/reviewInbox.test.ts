@@ -464,9 +464,12 @@ describe("every queue a person decides from", () => {
         { id: 16, title: "Answered while built", status: "planned", work_state: "claimed", notes: [{ authorKind: "reporter" }] },
         { id: 17, title: "Thanks on a live fix", status: "done", work_state: "live", notes: [{ authorKind: "reporter" }] },
         { id: 18, title: "Pushback on a decline", status: "declined", notes: [{ authorKind: "reporter" }] },
+        // 7c: a live fix whose page's errors rose waits for a person; once Seen empties the note, it does not.
+        { id: 20, title: "Errors rose after it went live", status: "done", work_state: "live", watch_note: '{"v":1,"page":"/roles","before":2,"after":9}' },
+        { id: 21, title: "Seen", status: "done", work_state: "live", watch_note: null },
       ],
     });
-    expect(keys(fixDesk)).toEqual(["feedback:10", "feedback:11", "feedback:12", "feedback:19", "feedback:14", "feedback:16"]);
+    expect(keys(fixDesk)).toEqual(["feedback:10", "feedback:11", "feedback:12", "feedback:19", "feedback:14", "feedback:16", "feedback:20"]);
     const desk = fromOpenProposalDesk({ proposals: [{ id: "op1", roles: ["Builder"], name: "Cy", email: "cy@example.test", stage: { key: "consent" } }] });
     expect(keys(desk)).toEqual(["open:op1"]);
     expect(JSON.stringify(desk)).not.toMatch(/Cy|example\.test/);

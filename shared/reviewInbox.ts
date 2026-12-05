@@ -513,7 +513,9 @@ export function fromAssistantDrafts(body: unknown): InboxItem[] {
  *   - it was accepted and came back: a reporter said "Not yet" (`work_state` `reopened`) or a builder gave it up
  *     (`gave_up`, with the status back to `seen` or still `planned`), so the desk decides again;
  *   - it is open (`new`, `seen` or `planned`) and its newest note is the reporter's: they answered the desk's question
- *     and wait for it to be read.
+ *     and wait for it to be read;
+ *   - it is live (`done`) and the `fix-desk-watch` job noted that its page's errors rose since (`watch_note`, section
+ *     7c), until a person presses Seen.
  * A body from before the fix desk (no `work_state`, no `notes`) lists exactly what it listed before: the `new` ones.
  */
 export function feedbackWaits(f: Record<string, unknown>): boolean {
@@ -522,7 +524,7 @@ export function feedbackWaits(f: Record<string, unknown>): boolean {
   const s = f.status;
   const w = f.work_state;
   const n = list(f.notes);
-  return !s || s === "new" || ((s === "seen" || s === "planned") && (w === "reopened" || w === "gave_up" || obj(n[n.length - 1])?.authorKind === "reporter"));
+  return !s || s === "new" || (s === "done" && !!f.watch_note) || ((s === "seen" || s === "planned") && (w === "reopened" || w === "gave_up" || obj(n[n.length - 1])?.authorKind === "reporter"));
 }
 
 /**

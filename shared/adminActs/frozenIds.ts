@@ -132,6 +132,7 @@ export const FROZEN_ACT_IDS: readonly string[] = [
   "fire.fixes.lane",
   "fire.fixes.requeue",
   "fire.fixes.review",
+  "fire.fixes.watch-seen",
   "hall.review.waiting",
   "hall.review.held",
   "hall.review.decided",
