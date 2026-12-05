@@ -1,0 +1,178 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: a feature in money, sign-in or members' details, its detail kept private"
+msgid "A change in a careful part of the village"
+msgstr "Un cambio en una parte delicada de la aldea"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: a fix in money, sign-in or members' details, its detail kept private"
+msgid "A fix in a careful part of the village"
+msgstr "Un arreglo en una parte delicada de la aldea"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: a live feature with no words to show"
+msgid "A feature people asked for"
+msgstr "Una mejora que la gente pidió"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: a live fix with no words to show"
+msgid "A fix people asked for"
+msgstr "Un arreglo que la gente pidió"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: how many people reported a fix, none of them named"
+msgid "{0, plural, one {One person reported this} other {# people reported this}}"
+msgstr "{0, plural, one {Una persona lo reportó} other {# personas lo reportaron}}"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the people who chose to be named beside a fix, and nobody else reported it"
+msgid "Reported by {list}"
+msgstr "Lo reportaron {list}"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the people who chose to be named beside a fix, and how many others"
+msgid "{rest, plural, one {Reported by {list} and one other person} other {Reported by {list} and # others}}"
+msgstr "{rest, plural, one {Lo reportaron {list} y una persona más} other {Lo reportaron {list} y # personas más}}"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the kind, a feature"
+msgid "A new feature"
+msgstr "Una mejora nueva"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the kind, a fix"
+msgid "A fix"
+msgstr "Un arreglo"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: when a fix went live, then a date"
+msgid "Live since <0>{day}</0>"
+msgstr "Activo desde el <0>{day}</0>"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: why a careful fix shows no detail"
+msgid "It touched money, signing in or members' details, so how it worked stays private."
+msgstr "Tocaba el dinero, el inicio de sesión o los datos de los miembros, así que los detalles quedan en privado."
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the empty state's first line"
+msgid "Nothing has gone live from people's reports yet."
+msgstr "Todavía no hay nada activo a partir de los reportes de la gente."
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the empty state"
+msgid "When something on this site is broken or could be better, tell us. Each fix that goes live shows here, with how many people asked for it."
+msgstr "Cuando algo en este sitio no funcione o pueda mejorar, cuéntenos. Cada arreglo que quede activo aparece aquí, con cuántas personas lo pidieron."
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: opens the Fixes & features form"
+msgid "Tell us about a fix or a feature"
+msgstr "Cuéntenos de un arreglo o una mejora"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the title"
+msgid "What people's reports changed"
+msgstr "Lo que cambiaron los reportes de la gente"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the sign-in card's line"
+msgid "Every fix and feature that went live because someone reported it."
+msgstr "Cada arreglo y mejora que quedó activo porque alguien lo reportó."
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the eyebrow"
+msgid "Fixes & features"
+msgstr "Arreglos y mejoras"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the lede"
+msgid "Every fix and feature here is live in the village because someone took the time to report it. Thank you to everyone who did."
+msgstr "Cada arreglo y mejora de esta lista está activo en la aldea porque alguien se tomó el tiempo de reportarlo. Gracias a todas las personas que lo hicieron."
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: while the list loads"
+msgid "Gathering the fixes"
+msgstr "Reuniendo los arreglos"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the list did not load"
+msgid "The fixes could not be read just now."
+msgstr "No se pudieron leer los arreglos en este momento."
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: read the list again"
+msgid "Try again"
+msgstr "Intentar de nuevo"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: reads the next, older page of fixes"
+msgid "Show older fixes"
+msgstr "Ver arreglos anteriores"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: the older fixes did not load"
+msgid "The older fixes could not be read just now. Try again."
+msgstr "No se pudieron leer los arreglos anteriores en este momento. Inténtelo de nuevo."
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/pages/Fixes.tsx
+msgctxt "fixes page: how a name comes to show beside a fix"
+msgid "A name shows beside a fix only when that person chose it, in Your reports. Everyone else is counted, never named."
+msgstr "Un nombre aparece junto a un arreglo solo cuando esa persona lo eligió, en Sus reportes. A las demás personas se las cuenta, nunca se las nombra."
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: the name switch did not save"
+msgid "That did not save. Try again."
+msgstr "No se guardó. Inténtelo de nuevo."
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: the switch that shows the reporter's first name on the page of fixes"
+msgid "Show my name beside fixes I reported"
+msgstr "Mostrar mi nombre junto a los arreglos que reporté"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: under the name switch"
+msgid "Off unless you turn it on. Only your first name shows, and only to people signed in to the village."
+msgstr "Está apagado hasta que usted lo encienda. Solo se muestra su nombre de pila, y solo a quienes iniciaron sesión en la aldea."
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/components/feedback/YourReports.tsx
+msgctxt "fix desk, your reports: the link to the page of every fix that went live"
+msgid "See what people's reports changed"
+msgstr "Ver lo que cambiaron los reportes de la gente"
+
+# needs-native-review: what people's reports changed, 4 Dec 2026
+#: client/src/components/Layout.tsx
+msgctxt "Layout, Link: the page of every fix that went live from people's reports"
+msgid "What reports changed"
+msgstr "Lo que cambiaron los reportes"
