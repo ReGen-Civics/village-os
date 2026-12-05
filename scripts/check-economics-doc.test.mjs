@@ -29,7 +29,9 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 // These suites prove the guard goes red on drift, which is STRICT mode. Pull requests run the guards in
-// pr mode (scripts/lib/generatedDocs.mjs); this file asks for the other one.
+// pr mode (scripts/lib/generatedDocs.mjs); this file asks for the other one. The mode the RUN asked for is kept
+// first, because the last case reads the real committed document and must read it in that mode (see there).
+const RUN_MODE = process.env.GENERATED_DOCS_MODE;
 process.env.GENERATED_DOCS_MODE = "strict";
 import { fileURLToPath } from "node:url";
 import {
@@ -599,8 +601,8 @@ const FIXTURES = fs.mkdtempSync(path.join(os.tmpdir(), "economics-doc-test-"));
  * run, and both streams matter here because the guard prints its verdict on
  * stdout and any escape on either.
  */
-function runGuard(args) {
-  const r = spawnSync(process.execPath, [GUARD, ...args], { encoding: "utf8" });
+function runGuard(args, env = process.env) {
+  const r = spawnSync(process.execPath, [GUARD, ...args], { encoding: "utf8", env });
   return { code: r.status, out: `${r.stdout || ""}${r.stderr || ""}` };
 }
 
@@ -817,7 +819,19 @@ check("FIXTURE: the real committed document matches the real code", () => {
   // The positive control for the whole file. Every case above builds its own
   // fixture, so all of them could pass against a repository whose actual
   // document had drifted.
-  const { code, out } = runGuard([]);
+  //
+  // IN THE MODE THE RUN ASKED FOR, not the strict mode this file forces on its fixtures (fix desk thanks, 4 Dec
+  // 2026). A pull request that changes what the code posts changes a generated region, and it may not commit that
+  // region (scripts/check-generated-docs-untouched.mjs): main's docs bot writes it after the merge. Forced strict,
+  // this case failed every such pull request's "Guard self-tests" step, which docs/GENERATED_DOCS.md rules out
+  // ("ci.yml never sets strict on the tree as committed"). It went unseen because run-self-tests.mjs set no failing
+  // exit code until #1588 (24 Nov 2026), and no pull request since then had changed a region. In generated-docs.yml,
+  // which sets strict, this still demands a byte-for-byte match; in a pull request the guard runs exactly as its own
+  // CI step does: the generator must run and its rules must hold, and the would-be diff goes to the job summary.
+  const env = { ...process.env };
+  if (RUN_MODE === undefined) delete env.GENERATED_DOCS_MODE;
+  else env.GENERATED_DOCS_MODE = RUN_MODE;
+  const { code, out } = runGuard([], env);
   assert.strictEqual(code, 0, `docs/ECONOMICS.md has drifted from the code:\n${out}`);
 });
 
