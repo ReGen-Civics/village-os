@@ -73,12 +73,14 @@ function currentFor(
   locale: string,
   heard: (id: string) => Compiled | undefined
 ): Compiled {
-  return (
-    msg.waiting[locale] ??
+  // A waiting change is this person's own future; `null` is a waiting put-back, which reads as the words under it.
+  const waiting = msg.waiting[locale];
+  if (waiting) return waiting;
+  const underneath =
     msg.live[locale] ??
     (locale === "en" ? undefined : heard(msg.id)) ??
-    msg.source
-  );
+    msg.source;
+  return underneath;
 }
 
 export default function WordsEditor({
@@ -188,10 +190,11 @@ export default function WordsEditor({
       msg: m,
       result: fromFields(
         fields.map(f => ({ ...f })),
-        m.source
+        m.source,
+        { locale }
       ),
     }));
-  }, [fields, which, shown?.id, msgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fields, which, shown?.id, msgs.length, locale]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = fields.some((f, i) => f.text !== first[i]?.text);
   const bad = built?.find(b => !b.result.ok);
   const problem = dirty && bad && !bad.result.ok ? bad.result : null;
@@ -268,18 +271,22 @@ export default function WordsEditor({
     setBusy(true);
     setRefusal("");
     for (const m of targets) {
-      const waiting = waitingRowFor(desk, m.id, locale);
-      const live = !!liveRowFor(desk, m.id, locale) || !!m.live[locale];
-      // Words only waiting are simply withdrawn; words already live are put back with an empty change.
+      const waiting = m.waiting[locale];
+      const waitingRow = m.waitingRows[locale] ?? waitingRowFor(desk, m.id, locale);
+      const live = !!m.live[locale] || !!liveRowFor(desk, m.id, locale);
+      // Words already live are put back with an empty change (a change waiting over them is replaced by it); a put-back
+      // already waiting is left as it is; words only waiting are simply withdrawn.
       const r = live
-        ? await saveWords({
-            id: m.id,
-            locale,
-            words: null,
-            pagePath: target.pagePath,
-          })
-        : waiting
-          ? await undoChange(waiting.id)
+        ? waiting === null
+          ? null
+          : await saveWords({
+              id: m.id,
+              locale,
+              words: null,
+              pagePath: target.pagePath,
+            })
+        : waitingRow
+          ? await undoChange(waitingRow.id)
           : null;
       if (r && !r.ok) {
         setRefusal(r.error);
@@ -325,7 +332,8 @@ export default function WordsEditor({
     });
   const screens = shown?.screens ?? 0;
   const hasChange =
-    !!shown && (!!shown.waiting[locale] || !!shown.live[locale]);
+    !!shown &&
+    (shown.waiting[locale] !== undefined || shown.live[locale] !== undefined);
   const liveText = shown?.live[locale] ? plainText(shown.live[locale]!) : null;
 
   // Where it stands: beside the words on a computer, as a sheet on a phone.
@@ -486,12 +494,12 @@ export default function WordsEditor({
 
           {fields.map((f, i) => {
             const id = `words-box-${f.key}`;
-            const example = exampleText(f.text, f.key, shown.source);
+            const example = exampleText(fields, f.key, shown.source);
             const mine = problem && (!problem.field || problem.field === f.key);
             return (
               <div key={f.key}>
                 <label htmlFor={id} className={LABEL}>
-                  {boxLabel(f.key, shown.source)}
+                  {boxLabel(f.key, shown.source, f.label)}
                 </label>
                 <VoiceArea
                   value={f.text}

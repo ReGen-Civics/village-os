@@ -2,7 +2,8 @@ import { useEffect, type ReactNode } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { authToken, useGameConfig } from "@/lib/gameApi";
 import { LocaleProvider } from "./LocaleProvider";
-import { clearMyWords, loadVillageWords } from "./villageWords";
+import { forgetHolder, loadMyWords } from "./holderWords";
+import { loadVillageWords } from "./villageWords";
 
 /**
  * The app's language sources, wired into the provider (internal spec i18n,
@@ -41,8 +42,8 @@ export function LocaleRoot({ children, fallback = null }: { children: ReactNode;
   }, [wordsVersion]);
   const signedInAs = user?.id ?? null;
   useEffect(() => {
-    if (signedInAs) void import("./holderWords").then((m) => m.loadMyWords());
-    else clearMyWords();
+    if (signedInAs) void loadMyWords();
+    else forgetHolder();
   }, [signedInAs]);
   return (
     <LocaleProvider sources={{ saved, villageDefault, offered }} fallback={fallback} onChoose={saveForMember}>

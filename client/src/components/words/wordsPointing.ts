@@ -2,7 +2,9 @@
  * POINTING AT WORDS (docs/EDIT_WORDS_SPEC.md 2.2 and 8.3): which element a tap means, what is left alone, what the tap
  * would have done, and the changeable words a keyboard can walk through. Pure over the page, so it is tested on its own.
  */
-import { findWords, type WordsFound } from "./wordsApi";
+import { findWords } from "./wordsApi";
+
+type WordsFound = NonNullable<ReturnType<typeof findWords>>;
 
 /** Things Edit words draws, and every dialog or sheet: a tap in them is never read as a tap on the page's words. */
 const OWN =
@@ -14,8 +16,38 @@ const FIELD =
 const ACTS =
   "a[href], button, [role='button'], [role='link'], [role='tab'], [role='menuitem'], [role='switch'], summary";
 
+/**
+ * NAVIGATION CHROME: the top bar, the bottom tab bar and an open menu. The person has to be able to move around the app
+ * with the switch on, so a tap here is never taken as the editor. A control with no words of its own, and a control that
+ * opens a menu, behaves as it always does; a link or button whose words ARE changeable offers a small choice
+ * ("Change these words" or "Go there") instead of the full editor (see `tapKind`).
+ */
+const CHROME =
+  "header, nav, [role='navigation'], [role='menu'], [data-mobile-tabbar], [data-more-sheet], [data-radix-popper-content-wrapper]";
+
+/** The phone's More sheet is a dialog, but it is a menu: its links are navigation, not a dialog to leave alone. */
+const MENU_DIALOG = "[data-more-sheet]";
+
 export function isLeftAlone(el: Element): boolean {
-  return !!el.closest(OWN) || !!el.closest(FIELD);
+  if (el.closest(FIELD) || el.closest("[data-words-ui]")) return true;
+  const own = el.closest(OWN);
+  if (!own) return false;
+  // The phone's More sheet and an open dropdown of links are menus: moving around them is navigation.
+  if (own.closest(MENU_DIALOG)) return false;
+  if (own.matches("[data-radix-popper-content-wrapper]") && own.querySelector("a[href], [role='menuitem']")) return false;
+  return true;
+}
+
+/** Is this element part of the app's navigation (the bars and the menus)? */
+export const inChrome = (el: Element): boolean => !!el.closest(CHROME);
+
+/** A control that opens a menu or a sheet: pressing it always does what it does. */
+export function opensAMenu(el: Element): boolean {
+  const opener = el.closest("[aria-haspopup], [aria-expanded]");
+  if (!opener) return false;
+  const popup = opener.getAttribute("aria-haspopup");
+  if (popup && popup !== "false") return true;
+  return opener.hasAttribute("aria-expanded") && inChrome(opener);
 }
 
 const hasOwnText = (el: Element) =>
@@ -52,10 +84,42 @@ export interface Pointed {
 }
 
 /** What is under a tap: the element that holds the words and what the index says they are. */
-export function pointAt(target: Element): Pointed | null {
+export function pointAt(
+  target: Element,
+  at?: { x: number; y: number }
+): Pointed | null {
   const el = textHolder(target);
   if (!el) return null;
-  return { el, found: findWords(el) };
+  return { el, found: findWords(el, at) };
+}
+
+/**
+ * What a tap on this element means while Edit words is on:
+ *   normal   it does what it always does (an icon, a menu opener, words in the navigation that are not a message)
+ *   choice   words in the navigation that CAN be changed: a small choice, "Change these words" or "Go there"
+ *   editor   words anywhere else: the editor, or its note when the words cannot be changed here
+ */
+export type TapKind =
+  | { kind: "normal" }
+  | { kind: "choice"; pointed: Pointed }
+  | { kind: "editor"; pointed: Pointed };
+
+export function tapKind(
+  target: Element,
+  at?: { x: number; y: number }
+): TapKind {
+  if (opensAMenu(target)) return { kind: "normal" };
+  const pointed = pointAt(target, at);
+  // A control with no words of its own (an icon, a picture) always behaves normally.
+  if (!pointed) return { kind: "normal" };
+  if (inChrome(target)) {
+    const known = !!pointed.found && pointed.found.matches.length > 0;
+    if (!known) return { kind: "normal" };
+    return whatItDoes(pointed.el)
+      ? { kind: "choice", pointed }
+      : { kind: "editor", pointed };
+  }
+  return { kind: "editor", pointed };
 }
 
 const onScreen = (r: DOMRect) =>

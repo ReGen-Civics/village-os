@@ -76,20 +76,31 @@ export function useSentences() {
     }
   }
 
-  /** The label over a box. */
-  function boxLabel(key: string, source: Compiled): string {
+  /** The label over a box. The shared rules name a box `text`, or `pre`, `b:<branch>` and `post` around a plural. */
+  function boxLabel(key: string, source: Compiled, fallback = ""): string {
     const b = branching(source);
-    if (!b)
+    if (key === "text" || !b)
       return t({
         message: "Your words",
         context: "edit words: the label over the one box",
       });
+    if (key === "pre")
+      return t({
+        message: "The words before",
+        context: "edit words: the label over the box before a count's words",
+      });
+    if (key === "post")
+      return t({
+        message: "The words after",
+        context: "edit words: the label over the box after a count's words",
+      });
+    const branch = key.startsWith("b:") ? key.slice(2) : key;
     if (b.kind === "select")
       return t({
-        message: `When it is "${key}"`,
+        message: `When it is "${branch}"`,
         context: "edit words: the label over a box that depends on a choice",
       });
-    switch (key) {
+    switch (branch) {
       case "zero":
         return t({
           message: "When there are none",
@@ -121,14 +132,13 @@ export function useSentences() {
           context: "edit words: the box for any other count",
         });
       default: {
-        const exact = /^=(\d+)$/.exec(key);
-        const count = exact ? exact[1] : "";
+        const exact = /^\d+$/.test(branch) ? branch : "";
         return exact
           ? t({
-              message: `When there are exactly ${count}`,
+              message: `When there are exactly ${exact}`,
               context: "edit words: the box for an exact count",
             })
-          : key;
+          : fallback || branch;
       }
     }
   }
@@ -159,21 +169,25 @@ const EXAMPLE: Record<string, number> = {
   many: 11,
   other: 5,
 };
-export function exampleNumber(key: string): number | null {
-  if (key in EXAMPLE) return EXAMPLE[key]!;
-  const exact = /^=(\d+)$/.exec(key);
-  return exact ? Number(exact[1]) : null;
+export function exampleNumber(branch: string): number | null {
+  if (branch in EXAMPLE) return EXAMPLE[branch]!;
+  return /^\d+$/.test(branch) ? Number(branch) : null;
 }
 
-/** A box's words with an example number put in: "You have # reports" shows as "You have 5 reports". */
+/**
+ * A branch box's words with an example number put in, and the words before and after it: "You have # reports" shows as
+ * "You have 5 reports". Only a count's own boxes have one.
+ */
 export function exampleText(
-  text: string,
+  fields: ReadonlyArray<{ key: string; text: string }>,
   key: string,
   source: Compiled
 ): string | null {
   const b = branching(source);
-  if (!b || b.kind === "select") return null;
-  const n = exampleNumber(key);
+  if (!b || b.kind === "select" || !key.startsWith("b:")) return null;
+  const n = exampleNumber(key.slice(2));
   if (n === null) return null;
-  return text.split("#").join(String(n)).split(`{${b.name}}`).join(String(n));
+  const at = (k: string) => fields.find(f => f.key === k)?.text ?? "";
+  const whole = at("pre") + at(key) + at("post");
+  return whole.split("#").join(String(n)).split(`{${b.name}}`).join(String(n));
 }

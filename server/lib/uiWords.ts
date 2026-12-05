@@ -19,6 +19,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Pool } from "mysql2/promise";
 import { civilParts, zonedTimeToUtc } from "../../shared/lunar";
 import { cleanContextPath } from "../../shared/fixDeskContext";
@@ -41,9 +42,15 @@ export interface WordsList {
   messages: Record<string, WordsEntry>;
 }
 
-/** Where the build's list is: beside the bundle in production, under dist/ from the source tree. */
+/**
+ * Where the build's list is: beside the bundle in production, under dist/ from the source tree. The bundle is an ES module,
+ * where `__dirname` does not exist (only server/index.ts makes its own), so the folder comes from `import.meta.url`: the
+ * browser-driven rehearsal (scripts/qa/edit-words-e2e.mjs) found a built server answering 500 to every visitor's first
+ * request because this read `__dirname` while every unit test, which has one, passed.
+ */
 function listDirs(): string[] {
-  return [path.join(__dirname, "i18n"), path.resolve(__dirname, "..", "..", "dist", "i18n"), path.resolve(process.cwd(), "dist", "i18n")];
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  return [path.join(here, "i18n"), path.resolve(here, "..", "..", "dist", "i18n"), path.resolve(process.cwd(), "dist", "i18n")];
 }
 
 let held: WordsList | null | undefined;

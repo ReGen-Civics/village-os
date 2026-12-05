@@ -35,6 +35,7 @@ import {
   type WordsDesk,
   type WordsRow,
 } from "./wordsApi";
+import { useHolder } from "@/i18n/holderWords";
 import { useWordsDesk } from "./wordsDesk";
 import { useEscape, useFocusBack } from "./wordsKeys";
 import WordsEditor, { type EditorTarget } from "./WordsEditor";
@@ -44,6 +45,33 @@ type Tab = "waiting" | "live" | "lost" | "history";
 /** The hour as a person reads it: 04:00. */
 export const hourText = (hour: number): string =>
   `${String(hour).padStart(2, "0")}:00`;
+
+/**
+ * Does the next publish fall on the village's own today? The daily publish takes a change made before today's hour and
+ * leaves one made after it for the next day, so the sentence over the list says "today" or "tomorrow" from the server's
+ * own `nextPublishAt`, never from the hour alone. Anything it cannot tell reads as the day it names no day for.
+ */
+export function publishDay(
+  next: string | null | undefined,
+  timezone: string,
+  now: Date = new Date()
+): "today" | "tomorrow" | "unknown" {
+  if (!next) return "unknown";
+  try {
+    const day = (d: Date) =>
+      new Intl.DateTimeFormat("en-CA", {
+        timeZone: timezone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(d);
+    const at = new Date(next);
+    if (Number.isNaN(at.getTime())) return "unknown";
+    return day(at) === day(now) ? "today" : "tomorrow";
+  } catch {
+    return "unknown";
+  }
+}
 
 function Row({
   row,
@@ -172,6 +200,7 @@ export function WordsWaitingList({
   };
 
   const hour = hourText(desk.publishHour);
+  const day = publishDay(desk.nextPublishAt, desk.timezone);
   const offersSpanish = "es" in (desk.mine ?? {});
   const tabs: Array<[Tab, string, number]> = [
     [
@@ -211,11 +240,22 @@ export function WordsWaitingList({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <p className={NOTE}>
-          {t({
-            message: `These go live for everyone at ${hour}`,
-            context: "edit words: when waiting changes go live",
-          })}
+        <p className={NOTE} data-words-golive={day}>
+          {day === "today"
+            ? t({
+                message: `These go live for everyone today at ${hour}`,
+                context: "edit words: when waiting changes go live, later today",
+              })
+            : day === "tomorrow"
+              ? t({
+                  message: `These go live for everyone tomorrow at ${hour}`,
+                  context:
+                    "edit words: when waiting changes go live, after today's publish hour has passed",
+                })
+              : t({
+                  message: `These go live for everyone at ${hour}`,
+                  context: "edit words: when waiting changes go live",
+                })}
         </p>
         {desk.canPublishNow ? (
           <button
@@ -486,14 +526,24 @@ export default function WordsWaiting({
   onClose?: () => void;
 }) {
   const { t } = useLingui();
-  const { desk, problem, reload } = useWordsDesk();
+  const { desk, failed, reload } = useWordsDesk();
+  const holder = useHolder();
   const [editing, setEditing] = useState<EditorTarget | null>(null);
   const [said, setSaid] = useState("");
 
   const body = !desk ? (
-    problem ? (
+    failed || holder.may === "no" ? (
       <p role="alert" className="text-destructive">
-        {problem}
+        {holder.may === "no"
+          ? t({
+              message:
+                "Changing words is not open to you here, or it is switched off for this village.",
+              context: "edit words: the list when the server says no",
+            })
+          : t({
+              message: "The list did not load. Reload the page and try again.",
+              context: "edit words: the list when the desk did not answer",
+            })}
       </p>
     ) : (
       <BreathingLoader />

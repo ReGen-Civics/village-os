@@ -2,10 +2,12 @@
  * EDIT WORDS, THE LAZY CHUNK'S FRONT DOOR (docs/EDIT_WORDS_SPEC.md 8.3), drawn only while the switch is on and the server
  * has said this person may edit words.
  *
- * The taps. While on and not paused, a click or a press anywhere on the page is caught in the capture phase on `document`,
- * before the page's own handlers, and read as "these words". The tap never presses the button or follows the link under
- * the words; the editor's "Go there" does what the tap would have done. Left alone: a tap in the bar, the editor, any
- * dialog or sheet, and on a form field.
+ * The taps. While on and not paused, a click or a press on the page is caught in the capture phase on `document`, before
+ * the page's own handlers, and read as "these words" (`tapKind`, wordsPointing.ts). The tap never presses the button or
+ * follows the link under the words; the editor's "Go there" does what the tap would have done. Left alone: a tap in the
+ * bar, the editor, any dialog or sheet, and on a form field. And the person can always move around the app: a control with
+ * no words (an icon) and a button that opens a menu behave as they always do, and words in the top bar, the bottom tab bar
+ * or an open menu offer a small choice, "Change these words" or "Go there", instead of the full editor.
  *
  * The keyboard. `Alt+W` walks a visible ring through the changeable words on the page (`Alt+Shift+W` goes back), `Enter`
  * opens the editor on the ringed words, `Esc` closes it. Focus returns where it was.
@@ -13,15 +15,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { useWordsDesk, waitingCount } from "./wordsDesk";
-import { findWords, startWordsIndex } from "./wordsApi";
+import { findWords, startWordsIndex, stopWordsIndex } from "./wordsApi";
 import {
   changeableWords,
   isLeftAlone,
-  pointAt,
+  tapKind,
   whatItDoes,
 } from "./wordsPointing";
 import { setEditing } from "./wordsSwitch";
 import WordsBar from "./WordsBar";
+import WordsChoice from "./WordsChoice";
 import WordsEditor, { type EditorTarget } from "./WordsEditor";
 import WordsOutline from "./WordsOutline";
 import WordsWaiting from "./WordsWaiting";
@@ -53,18 +56,24 @@ export default function EditWords() {
   const [hover, setHover] = useState<Element | null>(null);
   const [ring, setRing] = useState<Element | null>(null);
   const [said, setSaid] = useState("");
+  /** Words in the navigation that can be changed: the small choice is open on this element. */
+  const [choice, setChoice] = useState<Element | null>(null);
   const letThrough = useRef(false);
   const latest = useRef(state);
   latest.current = state;
 
-  // Record which message each piece of text is, from now until the switch goes off.
-  useEffect(() => startWordsIndex(), []);
+  // Record which message each piece of text is, from now until the switch goes off (the page draws once more to fill it).
+  useEffect(() => {
+    startWordsIndex();
+    return () => stopWordsIndex();
+  }, []);
 
   const open = useCallback(
     (el: Element | null, text?: string) => {
       const found = el ? findWords(el) : null;
       setHover(null);
       setRing(null);
+      setChoice(null);
       setEditor({
         matches: found?.matches ?? [],
         text: found?.text ?? text ?? el?.textContent?.trim() ?? "",
@@ -78,23 +87,32 @@ export default function EditWords() {
   // The taps.
   useEffect(() => {
     if (paused) return;
-    const mine = (e: Event): Element | null => {
+    const decide = (e: Event) => {
       if (letThrough.current) return null;
       const el = e.target instanceof Element ? e.target : null;
-      return el && !isLeftAlone(el) ? el : null;
+      if (!el || isLeftAlone(el)) return null;
+      const at =
+        e instanceof MouseEvent ? { x: e.clientX, y: e.clientY } : undefined;
+      const k = tapKind(el, at);
+      return k.kind === "normal" ? null : k;
     };
     const onClick = (e: MouseEvent) => {
-      const el = mine(e);
-      if (!el) return;
+      const k = decide(e);
+      if (!k) return;
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
-      const p = pointAt(el);
-      open(p?.el ?? null, p ? undefined : "");
+      if (k.kind === "choice") {
+        setHover(null);
+        setChoice(k.pointed.el);
+        return;
+      }
+      setChoice(null);
+      open(k.pointed.el);
     };
     // A press that opens a menu on the way down (a pointer-down handler) would act before the click; it hears nothing.
     const onDown = (e: Event) => {
-      if (mine(e)) e.stopPropagation();
+      if (decide(e)) e.stopPropagation();
     };
     document.addEventListener("click", onClick, true);
     document.addEventListener("pointerdown", onDown, true);
@@ -119,7 +137,8 @@ export default function EditWords() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         if (!target || isLeftAlone(target)) return setHover(null);
-        const p = pointAt(target);
+        const k = tapKind(target, { x: e.clientX, y: e.clientY });
+        const p = k.kind === "normal" ? null : k.pointed;
         setHover(p?.found && p.found.matches.length > 0 ? p.el : null);
       });
     };
@@ -185,12 +204,12 @@ export default function EditWords() {
     return () => window.removeEventListener("keydown", onKey);
   }, [paused, ring, editor, list, open, t]);
 
-  // "Go there": close the editor, then do what the tap would have done, past our own listener.
+  // "Go there": close the editor or the choice, then do what the tap would have done, past our own listener.
   const goThere =
     editor?.el && whatItDoes(editor.el) ? whatItDoes(editor.el) : null;
-  const doGoThere = () => {
-    const act = goThere;
+  const goTo = (act: HTMLElement | null) => {
     setEditor(null);
+    setChoice(null);
     if (!act) return;
     letThrough.current = true;
     try {
@@ -201,6 +220,7 @@ export default function EditWords() {
       }, 0);
     }
   };
+  const doGoThere = () => goTo(goThere);
 
   return (
     <>
@@ -216,7 +236,7 @@ export default function EditWords() {
         }}
         onDone={() => setEditing(false)}
       />
-      <WordsOutline el={editor ? (editor.el ?? null) : hover} />
+      <WordsOutline el={editor ? (editor.el ?? null) : (choice ?? hover)} />
       <WordsOutline el={ring} kind="ring" />
       {editor ? (
         <WordsEditor
@@ -225,6 +245,14 @@ export default function EditWords() {
           onClose={() => setEditor(null)}
           onGoThere={goThere ? doGoThere : undefined}
           onSaved={setSaid}
+        />
+      ) : null}
+      {choice ? (
+        <WordsChoice
+          el={choice}
+          onChange={() => open(choice)}
+          onGo={() => goTo(whatItDoes(choice))}
+          onClose={() => setChoice(null)}
         />
       ) : null}
       {list ? (
