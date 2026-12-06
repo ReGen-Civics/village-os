@@ -205,10 +205,17 @@ interface Live {
 }
 const liveCache = new Map<string, Live>();
 const LIVE_TTL_MS = 30_000;
+/** The boot answer never waits longer than this for the words; past it, it answers from what it has. */
+const BOOT_WAIT_MS = 500;
+const inFlight = new Map<string, Promise<Live>>();
+/** Bumped by every forget, so a read that began before a publish cannot store the old words after it. */
+let generation = 0;
 
 /** Forget what was read, after a write in this process (another process picks it up within the minute). */
 export function forgetLiveWords(): void {
+  generation++;
   liveCache.clear();
+  inFlight.clear();
 }
 
 /** Is this message open to the village's words right now: in the list, and not on a binding screen. */
@@ -221,27 +228,65 @@ function openToWords(id: string): boolean {
 export async function liveWords(deps: Pick<UiWordsDeps, "pool">, locale: string): Promise<{ version: string | null; messages: Record<string, Compiled> }> {
   const seen = liveCache.get(locale);
   if (seen && Date.now() - seen.at < LIVE_TTL_MS) return seen;
-  const rows = await repo.liveWordsOf(deps.pool, locale);
-  const messages: Record<string, Compiled> = {};
-  for (const r of rows) if (openToWords(r.msgId)) messages[r.msgId] = r.words;
-  const ids = Object.keys(messages).sort();
-  const version = ids.length === 0 ? null : createHash("sha256").update(JSON.stringify(ids.map((id) => [id, messages[id]]))).digest("hex").slice(0, 12);
-  const fresh: Live = { at: Date.now(), version, messages };
-  liveCache.set(locale, fresh);
-  return fresh;
+  return readLive(deps, locale);
+}
+
+/** One read per language at a time; every caller waiting on it shares the answer. */
+function readLive(deps: Pick<UiWordsDeps, "pool">, locale: string): Promise<Live> {
+  const running = inFlight.get(locale);
+  if (running) return running;
+  const gen = generation;
+  const read = (async () => {
+    const rows = await repo.liveWordsOf(deps.pool, locale);
+    const messages: Record<string, Compiled> = {};
+    for (const r of rows) if (openToWords(r.msgId)) messages[r.msgId] = r.words;
+    const ids = Object.keys(messages).sort();
+    const version = ids.length === 0 ? null : createHash("sha256").update(JSON.stringify(ids.map((id) => [id, messages[id]]))).digest("hex").slice(0, 12);
+    const fresh: Live = { at: Date.now(), version, messages };
+    if (gen === generation) liveCache.set(locale, fresh);
+    return fresh;
+  })();
+  inFlight.set(locale, read);
+  const done = () => {
+    if (inFlight.get(locale) === read) inFlight.delete(locale);
+  };
+  read.then(done, done);
+  return read;
+}
+
+/**
+ * The version for the boot answer, which every visitor waits on. What it has is answered at once (a stale one starts
+ * a fresh read behind it); with nothing yet it waits at most BOOT_WAIT_MS, then says null, and the read carries on to
+ * fill the cache. A slow or saturated database therefore costs a visitor half a second, never the whole boot.
+ */
+async function bootVersion(deps: Pick<UiWordsDeps, "pool">, locale: string): Promise<string | null> {
+  const seen = liveCache.get(locale);
+  if (seen) {
+    if (Date.now() - seen.at >= LIVE_TTL_MS) readLive(deps, locale).catch(() => undefined);
+    return seen.version;
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), BOOT_WAIT_MS);
+  });
+  try {
+    const read = readLive(deps, locale).then((l) => l.version);
+    read.catch(() => undefined);
+    return await Promise.race([read, late]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** `{ en: "<v>" | null, es: ... }` for the boot answer: null for a language with no live change. Never throws. */
 export async function wordsVersions(deps: UiWordsDeps): Promise<Record<string, string | null>> {
   const out: Record<string, string | null> = { en: null, es: null };
   if (!wordsList()) return out;
-  for (const locale of Array.from(new Set(["en", "es", ...deps.locales()]))) {
-    try {
-      out[locale] = (await liveWords(deps, locale)).version;
-    } catch {
-      out[locale] = null;
-    }
-  }
+  const locales = Array.from(new Set(["en", "es", ...deps.locales()]));
+  const versions = await Promise.all(locales.map((locale) => bootVersion(deps, locale).catch(() => null)));
+  locales.forEach((locale, i) => {
+    out[locale] = versions[i] ?? null;
+  });
   return out;
 }
 

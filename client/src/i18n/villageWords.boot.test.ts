@@ -192,6 +192,31 @@ describe("the holder's waiting words", () => {
     expect(calls).toEqual(["/api/me/capabilities"]);
   });
 
+  it("cost a member who does not hold the power nothing on the next page load in the same tab", async () => {
+    signIn(["quests.review"]);
+    await loadMyWords();
+    // A reload: every module starts fresh, the tab's storage stays.
+    vi.resetModules();
+    const fresh = await import("./holderWords");
+    await fresh.loadMyWords();
+    expect(calls).toEqual(["/api/me/capabilities"]);
+    expect(fresh.getHolder().may).toBe("no");
+    // Another sign-in in the same tab is asked again.
+    localStorage.setItem("village-auth-token", "another-token");
+    await fresh.loadMyWords();
+    expect(calls).toEqual(["/api/me/capabilities", "/api/me/capabilities"]);
+  });
+
+  it("are asked afresh for a holder on every page load", async () => {
+    signIn(["story.tell"]);
+    routes["/api/words-desk"] = desk({ en: {} });
+    await loadMyWords();
+    vi.resetModules();
+    const fresh = await import("./holderWords");
+    await fresh.loadMyWords();
+    expect(calls.filter((c) => c === "/api/words-desk")).toHaveLength(2);
+  });
+
   it("are not asked for when the server will not say what the person holds", async () => {
     signIn(["story.tell"]);
     routes["/api/words-desk"] = desk({ en: { bt1: ["Waiting one"] } });

@@ -80,8 +80,35 @@ function lay(mine: Record<string, CompiledCatalog> | undefined): void {
   });
 }
 
+/**
+ * A member who does not hold the power is the common case, and asking their keys on every page load is a request that
+ * changes nothing for them. Their "no" is remembered in this tab for a while, tied to the sign-in, so a reload asks
+ * nothing. A holder is never remembered this way: their words are read fresh each time. A power granted meanwhile shows
+ * within the quarter hour, or at once after signing in again.
+ */
+const NO_KEY = "words.mayEdit.no";
+const NO_FOR_MS = 15 * 60_000;
+const signInMark = (token: string) => token.slice(-16);
+function rememberedNo(token: string): boolean {
+  try {
+    const [mark, until] = (sessionStorage.getItem(NO_KEY) ?? "").split("|");
+    return mark === signInMark(token) && Number(until) > Date.now();
+  } catch {
+    return false;
+  }
+}
+function rememberNo(token: string | null): void {
+  try {
+    if (token) sessionStorage.setItem(NO_KEY, `${signInMark(token)}|${Date.now() + NO_FOR_MS}`);
+    else sessionStorage.removeItem(NO_KEY);
+  } catch {
+    /* storage refused: the next load asks again, which is only a request */
+  }
+}
+
 /** Forget everything (signed out, or a person who no longer holds the power). */
 export function forgetHolder(): void {
+  rememberNo(null);
   heldFor = null;
   asking = null;
   laidFor.clear();
@@ -140,6 +167,11 @@ export function loadMyWords(): Promise<void> {
     set(NOBODY);
   }
   heldFor = token;
+  if (rememberedNo(token)) {
+    set({ may: "no", desk: null, failed: false, loading: false });
+    asking = Promise.resolve();
+    return asking;
+  }
   const mine = (async () => {
     const caps = await heldCapabilities();
     if (authToken() !== token) return;
@@ -150,9 +182,11 @@ export function loadMyWords(): Promise<void> {
       return;
     }
     if (!caps.has("story.tell")) {
+      rememberNo(token);
       set({ may: "no", desk: null, failed: false, loading: false });
       return;
     }
+    rememberNo(null);
     await refreshDesk();
   })();
   asking = mine;
