@@ -42,3 +42,13 @@ msgstr "Cambiar las palabras no está abierto para usted aquí, o está desactiv
 msgctxt "edit words: the list when the desk did not answer"
 msgid "The list did not load. Reload the page and try again."
 msgstr "La lista no cargó. Vuelva a cargar la página e intente de nuevo."
+
+# needs-native-review: Edit words, the review pass, 6 Dec 2026
+msgctxt "edit words: what a numbered fixed part of a sentence is"
+msgid "The app fills in each one, for example with a number or a name."
+msgstr "La aplicación completa cada una, por ejemplo con un número o un nombre."
+
+# needs-native-review: Edit words, the review pass, 6 Dec 2026
+msgctxt "edit words: read aloud for a fixed part in the list of changes"
+msgid "a part the app fills in"
+msgstr "una parte que completa la aplicación"

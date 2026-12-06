@@ -559,6 +559,12 @@ export default function WordsEditor({
                 message: `Keep these as they are: ${fixed}`,
                 context: "edit words: the fixed parts of a sentence",
               })}
+              {/\{\d+\}/.test(fixed)
+                ? ` ${t({
+                    message: "The app fills in each one, for example with a number or a name.",
+                    context: "edit words: what a numbered fixed part of a sentence is",
+                  })}`
+                : null}
             </p>
           ) : null}
 

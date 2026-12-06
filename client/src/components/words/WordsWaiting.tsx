@@ -73,6 +73,28 @@ export function publishDay(
   }
 }
 
+/**
+ * A sentence as a person reads it in the list: a part the app fills in (`{0}`, `{name}`) is a small "…" mark with its
+ * meaning read aloud, so "{0} quest{1} shown" reads as "… quest… shown". The box in the editor keeps the real names,
+ * because there they must be typed back.
+ */
+export function WithParts({ text, label }: { text: string; label: string }) {
+  const pieces = text.split(/(\{[A-Za-z0-9_]+\})/);
+  return (
+    <>
+      {pieces.map((p, i) =>
+        i % 2 === 1 ? (
+          <span key={i} role="img" aria-label={label} title={label} className="mx-0.5 rounded-full bg-muted px-1.5 text-muted-foreground" data-words-part="">
+            …
+          </span>
+        ) : (
+          p
+        ),
+      )}
+    </>
+  );
+}
+
 function Row({
   row,
   children,
@@ -97,6 +119,10 @@ function Row({
     message: "The platform's words go back.",
     context: "edit words: a change that puts the platform's words back",
   });
+  const part = t({
+    message: "a part the app fills in",
+    context: "edit words: read aloud for a fixed part in the list of changes",
+  });
   return (
     <li className={`${TILE} flex flex-col gap-2`} data-words-row={row.state}>
       {row.pagePath ? <p className={HINT}>{row.pagePath}</p> : null}
@@ -107,7 +133,9 @@ function Row({
             context: "edit words: the label over the platform's own words",
           })}
         </p>
-        <p className="text-sm text-muted-foreground">{row.sourceText}</p>
+        <p className="text-sm text-muted-foreground">
+          <WithParts text={row.sourceText} label={part} />
+        </p>
       </div>
       <div>
         <p className={HINT}>
@@ -117,7 +145,7 @@ function Row({
           })}
         </p>
         <p className="text-base font-semibold text-foreground">
-          {row.wordsText ?? back}
+          {row.wordsText === null ? back : <WithParts text={row.wordsText} label={part} />}
         </p>
       </div>
       <p className={HINT}>

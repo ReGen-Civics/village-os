@@ -9,7 +9,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 const net = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock("@/lib/gameApi", () => ({ gameFetch: (...a: unknown[]) => net.fetch(...a), authToken: () => "t1" }));
 
-import WordsWaiting from "./WordsWaiting";
+import WordsWaiting, { WithParts } from "./WordsWaiting";
 import { forgetHolder, loadMyWords } from "@/i18n/holderWords";
 import { forgetCapabilities } from "@/lib/myCapabilities";
 import type { WordsDesk, WordsRow } from "./wordsApi";
@@ -191,5 +191,18 @@ describe("the list as a sheet", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("a sentence with parts the app fills in, as the list shows it", () => {
+  it("reads each part as a small mark with its meaning, and keeps the words around it", () => {
+    const { container } = render(<WithParts text="{0} quest{1} shown, {name}" label="a part the app fills in" />);
+    expect(container.textContent).toBe("… quest… shown, …");
+    expect(screen.getAllByRole("img", { name: "a part the app fills in" })).toHaveLength(3);
+  });
+  it("leaves a sentence with no parts as it is", () => {
+    const { container } = render(<WithParts text="Open the fixes" label="x" />);
+    expect(container.textContent).toBe("Open the fixes");
+    expect(container.querySelector("[data-words-part]")).toBeNull();
   });
 });
