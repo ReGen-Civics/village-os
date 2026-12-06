@@ -36,7 +36,12 @@ export interface WordsEntry {
   m: Compiled;
   c: string;
   o: string[];
+  /** Binding screens that draw this message through a component only they import (client/src/i18n/wordsList.ts). */
+  v?: string[];
 }
+
+/** Every file whose being on the binding list closes this message: its own files, and the screens that alone draw it. */
+export const bindingFilesOf = (e: WordsEntry): string[] => (e.v && e.v.length > 0 ? [...e.o, ...e.v] : e.o);
 export interface WordsList {
   version: string;
   messages: Record<string, WordsEntry>;
@@ -221,7 +226,7 @@ export function forgetLiveWords(): void {
 /** Is this message open to the village's words right now: in the list, and not on a binding screen. */
 function openToWords(id: string): boolean {
   const e = entryOf(id);
-  return !!e && !isProtectedMessage(e.o);
+  return !!e && !isProtectedMessage(bindingFilesOf(e));
 }
 
 /** The village's live words for a language, and a version that changes whenever they do. Null version: none. */
@@ -367,7 +372,7 @@ export interface MessageView {
 export async function messageView(deps: UiWordsDeps, id: string): Promise<MessageView | null> {
   const entry = entryOf(id);
   if (!entry) return null;
-  const screen = protectingScreen(entry.o);
+  const screen = protectingScreen(bindingFilesOf(entry));
   const rows = await repo.rowsForMessage(deps.pool, id);
   const shown = await rowsForDesk(deps.pool, rows);
   const live: Record<string, Compiled> = {};
@@ -419,7 +424,7 @@ export async function saveWords(deps: UiWordsDeps, userId: string, input: SaveIn
   const id = typeof input.id === "string" ? input.id.trim() : "";
   const entry = id ? entryOf(id) : null;
   if (!entry) return refuse(404, "unknown_message", "These words are not in this copy of the app's list, so they cannot be changed here. Reload the page and try again, or ask for a change in Fixes and features.");
-  const screen = protectingScreen(entry.o);
+  const screen = protectingScreen(bindingFilesOf(entry));
   if (screen !== null) return refuse(403, "protected", `These words are part of a binding screen (${screen}) and are changed elsewhere.`);
   const locale = typeof input.locale === "string" ? input.locale.trim() : "";
   if (!locale || !deps.locales().includes(locale)) return refuse(400, "locale", "This village does not offer that language. Pick one from the language list and try again.");
@@ -517,7 +522,7 @@ export async function reconcileWithList(pool: Pool): Promise<{ lost: number; dis
   const list = wordsList();
   if (!list) return { lost: 0, dismissed: 0 };
   const rows = await repo.rowsInStates(pool, ["live", "waiting"]);
-  const gone = rows.filter((r) => !entryOf(r.msgId) || isProtectedMessage(entryOf(r.msgId)!.o));
+  const gone = rows.filter((r) => !entryOf(r.msgId) || isProtectedMessage(bindingFilesOf(entryOf(r.msgId)!)));
   if (gone.length === 0) return { lost: 0, dismissed: 0 };
   let byText: Map<string, string[]> | null = null;
   const index = () => {
@@ -544,7 +549,7 @@ export async function reconcileWithList(pool: Pool): Promise<{ lost: number; dis
       continue;
     }
     const files = new Set(r.sourceFiles ?? []);
-    const took = (index().get(r.wordsText) ?? []).some((id) => !isProtectedMessage(list.messages[id]!.o) && list.messages[id]!.o.some((f) => files.has(f)));
+    const took = (index().get(r.wordsText) ?? []).some((id) => !isProtectedMessage(bindingFilesOf(list.messages[id]!)) && list.messages[id]!.o.some((f) => files.has(f)));
     (took ? dismissed : lost).push(r.id);
   }
   const [a, b] = await Promise.all([repo.markLost(pool, lost), repo.markDismissed(pool, dismissed)]);
@@ -566,7 +571,7 @@ async function publish(deps: UiWordsDeps, opts: { madeBeforeTs?: number; by: str
   const { went, lost } = await repo.publishWaiting(deps.pool, {
     runId,
     madeBeforeTs: opts.madeBeforeTs,
-    classify: (id) => (entryOf(id) ? (isProtectedMessage(entryOf(id)!.o) ? "protected" : "ok") : "gone"),
+    classify: (id) => (entryOf(id) ? (isProtectedMessage(bindingFilesOf(entryOf(id)!)) ? "protected" : "ok") : "gone"),
   });
   const lostAll = lost.length + reconciled.lost;
   if (went.length === 0 && lostAll === 0) return { published: 0, runId: null, lost: 0 };

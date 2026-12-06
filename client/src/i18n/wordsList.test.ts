@@ -4,7 +4,7 @@ import path from "node:path";
 import { compileMessage } from "@lingui/message-utils/compileMessage";
 import { describe, expect, it } from "vitest";
 import { stripMirrorMessages, precompileMessages } from "./precompileEnglish";
-import { WordsCollector, writeWordsList } from "./wordsList";
+import { markDrawnByScreens, WordsCollector, writeWordsList } from "./wordsList";
 
 const ROOT = path.resolve("/repo");
 const at = (rel: string) => path.join(ROOT, rel).split(path.sep).join("/");
@@ -71,5 +71,52 @@ describe("the words list the build writes (EDIT_WORDS_SPEC section 3)", () => {
     const c = new WordsCollector(ROOT);
     c.record(at("shared/x.ts") + "?v=1", "aaaaaa", '["Open"]', "");
     expect(c.body().messages.aaaaaa?.o).toEqual(["shared/x.ts"]);
+  });
+});
+
+describe("the components only a binding screen draws", () => {
+  // Decision.tsx is a vote's page (on the list). ObjectionPanel only it imports; Dialog the vote page and Quests both
+  // import; Stance only ObjectionPanel imports; Lazy a binding screen loads lazily, as does an ordinary page.
+  const files = {
+    decision: "client/src/pages/Decision.tsx",
+    objection: "client/src/components/governance/ObjectionPanel.tsx",
+    stance: "client/src/components/governance/Stance.tsx",
+    dialog: "client/src/components/ui/dialog.tsx",
+    quests: "client/src/pages/Quests.tsx",
+    lazy: "client/src/components/Lazy.tsx",
+    lib: "node_modules/some-lib/index.js",
+  };
+  const importers: Record<string, string[]> = {
+    [files.objection]: [files.decision],
+    [files.stance]: [files.objection],
+    [files.dialog]: [files.decision, files.quests],
+    [files.lazy]: [files.decision, files.quests],
+    [files.lib]: [files.decision],
+  };
+  const build = () => {
+    const c = new WordsCollector(ROOT);
+    for (const [name, f] of Object.entries(files)) c.record(at(f), name.padEnd(6, "x").slice(0, 6), '["w"]', "");
+    const graph = {
+      ids: () => Object.values(files).map(at),
+      importers: (id: string) => (importers[Object.values(files).find((f) => at(f) === id)!] ?? []).map(at),
+    };
+    return { c, found: markDrawnByScreens(c, graph) };
+  };
+
+  it("lists the screen for a component only it draws, and for that component's own children", () => {
+    const { c } = build();
+    const m = c.body().messages;
+    expect(m.object?.v).toEqual([files.decision]);
+    expect(m.stance?.v).toEqual([files.decision]);
+  });
+
+  it("leaves a component anything else also imports open, and never touches node_modules or the screen itself", () => {
+    const { c, found } = build();
+    const m = c.body().messages;
+    expect(m.dialog?.v).toBeUndefined();
+    expect(m.lazyxx?.v).toBeUndefined();
+    expect(m.libxxx?.v).toBeUndefined();
+    expect(m.decisi?.v).toBeUndefined();
+    expect(found).toEqual({ screens: 1, modules: 2 });
   });
 });

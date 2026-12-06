@@ -34,7 +34,7 @@ import { callAssistant, DEFAULT_ASSISTANT_MODEL, parseJsonReply, type AssistantR
 import { speakerFor } from "./catalogSpeech";
 import { translationVoiceLines } from "./contentTranslationDraft";
 import { fenceForPrompt } from "./villageReaders";
-import { wordsList, type UiWordsDeps } from "./uiWords";
+import { bindingFilesOf, wordsList, type UiWordsDeps } from "./uiWords";
 import * as repo from "../repos/uiWords";
 
 /** The model door's mode: the one machine drafts of the village's words already use. Its day is the ceiling. */
@@ -210,7 +210,7 @@ export async function draftOtherLanguages(deps: DraftDeps, change: { id: string;
     if (row.wordsJson === null) return report;
     const list = wordsList();
     const entry = list && Object.prototype.hasOwnProperty.call(list.messages, change.msgId) ? list.messages[change.msgId]! : null;
-    if (!entry || isProtectedMessage(entry.o) || !editable(entry.m).ok) return report;
+    if (!entry || isProtectedMessage(bindingFilesOf(entry)) || !editable(entry.m).ok) return report;
     const targets = words.locales().filter((l) => !isEnglish(l));
     if (targets.length === 0) return report;
     if (!deps.guideOn()) return report;

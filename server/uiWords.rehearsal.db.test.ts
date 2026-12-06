@@ -44,7 +44,7 @@ const c = (message: string): Compiled => {
 
 /** The build's list, in small: an ordinary sentence, a plural, a tagged one, and one on the sign-in page. */
 const FIXES = "client/src/pages/Fixes.tsx";
-const LIST = (extra: Record<string, { m: Compiled; c: string; o: string[] }> = {}, without: string[] = []): WordsList => {
+const LIST = (extra: Record<string, { m: Compiled; c: string; o: string[]; v?: string[] }> = {}, without: string[] = []): WordsList => {
   const messages: WordsList["messages"] = {
     hello1: { m: c("Hello {name}, welcome"), c: "", o: [FIXES] },
     plural: { m: c("{count, plural, one {# report} other {# reports}}"), c: "", o: [FIXES] },
@@ -430,6 +430,15 @@ describe.skipIf(!configured)("changing the app's own words: the rehearsal", () =
       expect(await out.json()).toEqual({ published: 0 });
       expect((await rows("`msg_id` = 'plain1'"))[0].state).toBe("lost");
       expect((await publicWords()).messages).toEqual({});
+    });
+
+    it("refuses a sentence a binding screen draws through a component only it imports, naming the screen", async () => {
+      // ObjectionPanel is not on the list; only the vote's page (Decision.tsx) draws it, so the build lists that screen in `v`.
+      replaceWordsList(LIST({ object: { m: c("Raise it"), c: "", o: ["client/src/components/governance/ObjectionPanel.tsx"], v: ["client/src/pages/Decision.tsx"] } }));
+      const out = await sayHello("object", "m-editor", c("Push back"));
+      expect(out.status).toBe(403);
+      expect((await out.json()).code).toBe("protected");
+      expect(await rows("`msg_id` = 'object'")).toEqual([]);
     });
   });
 
