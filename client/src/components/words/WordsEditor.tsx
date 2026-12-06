@@ -29,6 +29,8 @@ import {
   edgesOf,
   editable,
   fixedInBoxes,
+  unwrapArgs,
+  wrapArgs,
   fromFields,
   getMessage,
   plainText,
@@ -203,15 +205,18 @@ export default function WordsEditor({
   // The tags at the very start or end of each box (an icon, a link around the whole sentence) stay out of it and go back
   // around what the person types, exactly as they were (shared/uiWords.ts, edgesOf).
   const edges = useMemo(() => first.map(f => edgesOf(f.text)), [first]);
-  const inBox = (i: number, text: string) => {
-    const e = edges[i];
-    return e && text.startsWith(e.before) && text.endsWith(e.after) && text.length >= e.before.length + e.after.length
+  const middleOf = (e: { before: string; after: string } | undefined, text: string) =>
+    e && text.startsWith(e.before) && text.endsWith(e.after) && text.length >= e.before.length + e.after.length
       ? text.slice(e.before.length, text.length - e.after.length)
       : text;
-  };
+  // A tag around one moving part and nothing else (an explained word: `<0>{credits}</0>`) shows as the part alone and
+  // gets its tags back on the way out (shared/uiWords.ts, wrapArgs). Found live on 6 Dec 2026.
+  const wraps = useMemo(() => first.map((f, i) => wrapArgs(middleOf(edges[i], f.text)).wraps), [first, edges]);
+  const inBox = (i: number, text: string) => wrapArgs(middleOf(edges[i], text)).shown;
   const fromBox = (i: number, v: string) => {
     const e = edges[i];
-    return e ? e.before + v + e.after : v;
+    const whole = unwrapArgs(v, wraps[i] ?? []);
+    return e ? e.before + whole + e.after : whole;
   };
   const bad = built?.find(b => !b.result.ok);
   const problem = dirty && bad && !bad.result.ok ? bad.result : null;

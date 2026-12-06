@@ -14,6 +14,8 @@ export {
   edgesOf,
   editable,
   fixedInBoxes,
+  unwrapArgs,
+  wrapArgs,
   fromFields,
   plainText,
   sameShape,

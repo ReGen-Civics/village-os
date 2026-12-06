@@ -1,7 +1,7 @@
 import { compileMessageOrThrow } from "@lingui/message-utils/compileMessage";
 import { setupI18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
-import { edgesOf, editable, fixedInBoxes, fromFields, plainText, sameShape, toFields, WORDS_MAX, type Compiled } from "./uiWords";
+import { edgesOf, editable, fixedInBoxes, fromFields, unwrapArgs, wrapArgs, plainText, sameShape, toFields, WORDS_MAX, type Compiled } from "./uiWords";
 
 /** What the build makes of a message: an array, whatever the compiler hands back. */
 function c(message: string): Compiled {
@@ -307,5 +307,30 @@ describe("edgesOf: the tags at the edges of a box stay out of it", () => {
   it("lists only the fixed parts still written in a box", () => {
     expect(fixedInBoxes(["<0/>"], ["Pick up where you left off"])).toEqual([]);
     expect(fixedInBoxes(["{n}", "<0>…</0>", "<1/>"], ["Paid {n} <0>here</0>"])).toEqual(["{n}", "<0>…</0>"]);
+  });
+});
+
+describe("wrapArgs: a tag around one moving part shows as the part alone", () => {
+  it("shows an explained word as its part, and gives its tags back exactly", () => {
+    const t = "Quests pay in <0>{credits}</0> and <1>{voice}</1>.";
+    const w = wrapArgs(t);
+    expect(w.shown).toBe("Quests pay in {credits} and {voice}.");
+    expect(unwrapArgs(w.shown, w.wraps)).toBe(t);
+    expect(unwrapArgs("You earn {voice} and {credits} here.", w.wraps)).toBe("You earn <1>{voice}</1> and <0>{credits}</0> here.");
+  });
+  it("leaves a tag around words, and a part named twice, as they are", () => {
+    expect(wrapArgs("<0>Allowances</0> refill on {date}.").shown).toBe("<0>Allowances</0> refill on {date}.");
+    expect(wrapArgs("<0>{n}</0> of {n}").shown).toBe("<0>{n}</0> of {n}");
+  });
+  it("keeps a part the person removed removed, and the check then refuses the missing part", () => {
+    const w = wrapArgs("Pay in <0>{credits}</0>.");
+    expect(unwrapArgs("Pay now.", w.wraps)).toBe("Pay now.");
+    expect(fromFields([{ key: "text", label: "Words", text: unwrapArgs("Pay now.", w.wraps) }], ["Pay in <0>", ["credits"], "</0>."]).ok).toBe(false);
+  });
+  it("round-trips through the shape check: the saved message keeps its tags", () => {
+    const source = ["Quests pay in <0>", ["credits"], "</0>."] as const;
+    const w = wrapArgs("Quests pay in <0>{credits}</0>.");
+    const r = fromFields([{ key: "text", label: "Words", text: unwrapArgs("Every quest pays in {credits}.", w.wraps) }], source as unknown as Compiled);
+    expect(r.ok && r.compiled).toEqual(["Every quest pays in <0>", ["credits"], "</0>."]);
   });
 });

@@ -118,6 +118,7 @@ const MESSAGES: Record<string, WordsMessage> = {
     "Hello {name}, welcome"
   ),
   ggg777: message("ggg777", ["<0/>Pick up where you left off"], "<0/>Pick up where you left off"),
+  hhh888: message("hhh888", ["Quests pay in <0>", ["credits"], "</0> today"], "Quests pay in {credits} today"),
 };
 
 const srv = {
@@ -227,6 +228,7 @@ function Page({
       <input aria-label="A field" defaultValue="typing here" />
       <p data-testid="hello">Hello Ana, welcome</p>
       <p data-testid="pickup">Pick up where you left off</p>
+      <p data-testid="credits">Quests pay in Village Credits today</p>
     </main>
   );
 }
@@ -262,6 +264,7 @@ beforeEach(async () => {
     entry("ccc333", "Sign in"),
     entry("fff666", "Hello Ana, welcome", { name: "Ana" }),
     entry("ggg777", "Pick up where you left off"),
+    entry("hhh888", "Quests pay in Village Credits today", { credits: "Village Credits" }),
   ];
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
     rect as DOMRect
@@ -505,6 +508,25 @@ describe("typing and saving", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(srv.saved).toHaveLength(1));
     expect((srv.saved[0] as { words: unknown }).words).toEqual(["<0/>Carry on where you stopped"]);
+  });
+
+  it("shows an explained word as its part alone, and gives it its tags back on Save (found on the live village)", async () => {
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    await screen.findByText("1 waiting");
+    tap(screen.getByTestId("credits"));
+    const dialog = await screen.findByRole("dialog", { name: /change these words/i });
+    const box = await within(dialog).findByRole("textbox", { name: "Your words" });
+    expect(box).toHaveValue("Quests pay in {credits} today");
+    expect(within(dialog).queryByText(/<0>/)).toBeNull();
+    fireEvent.change(box, { target: { value: "Every quest pays in {credits} today" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(srv.saved).toHaveLength(1));
+    expect((srv.saved[0] as { words: unknown }).words).toEqual(["Every quest pays in <0>", ["credits"], "</0> today"]);
   });
 
   it("sends exactly the body of the spec on Save, and the count in the bar goes up", async () => {

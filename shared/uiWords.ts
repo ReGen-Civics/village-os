@@ -545,6 +545,36 @@ export function edgesOf(text: string): { before: string; middle: string; after: 
   return best;
 }
 
+/** A tag pair around one moving part and nothing else: `<0>{credits}</0>`. */
+const WRAPPED_ARG = /<(\d+)>\{([A-Za-z0-9_$.]+)\}<\/\1>/g;
+
+/**
+ * A TAG THAT HOLDS ONLY A MOVING PART. An explained word or a link the app fills in (`Quests pay in <0>{credits}</0>`) is
+ * one thing to a person: `{credits}`. The box shows it so, and `unwrapArgs` gives each back its tags exactly. A part
+ * named twice, or written somewhere without its tags as well, is left as it is, so the way back is never a guess.
+ */
+export function wrapArgs(text: string): { shown: string; wraps: Array<{ name: string; tag: string }> } {
+  const count = (name: string) => text.split(`{${name}}`).length - 1;
+  const wraps: Array<{ name: string; tag: string }> = [];
+  const shown = text.replace(WRAPPED_ARG, (whole, tag: string, name: string) => {
+    if (count(name) !== 1 || wraps.some((w) => w.name === name)) return whole;
+    wraps.push({ name, tag });
+    return `{${name}}`;
+  });
+  return { shown, wraps };
+}
+
+/** The box's text with each moving part `wrapArgs` took the tags from given them back. A part the person removed stays removed. */
+export function unwrapArgs(shown: string, wraps: ReadonlyArray<{ name: string; tag: string }>): string {
+  let out = shown;
+  for (const { name, tag } of wraps) {
+    const at = out.indexOf(`{${name}}`);
+    if (at < 0) continue;
+    out = `${out.slice(0, at)}<${tag}>{${name}}</${tag}>${out.slice(at + name.length + 2)}`;
+  }
+  return out;
+}
+
 /**
  * The fixed parts a person still sees in the boxes once the edge tags are kept out (`edgesOf`): every `{name}`, and each
  * tag only when it is still written in some box.
