@@ -132,7 +132,10 @@ export interface NewChange {
 export async function insertWaiting(pool: Pool, input: NewChange): Promise<ChangeRow> {
   const id = newChangeId();
   await restartable(pool, async (conn) => {
-    await conn.query("SELECT `id` FROM `ui_word_changes` WHERE `msg_id` = ? AND `locale` = ? AND `state` IN ('waiting', 'live') FOR UPDATE", [input.msgId, input.locale]);
+    // The whole message is locked, every language: an English save also withdraws the other languages' drafts below,
+    // and a lock on one language's range alone let eight saves at once deadlock past the retries. Locked this way, the
+    // saves of one message take the same locks in the same order and wait their turn.
+    await conn.query("SELECT `id` FROM `ui_word_changes` WHERE `msg_id` = ? FOR UPDATE", [input.msgId]);
     await putWaiting(conn, id, input);
     // A person's new English makes every waiting draft in another language a translation of words that are gone. They
     // go in the same transaction, so a restart before the draft hook runs cannot leave one waiting for a yes.

@@ -26,7 +26,7 @@ export interface WordsEntry {
   c: string;
   o: string[];
   /**
-   * The binding screens that draw this message through a component they import (shared/uiWordsProtected.ts), when the
+   * The binding screens that draw this message through a component only they use (see shared/uiWordsProtected.ts), when the
    * message's own file is not on the list itself. Absent when there are none. A sentence a vote's page shows through a
    * child component is as binding as one the page writes itself.
    */
