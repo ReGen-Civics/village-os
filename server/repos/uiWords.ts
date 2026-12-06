@@ -133,26 +133,56 @@ export async function insertWaiting(pool: Pool, input: NewChange): Promise<Chang
   const id = newChangeId();
   await restartable(pool, async (conn) => {
     await conn.query("SELECT `id` FROM `ui_word_changes` WHERE `msg_id` = ? AND `locale` = ? AND `state` IN ('waiting', 'live') FOR UPDATE", [input.msgId, input.locale]);
-    await conn.query("UPDATE `ui_word_changes` SET `state` = 'replaced', `ended_at` = NOW() WHERE `msg_id` = ? AND `locale` = ? AND `state` = 'waiting'", [input.msgId, input.locale]);
-    await conn.query(
-      "INSERT INTO `ui_word_changes` (`id`, `msg_id`, `locale`, `state`, `words_json`, `words_text`, `source_json`, `source_text`, `source_files`, `page_path`, `drafted`, `made_by`) " +
-        "VALUES (?, ?, ?, 'waiting', ?, ?, ?, ?, ?, ?, ?, ?)",
-      [
-        id,
-        input.msgId,
-        input.locale,
-        input.wordsJson === null ? null : JSON.stringify(input.wordsJson),
-        input.wordsText,
-        JSON.stringify(input.sourceJson),
-        input.sourceText,
-        input.sourceFiles ? JSON.stringify(input.sourceFiles) : null,
-        input.pagePath,
-        input.drafted ? 1 : 0,
-        input.madeBy,
-      ],
-    );
+    await putWaiting(conn, id, input);
   });
   return (await rowById(pool, id))!;
+}
+
+/** The pair's waiting row becomes `replaced` and the new row takes its place. The caller holds the pair's lock. */
+async function putWaiting(conn: PoolConnection, id: string, input: NewChange): Promise<void> {
+  await conn.query("UPDATE `ui_word_changes` SET `state` = 'replaced', `ended_at` = NOW() WHERE `msg_id` = ? AND `locale` = ? AND `state` = 'waiting'", [input.msgId, input.locale]);
+  await conn.query(
+    "INSERT INTO `ui_word_changes` (`id`, `msg_id`, `locale`, `state`, `words_json`, `words_text`, `source_json`, `source_text`, `source_files`, `page_path`, `drafted`, `made_by`) " +
+      "VALUES (?, ?, ?, 'waiting', ?, ?, ?, ?, ?, ?, ?, ?)",
+    [
+      id,
+      input.msgId,
+      input.locale,
+      input.wordsJson === null ? null : JSON.stringify(input.wordsJson),
+      input.wordsText,
+      JSON.stringify(input.sourceJson),
+      input.sourceText,
+      input.sourceFiles ? JSON.stringify(input.sourceFiles) : null,
+      input.pagePath,
+      input.drafted ? 1 : 0,
+      input.madeBy,
+    ],
+  );
+}
+
+/**
+ * Keep a model's draft in another language as a waiting, drafted row (spec 5.5), or nothing. It is kept only while the
+ * English change it was made for is still waiting, and never over a person's own waiting words for that language: a
+ * draft that arrives late, after the English was undone, replaced or published, or after somebody wrote the language
+ * themselves, is dropped. A drafted row already waiting for the pair is replaced, so the pair never holds two.
+ */
+export async function insertDraft(pool: Pool, input: NewChange, englishChangeId: string): Promise<ChangeRow | null> {
+  const id = newChangeId();
+  const kept = await restartable(pool, async (conn) => {
+    const [english] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `ui_word_changes` WHERE `id` = ? AND `state` = 'waiting' FOR UPDATE", [englishChangeId]);
+    if (english.length === 0) return false;
+    const [pair] = await conn.query<RowDataPacket[]>("SELECT `state`, `drafted` FROM `ui_word_changes` WHERE `msg_id` = ? AND `locale` = ? AND `state` IN ('waiting', 'live') FOR UPDATE", [input.msgId, input.locale]);
+    if (pair.some((r) => r.state === "waiting" && Number(r.drafted) !== 1)) return false;
+    await putWaiting(conn, id, { ...input, drafted: true, madeBy: null });
+    return true;
+  });
+  return kept ? rowById(pool, id) : null;
+}
+
+/** Withdraw the drafts still waiting for a message in every language but one: the English they were made for is gone. */
+export async function withdrawDrafts(db: Db, msgId: string, exceptLocale: string): Promise<number> {
+  const [r] = await db.query<ResultSetHeader>("UPDATE `ui_word_changes` SET `state` = 'withdrawn', `ended_at` = NOW() WHERE `msg_id` = ? AND `locale` <> ? AND `state` = 'waiting' AND `drafted` = 1", [msgId, exceptLocale]);
+  return r.affectedRows;
 }
 
 export async function rowById(db: Db, id: string): Promise<ChangeRow | null> {

@@ -26,10 +26,11 @@ import type { AddressInfo } from "node:net";
 import { compileMessageOrThrow } from "@lingui/message-utils/compileMessage";
 import express from "express";
 import type mysql from "mysql2/promise";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "./db/testDb";
 import { register as registerUiWords } from "./routes/uiWords";
 import { forgetLiveWords, reconcileWithList, replaceWordsList, runDailyPublish, wordsVersions, type UiWordsDeps, type WordsList } from "./lib/uiWords";
+import { afterWordsSaved } from "./lib/uiWordsDraft";
 import * as repo from "./repos/uiWords";
 import type { Compiled } from "../shared/uiWords";
 
@@ -74,6 +75,8 @@ describe.skipIf(!configured)("changing the app's own words: the rehearsal", () =
   let base = "";
   const notices: any[] = [];
   const afterSaves: any[] = [];
+  /** The other language's draft, wired only for the one step that walks it (spec 5.5). */
+  let draftHook: ((change: { id: string; msgId: string; locale: string }) => void) | null = null;
   const holders = new Set<string>(["m-founder", "m-editor", "m-second", "m-bot"]);
   /** The village's dials and clock, which the test moves. */
   const clock = { now: new Date(), hour: 4, on: true, locales: ["en", "es"], limited: false };
@@ -143,7 +146,10 @@ describe.skipIf(!configured)("changing the app's own words: the rehearsal", () =
         return false;
       },
       words: { now: () => clock.now, timezone: () => "UTC", publishHour: () => clock.hour, editOn: () => clock.on, locales: () => clock.locales },
-      afterSave: (change: { id: string; msgId: string; locale: string }) => afterSaves.push(change),
+      afterSave: (change: { id: string; msgId: string; locale: string }) => {
+        afterSaves.push(change);
+        draftHook?.(change);
+      },
     } as never);
     await new Promise<void>((done) => {
       server = app.listen(0, "127.0.0.1", () => done());
@@ -161,6 +167,7 @@ describe.skipIf(!configured)("changing the app's own words: the rehearsal", () =
   beforeEach(async () => {
     notices.length = 0;
     afterSaves.length = 0;
+    draftHook = null;
     clock.now = new Date();
     clock.hour = 4;
     clock.on = true;
@@ -499,6 +506,32 @@ describe.skipIf(!configured)("changing the app's own words: the rehearsal", () =
       expect(r.status).toBe(422);
       expect((await r.json()).code).toBe("missing_fixed");
       expect((await rows())[0].drafted).toBe(1);
+    });
+  });
+
+  // ── E2: the other language's draft, walked from an English save ──────────
+
+  describe("the other language's draft", () => {
+    it("an English save, a draft appears for Spanish, Yes, publish, and the Spanish read carries it", async () => {
+      draftHook = afterWordsSaved({
+        words: deps,
+        guideOn: () => true,
+        villageName: () => "Riverside",
+        ask: async () => ({ ok: true, text: JSON.stringify({ boxes: { text: "Hola {name}, nos alegra verla" } }) }),
+        catalogWords: () => null,
+        log: () => undefined,
+      });
+      expect((await sayHello()).status).toBe(200);
+      await vi.waitFor(async () => expect((await desk()).waiting.some((r: any) => r.locale === "es" && r.drafted)).toBe(true));
+      const draft = (await desk()).waiting.find((r: any) => r.locale === "es");
+      expect(draft).toMatchObject({ drafted: true, madeBy: null, wordsText: "Hola {name}, nos alegra verla" });
+      // Publish now takes the English and leaves the draft; the Spanish read is empty until a person says yes.
+      expect(await (await call("/api/words-desk/publish", { method: "POST", as: "m-founder" })).json()).toEqual({ published: 1 });
+      expect((await publicWords("es")).messages).toEqual({});
+      expect((await call("/api/words-desk/yes", { method: "POST", as: "m-second", json: { changeId: draft.id } })).status).toBe(200);
+      expect(await (await call("/api/words-desk/publish", { method: "POST", as: "m-founder" })).json()).toEqual({ published: 1 });
+      expect((await publicWords("es")).messages.hello1).toEqual(c("Hola {name}, nos alegra verla"));
+      expect((await publicWords("en")).messages.hello1).toEqual(HELLO_NEW);
     });
   });
 

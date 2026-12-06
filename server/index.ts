@@ -374,6 +374,7 @@ import { register as registerFixDeskOrders, FIX_DESK_CARD } from "./routes/fixDe
 import { register as registerFixThanks } from "./routes/fixThanks";
 import { register as registerUiWords } from "./routes/uiWords"; // changing the app's own words in place (docs/EDIT_WORDS_SPEC.md)
 import { reconcileWithList, runDailyPublish, wordsVersions, type UiWordsDeps } from "./lib/uiWords";
+import { afterWordsSaved, theDoor as wordsDraftDoor } from "./lib/uiWordsDraft"; // the other language's draft of a changed English sentence (docs/EDIT_WORDS_SPEC.md 5.5)
 import { cosignOver, handMint } from "./lib/handMint";
 import { distinctGivers } from "../shared/fixThanks";
 import { builderPicturesDir, fixDeskLiveAfterBoot, fixDeskTokenWriteRefusal, runFixDeskClaims, runFixDeskLive } from "./lib/fixDeskOrders";
@@ -13306,7 +13307,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
   registerFixDeskOrders(app, { getPool, overLimit, clientIp, uploadsDir: UPLOADS_DIR, deskToken: () => secretValue("fix_desk_token") }); // the builders' desk, its own token (docs/FIX_DESK_SPEC.md 8.1)
   registerFixThanks(app, { isAdmin, authedUser, getPool, notify, overLimit, mayAct, guardCapability, members }); // thanks for fixes, from the Store (docs/FIX_DESK_SPEC.md 7a; server/routes/fixThanks.ts)
   registerSubmissionHandlingRoutes(app, { isAdmin, getPool, adminActor });
-  registerUiWords(app, { authedUser, getPool, notify, overLimit, guardCapability, words: uiWordsClock() }); // the words desk: change the app's own words in place (docs/EDIT_WORDS_SPEC.md; server/routes/uiWords.ts)
+  registerUiWords(app, { authedUser, getPool, notify, overLimit, guardCapability, words: uiWordsClock(), afterSave: afterWordsSaved({ words: uiWordsDeps, guideOn: () => boolVar("platform.admin_helper"), villageName: () => mergedConfig().project.name, ask: wordsDraftDoor(noteAssistantUsage) }) }); // the words desk: change the app's own words in place (docs/EDIT_WORDS_SPEC.md; server/routes/uiWords.ts)
 
   // S70: the stewards' organizing counsel. Moved to server/routes/organize.ts whole
   // (Wave 4) and registered HERE, the spot it left: after /api/admin's audit row and
