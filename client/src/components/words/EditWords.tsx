@@ -57,7 +57,7 @@ export default function EditWords() {
   const [ring, setRing] = useState<Element | null>(null);
   const [said, setSaid] = useState("");
   /** Words in the navigation that can be changed: the small choice is open on this element. */
-  const [choice, setChoice] = useState<Element | null>(null);
+  const [choice, setChoice] = useState<{ el: Element; act?: HTMLElement } | null>(null);
   const letThrough = useRef(false);
   const latest = useRef(state);
   latest.current = state;
@@ -69,7 +69,7 @@ export default function EditWords() {
   }, []);
 
   const open = useCallback(
-    (el: Element | null, text?: string) => {
+    (el: Element | null, text?: string, act?: HTMLElement) => {
       const found = el ? findWords(el) : null;
       setHover(null);
       setRing(null);
@@ -78,6 +78,7 @@ export default function EditWords() {
         matches: found?.matches ?? [],
         text: found?.text ?? text ?? el?.textContent?.trim() ?? "",
         el,
+        act,
         pagePath: pagePath(),
       });
     },
@@ -104,11 +105,11 @@ export default function EditWords() {
       e.stopImmediatePropagation();
       if (k.kind === "choice") {
         setHover(null);
-        setChoice(k.pointed.el);
+        setChoice({ el: k.pointed.el, act: k.pointed.act });
         return;
       }
       setChoice(null);
-      open(k.pointed.el);
+      open(k.pointed.el, undefined, k.pointed.act);
     };
     // A press that opens a menu on the way down (a pointer-down handler) would act before the click; it hears nothing.
     const onDown = (e: Event) => {
@@ -206,7 +207,7 @@ export default function EditWords() {
 
   // "Go there": close the editor or the choice, then do what the tap would have done, past our own listener.
   const goThere =
-    editor?.el && whatItDoes(editor.el) ? whatItDoes(editor.el) : null;
+    editor?.act ?? (editor?.el && whatItDoes(editor.el) ? whatItDoes(editor.el) : null);
   const goTo = (act: HTMLElement | null) => {
     setEditor(null);
     setChoice(null);
@@ -236,7 +237,7 @@ export default function EditWords() {
         }}
         onDone={() => setEditing(false)}
       />
-      <WordsOutline el={editor ? (editor.el ?? null) : (choice ?? hover)} />
+      <WordsOutline el={editor ? (editor.el ?? null) : (choice?.el ?? hover)} />
       <WordsOutline el={ring} kind="ring" />
       {editor ? (
         <WordsEditor
@@ -249,9 +250,9 @@ export default function EditWords() {
       ) : null}
       {choice ? (
         <WordsChoice
-          el={choice}
-          onChange={() => open(choice)}
-          onGo={() => goTo(whatItDoes(choice))}
+          el={choice.el}
+          onChange={() => open(choice.el, undefined, choice.act)}
+          onGo={() => goTo(choice.act ?? whatItDoes(choice.el))}
           onClose={() => setChoice(null)}
         />
       ) : null}

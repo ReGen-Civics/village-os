@@ -5,11 +5,14 @@
  */
 import { useLayoutEffect, useRef } from "react";
 import { useLingui } from "@lingui/react/macro";
-import {
-  BTN_NOTICE,
-  BTN_PRIMARY,
-  BTN_SECONDARY,
-} from "@/components/journey/look";
+
+/** The bar's three buttons: the journey's own looks, narrower, so the bar stays one row on a phone (each is still 44px tall). */
+const BAR_COUNT =
+  "jw-btn inline-flex min-h-11 items-center justify-center rounded-lg border border-notice/70 px-2.5 text-sm font-medium text-notice hover:bg-notice/10";
+const BAR_PAUSE =
+  "jw-btn inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-2.5 text-sm font-medium text-foreground hover:bg-muted";
+const BAR_DONE =
+  "jw-btn inline-flex min-h-11 items-center justify-center rounded-lg bg-notice px-3.5 text-sm font-semibold text-background hover:bg-notice/90";
 
 export default function WordsBar({
   count,
@@ -64,50 +67,60 @@ export default function WordsBar({
       data-words-bar=""
       className="sheet-night fixed inset-x-0 top-0 z-[70] border-b border-border bg-card shadow-sm"
     >
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
-        <p className="min-w-0 basis-full text-sm text-foreground sm:flex-1 sm:basis-0">
-          {paused
-            ? t({
-                message: "Edit words is paused. Taps work as usual.",
-                context: "edit words: the bar while paused",
-              })
-            : t({
-                message: "Edit words is on. Tap any words to change them.",
-                context: "edit words: the bar's one line",
-              })}
-        </p>
-        <div className="flex flex-1 items-center justify-end gap-2 sm:flex-none">
-          <button
-            type="button"
-            onClick={onList}
-            className={BTN_NOTICE}
-            aria-label={t({
-              message: `Words waiting: ${count}. Open the list.`,
-              context: "edit words: the count button's name, read aloud",
-            })}
-          >
-            {waiting}
-          </button>
-          <button
-            type="button"
-            onClick={onPause}
-            aria-pressed={paused}
-            className={BTN_SECONDARY}
-          >
-            {paused
-              ? t({ message: "Resume", context: "edit words: ends the pause" })
-              : t({
-                  message: "Pause",
-                  context: "edit words: taps work as usual until resumed",
+      <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-1">
+        <p className="min-w-0 flex-1 text-xs leading-tight text-foreground sm:text-sm">
+          {paused ? (
+            t({
+              message: "Edit words is paused. Taps work as usual.",
+              context: "edit words: the bar while paused",
+            })
+          ) : (
+            <>
+              <span className="sm:hidden">
+                {t({
+                  message: "Tap any words to change them.",
+                  context: "edit words: the bar's one line on a phone",
                 })}
-          </button>
-          <button type="button" onClick={onDone} className={BTN_PRIMARY}>
-            {t({
-              message: "Done",
-              context: "edit words: turns the switch off",
-            })}
-          </button>
-        </div>
+              </span>
+              <span className="hidden sm:inline">
+                {t({
+                  message: "Edit words is on. Tap any words to change them.",
+                  context: "edit words: the bar's one line",
+                })}
+              </span>
+            </>
+          )}
+        </p>
+        <button
+          type="button"
+          onClick={onList}
+          className={BAR_COUNT}
+          aria-label={t({
+            message: `Words waiting: ${count}. Open the list.`,
+            context: "edit words: the count button's name, read aloud",
+          })}
+        >
+          {waiting}
+        </button>
+        <button
+          type="button"
+          onClick={onPause}
+          aria-pressed={paused}
+          className={BAR_PAUSE}
+        >
+          {paused
+            ? t({ message: "Resume", context: "edit words: ends the pause" })
+            : t({
+                message: "Pause",
+                context: "edit words: taps work as usual until resumed",
+              })}
+        </button>
+        <button type="button" onClick={onDone} className={BAR_DONE}>
+          {t({
+            message: "Done",
+            context: "edit words: turns the switch off",
+          })}
+        </button>
       </div>
       <p role="status" aria-live="polite" className="sr-only">
         {said}

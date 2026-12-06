@@ -81,16 +81,40 @@ export const sitsOnAButton = (el: Element | null): boolean =>
 export interface Pointed {
   el: Element;
   found: WordsFound | null;
+  /** What the tap would have pressed when that is not the words' own link or button: a card's covering link. */
+  act?: HTMLElement;
 }
 
 /** What is under a tap: the element that holds the words and what the index says they are. */
+/**
+ * A card made clickable by an empty link laid over all of it (`absolute inset-0`) catches every tap before the words
+ * under it. Looking through it finds the words, and the link is what "Go there" presses.
+ */
+function throughACover(
+  target: Element,
+  at?: { x: number; y: number }
+): { words: Element; act: HTMLElement } | null {
+  if (!at) return null;
+  const cover = target.closest("a[href], button, [role='button']") as HTMLElement | null;
+  if (!cover || (cover.textContent ?? "").trim() !== "") return null;
+  if (window.getComputedStyle(cover).position !== "absolute") return null;
+  for (const under of document.elementsFromPoint(at.x, at.y)) {
+    if (under === cover || cover.contains(under) || under.closest("[data-words-ui]")) continue;
+    const words = textHolder(under);
+    if (words) return { words, act: cover };
+  }
+  return null;
+}
+
 export function pointAt(
   target: Element,
   at?: { x: number; y: number }
 ): Pointed | null {
   const el = textHolder(target);
-  if (!el) return null;
-  return { el, found: findWords(el, at) };
+  if (el) return { el, found: findWords(el, at) };
+  const through = throughACover(target, at);
+  if (!through) return null;
+  return { el: through.words, found: findWords(through.words, at), act: through.act };
 }
 
 /**
@@ -115,7 +139,7 @@ export function tapKind(
   if (inChrome(target)) {
     const known = !!pointed.found && pointed.found.matches.length > 0;
     if (!known) return { kind: "normal" };
-    return whatItDoes(pointed.el)
+    return pointed.act || whatItDoes(pointed.el)
       ? { kind: "choice", pointed }
       : { kind: "editor", pointed };
   }

@@ -114,6 +114,9 @@ const signIn = async (who) => String((await mustCall("POST", "/api/auth/login", 
 
 // ── The server: the built bundle on a scratch schema ─────────────────────────
 const logs = [];
+const RUN_DIST = path.join(ROOT, "e2e.dist"); // a copy of dist/ (git ignores *.dist); the server runs from it
+/** The sentence whose Spanish this copy of the catalog leaves out, as a village's catalog can lack one. Step m reads it. */
+const NO_SPANISH_ID = "j_BhhO";
 let child = null;
 let db = null;
 let pool = null;
@@ -121,7 +124,7 @@ let dataDir = null;
 const secrets = { admin: `words-admin-${crypto.randomBytes(8).toString("hex")}`, auth: crypto.randomBytes(24).toString("hex") };
 
 async function startServer({ scheduler }) {
-  child = spawn(process.execPath, [path.join(ROOT, "dist/index.js")], {
+  child = spawn(process.execPath, [path.join(RUN_DIST, "index.js")], {
     cwd: ROOT,
     env: {
       ...process.env,
@@ -170,12 +173,24 @@ async function stopServer() {
   });
 }
 
+/** A copy of the built dist/, with one sentence's Spanish taken out of its Spanish catalog (the build's own files are not touched). */
+function prepareDist() {
+  fs.rmSync(RUN_DIST, { recursive: true, force: true });
+  fs.cpSync(path.join(ROOT, "dist"), RUN_DIST, { recursive: true });
+  const file = path.join(RUN_DIST, "i18n", "es.json");
+  const catalog = JSON.parse(fs.readFileSync(file, "utf8"));
+  if (!(NO_SPANISH_ID in catalog.messages)) throw new Error(`${NO_SPANISH_ID} has no Spanish in the build any more; pick another sentence`);
+  delete catalog.messages[NO_SPANISH_ID];
+  fs.writeFileSync(file, JSON.stringify(catalog));
+}
+
 async function boot() {
   const req = createRequire(path.join(ROOT, "x.js"));
   req("dotenv").config({ path: path.join(ROOT, ".env") });
   const { provisionTestDb, waitForPortFree } = await import(pathToFileURL(path.join(ROOT, "server/db/testDb.ts")).href);
   const mysql = req("mysql2/promise");
   const bcrypt = req("bcrypt");
+  prepareDist();
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "edit-words-e2e-"));
   db = await provisionTestDb();
   await waitForPortFree(PORT);
@@ -193,12 +208,14 @@ async function shutDown() {
   await pool?.end().catch(() => {});
   await db?.drop().catch(() => {});
   if (dataDir) fs.rmSync(dataDir, { recursive: true, force: true });
+  fs.rmSync(RUN_DIST, { recursive: true, force: true });
 }
 
 // ── The browser ──────────────────────────────────────────────────────────────
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true };
 const COMPUTER = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 };
 
+const failedLoads = []; // every response of 400 or more, with its address
 const consoleErrors = []; // { width, who, url, text }
 const requestsTo = { visitor: [], member: [], founder: [] };
 
@@ -222,16 +239,22 @@ async function newPerson(browser, who, token, dims, opts = {}) {
     if (m.type() === "error") consoleErrors.push({ width: currentWidth, who, url: page.url(), text: m.text().slice(0, 400) });
   });
   page.on("pageerror", (e) => consoleErrors.push({ width: currentWidth, who, url: page.url(), text: `page error: ${String(e.message).slice(0, 400)}` }));
+  page.on("response", (r) => {
+    if (r.status() >= 400) failedLoads.push({ width: currentWidth, who, status: r.status(), url: `${r.request().method()} ${new URL(r.url()).pathname}` });
+  });
   page.on("request", (r) => {
     requestsTo[who].push(`${r.method()} ${new URL(r.url()).pathname}`);
   });
   return { ctx, page, who };
 }
 
+const sideways = []; // { width, url, px }
 async function settle(page, ms = 600) {
   await page.waitForLoadState("networkidle").catch(() => {});
   await page.evaluate(() => document.fonts?.ready).catch(() => {});
   await page.waitForTimeout(ms);
+  const px = await sidewaysScroll(page).catch(() => 0);
+  sideways.push({ width: currentWidth, url: page.url(), px });
 }
 async function shot(page, name) {
   const file = path.join(OUT, `${currentWidth}-${name}.png`);
@@ -248,9 +271,19 @@ async function press(locator) {
 
 /** Between the two widths: no change left over, and the server starts again so it forgets what it had read. */
 async function resetWords() {
+  // The dial back to its default while the server is up, then no change left over, no notice, and the job due again.
+  try {
+    const F = await signIn(FOUNDER);
+    await call("PUT", "/api/admin/variables/words.publish_hour", { value: 4 }, F);
+    const M = await signIn(MEMBER);
+    await call("PUT", "/api/profile/locale", { locale: "" }, M);
+  } catch {
+    /* the first pass has nothing to put back */
+  }
   await stopServer();
   await pool.query("DELETE FROM `ui_word_changes`");
   await pool.query("DELETE FROM `notifications` WHERE `type` = 'words_live'");
+  await pool.query("DELETE FROM `scheduled_jobs` WHERE `job` = 'words-publish'");
   await startServer({ scheduler: false });
 }
 
@@ -260,6 +293,8 @@ const NEW_HEADING = "Quests are on their way";
 const OLD_SENTENCE = "These are examples of the quests to come. Have one in mind?";
 const NEW_SENTENCE = "Here is a taste of the quests we are making. Do you have one in mind?";
 
+/** Whether a person reading this page can read these words on it. */
+const reads = async (page, text) => (await page.locator("body").innerText()).replace(/\s+/g, " ").includes(text);
 const barOf = (p) => p.locator("[data-words-bar]");
 const editorOf = (p) => p.locator("[data-words-editor]");
 
@@ -280,8 +315,15 @@ async function switchOn(page) {
 
 /** Tap the words in an element and wait for the editor. */
 async function tapWords(page, locator) {
-  await locator.scrollIntoViewIfNeeded();
-  await press(locator);
+  // Into the middle of the screen, clear of the bars that stay fixed at its top and foot.
+  await locator.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await locator.page().waitForTimeout(250);
+  // At the words' own place on the screen, whatever lies over them (a card's covering link), as a finger or a pointer would.
+  const at = await locator.boundingBox();
+  const x = at.x + Math.min(at.width / 2, 40);
+  const y = at.y + at.height / 2;
+  if (currentWidth <= 480) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
   await editorOf(page).waitFor();
 }
 
@@ -296,6 +338,7 @@ async function walk(browser, width) {
   console.log(`\n== ${width} wide ==`);
   const dims = width <= 480 ? PHONE : COMPUTER;
   await resetWords();
+  for (const list of Object.values(requestsTo)) list.length = 0;
   const F = await signIn(FOUNDER);
   const M = await signIn(MEMBER);
   const founder = await newPerson(browser, "founder", F, dims);
@@ -311,7 +354,7 @@ async function walk(browser, width) {
   await settle(mp, 1200);
   if (width <= 480) {
     await press(mp.getByRole("button", { name: "More", exact: true }));
-    await mp.locator("[data-more-sheet]").waitFor();
+    await mp.locator("[data-more-sheet] [role=dialog]").waitFor();
     await settle(mp, 400);
   } else {
     await press(mp.getByRole("button", { name: /Your account/ }));
@@ -380,8 +423,282 @@ async function walk(browser, width) {
   // d. The member reloads the same page and still reads the old words.
   await mp.goto(`${BASE}/quests`, { waitUntil: "load" });
   await settle(mp, 1200);
-  check("d: the member still reads the old words", (await heading(mp, OLD_HEADING).count()) === 1 && (await mp.getByText(OLD_SENTENCE, { exact: true }).count()) === 1);
+  check("d: the member still reads the old words", (await heading(mp, OLD_HEADING).count()) === 1 && await reads(mp, OLD_SENTENCE));
   await shot(mp, "d-member-old-words");
+
+  // e. A sentence with a number in it: the fixed parts cannot be removed.
+  const shown = fp.locator("p", { hasText: /^\d+ quests? shown$/ }).first();
+  await tapWords(fp, shown);
+  const nbox = editorOf(fp).locator("textarea").first();
+  const original = await nbox.inputValue();
+  check("e: the editor writes the fixed parts as written tokens", /\{0\}/.test(original), original);
+  await nbox.fill(original.replace("{0}", ""));
+  await fp.waitForTimeout(300);
+  const refusal = (await editorOf(fp).locator("[data-words-refusal]").innerText()).trim();
+  check("e: removing a fixed part shows a plain refusal", /Keep \{0\}/.test(refusal), refusal);
+  check("e: and Save is held back", await editorOf(fp).getByRole("button", { name: "Save", exact: true }).isDisabled());
+  await shot(fp, "e-refusal");
+  await nbox.fill(original.replace(" shown", " on show"));
+  await fp.waitForTimeout(300);
+  check("e: restoring the part clears the refusal", (await editorOf(fp).locator("[data-words-refusal]").innerText()).trim() === "");
+  await editorOf(fp).getByRole("button", { name: "Save", exact: true }).click();
+  await editorOf(fp).waitFor({ state: "detached" });
+  await fp.waitForTimeout(500);
+  check("e: it saves", (await waitingCount(fp)) === 3, String(await waitingCount(fp)));
+  check("e: and the page reads the new words", (await fp.locator("p", { hasText: /^\d+ quests? on show$/ }).count()) === 1);
+
+  // f. Words on a binding screen: a plain note, no editor.
+  await fp.goto(`${BASE}/rights`, { waitUntil: "load" });
+  await settle(fp, 1200);
+  await tapWords(fp, fp.getByRole("heading", { name: "Rights and agreements", exact: true }));
+  await editorOf(fp).locator("[data-words-note]").waitFor();
+  check("f: a binding screen gets the plain note", (await editorOf(fp).locator("[data-words-note=binding]").count()) === 1 && /binding screen/.test(await editorOf(fp).innerText()));
+  check("f: and no box to type in", (await editorOf(fp).locator("textarea").count()) === 0);
+  await shot(fp, "f-binding-note");
+  await fp.keyboard.press("Escape");
+  await editorOf(fp).waitFor({ state: "detached" });
+
+  // g. Words that are not a message: the other note, and Ask for a change opens Fixes & features with the words in it.
+  await fp.goto(`${BASE}/quests`, { waitUntil: "load" });
+  await settle(fp, 1200);
+  await tapWords(fp, fp.getByRole("heading", { name: "Welcome someone new", exact: true }));
+  await editorOf(fp).locator("[data-words-note]").waitFor();
+  check("g: words that are not a message get the other note", (await editorOf(fp).locator("[data-words-note=other]").count()) === 1 && (await editorOf(fp).locator("textarea").count()) === 0);
+  await shot(fp, "g-other-note");
+  await editorOf(fp).getByRole("button", { name: "Ask for a change" }).click();
+  await fp.locator("[data-guide-feedback]").waitFor();
+  await settle(fp, 600);
+  await fp.getByRole("button", { name: "Go on with no picture" }).click();
+  await fp.locator("#guide-feedback-detail").waitFor();
+  const asked = await fp.locator("#guide-feedback-detail").inputValue().catch(() => "");
+  check("g: Ask for a change opens Fixes & features with the words filled in", /Welcome someone new/.test(asked), asked.slice(0, 120));
+  await shot(fp, "g-ask-for-a-change");
+  await fp.keyboard.press("Escape");
+  await fp.goto(`${BASE}/quests`, { waitUntil: "load" });
+  await settle(fp, 1000);
+
+  // h. Navigation with the switch on: nothing has to be paused to move around.
+  await navigateWithTheSwitchOn(fp, width);
+  await fp.goto(`${BASE}/quests`, { waitUntil: "load" });
+  await settle(fp, 1000);
+
+  // i. Words waiting: before and after, Undo, and the member still reads the old words.
+  const openList = async () => {
+    await press(barOf(fp).getByRole("button", { name: /Words waiting/ }));
+    await fp.locator("[data-words-sheet]").waitFor();
+    await settle(fp, 400);
+  };
+  const sheet = fp.locator("[data-words-sheet]");
+  await openList();
+  await shot(fp, "i-waiting-list");
+  const rows = sheet.locator("[data-words-row=waiting]");
+  check("i: the list shows each change waiting", (await rows.count()) === 3, String(await rows.count()));
+  const firstRow = await rows.first().innerText();
+  check("i: each row says the platform's words and the new words", /The platform's words/.test(firstRow) && /The new words/.test(firstRow), firstRow.replace(/\s+/g, " ").slice(0, 160));
+  check("i: the sentence over the list says when they go live, with today or tomorrow", /go live for everyone (today|tomorrow) at \d\d:00/.test(await sheet.innerText()), (await sheet.locator("[data-words-golive]").innerText()).trim());
+  const rowsBefore = await rows.count();
+  await rows.filter({ hasText: /on show/ }).getByRole("button", { name: "Undo" }).click();
+  await fp.waitForFunction((n) => document.querySelectorAll("[data-words-sheet] [data-words-row=waiting]").length === n, rowsBefore - 1);
+  check("i: Undo takes one change out of the list", (await rows.count()) === rowsBefore - 1);
+  await fp.keyboard.press("Escape");
+  await sheet.waitFor({ state: "detached" });
+  check("i: and the bar's count says so", (await waitingCount(fp)) === 2, String(await waitingCount(fp)));
+  check("i: the undone sentence reads as it did, for the founder", (await fp.locator("p", { hasText: /^\d+ quests? shown$/ }).count()) === 1);
+  await mp.goto(`${BASE}/quests`, { waitUntil: "load" });
+  await settle(mp, 1000);
+  check("i: the member still reads the old words", (await heading(mp, OLD_HEADING).count()) === 1);
+
+  // j. Publish now.
+  await openList();
+  await sheet.getByRole("button", { name: "Publish now" }).click();
+  await fp.waitForFunction(() => document.querySelectorAll("[data-words-sheet] [data-words-row=waiting]").length === 0);
+  await shot(fp, "j-published");
+  await fp.keyboard.press("Escape");
+  await sheet.waitFor({ state: "detached" });
+  check("j: the bar's count is zero after Publish now", (await waitingCount(fp)) === 0);
+  await mp.reload({ waitUntil: "load" });
+  await settle(mp, 1000);
+  check("j: the member now reads the new words", (await heading(mp, NEW_HEADING).count()) === 1 && (await mp.locator("p", { hasText: NEW_SENTENCE }).count()) >= 1);
+  await shot(mp, "j-member-new-words");
+  await vp.goto(`${BASE}/quests`, { waitUntil: "load" });
+  await settle(vp, 1200);
+  check("j: a visitor with no account reads them too", (await heading(vp, NEW_HEADING).count()) === 1);
+  await shot(vp, "j-visitor-new-words");
+  await press(fp.getByRole("button", { name: "Notifications" }));
+  const notice = fp.getByRole("link", { name: /Your words are live: 2 changes/ }).first();
+  await notice.waitFor();
+  await shot(fp, "j-notice");
+  await press(notice);
+  // The notice's own title is one of the app's sentences, so in the navigation it offers the small choice.
+  const chip = fp.locator("[data-words-choice]");
+  if (await chip.waitFor({ timeout: 2000 }).then(() => true, () => false)) await chip.getByRole("button", { name: "Go there" }).click();
+  const opened = await fp.locator("[data-words-sheet]").waitFor({ timeout: 6000 }).then(() => true, () => false);
+  check("j: the founder's notice opens the list", opened, opened ? "" : `ended on ${fp.url()}`);
+  if (!opened) await shot(fp, "j-notice-failed");
+  check("j: and the address is cleaned", !/words=list/.test(fp.url()), fp.url());
+  if (opened) {
+    await fp.keyboard.press("Escape");
+    await fp.locator("[data-words-sheet]").waitFor({ state: "detached" });
+  }
+  // The same address means nothing to a member who may not edit words.
+  await mp.goto(`${BASE}/?words=list`, { waitUntil: "load" });
+  await settle(mp, 1000);
+  check("j: the same address does nothing for a member", (await mp.locator("[data-words-sheet]").count()) === 0);
+  await mp.goto(`${BASE}/quests`, { waitUntil: "load" });
+  await settle(mp, 600);
+
+  // k. The daily publish, with no press: a second boot of the server with its scheduler on and the hour dial at this hour.
+  await fp.goto(`${BASE}/quests`, { waitUntil: "load" });
+  await settle(fp, 1000);
+  const OLD_LINE = "Real work, on real land, beside people becoming your people.";
+  const NEW_LINE = "Real work on real land, among people becoming your people.";
+  await tapWords(fp, fp.getByText(OLD_LINE, { exact: true }));
+  await editorOf(fp).locator("textarea").first().fill(NEW_LINE);
+  await editorOf(fp).getByRole("button", { name: "Save", exact: true }).click();
+  await editorOf(fp).waitFor({ state: "detached" });
+  await fp.waitForTimeout(500);
+  check("k: a change waits for the daily publish", (await waitingCount(fp)) === 1);
+  await mp.reload({ waitUntil: "load" });
+  await settle(mp, 800);
+  check("k: the member does not read it yet", await reads(mp, OLD_LINE));
+  const hour = new Date().getUTCHours();
+  const F2 = await signIn(FOUNDER);
+  await mustCall("PUT", "/api/admin/variables/words.publish_hour", { value: hour }, F2);
+  // The change was made yesterday afternoon, as far as the clock is concerned.
+  await pool.query("UPDATE `ui_word_changes` SET `made_at` = DATE_SUB(NOW(), INTERVAL 3 HOUR) WHERE `state` = 'waiting'");
+  await stopServer();
+  await startServer({ scheduler: true });
+  let went = false;
+  for (let i = 0; i < 40 && !went; i++) {
+    await new Promise((r) => setTimeout(r, 3000));
+    const cfg = await call("GET", "/api/words/en");
+    went = !!cfg.json?.messages && Object.keys(cfg.json.messages).length >= 3;
+  }
+  check("k: the scheduler's own run published it at the hour", went);
+  await mp.reload({ waitUntil: "load" });
+  await settle(mp, 1000);
+  check("k: the member now reads it", await reads(mp, NEW_LINE));
+  await shot(mp, "k-daily-publish");
+
+  // l. Put back the platform's words on one change, publish, and everyone reads the original again.
+  await fp.reload({ waitUntil: "load" });
+  await settle(fp, 1200);
+  await tapWords(fp, fp.locator("p", { hasText: NEW_SENTENCE }).first());
+  await editorOf(fp).getByRole("button", { name: "Put back the platform's words" }).waitFor();
+  await shot(fp, "l-put-back");
+  await editorOf(fp).getByRole("button", { name: "Put back the platform's words" }).click();
+  await editorOf(fp).waitFor({ state: "detached" });
+  await fp.waitForTimeout(500);
+  await openList();
+  await sheet.getByRole("button", { name: "Publish now" }).click();
+  await fp.waitForFunction(() => document.querySelectorAll("[data-words-sheet] [data-words-row=waiting]").length === 0);
+  await fp.keyboard.press("Escape");
+  await mp.reload({ waitUntil: "load" });
+  await vp.reload({ waitUntil: "load" });
+  await settle(mp, 1000);
+  await settle(vp, 1000);
+  check("l: the member reads the original sentence again", await reads(mp, OLD_SENTENCE));
+  check("l: and a visitor does too", await reads(vp, OLD_SENTENCE));
+  check("l: the other changes stay", (await heading(mp, NEW_HEADING).count()) === 1);
+
+  // m. Spanish.
+  await mustCall("PUT", "/api/profile/locale", { locale: "es" }, M);
+  await mp.reload({ waitUntil: "load" });
+  await settle(mp, 1500);
+  await shot(mp, "m-member-spanish");
+  check("m: a sentence the founder changed in English still shows its Spanish", (await reads(mp, "Pronto habrá misiones")) && !(await reads(mp, NEW_HEADING)));
+  check("m: a sentence with no Spanish shows the founder's new English", await reads(mp, NEW_LINE));
+  await mustCall("PUT", "/api/profile/locale", { locale: "" }, M);
+
+  // n. The keyboard alone.
+  await fp.reload({ waitUntil: "load" });
+  await settle(fp, 1200);
+  await fp.locator("body").click({ position: { x: 3, y: 300 } }).catch(() => {});
+  let ringed = "";
+  for (let i = 0; i < 80 && !/Quests are on their way/.test(ringed); i++) {
+    await fp.keyboard.press("Alt+KeyW");
+    await fp.waitForTimeout(60);
+    ringed = await barOf(fp).locator("[role=status]").innerText();
+  }
+  check("n: Alt+W walks a ring through the changeable words", /Words \d+ of \d+: Quests are on their way/.test(ringed), ringed);
+  check("n: the ring is drawn", (await fp.locator("[data-words-outline=ring]").count()) === 1);
+  await shot(fp, "n-ring");
+  await fp.keyboard.press("Enter");
+  await editorOf(fp).locator("textarea").first().waitFor();
+  await fp.waitForTimeout(300);
+  const focusedIn = await fp.evaluate(() => !!document.activeElement?.closest("[data-words-editor]") && document.activeElement.tagName === "TEXTAREA");
+  check("n: Enter opens the editor with the box focused", focusedIn);
+  await fp.keyboard.press("End");
+  await fp.keyboard.type(" soon");
+  await shot(fp, "n-typed");
+  await fp.keyboard.press("Enter");
+  await editorOf(fp).waitFor({ state: "detached" });
+  await fp.waitForTimeout(500);
+  check("n: typing and Enter saves", (await waitingCount(fp)) === 1, String(await waitingCount(fp)));
+  check("n: and the page reads it", await reads(fp, NEW_HEADING + " soon"));
+  await fp.keyboard.press("Alt+KeyW");
+  await fp.keyboard.press("Enter");
+  await editorOf(fp).waitFor();
+  await fp.keyboard.press("Escape");
+  await editorOf(fp).waitFor({ state: "detached" });
+  const back = await fp.evaluate(() => !document.activeElement?.closest("[data-words-editor]"));
+  check("n: Esc closes the editor and focus leaves it", back);
+
+  // o. The whole walk: no console error anywhere, no sideways scroll on a phone.
+  const mine = consoleErrors.filter((e) => e.width === width);
+  check("o: no error in the browser console on any page", mine.length === 0, mine.map((e) => `${e.who} ${e.url}: ${e.text}`).slice(0, 3).join(" | ") + " || " + failedLoads.filter((f) => f.width === width).map((f) => `${f.status} ${f.url}`).slice(0, 6).join(", "));
+  if (width <= 480) {
+    const wide = sideways.filter((x) => x.width === width && x.px > 1);
+    check("o: no sideways scroll at 390", wide.length === 0, wide.map((x) => `${x.url} +${x.px}px`).join(", "));
+  }
+  await shot(fp, "o-end");
+  for (const who of [founder, member, visitor]) await who.ctx.close();
+}
+
+/** The person moves from page to page with the switch on, through the menus, and never presses Pause. */
+async function navigateWithTheSwitchOn(fp, width) {
+  const bar = barOf(fp);
+  const paused = async () => (await bar.getByRole("button", { name: "Resume" }).count()) > 0;
+  if (width <= 480) {
+    await press(fp.getByRole("button", { name: "More", exact: true }));
+    await fp.locator("[data-more-sheet] [role=dialog]").waitFor();
+    check("h: the More button opens its menu with the switch on", true);
+    await shot(fp, "h-more-open");
+    const link = fp.locator("[data-more-sheet] a[href^='/']:not([href='/profile']):not([href='/quests']):not([href='/'])").first();
+    await press(link);
+    await settle(fp, 800);
+    const chip = fp.locator("[data-words-choice]");
+    if (await chip.count()) {
+      await shot(fp, "h-choice");
+      await chip.getByRole("button", { name: "Go there" }).click();
+      await settle(fp, 800);
+    }
+    check("h: a link in the menu goes to its page", new URL(fp.url()).pathname !== "/quests", fp.url());
+    await press(fp.locator("[data-mobile-tabbar] a[href='/roles']").first());
+    await fp.waitForTimeout(500);
+    if (await fp.locator("[data-words-choice]").count()) {
+      await shot(fp, "h-tab-choice");
+      await fp.locator("[data-words-choice]").getByRole("button", { name: "Go there" }).click();
+    }
+    await settle(fp, 800);
+    check("h: a tab in the bottom bar goes to its page", new URL(fp.url()).pathname === "/roles", fp.url());
+  } else {
+    await press(fp.getByRole("button", { name: "Community", exact: true }));
+    await fp.waitForTimeout(500);
+    await shot(fp, "h-menu-open");
+    check("h: a header menu opens with the switch on", (await fp.locator("[role=menu] a, [data-radix-popper-content-wrapper] a, nav a:visible").count()) > 0);
+    const item = fp.getByRole("link", { name: "Gratitude", exact: true }).first();
+    await press(item);
+    await fp.waitForTimeout(500);
+    if (await fp.locator("[data-words-choice]").count()) {
+      await shot(fp, "h-choice");
+      await fp.locator("[data-words-choice]").getByRole("button", { name: "Go there" }).click();
+    }
+    await settle(fp, 800);
+    check("h: a menu link goes to its page", /gratitude/.test(new URL(fp.url()).pathname), fp.url());
+  }
+  check("h: the switch was never paused", !(await paused()) && (await bar.isVisible()));
+  await shot(fp, "h-arrived");
 }
 
 async function main() {

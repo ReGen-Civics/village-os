@@ -57,6 +57,8 @@ export interface EditorTarget {
   text: string;
   /** The element the words sit in; null when the list opened the editor. */
   el: Element | null;
+  /** What a tap on them would have pressed, when it is not the words' own link or button (a card's covering link). */
+  act?: HTMLElement;
   /** The language to change; the page's own when missing. */
   locale?: string;
   pagePath: string;
@@ -518,6 +520,20 @@ export default function WordsEditor({
                       setFields(all =>
                         all.map((x, j) => (j === i ? { ...x, text: v } : x))
                       );
+                    }}
+                    onKeyDown={e => {
+                      // Enter saves, as it does in any one-line box. A sentence with its own line breaks keeps them.
+                      if (
+                        e.key !== "Enter" ||
+                        e.shiftKey ||
+                        e.nativeEvent.isComposing ||
+                        shown.source.some(
+                          p => typeof p === "string" && p.includes("\n")
+                        )
+                      )
+                        return;
+                      e.preventDefault();
+                      if (ready && !busy) void save();
                     }}
                     aria-invalid={mine ? true : undefined}
                     aria-describedby={`${id}-hint`}
