@@ -42,6 +42,22 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.52 (2026-12-06)
+
+### What changed for your village
+
+- **Explained words read plainly in Edit words.** In a sentence such as "Quests pay in Village Credits and Village Voice", the box showed `<0>{credits}</0>` around each explained word. It now shows `{credits}` and `{voice}`, the parts the app fills in, and the explanation stays on those words when you save.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No.
+
+---
+
 ## 1.4.51 (2026-12-06)
 
 ### What changed for your village
