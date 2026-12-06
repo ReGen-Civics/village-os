@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activateLocale, i18n, registerEnglish } from "./i18n";
 import { forgetHolder, loadMyWords, refreshDesk } from "./holderWords";
 import { forgetCapabilities } from "@/lib/myCapabilities";
+import { TOKEN_KEY } from "@/lib/gameApi";
 import { clearMyWords, loadVillageWords, setMyWords, setVillageWords } from "./villageWords";
 
 /**
@@ -19,7 +20,7 @@ const answer = (body: unknown, ok = true) => ({ ok, status: ok ? 200 : 500, json
 const settle = () => new Promise<void>((done) => setTimeout(done, 0));
 
 const signIn = (keys: string[]) => {
-  localStorage.setItem("village-auth-token", "tok");
+  localStorage.setItem(TOKEN_KEY, "tok");
   held.value = new Set(keys);
 };
 
@@ -202,7 +203,7 @@ describe("the holder's waiting words", () => {
     expect(calls).toEqual(["/api/me/capabilities"]);
     expect(fresh.getHolder().may).toBe("no");
     // Another sign-in in the same tab is asked again.
-    localStorage.setItem("village-auth-token", "another-token");
+    localStorage.setItem(TOKEN_KEY, "another-token");
     await fresh.loadMyWords();
     expect(calls).toEqual(["/api/me/capabilities", "/api/me/capabilities"]);
   });
