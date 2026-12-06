@@ -306,6 +306,21 @@ describe.skipIf(!configured)("the other language's draft, on a real schema", () 
       expect(await spanish()).toEqual([]);
     });
 
+    it("undoing the English withdraws the Spanish draft that was waiting for it", async () => {
+      const en = await english();
+      await draftOtherLanguages(deps(), refOf(en));
+      expect((await spanish()).filter((r) => r.state === "waiting")).toHaveLength(1);
+      await undoChange(words(), { changeId: en.id });
+      expect((await spanish()).map((r) => r.state)).toEqual(["withdrawn"]);
+    });
+
+    it("undoing a person's Spanish leaves nothing else changed", async () => {
+      const en = await english();
+      const mine = await asAPerson();
+      await undoChange(words(), { changeId: mine.id });
+      expect((await rows("`locale` = 'en'")).map((r) => [r.id, r.state])).toEqual([[en.id, "waiting"]]);
+    });
+
     it("a save in Spanish asks nobody", async () => {
       await draftOtherLanguages(deps(), refOf(await asAPerson()));
       expect(asked).toHaveLength(0);

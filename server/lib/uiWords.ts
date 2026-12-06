@@ -416,7 +416,12 @@ function changeId(v: unknown): string | null {
 export async function undoChange(deps: UiWordsDeps, input: { changeId: unknown }): Promise<{ ok: true } | Refusal> {
   const id = changeId(input.changeId);
   if (!id) return refuse(400, "bad_request", "Say which waiting change to undo. Press Undo beside it in the list.");
-  if (await repo.withdraw(deps.pool, id)) return { ok: true };
+  const before = await repo.rowById(deps.pool, id);
+  if (await repo.withdraw(deps.pool, id)) {
+    // The drafts in other languages were made from this English; with it gone they have nothing to translate.
+    if (before && before.locale === "en" && !before.drafted) await repo.withdrawDrafts(deps.pool, before.msgId, "en");
+    return { ok: true };
+  }
   return refuse(409, "not_waiting", "That change is not waiting any more, so there is nothing to undo. Reload the list to see where it stands.");
 }
 
