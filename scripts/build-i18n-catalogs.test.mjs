@@ -10,7 +10,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { generateMessageId } from "@lingui/message-utils/generateMessageId";
-import { compileCatalogs, unlistedMessages } from "./build-i18n-catalogs.mjs";
+import { compileCatalogs, macroNeverRan, unlistedMessages } from "./build-i18n-catalogs.mjs";
 
 let run = 0;
 const check = async (name, fn) => { await fn(); run += 1; console.log(`  PASS  ${name}`); };
@@ -102,6 +102,13 @@ await check("every message the built client carries is in the words list, in a c
 await check("a built client with no words list at all is named, never passed", async () => {
   const none = builtClient('a({id:"aaaaaa",message:["Open"]})', [], null);
   assert.deepEqual(unlistedMessages(none.assets, none.parts, none.list), ["(the words list is missing)"]);
+});
+
+await check("a message the macro never saw is named: a helper's t, a loop variable named t", async () => {
+  const bad = builtClient('const d=(e,a)=>[{title:a({message:"Quests",context:s[0]}),body:a({message:s[1],context:s[0]})}];x.map(t=>t({message:`${n} Wall`,context:"c"}))', [], []);
+  assert.equal(macroNeverRan(bad.assets).length, 3);
+  const fine = builtClient('a({id:"aaaaaa",message:["Open"]});x({message:s[33],retry:!0});E({message:e,onRetry:s});n({id:"bbbbbb",context:"c"})', [], []);
+  assert.deepEqual(macroNeverRan(fine.assets), []);
 });
 
 console.log(`build-i18n-catalogs: ${run} checks passed`);

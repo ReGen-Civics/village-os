@@ -3,8 +3,8 @@
  *
  * Words in the app's own navigation (the top bar, the bottom tab bar, an open menu) are also a way to GO somewhere, so a
  * tap on them cannot be only "change these words". It shows this small chip beside the words with two plain choices:
- * change them, or go where the tap would have gone. A control with no words (an icon) and a button that opens a menu never
- * get here; they behave as they always do. Esc, and a tap anywhere else, put the chip away.
+ * change them, or go where the tap would have gone. On a button that opens a menu the second choice opens the menu
+ * (`opens`). A control with no words (an icon) never gets here; it behaves as it always does. Esc, and a tap anywhere else, put the chip away.
  */
 import { useEffect, useRef, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
@@ -13,11 +13,14 @@ import { useEscape } from "./wordsKeys";
 
 export default function WordsChoice({
   el,
+  opens,
   onChange,
   onGo,
   onClose,
 }: {
   el: Element;
+  /** The words sit on a button that opens a menu: the second choice opens it. */
+  opens?: boolean;
   onChange: () => void;
   onGo: () => void;
   onClose: () => void;
@@ -75,10 +78,15 @@ export default function WordsChoice({
         })}
       </button>
       <button type="button" onClick={onGo} className={BTN_SECONDARY}>
-        {t({
-          message: "Go there",
-          context: "edit words: does what the tap would have done",
-        })}
+        {opens
+          ? t({
+              message: "Open the menu",
+              context: "edit words: the choice beside words on a button that opens a menu, open it",
+            })
+          : t({
+              message: "Go there",
+              context: "edit words: does what the tap would have done",
+            })}
       </button>
     </div>
   );

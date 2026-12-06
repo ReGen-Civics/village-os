@@ -189,6 +189,17 @@ describe("findWords", () => {
     render(<Labelled />);
     expect(findWords(screen.getByTestId("b"))?.text).toBe("A label from t");
   });
+
+  it("ignores words drawn by a call the macro never compiled: they have no id to change (found by the sweep)", () => {
+    startWordsIndex();
+    function Raw() {
+      // As a helper that took `t` as a value drew them: a descriptor with no id.
+      const said = (i18n._ as (d: unknown) => string)({ message: "Words with no id" });
+      return <p data-testid="p">{said}</p>;
+    }
+    render(<Raw />);
+    expect(findWords(screen.getByTestId("p"))).toBeNull();
+  });
 });
 
 describe("the index", () => {

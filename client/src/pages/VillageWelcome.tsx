@@ -27,27 +27,33 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTokenName } from "@/hooks/useTokenNames";
 import { useClaimOpen } from "@/lib/claimLink";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 
-/** The wall is named after the village's own recognition token, as the footer names it. */
-type T = ReturnType<typeof useLingui>["t"];
+/**
+ * The wall is named after the village's own recognition token, as the footer names it. `t` arrives as a value, so the
+ * words are written with `msg` (compiled to a message id) and translated through `t`: a bare `t({ message })` here was
+ * never compiled, so these cards had no Spanish and could not be changed with Edit words.
+ */
+type T = (d: MessageDescriptor) => string;
 const doors = (tokenName: string, t: T) => [
   {
     href: "/quests",
-    title: t({ message: "Quests", context: "village welcome: a door card" }),
-    body: t({ message: "The work this village needs, open for anyone.", context: "village welcome: a door card" }),
+    title: t(msg({ message: "Quests", context: "village welcome: a door card" })),
+    body: t(msg({ message: "The work this village needs, open for anyone.", context: "village welcome: a door card" })),
     // The quests' one mark, as the tab bar draws it (the leaf compass; the lead, 25 Nov 2026).
     Icon: LeafCompass,
   },
   {
     href: "/gratitude",
-    title: t({ message: `${tokenName} Wall`, context: "village welcome: a door card, the recognition token's wall" }),
-    body: t({ message: "Who has helped whom.", context: "village welcome: a door card" }),
+    title: t(msg({ message: `${tokenName} Wall`, context: "village welcome: a door card, the recognition token's wall" })),
+    body: t(msg({ message: "Who has helped whom.", context: "village welcome: a door card" })),
     Icon: Heart,
   },
   {
     href: "/governance",
-    title: t({ message: "How we decide", context: "village welcome: a door card" }),
-    body: t({ message: "Who holds which power, and how a proposal becomes a decision.", context: "village welcome: a door card" }),
+    title: t(msg({ message: "How we decide", context: "village welcome: a door card" })),
+    body: t(msg({ message: "Who holds which power, and how a proposal becomes a decision.", context: "village welcome: a door card" })),
     Icon: CouncilCircle,
   },
 ];

@@ -581,6 +581,12 @@ export default function WordsEditor({
                     context: "edit words: what a numbered fixed part of a sentence is",
                   })}`
                 : null}
+              {/<\d+/.test(fixed)
+                ? ` ${t({
+                    message: "A mark like <0> and </0> holds a link, an icon or a word with its own look: keep it around the same words.",
+                    context: "edit words: what a tag mark inside a sentence is",
+                  })}`
+                : null}
             </p>
           ) : null}
 

@@ -46,10 +46,14 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ### What changed for your village
 
-Two things found by using Edit words on a live village.
+Things found by using Edit words on a live village, and by tapping every piece of text on 30 pages at computer and phone width.
 
 - **A sentence with an explained word can be tapped.** A sentence holding a word that opens an explanation, such as "Quests pay in Village Credits and Village Voice", said it could not be changed. Edit words now reads only the words you can see, so these open the editor like any other.
-- **No code marks in the box.** A sentence that starts or ends with an icon or a link showed a mark such as `<0/>` in the box and asked you to keep it. The box now holds only the words, and the icon or link stays where it was when you save.
+- **No code marks at the ends of the box.** A sentence that starts or ends with an icon or a link showed a mark such as `<0/>` in the box and asked you to keep it. The box now holds only the words, and the icon or link stays where it was when you save. A mark in the middle of a sentence (around a link or an explained word) stays in the box, and the editor now says what it is.
+- **Menu buttons can be changed.** The words on a button that opens a menu, such as "Village" or "Govern" in the top bar, now offer "Change these words" or "Open the menu", as links already did.
+- **A button with an arrow or icon beside its words** (such as "← The grounds") now opens the editor wherever you tap it. Before, a tap on its edge or its arrow pressed the button.
+- **The welcome page's three cards** (Quests, the thanks wall, How we decide), three checks on the role proposal form, two labels on the token card and two boxes in the exchange were never prepared for translation. Spanish readers saw them in English and Edit words could not change them. They now have their Spanish and can be changed. A check in the build stops this from coming back.
+- **Two crashes fixed.** The token card ("The village on Base", for a village with tokens on chain) and the exchange's swap controls (for a token listed for swapping) stopped the page with an error. Both now show.
 
 ### What you must do
 

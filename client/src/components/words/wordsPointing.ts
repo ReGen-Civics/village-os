@@ -55,14 +55,36 @@ const hasOwnText = (el: Element) =>
     n => n.nodeType === 3 && (n.textContent ?? "").trim() !== ""
   );
 
-/** The deepest element, from this one up, that holds text directly. Null when there are none (an icon, a picture). */
+/** A letter or a digit in any script (written without the `u` flag, as shared/uiWords.ts does); arrows and bullets are not. */
+const WORD_CHAR = /[0-9A-Za-zÀ-῿Ⰰ-￿]/;
+/**
+ * Decoration (an arrow, a bullet) that a screen reader skips is never the words a tap means. Hidden text with letters in it
+ * ("Today" on a drawn progress bar) is still words a person reads, so it stays.
+ */
+const decorative = (el: Element) => !!el.closest("[aria-hidden='true']") && !WORD_CHAR.test(el.textContent ?? "");
+
+/** A button or link whose words sit in exactly one element inside it, beside an icon or an arrow: that element. */
+function onlyWordsInside(act: Element): Element | null {
+  const holders = Array.from(act.querySelectorAll("*")).filter(d => hasOwnText(d) && !decorative(d));
+  return holders.length === 1 ? holders[0]! : null;
+}
+
+/**
+ * The deepest element, from this one up, that holds text directly. Null when there are none (an icon, a picture).
+ * A tap on a button's padding or on its decorative arrow means the button's words, when they sit in one element inside
+ * it ("← The grounds"); before the sweep of 5 Dec 2026 such a tap went straight through and pressed the button.
+ */
 export function textHolder(from: Element): Element | null {
   for (
     let el: Element | null = from;
     el && el !== document.body && el !== document.documentElement;
     el = el.parentElement
   ) {
-    if (hasOwnText(el)) return el;
+    if (hasOwnText(el) && !decorative(el)) return el;
+    if (el.matches(ACTS)) {
+      const inner = onlyWordsInside(el);
+      if (inner) return inner;
+    }
     // A container with several elements holding text is not "words" itself: stop at the first block that has text below it.
     if (el !== from && el.textContent?.trim()) return null;
   }
@@ -119,20 +141,29 @@ export function pointAt(
 
 /**
  * What a tap on this element means while Edit words is on:
- *   normal   it does what it always does (an icon, a menu opener, words in the navigation that are not a message)
- *   choice   words in the navigation that CAN be changed: a small choice, "Change these words" or "Go there"
+ *   normal   it does what it always does (an icon, words in the navigation or on a menu opener that are not a message)
+ *   choice   words in the navigation that CAN be changed: a small choice, "Change these words" or "Go there"; on a
+ *            button that opens a menu, "Change these words" or "Open the menu" (`opens`)
  *   editor   words anywhere else: the editor, or its note when the words cannot be changed here
+ *
+ * A menu opener used to always do what it does, so its own words ("Village", "Govern") could never be changed; the sweep
+ * of 5 Dec 2026 found them, and every word a person reads is meant to be changeable (Rye, 5 Dec 2026).
  */
 export type TapKind =
   | { kind: "normal" }
-  | { kind: "choice"; pointed: Pointed }
+  | { kind: "choice"; pointed: Pointed; opens?: boolean }
   | { kind: "editor"; pointed: Pointed };
 
 export function tapKind(
   target: Element,
   at?: { x: number; y: number }
 ): TapKind {
-  if (opensAMenu(target)) return { kind: "normal" };
+  if (opensAMenu(target)) {
+    const opener = target.closest<HTMLElement>("[aria-haspopup], [aria-expanded]");
+    const words = opener ? pointAt(target, at) : null;
+    if (!opener || !words?.found || words.found.matches.length === 0) return { kind: "normal" };
+    return { kind: "choice", pointed: { ...words, act: opener }, opens: true };
+  }
   const pointed = pointAt(target, at);
   // A control with no words of its own (an icon, a picture) always behaves normally.
   if (!pointed) return { kind: "normal" };

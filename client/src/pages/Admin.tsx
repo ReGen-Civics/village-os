@@ -4207,28 +4207,28 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
       <div className="bg-white border border-gray-100 rounded-xl p-5">
         <h3 className="font-semibold text-gray-900 mb-3"><Trans context="Admin, h3">Listings</Trans></h3>
         <div className="space-y-3">
-          {(data?.listableTokens ?? []).map((t: any) => {
-            const s: any = settingsBySlug.get(t.slug);
-            const price = data?.latestPrices?.[t.slug];
-            const stock = data?.stock?.[t.slug] ?? 0;
+          {(data?.listableTokens ?? []).map((tok: any) => { // `tok`, never `t`: a token named `t` hid the translator and the swap placeholders threw
+            const s: any = settingsBySlug.get(tok.slug);
+            const price = data?.latestPrices?.[tok.slug];
+            const stock = data?.stock?.[tok.slug] ?? 0;
             // No example branch here on purpose. listableTokens() filters
-            // them out and drops the flag, so `t.isExample` was always
+            // them out and drops the flag, so `tok.isExample` was always
             // undefined and the branch that read it was dead code. The filter
             // is the safer half of the pair: this list also feeds the "stock
             // the treasury" picker below, and stocking an example token writes
             // real ledger rows against a slug retirement then deletes, which
             // refuses the NEXT boot. The example token is shown, with a chip,
             // in the Tokens table, which reads the unfiltered registry.
-            const locked = !!t.reason;
+            const locked = !!tok.reason;
             return (
-              <div key={t.slug} className="border border-gray-200 rounded-lg p-4">
+              <div key={tok.slug} className="border border-gray-200 rounded-lg p-4">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div>
                     <p className="font-medium text-gray-900">
-                      {t.name} <span className="text-xs text-muted-foreground">({t.slug} · {t.kind})</span>
+                      {tok.name} <span className="text-xs text-muted-foreground">({tok.slug} · {tok.kind})</span>
                     </p>
-                    {t.reason ? (
-                      <p className="text-xs text-amber-700 mt-0.5">{t.reason}</p>
+                    {tok.reason ? (
+                      <p className="text-xs text-amber-700 mt-0.5">{tok.reason}</p>
                     ) : (
                       <p className="text-xs text-gray-500 mt-0.5">
                         <Trans context="Admin, p">{price ? `${money(price.priceMinor)} each` : "no price posted"} · {stock} in stock
@@ -4239,7 +4239,7 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
                   {!locked && (
                     <button
                       onClick={async () => {
-                        const d = await call(`/admin/exchange/tokens/${t.slug}`, { purchasable: !s?.purchasable }, "PUT");
+                        const d = await call(`/admin/exchange/tokens/${tok.slug}`, { purchasable: !s?.purchasable }, "PUT");
                         if (d) {
                           // Listing a real token is the exchange's other
                           // retirement trigger, beside creating one.
@@ -4257,22 +4257,22 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
                 {!locked && (
                   <div className="mt-3 flex flex-wrap items-end gap-2">
                     <label className="text-xs text-gray-500">Price (USD each)
-                      <input type="number" step="0.01" min="0" value={priceForm[t.slug]?.usd ?? ""}
-                        onChange={(e) => setPriceForm((p) => ({ ...p, [t.slug]: { ...(p[t.slug] ?? {}), usd: e.target.value } }))}
+                      <input type="number" step="0.01" min="0" value={priceForm[tok.slug]?.usd ?? ""}
+                        onChange={(e) => setPriceForm((p) => ({ ...p, [tok.slug]: { ...(p[tok.slug] ?? {}), usd: e.target.value } }))}
                         className={`${inputCls} w-24 mt-1 block`} />
                     </label>
                     <label className="text-xs text-gray-500 flex-1 min-w-[180px]">Why this price? (required)
-                      <input value={priceForm[t.slug]?.note ?? ""}
-                        onChange={(e) => setPriceForm((p) => ({ ...p, [t.slug]: { ...(p[t.slug] ?? {}), note: e.target.value } }))}
+                      <input value={priceForm[tok.slug]?.note ?? ""}
+                        onChange={(e) => setPriceForm((p) => ({ ...p, [tok.slug]: { ...(p[tok.slug] ?? {}), note: e.target.value } }))}
                         className={`${inputCls} w-full mt-1 block`} />
                     </label>
                     <button
                       onClick={async () => {
-                        const f = priceForm[t.slug] ?? {};
-                        const d = await call(`/admin/exchange/tokens/${t.slug}/price`, {
+                        const f = priceForm[tok.slug] ?? {};
+                        const d = await call(`/admin/exchange/tokens/${tok.slug}/price`, {
                           priceMinor: Math.round((Number(f.usd) || 0) * 100), note: f.note ?? "",
                         });
-                        if (d) { toast.success("Price posted"); setPriceForm((p) => ({ ...p, [t.slug]: {} })); load(); }
+                        if (d) { toast.success("Price posted"); setPriceForm((p) => ({ ...p, [tok.slug]: {} })); load(); }
                       }}
                       className="text-sm text-teal-deep font-medium hover:underline pb-2"
                     >
@@ -4284,25 +4284,25 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
                     has paid a member cannot be swapped, however it was earned. */}
                 {!locked && (
                   <div className="mt-3 border-t border-gray-100 pt-3">
-                    {data?.swapReasons?.[t.slug] ? (
-                      <p className="text-xs text-amber-700"><Trans context="Admin, p">Not swappable: {data.swapReasons[t.slug]}</Trans></p>
+                    {data?.swapReasons?.[tok.slug] ? (
+                      <p className="text-xs text-amber-700"><Trans context="Admin, p">Not swappable: {data.swapReasons[tok.slug]}</Trans></p>
                     ) : (
                       <div className="space-y-2">
                         <div className="flex flex-wrap items-end gap-2">
                           <label className="text-xs text-gray-500">Swapped out / cycle
                             <input type="number" min={0} className={`${inputCls} w-24 mt-1 block`}
-                              value={swapForm[t.slug]?.perCycle ?? String(s?.maxSwapOutPerCycle ?? 0)}
-                              onChange={(e) => setSwapForm((p) => ({ ...p, [t.slug]: { ...(p[t.slug] ?? {}), perCycle: e.target.value } }))} />
+                              value={swapForm[tok.slug]?.perCycle ?? String(s?.maxSwapOutPerCycle ?? 0)}
+                              onChange={(e) => setSwapForm((p) => ({ ...p, [tok.slug]: { ...(p[tok.slug] ?? {}), perCycle: e.target.value } }))} />
                           </label>
                           <label className="text-xs text-gray-500">Per member / cycle
                             <input type="number" min={0} className={`${inputCls} w-24 mt-1 block`}
-                              value={swapForm[t.slug]?.perMember ?? String(s?.maxSwapOutPerMemberPerCycle ?? 0)}
-                              onChange={(e) => setSwapForm((p) => ({ ...p, [t.slug]: { ...(p[t.slug] ?? {}), perMember: e.target.value } }))} />
+                              value={swapForm[tok.slug]?.perMember ?? String(s?.maxSwapOutPerMemberPerCycle ?? 0)}
+                              onChange={(e) => setSwapForm((p) => ({ ...p, [tok.slug]: { ...(p[tok.slug] ?? {}), perMember: e.target.value } }))} />
                           </label>
                           <button
                             onClick={async () => {
-                              const f = swapForm[t.slug] ?? {};
-                              const d = await call(`/admin/exchange/tokens/${t.slug}`, {
+                              const f = swapForm[tok.slug] ?? {};
+                              const d = await call(`/admin/exchange/tokens/${tok.slug}`, {
                                 swappable: true,
                                 maxSwapOutPerCycle: Number(f.perCycle ?? s?.maxSwapOutPerCycle ?? 0),
                                 maxSwapOutPerMemberPerCycle: Number(f.perMember ?? s?.maxSwapOutPerMemberPerCycle ?? 0),
@@ -4318,7 +4318,7 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
                           {s?.swappable && (
                             <button
                               onClick={async () => {
-                                const d = await call(`/admin/exchange/tokens/${t.slug}`, { swappable: false }, "PUT");
+                                const d = await call(`/admin/exchange/tokens/${tok.slug}`, { swappable: false }, "PUT");
                                 if (d) { forgetExamplesCache("exchange"); toast.success("Swapping closed"); load(); }
                               }}
                               className="text-sm text-gray-600 bg-gray-100 rounded-lg px-3 py-1.5 font-medium"
@@ -4337,12 +4337,12 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
                         {s?.swappable && !s?.swapHaltedAt && (
                           <div className="flex flex-wrap items-end gap-2">
                             <input placeholder={t({ message: "Reason (shown to members)", context: "Admin, placeholder" })} className={`${inputCls} flex-1 min-w-[180px]`}
-                              value={swapForm[t.slug]?.note ?? ""}
-                              onChange={(e) => setSwapForm((p) => ({ ...p, [t.slug]: { ...(p[t.slug] ?? {}), note: e.target.value } }))} />
+                              value={swapForm[tok.slug]?.note ?? ""}
+                              onChange={(e) => setSwapForm((p) => ({ ...p, [tok.slug]: { ...(p[tok.slug] ?? {}), note: e.target.value } }))} />
                             <button
                               onClick={async () => {
-                                const d = await call(`/admin/exchange/tokens/${t.slug}/halt`, { reason: swapForm[t.slug]?.note ?? "" });
-                                if (d) { toast.success("Swapping paused"); setSwapForm((p) => ({ ...p, [t.slug]: {} })); load(); }
+                                const d = await call(`/admin/exchange/tokens/${tok.slug}/halt`, { reason: swapForm[tok.slug]?.note ?? "" });
+                                if (d) { toast.success("Swapping paused"); setSwapForm((p) => ({ ...p, [tok.slug]: {} })); load(); }
                               }}
                               className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5 font-medium"
                             >
@@ -4357,12 +4357,12 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
                             </p>
                             <div className="flex flex-wrap items-end gap-2">
                               <input placeholder={t({ message: "Why is it safe to resume? (a sentence)", context: "Admin, placeholder" })} className={`${inputCls} flex-1 min-w-[220px]`}
-                                value={swapForm[t.slug]?.note ?? ""}
-                                onChange={(e) => setSwapForm((p) => ({ ...p, [t.slug]: { ...(p[t.slug] ?? {}), note: e.target.value } }))} />
+                                value={swapForm[tok.slug]?.note ?? ""}
+                                onChange={(e) => setSwapForm((p) => ({ ...p, [tok.slug]: { ...(p[tok.slug] ?? {}), note: e.target.value } }))} />
                               <button
                                 onClick={async () => {
-                                  const d = await call(`/admin/exchange/tokens/${t.slug}/resume`, { note: swapForm[t.slug]?.note ?? "" });
-                                  if (d) { toast.success("Swapping resumed"); setSwapForm((p) => ({ ...p, [t.slug]: {} })); load(); }
+                                  const d = await call(`/admin/exchange/tokens/${tok.slug}/resume`, { note: swapForm[tok.slug]?.note ?? "" });
+                                  if (d) { toast.success("Swapping resumed"); setSwapForm((p) => ({ ...p, [tok.slug]: {} })); load(); }
                                 }}
                                 className="text-sm bg-teal-deep text-white rounded-lg px-3 py-1.5 font-medium"
                               >

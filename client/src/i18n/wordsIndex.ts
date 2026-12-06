@@ -26,7 +26,9 @@ let started = false;
 
 function record(entry: WordsTapEntry): void {
   const text = fold(entry.text);
-  if (!text) return;
+  // A call the macro never compiled has no id: it is in no list, so it is not words this can change (and asking the
+  // server for an empty id is a 404). scripts/build-i18n-catalogs.mjs refuses such a call in the build.
+  if (!text || !entry.id) return;
   let byId = index.get(text);
   if (!byId) index.set(text, (byId = new Map()));
   byId.set(entry.id, { id: entry.id, values: entry.values, text });

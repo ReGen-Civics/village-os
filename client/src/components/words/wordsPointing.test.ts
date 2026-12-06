@@ -35,6 +35,25 @@ describe("a tap in the page", () => {
     html(`<main><p id="w">Welcome someone new</p></main>`);
     expect(tapKind(q("#w")).kind).toBe("editor");
   });
+  it("reads a button's words from the one element inside it, whether the tap lands on its padding or its arrow (found by the sweep)", () => {
+    index.known.add("The grounds");
+    html(`<main><button id="b"><span id="arrow" aria-hidden="true">←</span><span id="w">The grounds</span></button></main>`);
+    for (const at of ["#b", "#arrow", "#w"]) {
+      const k = tapKind(q(at));
+      expect(k.kind).toBe("editor");
+      expect(k.kind === "editor" && k.pointed.el).toBe(q("#w"));
+    }
+  });
+  it("still reads words a person sees inside a drawing a screen reader skips ('Today' on a progress bar; found by the sweep)", () => {
+    index.known.add("Today");
+    html(`<main><div aria-hidden="true"><span id="w">Today</span></div></main>`);
+    const k = tapKind(q("#w"));
+    expect(k.kind === "editor" && k.pointed.el).toBe(q("#w"));
+  });
+  it("leaves a button with two pieces of words inside it to its own words, never guessing between them", () => {
+    html(`<main><button id="b"><span>One</span><span>Two</span></button></main>`);
+    expect(tapKind(q("#b")).kind).toBe("normal");
+  });
   it("leaves an icon with no words of its own to do what it does", () => {
     html(`<main><button id="b" aria-label="Close"><svg id="i"></svg></button></main>`);
     expect(tapKind(q("#i")).kind).toBe("normal");
@@ -42,10 +61,15 @@ describe("a tap in the page", () => {
 });
 
 describe("a tap in the navigation", () => {
-  it("leaves a button that opens a menu to open it, even when its words can be changed", () => {
+  it("offers the small choice on a button that opens a menu when its words can be changed, opening the menu as its second choice (found by the sweep)", () => {
     index.known.add("More");
     html(`<nav data-mobile-tabbar><button id="more" aria-expanded="false" aria-controls="menu"><span id="w">More</span></button></nav>`);
-    expect(tapKind(q("#w")).kind).toBe("normal");
+    const k = tapKind(q("#w"));
+    expect(k.kind).toBe("choice");
+    expect(k.kind === "choice" && k.opens).toBe(true);
+    expect(k.kind === "choice" && k.pointed.act).toBe(q("#more"));
+  });
+  it("leaves a button that opens a menu to open it when its words are not a message (a person's name)", () => {
     html(`<header><button id="acct" aria-haspopup="true"><span id="w">Elena</span></button></header>`);
     expect(tapKind(q("#w")).kind).toBe("normal");
   });
