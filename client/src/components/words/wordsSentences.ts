@@ -132,10 +132,10 @@ export function useSentences() {
           context: "edit words: the box for any other count",
         });
       default: {
-        const exact = /^\d+$/.test(branch) ? branch : "";
-        return exact
+        const count = /^\d+$/.test(branch) ? branch : "";
+        return count
           ? t({
-              message: `When there are exactly ${exact}`,
+              message: `When there are exactly ${count}`,
               context: "edit words: the box for an exact count",
             })
           : fallback || branch;

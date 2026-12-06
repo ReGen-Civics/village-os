@@ -1,0 +1,44 @@
+# needs-native-review: Edit words, joined screens, 5 Dec 2026
+msgctxt "edit words: the bar's one line on a phone"
+msgid "Tap any words to change them."
+msgstr "Toque cualquier palabra para cambiarla."
+
+# needs-native-review: Edit words, joined screens, 5 Dec 2026
+msgctxt "edit words: the small choice beside words in the menus, read aloud"
+msgid "What would you like to do?"
+msgstr "¿Qué le gustaría hacer?"
+
+# needs-native-review: Edit words, joined screens, 5 Dec 2026
+msgctxt "edit words: the choice beside words in the menus, change them"
+msgid "Change these words"
+msgstr "Cambiar estas palabras"
+
+# needs-native-review: Edit words, joined screens, 5 Dec 2026
+msgctxt "edit words: the label over the box before a count's words"
+msgid "The words before"
+msgstr "Las palabras de antes"
+
+# needs-native-review: Edit words, joined screens, 5 Dec 2026
+msgctxt "edit words: the label over the box after a count's words"
+msgid "The words after"
+msgstr "Las palabras de después"
+
+# needs-native-review: Edit words, joined screens, 5 Dec 2026
+msgctxt "edit words: when waiting changes go live, later today"
+msgid "These go live for everyone today at {hour}"
+msgstr "Estos cambios se publican para todos hoy a las {hour}"
+
+# needs-native-review: Edit words, joined screens, 5 Dec 2026
+msgctxt "edit words: when waiting changes go live, after today's publish hour has passed"
+msgid "These go live for everyone tomorrow at {hour}"
+msgstr "Estos cambios se publican para todos mañana a las {hour}"
+
+# needs-native-review: Edit words, joined screens, 5 Dec 2026
+msgctxt "edit words: the list when the server says no"
+msgid "Changing words is not open to you here, or it is switched off for this village."
+msgstr "Cambiar las palabras no está abierto para usted aquí, o está desactivado en esta aldea."
+
+# needs-native-review: Edit words, joined screens, 5 Dec 2026
+msgctxt "edit words: the list when the desk did not answer"
+msgid "The list did not load. Reload the page and try again."
+msgstr "La lista no cargó. Vuelva a cargar la página e intente de nuevo."

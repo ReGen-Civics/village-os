@@ -516,6 +516,24 @@ describe("typing and saving", () => {
     );
   });
 
+  it("saves on Enter in the box, as any one-line box does, and not on Shift+Enter", async () => {
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    await screen.findByText("1 waiting");
+    const dialog = await open("link");
+    const box = await within(dialog).findByRole("textbox", { name: "Your words" });
+    fireEvent.change(box, { target: { value: "Tell us your idea" } });
+    fireEvent.keyDown(box, { key: "Enter", shiftKey: true });
+    expect(srv.saved).toHaveLength(0);
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(srv.saved).toHaveLength(1));
+    expect(srv.saved[0]).toMatchObject({ id: "aaa111", words: ["Tell us your idea"] });
+  });
+
   it("shows a refusal from the server as its own sentence, and keeps what was typed", async () => {
     srv.refuse = {
       error: "Someone changed these words a moment ago. Open them again.",
