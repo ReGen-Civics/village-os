@@ -1,0 +1,40 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the dial that switches on changing the app's words in place, 5 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable words.edit_in_place, label"
+msgid "Let admins change the app's words in place"
+msgstr "Permitir que los administradores cambien las palabras de la app en el sitio"
+
+# needs-native-review: the dial that switches on changing the app's words in place, 5 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable words.edit_in_place, description"
+msgid "On, an admin who may write the village's page words can switch on Edit words, tap any words in the app and change them. A change shows at once for the person who made it and goes live for everyone at the daily publish. Words on sign-in, payment, agreement, leaving and voting screens can never be changed this way. Off hides the switch and refuses every change; words already live keep showing."
+msgstr "Activado, un administrador que puede escribir las palabras de las páginas de la aldea puede activar Editar palabras, tocar cualquier palabra de la app y cambiarla. El cambio se ve de inmediato para quien lo hizo y se publica para todos en la publicación diaria. Las palabras de las pantallas de inicio de sesión, pago, acuerdos, salida y votación nunca se pueden cambiar de esta manera. Desactivado, oculta el interruptor y rechaza todo cambio; las palabras que ya están publicadas siguen mostrándose."
+
+# needs-native-review: the dial for the hour the changed words go live, 5 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable words.publish_hour, label"
+msgid "Hour the changed words go live"
+msgstr "Hora en que se publican las palabras cambiadas"
+
+# needs-native-review: the dial for the hour the changed words go live, 5 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable words.publish_hour, description"
+msgid "The hour of the day, in the village's own time zone, when every waiting change to the app's words goes live for everyone. 0 is midnight and 23 is eleven at night. A founder can also publish at once."
+msgstr "La hora del día, en la zona horaria propia de la aldea, en que todo cambio en espera de las palabras de la app se publica para todos. 0 es medianoche y 23 son las once de la noche. Un fundador también puede publicar de inmediato."
+
+# needs-native-review: the bell's line for the words desk's daily publish, 5 Dec 2026
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: why a notice of this kind matters, kind words_live"
+msgid "Changes you made to the app's words went live for everyone. Open the list to see which ones."
+msgstr "Los cambios que hizo a las palabras de la app se publicaron para todos. Abra la lista para ver cuáles."
+
+# needs-native-review: the bell's line for the words desk's daily publish, 5 Dec 2026
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: several notices of one kind batched into a line, kind words_live"
+msgid "{n} times your changes to the app's words went live."
+msgstr "{n} veces se publicaron sus cambios a las palabras de la app."

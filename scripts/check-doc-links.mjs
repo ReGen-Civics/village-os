@@ -108,6 +108,11 @@ const SKIPPED = [
   // line with the file.
   "docs/FIX_DESK_SPEC.md",
 
+  // The build spec for editing the app's words in place, the same reason: it
+  // names the files it asks its lanes to write (`shared/uiWords.ts`, the 9999_
+  // migration). Delete this line with the file once the build has landed.
+  "docs/EDIT_WORDS_SPEC.md",
+
   // The superseded upgrade plan, the dated work orders and the fleet ledger
   // that used to be skipped here left this tree on 2026-10-02 for the
   // maintainers' private operations repository, so there is nothing to skip.

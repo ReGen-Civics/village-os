@@ -34,6 +34,24 @@ export function openGuideFeedback(): void {
   window.dispatchEvent(new CustomEvent(OPEN_FEEDBACK_EVENT));
 }
 
+let heldPrefill: string | null = null;
+
+/**
+ * Open the form with its words already written, for a door that knows what the person means (Edit words' "Ask for a
+ * change", components/words). The root takes the words as it opens, so they are never kept for a later open.
+ */
+export function openGuideFeedbackWith(words: string): void {
+  heldPrefill = words;
+  openGuideFeedback();
+}
+
+/** The words a door held for the form that is opening now, once. */
+export function takePrefill(): string | undefined {
+  const words = heldPrefill ?? undefined;
+  heldPrefill = null;
+  return words;
+}
+
 let lastPage: string | null = null;
 
 /** The root tells this module each page the router lands on, so `/feedback` can send the member back. */

@@ -535,6 +535,10 @@ export const KIND_WORDS_MSG: Readonly<Record<string, Pair>> = {
     blurb: msg({ message: "A seat opened at a gathering you queued for, and the line reached you.", context: "the bell: why a notice of this kind matters, kind waitlist_promoted" }),
     many: msg({ message: "{n} gatherings found you a seat.", context: "the bell: several notices of one kind batched into a line, kind waitlist_promoted" }),
   },
+  "words_live": {
+    blurb: msg({ message: "Changes you made to the app's words went live for everyone. Open the list to see which ones.", context: "the bell: why a notice of this kind matters, kind words_live" }),
+    many: msg({ message: "{n} times your changes to the app's words went live.", context: "the bell: several notices of one kind batched into a line, kind words_live" }),
+  },
   "weekly_brief": {
     blurb: msg({ message: "What the week ahead holds, gathered once.", context: "the bell: why a notice of this kind matters, kind weekly_brief" }),
     many: msg({ message: "{n} weekly briefs are waiting.", context: "the bell: several notices of one kind batched into a line, kind weekly_brief" }),

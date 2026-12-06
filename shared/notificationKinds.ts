@@ -892,6 +892,11 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
     group: "village",
     celebrate: false,
   },
+  // The words desk: the daily publish made a person's changes to the app's words live (docs/EDIT_WORDS_SPEC.md 2.5). Bell only.
+  words_live: {
+    group: "village",
+    celebrate: false,
+  },
   // Live Sessions: to every admin, when a session closes and its record is kept.
   session_record_ready: {
     group: "village",

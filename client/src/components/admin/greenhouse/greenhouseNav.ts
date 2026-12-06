@@ -12,7 +12,7 @@
 import { useSyncExternalStore } from "react";
 
 export const GREENHOUSE_PLACE = "greenhouse";
-export type GreenhouseView = "shelf" | "dials" | "module" | "seasons" | "changes";
+export type GreenhouseView = "shelf" | "dials" | "module" | "seasons" | "changes" | "words";
 
 /** The Greenhouse's own words in an address. Cleared whenever it moves, so one view never inherits another's. */
 export const GREENHOUSE_KEYS = ["module", "variable", "kind", "q"] as const;

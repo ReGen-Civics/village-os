@@ -139,3 +139,6 @@ docs/prototypes/.qa-ctrl/
 
 # The nightly rehearsal writes its runs here (scripts/rehearsal, docs/REHEARSAL.md).
 .rehearsal/
+
+# the edit-words rehearsal's pictures and logs (scripts/qa/edit-words-e2e.mjs)
+.scratch/

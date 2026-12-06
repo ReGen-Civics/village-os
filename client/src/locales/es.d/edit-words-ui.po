@@ -1,0 +1,409 @@
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: a lost change someone let go"
+msgid "Dismissed"
+msgstr "Descartado"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the new words equal the platform's words"
+msgid "That matches the platform's own words. Use Put back the platform's words instead."
+msgstr "Eso es igual a las palabras de la plataforma. Use mejor Devolver las palabras de la plataforma."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: read aloud after a save"
+msgid "Saved. It is waiting to go live for everyone."
+msgstr "Guardado. Está esperando para publicarse para todos."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the box is empty"
+msgid "Write something here, or put the platform's words back."
+msgstr "Escriba algo aquí, o devuelva las palabras de la plataforma."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the list's tab of changes whose sentence is gone"
+msgid "Needs a look"
+msgstr "Necesita revisión"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the box for any other count"
+msgid "When there are more"
+msgstr "Cuando hay más"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: removes the village's change"
+msgid "Put back the platform's words"
+msgstr "Devolver las palabras de la plataforma"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: opens Fixes and features with the words filled in"
+msgid "Ask for a change"
+msgstr "Pedir un cambio"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: a change that puts the platform's words back"
+msgid "The platform's words go back."
+msgstr "Vuelven las palabras de la plataforma."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the label over the one box"
+msgid "Your words"
+msgstr "Sus palabras"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the list when no change is waiting"
+msgid "Nothing is waiting."
+msgstr "No hay nada en espera."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the editor's close button, read aloud"
+msgid "Close"
+msgstr "Cerrar"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: read aloud when the keyboard path finds nothing"
+msgid "There are no words on this page that can be changed."
+msgstr "En esta página no hay palabras que se puedan cambiar."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the count button's name, read aloud"
+msgid "Words waiting: {count}. Open the list."
+msgstr "Palabras en espera: {count}. Abrir la lista."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the box for an exact count"
+msgid "When there are exactly {count}"
+msgstr "Cuando hay exactamente {count}"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: an example of how a box reads with a number in it"
+msgid "Example: {example}"
+msgstr "Ejemplo: {example}"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: read aloud as the keyboard's ring moves"
+msgid "Words {n} of {total}: {words}. Press Enter to change them."
+msgstr "Palabras {n} de {total}: {words}. Presione Enter para cambiarlas."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the note for words that cannot be changed here"
+msgid "These words come from your village's own content or cannot be changed here yet."
+msgstr "Estas palabras vienen del contenido propio de su aldea o todavía no se pueden cambiar aquí."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: a change a later one took the place of"
+msgid "Replaced by a newer change"
+msgstr "Reemplazado por un cambio más nuevo"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the editor's title"
+msgid "Change these words"
+msgstr "Cambiar estas palabras"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: a translation a model drafted"
+msgid "Drafted for you. It does not go live until you say yes."
+msgstr "Redactado para usted. No se publica hasta que diga que sí."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: change every place the words appear in"
+msgid "Change all {places}"
+msgstr "Cambiar los {places}"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the label over the words the village has live"
+msgid "Your village's words now"
+msgstr "Las palabras de su aldea ahora"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "greenhouse, the view of the words waiting to go live"
+msgid "Words"
+msgstr "Palabras"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: turns the switch off"
+msgid "Done"
+msgstr "Listo"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: closes the editor with nothing saved"
+msgid "Cancel"
+msgstr "Cancelar"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: a fixed part was added that the sentence does not have"
+msgid "{part} is not part of this sentence. Take it out."
+msgstr "{part} no forma parte de esta frase. Quítelo."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the switch's name over the editor"
+msgid "Edit words"
+msgstr "Editar palabras"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: read aloud after putting the platform's words back"
+msgid "The platform's words are on their way back."
+msgstr "Las palabras de la plataforma ya van de regreso."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: a warning that longer words may not fit on a button"
+msgid "These words are much longer than before and may not fit on the button."
+msgstr "Estas palabras son mucho más largas que antes y quizá no quepan en el botón."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: ends the pause"
+msgid "Resume"
+msgstr "Reanudar"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the switch's state, on"
+msgid "On"
+msgstr "Activado"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: a pair of fixed parts is broken"
+msgid "A fixed part that opens needs its closing partner. Keep each pair as it was."
+msgstr "Una parte fija que abre necesita la que la cierra. Deje cada par como estaba."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the list when no change is live"
+msgid "Nothing of yours is live yet."
+msgstr "Todavía no hay nada suyo publicado."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the label over the platform's own words"
+msgid "The platform's words"
+msgstr "Las palabras de la plataforma"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: lets a lost change go"
+msgid "Dismiss"
+msgstr "Descartar"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the label over a box that depends on a choice"
+msgid "When it is \"{key}\""
+msgstr "Cuando es \"{key}\""
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the note for words on a binding screen"
+msgid "These words are part of a binding screen and are changed elsewhere."
+msgstr "Estas palabras forman parte de una pantalla de compromiso y se cambian en otro lugar."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the label over the words the change makes"
+msgid "The new words"
+msgstr "Las palabras nuevas"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: a fixed part was added, no name"
+msgid "There is a fixed part here that this sentence does not have. Take it out."
+msgstr "Aquí hay una parte fija que esta frase no tiene. Quítela."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the fixed parts of a sentence"
+msgid "Keep these as they are: {fixed}"
+msgstr "Deje esto tal como está: {fixed}"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the list's tab of changes not yet live"
+msgid "Waiting"
+msgstr "En espera"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the words are used in more than one file"
+msgid "Also used on about {screens} screens."
+msgstr "También se usan en unas {screens} pantallas."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the bar while paused"
+msgid "Edit words is paused. Taps work as usual."
+msgstr "Editar palabras está en pausa. Los toques funcionan como siempre."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the box for a count of two"
+msgid "When there are two"
+msgstr "Cuando hay dos"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the bar's count of changes waiting to go live"
+msgid "{count} waiting"
+msgstr "{count} en espera"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the list's tab of changes in force"
+msgid "Live"
+msgstr "Publicado"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the first lines of a Fixes and features report about words that cannot be changed here"
+msgid "These words on {page} need a change: \"{words}\". What I would like them to say instead: "
+msgstr "Estas palabras en {page} necesitan un cambio: \"{words}\". Lo que me gustaría que digan es: "
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: taps work as usual until resumed"
+msgid "Pause"
+msgstr "Pausa"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the bar's one line"
+msgid "Edit words is on. Tap any words to change them."
+msgstr "Editar palabras está activado. Toque cualquier palabra para cambiarla."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: when waiting changes go live"
+msgid "These go live for everyone at {hour}"
+msgstr "Estos cambios se publican para todos a las {hour}"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the list when there is no history"
+msgid "Nothing has changed yet."
+msgstr "Todavía no ha cambiado nada."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: said when the person is editing another language than English"
+msgid "You are changing the words people read in this language."
+msgstr "Está cambiando las palabras que se leen en este idioma."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: withdraws a waiting change"
+msgid "Undo"
+msgstr "Deshacer"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: why a change needs a look"
+msgid "The platform changed this sentence, so your words no longer fit it."
+msgstr "La plataforma cambió esta frase, así que sus palabras ya no le calzan."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the box is too long"
+msgid "That is too long. Keep each box under {max} characters."
+msgstr "Eso es demasiado largo. Mantenga cada cuadro por debajo de {max} caracteres."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the box for a count of one"
+msgid "When there is one"
+msgstr "Cuando hay uno"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: said after Publish now"
+msgid "Published. {published} now live."
+msgstr "Publicado. {published} ya están en vivo."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the bar's name, read aloud"
+msgid "Edit words"
+msgstr "Editar palabras"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: who made a change, when they have left"
+msgid "a former member"
+msgstr "una persona que ya no es miembro"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the switch in the account menu and the More sheet"
+msgid "Edit words"
+msgstr "Editar palabras"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the box holds more than plain text"
+msgid "Words can only be plain text. Take out anything unusual."
+msgstr "Las palabras solo pueden ser texto sencillo. Quite todo lo que sea raro."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the box for a large count"
+msgid "When there are many"
+msgstr "Cuando hay muchos"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the switch's state, off"
+msgid "Off"
+msgstr "Desactivado"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the box for a small count"
+msgid "When there are a few"
+msgstr "Cuando hay unos pocos"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: a change someone took back before it went live"
+msgid "Withdrawn"
+msgstr "Retirado"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the list when no change was lost to an update"
+msgid "Nothing needs a look."
+msgstr "Nada necesita revisión."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: saves the new words"
+msgid "Save"
+msgstr "Guardar"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: accepts a drafted translation"
+msgid "Yes"
+msgstr "Sí"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: change just one of the places the words appear in"
+msgid "Only place {n}"
+msgstr "Solo el lugar {n}"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the list's tabs, read aloud"
+msgid "Words lists"
+msgstr "Listas de palabras"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the title of the list"
+msgid "Words waiting"
+msgstr "Palabras en espera"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the list's tab of everything that happened"
+msgid "History"
+msgstr "Historial"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the same words are used in more than one place"
+msgid "These words appear in {places} places here"
+msgstr "Estas palabras aparecen en {places} lugares aquí"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: a box of a plural is missing"
+msgid "Every box needs words. Fill in each one."
+msgstr "Cada cuadro necesita palabras. Llene todos."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: a fixed part is missing from the box"
+msgid "Keep {part} in your words. It fills itself in."
+msgstr "Deje {part} en sus palabras. Se llena solo."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: no Spanish was drafted for this change"
+msgid "Spanish keeps its old words."
+msgstr "El español conserva sus palabras anteriores."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: does what the tap would have done"
+msgid "Go there"
+msgstr "Ir allí"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: a fixed part is missing, no name"
+msgid "One of the fixed parts is missing. Keep each of them in your words."
+msgstr "Falta una de las partes fijas. Deje cada una en sus palabras."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: opens the editor on a drafted translation"
+msgid "Change"
+msgstr "Cambiar"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: a founder makes every waiting change live at once"
+msgid "Publish now"
+msgstr "Publicar ahora"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+msgctxt "edit words: the box for a count of none"
+msgid "When there are none"
+msgstr "Cuando no hay ninguno"
