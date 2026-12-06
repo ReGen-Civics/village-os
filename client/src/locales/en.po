@@ -6375,6 +6375,7 @@ msgid "Paste the Google Doc link"
 msgstr "Paste the Google Doc link"
 
 #: client/src/components/governance/AboutYouField.tsx
+#: client/src/components/openProposal/PlaceQuestions.tsx
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "proposal form check, the three questions"
 msgid "Choose where you live: nearby, planning to move nearby, or not planning to live nearby."
@@ -12219,6 +12220,7 @@ msgid "{total} in all"
 msgstr "{total} in all"
 
 #: client/src/components/governance/AboutYouField.tsx
+#: client/src/components/openProposal/PlaceQuestions.tsx
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "proposal form check, the three questions"
 msgid "Say whether you'd want to live in the village yourself."
@@ -20698,6 +20700,7 @@ msgid "Commitment is set under Clocks, as commitmentPct, in steps of 10."
 msgstr "Commitment is set under Clocks, as commitmentPct, in steps of 10."
 
 #: client/src/components/governance/AboutYouField.tsx
+#: client/src/components/openProposal/PlaceQuestions.tsx
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "proposal form check, the three questions"
 msgid "Say how many years you've done this kind of work, from 0 to 20 or more."
@@ -25579,6 +25582,11 @@ msgstr "When off, only members can request a stay; visitors see the catalog but 
 msgctxt "open proposal decide: review.notInviteNo"
 msgid "Keep reading"
 msgstr "Keep reading"
+
+#: client/src/pages/VillageWelcome.tsx
+msgctxt "village welcome: a door card"
+msgid "How we decide"
+msgstr "How we decide"
 
 #: client/src/components/admin/garden/places.ts
 msgctxt "garden place"
@@ -32759,6 +32767,11 @@ msgstr "Send gratitude with a message, from your own cycle budget"
 msgid "Update what I will contribute"
 msgstr "Update what I will contribute"
 
+#: client/src/components/OnchainCard.tsx
+msgctxt "OnchainCard, label"
+msgid "Treasury holds"
+msgstr "Treasury holds"
+
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable progression.unlock.map.viewPeople, choice none, label"
 msgid "Never by stage (role or badge only)"
@@ -37491,6 +37504,11 @@ msgctxt "onboarding path: failed"
 msgid "The onboarding path did not load."
 msgstr "The onboarding path did not load."
 
+#: client/src/pages/VillageWelcome.tsx
+msgctxt "village welcome: a door card, the recognition token's wall"
+msgid "{tokenName} Wall"
+msgstr "{tokenName} Wall"
+
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: why a notice of this kind matters, kind ballot_opened"
 msgid "The village opened a vote and you are on the roll for it. Your answer counts toward the outcome."
@@ -38503,6 +38521,11 @@ msgctxt "the bell: why a notice of this kind matters, kind role_proposal_window_
 msgid "Planning for next season is open. Propose the roles you will hold."
 msgstr "Planning for next season is open. Propose the roles you will hold."
 
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: what a tag mark inside a sentence is"
+msgid "A mark like <0> and </0> holds a link, an icon or a word with its own look: keep it around the same words."
+msgstr "A mark like <0> and </0> holds a link, an icon or a word with its own look: keep it around the same words."
+
 #: client/src/components/admin/gate/NextAct.tsx
 msgctxt "admin gate, the applicant when their name is not known"
 msgid "the applicant"
@@ -38945,6 +38968,11 @@ msgstr "Nothing you type to a guide is used to choose people for roles."
 msgctxt "module map, benefit 3"
 msgid "A concierge routes offers of help to the right person"
 msgstr "A concierge routes offers of help to the right person"
+
+#: client/src/components/words/WordsChoice.tsx
+msgctxt "edit words: the choice beside words on a button that opens a menu, open it"
+msgid "Open the menu"
+msgstr "Open the menu"
 
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, where full access is changed"
@@ -48026,6 +48054,11 @@ msgstr "{n} updates on moon recaps."
 msgctxt "the Fire, the due vital's door"
 msgid "Show them"
 msgstr "Show them"
+
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, placeholder"
+msgid "Reason (shown to members)"
+msgstr "Reason (shown to members)"
 
 #: client/src/components/companionWelcome/LensSheet.tsx
 msgctxt "companion welcome"
@@ -59474,6 +59507,11 @@ msgctxt "Admin, p"
 msgid "No introductions yet."
 msgstr "No introductions yet."
 
+#: client/src/pages/VillageWelcome.tsx
+msgctxt "village welcome: a door card"
+msgid "Quests"
+msgstr "Quests"
+
 #: client/src/components/modules/SuggestDial.tsx
 msgid "{changes, plural, one {Added. {title} has # change.} other {Added. {title} has # changes.}}"
 msgstr "{changes, plural, one {Added. {title} has # change.} other {Added. {title} has # changes.}}"
@@ -62631,6 +62669,11 @@ msgstr "{0} by {1}, density {2}"
 msgctxt "Opportunities, h1"
 msgid "Business Opportunities"
 msgstr "Business Opportunities"
+
+#: client/src/pages/VillageWelcome.tsx
+msgctxt "village welcome: a door card"
+msgid "Who has helped whom."
+msgstr "Who has helped whom."
 
 #: client/src/components/journey/StewardQuestionForm.tsx
 msgctxt "steward question form"
@@ -82862,6 +82905,11 @@ msgctxt "the bell: why a notice of this kind matters, kind my_task_asked"
 msgid "Someone asked you for a task on your own list. Open your list to see who."
 msgstr "Someone asked you for a task on your own list. Open your list to see who."
 
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, placeholder"
+msgid "Why is it safe to resume? (a sentence)"
+msgstr "Why is it safe to resume? (a sentence)"
+
 #: client/src/components/admin/fire/FixCard.tsx
 msgctxt "the Fire, fixes board: save the work order"
 msgid "Save the work order"
@@ -83622,6 +83670,11 @@ msgstr "Remove the picture"
 msgctxt "admin gate story"
 msgid "{name} confirmed their address."
 msgstr "{name} confirmed their address."
+
+#: client/src/pages/VillageWelcome.tsx
+msgctxt "village welcome: a door card"
+msgid "Who holds which power, and how a proposal becomes a decision."
+msgstr "Who holds which power, and how a proposal becomes a decision."
 
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: clockWaiting"
@@ -89453,6 +89506,11 @@ msgctxt "road to launch, where an item comes from"
 msgid "Launch requirement"
 msgstr "Launch requirement"
 
+#: client/src/pages/VillageWelcome.tsx
+msgctxt "village welcome: a door card"
+msgid "The work this village needs, open for anyone."
+msgstr "The work this village needs, open for anyone."
+
 #: client/src/components/openProposal/RoleCardBridge.tsx
 msgid "No goal of {roleName} picked"
 msgstr "No goal of {roleName} picked"
@@ -92217,7 +92275,7 @@ msgctxt "role editor"
 msgid "Who can hold it"
 msgstr "Who can hold it"
 
-#. placeholder {0}: data.swapReasons[t.slug]
+#. placeholder {0}: data.swapReasons[tok.slug]
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, p"
 msgid "Not swappable: {0}"
@@ -97477,6 +97535,11 @@ msgstr "This village is already issuing {tokens}, and that does not restart. The
 msgctxt "open proposal side by side"
 msgid "No goal for {roleName}"
 msgstr "No goal for {roleName}"
+
+#: client/src/components/OnchainCard.tsx
+msgctxt "OnchainCard, label"
+msgid "Total supply"
+msgstr "Total supply"
 
 #: client/src/components/roleCard/frontWords.ts
 #~ msgctxt "role card front: the last day to apply, as plain text beside the card"

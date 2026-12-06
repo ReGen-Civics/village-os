@@ -7525,6 +7525,7 @@ msgstr "Pegue el enlace del documento de Google"
 
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/governance/AboutYouField.tsx
+#: client/src/components/openProposal/PlaceQuestions.tsx
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "proposal form check, the three questions"
 msgid "Choose where you live: nearby, planning to move nearby, or not planning to live nearby."
@@ -14394,6 +14395,7 @@ msgstr "{total} en total"
 
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/governance/AboutYouField.tsx
+#: client/src/components/openProposal/PlaceQuestions.tsx
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "proposal form check, the three questions"
 msgid "Say whether you'd want to live in the village yourself."
@@ -24389,6 +24391,7 @@ msgstr "El compromiso se fija en Tiempo, como commitmentPct, en pasos de 10."
 
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/governance/AboutYouField.tsx
+#: client/src/components/openProposal/PlaceQuestions.tsx
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "proposal form check, the three questions"
 msgid "Say how many years you've done this kind of work, from 0 to 20 or more."
@@ -30127,11 +30130,11 @@ msgctxt "open proposal decide: review.notInviteNo"
 msgid "Keep reading"
 msgstr "Seguir leyendo"
 
-# needs-native-review: the neutral village welcome, 26 Nov 2026
+# needs-native-review: the welcome door cards, compiled at last (the Edit words sweep), 6 Dec 2026
 #: client/src/pages/VillageWelcome.tsx
-#~ msgctxt "village welcome: a door card"
-#~ msgid "How we decide"
-#~ msgstr "Cómo decidimos"
+msgctxt "village welcome: a door card"
+msgid "How we decide"
+msgstr "Cómo decidimos"
 
 # needs-native-review: the Admin Garden's look, 27 Nov 2026
 #: client/src/components/admin/garden/places.ts
@@ -38613,6 +38616,12 @@ msgstr "Envíe gratitud con un mensaje, desde su propio presupuesto del ciclo"
 msgid "Update what I will contribute"
 msgstr "Actualizar lo que voy a aportar"
 
+# needs-native-review: the token card's labels, compiled at last (the Edit words sweep), 6 Dec 2026
+#: client/src/components/OnchainCard.tsx
+msgctxt "OnchainCard, label"
+msgid "Treasury holds"
+msgstr "La tesorería tiene"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable progression.unlock.map.viewPeople, choice none, label"
@@ -44193,11 +44202,11 @@ msgctxt "onboarding path: failed"
 msgid "The onboarding path did not load."
 msgstr "El camino de incorporación no cargó."
 
-# needs-native-review: the neutral village welcome, 26 Nov 2026
+# needs-native-review: the welcome door cards, compiled at last (the Edit words sweep), 6 Dec 2026
 #: client/src/pages/VillageWelcome.tsx
-#~ msgctxt "village welcome: a door card, the recognition token's wall"
-#~ msgid "{tokenName} Wall"
-#~ msgstr "Muro de {tokenName}"
+msgctxt "village welcome: a door card, the recognition token's wall"
+msgid "{tokenName} Wall"
+msgstr "Muro de {tokenName}"
 
 # needs-native-review: the bell, 26 Nov 2026
 #: client/src/lib/noticeKindWordsI18n.ts
@@ -45392,6 +45401,12 @@ msgstr "La planificación de la próxima temporada está abierta. Proponga los r
 #~ msgid "See the other ways to build"
 #~ msgstr "Ver las otras formas de construir"
 
+# needs-native-review: Edit words, the live sweep, 6 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: what a tag mark inside a sentence is"
+msgid "A mark like <0> and </0> holds a link, an icon or a word with its own look: keep it around the same words."
+msgstr "Una marca como <0> y </0> sostiene un enlace, un icono o una palabra con su propio estilo: déjela alrededor de las mismas palabras."
+
 # needs-native-review: what the Gate's Next act panel says before a press, 29 Nov 2026
 #: client/src/components/admin/gate/NextAct.tsx
 msgctxt "admin gate, the applicant when their name is not known"
@@ -45918,6 +45933,12 @@ msgstr "Nada de lo que escriba a una guía se usa para escoger personas para los
 msgctxt "module map, benefit 3"
 msgid "A concierge routes offers of help to the right person"
 msgstr "Un conserje dirige las ofertas de ayuda a la persona indicada"
+
+# needs-native-review: Edit words, the live sweep, 6 Dec 2026
+#: client/src/components/words/WordsChoice.tsx
+msgctxt "edit words: the choice beside words on a button that opens a menu, open it"
+msgid "Open the menu"
+msgstr "Abrir el menú"
 
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, where full access is changed"
@@ -56639,6 +56660,12 @@ msgstr "{n} novedades sobre resúmenes de luna."
 msgctxt "the Fire, the due vital's door"
 msgid "Show them"
 msgstr "Mostrarlos"
+
+# needs-native-review: the exchange's swap boxes, compiled at last (the Edit words sweep), 6 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, placeholder"
+msgid "Reason (shown to members)"
+msgstr "Motivo (lo ven los miembros)"
 
 #: client/src/components/companionWelcome/LensSheet.tsx
 msgctxt "companion welcome"
@@ -70127,11 +70154,11 @@ msgctxt "Admin, p"
 msgid "No introductions yet."
 msgstr "Todavía no hay presentaciones."
 
-# needs-native-review: the neutral village welcome, 26 Nov 2026
+# needs-native-review: the welcome door cards, compiled at last (the Edit words sweep), 6 Dec 2026
 #: client/src/pages/VillageWelcome.tsx
-#~ msgctxt "village welcome: a door card"
-#~ msgid "Quests"
-#~ msgstr "Misiones"
+msgctxt "village welcome: a door card"
+msgid "Quests"
+msgstr "Misiones"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/modules/SuggestDial.tsx
@@ -73850,11 +73877,11 @@ msgctxt "Opportunities, h1"
 msgid "Business Opportunities"
 msgstr "Oportunidades de negocio"
 
-# needs-native-review: the neutral village welcome, 26 Nov 2026
+# needs-native-review: the welcome door cards, compiled at last (the Edit words sweep), 6 Dec 2026
 #: client/src/pages/VillageWelcome.tsx
-#~ msgctxt "village welcome: a door card"
-#~ msgid "Who has helped whom."
-#~ msgstr "Quién ha ayudado a quién."
+msgctxt "village welcome: a door card"
+msgid "Who has helped whom."
+msgstr "Quién ha ayudado a quién."
 
 #: client/src/components/journey/StewardQuestionForm.tsx
 msgctxt "steward question form"
@@ -97757,6 +97784,12 @@ msgctxt "the bell: why a notice of this kind matters, kind my_task_asked"
 msgid "Someone asked you for a task on your own list. Open your list to see who."
 msgstr "Alguien le pidió una tarea de su propia lista. Abra su lista para ver quién."
 
+# needs-native-review: the exchange's swap boxes, compiled at last (the Edit words sweep), 6 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, placeholder"
+msgid "Why is it safe to resume? (a sentence)"
+msgstr "¿Por qué es seguro reanudar? (una frase)"
+
 # needs-native-review: the Fire's board of Fixes & features, 4 Dec 2026
 #: client/src/components/admin/fire/FixCard.tsx
 msgctxt "the Fire, fixes board: save the work order"
@@ -98673,11 +98706,11 @@ msgctxt "admin gate story"
 msgid "{name} confirmed their address."
 msgstr "{name} confirmó su dirección."
 
-# needs-native-review: the neutral village welcome, 26 Nov 2026
+# needs-native-review: the welcome door cards, compiled at last (the Edit words sweep), 6 Dec 2026
 #: client/src/pages/VillageWelcome.tsx
-#~ msgctxt "village welcome: a door card"
-#~ msgid "Who holds which power, and how a proposal becomes a decision."
-#~ msgstr "Quién tiene cada poder, y cómo una propuesta se convierte en una decisión."
+msgctxt "village welcome: a door card"
+msgid "Who holds which power, and how a proposal becomes a decision."
+msgstr "Quién tiene cada poder, y cómo una propuesta se convierte en una decisión."
 
 # needs-native-review: the live session room, 26 Nov 2026
 #: client/src/components/sessions/roomWords.ts
@@ -105526,11 +105559,11 @@ msgctxt "road to launch, where an item comes from"
 msgid "Launch requirement"
 msgstr "Requisito del lanzamiento"
 
-# needs-native-review: the neutral village welcome, 26 Nov 2026
+# needs-native-review: the welcome door cards, compiled at last (the Edit words sweep), 6 Dec 2026
 #: client/src/pages/VillageWelcome.tsx
-#~ msgctxt "village welcome: a door card"
-#~ msgid "The work this village needs, open for anyone."
-#~ msgstr "El trabajo que necesita esta aldea, abierto a todas las personas."
+msgctxt "village welcome: a door card"
+msgid "The work this village needs, open for anyone."
+msgstr "El trabajo que necesita esta aldea, abierto a todas las personas."
 
 #: client/src/components/openProposal/RoleCardBridge.tsx
 msgid "No goal of {roleName} picked"
@@ -108790,7 +108823,7 @@ msgid "Who can hold it"
 msgstr "Quién puede ocuparlo"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
-#. placeholder {0}: data.swapReasons[t.slug]
+#. placeholder {0}: data.swapReasons[tok.slug]
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, p"
 msgid "Not swappable: {0}"
@@ -114989,6 +115022,12 @@ msgstr "Esta aldea ya emite {tokens}, y eso no se reinicia. El día en que esta 
 msgctxt "open proposal side by side"
 msgid "No goal for {roleName}"
 msgstr "Ninguna meta para “{roleName}”"
+
+# needs-native-review: the token card's labels, compiled at last (the Edit words sweep), 6 Dec 2026
+#: client/src/components/OnchainCard.tsx
+msgctxt "OnchainCard, label"
+msgid "Total supply"
+msgstr "Suministro total"
 
 # needs-native-review: the role card's last day to apply as plain text, 26 Nov 2026
 #: client/src/components/roleCard/frontWords.ts
