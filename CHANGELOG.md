@@ -42,6 +42,25 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.51 (2026-12-06)
+
+### What changed for your village
+
+Two things found by using Edit words on a live village.
+
+- **A sentence with an explained word can be tapped.** A sentence holding a word that opens an explanation, such as "Quests pay in Village Credits and Village Voice", said it could not be changed. Edit words now reads only the words you can see, so these open the editor like any other.
+- **No code marks in the box.** A sentence that starts or ends with an icon or a link showed a mark such as `<0/>` in the box and asked you to keep it. The box now holds only the words, and the icon or link stays where it was when you save.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No.
+
+---
+
 ## 1.4.50 (2026-12-06)
 
 ### What changed for your village

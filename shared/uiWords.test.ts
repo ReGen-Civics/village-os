@@ -1,7 +1,7 @@
 import { compileMessageOrThrow } from "@lingui/message-utils/compileMessage";
 import { setupI18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
-import { editable, fromFields, plainText, sameShape, toFields, WORDS_MAX, type Compiled } from "./uiWords";
+import { edgesOf, editable, fixedInBoxes, fromFields, plainText, sameShape, toFields, WORDS_MAX, type Compiled } from "./uiWords";
 
 /** What the build makes of a message: an array, whatever the compiler hands back. */
 function c(message: string): Compiled {
@@ -275,5 +275,37 @@ describe("plainText", () => {
   it("never throws", () => {
     expect(plainText(null as never)).toBe("");
     expect(() => plainText([["a", "plural", 5]] as never)).not.toThrow();
+  });
+});
+
+describe("edgesOf: the tags at the edges of a box stay out of it", () => {
+  const whole = (t: string) => {
+    const e = edgesOf(t);
+    return e.before + e.middle + e.after;
+  };
+  it("keeps an icon in front of the words out of the box", () => {
+    expect(edgesOf("<0/>Pick up where you left off")).toEqual({ before: "<0/>", middle: "Pick up where you left off", after: "" });
+    expect(edgesOf("<0/> Pick up")).toEqual({ before: "<0/> ", middle: "Pick up", after: "" });
+  });
+  it("keeps a tag that wraps the whole sentence out of the box", () => {
+    expect(edgesOf("<0>Open the map</0>")).toEqual({ before: "<0>", middle: "Open the map", after: "</0>" });
+    expect(edgesOf("<0/><1>Go on</1><2/>")).toEqual({ before: "<0/><1>", middle: "Go on", after: "</1><2/>" });
+  });
+  it("leaves a tag inside the words where it is, and never takes half of a pair", () => {
+    expect(edgesOf("Paid <0>here</0> today")).toEqual({ before: "", middle: "Paid <0>here</0> today", after: "" });
+    expect(edgesOf("<0>Paid</0> today")).toEqual({ before: "", middle: "<0>Paid</0> today", after: "" });
+    expect(edgesOf("<1/><0>Paid</0> today")).toEqual({ before: "<1/>", middle: "<0>Paid</0> today", after: "" });
+  });
+  it("takes nothing from a box with no words of its own", () => {
+    expect(edgesOf("<0/>")).toEqual({ before: "", middle: "<0/>", after: "" });
+    expect(edgesOf("<0/>{name}")).toEqual({ before: "", middle: "<0/>{name}", after: "" });
+    expect(edgesOf("")).toEqual({ before: "", middle: "", after: "" });
+  });
+  it("gives back exactly the text it was handed", () => {
+    for (const t of ["<0/>Pick up", "<0>a</0>", "x <0/>", " <0/> a <1/> ", "<0><1>a</1></0>", "a</0>", "<0>a"]) expect(whole(t)).toBe(t);
+  });
+  it("lists only the fixed parts still written in a box", () => {
+    expect(fixedInBoxes(["<0/>"], ["Pick up where you left off"])).toEqual([]);
+    expect(fixedInBoxes(["{n}", "<0>…</0>", "<1/>"], ["Paid {n} <0>here</0>"])).toEqual(["{n}", "<0>…</0>"]);
   });
 });

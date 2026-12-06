@@ -47,6 +47,30 @@ describe("findWords", () => {
     expect(fromTag?.matches[0].id).toBe(fromBlock?.matches[0].id);
   });
 
+  it("finds a sentence that holds a word with a tooltip, from the sentence or from the word (found on the live village)", () => {
+    // As the glossary draws a word: the word, and its explanation hidden beside it, inside the sentence's element.
+    const Gloss = ({ children }: { children?: React.ReactNode }) => (
+      <span>
+        <span role="button" data-testid="w">
+          {children}
+        </span>
+        <span role="tooltip" hidden>
+          {"An explanation of the word."}
+        </span>
+      </span>
+    );
+    startWordsIndex();
+    render(
+      <p data-testid="p">
+        <Trans>
+          Quests pay in <Gloss>Village Credits</Gloss> today
+        </Trans>
+      </p>,
+    );
+    expect(findWords(screen.getByTestId("p"))?.text).toBe("Quests pay in Village Credits today");
+    expect(findWords(screen.getByTestId("w"))?.text).toBe("Quests pay in Village Credits today");
+  });
+
   it("returns both messages when two messages have the same text", () => {
     startWordsIndex();
     render(
