@@ -42,6 +42,29 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.50 (2026-12-06)
+
+### What changed for your village
+
+**Edit words: change the app's own words where you read them.**
+
+- **Turn it on from the menu.** A person who may write the village's page words sees "Edit words" in the menu. With it on, a thin bar sits at the top of the screen and any words you tap open a small editor. You type the new words, press Save, and the page shows them at once, to you alone.
+- **Everyone else sees them at the daily publish.** Your changes wait in "Words waiting" (open it from the bar's count) and go live for everyone at 04:00 in the village's own time. A founder can press "Publish now" to send them at once. Each one can be undone while it waits, and a live change can be put back to the platform's words.
+- **Binding screens stay closed.** Words on sign-in, payment, agreement, consent, leaving, voting and value screens, and the pieces only those screens show, can never be changed this way. Tapping them says so, and a change for them is asked for through Fixes & features.
+- **Spanish follows with a yes.** When you change an English sentence that has Spanish, a Spanish draft of your new words waits beside it for a person to say yes. Until then Spanish readers keep the Spanish they had. Undoing the English withdraws its draft.
+- **Two new settings,** under Admin, Game Mechanics, Platform: "Let admins change the app's words in place" (on) and "Hour the changed words go live" (4). Off hides the switch and refuses every change; words already live keep showing.
+- **It costs visitors nothing.** A village with no changes makes no extra request, and changes that are live arrive as one small file.
+
+### What you must do
+
+Nothing. The people who already hold the power to write the village's page words can use it straight away.
+
+### Does it touch your data
+
+Yes, by adding. Migration 0458 adds one new table, `ui_word_changes`, that holds each change and its history. Nothing existing is altered. Going back to 1.4.49 leaves the table in place and unused, and the app shows the platform's words again.
+
+---
+
 ## 1.4.49 (2026-12-05)
 
 ### What changed for your village
