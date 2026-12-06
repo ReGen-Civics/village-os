@@ -504,6 +504,12 @@ msgctxt "player card, across one"
 msgid "Across my role"
 msgstr "En todo mi rol"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: a lost change someone let go"
+msgid "Dismissed"
+msgstr "Descartado"
+
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, the first shelf"
 msgid "A person's alone"
@@ -4577,6 +4583,12 @@ msgstr "Fijo por mes, prorrateado por días"
 #~ msgid "Allowances refill when this calendar month turns, on {date}."
 #~ msgstr "Las asignaciones se renuevan cuando cambia este mes del calendario, el {date}."
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: the new words equal the platform's words"
+msgid "That matches the platform's own words. Use Put back the platform's words instead."
+msgstr "Eso es igual a las palabras de la plataforma. Use mejor Devolver las palabras de la plataforma."
+
 #: client/src/components/circleCard/HearthSections.tsx
 msgctxt "circle hearth, quiet"
 msgid "Propose a role for this circle"
@@ -4745,6 +4757,12 @@ msgctxt "OpenProposalsPanel, p"
 msgid "Aim: {0}"
 msgstr "Meta: {0}"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: read aloud after a save"
+msgid "Saved. It is waiting to go live for everyone."
+msgstr "Guardado. Está esperando para publicarse para todos."
+
 # needs-native-review: new words, 23 Nov 2026
 #: client/src/components/roleCard/lineupParts.tsx
 msgctxt "role card status pill: an open role on a paid track"
@@ -4762,6 +4780,12 @@ msgstr "La aldea dijo que no. Quien cerró la votación dejó escrito el razonam
 msgctxt "label of an answer box"
 msgid "Your answer"
 msgstr "Su respuesta"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: the box is empty"
+msgid "Write something here, or put the platform's words back."
+msgstr "Escriba algo aquí, o devuelva las palabras de la plataforma."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/QuestSafetyEditor.tsx
@@ -9310,6 +9334,12 @@ msgstr "Hace más de {d} días"
 msgctxt "SeasonalFestivals, p"
 msgid "Now"
 msgstr "Ahora"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: the list's tab of changes whose sentence is gone"
+msgid "Needs a look"
+msgstr "Necesita revisión"
 
 # needs-native-review: "proposal" everywhere, the Gate's own words, 30 Nov 2026
 #: client/src/components/admin/gate/Board.tsx
@@ -16646,6 +16676,12 @@ msgctxt "game variable library.escrow_pct, description"
 msgid "The deposit locked while an item is out, as a share of its appraised value. Returned at settle, minus wear and damage."
 msgstr "El depósito retenido mientras un artículo está prestado, como parte de su valor avaluado. Se devuelve al liquidar, menos el desgaste y los daños."
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: the box for any other count"
+msgid "When there are more"
+msgstr "Cuando hay más"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: notCounted.length
 #. placeholder {1}: reasons.join("; ")
@@ -16818,6 +16854,12 @@ msgstr "{n} solicitudes tienen referencias esperando a que alguien las tome."
 msgctxt "admin compare"
 msgid "{0} proposals"
 msgstr "{0} propuestas"
+
+# needs-native-review: Edit words, joined screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: the label over the box after a count's words"
+msgid "The words after"
+msgstr "Las palabras de después"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: priced(r.atCommitment, r.full.currency, r.full.per)
@@ -17747,6 +17789,13 @@ msgstr "Qué es"
 msgctxt "role editor"
 msgid "Budget line"
 msgstr "Partida del presupuesto"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: removes the village's change"
+msgid "Put back the platform's words"
+msgstr "Devolver las palabras de la plataforma"
 
 # needs-native-review: the guide's rules, her advice and the money dial, 28 Nov 2026
 #: client/src/components/admin/dock/dockWords.tsx
@@ -18964,6 +19013,12 @@ msgctxt "game variable org.founding_first_cycle, label"
 msgid "What the first cycle looks like"
 msgstr "Cómo es el primer ciclo"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: opens Fixes and features with the words filled in"
+msgid "Ask for a change"
+msgstr "Pedir un cambio"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/PlayersTab.tsx
 msgctxt "PlayersTab, toast"
@@ -19158,6 +19213,12 @@ msgstr "Diseño Humano y Claves Genéticas en el tablero de borradores de roles"
 #~ msgctxt "garden view switch"
 #~ msgid "What leads this page"
 #~ msgstr "Qué va primero en esta página"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: a change that puts the platform's words back"
+msgid "The platform's words go back."
+msgstr "Vuelven las palabras de la plataforma."
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/circles/CirclePicker.tsx
@@ -19849,6 +19910,12 @@ msgstr "{agent} indica una cifra en dólares estadounidenses. Esta aldea fija el
 msgctxt "visitor profile: an application's status"
 msgid "Withdrawn"
 msgstr "Retirada"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: the label over the one box"
+msgid "Your words"
+msgstr "Sus palabras"
 
 # needs-native-review: the Power groups page, 1 Dec 2026
 #: client/src/components/admin/powerGroups/powerGroupsWords.ts
@@ -20832,6 +20899,12 @@ msgctxt "road to launch, what a stone is for"
 msgid "What members gave before the Game began, recorded so the launch can honour it."
 msgstr "Lo que las personas miembros aportaron antes de que empezara el Juego, registrado para que el lanzamiento lo honre."
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: the list when no change is waiting"
+msgid "Nothing is waiting."
+msgstr "No hay nada en espera."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Decisions.tsx
 msgctxt "Decisions, p"
@@ -21176,6 +21249,13 @@ msgstr "Abrir las misiones"
 #: client/src/components/canvas/ConflictAgreementPublic.tsx
 msgid "The agreement this vote would adopt"
 msgstr "El acuerdo que adoptaría esta votación"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: the editor's close button, read aloud"
+msgid "Close"
+msgstr "Cerrar"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/NeedCard.tsx
@@ -21591,6 +21671,12 @@ msgstr "Empieza {at}"
 msgctxt "ModuleStewardPanel, p"
 msgid "Who can see it"
 msgstr "Quién puede verlo"
+
+# needs-native-review: Edit words, joined screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: the list when the desk did not answer"
+msgid "The list did not load. Reload the page and try again."
+msgstr "La lista no cargó. Vuelva a cargar la página e intente de nuevo."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 24 Nov 2026
@@ -25424,6 +25510,12 @@ msgctxt "role draft character count"
 msgid "{n} open roles fit"
 msgstr "{n} roles abiertos encajan"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/EditWords.tsx
+msgctxt "edit words: read aloud when the keyboard path finds nothing"
+msgid "There are no words on this page that can be changed."
+msgstr "En esta página no hay palabras que se puedan cambiar."
+
 # needs-native-review: the applicant's walk and the onboarding path, 26 Nov 2026
 #: client/src/components/profile/onboardingPathWords.ts
 msgctxt "onboarding path: due"
@@ -27012,6 +27104,12 @@ msgctxt "library shelf, adding a language, brief"
 msgid "New languages come with updates."
 msgstr "Los idiomas nuevos llegan con actualizaciones."
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsBar.tsx
+msgctxt "edit words: the count button's name, read aloud"
+msgid "Words waiting: {count}. Open the list."
+msgstr "Palabras en espera: {count}. Abrir la lista."
+
 # needs-native-review: the bell, 26 Nov 2026
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: why a notice of this kind matters, kind introduction"
@@ -28287,6 +28385,12 @@ msgstr "Los giros de esta luna"
 msgctxt "admin helper, proposal: new value"
 msgid "Becomes"
 msgstr "Pasa a ser"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: the box for an exact count"
+msgid "When there are exactly {count}"
+msgstr "Cuando hay exactamente {count}"
 
 #: client/src/components/governance/TermsOnOfferField.tsx
 #~ msgid "The village agrees this role's terms with whoever holds it."
@@ -30217,6 +30321,12 @@ msgstr "No elijas ninguna para incluir todas las etapas. Las propuestas retirada
 msgctxt "game variable payments.donation_max_usd, label"
 msgid "Largest checkout donation"
 msgstr "Donación más grande en el pago"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: an example of how a box reads with a number in it"
+msgid "Example: {example}"
+msgstr "Ejemplo: {example}"
 
 # needs-native-review: profile overhaul, the settings page, 25 Nov 2026
 #: client/src/components/profile/PrivacyPanel.tsx
@@ -33527,6 +33637,12 @@ msgctxt "commitment on the roles card: the note and history disclosure"
 msgid "A note, and what you said before"
 msgstr "Una nota, y lo que dijiste antes"
 
+# needs-native-review: Edit words, joined screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: when waiting changes go live, later today"
+msgid "These go live for everyone today at {hour}"
+msgstr "Estos cambios se publican para todos hoy a las {hour}"
+
 # needs-native-review: the org chart draft page, 26 Nov 2026
 #: client/src/components/orgDraft/DraftChangeCard.tsx
 msgctxt "draft page"
@@ -34863,6 +34979,12 @@ msgstr "El correo está conectado y el módulo de comunicaciones está apagado. 
 msgctxt "the Spring, Now: the failures report is not current"
 msgid "The failures report's last run ran out of time, so parts of its list may be out of date."
 msgstr ""
+
+# needs-native-review: Edit words, the review pass, 6 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: what a numbered fixed part of a sentence is"
+msgid "The app fills in each one, for example with a number or a name."
+msgstr "La aplicación completa cada una, por ejemplo con un número o un nombre."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/MenuPanel.tsx
@@ -37028,6 +37150,12 @@ msgctxt "the bell: several notices of one kind batched into a line, kind ballot_
 msgid "{n} advisory votes closed."
 msgstr "Cerraron {n} votaciones consultivas."
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/EditWords.tsx
+msgctxt "edit words: read aloud as the keyboard's ring moves"
+msgid "Words {n} of {total}: {words}. Press Enter to change them."
+msgstr "Palabras {n} de {total}: {words}. Presione Enter para cambiarlas."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/commandCentre/PlanEditor.tsx
 msgctxt "PlanEditor, label"
@@ -37257,6 +37385,12 @@ msgstr "Descartar"
 msgctxt "role card"
 msgid "Showing what it does."
 msgstr "Mostrando lo que hace."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: the note for words that cannot be changed here"
+msgid "These words come from your village's own content or cannot be changed here yet."
+msgstr "Estas palabras vienen del contenido propio de su aldea o todavía no se pueden cambiar aquí."
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
@@ -37776,6 +37910,12 @@ msgstr "Empezar"
 msgctxt "funding rounds"
 msgid "Rough cost:"
 msgstr "Costo aproximado:"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: a change a later one took the place of"
+msgid "Replaced by a newer change"
+msgstr "Reemplazado por un cambio más nuevo"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
@@ -38297,6 +38437,12 @@ msgctxt "proposal wizard"
 msgid "The statement"
 msgstr "La declaración"
 
+# needs-native-review: Edit words, joined screens, 5 Dec 2026
+#: client/src/components/words/WordsChoice.tsx
+msgctxt "edit words: the small choice beside words in the menus, read aloud"
+msgid "What would you like to do?"
+msgstr "¿Qué le gustaría hacer?"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/StructureReview.tsx
 msgid "It moves into {theirCircle}."
@@ -38703,6 +38849,12 @@ msgstr "Nombre"
 msgctxt "GeneKeys, p"
 msgid "Step 2 of 2 · Your lines"
 msgstr "Paso 2 de 2 · Sus líneas"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: the editor's title"
+msgid "Change these words"
+msgstr "Cambiar estas palabras"
 
 # needs-native-review: the applicant's story on the Gate card, 30 Nov 2026
 #: client/src/components/admin/gate/CardTimeline.tsx
@@ -39883,6 +40035,12 @@ msgctxt "the bell: why a notice of this kind matters, kind role_appointed"
 msgid "A role is yours to hold. The role page says what it is accountable for."
 msgstr "Ahora usted tiene un rol. La página del rol dice de qué responde."
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: a translation a model drafted"
+msgid "Drafted for you. It does not go live until you say yes."
+msgstr "Redactado para usted. No se publica hasta que diga que sí."
+
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, who confirms a write"
 msgid "the agent confirms"
@@ -40125,6 +40283,12 @@ msgstr "Tiene una grabación de voz"
 msgctxt "Decision, h2"
 msgid "The village has decided this before"
 msgstr "La aldea ya decidió esto antes"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: change every place the words appear in"
+msgid "Change all {places}"
+msgstr "Cambiar los {places}"
 
 # needs-native-review: the Store's command centre, 2026-11-30
 #: client/src/components/admin/store/commandWords.ts
@@ -40377,6 +40541,12 @@ msgstr ""
 msgctxt "open proposal: the kicker above the two cards side by side"
 msgid "The cards"
 msgstr "Las tarjetas"
+
+# needs-native-review: Edit words, joined screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: the label over the box before a count's words"
+msgid "The words before"
+msgstr "Las palabras de antes"
 
 # needs-native-review: player card signs, 26 Nov 2026
 #: client/src/components/playerCard/roleSignMessages.ts
@@ -40792,6 +40962,12 @@ msgstr "Retirar"
 msgctxt "the Fire, fixes board: why Accepted is held on a red report"
 msgid "Accepted waits for a founder on a red report."
 msgstr "En un reporte rojo, Aceptado espera a una persona fundadora."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: the label over the words the village has live"
+msgid "Your village's words now"
+msgstr "Las palabras de su aldea ahora"
 
 #: client/src/components/openProposal/RoleCardBridge.tsx
 msgctxt "open proposal side by side"
@@ -44723,6 +44899,12 @@ msgctxt "guide dock, her advice on a setting a person changes"
 msgid "My advice"
 msgstr "Mi consejo"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/admin/greenhouse/place.ts
+msgctxt "greenhouse, the view of the words waiting to go live"
+msgid "Words"
+msgstr "Palabras"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/HomeBase.tsx
 msgctxt "HomeBase, aria-label"
@@ -46344,6 +46526,12 @@ msgctxt "venture redemption state"
 msgid "Cancelled"
 msgstr "Cancelado"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsBar.tsx
+msgctxt "edit words: turns the switch off"
+msgid "Done"
+msgstr "Listo"
+
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, the record: a filter"
 msgid "Redemptions"
@@ -46820,6 +47008,12 @@ msgstr "Comentarios"
 msgctxt "menu place: where a page sits"
 msgid "In {first}"
 msgstr "En {first}"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: closes the editor with nothing saved"
+msgid "Cancel"
+msgstr "Cancelar"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/NoticeWordsPanel.tsx
@@ -48806,6 +49000,12 @@ msgstr "{0}: {1} recibidos ({2} {tokenLower} + {3} reconocimientos) de {4} miemb
 msgctxt "governance now: newcomer"
 msgid "How to become a member"
 msgstr "Cómo hacerse miembro"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: a fixed part was added that the sentence does not have"
+msgid "{part} is not part of this sentence. Take it out."
+msgstr "{part} no forma parte de esta frase. Quítelo."
 
 # needs-native-review: first pass, shell, 24 Nov 2026
 #: client/src/components/RewardMoment.tsx
@@ -53011,6 +53211,13 @@ msgctxt "live session room: beginSession"
 msgid "Begin the session"
 msgstr "Comenzar la sesión"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: the switch's name over the editor"
+msgid "Edit words"
+msgstr "Editar palabras"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, td"
@@ -54237,6 +54444,12 @@ msgctxt "moon recap: SERA_STATE_WORDS: not_linked"
 msgid "Your Sera record is not linked yet. Add your items by hand."
 msgstr "Su registro de Sera aún no está vinculado. Agregue sus puntos a mano."
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: read aloud after putting the platform's words back"
+msgid "The platform's words are on their way back."
+msgstr "Las palabras de la plataforma ya van de regreso."
+
 # needs-native-review: the proposal wizard, 26 Nov 2026
 #: client/src/components/governance/wizardWords.ts
 msgctxt "proposal wizard"
@@ -55438,6 +55651,12 @@ msgctxt "road to launch, the vote stone while the vote is open"
 msgid "The vote is open."
 msgstr "La votación está abierta."
 
+# needs-native-review: the dial for the hour the changed words go live, 5 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable words.publish_hour, description"
+msgid "The hour of the day, in the village's own time zone, when every waiting change to the app's words goes live for everyone. 0 is midnight and 23 is eleven at night. A founder can also publish at once."
+msgstr "La hora del día, en la zona horaria propia de la aldea, en que todo cambio en espera de las palabras de la app se publica para todos. 0 es medianoche y 23 son las once de la noche. Un fundador también puede publicar de inmediato."
+
 #: client/src/components/roleCard/RolePieces.tsx
 msgctxt "role card: back to the stepped view"
 msgid "One piece at a time"
@@ -55529,6 +55748,12 @@ msgstr "Cola de revisión"
 #~ msgctxt "role card rewards: the proposal sets the pay"
 #~ msgid "Your proposal sets your rewards. Tell us what you'd deliver each month and how much of yourself that takes; that becomes your contract."
 #~ msgstr ""
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: a warning that longer words may not fit on a button"
+msgid "These words are much longer than before and may not fit on the button."
+msgstr "Estas palabras son mucho más largas que antes y quizá no quepan en el botón."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/profile/PowerHand.tsx
@@ -55957,6 +56182,12 @@ msgstr ""
 msgctxt "the Store, thanks for fixes: an account's total owed"
 msgid "Owed {0} {tokenName}"
 msgstr "Se debe {0} {tokenName}"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsBar.tsx
+msgctxt "edit words: ends the pause"
+msgid "Resume"
+msgstr "Reanudar"
 
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/dockWords.tsx
@@ -56949,6 +57180,12 @@ msgctxt "Admin, p"
 msgid "Disputes and chargebacks suspend purchasing automatically, across every module. Lift a suspension once the situation is resolved.{0}"
 msgstr "Las disputas y los contracargos suspenden las compras automáticamente, en todos los módulos. Levante una suspensión cuando la situación se resuelva.{0}"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/EditWordsMenuRow.tsx
+msgctxt "edit words: the switch's state, on"
+msgid "On"
+msgstr "Activado"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/GameMechanics.tsx
 msgctxt "GameMechanics, span"
@@ -57581,6 +57818,12 @@ msgstr "Trabajo real, en tierra real, al lado de personas que se están volviend
 msgctxt "budget upload error"
 msgid "The sheet has its column names and no lines under them."
 msgstr "La hoja tiene los nombres de sus columnas y ninguna línea debajo."
+
+# needs-native-review: Edit words, joined screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: the list when the server says no"
+msgid "Changing words is not open to you here, or it is switched off for this village."
+msgstr "Cambiar las palabras no está abierto para usted aquí, o está desactivado en esta aldea."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/canvas/CanvasSeason.tsx
@@ -58702,6 +58945,12 @@ msgctxt "admin garden, the Hall's Next card: the kind and the day it arrived"
 msgid "{what} · waiting since {since}"
 msgstr ""
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: a pair of fixed parts is broken"
+msgid "A fixed part that opens needs its closing partner. Keep each pair as it was."
+msgstr "Una parte fija que abre necesita la que la cierra. Deje cada par como estaba."
+
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/openProposal/PlaceQuestions.tsx
 #: client/src/components/profile/JoiningWordsRead.tsx
@@ -59534,6 +59783,12 @@ msgctxt "StageFloorPicker, label"
 msgid "Pick a stage floor"
 msgstr "Elija un piso de etapa"
 
+# needs-native-review: the bell's line for the words desk's daily publish, 5 Dec 2026
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: several notices of one kind batched into a line, kind words_live"
+msgid "{n} times your changes to the app's words went live."
+msgstr "{n} veces se publicaron sus cambios a las palabras de la app."
+
 #: client/src/components/openWork/statusWords.ts
 msgctxt "open work board: status mark, a quest done this moon"
 msgid "Done this moon"
@@ -59935,6 +60190,12 @@ msgstr "Leyendo su propuesta"
 msgctxt "JourneyWalk, p"
 msgid "Every email one person would get from this journey, and when. Nothing is sent."
 msgstr "Cada correo que una persona recibiría de este recorrido, y cuándo. No se envía nada."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: the list when no change is live"
+msgid "Nothing of yours is live yet."
+msgstr "Todavía no hay nada suyo publicado."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/TypographyPanel.tsx
@@ -64043,6 +64304,13 @@ msgctxt "module library, setup"
 msgid "Put the first items on the shelves and set your categories before going live."
 msgstr "Ponga los primeros objetos en los estantes y defina sus categorías antes de abrir."
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: the label over the platform's own words"
+msgid "The platform's words"
+msgstr "Las palabras de la plataforma"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/VoteWidget.tsx
 msgctxt "VoteWidget, p"
@@ -65391,6 +65659,12 @@ msgstr "La forma del pago que muestra cada tarjeta de rol en \"Cómo funciona la
 msgctxt "the bell: several notices of one kind batched into a line, kind feedback"
 msgid "{n} things you sent in were triaged."
 msgstr "Se revisaron {n} cosas que usted envió."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: lets a lost change go"
+msgid "Dismiss"
+msgstr "Descartar"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #. placeholder {0}: words === 1 ? "" : "s"
@@ -66741,6 +67015,11 @@ msgctxt "Badges, h1"
 msgid "Badges"
 msgstr "Insignias"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#~ msgctxt "edit words: the label over a box that depends on a choice"
+#~ msgid "When it is \"{key}\""
+#~ msgstr "Cuando es \"{key}\""
+
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: whoReads"
@@ -67053,6 +67332,12 @@ msgstr "con {withOthers}"
 msgctxt "garden band, nothing waits"
 msgid "The village is quiet this morning. Nothing needs you."
 msgstr "La aldea está tranquila esta mañana. Nada le necesita."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: the note for words on a binding screen"
+msgid "These words are part of a binding screen and are changed elsewhere."
+msgstr "Estas palabras forman parte de una pantalla de compromiso y se cambian en otro lugar."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/pages/Admin.tsx
@@ -69696,6 +69981,12 @@ msgctxt "player card, starts once adopted"
 msgid "Starts once adopted"
 msgstr "Comienza una vez adoptado"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: the label over the words the change makes"
+msgid "The new words"
+msgstr "Las palabras nuevas"
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable gratitude.base_budget, description"
@@ -71793,6 +72084,12 @@ msgctxt "Review, toast"
 msgid "Rejected"
 msgstr "Rechazado"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: a fixed part was added, no name"
+msgid "There is a fixed part here that this sentence does not have. Take it out."
+msgstr "Aquí hay una parte fija que esta frase no tiene. Quítela."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/PurposeStatementPanel.tsx
 msgctxt "PurposeStatementPanel, placeholder"
@@ -72033,6 +72330,12 @@ msgstr "Espera por usted, desde hoy ({since})."
 msgctxt "MapSlate, p"
 msgid "Publishing it takes someone who may publish the map. Your draft is kept for them to see."
 msgstr "Para publicarlo hace falta alguien que pueda publicar el mapa. Su borrador queda guardado para que lo vean."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: the fixed parts of a sentence"
+msgid "Keep these as they are: {fixed}"
+msgstr "Deje esto tal como está: {fixed}"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/MapPeek.tsx
@@ -72726,6 +73029,12 @@ msgctxt "roles page season"
 msgid "This season's goals"
 msgstr "Las metas de esta temporada"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: the list's tab of changes not yet live"
+msgid "Waiting"
+msgstr "En espera"
+
 # needs-native-review: the places fold, 26 Nov 2026
 #: client/src/components/places/PhotoReportsPanel.tsx
 msgctxt "photo reports queue"
@@ -73200,6 +73509,12 @@ msgctxt "founding application refusal"
 msgid "Say your aim in this role, in a line."
 msgstr "Cuéntenos su objetivo en este rol, en una línea."
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: the words are used in more than one file"
+msgid "Also used on about {screens} screens."
+msgstr "También se usan en unas {screens} pantallas."
+
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the connection line, rehearsing, brief"
@@ -73314,6 +73629,12 @@ msgstr "Respondieron muy pocas personas del padrón para resolver algo. La pregu
 msgctxt "venture redemption state"
 msgid "Not redeemed"
 msgstr "No canjeado"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsBar.tsx
+msgctxt "edit words: the bar while paused"
+msgid "Edit words is paused. Taps work as usual."
+msgstr "Editar palabras está en pausa. Los toques funcionan como siempre."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/proposals/BatchCard.tsx
@@ -75143,6 +75464,12 @@ msgctxt "governance now: h1"
 msgid "What's happening now"
 msgstr "Lo que está pasando ahora"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: the box for a count of two"
+msgid "When there are two"
+msgstr "Cuando hay dos"
+
 # needs-native-review: proposal, never application (the lead, 30 Nov 2026)
 #: client/src/components/fireflyPath/applyWords.ts
 msgctxt "founding application intro"
@@ -76127,6 +76454,12 @@ msgstr "Ahora no"
 msgctxt "approval inbox: a decided proposal"
 msgid "Done by hand"
 msgstr "Hecha a mano"
+
+# needs-native-review: the bell's line for the words desk's daily publish, 5 Dec 2026
+#: client/src/lib/noticeKindWordsI18n.ts
+msgctxt "the bell: why a notice of this kind matters, kind words_live"
+msgid "Changes you made to the app's words went live for everyone. Open the list to see which ones."
+msgstr "Los cambios que hizo a las palabras de la app se publicaron para todos. Abra la lista para ver cuáles."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/TermsOnOfferField.tsx
@@ -77382,6 +77715,12 @@ msgctxt "game variable governance.window_changeset, description"
 msgid "always_open lets anyone take a change set to the vote on any day. last_days_of_cycle:7 opens it in the last seven days before the moon turns, so the village reads its changes together. last_days_of_season:14 opens it in the last two weeks of the season that is running. custom:1-7 names your own days of the cycle, counted from the moon. A window decides when a vote may OPEN: a vote already running is never closed by a window shutting, and a proposal coming back after a veto or an objection opens outside its window for the grace named below."
 msgstr "always_open deja que cualquiera lleve un conjunto de cambios a votación cualquier día. last_days_of_cycle:7 lo abre en los últimos siete días antes de que cambie la luna, para que la aldea lea sus cambios en conjunto. last_days_of_season:14 lo abre en las últimas dos semanas de la temporada en curso. custom:1-7 indica sus propios días del ciclo, contados desde la luna. Una ventana decide cuándo puede ABRIRSE una votación: una votación que ya está corriendo nunca se cierra porque se cierre una ventana, y una propuesta que vuelve después de un veto o una objeción se abre fuera de su ventana durante el período de gracia indicado abajo."
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsBar.tsx
+msgctxt "edit words: the bar's count of changes waiting to go live"
+msgid "{count} waiting"
+msgstr "{count} en espera"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: tokenRow?.name ?? token
 #. placeholder {1}: formatMoney(quote.grossMinor, quote.currency)
@@ -78449,6 +78788,12 @@ msgstr "Abrir los círculos. {0}: {1} ocupados, {2} abiertos."
 msgctxt "sera changes"
 msgid "Check first"
 msgstr "Revisar primero"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: the list's tab of changes in force"
+msgid "Live"
+msgstr "Publicado"
 
 # needs-native-review: the role card, 26 Nov 2026
 #: client/src/components/power/roleSheetMirror.ts
@@ -79905,6 +80250,12 @@ msgctxt "review inbox: section"
 msgid "Fixes & features"
 msgstr "Arreglos y funciones"
 
+# needs-native-review: Edit words, the review pass, 6 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: read aloud for a fixed part in the list of changes"
+msgid "a part the app fills in"
+msgstr "una parte que completa la aplicación"
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: account email addresses, 24 Nov 2026
 #: client/src/components/AccountEmailsPanel.tsx
@@ -80175,6 +80526,12 @@ msgctxt "library room"
 msgid "Confidentiality agreement"
 msgstr "Acuerdo de confidencialidad"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: the first lines of a Fixes and features report about words that cannot be changed here"
+msgid "These words on {page} need a change: \"{words}\". What I would like them to say instead: "
+msgstr "Estas palabras en {page} necesitan un cambio: \"{words}\". Lo que me gustaría que digan es: "
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable needs.launch_requirement, choice none, label"
@@ -80251,6 +80608,12 @@ msgstr "Fuera de la programación. Compruebe y programe de nuevo."
 msgctxt "admin compare"
 msgid "Together they give {0}%, {1}% more than the {2}% the role needs."
 msgstr "Juntas dan {0}%, {1}% más que el {2}% que el rol necesita."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsBar.tsx
+msgctxt "edit words: taps work as usual until resumed"
+msgid "Pause"
+msgstr "Pausa"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: roleWithHolders(waitingOn.who.roleTitle, holders[waitingOn.who.roleId])
@@ -84598,6 +84961,12 @@ msgctxt "Mail settings, state heading"
 msgid "Mail is off"
 msgstr "El correo está apagado"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsBar.tsx
+msgctxt "edit words: the bar's one line"
+msgid "Edit words is on. Tap any words to change them."
+msgstr "Editar palabras está activado. Toque cualquier palabra para cambiarla."
+
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/openProposal/decideWords.ts
 msgctxt "open proposal decide: review.inReview"
@@ -85336,6 +85705,12 @@ msgstr ""
 msgctxt "Library, button"
 msgid "<0/> Cancel"
 msgstr "<0/> Cancelar"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: when waiting changes go live"
+msgid "These go live for everyone at {hour}"
+msgstr "Estos cambios se publican para todos a las {hour}"
 
 #. placeholder {0}: money(suggested)
 #: client/src/components/governance/PriceAsk.tsx
@@ -86398,6 +86773,12 @@ msgstr "Escribir a una persona: abre Mensajes, donde escribe en su propio nombre
 msgctxt "Agents section, a route's state"
 msgid "open today"
 msgstr ""
+
+# needs-native-review: Edit words, joined screens, 5 Dec 2026
+#: client/src/components/words/WordsChoice.tsx
+msgctxt "edit words: the choice beside words in the menus, change them"
+msgid "Change these words"
+msgstr "Cambiar estas palabras"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/journey/EconomicsView.tsx
@@ -90255,6 +90636,12 @@ msgctxt "game variable org.application_close_days, description"
 msgid "An application nobody has decided this many days after it arrived is closed, and the applicant gets one letter saying so (the lead, 27 Nov 2026: yes close in 90 days). When a role it applies for sets the day applications close, the days count from when its review window opens, a week after that day. It is the only step in an application that happens without a person. An application that was adopted, declined or withdrawn is never touched."
 msgstr "Una postulación que nadie decidió tantos días después de llegar se cierra, y quien postula recibe una carta que lo dice (la persona líder, 27 nov 2026: sí, cerrar a los 90 días). Cuando un rol al que postula fija el día en que cierran las postulaciones, los días se cuentan desde que se abre su ventana de revisión, una semana después de ese día. Es el único paso de una postulación que ocurre sin una persona. Una postulación adoptada, rechazada o retirada nunca se toca."
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: the list when there is no history"
+msgid "Nothing has changed yet."
+msgstr "Todavía no ha cambiado nada."
+
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
 msgctxt "greenhouse leaf rung line"
 msgid "Members: every signed in member sees it in the menu and can use it."
@@ -91067,6 +91454,12 @@ msgstr "Su pregunta"
 msgctxt "privacy settings: a switch"
 msgid "Show what I have borrowed and booked"
 msgstr "Mostrar lo que he pedido prestado y reservado"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: said when the person is editing another language than English"
+msgid "You are changing the words people read in this language."
+msgstr "Está cambiando las palabras que se leen en este idioma."
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
@@ -92184,6 +92577,12 @@ msgctxt "Admin, span"
 msgid "(inactive)"
 msgstr "(inactivo)"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: withdraws a waiting change"
+msgid "Undo"
+msgstr "Deshacer"
+
 # needs-native-review: the proposal wizard, 26 Nov 2026
 #: client/src/components/governance/wizardWords.ts
 msgctxt "proposal wizard"
@@ -92207,6 +92606,12 @@ msgstr "Un nuevo pagador"
 msgctxt "stage, the board's door to the road"
 msgid "What is left before launch: Journey to Launch"
 msgstr "Lo que falta antes del lanzamiento: Camino al lanzamiento"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: why a change needs a look"
+msgid "The platform changed this sentence, so your words no longer fit it."
+msgstr "La plataforma cambió esta frase, así que sus palabras ya no le calzan."
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/pages/WorkWithUs.tsx
@@ -94846,6 +95251,12 @@ msgctxt "a proposal's state chip"
 msgid "open for support"
 msgstr "abierta a apoyos"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: the box is too long"
+msgid "That is too long. Keep each box under {max} characters."
+msgstr "Eso es demasiado largo. Mantenga cada cuadro por debajo de {max} caracteres."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/RedemptionPanel.tsx
 msgctxt "RedemptionPanel, p"
@@ -96212,6 +96623,12 @@ msgctxt "EventsAdminPanel, button"
 msgid "Save"
 msgstr "Guardar"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: the box for a count of one"
+msgid "When there is one"
+msgstr "Cuando hay uno"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/proposals/ChangeCard.tsx
 msgctxt "proposed changes"
@@ -96717,6 +97134,11 @@ msgctxt "role proposal: submittedNoFeedback"
 msgid "This proposal is submitted, so feedback is closed."
 msgstr "Esta propuesta ya se envió, así que los comentarios están cerrados."
 
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: the label over a box that depends on a choice"
+msgid "When it is \"{branch}\""
+msgstr ""
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/proposals/Diff.tsx
 msgctxt "proposed changes: a list row"
@@ -96805,6 +97227,12 @@ msgstr "Cómo funciona el pago"
 msgctxt "ModuleStewardPanel, p"
 msgid "Licence key is set."
 msgstr "La clave de licencia está configurada."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: said after Publish now"
+msgid "Published. {published} now live."
+msgstr "Publicado. {published} ya están en vivo."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/modules/PoolStatement.tsx
@@ -98158,6 +98586,12 @@ msgctxt "landing, four ways: the team card's eyebrow"
 msgid "A role on the team"
 msgstr "Un rol en el equipo"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsBar.tsx
+msgctxt "edit words: the bar's name, read aloud"
+msgid "Edit words"
+msgstr "Editar palabras"
+
 # needs-native-review: dictation in every box, usted, 2026-11-30
 #: client/src/pages/gameMechanicsDialWords.ts
 msgctxt "game variable unit"
@@ -98345,6 +98779,12 @@ msgstr "{0, plural, one {# foto lista.} other {# fotos listas.}}"
 msgctxt "roles page goals"
 msgid "Show fewer goals"
 msgstr "Mostrar menos metas"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: who made a change, when they have left"
+msgid "a former member"
+msgstr "una persona que ya no es miembro"
 
 #: client/src/components/road/SeedVaultHere.tsx
 msgctxt "seed vault, the backup kept away from the code host"
@@ -98547,6 +98987,12 @@ msgstr "Quitado:"
 msgctxt "module journal, data"
 msgid "Each member's own entries, readable by nobody else in the village, admins included, and shared with organisational memory under code-names unless marked private; pulse numbers; and feedback between members who opted in."
 msgstr "Las propias entradas de cada miembro, que nadie más en la aldea puede leer, incluidas las personas administradoras, y que se comparten con la memoria organizacional bajo seudónimos salvo que se marquen privadas; los números del pulso; y la retroalimentación entre miembros que aceptaron."
+
+# needs-native-review: the dial for the hour the changed words go live, 5 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable words.publish_hour, label"
+msgid "Hour the changed words go live"
+msgstr "Hora en que se publican las palabras cambiadas"
 
 # needs-native-review: Pull a card, today's card, 27 Nov 2026
 #: client/src/pages/TodayCard.tsx
@@ -99322,6 +99768,12 @@ msgstr "El Fuego"
 msgctxt "role fill, one named holder"
 msgid "Covered"
 msgstr "Cubierto"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/EditWordsMenuRow.tsx
+msgctxt "edit words: the switch in the account menu and the More sheet"
+msgid "Edit words"
+msgstr "Editar palabras"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/LandingClock.tsx
@@ -100528,6 +100980,12 @@ msgctxt "ResourcesAdminPanel, h2"
 msgid "Where the money comes from"
 msgstr "De dónde viene el dinero"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: the box holds more than plain text"
+msgid "Words can only be plain text. Take out anything unusual."
+msgstr "Las palabras solo pueden ser texto sencillo. Quite todo lo que sea raro."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/Forum.tsx
 msgctxt "Forum, p"
@@ -101587,6 +102045,12 @@ msgctxt "admin header, the Desk lens on the garden's home"
 msgid "The Desk"
 msgstr "El Escritorio"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: the box for a large count"
+msgid "When there are many"
+msgstr "Cuando hay muchos"
+
 # needs-native-review: Admin save bar, 2026-11-25
 #: client/src/components/admin/ModuleConfigPanels.tsx
 msgctxt "ModuleConfigPanels, save bar"
@@ -101876,6 +102340,12 @@ msgstr "Decidir en Hypha"
 msgctxt "consent queue empty"
 msgid "Nothing waiting."
 msgstr "Nada esperando."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/EditWordsMenuRow.tsx
+msgctxt "edit words: the switch's state, off"
+msgid "Off"
+msgstr "Desactivado"
 
 # needs-native-review: Pull a card, today's card, 27 Nov 2026
 #: client/src/pages/TodayCard.tsx
@@ -102499,6 +102969,12 @@ msgctxt "library, the page lede"
 msgid "Every word the village says about itself, in one place. Find any line by typing what you see, change it in place, and put it back with one press."
 msgstr "Todo lo que la aldea dice de sí mismo, en un solo lugar. Encuentre cualquier línea escribiendo lo que ve, cámbiela ahí mismo y devuélvala con un solo toque."
 
+# needs-native-review: Edit words, joined screens, 5 Dec 2026
+#: client/src/components/words/WordsBar.tsx
+msgctxt "edit words: the bar's one line on a phone"
+msgid "Tap any words to change them."
+msgstr "Toque cualquier palabra para cambiarla."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/ProtocolsEditor.tsx
 msgctxt "admin protocols editor"
@@ -102754,6 +103230,12 @@ msgstr ""
 msgctxt "the Fire, fixes board: refused through the connector"
 msgid "This is pressed by a person at the desk. Open the Fire in your own browser and press it there."
 msgstr "Esto lo presiona una persona en el escritorio. Abre el Fuego en tu propio navegador y presiónalo ahí."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: the box for a small count"
+msgid "When there are a few"
+msgstr "Cuando hay unos pocos"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords1.ts
@@ -103494,6 +103976,12 @@ msgctxt "SubmissionHandling, button"
 msgid "Remove"
 msgstr "Quitar"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: a change someone took back before it went live"
+msgid "Withdrawn"
+msgstr "Retirado"
+
 #: client/src/components/fireflyPath/limitProblems.ts
 #~ msgctxt "founding application check, a box over its limit"
 #~ msgid "Why this price"
@@ -103907,6 +104395,12 @@ msgstr "Sera"
 msgctxt "moon recap: MY_MOON_WORDS: noOutside"
 msgid "Nothing outside your roles this moon."
 msgstr "Nada fuera de sus roles esta luna."
+
+# needs-native-review: the dial that switches on changing the app's words in place, 5 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable words.edit_in_place, label"
+msgid "Let admins change the app's words in place"
+msgstr "Permitir que los administradores cambien las palabras de la app en el sitio"
 
 #: client/src/components/admin/spring/springWords.ts
 msgctxt "the Spring, where a fact was read"
@@ -106354,6 +106848,12 @@ msgctxt "Admin, h3"
 msgid "Settlements on record"
 msgstr "Liquidaciones registradas"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: the list when no change was lost to an update"
+msgid "Nothing needs a look."
+msgstr "Nada necesita revisión."
+
 # needs-native-review: the Store's command centre, 2026-11-30
 #: client/src/components/admin/store/commandWords.ts
 msgctxt "the Store, the Investors vital"
@@ -106437,6 +106937,12 @@ msgctxt "stage, the first row of the list"
 msgid "The front door"
 msgstr "La puerta de entrada"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: saves the new words"
+msgid "Save"
+msgstr "Guardar"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/QuestCrews.tsx
 msgctxt "QuestCrews, button"
@@ -106455,6 +106961,12 @@ msgstr "predeterminado {0}"
 msgctxt "open proposal decide: skipsAsk"
 msgid "Accept the proposal anyway?"
 msgstr "¿Aceptar la propuesta de todos modos?"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: accepts a drafted translation"
+msgid "Yes"
+msgstr "Sí"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/journal/GuidePanel.tsx
@@ -108048,6 +108560,12 @@ msgctxt "calendar moon view: the moon's window"
 msgid "{firstDay} to {lastDay}. The new moon is at the centre, and each day is a seed further out."
 msgstr "Del {firstDay} al {lastDay}. La luna nueva está en el centro, y cada día es una semilla más hacia afuera."
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: change just one of the places the words appear in"
+msgid "Only place {n}"
+msgstr "Solo el lugar {n}"
+
 # needs-native-review: Admin save bar, 2026-11-25
 #: client/src/components/admin/HiddenMapConfigPanel.tsx
 msgctxt "hidden map settings, save bar"
@@ -108252,6 +108770,12 @@ msgctxt "open proposal decide: not sent"
 msgid "Email is not set up yet, so nothing went out."
 msgstr "El correo aún no está configurado, así que no salió nada."
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: the list's tabs, read aloud"
+msgid "Words lists"
+msgstr "Listas de palabras"
+
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 20 Nov 2026
 #: client/src/components/fireflyPath/MoreRoles.tsx
@@ -108388,6 +108912,12 @@ msgstr "La dirección de la que viene"
 msgctxt "Mail settings, test button busy"
 msgid "Sending..."
 msgstr "Enviando..."
+
+# needs-native-review: the dial that switches on changing the app's words in place, 5 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable words.edit_in_place, description"
+msgid "On, an admin who may write the village's page words can switch on Edit words, tap any words in the app and change them. A change shows at once for the person who made it and goes live for everyone at the daily publish. Words on sign-in, payment, agreement, leaving and voting screens can never be changed this way. Off hides the switch and refuses every change; words already live keep showing."
+msgstr "Activado, un administrador que puede escribir las palabras de las páginas de la aldea puede activar Editar palabras, tocar cualquier palabra de la app y cambiarla. El cambio se ve de inmediato para quien lo hizo y se publica para todos en la publicación diaria. Las palabras de las pantallas de inicio de sesión, pago, acuerdos, salida y votación nunca se pueden cambiar de esta manera. Desactivado, oculta el interruptor y rechaza todo cambio; las palabras que ya están publicadas siguen mostrándose."
 
 # needs-native-review: the Store's capital plans, 2026-11-30
 #: client/src/components/admin/store/CapitalPlansView.tsx
@@ -109386,6 +109916,12 @@ msgctxt "Forum, button"
 msgid "<0/> Report"
 msgstr "<0/> Reportar"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: the title of the list"
+msgid "Words waiting"
+msgstr "Palabras en espera"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/hiddenMap/PhotoPicker.tsx
 msgid "That photo could not be prepared. Try a different one."
@@ -110033,6 +110569,12 @@ msgstr "La semilla de esta reunión: {0} de {SEED_CIRCLES} círculos llenos"
 msgctxt "role pay"
 msgid "Give this role's effort for the moon first. The figure {agent} lists is ready below once you do."
 msgstr "Primero indique el esfuerzo de este rol para la luna. La cifra que indica {agent} queda lista abajo en cuanto lo haga."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: the list's tab of everything that happened"
+msgid "History"
+msgstr "Historial"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/FundingRounds.tsx
@@ -110798,6 +111340,12 @@ msgctxt "portal entrance: told up front that a code was emailed, before the keep
 msgid "We have sent a 6-digit code to {sentTo}. Have a look around. You will need the code to keep exploring."
 msgstr "Enviamos un código de 6 dígitos a {sentTo}. Eche un vistazo. Necesitará el código para seguir explorando."
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: the same words are used in more than one place"
+msgid "These words appear in {places} places here"
+msgstr "Estas palabras aparecen en {places} lugares aquí"
+
 # needs-native-review: the neutral village welcome, 26 Nov 2026
 #: client/src/pages/VillageWelcome.tsx
 msgctxt "village welcome: a button"
@@ -111235,6 +111783,12 @@ msgstr "Mover {name} más tarde"
 msgctxt "role card"
 msgid "Powers it carries"
 msgstr "Poderes que lleva"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: a box of a plural is missing"
+msgid "Every box needs words. Fill in each one."
+msgstr "Cada cuadro necesita palabras. Llene todos."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #. placeholder {0}: counts.circles
@@ -111824,6 +112378,12 @@ msgstr "Nada que configurar. Escriba la línea de lugar de su aldea y elija una 
 msgctxt "game variable org.voice_dictation_per_person_day, label"
 msgid "Spoken recordings one member may have written down in a day"
 msgstr "Grabaciones habladas que un miembro puede hacer escribir en un día"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: a fixed part is missing from the box"
+msgid "Keep {part} in your words. It fills itself in."
+msgstr "Deje {part} en sus palabras. Se llena solo."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/AgentPathTree.tsx
@@ -113786,6 +114346,12 @@ msgstr "Puntaje mínimo de coincidencia"
 msgctxt "circle hearth, the drawing"
 msgid "The {circleName} hearth. No roles sit here yet."
 msgstr "El fogón de {circleName}. Todavía no hay roles aquí."
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: no Spanish was drafted for this change"
+msgid "Spanish keeps its old words."
+msgstr "El español conserva sus palabras anteriores."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 23 Nov 2026
@@ -117577,6 +118143,13 @@ msgctxt "under a steward's card: a role someone already holds"
 msgid "Held"
 msgstr "Ocupado"
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsChoice.tsx
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: does what the tap would have done"
+msgid "Go there"
+msgstr "Ir allí"
+
 # needs-native-review: first pass, five-reviewer QA fixes, 25 Nov 2026
 #: client/src/components/feedback/GuideFeedback.tsx
 msgctxt "feedback page: the kind"
@@ -118094,6 +118667,12 @@ msgctxt "visitor profile: keep in touch answer"
 msgid "You have not answered."
 msgstr "No ha respondido."
 
+# needs-native-review: Edit words, joined screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: when waiting changes go live, after today's publish hour has passed"
+msgid "These go live for everyone tomorrow at {hour}"
+msgstr "Estos cambios se publican para todos mañana a las {hour}"
+
 # needs-native-review: thanks for fixes, 4 Dec 2026
 #: client/src/components/admin/store/FixThanksView.tsx
 msgctxt "the Store, thanks for fixes: the person's part"
@@ -118281,6 +118860,12 @@ msgstr "{first} no recibe aviso por este paso."
 msgctxt "player card health, review due"
 msgid "Review due {day}"
 msgstr "Revisión el {day}"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: a fixed part is missing, no name"
+msgid "One of the fixed parts is missing. Keep each of them in your words."
+msgstr "Falta una de las partes fijas. Deje cada una en sus palabras."
 
 # needs-native-review: the moon recap, 26 Nov 2026
 #: client/src/components/myMoon/moonWords.ts
@@ -121347,6 +121932,12 @@ msgctxt "your work: agent's yes, what the agent says was approved"
 msgid "Your agent says {0} approved it: \"{1}\""
 msgstr "Tu agente dice que {0} lo aprobó: \"{1}\""
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: opens the editor on a drafted translation"
+msgid "Change"
+msgstr "Cambiar"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/profile/TheVessel.tsx
 msgctxt "TheVessel, span"
@@ -121955,6 +122546,12 @@ msgctxt "role card"
 msgid "Still to be written down: {phrases}."
 msgstr "Falta escribir: {phrases}."
 
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: a founder makes every waiting change live at once"
+msgid "Publish now"
+msgstr "Publicar ahora"
+
 # needs-native-review: dictation in every box, usted, 2026-11-30
 #: client/src/pages/gameMechanicsDialWords2.ts
 msgctxt "game variable org.voice_dictation_per_hour, description"
@@ -122398,6 +122995,12 @@ msgstr "El JSON de abajo tiene un error de sintaxis, así que los campos están 
 msgctxt "proposal wizard"
 msgid "Space and land"
 msgstr "Espacio y tierra"
+
+# needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/words/wordsSentences.ts
+msgctxt "edit words: the box for a count of none"
+msgid "When there are none"
+msgstr "Cuando no hay ninguno"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/TransferCeremony.tsx

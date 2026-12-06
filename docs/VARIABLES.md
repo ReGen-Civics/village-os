@@ -22,21 +22,21 @@ There is no timestamp and no author line, on purpose. Both would change on every
 
 ## Who may change what
 
-Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 325 open and 86 founder:
+Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 325 open and 88 founder:
 
 - **open**, the whole village. Community-governable. These are the dials the village decides together, through the proposal loop. A founder can close one of these to their community; the platform ceiling says it may be open.
 - **founder**, the founder or an admin. Founder-held. Legal posture, infrastructure, privacy windows and abuse guards. They stay visible to everybody and they are never proposable. Nothing can open one of these to the village.
 
 The BOUNDS are constitutional in every case. Governance moves a value between the min and the max printed below; nothing here moves the min or the max. That is what keeps a vote from turning a dial into a different mechanism.
 
-Each dial also says WHEN a change lands. 384 of them as soon as it is saved, and 27 of them at the next cycle close.
+Each dial also says WHEN a change lands. 386 of them as soon as it is saved, and 27 of them at the next cycle close.
 
 - **instant**, as soon as it is saved. The new value is live immediately.
 - **cycle-close**, at the next cycle close. Changing one of these mid-cycle would move the basis a settlement is already being measured against, so the new value waits for the cycle to close. That gap is deliberate: it gives the village the window between a decision passing and the decision biting.
 
 ## At a glance
 
-411 dials in 41 categories. 200 carry a minimum and a maximum. By type: 161 integer, 21 decimal, 19 percentage, 62 boolean, 42 choice, 93 text, 13 longtext.
+413 dials in 41 categories. 201 carry a minimum and a maximum. By type: 162 integer, 21 decimal, 19 percentage, 63 boolean, 42 choice, 93 text, 13 longtext.
 
 | Category | Dials | the whole village | the founder or an admin |
 | --- | --- | --- | --- |
@@ -71,7 +71,7 @@ Each dial also says WHEN a change lands. 384 of them as soon as it is saved, and
 | Payments | 4 | 4 | 0 |
 | Health | 1 | 1 | 0 |
 | Badges | 1 | 1 | 0 |
-| Platform | 16 | 1 | 15 |
+| Platform | 18 | 1 | 17 |
 | Calendar | 4 | 4 | 0 |
 | Introductions | 4 | 4 | 0 |
 | Exit | 10 | 10 | 0 |
@@ -458,6 +458,8 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Window for counting visitors who hit a crash | `ops.crash_spread_minutes` | Platform | integer | `60` | the founder or an admin |
 | Hours between emails about the same crash | `ops.crash_email_every_hours` | Platform | integer | `24` | the founder or an admin |
 | Days browser crash reports are kept | `ops.crash_keep_days` | Platform | integer | `30` | the founder or an admin |
+| Let admins change the app's words in place | `words.edit_in_place` | Platform | boolean | `true` | the founder or an admin |
+| Hour the changed words go live | `words.publish_hour` | Platform | integer | `4` | the founder or an admin |
 | The solar event that opens the village year | `calendar.year_anchor` | Calendar | choice | `december_solstice` | the whole village |
 | Hemisphere | `calendar.hemisphere` | Calendar | choice | `north` | the whole village |
 | Mark the cross-quarter days | `calendar.cross_quarters` | Calendar | boolean | `false` | the whole village |
@@ -6094,7 +6096,7 @@ How many badges a member may pin to their byline (forum posts, map chips). 0 tur
 
 ## Platform
 
-16 dials. 1 for the whole village, 15 for the founder or an admin.
+18 dials. 1 for the whole village, 17 for the founder or an admin.
 
 ### Share bug reports and ideas with the platform team
 
@@ -6336,6 +6338,34 @@ Browser crash reports older than this are deleted each day, and a crash nobody h
 | Default | `30` |
 | Range | 1 to 365 |
 | Counted in | days |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Let admins change the app's words in place
+
+On, an admin who may write the village's page words can switch on Edit words, tap any words in the app and change them. A change shows at once for the person who made it and goes live for everyone at the daily publish. Words on sign-in, payment, agreement, leaving and voting screens can never be changed this way. Off hides the switch and refuses every change; words already live keep showing.
+
+| Fact | Value |
+| --- | --- |
+| Key | `words.edit_in_place` |
+| Type | boolean, on or off |
+| Default | `true` |
+| Range | on or off |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Hour the changed words go live
+
+The hour of the day, in the village's own time zone, when every waiting change to the app's words goes live for everyone. 0 is midnight and 23 is eleven at night. A founder can also publish at once.
+
+| Fact | Value |
+| --- | --- |
+| Key | `words.publish_hour` |
+| Type | integer, a whole number |
+| Default | `4` |
+| Range | 0 to 23 |
 | Who may change it | the founder or an admin |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
