@@ -117,6 +117,7 @@ const MESSAGES: Record<string, WordsMessage> = {
     ["Hello ", ["name"], ", welcome"],
     "Hello {name}, welcome"
   ),
+  ggg777: message("ggg777", ["<0/>Pick up where you left off"], "<0/>Pick up where you left off"),
 };
 
 const srv = {
@@ -225,6 +226,7 @@ function Page({
       <p data-testid="village">Welcome to the Garden Village</p>
       <input aria-label="A field" defaultValue="typing here" />
       <p data-testid="hello">Hello Ana, welcome</p>
+      <p data-testid="pickup">Pick up where you left off</p>
     </main>
   );
 }
@@ -259,6 +261,7 @@ beforeEach(async () => {
     entry("bbb222", "5 reports", { count: 5 }),
     entry("ccc333", "Sign in"),
     entry("fff666", "Hello Ana, welcome", { name: "Ana" }),
+    entry("ggg777", "Pick up where you left off"),
   ];
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
     rect as DOMRect
@@ -483,6 +486,25 @@ describe("typing and saving", () => {
     expect(
       within(dialog).getByText("Keep these as they are: {name}")
     ).toBeInTheDocument();
+  });
+
+  it("keeps an icon's slot out of the box and puts it back on Save (found on the live village)", async () => {
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    await screen.findByText("1 waiting");
+    tap(screen.getByTestId("pickup"));
+    const dialog = await screen.findByRole("dialog", { name: /change these words/i });
+    const box = await within(dialog).findByRole("textbox", { name: "Your words" });
+    expect(box).toHaveValue("Pick up where you left off");
+    expect(within(dialog).queryByText(/Keep these as they are/)).toBeNull();
+    fireEvent.change(box, { target: { value: "Carry on where you stopped" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(srv.saved).toHaveLength(1));
+    expect((srv.saved[0] as { words: unknown }).words).toEqual(["<0/>Carry on where you stopped"]);
   });
 
   it("sends exactly the body of the spec on Save, and the count in the bar goes up", async () => {

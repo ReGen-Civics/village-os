@@ -506,3 +506,53 @@ function render(toks: unknown, values: Record<string, unknown> | undefined, loca
   }
   return out;
 }
+
+/** One tag and the spaces after it, at the start of a box. */
+const LEAD_TAG = /^<\/?\d+\/?>\s*/;
+/** Spaces and one tag, at the end of a box. */
+const TRAIL_TAG = /\s*<\/?\d+\/?>$/;
+
+/**
+ * THE TAGS AT THE EDGES OF A BOX. A tag at the very start or end of a box holds an icon (`<0/>Pick up where you left off`)
+ * or wraps the whole sentence (`<0>Open the map</0>`). A person changing the words never needs to see it, so the editor
+ * keeps it out of the box and puts it back, exactly as it was, around whatever they type. It takes as many edge tags as
+ * it can while the tags left inside still open and close in a sound order, and none when the box has no words of its
+ * own. Joining `before + middle + after` gives back the text it was handed.
+ */
+export function edgesOf(text: string): { before: string; middle: string; after: string } {
+  const leads: string[] = [];
+  for (let rest = text, m = LEAD_TAG.exec(rest); m; rest = rest.slice(m[0].length), m = LEAD_TAG.exec(rest)) leads.push(m[0]);
+  const trails: string[] = [];
+  const afterLeads = text.slice(leads.join("").length);
+  for (let rest = afterLeads, m = TRAIL_TAG.exec(rest); m && m.index > 0; rest = rest.slice(0, m.index), m = TRAIL_TAG.exec(rest)) trails.unshift(m[0]);
+  let best = { before: "", middle: text, after: "" };
+  let taken = 0;
+  for (let i = leads.length; i >= 0; i--) {
+    for (let j = trails.length; j >= 0; j--) {
+      if (i + j <= taken) continue;
+      const before = leads.slice(0, i).join("");
+      const after = trails.slice(trails.length - j).join("");
+      const middle = text.slice(before.length, text.length - after.length);
+      if (!WORD_CHAR.test(middle.replace(TAG, "").replace(/\{[A-Za-z0-9_$.]+\}/g, ""))) continue;
+      const inner: string[] = [];
+      const at = new RegExp(TAG.source, "g");
+      for (let m = at.exec(middle); m; m = at.exec(middle)) inner.push(m[0]);
+      if (!nests(inner)) continue;
+      best = { before, middle, after };
+      taken = i + j;
+    }
+  }
+  return best;
+}
+
+/**
+ * The fixed parts a person still sees in the boxes once the edge tags are kept out (`edgesOf`): every `{name}`, and each
+ * tag only when it is still written in some box.
+ */
+export function fixedInBoxes(fixed: readonly string[], boxes: readonly string[]): string[] {
+  return fixed.filter((f) => {
+    if (f.startsWith("{")) return true;
+    const open = /^<(\d+)>…<\/\d+>$/.exec(f);
+    return boxes.some((b) => b.includes(open ? `<${open[1]}>` : f));
+  });
+}

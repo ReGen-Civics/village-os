@@ -11,7 +11,9 @@ import { failureWords } from "@/lib/failureWords";
 import type { Compiled } from "@shared/uiWords";
 
 export {
+  edgesOf,
   editable,
+  fixedInBoxes,
   fromFields,
   plainText,
   sameShape,

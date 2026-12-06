@@ -47,6 +47,30 @@ describe("findWords", () => {
     expect(fromTag?.matches[0].id).toBe(fromBlock?.matches[0].id);
   });
 
+  it("finds a sentence that holds a word with a tooltip, from the sentence or from the word (found on the live village)", () => {
+    // As the glossary draws a word: the word, and its explanation hidden beside it, inside the sentence's element.
+    const Gloss = ({ children }: { children?: React.ReactNode }) => (
+      <span>
+        <span role="button" data-testid="w">
+          {children}
+        </span>
+        <span role="tooltip" hidden>
+          {"An explanation of the word."}
+        </span>
+      </span>
+    );
+    startWordsIndex();
+    render(
+      <p data-testid="p">
+        <Trans>
+          Quests pay in <Gloss>Village Credits</Gloss> today
+        </Trans>
+      </p>,
+    );
+    expect(findWords(screen.getByTestId("p"))?.text).toBe("Quests pay in Village Credits today");
+    expect(findWords(screen.getByTestId("w"))?.text).toBe("Quests pay in Village Credits today");
+  });
+
   it("returns both messages when two messages have the same text", () => {
     startWordsIndex();
     render(
@@ -164,6 +188,17 @@ describe("findWords", () => {
     }
     render(<Labelled />);
     expect(findWords(screen.getByTestId("b"))?.text).toBe("A label from t");
+  });
+
+  it("ignores words drawn by a call the macro never compiled: they have no id to change (found by the sweep)", () => {
+    startWordsIndex();
+    function Raw() {
+      // As a helper that took `t` as a value drew them: a descriptor with no id.
+      const said = (i18n._ as (d: unknown) => string)({ message: "Words with no id" });
+      return <p data-testid="p">{said}</p>;
+    }
+    render(<Raw />);
+    expect(findWords(screen.getByTestId("p"))).toBeNull();
   });
 });
 

@@ -26,7 +26,9 @@ let started = false;
 
 function record(entry: WordsTapEntry): void {
   const text = fold(entry.text);
-  if (!text) return;
+  // A call the macro never compiled has no id: it is in no list, so it is not words this can change (and asking the
+  // server for an empty id is a 404). scripts/build-i18n-catalogs.mjs refuses such a call in the build.
+  if (!text || !entry.id) return;
   let byId = index.get(text);
   if (!byId) index.set(text, (byId = new Map()));
   byId.set(entry.id, { id: entry.id, values: entry.values, text });
@@ -81,9 +83,25 @@ function nodeAt(at: { x: number; y: number }): Node | null {
   }
 }
 
+/** Words in the page that are not part of the sentence around them: a word's tooltip waiting in it, anything hidden. */
+const unseen = (el: Element): boolean => el.hasAttribute("hidden") || el.getAttribute("role") === "tooltip" || getComputedStyle(el).display === "none";
+
+/**
+ * The words a person sees in an element. `textContent` also reads a hidden tooltip inside the sentence ("Quests pay in
+ * Village Credits" carries the whole explanation of Village Credits), and then no sentence with a tooltip word matched.
+ */
+export function shownText(node: Node): string {
+  let out = "";
+  for (const n of Array.from(node.childNodes)) {
+    if (n.nodeType === 3) out += n.textContent ?? "";
+    else if (n.nodeType === 1 && !unseen(n as Element)) out += shownText(n);
+  }
+  return out;
+}
+
 /** Whether this element's own words are a message: all its text, then each piece of text sitting directly in it. */
 function tryElement(el: Element, at?: { x: number; y: number }): { matches: WordsMatch[]; text: string } | null {
-  const whole = matchesFor(el.textContent ?? "");
+  const whole = matchesFor(shownText(el));
   if (whole) return { matches: whole, text: whole[0].text };
   const pieces = Array.from(el.childNodes).filter((n) => n.nodeType === 3 && fold(n.textContent ?? ""));
   const under = at ? nodeAt(at) : null;

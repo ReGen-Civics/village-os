@@ -655,12 +655,23 @@ async function walk(browser, width) {
   for (const who of [founder, member, visitor]) await who.ctx.close();
 }
 
+/** A button that opens a menu offers the small choice when its words can be changed: take "Open the menu". */
+async function openTheMenu(fp) {
+  await fp.waitForTimeout(300);
+  const chip = fp.locator("[data-words-choice]");
+  if (!(await chip.count())) return;
+  check("h: a menu button whose words can be changed offers to change them or open the menu", (await chip.getByRole("button", { name: "Change these words" }).count()) === 1);
+  await chip.getByRole("button", { name: "Open the menu" }).click();
+  await fp.waitForTimeout(500);
+}
+
 /** The person moves from page to page with the switch on, through the menus, and never presses Pause. */
 async function navigateWithTheSwitchOn(fp, width) {
   const bar = barOf(fp);
   const paused = async () => (await bar.getByRole("button", { name: "Resume" }).count()) > 0;
   if (width <= 480) {
     await press(fp.getByRole("button", { name: "More", exact: true }));
+    await openTheMenu(fp);
     await fp.locator("[data-more-sheet] [role=dialog]").waitFor();
     check("h: the More button opens its menu with the switch on", true);
     await shot(fp, "h-more-open");
@@ -685,6 +696,7 @@ async function navigateWithTheSwitchOn(fp, width) {
   } else {
     await press(fp.getByRole("button", { name: "Community", exact: true }));
     await fp.waitForTimeout(500);
+    await openTheMenu(fp);
     await shot(fp, "h-menu-open");
     check("h: a header menu opens with the switch on", (await fp.locator("[role=menu] a, [data-radix-popper-content-wrapper] a, nav a:visible").count()) > 0);
     const item = fp.getByRole("link", { name: "Gratitude", exact: true }).first();

@@ -189,5 +189,6 @@ export function exampleText(
   if (n === null) return null;
   const at = (k: string) => fields.find(f => f.key === k)?.text ?? "";
   const whole = at("pre") + at(key) + at("post");
-  return whole.split("#").join(String(n)).split(`{${b.name}}`).join(String(n));
+  // The example reads as the page does: its tags (an icon, a link) are not words.
+  return whole.split("#").join(String(n)).split(`{${b.name}}`).join(String(n)).replace(/<\/?\d+\/?>/g, "");
 }

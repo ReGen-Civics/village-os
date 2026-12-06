@@ -57,7 +57,7 @@ export default function EditWords() {
   const [ring, setRing] = useState<Element | null>(null);
   const [said, setSaid] = useState("");
   /** Words in the navigation that can be changed: the small choice is open on this element. */
-  const [choice, setChoice] = useState<{ el: Element; act?: HTMLElement } | null>(null);
+  const [choice, setChoice] = useState<{ el: Element; act?: HTMLElement; opens?: boolean } | null>(null);
   const letThrough = useRef(false);
   const latest = useRef(state);
   latest.current = state;
@@ -105,7 +105,7 @@ export default function EditWords() {
       e.stopImmediatePropagation();
       if (k.kind === "choice") {
         setHover(null);
-        setChoice({ el: k.pointed.el, act: k.pointed.act });
+        setChoice({ el: k.pointed.el, act: k.pointed.act, opens: k.opens });
         return;
       }
       setChoice(null);
@@ -251,6 +251,7 @@ export default function EditWords() {
       {choice ? (
         <WordsChoice
           el={choice.el}
+          opens={choice.opens}
           onChange={() => open(choice.el, undefined, choice.act)}
           onGo={() => goTo(choice.act ?? whatItDoes(choice.el))}
           onClose={() => setChoice(null)}

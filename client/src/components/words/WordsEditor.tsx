@@ -26,7 +26,9 @@ import {
 } from "@/components/journey/look";
 import { openGuideFeedbackWith } from "@/lib/guideFeedback";
 import {
+  edgesOf,
   editable,
+  fixedInBoxes,
   fromFields,
   getMessage,
   plainText,
@@ -198,6 +200,19 @@ export default function WordsEditor({
     }));
   }, [fields, which, shown?.id, msgs.length, locale]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = fields.some((f, i) => f.text !== first[i]?.text);
+  // The tags at the very start or end of each box (an icon, a link around the whole sentence) stay out of it and go back
+  // around what the person types, exactly as they were (shared/uiWords.ts, edgesOf).
+  const edges = useMemo(() => first.map(f => edgesOf(f.text)), [first]);
+  const inBox = (i: number, text: string) => {
+    const e = edges[i];
+    return e && text.startsWith(e.before) && text.endsWith(e.after) && text.length >= e.before.length + e.after.length
+      ? text.slice(e.before.length, text.length - e.after.length)
+      : text;
+  };
+  const fromBox = (i: number, v: string) => {
+    const e = edges[i];
+    return e ? e.before + v + e.after : v;
+  };
   const bad = built?.find(b => !b.result.ok);
   const problem = dirty && bad && !bad.result.ok ? bad.result : null;
   const ready = dirty && !!built && built.every(b => b.result.ok);
@@ -322,9 +337,10 @@ export default function WordsEditor({
 
   const fixed =
     shown && editable(shown.source).ok
-      ? (
-          editable(shown.source) as { ok: true; shape: { fixed: string[] } }
-        ).shape.fixed.join(" ")
+      ? fixedInBoxes(
+          (editable(shown.source) as { ok: true; shape: { fixed: string[] } }).shape.fixed,
+          first.map((f, i) => inBox(i, f.text))
+        ).join(" ")
       : "";
   const places = msgs.length;
   const onlyPlace = (n: number) =>
@@ -504,19 +520,19 @@ export default function WordsEditor({
                   {boxLabel(f.key, shown.source, f.label)}
                 </label>
                 <VoiceArea
-                  value={f.text}
+                  value={inBox(i, f.text)}
                   onValue={v =>
                     setFields(all =>
-                      all.map((x, j) => (j === i ? { ...x, text: v } : x))
+                      all.map((x, j) => (j === i ? { ...x, text: fromBox(i, v) } : x))
                     )
                   }
                 >
                   <textarea
                     id={id}
-                    value={f.text}
+                    value={inBox(i, f.text)}
                     rows={2}
                     onChange={e => {
-                      const v = e.target.value;
+                      const v = fromBox(i, e.target.value);
                       setFields(all =>
                         all.map((x, j) => (j === i ? { ...x, text: v } : x))
                       );
@@ -563,6 +579,12 @@ export default function WordsEditor({
                 ? ` ${t({
                     message: "The app fills in each one, for example with a number or a name.",
                     context: "edit words: what a numbered fixed part of a sentence is",
+                  })}`
+                : null}
+              {/<\d+/.test(fixed)
+                ? ` ${t({
+                    message: "A mark like <0> and </0> holds a link, an icon or a word with its own look: keep it around the same words.",
+                    context: "edit words: what a tag mark inside a sentence is",
                   })}`
                 : null}
             </p>
