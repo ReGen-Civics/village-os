@@ -143,7 +143,7 @@ describe.skipIf(!configured)("changing the app's own words: the rehearsal", () =
         return false;
       },
       words: { now: () => clock.now, timezone: () => "UTC", publishHour: () => clock.hour, editOn: () => clock.on, locales: () => clock.locales },
-      afterSave: (change) => afterSaves.push(change),
+      afterSave: (change: { id: string; msgId: string; locale: string }) => afterSaves.push(change),
     } as never);
     await new Promise<void>((done) => {
       server = app.listen(0, "127.0.0.1", () => done());

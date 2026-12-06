@@ -28,7 +28,7 @@ describe("the shared rules, as the screens see them", () => {
     expect(toFields(["Send your idea"], ["Send your idea"])).toEqual([{ key: "text", label: "Words", text: "Send your idea" }]);
   });
   it("lets another language arrange the sentence its own way when told the locale", () => {
-    const r = fromFields([{ key: "b:other", text: "# informes" }, { key: "b:one", text: "# informe" }, { key: "pre", text: "Tiene " }], sentence, { locale: "es" });
+    const r = fromFields([{ key: "b:other", label: "other", text: "# informes" }, { key: "b:one", label: "one", text: "# informe" }, { key: "pre", label: "Before", text: "Tiene " }], sentence, { locale: "es" });
     expect(r.ok).toBe(true);
   });
 });
