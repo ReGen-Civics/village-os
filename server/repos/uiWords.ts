@@ -134,6 +134,9 @@ export async function insertWaiting(pool: Pool, input: NewChange): Promise<Chang
   await restartable(pool, async (conn) => {
     await conn.query("SELECT `id` FROM `ui_word_changes` WHERE `msg_id` = ? AND `locale` = ? AND `state` IN ('waiting', 'live') FOR UPDATE", [input.msgId, input.locale]);
     await putWaiting(conn, id, input);
+    // A person's new English makes every waiting draft in another language a translation of words that are gone. They
+    // go in the same transaction, so a restart before the draft hook runs cannot leave one waiting for a yes.
+    if (input.locale === "en" && !input.drafted) await withdrawDrafts(conn, input.msgId, "en");
   });
   return (await rowById(pool, id))!;
 }
@@ -162,15 +165,21 @@ async function putWaiting(conn: PoolConnection, id: string, input: NewChange): P
 
 /**
  * Keep a model's draft in another language as a waiting, drafted row (spec 5.5), or nothing. It is kept only while the
- * English change it was made for is still waiting, and never over a person's own waiting words for that language: a
+ * English change it was made for is still waiting (or went live with nothing newer waiting), and never over a person's own waiting words for that language: a
  * draft that arrives late, after the English was undone, replaced or published, or after somebody wrote the language
  * themselves, is dropped. A drafted row already waiting for the pair is replaced, so the pair never holds two.
  */
 export async function insertDraft(pool: Pool, input: NewChange, englishChangeId: string): Promise<ChangeRow | null> {
   const id = newChangeId();
   const kept = await restartable(pool, async (conn) => {
-    const [english] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `ui_word_changes` WHERE `id` = ? AND `state` = 'waiting' FOR UPDATE", [englishChangeId]);
+    // The English it was made for is still waiting, or a founder published it while the model was writing and it is
+    // live with nothing newer waiting behind it. Anything else means the draft translates words that are gone.
+    const [english] = await conn.query<RowDataPacket[]>("SELECT `id`, `state` FROM `ui_word_changes` WHERE `id` = ? AND `state` IN ('waiting', 'live') FOR UPDATE", [englishChangeId]);
     if (english.length === 0) return false;
+    if (english[0]!.state === "live") {
+      const [newer] = await conn.query<RowDataPacket[]>("SELECT `id` FROM `ui_word_changes` WHERE `msg_id` = ? AND `locale` = 'en' AND `state` = 'waiting' FOR UPDATE", [input.msgId]);
+      if (newer.length > 0) return false;
+    }
     const [pair] = await conn.query<RowDataPacket[]>("SELECT `state`, `drafted` FROM `ui_word_changes` WHERE `msg_id` = ? AND `locale` = ? AND `state` IN ('waiting', 'live') FOR UPDATE", [input.msgId, input.locale]);
     if (pair.some((r) => r.state === "waiting" && Number(r.drafted) !== 1)) return false;
     await putWaiting(conn, id, { ...input, drafted: true, madeBy: null });

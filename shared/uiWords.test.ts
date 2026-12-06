@@ -108,6 +108,18 @@ describe("fromFields", () => {
     expect(f("x".repeat(WORDS_MAX + 1))).toMatchObject({ ok: false, why: "too_long" });
     expect(f("x".repeat(WORDS_MAX))).toMatchObject({ ok: true });
   });
+  it("refuses an escape the runtime would turn into a tag or a hidden character", () => {
+    // @lingui/core decodes \uXXXX and \xXX in the finished sentence, after the values are put in.
+    const f = (text: string, source = PLAIN) => fromFields([{ key: "text", label: "", text }], source);
+    expect(f("Read \\\\x3c0>this\\\\x3c/0> first", TAGGED)).toMatchObject({ ok: false, why: "not_plain" });
+    expect(f("Sign \\\\u202E in")).toMatchObject({ ok: false, why: "not_plain" });
+    expect(f("Sign \\x3c in")).toMatchObject({ ok: false, why: "not_plain" });
+    expect(f("Hello \\\\{name}, you have {n} notes", ARGS)).toMatchObject({ ok: false, why: "not_plain" });
+    // A backslash that cannot become anything stays allowed.
+    expect(f("Sign in \\\\ out")).toMatchObject({ ok: true });
+    // and a stored row carrying one is refused by the shape check
+    expect(sameShape(c("Sign \\u202E in"), PLAIN).ok).toBe(false);
+  });
   it("keeps a line break where the source has one", () => {
     const m = c("Line one\nLine two");
     const r = fromFields([{ key: "text", label: "", text: "First\nSecond" }], m);

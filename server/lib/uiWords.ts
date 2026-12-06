@@ -421,6 +421,8 @@ function changeId(v: unknown): string | null {
 }
 
 export async function undoChange(deps: UiWordsDeps, input: { changeId: unknown }): Promise<{ ok: true } | Refusal> {
+  const status = wordsStatus(deps);
+  if (!status.on) return refuse(409, status.code, status.why);
   const id = changeId(input.changeId);
   if (!id) return refuse(400, "bad_request", "Say which waiting change to undo. Press Undo beside it in the list.");
   const before = await repo.rowById(deps.pool, id);
@@ -433,6 +435,8 @@ export async function undoChange(deps: UiWordsDeps, input: { changeId: unknown }
 }
 
 export async function yesToDraft(deps: UiWordsDeps, userId: string, input: { changeId: unknown }): Promise<{ ok: true } | Refusal> {
+  const status = wordsStatus(deps);
+  if (!status.on) return refuse(409, status.code, status.why);
   const id = changeId(input.changeId);
   if (!id) return refuse(400, "bad_request", "Say which drafted words to accept. Press Yes beside them in the list.");
   const row = await repo.rowById(deps.pool, id);
@@ -447,6 +451,8 @@ export async function yesToDraft(deps: UiWordsDeps, userId: string, input: { cha
 }
 
 export async function dismissLost(deps: UiWordsDeps, input: { changeId: unknown }): Promise<{ ok: true } | Refusal> {
+  const status = wordsStatus(deps);
+  if (!status.on) return refuse(409, status.code, status.why);
   const id = changeId(input.changeId);
   if (!id) return refuse(400, "bad_request", "Say which change to dismiss. Press Dismiss beside it in the list.");
   if (await repo.dismissLost(deps.pool, id)) return { ok: true };

@@ -352,6 +352,11 @@ describe.skipIf(!configured)("changing the app's own words: the rehearsal", () =
       clock.on = false;
       const off = await refusal(await sayHello());
       expect([off.code, off.error]).toEqual(["switched_off", expect.stringContaining("switched off")]);
+      // Off refuses every change, the list's buttons too: a yes said while off would publish the moment it came back.
+      for (const path of ["/api/words-desk/undo", "/api/words-desk/yes", "/api/words-desk/dismiss"]) {
+        const r = await call(path, { method: "POST", as: "m-editor", json: { changeId: "x" } });
+        expect([path, r.status, (await refusal(r)).code]).toEqual([path, 409, "switched_off"]);
+      }
       clock.on = true;
       expect((await refusal(await sayHello("nosuch"))).code).toBe("unknown_message");
       expect((await refusal(await sayHello("hello1", "m-editor", HELLO_NEW, "fr"))).code).toBe("locale");

@@ -78,6 +78,7 @@ function analyse(c: unknown): Analysis {
   /** Add one piece of words (a string or an argument) to a list; a problem code when it is neither. */
   const take = (t: unknown, list: Tok[]): "nested" | "format" | null => {
     if (typeof t === "string") {
+      if (carriesEscape(t)) return "format";
       list.push(t);
       return null;
     }
@@ -225,6 +226,15 @@ export function toFields(current: Compiled, source: Compiled): WordsField[] {
 
 const CONTROL = new RegExp("[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u2028\u2029\u202A-\u202E\u2066-\u2069\uFEFF]");
 
+/**
+ * Lingui's runtime turns `\uXXXX` and `\xXX` in the FINISHED sentence into characters (@lingui/core
+ * `decodeEscapeSequences`), after the values are put in. So a backslash before `u` or `x`, or a piece of words that
+ * ends in a backslash with a value coming next, could make a tag, a line break or a right-to-left override that no
+ * check here saw. A village's words never need one; they are refused.
+ */
+const ESCAPE = /\\(?:[uUxX]|$)/;
+const carriesEscape = (s: string) => ESCAPE.test(s);
+
 type Built = { ok: true; toks: Tok[] } | { ok: false; why: WordsProblem; detail?: string };
 
 /** Turn one box's text into pieces, using only the source's own arguments. */
@@ -261,6 +271,7 @@ function parseText(text: string, inBranch: boolean, names: ReadonlyMap<string, r
     } else buf += ch;
   }
   flush();
+  if (toks.some((t) => typeof t === "string" && carriesEscape(t))) return { ok: false, why: "not_plain" };
   return { ok: true, toks };
 }
 

@@ -314,6 +314,25 @@ describe.skipIf(!configured)("the other language's draft, on a real schema", () 
       expect((await spanish()).map((r) => r.state)).toEqual(["withdrawn"]);
     });
 
+    it("a draft whose English a founder published while the model wrote is kept", async () => {
+      const en = await english();
+      answer = async () => {
+        await publishNow(words(), "m-founder");
+        return reply({ text: HELLO_ES });
+      };
+      const report = await draftOtherLanguages(deps(), refOf(en));
+      expect(report.outcomes[0]!.kept).toBe(true);
+      expect((await spanish()).filter((r) => r.state === "waiting")).toHaveLength(1);
+    });
+
+    it("a new English save withdraws the old draft at once, before any hook runs", async () => {
+      await draftOtherLanguages(deps(), refOf(await english()));
+      expect((await spanish()).filter((r) => r.state === "waiting")).toHaveLength(1);
+      // The save alone, as if the process stopped before the after-save hook.
+      await english("hello1", c("Hello {name}, it is lovely to see you here"));
+      expect((await spanish()).filter((r) => r.state === "waiting")).toEqual([]);
+    });
+
     it("undoing a person's Spanish leaves nothing else changed", async () => {
       const en = await english();
       const mine = await asAPerson();
