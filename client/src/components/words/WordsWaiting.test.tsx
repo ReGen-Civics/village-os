@@ -10,7 +10,8 @@ const net = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock("@/lib/gameApi", () => ({ gameFetch: (...a: unknown[]) => net.fetch(...a), authToken: () => "t1" }));
 
 import WordsWaiting from "./WordsWaiting";
-import { forgetDesk } from "./wordsDesk";
+import { forgetHolder, loadMyWords } from "@/i18n/holderWords";
+import { forgetCapabilities } from "@/lib/myCapabilities";
 import type { WordsDesk, WordsRow } from "./wordsApi";
 
 const answer = (status: number, body: unknown) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
@@ -32,10 +33,11 @@ const row = (o: Partial<WordsRow>): WordsRow => ({
 let desk: WordsDesk;
 const posts: Array<{ path: string; body: unknown }> = [];
 
-beforeEach(() => {
-  forgetDesk();
+beforeEach(async () => {
+  forgetHolder();
+  forgetCapabilities();
   posts.length = 0;
-  desk = { on: true, canPublishNow: false, publishHour: 4, timezone: "America/Costa_Rica", nextPublishAt: null, waiting: [], live: [], lost: [], history: [], mine: { en: {}, es: {} } };
+  desk = { on: true, canPublishNow: false, publishHour: 4, timezone: "America/Costa_Rica", nextPublishAt: new Date().toISOString(), waiting: [], live: [], lost: [], history: [], mine: { en: {}, es: {} } };
   net.fetch.mockImplementation(async (path: string, init?: { method?: string; body?: string }) => {
     if (init?.method === "POST") {
       const body = JSON.parse(init.body ?? "{}");
@@ -46,23 +48,44 @@ beforeEach(() => {
       if (path.endsWith("/publish")) return answer(200, { published: 2 });
       return answer(200, {});
     }
+    if (path === "/api/me/capabilities") return answer(200, { capabilities: ["story.tell"] });
     if (path === "/api/words-desk") return answer(200, desk);
     return answer(404, {});
   });
 });
 afterEach(() => cleanup());
 
+/** The list, drawn after the holder's desk was read as the test has set it up. */
+const view = async () => {
+  await loadMyWords();
+  return render(<WordsWaiting variant="view" />);
+};
 const tab = (name: RegExp) => fireEvent.click(screen.getByRole("tab", { name }));
 
 describe("the list as a view", () => {
-  it("says when the words go live, in the village's hour", async () => {
-    render(<WordsWaiting variant="view" />);
+  it("says when the words go live, in the village's hour, and says today when the next publish is today", async () => {
+    desk.timezone = "UTC";
+    desk.nextPublishAt = new Date().toISOString();
+    await view();
+    expect(await screen.findByText("These go live for everyone today at 04:00")).toBeInTheDocument();
+  });
+
+  it("says tomorrow when today's publish hour has passed, so a change made now waits a day and the sentence says so", async () => {
+    desk.timezone = "UTC";
+    desk.nextPublishAt = new Date(Date.now() + 25 * 60 * 60 * 1000).toISOString();
+    await view();
+    expect(await screen.findByText("These go live for everyone tomorrow at 04:00")).toBeInTheDocument();
+  });
+
+  it("names no day when the server named no time, and never claims one", async () => {
+    desk.nextPublishAt = "" as unknown as string;
+    await view();
     expect(await screen.findByText("These go live for everyone at 04:00")).toBeInTheDocument();
   });
 
   it("shows each waiting change with its page, both wordings, who and when, and Undo withdraws it", async () => {
     desk.waiting = [row({})];
-    render(<WordsWaiting variant="view" />);
+    await view();
     const li = await screen.findByText("Tell us your idea");
     const item = li.closest("li")!;
     expect(within(item).getByText("/quests")).toBeInTheDocument();
@@ -75,14 +98,14 @@ describe("the list as a view", () => {
 
   it("names a former member, and says Spanish keeps its old words when no draft came", async () => {
     desk.waiting = [row({ madeBy: null })];
-    render(<WordsWaiting variant="view" />);
+    await view();
     expect(await screen.findByText(/a former member/)).toBeInTheDocument();
     expect(screen.getByText("Spanish keeps its old words.")).toBeInTheDocument();
   });
 
   it("shows a drafted translation with Yes, and the draft is not counted as live", async () => {
     desk.waiting = [row({ id: "uw-2-bbbbbbbb", locale: "es", drafted: true, wordsText: "Cuentanos tu idea" })];
-    render(<WordsWaiting variant="view" />);
+    await view();
     expect(await screen.findByText("Cuentanos tu idea")).toBeInTheDocument();
     expect(screen.getByText("Drafted for you. It does not go live until you say yes.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));
@@ -92,13 +115,13 @@ describe("the list as a view", () => {
 
   it("offers Publish now only to a founder", async () => {
     desk.waiting = [row({})];
-    const first = render(<WordsWaiting variant="view" />);
+    const first = await view();
     await screen.findByText("Tell us your idea");
     expect(screen.queryByRole("button", { name: "Publish now" })).toBeNull();
     first.unmount();
-    forgetDesk();
+    forgetHolder();
     desk = { ...desk, canPublishNow: true };
-    render(<WordsWaiting variant="view" />);
+    await view();
     fireEvent.click(await screen.findByRole("button", { name: "Publish now" }));
     await waitFor(() => expect(posts.at(-1)).toEqual({ path: "/api/words-desk/publish", body: {} }));
     expect(await screen.findByText("Published. 2 now live.")).toBeInTheDocument();
@@ -106,8 +129,8 @@ describe("the list as a view", () => {
 
   it("lists what is live with Put back the platform's words, sending the null change", async () => {
     desk.live = [row({ id: "uw-3-cccccccc", state: "live", liveAt: "2026-12-05T10:00:00.000Z" })];
-    render(<WordsWaiting variant="view" />);
-    await screen.findByText("These go live for everyone at 04:00");
+    await view();
+    await screen.findByText("These go live for everyone today at 04:00");
     tab(/^Live/);
     fireEvent.click(await screen.findByRole("button", { name: "Put back the platform's words" }));
     await waitFor(() => expect(posts[0]).toEqual({ path: "/api/words-desk/save", body: { id: "aaa111", locale: "en", words: null, pagePath: "/quests" } }));
@@ -115,8 +138,8 @@ describe("the list as a view", () => {
 
   it("lists what needs a look with the old sentence, the village's words and Dismiss", async () => {
     desk.lost = [row({ id: "uw-4-dddddddd", state: "lost", sourceText: "Old sentence", wordsText: "Village words" })];
-    render(<WordsWaiting variant="view" />);
-    await screen.findByText("These go live for everyone at 04:00");
+    await view();
+    await screen.findByText("These go live for everyone today at 04:00");
     tab(/^Needs a look/);
     expect(await screen.findByText("Old sentence")).toBeInTheDocument();
     expect(screen.getByText("Village words")).toBeInTheDocument();
@@ -126,8 +149,8 @@ describe("the list as a view", () => {
 
   it("lists the history newest first with what became of each change", async () => {
     desk.history = [row({ id: "h1", state: "live" }), row({ id: "h2", state: "withdrawn", wordsText: "Older words" })];
-    render(<WordsWaiting variant="view" />);
-    await screen.findByText("These go live for everyone at 04:00");
+    await view();
+    await screen.findByText("These go live for everyone today at 04:00");
     tab(/^History/);
     expect(await screen.findByText("Withdrawn")).toBeInTheDocument();
     expect(screen.getByText("Live", { selector: "p" })).toBeInTheDocument();
@@ -135,8 +158,7 @@ describe("the list as a view", () => {
 
   it("opens the editor on a drafted row, without needing the bar", async () => {
     desk.waiting = [row({ locale: "es", drafted: true, wordsText: "Cuentanos tu idea" })];
-    net.fetch.mockImplementationOnce(async () => answer(200, desk));
-    render(<WordsWaiting variant="view" />);
+    await view();
     await screen.findByText("Cuentanos tu idea");
     net.fetch.mockImplementation(async (path: string) =>
       path.startsWith("/api/words-desk/message/")
@@ -152,7 +174,7 @@ describe("the list as a view", () => {
 describe("words are text", () => {
   it("shows a change that holds markup as the letters it is, never as markup", async () => {
     desk.waiting = [row({ wordsText: "<b>bold</b> <img src=x onerror=alert(1)>" })];
-    const { container } = render(<WordsWaiting variant="view" />);
+    const { container } = await view();
     expect(await screen.findByText("<b>bold</b> <img src=x onerror=alert(1)>")).toBeInTheDocument();
     expect(container.querySelector("b, img")).toBeNull();
   });
@@ -161,6 +183,7 @@ describe("words are text", () => {
 describe("the list as a sheet", () => {
   it("is a dialog that Esc and the close button leave", async () => {
     const onClose = vi.fn();
+    await loadMyWords();
     render(<WordsWaiting variant="sheet" onClose={onClose} />);
     const dialog = await screen.findByRole("dialog", { name: "Words waiting" });
     expect(dialog.className).toMatch(/rounded-t-2xl/);

@@ -1,131 +1,61 @@
+// @vitest-environment jsdom
 /**
- * The stand-ins in wordsApi.ts, written for real for simple messages and one plural so the screens' tests are honest
- * (docs/EDIT_WORDS_SPEC.md section 4). When lane 1 merges, this file is the one place a difference shows.
+ * wordsApi.ts is the one file the screens import the other lanes through. The rules themselves are tested where they live
+ * (shared/uiWords.test.ts); this proves the screens see the REAL ones, with the real box keys, and that each route's
+ * answer is read the way the server sends it (server/routes/uiWords.ts): `{ row }` for a save, `{ error, code }` for a refusal.
  */
-import { describe, expect, it } from "vitest";
-import {
-  editable,
-  fromFields,
-  plainText,
-  sameShape,
-  toFields,
-  type Compiled,
-} from "./wordsApi";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const simple: Compiled = ["Send your idea"];
-const withArg: Compiled = ["Hello ", ["name"], ", welcome back"];
-const withTag: Compiled = ["Read the ", "<0>", "guide", "</0>", " first"];
-const plural: Compiled = [
-  ["count", "plural", { one: ["#", " report"], other: ["#", " reports"] }],
-];
-const sentence: Compiled = [
-  "You have ",
-  ["count", "plural", { one: ["#", " report"], other: ["#", " reports"] }],
-  " waiting",
-];
-const nested: Compiled = [
-  ["a", "plural", { one: [["b", "select", { x: ["y"] }]], other: ["z"] }],
-];
+const net = vi.hoisted(() => ({ fetch: vi.fn() }));
+vi.mock("@/lib/gameApi", () => ({ gameFetch: (...a: unknown[]) => net.fetch(...a), authToken: () => "t1" }));
 
-describe("editable", () => {
-  it("accepts text, arguments, typed arguments and one plural", () => {
-    for (const m of [
-      simple,
-      withArg,
-      withTag,
-      plural,
-      sentence,
-      ["Paid ", ["n", "number"], " moons"] as Compiled,
-    ])
-      expect(editable(m).ok).toBe(true);
+import * as shared from "@shared/uiWords";
+import { editable, fromFields, getMessage, saveWords, toFields, publishNow, type Compiled } from "./wordsApi";
+
+const answer = (status: number, body: unknown) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
+
+const sentence: Compiled = ["You have ", ["count", "plural", { one: ["#", " report"], other: ["#", " reports"] }], " waiting"];
+
+describe("the shared rules, as the screens see them", () => {
+  it("is the same function the server runs", () => {
+    expect(editable).toBe(shared.editable);
+    expect(fromFields).toBe(shared.fromFields);
   });
-  it("lists the fixed parts", () => {
-    const r = editable(withArg);
-    expect(r.ok && r.shape.fixed).toEqual(["{name}"]);
-    const t = editable(withTag);
-    expect(t.ok && t.shape.fixed).toEqual(["<0>", "</0>"]);
+  it("draws the text before and after a plural as boxes of their own", () => {
+    expect(toFields(sentence, sentence).map((f) => f.key)).toEqual(["pre", "b:one", "b:other", "post"]);
   });
-  it("refuses a branch inside a branch, and an empty message", () => {
-    expect(editable(nested)).toEqual({ ok: false, why: "nested" });
-    expect(editable([])).toEqual({ ok: false, why: "empty" });
+  it("keeps a plain message to one box called text", () => {
+    expect(toFields(["Send your idea"], ["Send your idea"])).toEqual([{ key: "text", label: "Words", text: "Send your idea" }]);
+  });
+  it("lets another language arrange the sentence its own way when told the locale", () => {
+    const r = fromFields([{ key: "b:other", text: "# informes" }, { key: "b:one", text: "# informe" }, { key: "pre", text: "Tiene " }], sentence, { locale: "es" });
+    expect(r.ok).toBe(true);
   });
 });
 
-describe("toFields and fromFields", () => {
-  it("gives one box for a plain message, and refuses it back unchanged", () => {
-    const f = toFields(withArg, withArg);
-    expect(f).toHaveLength(1);
-    expect(f[0]!.text).toBe("Hello {name}, welcome back");
-    expect(fromFields(f, withArg)).toMatchObject({
-      ok: false,
-      why: "unchanged",
+describe("the routes", () => {
+  beforeEach(() => net.fetch.mockReset());
+  it("reads a save's answer as { row }", async () => {
+    net.fetch.mockResolvedValue(answer(200, { row: { id: "uw-1" } }));
+    const r = await saveWords({ id: "aaa111", locale: "en", words: ["Hi"], pagePath: "/" });
+    expect(r.ok && r.data.row.id).toBe("uw-1");
+  });
+  it("reads a refusal as its sentence and its code", async () => {
+    net.fetch.mockResolvedValue(answer(422, { error: "Put it back.", code: "missing_fixed" }));
+    const r = await saveWords({ id: "aaa111", locale: "en", words: ["Hi"], pagePath: "/" });
+    expect(r).toEqual({ ok: false, status: 422, error: "Put it back.", code: "missing_fixed" });
+  });
+  it("gives a plain sentence when the server cannot be reached", async () => {
+    net.fetch.mockImplementationOnce(async () => {
+      throw new TypeError("Failed to fetch");
     });
+    const r = await publishNow();
+    expect(!r.ok && r.code).toBe("no_answer");
+    expect(!r.ok && r.error.length > 0).toBe(true);
   });
-  it("builds the compiled words from an edit, keeping a typed argument typed", () => {
-    const src: Compiled = ["Paid ", ["n", "number"], " moons"];
-    const r = fromFields(
-      [{ key: "text", label: "", text: "You paid {n} moons today" }],
-      src
-    );
-    expect(r).toEqual({
-      ok: true,
-      compiled: ["You paid ", ["n", "number"], " moons today"],
-    });
-  });
-  it("gives a box for each branch of a plural, with the sentence around it", () => {
-    const f = toFields(sentence, sentence);
-    expect(f.map(x => [x.key, x.text])).toEqual([
-      ["one", "You have # report waiting"],
-      ["other", "You have # reports waiting"],
-    ]);
-    const edited = f.map(x => ({
-      ...x,
-      text: x.text.replace("waiting", "ready"),
-    }));
-    const r = fromFields(edited, sentence);
-    expect(r.ok && sameShape(r.compiled, sentence).ok).toBe(true);
-  });
-  it("names the first problem and never throws", () => {
-    expect(
-      fromFields(
-        [{ key: "text", label: "", text: "Hello, welcome back" }],
-        withArg
-      )
-    ).toMatchObject({ ok: false, why: "missing_fixed", detail: "{name}" });
-    expect(
-      fromFields(
-        [{ key: "text", label: "", text: "Hi {name} {other}" }],
-        withArg
-      )
-    ).toMatchObject({ ok: false, why: "extra_fixed", detail: "{other}" });
-    expect(
-      fromFields(
-        [{ key: "text", label: "", text: "Read the <0>guide first" }],
-        withTag
-      )
-    ).toMatchObject({ ok: false, why: "broken_tag" });
-    expect(
-      fromFields([{ key: "text", label: "", text: "x".repeat(2001) }], simple)
-    ).toMatchObject({ ok: false, why: "too_long" });
-    expect(
-      fromFields([{ key: "text", label: "", text: "   " }], simple)
-    ).toMatchObject({ ok: false, why: "empty" });
-    expect(
-      fromFields([{ key: "text", label: "", text: "a\u0007b" }], simple)
-    ).toMatchObject({ ok: false, why: "not_plain" });
-    expect(
-      fromFields([{ key: "one", label: "", text: "x" }], sentence)
-    ).toMatchObject({ ok: false, why: "wrong_branches" });
-  });
-});
-
-describe("plainText", () => {
-  it("shows values, drops tags, and picks a plural branch", () => {
-    expect(plainText(withTag)).toBe("Read the guide first");
-    expect(plainText(withArg, { name: "Ana" })).toBe("Hello Ana, welcome back");
-    expect(plainText(sentence, { count: 1 })).toBe("You have 1 report waiting");
-    expect(plainText(sentence, { count: 5 })).toBe(
-      "You have 5 reports waiting"
-    );
+  it("asks for a message by its id, carried safely in the address", async () => {
+    net.fetch.mockResolvedValue(answer(200, { id: "a/b" }));
+    await getMessage("a/b");
+    expect(net.fetch).toHaveBeenCalledWith("/api/words-desk/message/a%2Fb", {});
   });
 });

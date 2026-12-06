@@ -293,7 +293,7 @@ export function WordsWaitingList({
           message: "Words lists",
           context: "edit words: the list's tabs, read aloud",
         })}
-        className="flex flex-wrap gap-1"
+        className="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap"
       >
         {tabs.map(([key, label, n]) => (
           <button

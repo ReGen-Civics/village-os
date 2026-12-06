@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 /**
- * EDIT WORDS, THE SCREENS (docs/EDIT_WORDS_SPEC.md section 2), against a stand-in for the server's routes and the
- * stand-ins in wordsApi.ts. Taps, the editor, the bar and the keyboard path.
+ * EDIT WORDS, THE SCREENS (docs/EDIT_WORDS_SPEC.md section 2), against a stand-in for the server's routes and a stand-in for
+ * the page's word index (jsdom has no layout and the real index needs the app's own renderer; the browser rehearsal,
+ * scripts/qa/edit-words-e2e.mjs, runs the real one). The shared rules are the real ones. Taps, the editor, the bar and the
+ * keyboard path.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -17,6 +19,8 @@ import {
 const net = vi.hoisted(() => ({
   fetch: vi.fn(),
   previews: [] as Array<[string, unknown]>,
+  /** What the page's words are, as the index would answer. */
+  index: [] as Array<{ id: string; values: Record<string, unknown>; text: string; find: string }>,
 }));
 vi.mock("@/lib/gameApi", () => ({
   gameFetch: (...a: unknown[]) => net.fetch(...a),
@@ -31,11 +35,27 @@ vi.mock("./wordsApi", async orig => {
   return {
     ...real,
     previewWords: (id: string, c: unknown) => net.previews.push([id, c]),
+    startWordsIndex: () => {},
+    stopWordsIndex: () => {},
+    findWords: (el: Element) => {
+      const fold = (x: string) => x.replace(/\s+/g, " ").trim();
+      let node: Element | null = el;
+      for (let depth = 0; node && depth < 3; depth++, node = node.parentElement) {
+        const text = fold(node.textContent ?? "");
+        if (!text) continue;
+        const matches = net.index
+          .filter(e => fold(e.find) === text)
+          .map(({ id, values, text: t }) => ({ id, values, text: t }));
+        if (matches.length > 0) return { matches, text };
+      }
+      return null;
+    },
   };
 });
 
 import EditWords from "./EditWords";
-import { forgetDesk } from "./wordsDesk";
+import { forgetHolder, loadMyWords } from "@/i18n/holderWords";
+import { forgetCapabilities } from "@/lib/myCapabilities";
 import { forgetWordsSwitch } from "./wordsSwitch";
 import { OPEN_FEEDBACK_EVENT, takePrefill } from "@/lib/guideFeedback";
 import type { Compiled, WordsDesk, WordsMessage, WordsRow } from "./wordsApi";
@@ -74,6 +94,8 @@ const message = (
   protected: false,
   live: {},
   waiting: {},
+  liveRows: {},
+  waitingRows: {},
   ...o,
 });
 
@@ -111,7 +133,7 @@ function freshDesk(o: Partial<WordsDesk> = {}): WordsDesk {
     canPublishNow: false,
     publishHour: 4,
     timezone: "America/Costa_Rica",
-    nextPublishAt: null,
+    nextPublishAt: "2026-12-06T10:00:00.000Z",
     waiting: [row({})],
     live: [],
     lost: [],
@@ -137,7 +159,7 @@ function route() {
               row({ id: `uw-${srv.saved.length}-bbbbbbbb`, msgId: body.id }),
             ],
           };
-          return answer(200, row({ msgId: body.id }));
+          return answer(200, { row: row({ msgId: body.id }) });
         }
         if (path.endsWith("/undo"))
           srv.desk = {
@@ -160,6 +182,8 @@ function route() {
           return answer(200, { published: srv.published });
         return answer(200, {});
       }
+      if (path === "/api/me/capabilities")
+        return answer(200, { capabilities: ["story.tell"] });
       if (path === "/api/words-desk") return answer(200, srv.desk);
       if (path.startsWith("/api/words-desk/message/")) {
         const m = MESSAGES[decodeURIComponent(path.split("/").pop()!)];
@@ -217,8 +241,9 @@ const rect = {
   toJSON: () => ({}),
 };
 
-beforeEach(() => {
-  forgetDesk();
+beforeEach(async () => {
+  forgetHolder();
+  forgetCapabilities();
   forgetWordsSwitch();
   srv.desk = freshDesk();
   srv.saved = [];
@@ -226,7 +251,8 @@ beforeEach(() => {
   srv.refuse = null;
   net.previews.length = 0;
   route();
-  window.__standInWords = [
+  await loadMyWords();
+  net.index = [
     entry("aaa111", "Send your idea"),
     entry("ddd444", "Back to your page"),
     entry("eee555", "Back to your page"),
@@ -243,7 +269,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   document.body.style.paddingTop = "";
-  window.__standInWords = undefined;
+  net.index = [];
 });
 
 const tap = (el: Element) => fireEvent.click(el);
@@ -400,7 +426,7 @@ describe("a tap on words that cannot be changed", () => {
   });
 
   it("gives the same note for words the build does not list", async () => {
-    window.__standInWords = [entry("zzz999", "Welcome to the Garden Village")];
+    net.index = [entry("zzz999", "Welcome to the Garden Village")];
     render(
       <>
         <EditWords />
@@ -561,7 +587,7 @@ describe("typing and saving", () => {
   });
 
   it("offers Change all N when the same words are used in more than one place, and saves each", async () => {
-    window.__standInWords = [
+    net.index = [
       entry("ddd444", "Back to your page"),
       entry("eee555", "Back to your page"),
     ];
@@ -604,7 +630,7 @@ describe("typing and saving", () => {
   });
 
   it("changes only one place when asked", async () => {
-    window.__standInWords = [
+    net.index = [
       entry("ddd444", "Back to your page"),
       entry("eee555", "Back to your page"),
     ];

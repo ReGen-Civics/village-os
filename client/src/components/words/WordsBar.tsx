@@ -38,8 +38,13 @@ export default function WordsBar({
     const el = bar.current;
     if (!el) return;
     const before = document.body.style.paddingTop;
+    // A header that sticks to the top of the page sticks under the bar, not behind it.
+    const style = document.createElement("style");
+    style.setAttribute("data-words-bar-style", "");
+    document.head.appendChild(style);
     const fit = () => {
       document.body.style.paddingTop = `${el.offsetHeight}px`;
+      style.textContent = `header.sticky { top: ${el.offsetHeight}px; }`;
     };
     fit();
     const watch =
@@ -47,6 +52,7 @@ export default function WordsBar({
     watch?.observe(el);
     return () => {
       watch?.disconnect();
+      style.remove();
       document.body.style.paddingTop = before;
     };
   }, []);

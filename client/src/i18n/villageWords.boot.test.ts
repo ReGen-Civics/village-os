@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activateLocale, i18n, registerEnglish } from "./i18n";
-import { loadMyWords } from "./holderWords";
+import { forgetHolder, loadMyWords, refreshDesk } from "./holderWords";
+import { forgetCapabilities } from "@/lib/myCapabilities";
 import { clearMyWords, loadVillageWords, setMyWords, setVillageWords } from "./villageWords";
 
 /**
@@ -26,6 +27,8 @@ let calls: string[];
 let routes: Record<string, () => Promise<Response> | Response>;
 
 beforeEach(() => {
+  forgetHolder();
+  forgetCapabilities();
   calls = [];
   routes = {};
   held.value = null;
@@ -218,7 +221,7 @@ describe("the holder's waiting words", () => {
     routes["/api/words-desk"] = desk({ en: { bt1: ["Waiting one"] } });
     await loadMyWords();
     routes["/api/words-desk"] = desk({});
-    await loadMyWords();
+    await refreshDesk();
     expect(i18n._("bt1")).toBe("Platform one");
   });
 
@@ -227,7 +230,7 @@ describe("the holder's waiting words", () => {
     routes["/api/words-desk"] = desk({ en: { bt1: ["Waiting one"] } });
     await loadMyWords();
     routes["/api/words-desk"] = () => answer({ error: "no" }, false);
-    await expect(loadMyWords()).resolves.toBeUndefined();
+    await expect(refreshDesk()).resolves.toBeNull();
     expect(i18n._("bt1")).toBe("Waiting one");
   });
 

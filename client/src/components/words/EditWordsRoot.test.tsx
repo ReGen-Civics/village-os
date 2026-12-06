@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 /**
- * THE SWITCH (spec 2.1): the row in the menus shows only when the server says this person may edit words, it is
- * remembered on the device, and everything else loads only when it is on.
+ * THE SWITCH (spec 2.1) AND THE ONE PATH TO THE DESK: the row in the menus shows only when the server says this person may
+ * edit words; a person who may not causes no request to the words desk at all; the desk is read once and shared; the switch
+ * is remembered on the device; everything else loads only when it is on; and `/?words=list` opens the list for a holder and
+ * does nothing for anybody else.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -12,11 +14,16 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { useEffect } from "react";
 
-const lazy = vi.hoisted(() => ({ loaded: 0 }));
+const lazy = vi.hoisted(() => ({ loaded: 0, sheets: 0 }));
 vi.mock("./EditWords", () => {
   lazy.loaded++;
   return { default: () => <div data-testid="edit-words-chunk">the bar</div> };
+});
+vi.mock("./WordsWaiting", () => {
+  lazy.sheets++;
+  return { default: () => <div data-testid="words-sheet">the list</div> };
 });
 
 const who = vi.hoisted(() => ({
@@ -36,6 +43,8 @@ vi.mock("@/lib/gameApi", () => ({
 import EditWordsRoot from "./EditWordsRoot";
 import EditWordsRow from "./EditWordsMenuRow";
 import { forgetWordsSwitch } from "./wordsSwitch";
+import { forgetHolder, loadMyWords, refreshDesk } from "@/i18n/holderWords";
+import { forgetCapabilities } from "@/lib/myCapabilities";
 
 const answer = (status: number, body: unknown) => ({
   ok: status >= 200 && status < 300,
@@ -43,57 +52,106 @@ const answer = (status: number, body: unknown) => ({
   json: async () => body,
 });
 
+/** What the server answers: the viewer's own keys, and the desk. */
+function server(opts: { keys: string[]; desk?: { status: number; body: unknown } }) {
+  asked.fetch.mockImplementation(async (path: string) => {
+    if (path === "/api/me/capabilities")
+      return answer(200, { capabilities: opts.keys });
+    if (path === "/api/words-desk") {
+      const d = opts.desk ?? { status: 200, body: { on: true, mine: {} } };
+      return answer(d.status, d.body);
+    }
+    return answer(404, {});
+  });
+}
+const deskCalls = () =>
+  asked.fetch.mock.calls.filter(c => String(c[0]).includes("/api/words-desk"))
+    .length;
+
+/** The app's own wiring (LocaleRoot): once after sign-in, the holder's words are loaded. */
+function Wiring() {
+  useEffect(() => {
+    if (who.auth.user) void loadMyWords();
+    else forgetHolder();
+  }, []);
+  return null;
+}
+
 function Page({ variant = "menu" }: { variant?: "menu" | "drawer" | "sheet" }) {
   return (
     <>
+      <Wiring />
       <EditWordsRow variant={variant} />
+      <EditWordsRow variant="drawer" />
       <EditWordsRoot />
     </>
   );
 }
 
 beforeEach(() => {
+  forgetHolder();
+  forgetCapabilities();
   forgetWordsSwitch();
   who.auth = { user: { id: "u1" }, token: "t1" };
   asked.fetch.mockReset();
   window.localStorage.clear();
+  window.history.replaceState(null, "", "/quests");
   lazy.loaded = 0;
+  lazy.sheets = 0;
 });
 afterEach(() => cleanup());
 
-describe("who sees the switch", () => {
-  it("shows the row when the server says the desk is on", async () => {
-    asked.fetch.mockResolvedValue(answer(200, { on: true }));
+describe("who sees the switch, and who is asked", () => {
+  it("shows the row to a holder, and reads the desk exactly once for every row and the bar", async () => {
+    server({ keys: ["story.tell"] });
     render(<Page />);
+    const rows = await screen.findAllByRole("switch", { name: /edit words/i });
+    expect(rows).toHaveLength(2);
+    await act(async () => {});
+    expect(deskCalls()).toBe(1);
     expect(
-      await screen.findByRole("switch", { name: /edit words/i })
-    ).toBeInTheDocument();
-    expect(asked.fetch).toHaveBeenCalledWith("/api/words-desk");
+      asked.fetch.mock.calls.filter(c => c[0] === "/api/me/capabilities")
+    ).toHaveLength(1);
   });
 
-  it("shows nothing to a person the server refuses (403)", async () => {
-    asked.fetch.mockResolvedValue(
-      answer(403, { error: "no", code: "forbidden" })
-    );
+  it("causes a member without the power no request to the words desk, and shows nothing", async () => {
+    server({ keys: ["quest.claim"] });
     render(<Page />);
-    await waitFor(() => expect(asked.fetch).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(asked.fetch).toHaveBeenCalledWith("/api/me/capabilities")
+    );
+    await act(async () => {});
+    expect(deskCalls()).toBe(0);
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+
+  it("makes no request at all for a visitor", async () => {
+    who.auth = { user: null, token: null };
+    render(<Page />);
+    await act(async () => {});
+    expect(asked.fetch).not.toHaveBeenCalled();
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+
+  it("shows nothing to a holder the server refuses (403)", async () => {
+    server({
+      keys: ["story.tell"],
+      desk: { status: 403, body: { error: "no", code: "forbidden" } },
+    });
+    render(<Page />);
+    await waitFor(() => expect(deskCalls()).toBe(1));
     await act(async () => {});
     expect(screen.queryByRole("switch")).toBeNull();
   });
 
   it("shows nothing when the desk is off, even for a holder", async () => {
-    asked.fetch.mockResolvedValue(answer(200, { on: false, why: "off" }));
+    server({
+      keys: ["story.tell"],
+      desk: { status: 200, body: { on: false, why: "off" } },
+    });
     render(<Page />);
-    await waitFor(() => expect(asked.fetch).toHaveBeenCalled());
+    await waitFor(() => expect(deskCalls()).toBe(1));
     await act(async () => {});
-    expect(screen.queryByRole("switch")).toBeNull();
-  });
-
-  it("never asks, and shows nothing, when nobody is signed in", async () => {
-    who.auth = { user: null, token: null };
-    render(<Page />);
-    await act(async () => {});
-    expect(asked.fetch).not.toHaveBeenCalled();
     expect(screen.queryByRole("switch")).toBeNull();
   });
 
@@ -103,35 +161,46 @@ describe("who sees the switch", () => {
     await act(async () => {});
     expect(screen.queryByRole("switch")).toBeNull();
   });
+
+  it("reads the desk again, and shows the new answer, after a save asks for it", async () => {
+    server({ keys: ["story.tell"] });
+    render(<Page />);
+    await screen.findAllByRole("switch", { name: /edit words/i });
+    await act(async () => {
+      await refreshDesk();
+    });
+    expect(deskCalls()).toBe(2);
+  });
 });
 
 describe("turning it on", () => {
   it("loads nothing until the switch is on, then loads the chunk and draws it", async () => {
-    asked.fetch.mockResolvedValue(answer(200, { on: true }));
+    server({ keys: ["story.tell"] });
     render(<Page />);
-    const row = await screen.findByRole("switch", { name: /edit words/i });
+    const [row] = await screen.findAllByRole("switch", { name: /edit words/i });
     expect(row).toHaveAttribute("aria-checked", "false");
     expect(lazy.loaded).toBe(0);
     expect(screen.queryByTestId("edit-words-chunk")).toBeNull();
-    fireEvent.click(row);
+    fireEvent.click(row!);
     expect(await screen.findByTestId("edit-words-chunk")).toBeInTheDocument();
     expect(lazy.loaded).toBe(1);
-    expect(screen.getByRole("switch", { name: /edit words/i })).toHaveAttribute(
-      "aria-checked",
-      "true"
-    );
+    expect(
+      screen.getAllByRole("switch", { name: /edit words/i })[0]
+    ).toHaveAttribute("aria-checked", "true");
   });
 
   it("is remembered on this device, and turns off with the same press", async () => {
-    asked.fetch.mockResolvedValue(answer(200, { on: true }));
+    server({ keys: ["story.tell"] });
     const first = render(<Page />);
-    fireEvent.click(await screen.findByRole("switch", { name: /edit words/i }));
+    fireEvent.click((await screen.findAllByRole("switch", { name: /edit words/i }))[0]!);
     await screen.findByTestId("edit-words-chunk");
     first.unmount();
     forgetWordsSwitch({ keepDevice: true });
+    forgetHolder();
+    forgetCapabilities();
     render(<Page />);
     expect(await screen.findByTestId("edit-words-chunk")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("switch", { name: /edit words/i }));
+    fireEvent.click(screen.getAllByRole("switch", { name: /edit words/i })[0]!);
     await waitFor(() =>
       expect(screen.queryByTestId("edit-words-chunk")).toBeNull()
     );
@@ -139,9 +208,10 @@ describe("turning it on", () => {
 
   it("draws nothing for a person who was on but is no longer allowed", async () => {
     window.localStorage.setItem("village:edit-words", "1");
-    asked.fetch.mockResolvedValue(
-      answer(403, { error: "no", code: "forbidden" })
-    );
+    server({
+      keys: ["story.tell"],
+      desk: { status: 403, body: { error: "no", code: "forbidden" } },
+    });
     render(<Page />);
     await act(async () => {});
     expect(screen.queryByTestId("edit-words-chunk")).toBeNull();
@@ -149,15 +219,48 @@ describe("turning it on", () => {
   });
 
   it("closes the menu it sits in when pressed", async () => {
-    asked.fetch.mockResolvedValue(answer(200, { on: true }));
+    server({ keys: ["story.tell"] });
     const done = vi.fn();
     render(
       <>
+        <Wiring />
         <EditWordsRow variant="sheet" onDone={done} />
         <EditWordsRoot />
       </>
     );
     fireEvent.click(await screen.findByRole("switch", { name: /edit words/i }));
     expect(done).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the address /?words=list, which the notice links to", () => {
+  it("opens the list for a person who may edit words, even with the switch off, and cleans the address", async () => {
+    server({ keys: ["story.tell"] });
+    window.history.replaceState(null, "", "/?words=list&x=1");
+    render(<Page />);
+    expect(await screen.findByTestId("words-sheet")).toBeInTheDocument();
+    expect(lazy.loaded).toBe(0);
+    expect(window.location.search).toBe("?x=1");
+  });
+
+  it("does nothing at all for a member who may not: no sheet, no request to the desk, the address left alone", async () => {
+    server({ keys: ["quest.claim"] });
+    window.history.replaceState(null, "", "/?words=list");
+    render(<Page />);
+    await act(async () => {});
+    await act(async () => {});
+    expect(screen.queryByTestId("words-sheet")).toBeNull();
+    expect(lazy.sheets).toBe(0);
+    expect(deskCalls()).toBe(0);
+    expect(window.location.search).toBe("?words=list");
+  });
+
+  it("does nothing for a visitor", async () => {
+    who.auth = { user: null, token: null };
+    window.history.replaceState(null, "", "/?words=list");
+    render(<Page />);
+    await act(async () => {});
+    expect(screen.queryByTestId("words-sheet")).toBeNull();
+    expect(asked.fetch).not.toHaveBeenCalled();
   });
 });
