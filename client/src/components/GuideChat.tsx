@@ -25,7 +25,7 @@ export default function GuideChat({
   onSubmitted,
   onFallback,
   onRefineInForm,
-  refineLabel = "Review in the form",
+  refineLabel,
   venture = false,
 }: {
   kind: ProposalKind;
@@ -97,13 +97,13 @@ export default function GuideChat({
       if (res.status === 503) { onFallback(); return; }
       const data = await res.json();
       if (!res.ok) {
-        setMessages([...next, { role: "assistant", content: "I lost my thread for a moment. Could you say that again?" }]);
+        setMessages([...next, { role: "assistant", content: t({ message: "I lost my thread for a moment. Could you say that again?", context: "proposal guide chat, the guide's line when its reply failed" }) }]);
       } else {
         setMessages([...next, { role: "assistant", content: data.reply }]);
         if (data.complete && data.proposal) setProposal({ ...empty, ...data.proposal });
       }
     } catch {
-      setMessages([...next, { role: "assistant", content: "Something interrupted us. Try sending that once more." }]);
+      setMessages([...next, { role: "assistant", content: t({ message: "Something interrupted us. Try sending that once more.", context: "proposal guide chat, the guide's line when the connection broke" }) }]);
     }
     setThinking(false);
   };
@@ -132,7 +132,7 @@ export default function GuideChat({
       {
         role: "assistant",
         content:
-          "That didn't send. Your proposal is still here, so try again, or use the form instead.",
+          t({ message: "That didn't send. Your proposal is still here, so try again, or use the form instead.", context: "proposal guide chat, the guide's line when the proposal was refused" }),
       },
     ]);
   };
@@ -177,10 +177,10 @@ export default function GuideChat({
             </Trans></p>
             <div className="flex flex-wrap gap-2">
               <button onClick={submit} disabled={submitting} className="inline-flex items-center gap-2 bg-notice text-background text-sm font-semibold px-4 py-2 rounded-xl hover:bg-notice/90 disabled:opacity-50">
-                {submitting ? "Sending…" : "Send proposal"} <ArrowRight className="w-4 h-4" />
+                {submitting ? t({ message: "Sending…", context: "proposal guide chat, send button while sending" }) : t({ message: "Send proposal", context: "proposal guide chat, send button" })} <ArrowRight className="w-4 h-4" />
               </button>
               <button onClick={() => onRefineInForm(proposal)} className="text-sm font-medium text-foreground px-4 py-2 rounded-xl border border-border hover:bg-muted">
-                {refineLabel}
+                {refineLabel ?? t({ message: "Review in the form", context: "proposal guide chat, button that opens the full form" })}
               </button>
             </div>
           </div>

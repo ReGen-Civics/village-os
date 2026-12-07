@@ -3,6 +3,8 @@ import { useTokenName } from "@/hooks/useTokenNames";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useLingui, Trans } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 import { ArrowRight, Compass, Heart} from "lucide-react";
 import { SeedGlint } from "@/components/sacred/living";
 import StageAdvanced from "@/components/StageAdvanced";
@@ -12,21 +14,21 @@ import { formatTokenAmount } from "@/lib/tokenAmount";
 import { claimStatus } from "@/lib/questStatus";
 import { PlantGlyph } from "@/components/openWork/StatusMark";
 
-const CLAIM_STATUS: Record<string, { label: string; cls: string }> = {
-  claimed: { label: "In progress", cls: "bg-notice/10 text-notice" },
-  submitted: { label: "Turned in", cls: "bg-open/10 text-open" },
+const CLAIM_STATUS: Record<string, { label: MessageDescriptor; cls: string }> = {
+  claimed: { label: msg({ message: "In progress", context: "profile, quest claim chip" }), cls: "bg-notice/10 text-notice" },
+  submitted: { label: msg({ message: "Turned in", context: "profile, quest claim chip" }), cls: "bg-open/10 text-open" },
   /* The last frozen light pair on this sheet, and the only chip of the four
      still wearing one: a near-white tint carrying dark green, which on the
      night card is a bright slab beside three washes of the sheet's own
      palette. The living green at 10% matches its siblings and measures
      6.45:1. */
-  consented: { label: "Complete", cls: "bg-open/10 text-open" },
+  consented: { label: msg({ message: "Complete", context: "profile, quest claim chip" }), cls: "bg-open/10 text-open" },
   // 4.39:1 at 12px, which is under the 4.5 floor for text this size, and the
   // one chip on the row that has to be read carefully. stone-600 on the same
   // stone-100 measures 7.00:1 and keeps the chip the quietest of the four.
   // Both figures read off the SHIPPED stylesheet in Chromium, not off the
   // token values, because the palette is oklch and the arithmetic is sRGB.
-  declined: { label: "Returned", cls: "bg-muted text-muted-foreground" },
+  declined: { label: msg({ message: "Returned", context: "profile, quest claim chip" }), cls: "bg-muted text-muted-foreground" },
 };
 
 /**
@@ -58,9 +60,9 @@ export default function GameDashboard({
   /** False where the stage panel already carries the next step, so it is never on the page twice. */
   showNextStep?: boolean;
 } = {}) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [me, setMe] = useState<GameMe | null>(null);
-  const currency = useTokenName("Recognition");
+  const currency = useTokenName("Recognition"); // i18n-ok: token kind key
   /**
    * The advance to celebrate, or null.
    *
@@ -181,7 +183,7 @@ export default function GameDashboard({
   if (status === "failed") {
     return (
       <p role="status" className="text-sm text-muted-foreground">
-        Your next step didn't load.{" "}
+        <Trans context="profile, next step panel, when it failed to load">Your next step didn't load.</Trans>{" "}
         <button
           type="button"
           onClick={() => load()}
@@ -302,7 +304,7 @@ export default function GameDashboard({
                       </span>
                     </span>
                     <span className={`shrink-0 text-xs px-2 py-0.5 rounded-full ${CLAIM_STATUS[q.status]?.cls ?? ""}`}>
-                      {CLAIM_STATUS[q.status]?.label ?? q.status}
+                      {CLAIM_STATUS[q.status] ? i18n._(CLAIM_STATUS[q.status].label) : q.status}
                     </span>
                   </Link>
                 </li>
