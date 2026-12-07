@@ -50,6 +50,7 @@ import RolesThatFit from "@/components/characters/RolesThatFit";
 
 import GeneKeysPrompt from "@/components/geneKeys/GeneKeysPrompt";
 import RoleStartSteps from "@/components/profile/RoleStartSteps";
+import { useVisitorSignedIn } from "@/lib/useVisitorSignedIn";
 import RootTags, { RootGlyph } from "@/components/roots/RootTags";
 import { castArt, castLookFor } from "@shared/archetypeRoots";
 import { useLingui, Trans } from "@lingui/react/macro";
@@ -105,9 +106,20 @@ const art = (key: string, p: string, t: string) => `/images/avatars/${key}-${p}-
 // Arrow keys inside the two radiogroups below: client/src/lib/radioArrows.ts,
 // which says why `role="radio"` is a promise. Shared with the live room.
 
-export default function Characters() {
+/** A verified visitor's roots at /visitor/characters: this page, kept on their visit (shared/visitorLook.ts). */
+export function VisitorCharacters() {
+  return <Characters visitor />;
+}
+
+export default function Characters({ visitor = false }: { visitor?: boolean } = {}) {
   const { t } = useLingui();
   const { user } = useAuth();
+  // A verified visitor picks their roots here too, kept on their visit (shared/visitorLook.ts): the same
+  // page, the same four doors under /api/visitor/me, and no portrait studio (their photo is on /visitor).
+  const visitorIn = useVisitorSignedIn(visitor);
+  const signedIn = visitor ? visitorIn === true : !!user;
+  const ME = visitor ? "/api/visitor/me/characters" : "/api/me/characters";
+  const home = visitor ? "/visitor#about" : "/profile";
   const [archetypesServed, setArchetypes] = useState<Archetype[]>([]);
   const archetypes = useArchetypesInLanguage(archetypesServed); // the village's class words in the reader's language
   const [party, setParty] = useState<Character[]>([]);
@@ -172,9 +184,9 @@ export default function Characters() {
   useEffect(loadCast, []);
 
   const loadParty = () => {
-    if (!user) return;
+    if (!signedIn) return;
     setPartyStatus("loading");
-    fetch("/api/me/characters", { headers: headers() })
+    fetch(ME, { headers: headers() })
       .then((r) => {
         if (!r.ok) throw new Error(`me/characters ${r.status}`);
         return r.json();
@@ -189,7 +201,7 @@ export default function Characters() {
       })
       .catch(() => setPartyStatus("failed"));
   };
-  useEffect(loadParty, [user?.id]);
+  useEffect(loadParty, [user?.id, signedIn]);
 
   const loadPaths = (key: string) => {
     setPaths(null);
@@ -214,7 +226,7 @@ export default function Characters() {
    * to every profile that renders a party rail, including a stranger's.
    */
   useEffect(() => {
-    if (!user) return;
+    if (!user || visitor) return;
     fetch("/api/me/portraits", { headers: headers() })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d && setStudio(d as StudioPayload))
@@ -265,7 +277,7 @@ export default function Characters() {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/me/characters", {
+      const res = await fetch(ME, {
         method: "POST",
         headers: headers(),
         body: JSON.stringify({ archetypeKey: activeKey, presentation, tone }),
@@ -325,12 +337,18 @@ export default function Characters() {
     }
   };
 
-  if (!user) {
+  if (visitor && visitorIn === null) return <Layout><div className="min-h-screen" /></Layout>;
+  if (!signedIn) {
     return (
       <Layout>
         <div className="mx-auto max-w-2xl px-4 py-16 text-center">
           <h1 className="text-3xl font-display font-bold text-teal-deep"><Trans context="Characters, h1">Choose who you will be</Trans></h1>
           <p className="mt-4 text-gray-700"><Trans context="Characters, p">Sign in to pick your paths.</Trans></p>
+          {visitor ? (
+            <Link href="/visitor/sign-in" className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-teal-deep px-6 py-3 font-semibold text-white">
+              <Trans context="Characters, Link: a visitor signs in with the code sent to their email">Sign in with your email</Trans>
+            </Link>
+          ) : null}
         </div>
       </Layout>
     );
@@ -341,7 +359,7 @@ export default function Characters() {
       <div className="min-h-screen bg-gradient-to-br from-teal-deep/5 to-amber/5 pb-24 pt-6">
         <div className="container">
           {/* A new holder lands here after sign-up: the steps before their role starts come first (role journey L7). */}
-          <RoleStartSteps className="mb-6" />
+          {visitor ? null : <RoleStartSteps className="mb-6" />}
           {/* Small, because the picture is the headline. */}
           <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h1 className="text-sm font-semibold uppercase tracking-widest text-sage">
@@ -365,7 +383,7 @@ export default function Characters() {
             */}
             {firstRun ? (
               <Link
-                href="/profile"
+                href={home}
                 className="min-h-11 py-3 text-sm font-medium text-teal-deep underline"
               >
                 {party.length > 0 ? "Go to your profile" : "Skip for now"}
@@ -374,7 +392,7 @@ export default function Characters() {
           </div>
 
           {/* What they drafted on /roles/select before joining, if this browser kept it (components/roleDraft/DraftCarry.tsx). */}
-          {user && (
+          {user && !visitor && (
             <div className="mb-4">
               <DraftCarry
                 cast={archetypes}
@@ -526,10 +544,10 @@ export default function Characters() {
                   so it is an answer to what they just did and not a nag while
                   they are still deciding.
                 */}
-                {firstRun && party.length > 0 ? (
+                {(firstRun || visitor) && party.length > 0 ? (
                   <p className="mt-4">
                     <Link
-                      href="/profile"
+                      href={home}
                       className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-teal-deep px-6 py-3 font-semibold text-teal-deep hover:bg-teal-deep/5"
                     >
                       <Trans context="Characters, Link">Continue to your profile
@@ -749,7 +767,7 @@ export default function Characters() {
 
           {/* Get your Gene Keys: a card while the member has none, and a popup once after a pick. */}
           <div className="mt-6 empty:hidden">
-            <GeneKeysPrompt picked={joined.count} characterName={joined.name} />
+            {visitor ? null : <GeneKeysPrompt picked={joined.count} characterName={joined.name} />}
           </div>
 
           {/* Roles that fit this character: the seats "Open paths" names, as cards to pick and propose.
@@ -761,7 +779,7 @@ export default function Characters() {
           {/* Your own face for this class. Below the stage, because the class
               is what you came here to choose and the portrait is what you do
               once you have chosen one. */}
-          {active ? (
+          {active && !visitor ? (
             <PortraitStudio
               archetypeKey={active.key}
               archetypeName={active.name}
@@ -856,7 +874,7 @@ export default function Characters() {
                         aria-pressed={c.isPrimary}
                         onClick={() =>
                           act(
-                            `/api/me/characters/${c.id}/primary`,
+                            `${ME}/${c.id}/primary`,
                             "POST",
                             `${label} now fronts your sheet.`,
                             `${label} could not be fronted. Try again.`,
@@ -888,7 +906,7 @@ export default function Characters() {
                               disabled={busy}
                               onClick={() =>
                                 act(
-                                  `/api/me/characters/${c.id}`,
+                                  `${ME}/${c.id}`,
                                   "DELETE",
                                   `${label} left your roots.`,
                                   `${label} could not leave. Try again.`,

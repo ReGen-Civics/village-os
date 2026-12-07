@@ -18,6 +18,7 @@ import { INTERESTS, type Interest } from "@shared/entrance";
 import { DELETE_WORD, INVITE_NOTE_MAX, mayRequestInvite, type VisitorApplication, type VisitorProfile as Profile } from "@shared/visitorProfile";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput from "@/components/form/MicInput";
+import VisitorAboutYou from "@/components/visitor/VisitorAboutYou";
 
 const when = (iso: string | null): string => {
   if (!iso) return "";
@@ -260,6 +261,9 @@ export default function VisitorProfile() {
               </ul>
             )}
           </section>
+
+          {/* What a member fills out about themselves: roots, a photo, a few words (the lead, 7 Dec 2026). */}
+          <VisitorAboutYou />
 
           <section className={`${CARD} flex flex-col gap-4`} aria-labelledby={`${ids}-details`}>
             <h2 id={`${ids}-details`} className={H2}>
