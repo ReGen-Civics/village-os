@@ -242,6 +242,7 @@ import { leaveEveryCrewOf } from "../repos/questCrewErasure";
 import { releaseOpenClaimsOf } from "../repos/questClaimErasure";
 import { deleteStepSubmissionsOfMember, stepSubmissionsOfMember } from "../repos/questStepSubmissions";
 import { revokeAccessOfMember } from "../repos/investorAccess";
+import { forgetDraftsAt } from "../routes/applicationDrafts";
 import { clearFeedbackShotsOfMember, feedbackShotsOfMember } from "../repos/feedbackScreenshots";
 import { forgetFixDeskTracesOf } from "../repos/fixDesk";
 import { feedbackShotsDir } from "./feedback";
@@ -1652,6 +1653,16 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
         }
       },
     },
+    {
+      // A saved, unsent application at their address, with its files (7 Dec 2026): the same delete a visitor's own
+      // "delete my data" runs (server/lib/forgetVisitorAddress.ts). After the tombstone for the reason the step above
+      // gives, keyed on the address they had. A finished erasure is not given it (BACKFILL_LEAVES_OUT says why).
+      name: "application-drafts-after-tombstone",
+      run: async () => {
+        const key = realEmailKey(target);
+        if (key) await forgetDraftsAt(pool, key, deps.proposalFileDir);
+      },
+    },
     /*
      * WHAT A SEAT STILL HELD FOR THEM (adversarial round 2, findings 8 to 10).
      * Four steps, each after the tombstone for the reason the needs step gives:
@@ -2629,6 +2640,8 @@ export const BACKFILL_LEAVES_OUT: Readonly<Record<string, string>> = {
     "its table is new in migration 0414, so no member whose erasure finished before it can have signed up there",
   "suggestion-staging-after-tombstone":
     "its table is new in migration 0432, so no member whose erasure finished before it can have filed there",
+  "application-drafts-after-tombstone":
+    "it finds a draft by the address the tombstone took, which a finished record no longer holds, and the cleanup deletes every draft 30 days after its last save anyway",
   "feedback-screenshots-after-tombstone":
     "its column is new in migration 0443, so no member whose erasure finished before it can have sent a screenshot",
   "sera-answers-after-tombstone":
