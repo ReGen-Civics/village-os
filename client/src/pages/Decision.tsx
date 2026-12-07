@@ -824,6 +824,7 @@ function Decision() {
  * over a decision the village carried.
  */
 function PriorAttempts({ attempts }: { attempts: PriorAttempt[] }) {
+  const { i18n } = useLingui();
   if (attempts.length === 0) return null;
   return (
     <section className="rounded-xl border border-border bg-muted p-4">
@@ -833,7 +834,8 @@ function PriorAttempts({ attempts }: { attempts: PriorAttempt[] }) {
       </Trans></p>
       <ol className="mt-3 space-y-2">
         {attempts.map((p) => {
-          const word = DECISION_OUTCOME_COPY[p.status]?.word ?? null;
+          const outcomeWord = DECISION_OUTCOME_COPY[p.status]?.word;
+          const word = outcomeWord ? i18n._(outcomeWord) : null;
           const on = p.closedAt ?? p.opensAt;
           return (
             <li key={p.id} className="border-l-2 border-border pl-3">

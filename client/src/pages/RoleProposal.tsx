@@ -32,6 +32,7 @@ import { keepRoleOn } from "@/components/roleProposal/QuickPath";
 import AgentProposalForm from "@/components/roleProposal/AgentProposalForm";
 import { AGENT_PROPOSAL_WORDS } from "@shared/agentHolders";
 import { useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
 import { ArrowRight } from "lucide-react";
 import { termOf } from "@shared/openProposalTerm";
 import { civilDayWords } from "@shared/seasonPlans";
@@ -39,7 +40,7 @@ import { openProposalHref } from "@shared/openProposals";
 import { BTN_PRIMARY, CARD, DOOR, EYEBROW, HINT } from "@/components/journey/look";
 import { useProposalWords } from "@/components/roleProposal/proposalWordsMirror";
 
-const GATE_LINE = "Each member's proposal for the roles they will hold next season, shared for feedback before it goes to the circle.";
+const GATE_LINE = msg({ message: "Each member's proposal for the roles they will hold next season, shared for feedback before it goes to the circle.", context: "role proposals page, why the page is closed when governance is off" });
 
 function Page({ children }: { children: ReactNode }) {
   return (
@@ -70,9 +71,10 @@ function Notice({ heading, line, next, children }: { heading: string; line?: str
 
 /** The governance module's gate, or null when the page may draw. */
 function useGate(name: string): ReactNode | null {
+  const { i18n } = useLingui(); // redraws the line below when the language changes
   const modules = useModules();
   const governance = useModule("governance");
-  if (modules.loaded && !governance) return <ModuleGate moduleId="governance" name={name} behind={GATE_LINE} />;
+  if (modules.loaded && !governance) return <ModuleGate moduleId="governance" name={name} behind={i18n._(GATE_LINE)} />;
   return null;
 }
 

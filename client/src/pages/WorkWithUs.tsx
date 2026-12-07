@@ -135,11 +135,11 @@ function useVentureFields(): ProposalField[] {
  * the list's LENGTH, so deleting all four brought these four straight back on
  * the public page, the exact words the founder had just removed.
  */
-const RECIPROCITY_FALLBACK: ReciprocityOption[] = [
-  { value: "Financial - Cash", title: "Financial: Cash", desc: "A direct payment for your work, materials, or service: upfront, on milestones, or on completion." },
-  { value: "Tokens", title: "Tokens", desc: "You earn contribution tokens." },
-  { value: "Joint Venture", title: "Joint Venture", desc: "You operate autonomously, and the community holds a share, e.g. part of your revenue in exchange for space on the land." },
-  { value: "Memorandum of Understanding", title: "Memorandum of Understanding", desc: "A clear, living exchange of contribution, e.g. you grow vegetables, share some harvest, and add to the beauty of the land." },
+const RECIPROCITY_FALLBACK: { value: string; title: MessageDescriptor; desc: MessageDescriptor }[] = [
+  { value: "Financial - Cash", /* i18n-ok: stored value, the server compares it */ title: msg({ message: "Financial: Cash", context: "work with us, the four ways to be paid when the config could not be read, name" }), desc: msg({ message: "A direct payment for your work, materials, or service: upfront, on milestones, or on completion.", context: "work with us, the four ways to be paid when the config could not be read, what it means" }) },
+  { value: "Tokens", /* i18n-ok: stored value, the server compares it */ title: msg({ message: "Tokens", context: "work with us, the four ways to be paid when the config could not be read, name" }), desc: msg({ message: "You earn contribution tokens.", context: "work with us, the four ways to be paid when the config could not be read, what it means" }) },
+  { value: "Joint Venture", /* i18n-ok: stored value, the server compares it */ title: msg({ message: "Joint Venture", context: "work with us, the four ways to be paid when the config could not be read, name" }), desc: msg({ message: "You operate autonomously, and the community holds a share, e.g. part of your revenue in exchange for space on the land.", context: "work with us, the four ways to be paid when the config could not be read, what it means" }) },
+  { value: "Memorandum of Understanding", /* i18n-ok: stored value, the server compares it */ title: msg({ message: "Memorandum of Understanding", context: "work with us, the four ways to be paid when the config could not be read, name" }), desc: msg({ message: "A clear, living exchange of contribution, e.g. you grow vegetables, share some harvest, and add to the beauty of the land.", context: "work with us, the four ways to be paid when the config could not be read, what it means" }) },
 ];
 
 
@@ -203,9 +203,10 @@ export default function WorkWithUs() {
   // The village's list once it has answered, an empty one included. Nothing
   // while it is on its way, so a list the founder emptied never flashes the
   // compiled four first; the compiled four only when the read failed.
+  const reciprocityFallback: ReciprocityOption[] = RECIPROCITY_FALLBACK.map((o) => ({ value: o.value, title: i18n._(o.title), desc: i18n._(o.desc) }));
   const reciprocityOptions: ReciprocityOption[] = wwu
-    ? Array.isArray(wwu.reciprocityOptions) ? wwu.reciprocityOptions : RECIPROCITY_FALLBACK
-    : wwuFailed ? RECIPROCITY_FALLBACK : [];
+    ? Array.isArray(wwu.reciprocityOptions) ? wwu.reciprocityOptions : reciprocityFallback
+    : wwuFailed ? reciprocityFallback : [];
   // The village's own name for its guide, or "the village guide" (shared/guideName.ts), the neutral label
   // in the reader's language (client/src/lib/guideNameWords.ts). A typed name is never translated.
   // Ready once the document answers, so a named guide is never shown as the neutral label first.
@@ -257,7 +258,7 @@ export default function WorkWithUs() {
             <span className="text-notice font-medium text-sm tracking-widest uppercase"><Trans context="WorkWithUs, span">Work With Us</Trans></span>
           </div>
           <h1 className="font-display text-4xl leading-tight text-foreground sm:text-5xl mb-4" data-venture-heading={venture ? "" : undefined}>
-            {venture ? t({ message: "Start a venture", context: "four ways to build: a venture" }) : partner ? t({ message: "Become a partner", context: "four ways to build: a partnership" }) : `Build and grow alongside ${projectName}`}
+            {venture ? t({ message: "Start a venture", context: "four ways to build: a venture" }) : partner ? t({ message: "Become a partner", context: "four ways to build: a partnership" }) : t({ message: `Build and grow alongside ${projectName}`, context: "work with us, heading" })}
           </h1>
           {partner ? (
             <p className="text-muted-foreground text-lg max-w-2xl leading-relaxed" data-partner-line="">{words.partner.line}</p>
@@ -268,7 +269,7 @@ export default function WorkWithUs() {
           ) : (
           <p className="text-muted-foreground text-lg max-w-2xl leading-relaxed">
             {wwu?.intro ??
-              `Propose an idea, an offering, or a venture: a garden, a piece of infrastructure, a service, a craft, a program, or something we haven't imagined yet. ${projectNameSentenceStart} grows through the people who bring their gifts to it.`}
+              t({ message: `Propose an idea, an offering, or a venture: a garden, a piece of infrastructure, a service, a craft, a program, or something we haven't imagined yet. ${projectNameSentenceStart} grows through the people who bring their gifts to it.`, context: "work with us, line under the heading when the village wrote none" })}
           </p>
           )}
           {kind ? (
@@ -457,7 +458,7 @@ function ProposalForm({
       fd.append("file", file);
       const res = await fetch("/api/work-with-us/attachment", { method: "POST", body: fd });
       const data = await res.json();
-      if (!res.ok) setError(data.message ?? data.error ?? "That file didn't attach. Try again.");
+      if (!res.ok) setError(data.message ?? data.error ?? t({ message: "That file didn't attach. Try again.", context: "work with us, form, error when a file would not attach" }));
       else setForm({ ...form, attachment: data.filename, attachmentName: data.originalName || file.name });
     } catch {
       setError(t({ message: "That file didn't attach. Try again.", context: "work with us: an error" }));
@@ -543,8 +544,8 @@ function ProposalForm({
 
       {/* The idea */}
       <div>
-        <h2 className="font-display text-xl text-foreground mb-1">{venture ? t({ message: "Your venture", context: "work with us, set up for a venture: the heading over its questions" }) : "Your proposal"}</h2>
-        <p className="text-sm text-muted-foreground mb-4">{venture ? t({ message: "Start with the business. The questions after it help us see what it takes.", context: "work with us, set up for a venture: the line under Your venture" }) : "Tell us about your idea. Specificity is a gift to both of us."}</p>
+        <h2 className="font-display text-xl text-foreground mb-1">{venture ? t({ message: "Your venture", context: "work with us, set up for a venture: the heading over its questions" }) : t({ message: "Your proposal", context: "work with us, the heading over the questions" })}</h2>
+        <p className="text-sm text-muted-foreground mb-4">{venture ? t({ message: "Start with the business. The questions after it help us see what it takes.", context: "work with us, set up for a venture: the line under Your venture" }) : t({ message: "Tell us about your idea. Specificity is a gift to both of us.", context: "work with us, the line under Your proposal" })}</p>
         <div className="space-y-5">
           {fields.map((f) => (
             <div key={f.key}>{field(f.key, f.label, f.hint, f.required, f.rows)}</div>
@@ -605,14 +606,14 @@ function ProposalForm({
         <p className="text-sm text-muted-foreground mb-3"><Trans context="WorkWithUs, p">A sketch, a photo, or a one-pager helps us see it. Image or PDF, up to 10MB.</Trans></p>
         {form.attachment ? (
           <div className="inline-flex items-center gap-2 bg-muted border border-border rounded-lg px-3 py-2 text-sm text-foreground">
-            <Paperclip className="w-4 h-4" /> {form.attachmentName || "Attached"}
+            <Paperclip className="w-4 h-4" /> {form.attachmentName || t({ message: "Attached", context: "work with us, form, label of an attached file with no name" })}
             <button type="button" onClick={() => setForm({ ...form, attachment: "", attachmentName: "" })} className="text-muted-foreground hover:text-destructive pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:inline-flex pointer-coarse:items-center pointer-coarse:justify-center pointer-coarse:-m-3">
               <X className="w-4 h-4" />
             </button>
           </div>
         ) : (
           <label className="inline-flex items-center gap-2 cursor-pointer bg-card border border-border rounded-lg px-4 py-2 text-sm text-muted-foreground hover:bg-muted">
-            <Paperclip className="w-4 h-4" /> {uploading ? "Attaching…" : "Attach a file"}
+            <Paperclip className="w-4 h-4" /> {uploading ? t({ message: "Attaching…", context: "work with us, form, attach button while uploading" }) : t({ message: "Attach a file", context: "work with us, form, attach button" })}
             <input type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => uploadAttachment(e.target.files?.[0] ?? null)} />
           </label>
         )}

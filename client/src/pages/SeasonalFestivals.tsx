@@ -14,9 +14,10 @@ import { CalendarDays } from "lucide-react";
 import { SeedOfLife, Vesica } from "@/components/sacred/glyphs";
 import { CARD, CARD_FEATURED, EYEBROW, H1, H2, HINT, LEDE, LINK, QUIET, WORLD } from "@/components/journey/look";
 import { useStoryPageShown } from "@/lib/brochure";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 export default function SeasonalFestivals() {
+  const { t } = useLingui();
   const storyShown = useStoryPageShown();
   const workWithUsOn = storyShown("/work-with-us");
   /*
@@ -61,8 +62,12 @@ export default function SeasonalFestivals() {
    * season does. Formatting that empty string produced "Invalid Date" on the
    * page, so say the true thing instead.
    */
-  const span = (s: any) =>
-    s.endsOn ? `${fmt(s.startsOn)} to ${fmt(s.endsOn)}` : `${fmt(s.startsOn)} onward, until the next season starts`;
+  const span = (s: any) => {
+    const start = fmt(s.startsOn);
+    if (!s.endsOn) return t({ message: `${start} onward, until the next season starts`, context: "seasonal festivals, an open-ended season's dates" });
+    const end = fmt(s.endsOn);
+    return t({ message: `${start} to ${end}`, context: "seasonal festivals, a season's dates" });
+  };
 
   const currentGoals = ((season?.current?.goals ?? []) as any[]).filter((g) => String(g?.text ?? "").trim());
 
@@ -146,19 +151,19 @@ export default function SeasonalFestivals() {
               </ul>
             )}
             <p className="text-sm leading-relaxed text-muted-foreground mt-5">
-              Festival dates ride the season turnings above. To take part in
-              shaping one, start at{" "}
+              <Trans context="seasonal festivals, closing paragraph">Festival dates ride the season turnings above. To take part in
+              shaping one, start at</Trans>{" "}
               <Link href="/quests" className={LINK}><Trans context="SeasonalFestivals, Link">Quests</Trans></Link>
               {workWithUsOn ? (
                 <>
-                  {" "}or say hello through{" "}
+                  {" "}<Trans context="seasonal festivals, closing paragraph">or say hello through</Trans>{" "}
                   <Link href="/work-with-us" className={LINK}><Trans context="SeasonalFestivals, Link">Work With Us</Trans></Link>
                 </>
               ) : null}
               .
               {eventsModule && (
                 <>
-                  {" "}Everything already dated sits on the{" "}
+                  {" "}<Trans context="seasonal festivals, closing paragraph">Everything already dated sits on the</Trans>{" "}
                   <Link href="/events" className={LINK}><Trans context="SeasonalFestivals, Link">Village Calendar</Trans></Link>.
                 </>
               )}

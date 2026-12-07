@@ -103,8 +103,8 @@ function NeutralWelcome() {
   const tagline = String(taglineWords || ownTagline || "").trim();
   const { user } = useAuth();
   const claimOpen = useClaimOpen();
-  const tokenName = useTokenName("Recognition");
   const { t } = useLingui();
+  const tokenName = useTokenName("Recognition"); // i18n-ok: token kind key
 
   return (
     <Layout>

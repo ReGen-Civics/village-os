@@ -10,9 +10,13 @@
  * the colour of its block's average, and nothing outside the box changes.
  */
 import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import sharp from "sharp";
 import { buildGeotaggedJpeg, FIXTURE_LAT } from "../../../server/lib/exifFixture";
 import { CannotMakeSafe, makeSafe, pixelate, readLocation } from "./hiddenMapPhoto";
+
+i18n.load("en", {});
+i18n.activate("en");
 
 function fakeCtx(width: number, height: number) {
   const px = new Uint8ClampedArray(width * height * 4);

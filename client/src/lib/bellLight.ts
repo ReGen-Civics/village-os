@@ -18,6 +18,7 @@
  * number a sighted member used to read off the badge, and the panel still
  * lists each notice. Pure functions, so the rules are held by tests.
  */
+import { plural, t } from "@lingui/core/macro";
 import { waitsOnYou } from "@shared/notificationKinds";
 import type { FeedItem } from "@/lib/notificationFeed";
 
@@ -55,12 +56,13 @@ export function bellLook(c: BellCounts): BellLook {
  * the badge used to show and what the light now means.
  */
 export function bellLabel(c: BellCounts): string {
-  const parts = ["Notifications"];
+  const parts = [t({ message: "Notifications", context: "the notification bell, spoken name" })];
   const waiting = waitingCount(c);
-  if (waiting > 0) parts.push(`${waiting} ${waiting === 1 ? "waits" : "wait"} on you`);
-  if (c.unseen > 0) parts.push(`${c.unseen} new`);
-  else parts.push("nothing new");
-  if (c.unseen === 0 && c.unread > 0) parts.push(`${c.unread} still unread`);
+  const { unseen, unread } = c;
+  if (waiting > 0) parts.push(plural(waiting, { one: "# waits on you", other: "# wait on you" }));
+  if (c.unseen > 0) parts.push(t({ message: `${unseen} new`, context: "the notification bell, spoken name: how many notices arrived since the panel was opened" }));
+  else parts.push(t({ message: "nothing new", context: "the notification bell, spoken name: no notice arrived since the panel was opened" }));
+  if (c.unseen === 0 && c.unread > 0) parts.push(t({ message: `${unread} still unread`, context: "the notification bell, spoken name: how many notices are unread" }));
   return parts.join(", ");
 }
 

@@ -3,9 +3,13 @@
  * and when a light flies in. Pure rules, so every one is held here.
  */
 import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import { NOTIFICATION_KINDS, waitsOnYou } from "@shared/notificationKinds";
 import { bellLabel, bellLook, newlyWaiting, waitingCount, waitingIds } from "./bellLight";
 import type { FeedItem } from "./notificationFeed";
+
+i18n.load("en", {});
+i18n.activate("en");
 
 const at = new Date(0).toISOString();
 const item = (id: string, type: string, isRead = false): FeedItem => ({ id, type, title: id, isRead, at });

@@ -7,6 +7,7 @@
  * (`parseCanvasProposal`), so a body this file builds is one the server takes.
  */
 import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import { CANVAS_DOORS, parseCanvasProposal } from "@shared/canvasFrames";
 import {
   adoptEffect,
@@ -42,6 +43,9 @@ import {
   type PenView,
   type ProposalView,
 } from "./canvasFramesCopy";
+
+i18n.load("en", {});
+i18n.activate("en");
 
 const pen = (over: Partial<PenView> = {}): PenView => ({
   pen: "prose",
@@ -466,7 +470,7 @@ describe("links a member can follow from See", () => {
     expect(followableHref("/administer-land", false)).toBe("/administer-land");
     expect(followableHref("/game-mechanics", false)).toBe("/game-mechanics");
     expect(followableHref(undefined, true)).toBeNull();
-    expect(ADMIN_PAGES_LINE).toBe("Set on the administrators' pages.");
+    expect(i18n._(ADMIN_PAGES_LINE)).toBe("Set on the administrators' pages.");
   });
 });
 

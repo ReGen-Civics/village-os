@@ -43,7 +43,7 @@ import { SeedPin } from "@/components/sacred/living";
 import { hamletNumbers, homeChoices, preselectedHome, type PublicHome } from "@/lib/housingForm";
 import { useStoryPageShown } from "@/lib/brochure";
 import VoiceArea from "@/components/voice/VoiceArea";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import MicInput from "@/components/form/MicInput";
 
 /*
@@ -74,6 +74,7 @@ interface HousingEntry {
 }
 
 export default function ReserveHome() {
+  const { t } = useLingui();
   // The way back goes only to a Housing page this village serves: the story
   // pages on, and Housing not switched off on its own (Admin, Pages, "Show this
   // page"). /reserve is not a story page, so it cannot assume the switch is on.
@@ -173,9 +174,9 @@ export default function ReserveHome() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    if (!homeType) return setError("Choose a home type to continue.");
-    if (!name.trim()) return setError("Please add your name.");
-    if (!email.trim()) return setError("Please add an email address.");
+    if (!homeType) return setError(t({ message: "Choose a home type to continue.", context: "reserve a home form, error" }));
+    if (!name.trim()) return setError(t({ message: "Please add your name.", context: "reserve a home form, error" }));
+    if (!email.trim()) return setError(t({ message: "Please add an email address.", context: "reserve a home form, error" }));
     setSending(true);
     try {
       const res = await fetch("/api/housing/reservations", {
@@ -195,12 +196,12 @@ export default function ReserveHome() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data?.error || "That did not go through. Please try again.");
+        setError(data?.error || t({ message: "That did not go through. Please try again.", context: "reserve a home form, error when the request failed" }));
         return;
       }
       setSent(true);
     } catch {
-      setError("That did not go through. Please try again.");
+      setError(t({ message: "That did not go through. Please try again.", context: "reserve a home form, error when the request failed" }));
     } finally {
       setSending(false);
     }
@@ -427,7 +428,7 @@ export default function ReserveHome() {
               disabled={sending}
               className="w-full px-6 py-4 rounded-xl bg-teal-deep text-white font-medium disabled:opacity-60"
             >
-              {sending ? "Sending" : "Request this home"}
+              {sending ? t({ message: "Sending", context: "reserve a home form, submit button while sending" }) : t({ message: "Request this home", context: "reserve a home form, submit button" })}
             </button>
             <p className="text-xs text-muted-foreground text-center">
               <Trans context="ReserveHome, p">No payment is taken on this page.

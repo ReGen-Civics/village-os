@@ -40,7 +40,8 @@ import { History } from "lucide-react";
 import InfoTip from "@/components/InfoTip";
 import { weightText } from "./voteBars";
 import type { Standing, WeightRecord as WeightRecordData } from "./governanceApi";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 
 /** How many changes show before a member asks for the rest. */
 const FIRST_PAGE = 5;
@@ -69,6 +70,7 @@ export default function WeightRecord({
   /** The viewer's own rows, straight from `GET /api/governance/standing`. */
   mine: Standing["history"];
 }) {
+  const { t } = useLingui();
   const [showAll, setShowAll] = useState(false);
 
   /** True at index i when this village row is provably the viewer's own. */
@@ -102,8 +104,8 @@ export default function WeightRecord({
       </h3>
       <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
         {record.mode === "custom"
-          ? `${holding.length} ${holding.length === 1 ? "member holds" : "members hold"} voting weight in this village.`
-          : "This village does not allocate weight by hand today. What it did allocate is kept here."}
+          ? t({ message: plural(holding.length, { one: "# member holds voting weight in this village.", other: "# members hold voting weight in this village." }), context: "weight record, the line under the heading when weight is allocated by hand" })
+          : t({ message: "This village does not allocate weight by hand today. What it did allocate is kept here.", context: "weight record, the line under the heading when weight is not allocated by hand" })}
       </p>
 
       {holding.length > 0 && (
@@ -126,11 +128,13 @@ export default function WeightRecord({
             {shown.map((h, i) => (
               <li key={`${h.at}-${i}`} className="text-sm">
                 <span className={isMine[i] ? "font-semibold text-notice" : "font-medium text-foreground"}>
-                  {isMine[i] ? "You" : h.member}
+                  {isMine[i] ? t({ message: "You", context: "weight record, in place of your own name, on a change you made" }) : h.member}
                 </span>
                 <span className="tabular-nums text-foreground">
-                  {h.oldWeight === null ? " set to " : ` ${weightText(h.oldWeight)} to `}
-                  {weightText(h.newWeight)}
+                  {" "}
+                  {h.oldWeight === null
+                    ? t({ message: `set to ${weightText(h.newWeight)}`, context: "weight record, a change that gave a first weight" })
+                    : t({ message: `${weightText(h.oldWeight)} to ${weightText(h.newWeight)}`, context: "weight record, a change from one weight to another" })}
                 </span>
                 <span className="text-muted-foreground">
                   <Trans context="WeightRecord, span">{" by "}
@@ -148,7 +152,7 @@ export default function WeightRecord({
               aria-expanded={showAll}
               className="mt-2 inline-flex min-h-[44px] items-center text-sm font-semibold text-notice hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
             >
-              {showAll ? "Show fewer changes" : `Show all ${record.history.length} changes`}
+              {showAll ? t({ message: "Show fewer changes", context: "weight record, button that folds the list" }) : t({ message: `Show all ${record.history.length} changes`, context: "weight record, button that opens the whole list" })}
             </button>
           )}
           <p className="mt-2 text-xs text-muted-foreground leading-relaxed">

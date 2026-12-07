@@ -14,6 +14,8 @@
  */
 import type { VoiceSpreadView } from "@shared/voiceSpread";
 import { authToken } from "@/lib/gameApi";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import type { BallotMethod, VoteChoice } from "@shared/governanceEngine";
 
 export interface BallotVote {
@@ -370,13 +372,13 @@ async function call<T>(path: string, init?: RequestInit): Promise<Answer<T>> {
       const error =
         body?.message ??
         body?.error ??
-        (res.status === 404 ? "That is not here" : "Something went wrong. Try again");
+        (res.status === 404 ? i18n._(msg({ message: "That is not here", context: "governance calls, the sentence shown when a call fails (nothing at that address)" })) : i18n._(msg({ message: "Something went wrong. Try again", context: "governance calls, the sentence shown when a call fails (no reason given)" })));
       // The module-off answer is a real state, not an error to apologise for.
-      return { ok: false, error: error === "module_disabled" ? "This village has not turned on governance" : String(error) };
+      return { ok: false, error: error === "module_disabled" ? i18n._(msg({ message: "This village has not turned on governance", context: "governance calls, the sentence shown when a call fails (the module is off)" })) : String(error) };
     }
     return { ok: true, data: body as T };
   } catch {
-    return { ok: false, error: "Nothing answered. Check your connection and try again" };
+    return { ok: false, error: i18n._(msg({ message: "Nothing answered. Check your connection and try again", context: "governance calls, the sentence shown when a call fails (no network)" })) };
   }
 }
 

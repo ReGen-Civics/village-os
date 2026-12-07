@@ -27,6 +27,8 @@
  * sentence from the other side.
  */
 
+import { t } from "@lingui/core/macro";
+
 export type TakenSource = "founder" | "reservations";
 
 /** A hamlet as `GET /api/housing/availability` hands it over. */
@@ -97,16 +99,16 @@ function readCount(raw: string): { ok: boolean; value?: number | null } {
   return { ok: true, value: n };
 }
 
-const COUNT_REFUSED = "Homes are whole numbers from 0 to 10000. Empty the box to unset one.";
+const countRefused = () => t({ message: "Homes are whole numbers from 0 to 10000. Empty the box to unset one.", context: "housing form, a count that is not a whole number in range" });
 
 export function totalPatch(raw: string): PatchResult {
   const r = readCount(raw);
-  return r.ok ? { ok: true, patch: { total: r.value ?? null } } : { ok: false, message: COUNT_REFUSED };
+  return r.ok ? { ok: true, patch: { total: r.value ?? null } } : { ok: false, message: countRefused() };
 }
 
 export function takenPatch(raw: string): PatchResult {
   const r = readCount(raw);
-  return r.ok ? { ok: true, patch: { taken: r.value ?? null } } : { ok: false, message: COUNT_REFUSED };
+  return r.ok ? { ok: true, patch: { taken: r.value ?? null } } : { ok: false, message: countRefused() };
 }
 
 /** An emptied name box clears the label, and the map's own name wins again. */
@@ -117,7 +119,7 @@ export function labelPatch(raw: string): PatchResult {
 
 export function sourcePatch(raw: string): PatchResult {
   if (raw !== "founder" && raw !== "reservations") {
-    return { ok: false, message: "Homes taken is counted by the founder or by reservations." };
+    return { ok: false, message: t({ message: "Homes taken is counted by the founder or by reservations.", context: "housing form, the source of homes taken is not one of the two allowed" }) };
   }
   return { ok: true, patch: { takenSource: raw } };
 }
@@ -255,10 +257,10 @@ export type AddResult =
 export function addHamlet(rows: readonly FounderRow[], raw: string): AddResult {
   const structureKey = raw.trim();
   if (!STRUCTURE_KEY.test(structureKey)) {
-    return { ok: false, message: "A structure key is letters, numbers, dashes and underscores, up to 64 of them." };
+    return { ok: false, message: t({ message: "A structure key is letters, numbers, dashes and underscores, up to 64 of them.", context: "housing form, a structure key with characters that are not allowed" }) };
   }
   if (rows.some((r) => r.structureKey === structureKey)) {
-    return { ok: false, message: `${structureKey} is already in the list below. Edit it there.` };
+    return { ok: false, message: t({ message: `${structureKey} is already in the list below. Edit it there.`, context: "housing form, a structure key already listed" }) };
   }
   return { ok: true, structureKey, patch: {} };
 }

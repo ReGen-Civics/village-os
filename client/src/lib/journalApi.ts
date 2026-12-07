@@ -10,6 +10,7 @@
  * `{ entries }`). Each reader accepts both, so the page does not render empty
  * over a wrapper it did not expect.
  */
+import { t } from "@lingui/core/macro";
 import type {
   FeedbackDraft,
   FeedbackPerson,
@@ -68,7 +69,7 @@ export function isAssistantUnavailable(err: unknown): boolean {
 /** A sentence a member can read for any failure. */
 export function problemText(err: unknown, fallback: string): string {
   if (err instanceof JournalHttpError && err.readable) return err.message;
-  if (err instanceof JournalHttpError && err.status === 401) return "Your session has ended. Sign in again to carry on.";
+  if (err instanceof JournalHttpError && err.status === 401) return t({ message: "Your session has ended. Sign in again to carry on.", context: "journal, a request refused because the session ended" });
   return fallback;
 }
 

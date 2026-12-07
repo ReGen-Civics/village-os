@@ -1,0 +1,1864 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/AboutYouField.tsx
+msgctxt "role proposal, review step, About you summary line"
+msgid "Background check: agreed"
+msgstr "Verificación de antecedentes: aceptada"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/AboutYouField.tsx
+msgctxt "role proposal, review step, About you summary line"
+msgid "Based in: {0}"
+msgstr "Reside en: {0}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/AboutYouField.tsx
+msgctxt "role proposal, review step, About you summary line"
+msgid "Languages: {0}"
+msgstr "Idiomas: {0}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/AboutYouField.tsx
+msgctxt "role proposal, review step, About you summary line"
+msgid "References: {given}"
+msgstr "Referencias: {given}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/AboutYouField.tsx
+msgctxt "role proposal, review step, About you summary line"
+msgid "References: none, so a background check"
+msgstr "Referencias: ninguna, así que se hará una verificación de antecedentes"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/AboutYouField.tsx
+msgctxt "role proposal, review step, About you summary line"
+msgid "Story with us: {0}"
+msgstr "Su historia con nosotros: {0}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/changeRequestClient.ts
+msgctxt "change request, the server gave no reason when adding a change"
+msgid "That change could not be added."
+msgstr "No se pudo agregar ese cambio."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/changeRequestClient.ts
+msgctxt "change request, the server gave no reason when reading one"
+msgid "That change request could not be read."
+msgstr "No se pudo leer esa solicitud de cambio."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/changeRequestClient.ts
+msgctxt "change request, the server gave no reason when starting one"
+msgid "That change request could not be started."
+msgstr "No se pudo iniciar esa solicitud de cambio."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog for a binding vote that carries, explanation"
+msgid "Closing it makes it the village's decision and does whatever the decision says to do."
+msgstr "Al cerrarla, pasa a ser decisión de la aldea y se hace lo que la decisión indica."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog for a binding vote that carries, heading"
+msgid "This carries"
+msgstr "Esto se aprueba"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog for a binding vote that fails, explanation"
+msgid "The village looked at it and did not agree. Closing records that, and the subject can be amended and brought back."
+msgstr "La aldea la revisó y no estuvo de acuerdo. Al cerrarla se deja constancia de eso, y el asunto se puede modificar y volver a presentar."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog for a binding vote that fails, heading"
+msgid "This does not carry"
+msgstr "Esto no se aprueba"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog for a binding vote with too little turnout, explanation"
+msgid "Too little of the electorate voted for this to be an answer either way. Closing records that, and it is not the same thing as a rejection."
+msgstr "Votó muy poca gente del padrón como para que esto sea una respuesta en un sentido u otro. Al cerrarla se deja constancia de eso, y no es lo mismo que un rechazo."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog for a binding vote with too little turnout, heading"
+msgid "Not enough of the village spoke"
+msgstr "No habló suficiente gente de la aldea"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog for an advisory vote that carries, explanation"
+msgid "This vote was advisory, so nothing changes by itself. Closing it records what the village thinks, and somebody still has to decide what to do about it."
+msgstr "Esta votación era consultiva, así que nada cambia por sí solo. Al cerrarla queda registrado lo que piensa la aldea, y alguien todavía tiene que decidir qué hacer con eso."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog for an advisory vote that carries, heading"
+msgid "The village would say yes"
+msgstr "La aldea diría que sí"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog for an advisory vote that fails, explanation"
+msgid "This vote was advisory, so nothing changes by itself. Closing it records that the village did not agree, which is worth knowing before anyone builds on it."
+msgstr "Esta votación era consultiva, así que nada cambia por sí solo. Al cerrarla queda registrado que la aldea no estuvo de acuerdo, algo que conviene saber antes de que alguien construya sobre ello."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog for an advisory vote that fails, heading"
+msgid "The village would say no"
+msgstr "La aldea diría que no"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog for an advisory vote with too little turnout, explanation"
+msgid "Too few voted for this to be an answer either way. Nothing changes by itself here, and a quiet advisory vote is its own useful fact about what the village is ready to weigh in on."
+msgstr "Votó muy poca gente como para que esto sea una respuesta en un sentido u otro. Aquí nada cambia por sí solo, y una votación consultiva tranquila es un dato útil sobre lo que la aldea está lista para opinar."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog for an advisory vote with too little turnout, heading"
+msgid "Not enough of the village spoke"
+msgstr "No habló suficiente gente de la aldea"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog when the quorum fallback asks the question again, explanation"
+msgid "Closing this opens the same question once more, for as long as before, and half as many voices are enough. Nothing is decided by this close."
+msgstr "Al cerrarla se vuelve a abrir la misma pregunta, por el mismo tiempo que antes, y bastan la mitad de las voces. Con este cierre no se decide nada."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog when the quorum fallback asks the question again, heading"
+msgid "Too few spoke, so it is asked again"
+msgstr "Hablaron muy pocas personas, así que se vuelve a preguntar"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog, count of objections still standing"
+msgid "{standingObjections, plural, one {# objection still standing.} other {# objections still standing.}}"
+msgstr "{standingObjections, plural, one {# objeción sigue en pie.} other {# objeciones siguen en pie.}}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog, heading for a binding vote"
+msgid "Close this decision"
+msgstr "Cerrar esta decisión"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog, heading for an advisory vote"
+msgid "Close this advisory vote"
+msgstr "Cerrar esta votación consultiva"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog, help under the outcome note for a binding vote"
+msgid "One or two sentences, in plain words, saying what was decided and what happens next. This is what the record keeps. The numbers are already kept."
+msgstr "Una o dos frases, en palabras sencillas, que digan qué se decidió y qué sigue. Esto es lo que guarda el registro. Los números ya quedan guardados."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog, help under the outcome note for an advisory vote"
+msgid "One or two sentences, in plain words, saying what the village said and what you make of it. Nothing here changes anything on its own, and that is what makes it safe to be plain."
+msgstr "Una o dos frases, en palabras sencillas, que digan lo que dijo la aldea y qué opina usted de eso. Nada de esto cambia algo por sí solo, y eso es lo que permite hablar con sencillez."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog, label of the outcome note for a binding vote"
+msgid "What did the village decide?"
+msgstr "¿Qué decidió la aldea?"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog, label of the outcome note for an advisory vote"
+msgid "What did the village say?"
+msgstr "¿Qué dijo la aldea?"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog, shown when the note is too short"
+msgid "Write the sentence somebody will read in a year. A few words is not a record."
+msgstr "Escriba la frase que alguien leerá dentro de un año. Unas pocas palabras no son un registro."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/CloseBeat.tsx
+msgctxt "close dialog, the button that closes the vote"
+msgid "Close it and record this"
+msgstr "Cerrarla y dejar constancia"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionCard.tsx
+msgctxt "decision card, badge when a delegated vote was cast"
+msgid "Cast"
+msgstr "Emitido"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionCard.tsx
+msgctxt "decision card, link to a decision"
+msgid "Open it"
+msgstr "Abrirla"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionCard.tsx
+msgctxt "decision card, link to a decision you have not voted on"
+msgid "Vote on this"
+msgstr "Votar en esta"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionCard.tsx
+msgctxt "decision card, note on a closed advisory vote"
+msgid "This one asked what the village thinks. Nothing changed by itself."
+msgstr "Esta preguntó qué piensa la aldea. Nada cambió por sí sola."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionCard.tsx
+msgctxt "decision card, note on an open advisory vote"
+msgid "This one asks what the village thinks. Nothing changes by itself when it closes."
+msgstr "Esta pregunta qué piensa la aldea. Nada cambia por sí sola cuando se cierre."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionCard.tsx
+msgctxt "decision card, the badge on a closed decision"
+msgid "Asked again"
+msgstr "Se preguntó de nuevo"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionCard.tsx
+msgctxt "decision card, the badge on a closed decision"
+msgid "Carried"
+msgstr "Aprobada"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionCard.tsx
+msgctxt "decision card, the badge on a closed decision"
+msgid "Closed"
+msgstr "Cerrada"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionCard.tsx
+msgctxt "decision card, the badge on a closed decision"
+msgid "Did not carry"
+msgstr "No se aprobó"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionCard.tsx
+msgctxt "decision card, the badge on a closed decision"
+msgid "Too few spoke"
+msgstr "Hablaron muy pocas personas"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionCard.tsx
+msgctxt "decision card, the badge on a closed decision"
+msgid "Withdrawn"
+msgstr "Retirada"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionCard.tsx
+msgctxt "decision card, your vote's badge"
+msgid "You abstained"
+msgstr "Usted se abstuvo"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionCard.tsx
+msgctxt "decision card, your vote's badge"
+msgid "You voted no"
+msgstr "Usted votó no"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionCard.tsx
+msgctxt "decision card, your vote's badge"
+msgid "You voted yes"
+msgstr "Usted votó sí"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionOutcome.tsx
+msgctxt "decision page, it closed, with no name or date"
+msgid "Closed"
+msgstr "Cerrada"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionOutcome.tsx
+msgctxt "decision page, read aloud when a decision carries"
+msgid "The village decided. {note}"
+msgstr "La aldea decidió. {note}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionOutcome.tsx
+msgctxt "decision page, the chip on the outcome card"
+msgid "Carried"
+msgstr "Aprobada"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionOutcome.tsx
+msgctxt "decision page, the chip on the outcome card"
+msgid "Carried, and the Game has not started"
+msgstr "Aprobada, y el Juego no ha empezado"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionOutcome.tsx
+msgctxt "decision page, the chip on the outcome card"
+msgid "Closed"
+msgstr "Cerrada"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionOutcome.tsx
+msgctxt "decision page, the chip on the outcome card"
+msgid "Did not carry"
+msgstr "No se aprobó"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionOutcome.tsx
+msgctxt "decision page, the chip on the outcome card"
+msgid "Open again, half the quorum"
+msgstr "Abierta de nuevo, con la mitad del quórum"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionOutcome.tsx
+msgctxt "decision page, the chip on the outcome card"
+msgid "Still open"
+msgstr "Todavía abierta"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionOutcome.tsx
+msgctxt "decision page, the chip on the outcome card"
+msgid "Stopped by a steward"
+msgstr "Detenida por un custodio"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionOutcome.tsx
+msgctxt "decision page, the chip on the outcome card"
+msgid "Too few spoke"
+msgstr "Hablaron muy pocas personas"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionOutcome.tsx
+msgctxt "decision page, the chip on the outcome card"
+msgid "Withdrawn"
+msgstr "Retirada"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionOutcome.tsx
+msgctxt "decision page, the chip on the outcome card, before it takes effect"
+msgid "Carried, not yet in effect"
+msgstr "Aprobada, todavía no en vigor"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionOutcome.tsx
+msgctxt "decision page, the date it closed"
+msgid "Closed on {closedOn}"
+msgstr "Cerrada el {closedOn}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionOutcome.tsx
+msgctxt "decision page, the line saying who closed it and when"
+msgid "{closedLine}."
+msgstr "{closedLine}."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionOutcome.tsx
+msgctxt "decision page, the line saying who closed it and when, for a decision that stands"
+msgid "{closedLine}, and it stands until the village decides otherwise."
+msgstr "{closedLine}, y se mantiene hasta que la aldea decida otra cosa."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionOutcome.tsx
+msgctxt "decision page, what changed: a setting now holds the voted value"
+msgid "<0>{key}</0> now holds the value the village voted for."
+msgstr "<0>{key}</0> ahora tiene el valor por el que votó la aldea."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionOutcome.tsx
+msgctxt "decision page, who closed it"
+msgid "Closed by {closedBy}"
+msgstr "Cerrada por {closedBy}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DecisionOutcome.tsx
+msgctxt "decision page, who closed it and on what date"
+msgid "Closed by {closedBy} on {closedOn}"
+msgstr "Cerrada por {closedBy} el {closedOn}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/DraftCards.tsx
+msgctxt "role proposal drafts, the name of a draft that has no title yet"
+msgid "Untitled"
+msgstr "Sin título"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/governanceApi.ts
+msgctxt "governance calls, the sentence shown when a call fails (no network)"
+msgid "Nothing answered. Check your connection and try again"
+msgstr "Nadie respondió. Revise su conexión e inténtelo de nuevo"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/governanceApi.ts
+msgctxt "governance calls, the sentence shown when a call fails (no reason given)"
+msgid "Something went wrong. Try again"
+msgstr "Algo salió mal. Inténtelo de nuevo"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/governanceApi.ts
+msgctxt "governance calls, the sentence shown when a call fails (nothing at that address)"
+msgid "That is not here"
+msgstr "No hay nada aquí"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/governanceApi.ts
+msgctxt "governance calls, the sentence shown when a call fails (the module is off)"
+msgid "This village has not turned on governance"
+msgstr "Esta aldea no ha activado la gobernanza"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, a refusal or a failed call, handing powers over"
+msgid "That did not go through. Try again."
+msgstr "Eso no se pudo completar. Inténtelo de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, a refusal or a failed call, stopping a power"
+msgid "That did not go through. Try again."
+msgstr "Eso no se pudo completar. Inténtelo de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, button, with how many powers are ticked"
+msgid "Hand over {0}"
+msgstr "Entregar {0}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, confirm button before launch"
+msgid "Save what the launch hands over"
+msgstr "Guardar lo que el lanzamiento entrega"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, heading after launch"
+msgid "Hand powers to the village"
+msgstr "Entregar poderes a la aldea"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, heading before launch"
+msgid "What the launch hands to the village"
+msgstr "Lo que el lanzamiento entrega a la aldea"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, instructions after launch"
+msgid "Tick the powers the village is ready to hold. From then on the village holds them, and only a village vote hands one back."
+msgstr "Marque los poderes que la aldea está lista para tener. Desde entonces la aldea los tiene, y solo una votación de la aldea puede devolverlos."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, instructions before launch"
+msgid "The stewards hold every power after launch. Tick the ones the village should hold from the moment its Game starts, or none. The stewards hand over the rest later, here."
+msgstr "Los custodios tienen todos los poderes después del lanzamiento. Marque los que la aldea debería tener desde el momento en que empiece su Juego, o ninguno. Los custodios entregan el resto más adelante, aquí."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, said after a press, a power was stopped"
+msgid "Stopped. It stays with the stewards, and the village reads why."
+msgstr "Detenido. Se queda con los custodios, y la aldea lee por qué."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, said after a press, before launch, nothing ticked"
+msgid "Saved. The launch hands the village none of its powers."
+msgstr "Guardado. El lanzamiento no entrega ninguno de sus poderes a la aldea."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, said after a press, before launch, some ticked"
+msgid "Saved. The launch hands the village {count} of its powers."
+msgstr "Guardado. El lanzamiento entrega a la aldea {count} de sus poderes."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, said after a press, powers crossed to the village"
+msgid "Done. The village now holds {moved} more of its powers."
+msgstr "Listo. La aldea ahora tiene {moved} poderes más."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, said after a press, powers wait a week before crossing"
+msgid "Done. {waiting, plural, one {one power waits} other {# powers wait}} a week before crossing."
+msgstr "Listo. {waiting, plural, one {un poder espera} other {# poderes esperan}} una semana antes de pasar."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, said after a press, some powers crossed and some wait a week"
+msgid "Done. The village now holds {moved} more of its powers, and {waiting, plural, one {one power waits} other {# powers wait}} a week before crossing."
+msgstr "Listo. La aldea ahora tiene {moved} poderes más, y {waiting, plural, one {un poder espera} other {# poderes esperan}} una semana antes de pasar."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, said after a press, the first of two signatures"
+msgid "Signed. It waits for a second signature."
+msgstr "Firmado. Espera una segunda firma."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, status when another steward signed"
+msgid "The ticked list waits for your signature. Confirm it to complete the hand-over, or tick a different list to start a new one."
+msgstr "La lista marcada espera su firma. Confírmela para completar la entrega, o marque otra lista para empezar una nueva."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, status when you signed"
+msgid "You signed the ticked list. It waits for a second signature."
+msgstr "Usted firmó la lista marcada. Espera una segunda firma."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, the box to tick for powers that only mature villages hold"
+msgid "This village is mature enough to hold {0}."
+msgstr "Esta aldea está lo bastante madura para tener {0}."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, the question after launch"
+msgid "The village will hold {0} more of its powers, and only a village vote hands one back. Confirm?"
+msgstr "La aldea tendrá {0} poderes más, y solo una votación de la aldea puede devolverlos. ¿Confirma?"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, the question before launch"
+msgid "The launch will hand the village {0} of its powers. Confirm?"
+msgstr "El lanzamiento entregará a la aldea {0} de sus poderes. ¿Confirma?"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/HandOverPowers.tsx
+msgctxt "hand over powers, the question before launch with nothing ticked"
+msgid "The launch will hand the village none of its powers. Confirm?"
+msgstr "El lanzamiento no entregará a la aldea ninguno de sus poderes. ¿Confirma?"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/LandingClock.tsx
+msgctxt "decision page, the countdown to a decision taking effect, read aloud when it is time"
+msgid "This decision is taking effect now"
+msgstr "Esta decisión entra en vigor ahora"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/LandingClock.tsx
+msgctxt "decision page, the countdown to a decision taking effect, the digits' place when it is time"
+msgid "Taking effect now"
+msgstr "Entrando en vigor ahora"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/LandingClock.tsx
+msgctxt "decision page, the countdown to a decision taking effect, under the clock, with the time left"
+msgid "{left} until it takes effect"
+msgstr "{left} hasta que entre en vigor"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/MyStanding.tsx
+msgctxt "your weight card, how weight is counted"
+msgid "One person, one vote"
+msgstr "Una persona, un voto"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/MyStanding.tsx
+msgctxt "your weight card, how weight is counted"
+msgid "Weighted by token"
+msgstr "Ponderado por ficha"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/MyStanding.tsx
+msgctxt "your weight card, how weight is counted"
+msgid "Weights allocated by the stewards"
+msgstr "Pesos asignados por los custodios"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/MyStanding.tsx
+msgctxt "your weight card, why you cannot vote"
+msgid "A warning on your account is holding voting back for as long as it stands."
+msgstr "Una advertencia en su cuenta detiene su voto mientras siga vigente."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/MyStanding.tsx
+msgctxt "your weight card, why you cannot vote"
+msgid "You cannot vote in this village yet. Voting opens at the member stage."
+msgstr "Todavía no puede votar en esta aldea. El voto se abre en la etapa de miembro."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, a ruling the facilitator can give, its name"
+msgid "Record as a concern"
+msgstr "Registrar como una inquietud"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, a ruling the facilitator can give, its name"
+msgid "Uphold it"
+msgstr "Aceptarla"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, a ruling the facilitator can give, its name"
+msgid "Withdraw it"
+msgstr "Retirarla"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, a ruling the facilitator can give, what it does"
+msgid "For when the person who raised it no longer holds it."
+msgstr "Para cuando la persona que la planteó ya no la sostiene."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, a ruling the facilitator can give, what it does"
+msgid "It does not block. It stays attached to the decision and surfaces at its review."
+msgstr "No bloquea. Queda unida a la decisión y aparece en su revisión."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, a ruling the facilitator can give, what it does"
+msgid "The proposal must change. This ballot closes and a new one carries the amended version."
+msgstr "La propuesta debe cambiar. Esta votación se cierra y una nueva lleva la versión modificada."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, button a facilitator presses to rule on an objection"
+msgid "Test this objection"
+msgstr "Examinar esta objeción"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, button the author presses to withdraw an objection"
+msgid "Take this back"
+msgstr "Retirar esto"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, shown when the objection is empty"
+msgid "An objection is its reasoning. Say what consequence or risk you see."
+msgstr "Una objeción es su razonamiento. Diga qué consecuencia o riesgo ve."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, shown when the ruling has no reasoning"
+msgid "Every ruling carries its reasoning. Say why."
+msgstr "Cada resolución lleva su razonamiento. Diga por qué."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, summary of the objections that block"
+msgid "{standing, plural, one {# objection stands, and this cannot carry while it does.} other {# objections stand, and this cannot carry while they do.}}"
+msgstr "{standing, plural, one {# objeción está en pie, y esto no puede aprobarse mientras siga así.} other {# objeciones están en pie, y esto no puede aprobarse mientras sigan así.}}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, summary when nothing blocks"
+msgid "Nothing stands in the way of this decision right now."
+msgstr "Por ahora nada se interpone en esta decisión."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, the chip on a withdrawn objection"
+msgid "Withdrawn"
+msgstr "Retirada"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, the chip on an objection in a state this page cannot read"
+msgid "Recorded"
+msgstr "Registrada"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, the chip on an objection nobody has ruled on"
+msgid "Standing"
+msgstr "En pie"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, the chip on an objection recorded as a concern"
+msgid "Recorded as a concern"
+msgstr "Registrada como inquietud"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, the chip on an upheld objection"
+msgid "Upheld"
+msgstr "Aceptada"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, the explanation under a withdrawn objection"
+msgid "The person who raised it took it back."
+msgstr "La persona que la planteó la retiró."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, the explanation under an objection in a state this page cannot read"
+msgid "This objection is in a state this page has not been taught to read. Its ruling is on the decision's record."
+msgstr "Esta objeción está en un estado que esta página no sabe leer. Su resolución consta en el registro de la decisión."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, the explanation under an objection nobody has ruled on"
+msgid "This is unruled, and while it stands the decision cannot carry."
+msgstr "Todavía no se resuelve, y mientras siga así la decisión no puede aprobarse."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, the explanation under an objection recorded as a concern"
+msgid "Heard and kept. It does not block, and it travels with the decision to its review."
+msgstr "Se escuchó y se guardó. No bloquea, y acompaña a la decisión hasta su revisión."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ObjectionPanel.tsx
+msgctxt "objection panel, the explanation under an upheld objection"
+msgid "The village accepted this. The proposal has to change and come back."
+msgstr "La aldea la aceptó. La propuesta tiene que cambiar y volver."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/pickSources.ts
+msgctxt "proposal wizard, the role that looks after a power, beside it in the picker"
+msgid "{0} looks after it"
+msgstr "{0} se encarga de esto"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, heading of the free practice vote"
+msgid "Ask the village about this"
+msgstr "Preguntar a la aldea sobre esto"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, help under a question that is already written"
+msgid "This is the line every member sees in their bell and on the decision. It reads the same for everyone who asks for this one, which is how a second ask finds the first."
+msgstr "Esta es la línea que cada miembro ve en su campana y en la decisión. Se lee igual para todas las personas que piden esta, y así es como una segunda petición encuentra la primera."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, help under the optional detail field"
+msgid "Optional. It is frozen into the document when the vote opens, so it cannot change while people are voting."
+msgstr "Opcional. Queda fijado en el documento cuando se abre la votación, así que no puede cambiar mientras la gente vota."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, help under the question field"
+msgid "One sentence. This is the line every member sees in their bell and on the decision."
+msgstr "Una frase. Esta es la línea que cada miembro ve en su campana y en la decisión."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, label above a question that is already written"
+msgid "What the village is asked"
+msgstr "Lo que se le pregunta a la aldea"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, label above the question field"
+msgid "What are you asking the village?"
+msgstr "¿Qué le pregunta usted a la aldea?"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, label of the optional detail field"
+msgid "Anything the village should read first"
+msgstr "Algo que la aldea deba leer primero"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, shown when the question is too short"
+msgid "Ask it in a full sentence. The whole village reads this one line."
+msgstr "Hágala en una frase completa. Toda la aldea lee esta línea."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, the button that goes back to the kinds of decision"
+msgid "Back to the kinds"
+msgstr "Volver a los tipos"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, the button that opens it"
+msgid "Open the practice vote"
+msgstr "Abrir la votación de práctica"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, the choice of how it is decided, its name"
+msgid "Consensus"
+msgstr "Consenso"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, the choice of how it is decided, its name"
+msgid "Consent"
+msgstr "Consentimiento"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, the choice of how it is decided, its name"
+msgid "However this village usually decides"
+msgstr "Como suele decidir esta aldea"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, the choice of how it is decided, its name"
+msgid "Majority"
+msgstr "Mayoría"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, the choice of how it is decided, its name"
+msgid "This village's own dials"
+msgstr "Los propios diales de esta aldea"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, the choice of how it is decided, what it means"
+msgid "Everyone who takes a side has to agree. One no stops it."
+msgstr "Todas las personas que toman partido tienen que estar de acuerdo. Un no la detiene."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, the choice of how it is decided, what it means"
+msgid "More than half of the weight that took a side carries it."
+msgstr "Más de la mitad del peso que tomó partido la aprueba."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, the choice of how it is decided, what it means"
+msgid "Nobody has to agree. It carries unless somebody names a consequence to avoid."
+msgstr "Nadie tiene que estar de acuerdo. Se aprueba a menos que alguien nombre una consecuencia que evitar."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, the choice of how it is decided, what it means"
+msgid "The unity and turnout numbers the village set for itself."
+msgstr "Los números de unidad y de participación que la aldea fijó para sí misma."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, the choice of how it is decided, what it means"
+msgid "The village's own setting, which is what a real vote here would use."
+msgstr "La configuración propia de la aldea, que es la que usaría una votación real aquí."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, the tip on the heading"
+msgid "A practice vote runs on the same engine a binding one does: the same roll, the same weights, the same turnout to reach. Closing it records the answer and changes nothing on its own."
+msgstr "Una votación de práctica corre con el mismo motor que una vinculante: el mismo padrón, los mismos pesos, la misma participación que alcanzar. Al cerrarla se registra la respuesta y nada cambia por sí solo."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/PracticeVote.tsx
+msgctxt "practice vote, what a practice vote is"
+msgid "This kind of decision does not carry a binding vote in this village yet. A practice vote is real in every other way: the whole roll, the real weights, and an answer the village can act on when it chooses to."
+msgstr "Este tipo de decisión todavía no lleva una votación vinculante en esta aldea. Una votación de práctica es real en todo lo demás: el padrón completo, los pesos reales y una respuesta sobre la que la aldea puede actuar cuando lo decida."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ProposalWizard.tsx
+msgctxt "proposal review, a role term with no end date"
+msgid "Until the season ends"
+msgstr "Hasta que termine la temporada"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ProposalWizard.tsx
+msgctxt "proposal review, one rule change: the dial and its new value"
+msgid "{0} becomes {1}"
+msgstr "{0} pasa a ser {1}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ProposalWizard.tsx
+msgctxt "proposal review, the end date of a role term"
+msgid "Until {0}"
+msgstr "Hasta el {0}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/ProposalWizard.tsx
+msgctxt "proposal wizard, the publish button"
+msgid "Put it in front of the village"
+msgstr "Presentarla ante la aldea"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsEditor.tsx
+msgctxt "role terms editor, button that empties a group"
+msgid "Clear"
+msgstr "Vaciar"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsEditor.tsx
+msgctxt "role terms editor, button that opens the fields of a group"
+msgid "Edit"
+msgstr "Editar"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsEditor.tsx
+msgctxt "role terms editor, button that opens the preset cards of a group"
+msgid "Change"
+msgstr "Cambiar"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsEditor.tsx
+msgctxt "role terms editor, button that puts a group back to its preset"
+msgid "Reset to preset"
+msgstr "Volver al preajuste"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsEditor.tsx
+msgctxt "role terms editor, heading above the whole-role presets"
+msgid "Start from a whole role"
+msgstr "Empezar desde un rol completo"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsEditor.tsx
+msgctxt "role terms editor, help under the whole-role presets"
+msgid "Fills every group at once. Change any of them after."
+msgstr "Llena todos los grupos a la vez. Cambie cualquiera de ellos después."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsEditor.tsx
+msgctxt "role terms editor, label of the sheet of preset cards for one group, with the group name"
+msgid "Choose a {lower} preset"
+msgstr "Elija un preajuste de {lower}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsEditor.tsx
+msgctxt "role terms editor, mark on a group that moved away from its preset"
+msgid "customised"
+msgstr "personalizado"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsEditor.tsx
+msgctxt "role terms editor, note under the pay group"
+msgid "Recorded here and settled off the platform. Money never flows out of this village through this software."
+msgstr "Se registra aquí y se salda fuera de la plataforma. El dinero nunca sale de esta aldea a través de este software."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a choice in a terms group"
+msgid "A range"
+msgstr "Un rango"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a choice in a terms group"
+msgid "Calendar month"
+msgstr "Mes calendario"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a choice in a terms group"
+msgid "Costs reimbursed"
+msgstr "Gastos reembolsados"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a choice in a terms group"
+msgid "Deferred"
+msgstr "Diferido"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a choice in a terms group"
+msgid "Equity, in words"
+msgstr "Participación, en palabras"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a choice in a terms group"
+msgid "Fixed amount"
+msgstr "Monto fijo"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a choice in a terms group"
+msgid "Flat amount"
+msgstr "Monto único"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a choice in a terms group"
+msgid "Fortnight"
+msgstr "Quincena"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a choice in a terms group"
+msgid "Honorary"
+msgstr "Honorario"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a choice in a terms group"
+msgid "In kind"
+msgstr "En especie"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a choice in a terms group"
+msgid "Month"
+msgstr "Mes"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a choice in a terms group"
+msgid "Moon"
+msgstr "Luna"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a choice in a terms group"
+msgid "None"
+msgstr "Ninguno"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a choice in a terms group"
+msgid "To be determined"
+msgstr "Por determinar"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a choice in a terms group"
+msgid "Week"
+msgstr "Semana"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a day of the week"
+msgid "Friday"
+msgstr "viernes"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a day of the week"
+msgid "Monday"
+msgstr "lunes"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a day of the week"
+msgid "Saturday"
+msgstr "sábado"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a day of the week"
+msgid "Sunday"
+msgstr "domingo"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a day of the week"
+msgid "Thursday"
+msgstr "jueves"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a day of the week"
+msgid "Tuesday"
+msgstr "martes"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, a day of the week"
+msgid "Wednesday"
+msgstr "miércoles"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, checkbox, notice period"
+msgid "Pay runs through the notice"
+msgstr "El pago continúa durante el aviso"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, how a term ends"
+msgid "After a number of moons"
+msgstr "Después de cierto número de lunas"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, how a term ends"
+msgid "On a date"
+msgstr "En una fecha"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, how a term ends"
+msgid "When the season ends"
+msgstr "Cuando termine la temporada"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SeatSettingsFields.tsx
+msgctxt "role terms editor, the empty choice of a weekday"
+msgid "Pick a day"
+msgstr "Elija un día"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SettingHistory.tsx
+msgctxt "setting history, how a change was made"
+msgid "A platform update"
+msgstr "Una actualización de la plataforma"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SettingHistory.tsx
+msgctxt "setting history, how a change was made"
+msgid "Decided by a village vote"
+msgstr "Decidido por una votación de la aldea"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SettingHistory.tsx
+msgctxt "setting history, how a change was made, with no name"
+msgid "Changed directly"
+msgstr "Cambiado directamente"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SettingHistory.tsx
+msgctxt "setting history, how a change was made, with the name"
+msgid "Changed directly by {0}"
+msgstr "Cambiado directamente por {0}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SettingHistory.tsx
+msgctxt "setting history, the new value, which is the default again"
+msgid "{0} (back to default)"
+msgstr "{0} (de vuelta al valor predeterminado)"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SettingHistory.tsx
+msgctxt "setting history, the old value, which was the default"
+msgid "{0} (default)"
+msgstr "{0} (predeterminado)"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SettingHistory.tsx
+msgctxt "setting history, the record did not load"
+msgid "That did not load."
+msgstr "No se pudo cargar."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SettingHistory.tsx
+msgctxt "setting history, the value of a change that is not shown"
+msgid "kept private"
+msgstr "se mantiene en privado"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/SettingHistory.tsx
+msgctxt "setting history, the vote that made a change, with its title"
+msgid "Why: {0}"
+msgstr "Por qué: {0}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/StewardSlate.tsx
+msgctxt "steward slate, beside a name: this person accepted"
+msgid "accepted"
+msgstr "aceptó"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/StewardSlate.tsx
+msgctxt "steward slate, beside a name: this person declined"
+msgid "declined"
+msgstr "declinó"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/StewardSlate.tsx
+msgctxt "steward slate, beside a name: this person has not answered"
+msgid "has not answered yet"
+msgstr "todavía no responde"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/StewardSlate.tsx
+msgctxt "steward slate, count line, a carried vote that was refused"
+msgid "This vote carried and the Game has not started, so nobody was seated. The vote is opened again to seat anybody."
+msgstr "Esta votación se aprobó y el Juego no ha empezado, así que nadie fue instalado. La votación se abre de nuevo para instalar a alguien."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/StewardSlate.tsx
+msgctxt "steward slate, count line, everybody declined"
+msgid "Everybody named has declined, so this vote seats nobody and the role starts empty."
+msgstr "Todas las personas nombradas declinaron, así que esta votación no instala a nadie y el rol queda vacío."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/StewardSlate.tsx
+msgctxt "steward slate, count line, how many of those named have accepted"
+msgid "{accepted, plural, one {# of {total} has accepted. Whoever has accepted when this vote carries is seated.} other {# of {total} have accepted. Whoever has accepted when this vote carries is seated.}}"
+msgstr "{accepted, plural, one {# de {total} ha aceptado. Quien haya aceptado cuando esta votación se apruebe queda instalado.} other {# de {total} han aceptado. Quien haya aceptado cuando esta votación se apruebe queda instalado.}}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/StewardSlate.tsx
+msgctxt "steward slate, count line, nobody accepted yet"
+msgid "Nobody has accepted yet. Whoever accepts before this vote closes is seated when it carries."
+msgstr "Nadie ha aceptado todavía. Quien acepte antes de que esta votación cierre queda instalado cuando se apruebe."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/StewardSlate.tsx
+msgctxt "steward slate, the list was chosen when the vote opened"
+msgid "This list was chosen when the vote opened. Voting yes is voting for it as well as for starting the Game."
+msgstr "Esta lista se eligió cuando se abrió la votación. Votar sí es votar por ella y también por empezar el Juego."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/StewardSlate.tsx
+msgctxt "steward slate, who chose the list"
+msgid "{proposedBy} opened this vote and chose this list. Voting yes is voting for it as well as for starting the Game."
+msgstr "{proposedBy} abrió esta votación y eligió esta lista. Votar sí es votar por ella y también por empezar el Juego."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/StewardSlate.tsx
+msgctxt "StewardSlate, p"
+msgid "{opening} Each person answers for themselves, and carrying the role for this first season means holding all {0} of the powers this village has to give."
+msgstr "{opening} Cada persona responde por sí misma, y llevar el rol durante esta primera temporada significa tener los {0} poderes que esta aldea tiene para dar."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/StewardSlatePicker.tsx
+msgctxt "steward slate picker, summary of how many are picked"
+msgid "{named} named. Whoever accepts before the vote closes is seated when it carries."
+msgstr "{named} nombradas. Quien acepte antes de que cierre la votación queda instalado cuando se apruebe."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/StewardSlatePicker.tsx
+msgctxt "steward slate picker, summary when nobody is picked"
+msgid "Nobody picked, so the village starts with the role empty. That stops nothing, and the village can vote somebody into it whenever it likes."
+msgstr "Nadie fue elegido, así que la aldea empieza con el rol vacío. Eso no detiene nada, y la aldea puede votar para poner a alguien en él cuando quiera."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a crossing: who holds it and how"
+msgid "{who} holds it, {how}."
+msgstr "{who} lo tiene, {how}."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a crossing: who holds it, how, and since when"
+msgid "{who} holds it, {how} on {day}."
+msgstr "{who} lo tiene, {how} el {day}."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power crossing to the village, label, what changed"
+msgid "What changed that day"
+msgstr "Lo que cambió ese día"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power crossing to the village, label, what would change"
+msgid "What changes on the day it crosses"
+msgstr "Lo que cambia el día en que pasa"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power crossing to the village, label, who held it before"
+msgid "Before this vote"
+msgstr "Antes de esta votación"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power crossing to the village, label, who holds it after"
+msgid "Who looks after it now"
+msgstr "Quién se encarga ahora"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power crossing to the village, label, who holds it now"
+msgid "Who looks after it today"
+msgstr "Quién se encarga hoy"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power crossing to the village, label, who it would go to"
+msgid "Who the village is asked to give it to"
+msgstr "A quién se le pide que la aldea se lo dé"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power crossing to the village, read aloud when it crossed"
+msgid "A power crossed to the village. {toWhom} looks after it now."
+msgstr "Un poder pasó a la aldea. {toWhom} se encarga de él ahora."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power crossing to the village, the chip, after the vote"
+msgid "It crossed over"
+msgstr "Pasó a la aldea"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power crossing to the village, the chip, before the vote"
+msgid "The village asks to hold this"
+msgstr "La aldea pide tener esto"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power crossing to the village, who holds it today, when nobody has taken it on"
+msgid "The admin panel is carrying it."
+msgstr "El panel de administración se encarga de esto."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power granted to a role, after the vote, the closing sentence"
+msgid "The village's words on it: {0}"
+msgstr "Las palabras de la aldea sobre esto: {0}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power granted to a role, after the vote, who carries it"
+msgid "{toWhom} carries this today, by a vote of the whole village."
+msgstr "{toWhom} lo tiene hoy, por una votación de toda la aldea."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power granted to a role, after the vote, who carries it and who closed it"
+msgid "{toWhom} carries this today, by a vote of the whole village, closed by {closedBy}."
+msgstr "{toWhom} lo tiene hoy, por una votación de toda la aldea, cerrada por {closedBy}."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power granted to a role, label, what changed"
+msgid "What changed"
+msgstr "Lo que cambió"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power granted to a role, label, what would change"
+msgid "What changes if this carries"
+msgstr "Lo que cambia si esto se aprueba"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power granted to a role, label, who carries it after"
+msgid "Who carries it now"
+msgstr "Quién lo tiene ahora"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power granted to a role, label, who it would go to"
+msgid "Who the village is asked to give it to"
+msgstr "A quién se le pide que la aldea se lo dé"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power granted to a role, the chip, after the vote"
+msgid "A power for a role"
+msgstr "Un poder para un rol"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power granted to a role, the chip, before the vote"
+msgid "The village is asked"
+msgstr "Se le pregunta a la aldea"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power handed back, after the vote, the closing sentence"
+msgid "The village's words on it: {0}"
+msgstr "Las palabras de la aldea sobre esto: {0}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power handed back, after the vote, who carries it"
+msgid "The admin panel has carried this one since this vote closed, by a decision of the whole village."
+msgstr "El panel de administración se encarga de esto desde que esta votación se cerró, por decisión de toda la aldea."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power handed back, after the vote, who carries it and who closed it"
+msgid "The admin panel has carried this one since this vote closed, by a decision of the whole village, closed by {closedBy}."
+msgstr "El panel de administración se encarga de esto desde que esta votación se cerró, por decisión de toda la aldea, cerrada por {closedBy}."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power handed back, label, what changed"
+msgid "What changed"
+msgstr "Lo que cambió"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power handed back, label, what would change"
+msgid "What changes if this carries"
+msgstr "Lo que cambia si esto se aprueba"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power handed back, label, who held it"
+msgid "Who looked after it"
+msgstr "Quién se encargaba de esto"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power handed back, label, who holds it now"
+msgid "Who looks after it today"
+msgstr "Quién se encarga hoy"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power handed back, the chip, after the vote"
+msgid "A power handed back"
+msgstr "Un poder devuelto"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power handed back, the chip, before the vote"
+msgid "The village asks to hand this back"
+msgstr "La aldea pide devolver esto"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a power handed back, who holds it today, when nobody has taken it on"
+msgid "The admin panel carries this one."
+msgstr "El panel de administración se encarga de esto."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a return: who holds it and how"
+msgid "{who}, {how}."
+msgstr "{who}, {how}."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, a return: who holds it, how, and since when"
+msgid "{who}, {how} since {day}."
+msgstr "{who}, {how} desde el {day}."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, how the holder came to hold it"
+msgid "by a vote of the village"
+msgstr "por una votación de la aldea"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TransferCeremony.tsx
+msgctxt "power transfer card, how the holder came to hold it"
+msgid "handed over from the admin panel"
+msgstr "entregado desde el panel de administración"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TypeCards.tsx
+msgctxt "proposal type cards, note on a kind of decision the village can only open through a member who holds the power"
+msgid "A member who holds the power to open votes puts this one to the village. Ask one of them to carry it."
+msgstr "Un miembro que tiene el poder de abrir votaciones la presenta ante la aldea. Pídale a alguno que la lleve."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/TypeCards.tsx
+msgctxt "proposal type cards, note on a kind of decision the village cannot open"
+msgid "This village cannot open that kind of decision yet."
+msgstr "Esta aldea todavía no puede abrir ese tipo de decisión."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoiceSpreadBand.tsx
+msgctxt "Voice spread band, legend under the bars"
+msgid "The upright mark is where an even share would be."
+msgstr "La marca vertical muestra dónde estaría una parte igual."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoiceSpreadBand.tsx
+msgctxt "Voice spread band, shown when the village is too small to show the spread"
+msgid "{0, plural, one {With # voter, the village is too small to show how Voice is spread without pointing at someone. It shows once there are more of you.} other {With # voters, the village is too small to show how Voice is spread without pointing at someone. It shows once there are more of you.}}"
+msgstr "{0, plural, one {Con # votante, la aldea es demasiado pequeña para mostrar cómo se reparte la Voz sin señalar a alguien. Se mostrará cuando sean más.} other {Con # votantes, la aldea es demasiado pequeña para mostrar cómo se reparte la Voz sin señalar a alguien. Se mostrará cuando sean más.}}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoiceSpreadBand.tsx
+msgctxt "Voice spread band, the reading when Voice is concentrated"
+msgid "Most of the Voice sits with a few: the top groups have far more say than their size."
+msgstr "La mayor parte de la Voz está en pocas manos: los grupos de arriba tienen mucho más peso que su tamaño."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoiceSpreadBand.tsx
+msgctxt "Voice spread band, the reading when Voice is even"
+msgid "Voice is spread fairly evenly: each group's say is close to its size."
+msgstr "La Voz está repartida de manera bastante pareja: el peso de cada grupo se acerca a su tamaño."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoiceSpreadBand.tsx
+msgctxt "Voice spread band, the reading when Voice leans"
+msgid "Voice leans toward the most active: the top groups have more say than their size."
+msgstr "La Voz se inclina hacia quienes más participan: los grupos de arriba tienen más peso que su tamaño."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoiceSpreadBand.tsx
+msgctxt "Voice spread band, tile value when no vote has closed"
+msgid "None closed yet"
+msgstr "Ninguna cerrada todavía"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoiceSpreadBand.tsx
+msgctxt "Voice spread band, tile value when no vote has closed"
+msgid "None yet"
+msgstr "Ninguna todavía"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoiceSpreadBand.tsx
+msgctxt "Voice spread band, votes carried out of votes closed"
+msgid "{0} of {1}"
+msgstr "{0} de {1}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoiceSpreadBand.tsx
+msgctxt "Voice spread band, whether votes are weighted"
+msgid "Right now every member's vote counts the same, so Voice moves no result yet."
+msgstr "Por ahora el voto de cada miembro cuenta igual, así que la Voz todavía no mueve ningún resultado."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoiceSpreadBand.tsx
+msgctxt "Voice spread band, whether votes are weighted"
+msgid "Votes here are weighted by Voice."
+msgstr "Aquí los votos se ponderan por la Voz."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteResult.tsx
+msgctxt "vote result, how many objections stand, on a consent card"
+msgid "{standingObjections} standing"
+msgstr "{standingObjections} en pie"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteResult.tsx
+msgctxt "vote result, no objection stands, on a consent card"
+msgid "None standing"
+msgstr "Ninguna en pie"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteResult.tsx
+msgctxt "vote result, the agreement figure before anybody has taken a side"
+msgid "none yet"
+msgstr "todavía no"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteResult.tsx
+msgctxt "vote result, the label on the moon's dashed line"
+msgid "This vote needs {0}"
+msgstr "Esta votación necesita {0}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteResult.tsx
+msgctxt "vote result, the lesson under a consent vote"
+msgid "One picture, because a consent decision does not count agreement. It carries when enough of the village has spoken and nothing stands in the way. Abstaining fills a silhouette and takes no side."
+msgstr "Una imagen, porque una decisión por consentimiento no cuenta el acuerdo. Se aprueba cuando ha hablado suficiente gente de la aldea y nada se interpone. Abstenerse llena una silueta y no toma partido."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteResult.tsx
+msgctxt "vote result, the lesson under a vote with a moon and a field"
+msgid "Two pictures, because a vote asks two questions. If one member votes yes and nobody else has voted yet, the moon is full and the field is nearly empty: everyone who took a side agrees, and hardly any of the village has spoken. Abstaining fills a silhouette and leaves the moon alone."
+msgstr "Dos imágenes, porque una votación hace dos preguntas. Si un miembro vota sí y nadie más ha votado todavía, la luna está llena y el campo casi vacío: todas las personas que tomaron partido están de acuerdo, y casi nadie de la aldea ha hablado. Abstenerse llena una silueta y deja la luna como está."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteResult.tsx
+msgctxt "vote result, the line under the participation field"
+msgid "{electorateCount, plural, one {{spokenText} of {totalText} weight has spoken, from {votedCount} of # member.} other {{spokenText} of {totalText} weight has spoken, from {votedCount} of # members.}}"
+msgstr "{electorateCount, plural, one {{spokenText} de {totalText} del peso ha hablado, de {votedCount} de # miembro.} other {{spokenText} de {totalText} del peso ha hablado, de {votedCount} de # miembros.}}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteResult.tsx
+msgctxt "vote result, the line under the small participation field"
+msgid "Of the frozen weight, {0} has spoken."
+msgstr "Del peso congelado, ha hablado {0}."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteResult.tsx
+msgctxt "vote result, the tip on Agreement"
+msgid "Of the weight that took a side, how much sided yes. The moon fills with that share, and the dashed line is where this vote needs it to reach. People who abstained are left out of this number on purpose."
+msgstr "Del peso que tomó partido, cuánto votó sí. La luna se llena con esa parte, y la línea punteada es hasta donde esta votación necesita que llegue. Las personas que se abstuvieron quedan fuera de este número a propósito."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteResult.tsx
+msgctxt "vote result, the tip on Objections"
+msgid "This is a consent decision. It does not count how many agree, so it has no moon. It carries unless somebody names a consequence the village should avoid."
+msgstr "Esta es una decisión por consentimiento. No cuenta cuántas personas están de acuerdo, así que no tiene luna. Se aprueba a menos que alguien nombre una consecuencia que la aldea deba evitar."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteResult.tsx
+msgctxt "vote result, the tip on Participation"
+msgid "How much of the frozen electorate has voted, counting abstentions. Each silhouette is a twentieth of the frozen weight, so a member carrying more weight fills more of the field. This is how much showed up, never how much agreed."
+msgstr "Cuánto del padrón congelado ha votado, contando las abstenciones. Cada silueta es una veinteava parte del peso congelado, así que un miembro con más peso llena más del campo. Es cuánta gente se presentó, nunca cuánta estuvo de acuerdo."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoterRoll.tsx
+msgctxt "voter roll, heading over the names that have not voted, while the vote is open"
+msgid "Still to speak"
+msgstr "Falta que hablen"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoterRoll.tsx
+msgctxt "voter roll, heading over the names that never voted, after the vote closed"
+msgid "Never spoke"
+msgstr "Nunca hablaron"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoterRoll.tsx
+msgctxt "voter roll, the count under the heading"
+msgid "{total, plural, one {# member, {spoken} spoken, {waiting} yet to.} other {# members, {spoken} spoken, {waiting} yet to.}}"
+msgstr "{total, plural, one {# miembro, {spoken} ya habló, {waiting} falta.} other {# miembros, {spoken} ya hablaron, {waiting} faltan.}}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoterRoll.tsx
+msgctxt "voter roll, the mark beside a name that abstained"
+msgid "Abstain"
+msgstr "Abstenerse"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoterRoll.tsx
+msgctxt "voter roll, the mark beside a name that voted no"
+msgid "No"
+msgstr "No"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoterRoll.tsx
+msgctxt "voter roll, the mark beside a name that voted yes"
+msgid "Yes"
+msgstr "Sí"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoterRoll.tsx
+msgctxt "voter roll, the mark beside a name whose vote this page cannot read"
+msgid "Recorded"
+msgstr "Registrado"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "vote widget, heading when you have not voted"
+msgid "Your vote is open"
+msgstr "Su voto está abierto"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "vote widget, heading when you have voted"
+msgid "Your vote"
+msgstr "Su voto"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "vote widget, help under the steward acceptance box when it is not ticked"
+msgid "Leave it unchecked and you are not seated. You can say no out loud instead, below, and the village sees that."
+msgstr "Si la deja sin marcar, no queda instalado. En cambio puede decir que no en voz alta, abajo, y la aldea lo ve."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "vote widget, help under the steward acceptance box when it is ticked"
+msgid "Your answer is stored with your vote, so cast or re-cast your vote to record it. You can uncheck this and vote again, or decline below, until the voting period closes."
+msgstr "Su respuesta se guarda con su voto, así que emita o vuelva a emitir su voto para registrarla. Puede desmarcar esto y votar de nuevo, o declinar abajo, hasta que cierre el período de votación."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "vote widget, label of the reasoning box in a consent vote"
+msgid "Your objection, if you have one"
+msgstr "Su objeción, si tiene alguna"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "vote widget, label of the reasoning box in other votes"
+msgid "Say why, if you want to"
+msgstr "Diga por qué, si quiere"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "vote widget, shown when a no in a consent vote has no reasoning"
+msgid "A no here is an objection, and an objection carries its reasoning. Say what you see."
+msgstr "Un no aquí es una objeción, y una objeción lleva su razonamiento. Diga lo que ve."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "vote widget, the button for abstaining"
+msgid "Abstain"
+msgstr "Abstenerse"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "vote widget, the button for voting no"
+msgid "No"
+msgstr "No"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "vote widget, the button for voting yes"
+msgid "Yes"
+msgstr "Sí"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "vote widget, the note under the buttons before you have voted"
+msgid "Nothing is final here. You can change your vote as often as you like until the voting period closes."
+msgstr "Aquí nada es definitivo. Puede cambiar su voto tantas veces como quiera hasta que cierre el período de votación."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "vote widget, the note under the buttons once you have voted"
+msgid "You voted <0>{mineWord}</0>. You can change it as many times as you like until the voting period closes. Pick another and it simply replaces this one."
+msgstr "Usted votó <0>{mineWord}</0>. Puede cambiarlo tantas veces como quiera hasta que cierre el período de votación. Elija otro y simplemente reemplaza este."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "vote widget, what abstaining means"
+msgid "Count me present, without a side"
+msgstr "Cuénteme como presente, sin tomar partido"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "vote widget, what voting no means"
+msgid "I am against this"
+msgstr "Estoy en contra de esto"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "vote widget, what voting yes means"
+msgid "I am for this"
+msgstr "Estoy a favor de esto"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "vote widget, your choice, said inside a sentence"
+msgid "abstain"
+msgstr "me abstengo"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "vote widget, your choice, said inside a sentence"
+msgid "no"
+msgstr "no"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "vote widget, your choice, said inside a sentence"
+msgid "yes"
+msgstr "sí"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/VoteWidget.tsx
+msgctxt "VoteWidget, p"
+msgid "Your vote stands as {mineWord}."
+msgstr "Su voto queda como {mineWord}."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WeightRecord.tsx
+msgctxt "weight record, a change from one weight to another"
+msgid "{0} to {1}"
+msgstr "{0} a {1}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WeightRecord.tsx
+msgctxt "weight record, a change that gave a first weight"
+msgid "set to {0}"
+msgstr "fijado en {0}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WeightRecord.tsx
+msgctxt "weight record, button that folds the list"
+msgid "Show fewer changes"
+msgstr "Mostrar menos cambios"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WeightRecord.tsx
+msgctxt "weight record, button that opens the whole list"
+msgid "Show all {0} changes"
+msgstr "Mostrar los {0} cambios"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WeightRecord.tsx
+msgctxt "weight record, in place of your own name, on a change you made"
+msgid "You"
+msgstr "Usted"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WeightRecord.tsx
+msgctxt "weight record, the line under the heading when weight is allocated by hand"
+msgid "{0, plural, one {# member holds voting weight in this village.} other {# members hold voting weight in this village.}}"
+msgstr "{0, plural, one {# miembro tiene peso de voto en esta aldea.} other {# miembros tienen peso de voto en esta aldea.}}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WeightRecord.tsx
+msgctxt "weight record, the line under the heading when weight is not allocated by hand"
+msgid "This village does not allocate weight by hand today. What it did allocate is kept here."
+msgstr "Hoy esta aldea no asigna el peso a mano. Lo que asignó queda registrado aquí."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WizardField.tsx
+msgctxt "proposal wizard, button that removes one rule change"
+msgid "Take {0} out of this proposal"
+msgstr "Quitar {0} de esta propuesta"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WizardField.tsx
+msgctxt "proposal wizard, no lower limit on a rule's value"
+msgid "any"
+msgstr "cualquiera"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WizardField.tsx
+msgctxt "proposal wizard, no upper limit on a rule's value"
+msgid "any"
+msgstr "cualquiera"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WizardField.tsx
+msgctxt "proposal wizard, note when every rule is already chosen"
+msgid "Every rule the village governs is already in this proposal."
+msgstr "Todas las reglas que gobierna la aldea ya están en esta propuesta."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WizardField.tsx
+msgctxt "proposal wizard, note when the list of rules is empty"
+msgid "The list of dials has not loaded, or this village governs none of them yet."
+msgstr "La lista de diales no se ha cargado, o esta aldea todavía no gobierna ninguno."
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WizardField.tsx
+msgctxt "proposal wizard, the box for the new value of one rule change"
+msgid "New value for {0}"
+msgstr "Nuevo valor para {0}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WizardField.tsx
+msgctxt "proposal wizard, the empty choice of a list"
+msgid "Choose one"
+msgstr "Elija uno"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WizardField.tsx
+msgctxt "proposal wizard, the empty choice of a list that is still loading"
+msgid "Loading"
+msgstr "Cargando"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WizardField.tsx
+msgctxt "proposal wizard, the empty choice of a list with nothing in it"
+msgid "Nothing to pick yet"
+msgstr "Todavía no hay nada que elegir"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WizardField.tsx
+msgctxt "proposal wizard, the empty choice of the list of rules that can be changed"
+msgid "Add a rule to change"
+msgstr "Agregar una regla para cambiar"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WizardField.tsx
+msgctxt "proposal wizard, the list of values for one rule change"
+msgid "New value for {0}"
+msgstr "Nuevo valor para {0}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WizardField.tsx
+msgctxt "proposal wizard, the slider of a percent field, with the field's name"
+msgid "{fieldLabel}, percent"
+msgstr "{fieldLabel}, por ciento"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WizardField.tsx
+msgctxt "proposal wizard, the value of a rule that is not shown"
+msgid "kept private"
+msgstr "se mantiene en privado"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WizardField.tsx
+msgctxt "WizardField, span"
+msgid "allowed {minWord} to {maxWord}"
+msgstr "permitido de {minWord} a {maxWord}"
+
+# needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
+#: client/src/components/governance/WizardField.tsx
+msgctxt "WizardField, span"
+msgid "now <0>{nowValue}</0>{unit}"
+msgstr "ahora <0>{nowValue}</0>{unit}"

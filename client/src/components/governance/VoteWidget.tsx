@@ -40,13 +40,22 @@ import InfoTip from "@/components/InfoTip";
 import type { Ballot } from "./governanceApi";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import GrowingTextField from "@/components/form/GrowingTextField";
 
-const CHOICES: Array<{ id: VoteChoice; label: string; icon: typeof CircleCheck; meaning: string }> = [
-  { id: "yes", label: "Yes", icon: CircleCheck, meaning: "I am for this" },
-  { id: "abstain", label: "Abstain", icon: CircleMinus, meaning: "Count me present, without a side" },
-  { id: "no", label: "No", icon: CircleX, meaning: "I am against this" },
+const CHOICES: Array<{ id: VoteChoice; label: MessageDescriptor; icon: typeof CircleCheck; meaning: MessageDescriptor }> = [
+  { id: "yes", label: msg({ message: "Yes", context: "vote widget, the button for voting yes" }), icon: CircleCheck, meaning: msg({ message: "I am for this", context: "vote widget, what voting yes means" }) },
+  { id: "abstain", label: msg({ message: "Abstain", context: "vote widget, the button for abstaining" }), icon: CircleMinus, meaning: msg({ message: "Count me present, without a side", context: "vote widget, what abstaining means" }) },
+  { id: "no", label: msg({ message: "No", context: "vote widget, the button for voting no" }), icon: CircleX, meaning: msg({ message: "I am against this", context: "vote widget, what voting no means" }) },
 ];
+
+/** The choice as it reads inside a sentence ("Your vote stands as yes"). */
+const CHOICE_IN_SENTENCE: Record<VoteChoice, MessageDescriptor> = {
+  yes: msg({ message: "yes", context: "vote widget, your choice, said inside a sentence" }),
+  abstain: msg({ message: "abstain", context: "vote widget, your choice, said inside a sentence" }),
+  no: msg({ message: "no", context: "vote widget, your choice, said inside a sentence" }),
+};
 
 const CHOSEN_STYLE: Record<VoteChoice, string> = {
   yes: "border-open bg-open/10 text-open",
@@ -98,6 +107,7 @@ export default function VoteWidget({
   const locked = !decided && Date.parse(ballot.closesAt) <= Date.now();
   const outside = ballot.myWeight === null;
   const mine = ballot.myVote?.choice ?? null;
+  const mineWord = mine ? (CHOICE_IN_SENTENCE[mine] ? i18n._(CHOICE_IN_SENTENCE[mine]) : String(mine)) : "";
 
   if (decided) return null;
 
@@ -130,7 +140,7 @@ export default function VoteWidget({
           what the village decided.
         </Trans></p>
         {mine ? (
-          <p className="mt-2 text-sm text-muted-foreground"><Trans context="VoteWidget, p">Your vote stands as {mine}.</Trans></p>
+          <p className="mt-2 text-sm text-muted-foreground"><Trans context="VoteWidget, p">Your vote stands as {mineWord}.</Trans></p>
         ) : ballot.myVote ? (
           <p className="mt-2 text-sm text-muted-foreground">{ballot.myVote.sentence}.</p>
         ) : null}
@@ -143,7 +153,7 @@ export default function VoteWidget({
     // A no in consent mode IS an objection, so the reasoning comes first.
     if (consent && choice === "no" && !reason.trim()) {
       setReasonFor("no");
-      setProblem("A no here is an objection, and an objection carries its reasoning. Say what you see.");
+      setProblem(t({ message: "A no here is an objection, and an objection carries its reasoning. Say what you see.", context: "vote widget, shown when a no in a consent vote has no reasoning" }));
       return;
     }
     await onVote(choice, reason.trim() || undefined, nomination ? accepts : undefined);
@@ -153,7 +163,7 @@ export default function VoteWidget({
   return (
     <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-base font-bold text-foreground">{mine ? "Your vote" : "Your vote is open"}</h3>
+        <h3 className="text-base font-bold text-foreground">{mine ? t({ message: "Your vote", context: "vote widget, heading when you have voted" }) : t({ message: "Your vote is open", context: "vote widget, heading when you have not voted" })}</h3>
         {ballot.myWeight !== null && (
           <span className="text-xs text-muted-foreground">
             <Trans context="VoteWidget, span"><InfoTip tip="This is the weight frozen for you when this ballot opened. Changing the village's settings now does not change it.">weighs {ballot.myWeight}</InfoTip></Trans>
@@ -199,7 +209,7 @@ export default function VoteWidget({
               ) : (
                 <Icon className="w-4 h-4" aria-hidden="true" />
               )}
-              <span>{c.label}</span>
+              <span>{i18n._(c.label)}</span>
               {chosen && <span className="sr-only"><Trans context="VoteWidget, span">, your current vote</Trans></span>}
             </button>
           );
@@ -207,7 +217,7 @@ export default function VoteWidget({
       </div>
 
       <p className="mt-2 text-xs text-muted-foreground">
-        {CHOICES.map((c) => `${c.label}: ${c.meaning}`).join(" · ")}
+        {CHOICES.map((c) => `${i18n._(c.label)}: ${i18n._(c.meaning)}`).join(" · ")}
       </p>
 
       {/* WHAT ACCEPTING COSTS, SAID WHERE SOMEBODY ACCEPTS. Not on a help
@@ -234,8 +244,8 @@ export default function VoteWidget({
           </label>
           <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
             {accepts
-              ? "Your answer is stored with your vote, so cast or re-cast your vote to record it. You can uncheck this and vote again, or decline below, until the voting period closes."
-              : "Leave it unchecked and you are not seated. You can say no out loud instead, below, and the village sees that."}
+              ? t({ message: "Your answer is stored with your vote, so cast or re-cast your vote to record it. You can uncheck this and vote again, or decline below, until the voting period closes.", context: "vote widget, help under the steward acceptance box when it is ticked" })
+              : t({ message: "Leave it unchecked and you are not seated. You can say no out loud instead, below, and the village sees that.", context: "vote widget, help under the steward acceptance box when it is not ticked" })}
           </p>
         </div>
       )}
@@ -250,7 +260,7 @@ export default function VoteWidget({
       {(consent || reasonFor === "no" || (mine === "no" && reason)) && (
         <div className="mt-3">
           <label htmlFor="vote-reason" className="block text-sm font-medium text-foreground">
-            {consent ? "Your objection, if you have one" : "Say why, if you want to"}
+            {consent ? t({ message: "Your objection, if you have one", context: "vote widget, label of the reasoning box in a consent vote" }) : t({ message: "Say why, if you want to", context: "vote widget, label of the reasoning box in other votes" })}
           </label>
           <GrowingTextField
             id="vote-reason"
@@ -272,12 +282,12 @@ export default function VoteWidget({
 
       <p className="mt-3 border-t border-border pt-3 text-sm text-muted-foreground leading-relaxed">
         {mine ? (
-          <>
-            You voted <strong className="text-foreground">{mine}</strong>. You can change it as many times as you like
+          <Trans context="vote widget, the note under the buttons once you have voted">
+            You voted <strong className="text-foreground">{mineWord}</strong>. You can change it as many times as you like
             until the voting period closes. Pick another and it simply replaces this one.
-          </>
+          </Trans>
         ) : (
-          <>Nothing is final here. You can change your vote as often as you like until the voting period closes.</>
+          <Trans context="vote widget, the note under the buttons before you have voted">Nothing is final here. You can change your vote as often as you like until the voting period closes.</Trans>
         )}
       </p>
     </div>

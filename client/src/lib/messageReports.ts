@@ -12,6 +12,9 @@
  * The shapes mirror GET /api/admin/messages/reports.
  */
 
+import { msg, t } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
+
 export type ReportStatus = "open" | "resolved" | "dismissed";
 
 export interface MessageReport {
@@ -39,10 +42,12 @@ export interface MessageReport {
  * the two people in it, and the report is about one message.
  */
 export function reportPlace(report: MessageReport): string {
-  if (report.conversationKind === "direct") return "In a direct thread";
+  if (report.conversationKind === "direct") return t({ message: "In a direct thread", context: "message reports queue, where the reported line was said" });
   const name = (report.conversationName ?? "").trim();
-  if (report.conversationKind === "crew") return name ? `In the crew "${name}"` : "In a crew thread";
-  return name ? `In the group "${name}"` : "In a group thread";
+  if (report.conversationKind === "crew") {
+    return name ? t({ message: `In the crew "${name}"`, context: "message reports queue, where the reported line was said: a named crew" }) : t({ message: "In a crew thread", context: "message reports queue, where the reported line was said: an unnamed crew" });
+  }
+  return name ? t({ message: `In the group "${name}"`, context: "message reports queue, where the reported line was said: a named group" }) : t({ message: "In a group thread", context: "message reports queue, where the reported line was said: an unnamed group" });
 }
 
 /**
@@ -55,10 +60,10 @@ export function reportPlace(report: MessageReport): string {
  */
 export function reportedLine(report: MessageReport): { text: string; present: boolean } {
   if (report.deleted) {
-    return { text: "The author deleted this message. Its text is gone.", present: false };
+    return { text: t({ message: "The author deleted this message. Its text is gone.", context: "message reports queue, the reported message was deleted" }), present: false };
   }
   const body = (report.body ?? "").trim();
-  if (!body) return { text: "This message carries no text.", present: false };
+  if (!body) return { text: t({ message: "This message carries no text.", context: "message reports queue, the reported message has no text" }), present: false };
   return { text: body, present: true };
 }
 
@@ -69,14 +74,16 @@ export function reportedLine(report: MessageReport): { text: string; present: bo
  * surrounding conversation is withheld will read one line as the whole story
  * and judge it that way.
  */
-export const DISCLOSURE_NOTE =
-  "One reported message, and nothing else from the conversation. Private threads stay private, and the author is identified to the server alone.";
+export const DISCLOSURE_NOTE = msg({
+  message: "One reported message, and nothing else from the conversation. Private threads stay private, and the author is identified to the server alone.",
+  context: "message reports queue, note printed on every card",
+});
 
 /** The empty state, per tab. A quiet queue is the outcome to hope for. */
 export function emptyQueueLine(status: ReportStatus): string {
-  if (status === "open") return "No open reports. A quiet queue is the good outcome.";
-  if (status === "resolved") return "Nothing marked handled yet.";
-  return "Nothing dismissed yet.";
+  if (status === "open") return t({ message: "No open reports. A quiet queue is the good outcome.", context: "message reports queue, empty state of the open tab" });
+  if (status === "resolved") return t({ message: "Nothing marked handled yet.", context: "message reports queue, empty state of the handled tab" });
+  return t({ message: "Nothing dismissed yet.", context: "message reports queue, empty state of the dismissed tab" });
 }
 
 /**

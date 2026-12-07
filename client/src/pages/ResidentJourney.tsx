@@ -339,7 +339,7 @@ export default function ResidentJourney() {
                           type="button"
                           role="checkbox"
                           aria-checked={isCompleted}
-                          aria-label={`${step.title}: mark as ${isCompleted ? "not done" : "done"}`}
+                          aria-label={isCompleted ? t({ message: `${step.title}: mark as not done`, context: "resident journey, step checkbox label" }) : t({ message: `${step.title}: mark as done`, context: "resident journey, step checkbox label" })}
                           onClick={(e) => {
                             e.stopPropagation();
                             progress.toggle(step);

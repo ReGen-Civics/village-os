@@ -21,7 +21,9 @@
  * for a reader with no animation at all.
  */
 import { CheckCircle2, CircleSlash, MinusCircle } from "lucide-react";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Link } from "wouter";
 import { Celebration } from "@/components/natural";
 import { pctText, weightText } from "./voteBars";
@@ -43,31 +45,31 @@ import LandingClock from "./LandingClock";
  */
 const OUTCOME: Record<
   Ballot["status"],
-  { word: string; icon: typeof CheckCircle2; frame: string; chip: string; law: boolean }
+  { word: MessageDescriptor; icon: typeof CheckCircle2; frame: string; chip: string; law: boolean }
 > = {
   open: {
-    word: "Still open",
+    word: msg({ message: "Still open", context: "decision page, the chip on the outcome card" }),
     icon: MinusCircle,
     frame: "border-border bg-muted",
     chip: "bg-muted-foreground text-background",
     law: false,
   },
   passed: {
-    word: "Carried",
+    word: msg({ message: "Carried", context: "decision page, the chip on the outcome card" }),
     icon: CheckCircle2,
     frame: "border-open bg-open/10",
     chip: "bg-open text-background",
     law: true,
   },
   failed: {
-    word: "Did not carry",
+    word: msg({ message: "Did not carry", context: "decision page, the chip on the outcome card" }),
     icon: CircleSlash,
     frame: "border-border bg-muted",
     chip: "bg-muted-foreground text-background",
     law: false,
   },
   no_quorum: {
-    word: "Too few spoke",
+    word: msg({ message: "Too few spoke", context: "decision page, the chip on the outcome card" }),
     icon: MinusCircle,
     frame: "border-border bg-muted",
     chip: "bg-muted-foreground text-background",
@@ -75,14 +77,14 @@ const OUTCOME: Record<
   },
   // 0334: never an outcome. The question is open again on a linked re-run.
   no_quorum_rerun: {
-    word: "Open again, half the quorum",
+    word: msg({ message: "Open again, half the quorum", context: "decision page, the chip on the outcome card" }),
     icon: MinusCircle,
     frame: "border-border bg-muted",
     chip: "bg-muted-foreground text-background",
     law: false,
   },
   withdrawn: {
-    word: "Withdrawn",
+    word: msg({ message: "Withdrawn", context: "decision page, the chip on the outcome card" }),
     icon: CircleSlash,
     frame: "border-border bg-muted",
     chip: "bg-muted-foreground text-background",
@@ -102,7 +104,7 @@ const OUTCOME: Record<
  * settled law.
  */
 const UNKNOWN_OUTCOME = {
-  word: "Closed",
+  word: msg({ message: "Closed", context: "decision page, the chip on the outcome card" }),
   icon: MinusCircle,
   frame: "border-border bg-muted",
   chip: "bg-muted-foreground text-background",
@@ -127,14 +129,14 @@ export function outcomeFor(status: Ballot["status"], landing?: Landing | null, n
   const base = OUTCOME[status] ?? UNKNOWN_OUTCOME;
   if (status !== "passed" || !landing) return base;
   if (landing.landingStatus === "vetoed" || landing.vetoedAt) {
-    return { ...OUTCOME.failed, word: "Stopped by a steward" };
+    return { ...OUTCOME.failed, word: msg({ message: "Stopped by a steward", context: "decision page, the chip on the outcome card" }) };
   }
   // Its landing failed: carried, and not law until it actually takes effect.
   if (landing.notYetInEffect) {
-    return { ...base, word: "Carried, not yet in effect", law: false };
+    return { ...base, word: msg({ message: "Carried, not yet in effect", context: "decision page, the chip on the outcome card, before it takes effect" }), law: false };
   }
   if (landing.landingStatus === "pending" && landing.landsAt && Date.parse(landing.landsAt) > nowMs) {
-    return { ...base, word: "Carried, not yet in effect", law: false };
+    return { ...base, word: msg({ message: "Carried, not yet in effect", context: "decision page, the chip on the outcome card, before it takes effect" }), law: false };
   }
   return base;
 }
@@ -158,13 +160,23 @@ export default function DecisionOutcome({
   fresh?: boolean;
   landing?: Landing | null;
 }) {
+  const { t } = useLingui();
   const refusedHere = ballot.status === "passed" && !!refused;
-  const o = refusedHere ? { ...outcomeFor(ballot.status, landing), word: "Carried, and the Game has not started", law: false } : outcomeFor(ballot.status, landing);
+  const o = refusedHere ? { ...outcomeFor(ballot.status, landing), word: msg({ message: "Carried, and the Game has not started", context: "decision page, the chip on the outcome card" }), law: false } : outcomeFor(ballot.status, landing);
   const counting = ballot.status === "passed" && landing?.landingStatus === "pending" && !!landing.landsAt && !o.law;
   const Icon = o.icon;
+  const note = ballot.outcomeNote ?? "";
   const closedOn = ballot.closedAt
     ? new Date(ballot.closedAt).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })
     : null;
+  const closedBy = ballot.closedBy;
+  const closedLine = closedBy
+    ? closedOn
+      ? t({ message: `Closed by ${closedBy} on ${closedOn}`, context: "decision page, who closed it and on what date" })
+      : t({ message: `Closed by ${closedBy}`, context: "decision page, who closed it" })
+    : closedOn
+      ? t({ message: `Closed on ${closedOn}`, context: "decision page, the date it closed" })
+      : t({ message: "Closed", context: "decision page, it closed, with no name or date" });
 
   return (
     <section className={`relative overflow-hidden rounded-xl border-2 p-5 ${o.frame}`}>
@@ -174,7 +186,7 @@ export default function DecisionOutcome({
             kind="dawn"
             intensity="moment"
             size={160}
-            message={`The village decided. ${ballot.outcomeNote ?? ""}`}
+            message={t({ message: `The village decided. ${note}`, context: "decision page, read aloud when a decision carries" })}
           />
         </div>
       )}
@@ -182,7 +194,7 @@ export default function DecisionOutcome({
       <div className="relative">
         <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${o.chip}`}>
           <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-          {o.word}
+          {i18n._(o.word)}
         </span>
 
         {counting && landing?.landsAt && <LandingClock landsAt={landing.landsAt} sentence={landing.countdownSentence} />}
@@ -225,9 +237,7 @@ export default function DecisionOutcome({
         )}
 
         <p className="mt-2 text-sm text-muted-foreground">
-          {ballot.closedBy ? <>Closed by {ballot.closedBy}</> : <>Closed</>}
-          {closedOn ? ` on ${closedOn}` : ""}
-          {o.law ? ", and it stands until the village decides otherwise." : "."}
+          {o.law ? t({ message: `${closedLine}, and it stands until the village decides otherwise.`, context: "decision page, the line saying who closed it and when, for a decision that stands" }) : t({ message: `${closedLine}.`, context: "decision page, the line saying who closed it and when" })}
         </p>
 
         {/* The numbers, once they have done their job. */}
@@ -266,8 +276,8 @@ export default function DecisionOutcome({
               <ul className="mt-1.5 space-y-1">
                 {applied.map((key) => (
                   <li key={key} className="text-sm text-foreground">
-                    <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{key}</code> now holds the value the
-                    village voted for.
+                    <Trans context="decision page, what changed: a setting now holds the voted value"><code className="rounded bg-muted px-1.5 py-0.5 text-xs">{key}</code> now holds the value the
+                    village voted for.</Trans>
                   </li>
                 ))}
               </ul>

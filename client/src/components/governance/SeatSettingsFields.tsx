@@ -28,6 +28,8 @@ import {
   type SettingsGroup,
 } from "@shared/seatSettings";
 import { Trans, useLingui } from "@lingui/react/macro";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput from "@/components/form/MicInput";
 
@@ -37,24 +39,32 @@ const labelClass = "block text-xs font-semibold text-foreground";
 const smallButton =
   "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
 
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const WEEKDAYS: MessageDescriptor[] = [
+  msg({ message: "Sunday", context: "role terms editor, a day of the week" }),
+  msg({ message: "Monday", context: "role terms editor, a day of the week" }),
+  msg({ message: "Tuesday", context: "role terms editor, a day of the week" }),
+  msg({ message: "Wednesday", context: "role terms editor, a day of the week" }),
+  msg({ message: "Thursday", context: "role terms editor, a day of the week" }),
+  msg({ message: "Friday", context: "role terms editor, a day of the week" }),
+  msg({ message: "Saturday", context: "role terms editor, a day of the week" }),
+];
 
-const WORDS: Record<string, string> = {
-  "calendar-month": "Calendar month",
-  moon: "Moon",
-  week: "Week",
-  fortnight: "Fortnight",
-  month: "Month",
-  none: "None",
-  fixed: "Fixed amount",
-  range: "A range",
-  honorary: "Honorary",
-  "in-kind": "In kind",
-  deferred: "Deferred",
-  tbd: "To be determined",
-  flat: "Flat amount",
-  reimbursed: "Costs reimbursed",
-  equity: "Equity, in words",
+const WORDS: Record<string, MessageDescriptor> = {
+  "calendar-month": msg({ message: "Calendar month", context: "role terms editor, a choice in a terms group" }),
+  moon: msg({ message: "Moon", context: "role terms editor, a choice in a terms group" }),
+  week: msg({ message: "Week", context: "role terms editor, a choice in a terms group" }),
+  fortnight: msg({ message: "Fortnight", context: "role terms editor, a choice in a terms group" }),
+  month: msg({ message: "Month", context: "role terms editor, a choice in a terms group" }),
+  none: msg({ message: "None", context: "role terms editor, a choice in a terms group" }),
+  fixed: msg({ message: "Fixed amount", context: "role terms editor, a choice in a terms group" }),
+  range: msg({ message: "A range", context: "role terms editor, a choice in a terms group" }),
+  honorary: msg({ message: "Honorary", context: "role terms editor, a choice in a terms group" }),
+  "in-kind": msg({ message: "In kind", context: "role terms editor, a choice in a terms group" }),
+  deferred: msg({ message: "Deferred", context: "role terms editor, a choice in a terms group" }),
+  tbd: msg({ message: "To be determined", context: "role terms editor, a choice in a terms group" }),
+  flat: msg({ message: "Flat amount", context: "role terms editor, a choice in a terms group" }),
+  reimbursed: msg({ message: "Costs reimbursed", context: "role terms editor, a choice in a terms group" }),
+  equity: msg({ message: "Equity, in words", context: "role terms editor, a choice in a terms group" }),
 };
 
 type Obj = Record<string, any>;
@@ -95,6 +105,7 @@ function Choice({
   onChange: (v: string | undefined) => void;
   blank?: string | null;
 }) {
+  const { i18n } = useLingui();
   return (
     <Field label={label}>
       {(id) => (
@@ -102,7 +113,7 @@ function Choice({
           {blank !== null && <option value="">{blank}</option>}
           {options.map((o) => (
             <option key={o} value={o}>
-              {WORDS[o] ?? o}
+              {WORDS[o] ? i18n._(WORDS[o]) : o}
             </option>
           ))}
         </select>
@@ -212,9 +223,9 @@ function TermFields({ g, set, openLabel }: { g: Obj; set: (next: Obj) => void; o
             }}
           >
             <option value="">{openLabel}</option>
-            <option value="season">When the season ends</option>
-            <option value="date">On a date</option>
-            <option value="moons">After a number of moons</option>
+            <option value="season">{t({ message: "When the season ends", context: "role terms editor, how a term ends" })}</option>
+            <option value="date">{t({ message: "On a date", context: "role terms editor, how a term ends" })}</option>
+            <option value="moons">{t({ message: "After a number of moons", context: "role terms editor, how a term ends" })}</option>
           </select>
         )}
       </Field>
@@ -228,7 +239,7 @@ function TermFields({ g, set, openLabel }: { g: Obj; set: (next: Obj) => void; o
 }
 
 function RhythmFields({ g, set }: { g: Obj; set: (next: Obj) => void }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const gatherings: Obj[] = Array.isArray(g.gatherings) ? g.gatherings : [];
   const quiet: number[] = Array.isArray(g.quietDays) ? g.quietDays : [];
   const setRow = (i: number, row: Obj) => set({ ...g, gatherings: gatherings.map((x, j) => (j === i ? row : x)) });
@@ -242,10 +253,10 @@ function RhythmFields({ g, set }: { g: Obj; set: (next: Obj) => void }) {
             <Field label={t({ message: "Day", context: "SeatSettingsFields, label" })}>
               {(id) => (
                 <select id={id} className={input} value={row.weekday === undefined ? "" : String(row.weekday)} onChange={(e) => setRow(i, put(row, "weekday", wholeFrom(e.target.value)))}>
-                  <option value="">Pick a day</option>
+                  <option value="">{t({ message: "Pick a day", context: "role terms editor, the empty choice of a weekday" })}</option>
                   {WEEKDAYS.map((d, n) => (
-                    <option key={d} value={n}>
-                      {d}
+                    <option key={n} value={n}>
+                      {i18n._(d)}
                     </option>
                   ))}
                 </select>
@@ -277,7 +288,7 @@ function RhythmFields({ g, set }: { g: Obj; set: (next: Obj) => void }) {
         <legend className={labelClass}><Trans context="SeatSettingsFields, legend">Quiet days</Trans></legend>
         <div className="mt-1 flex flex-wrap gap-2">
           {WEEKDAYS.map((d, n) => (
-            <label key={d} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border px-3 text-sm text-foreground">
+            <label key={n} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border px-3 text-sm text-foreground">
               <input
                 type="checkbox"
                 checked={quiet.includes(n)}
@@ -286,7 +297,7 @@ function RhythmFields({ g, set }: { g: Obj; set: (next: Obj) => void }) {
                   set(put(g, "quietDays", days.length > 0 ? days.sort((a, b) => a - b) : undefined));
                 }}
               />
-              {d}
+              {i18n._(d)}
             </label>
           ))}
         </div>
@@ -404,7 +415,7 @@ function EndingFields({ g, set }: { g: Obj; set: (next: Obj) => void }) {
       <div className="flex items-end">
         <label htmlFor={id} className="inline-flex min-h-[44px] items-center gap-2 text-sm text-foreground">
           <input id={id} type="checkbox" checked={g.payThroughNotice === true} onChange={(e) => set({ ...g, payThroughNotice: e.target.checked })} />
-          Pay runs through the notice
+          <Trans context="role terms editor, checkbox, notice period">Pay runs through the notice</Trans>
         </label>
       </div>
     </>

@@ -66,6 +66,8 @@ import { authToken } from "@/lib/gameApi";
 import { toast } from "sonner";
 import { Inbox } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import { Link } from "wouter";
 import ApprovalsSection, { useApprovalsKey } from "@/components/governance/work/ApprovalsSection";
 import AgentConfirmations from "@/components/governance/work/AgentConfirmations";
@@ -90,26 +92,26 @@ const CHART_KINDS: readonly string[] = STRUCTURE_KINDS;
  * `check-mirror-annotations.mjs` asks for. A key added on the server without
  * a sentence here is a compile error and never an empty paragraph.
  */
-const EVIDENCE_WORDS: Record<ProposalCard["evidence"], string> = {
-  quoted: "Quoted from the source, with an anchor",
-  anchored: "Anchored to a source, with no verbatim quote",
-  absent: "No quote and no source. Held to stewards, never shown to members",
+const EVIDENCE_WORDS: Record<ProposalCard["evidence"], MessageDescriptor> = {
+  quoted: msg({ message: "Quoted from the source, with an anchor", context: "review queue, how a proposal is backed" }),
+  anchored: msg({ message: "Anchored to a source, with no verbatim quote", context: "review queue, how a proposal is backed" }),
+  absent: msg({ message: "No quote and no source. Held to stewards, never shown to members", context: "review queue, how a proposal is backed" }),
 };
 
-const DROP_WORDS: Record<string, string> = {
-  contained_an_email: "carried an email address",
-  unknown_kind: "were a kind this village does not know",
-  unknown_trust_tier: "named a trust tier this village does not read",
-  empty_payload: "arrived with nothing in them",
-  identifier_too_long: "carried an identifier longer than 64 characters",
-  over_allowance: "were held back, because their sender already had as many ideas waiting as the queue takes",
+const DROP_WORDS: Record<string, MessageDescriptor> = {
+  contained_an_email: msg({ message: "carried an email address", context: "review queue, why records were refused, ends the sentence 'N from a source ...'" }),
+  unknown_kind: msg({ message: "were a kind this village does not know", context: "review queue, why records were refused, ends the sentence 'N from a source ...'" }),
+  unknown_trust_tier: msg({ message: "named a trust tier this village does not read", context: "review queue, why records were refused, ends the sentence 'N from a source ...'" }),
+  empty_payload: msg({ message: "arrived with nothing in them", context: "review queue, why records were refused, ends the sentence 'N from a source ...'" }),
+  identifier_too_long: msg({ message: "carried an identifier longer than 64 characters", context: "review queue, why records were refused, ends the sentence 'N from a source ...'" }),
+  over_allowance: msg({ message: "were held back, because their sender already had as many ideas waiting as the queue takes", context: "review queue, why records were refused, ends the sentence 'N from a source ...'" }),
 };
 
 /** A time somebody can read, in the reader's own zone. */
 function when(iso: string | null): string {
-  if (!iso) return "no time given";
+  if (!iso) return i18n._(msg({ message: "no time given", context: "review queue, when a batch arrived and no time came with it" }));
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "no time given";
+  if (Number.isNaN(d.getTime())) return i18n._(msg({ message: "no time given", context: "review queue, when a batch arrived and no time came with it" }));
   return d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
@@ -119,9 +121,11 @@ function when(iso: string | null): string {
  */
 function waitingSentence(waitingOn: Record<string, number>): string {
   const names = Object.keys(waitingOn).sort();
-  if (names.length === 0) return "A connected service";
+  if (names.length === 0) return i18n._(msg({ message: "A connected service", context: "review queue, who still owes a deletion when no service is named" }));
   if (names.length === 1) return names[0];
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  const head = names.slice(0, -1).join(", ");
+  const last = names[names.length - 1];
+  return i18n._(msg({ message: `${head} and ${last}`, context: "review queue, a list of services that still owe a deletion" }));
 }
 
 /**
@@ -137,23 +141,24 @@ function stoppedSentence(stoppedAt: Record<string, number>): string {
   const named = Object.keys(stoppedAt).filter((s) => s !== "unknown").sort();
   const unknown = stoppedAt.unknown ?? 0;
   const parts: string[] = [];
-  if (named.length) parts.push(`Stopped at ${named.join(", ")}`);
+  const stoppedAtList = named.join(", ");
+  if (named.length) parts.push(i18n._(msg({ message: `Stopped at ${stoppedAtList}`, context: "review queue, where a stopped sweep stopped" })));
   if (unknown) {
     parts.push(
       named.length
-        ? `${unknown} stopped somewhere nothing recorded`
-        : `${unknown} stopped somewhere nothing recorded, which usually means the process was killed`,
+        ? i18n._(msg({ message: `${unknown} stopped somewhere nothing recorded`, context: "review queue, sweeps that stopped with no step recorded" }))
+        : i18n._(msg({ message: `${unknown} stopped somewhere nothing recorded, which usually means the process was killed`, context: "review queue, sweeps that stopped with no step recorded" })),
     );
   }
-  return parts.join(". ") || "Started and never completed";
+  return parts.join(". ") || i18n._(msg({ message: "Started and never completed", context: "review queue, a sweep with no recorded stop" }));
 }
 
 /** How long the OLDEST obligation has been outstanding, in whole days. */
 function agedFor(oldestSince: string | null): string {
   if (!oldestSince) return "";
   const days = Math.floor((Date.now() - new Date(oldestSince).getTime()) / 86400000);
-  if (!Number.isFinite(days) || days < 1) return ", asked today";
-  return days === 1 ? ", asked one day ago" : `, the oldest ${days} days ago`;
+  if (!Number.isFinite(days) || days < 1) return i18n._(msg({ message: ", asked today", context: "review queue, how long an erasure request has waited, follows a sentence" }));
+  return days === 1 ? i18n._(msg({ message: ", asked one day ago", context: "review queue, how long an erasure request has waited, follows a sentence" })) : i18n._(msg({ message: `, the oldest ${days} days ago`, context: "review queue, how long an erasure request has waited, follows a sentence" }));
 }
 
 function Review() {
@@ -225,7 +230,7 @@ function Review() {
       const r = await fetch("/api/review/erasure/retry", { method: "POST", headers: headers() });
       const d = (await r.json().catch(() => ({}))) as ErasureRetryAnswer;
       if (!r.ok) {
-        toast.error(d?.error ?? "That did not go through");
+        toast.error(d?.error ?? t({ message: "That did not go through", context: "review queue, toast when a request failed" }));
         return;
       }
       announceErasureRetry(d);
@@ -269,7 +274,7 @@ function Review() {
       if (!r.ok) {
         const d = await r.json().catch(() => ({}));
         setForbidden(false);
-        setLoadError((d as { error?: string })?.error ?? "Could not read the queue");
+        setLoadError((d as { error?: string })?.error ?? t({ message: "Could not read the queue", context: "review queue, error line when the queue would not load" }));
         return;
       }
       setForbidden(false);
@@ -296,7 +301,7 @@ function Review() {
         setOwed(null);
       }
     } catch {
-      setLoadError("Could not reach the server");
+      setLoadError(t({ message: "Could not reach the server", context: "review queue, error line when the server did not answer" }));
     }
   }, [headers]);
 
@@ -333,11 +338,11 @@ function Review() {
     try {
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        return "An edited proposal is an object with named fields.";
+        return t({ message: "An edited proposal is an object with named fields.", context: "review queue, editing a proposal as JSON: error" });
       }
       return parsed as Record<string, unknown>;
     } catch {
-      return "That edit is not valid JSON yet, so nothing was sent.";
+      return t({ message: "That edit is not valid JSON yet, so nothing was sent.", context: "review queue, editing a proposal as JSON: error" });
     }
   };
 
@@ -348,7 +353,7 @@ function Review() {
     const res = await fetch(path, { method: "POST", headers: headers(), body: JSON.stringify(body) }).catch(() => null);
     const d = res ? await res.json().catch(() => ({})) : {};
     if (!res || !res.ok) {
-      toast.error((d as { error?: string })?.error ?? "That did not go through");
+      toast.error((d as { error?: string })?.error ?? t({ message: "That did not go through", context: "review queue, toast when a request failed" }));
       return null;
     }
     return (d ?? {}) as Record<string, unknown>;
@@ -424,7 +429,7 @@ function Review() {
         setNotRead((r) => (r.draftId === draftId ? NOTHING_LEFT_OUT : r));
       };
       if (!res || !res.ok) {
-        toast.error((d as { error?: string })?.error ?? "That draft could not be withdrawn");
+        toast.error((d as { error?: string })?.error ?? t({ message: "That draft could not be withdrawn", context: "review queue, toast when a withdraw failed" }));
         // The server answered, so read the queue again. A 409 is three answers
         // (readWithdrawRefusal). The break-glass refusal changed nothing, so every
         // card stays. A published draft loses its withdraw and keeps the fields it
@@ -441,7 +446,7 @@ function Review() {
         return;
       }
       const n = (d as { reopened?: number }).reopened ?? 0;
-      toast.success(n > 0 ? `Withdrawn, and ${n} proposal(s) are back in the queue` : "Withdrawn");
+      toast.success(n > 0 ? t({ message: `Withdrawn, and ${n} proposal(s) are back in the queue`, context: "review queue, toast after a draft is withdrawn" }) : t({ message: "Withdrawn", context: "review queue, toast after a draft is withdrawn" }));
       forget();
       await load();
     } finally {
@@ -454,7 +459,7 @@ function Review() {
     for (const item of batch.items) {
       const p = editedPayload(item.id, item.payload);
       if (typeof p === "string") {
-        toast.error(`${p} Look at the card above the button.`);
+        toast.error(t({ message: `${p} Look at the card above the button.`, context: "review queue, toast after an edit error; the error comes first" }));
         return;
       }
       if (edits[item.id] !== undefined) payloads[item.id] = p;
@@ -469,7 +474,7 @@ function Review() {
       }).catch(() => null);
       const d = res ? await res.json().catch(() => ({})) : {};
       if (!res || !res.ok) {
-        toast.error((d as { error?: string })?.error ?? "That batch did not go through");
+        toast.error((d as { error?: string })?.error ?? t({ message: "That batch did not go through", context: "review queue, toast when accepting a batch failed" }));
         return;
       }
       // READ `blocked`, WHICH THE SERVER SENDS. This used to read `refused`,
@@ -502,13 +507,16 @@ function Review() {
         setStuck((s) => ({ ...s, [id]: { blocked, lines: blockedReasons(body.blockedLines) } }));
       }
       if (blocked > 0) {
+        const accepted = body.accepted;
         toast.error(
-          `${body.accepted} accepted, and ${blocked} of the roles cannot apply. This draft will not publish ` +
-            `until those are dealt with. The reasons are on this page, beside a way to withdraw it and put ` +
-            `these proposals back in the queue.`,
+          t({
+            message: `${accepted} accepted, and ${blocked} of the roles cannot apply. This draft will not publish until those are dealt with. The reasons are on this page, beside a way to withdraw it and put these proposals back in the queue.`,
+            context: "review queue, toast after accepting a batch with roles that cannot apply",
+          }),
         );
       } else {
-        toast.success(`${body.accepted} accepted`);
+        const accepted = body.accepted;
+        toast.success(t({ message: `${accepted} accepted`, context: "review queue, toast after accepting a batch" }));
       }
       await load();
     } finally {
@@ -702,7 +710,7 @@ function Review() {
               disabled={asking}
               onClick={() => void askAgain()}
             >
-              {asking ? "Finishing" : "Finish them"}
+              {asking ? t({ message: "Finishing", context: "review queue, erasure retry button while it works" }) : t({ message: "Finish them", context: "review queue, erasure retry button" })}
             </button>
           </div>
         )}
@@ -729,7 +737,7 @@ function Review() {
               disabled={asking}
               onClick={() => void askAgain()}
             >
-              {asking ? "Asking" : "Ask again"}
+              {asking ? t({ message: "Asking", context: "review queue, deletion confirmation button while it works" }) : t({ message: "Ask again", context: "review queue, deletion confirmation button" })}
             </button>
           </div>
         )}
@@ -742,16 +750,20 @@ function Review() {
               <Trans context="Review, h2">{totalDropped} record(s) were refused on arrival in the last 30 days
             </Trans></h2>
             <ul className="text-sm text-muted-foreground mt-2 space-y-1">
-              {drops.map((d) => (
+              {drops.map((d) => {
+                const dropped = d.dropped;
+                const source = d.moduleId === PROPOSE_QUEST_MODULE ? t({ message: "the Propose a Quest form", context: "review queue, a refused record's source" }) : d.moduleId;
+                const reasonWords = DROP_WORDS[d.reason] ? i18n._(DROP_WORDS[d.reason]) : t({ message: `were refused as ${d.reason}`, context: "review queue, why records were refused, ends the sentence 'N from a source ...'" });
+                return (
                 <li key={`${d.moduleId}:${d.reason}`}>
                   {/* A quest idea held back is still a stored submission; an outside service's refused record is not. */}
-                  {d.dropped} from {d.moduleId === PROPOSE_QUEST_MODULE ? "the Propose a Quest form" : d.moduleId}{" "}
-                  {DROP_WORDS[d.reason] ?? `were refused as ${d.reason}`}.{" "}
+                  {t({ message: `${dropped} from ${source} ${reasonWords}.`, context: "review queue, one line about records refused on arrival" })}{" "}
                   {d.moduleId === PROPOSE_QUEST_MODULE
-                    ? "Each one is kept as a submission in the admin inbox, under Form Submissions."
-                    : "None of it was stored."}
+                    ? t({ message: "Each one is kept as a submission in the admin inbox, under Form Submissions.", context: "review queue, what happened to refused quest ideas" })
+                    : t({ message: "None of it was stored.", context: "review queue, what happened to refused records" })}
                 </li>
-              ))}
+                );
+              })}
             </ul>
           </div>
         )}
@@ -767,8 +779,8 @@ function Review() {
             <h2 className="text-sm font-semibold text-foreground"><Trans context="Review, h2">A draft from this queue cannot publish</Trans></h2>
             <p className="text-sm text-muted-foreground mt-2">
               {s.unpreviewable
-                ? "This draft could not be checked. Withdrawing puts its proposals back in the queue, so you can accept them again."
-                : `${s.blocked} of its roles are blocked. Withdrawing puts its proposals back in the queue, so you can accept fewer at a time or deal with the reasons below first.`}
+                ? t({ message: "This draft could not be checked. Withdrawing puts its proposals back in the queue, so you can accept them again.", context: "review queue, a draft that cannot publish" })
+                : t({ message: `${s.blocked} of its roles are blocked. Withdrawing puts its proposals back in the queue, so you can accept fewer at a time or deal with the reasons below first.`, context: "review queue, a draft that cannot publish" })}
             </p>
             {s.lines.length > 0 && (
               <ul className="text-sm text-muted-foreground mt-2 space-y-1">
@@ -814,11 +826,11 @@ function Review() {
             </Trans></h2>
             <p className="text-sm text-muted-foreground mt-2">
               {notRead.published
-                ? `That draft is live now, so these fields cannot ride in on a withdraw. If one belongs on a role, ${
-                    // The Org Chart is an admin screen, and a steward is often no admin: same signal as the limit's button.
-                    queue?.mayChangeProposalLimit === true ? "write it" : "ask an admin to write it"
-                  } onto that role in the Org Chart. If none of them belongs on a role, there is nothing to do.`
-                : "The draft publishes without them. If one belongs on a role, withdraw the draft, which puts its proposals back in the queue, then write that value as text under a field the role has and accept again. If none of them belongs on a role, there is nothing to do."}
+                // The Org Chart is an admin screen, and a steward is often no admin: same signal as the limit's button.
+                ? (queue?.mayChangeProposalLimit === true
+                  ? t({ message: "That draft is live now, so these fields cannot ride in on a withdraw. If one belongs on a role, write it onto that role in the Org Chart. If none of them belongs on a role, there is nothing to do.", context: "review queue, fields left out of a published draft" })
+                  : t({ message: "That draft is live now, so these fields cannot ride in on a withdraw. If one belongs on a role, ask an admin to write it onto that role in the Org Chart. If none of them belongs on a role, there is nothing to do.", context: "review queue, fields left out of a published draft" }))
+                : t({ message: "The draft publishes without them. If one belongs on a role, withdraw the draft, which puts its proposals back in the queue, then write that value as text under a field the role has and accept again. If none of them belongs on a role, there is nothing to do.", context: "review queue, fields left out of an unpublished draft" })}
             </p>
             <ul className="text-sm text-muted-foreground mt-2 space-y-1">
               {notRead.lines.map((n, i) => (
@@ -844,8 +856,8 @@ function Review() {
             <h2 className="font-semibold text-foreground"><Trans context="Review, h2">Nothing waiting</Trans></h2>
             <p className="text-sm text-muted-foreground mt-1">
               {readsProposals
-                ? "Roles, circles and quests an outside service proposes land here for you to read before they exist. Nothing creates itself."
-                : "Quests proposed for this village land here for you to read before they go on the board. Nothing creates itself."}
+                ? t({ message: "Roles, circles and quests an outside service proposes land here for you to read before they exist. Nothing creates itself.", context: "review queue, empty state" })
+                : t({ message: "Quests proposed for this village land here for you to read before they go on the board. Nothing creates itself.", context: "review queue, empty state" })}
             </p>
           </div>
         )}
@@ -909,7 +921,7 @@ function Review() {
                       <Trans context="Review, p">&ldquo;{item.quote}&rdquo;, {when(item.sourceOccurredAt)}</Trans>
                     </p>
                   ) : (
-                    <p className="text-xs text-muted-foreground mt-2">{EVIDENCE_WORDS[item.evidence]}</p>
+                    <p className="text-xs text-muted-foreground mt-2">{i18n._(EVIDENCE_WORDS[item.evidence])}</p>
                   )}
                   {item.sourceRef && (
                     <p className="text-xs text-muted-foreground mt-1"><Trans context="Review, p">Source: {item.sourceRef}</Trans></p>
