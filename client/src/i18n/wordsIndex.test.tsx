@@ -245,10 +245,24 @@ describe("the index", () => {
     // Something left over from the old page that no message on screen makes any more.
     i18n._({ id: "wi0", message: "Words of the old page" });
     expect(findWords(stale)?.text).toBe("Words of the old page");
+    // The same page rewriting its own address (a filter in the query) is not a new page: nothing is emptied or drawn.
+    // A page that rewrote its address on every draw used to be drawn again by this on every address, forever.
+    const start = window.location.pathname;
+    let draws = 0;
+    const stop = i18n.on("change", () => draws++);
     await act(async () => {
+      window.history.replaceState(null, "", `${start}?circle=one`);
+      window.dispatchEvent(new Event("replaceState"));
+    });
+    stop();
+    expect(draws).toBe(0);
+    expect(findWords(stale)?.text).toBe("Words of the old page");
+    await act(async () => {
+      window.history.pushState(null, "", "/another-page");
       window.dispatchEvent(new Event("pushState"));
     });
     expect(findWords(stale)).toBeNull();
     expect(findWords(screen.getByTestId("shell"))?.text).toBe("The shell stays");
+    window.history.replaceState(null, "", start);
   });
 });

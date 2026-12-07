@@ -37,7 +37,14 @@ function record(entry: WordsTapEntry): void {
 /** Page changes wouter announces (it wraps history.pushState and replaceState), and the browser's own Back and Forward. */
 const PAGE_EVENTS = ["pushState", "replaceState", "popstate"] as const;
 
+/** The page the index holds. A page that rewrites its own address (a filter, a tab in the query) is the same page. */
+let indexedPath = "";
+
 function onPageChange(): void {
+  // Only a new page empties the index and draws again: a page that rewrote its address on every draw, with this
+  // drawing it again on every address, would never stop.
+  if (window.location.pathname === indexedPath) return;
+  indexedPath = window.location.pathname;
   clearWordsIndex();
   // The shell does not draw again by itself; the event a language change fires makes every message do so.
   i18n.load(i18n.locale, {});
@@ -47,6 +54,7 @@ function onPageChange(): void {
 export function startWordsIndex(): void {
   if (started) return;
   started = true;
+  indexedPath = window.location.pathname;
   for (const name of PAGE_EVENTS) window.addEventListener(name, onPageChange);
   setWordsTap(record);
 }

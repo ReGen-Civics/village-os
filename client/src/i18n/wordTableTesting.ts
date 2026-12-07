@@ -73,9 +73,11 @@ export function expectMirrorMatches<T>(english: T, mirror: WordMirror<T>, sample
       continue;
     }
     if (typeof l.english !== "function") {
+      // i18n-ok: a test's own message
       expect(l.mirror, `${l.path} is the shared table's own value`).toEqual(l.english);
       continue;
     }
+    // i18n-ok: a test's own message
     expect(typeof l.mirror, `${l.path} is a function in the mirror too`).toBe("function");
     const runs = samples[l.path];
     if (!runs?.length) {
@@ -100,6 +102,7 @@ export function expectMirrorMatches<T>(english: T, mirror: WordMirror<T>, sample
     for (const l of all) {
       if (typeof l.english === "string") {
         expect(pick(en, l.path), `${l.path} in English${how}`).toBe(l.english);
+        // i18n-ok: a test's own message
         expect(pick(marked, l.path), `${l.path} goes through the catalog${how}`).toBe("XX");
         continue;
       }
@@ -131,5 +134,6 @@ export function expectKeyedMatches(map: Readonly<Record<string, MessageDescripto
     expect(drawKeyed(shipped, k, en), `"${k}" with its English stripped`).toBe(k);
     expect(drawKeyed(shipped, k, marked), `"${k}" goes through the catalog`).toBe("XX");
   }
+  // i18n-ok: test data and a test's own message
   expect(drawKeyed(shipped, "A string the map has never heard of", marked), "an unknown string is drawn as it is").toBe("A string the map has never heard of");
 }

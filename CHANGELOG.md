@@ -42,6 +42,25 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.58 (2026-12-07)
+
+### What changed for your village
+
+- **Fixes & features lives in the companions' button.** A tap on the companions (or the guide's macaw) now shows each character and, nearest the button, Fixes & features: "Report a problem or suggest an idea". The phone's separate round button on the right is gone; inside Admin, where the companions do not stand, it stays. The form's mark is now a wrench and a spark, for a fix and a new idea, everywhere it appears (the footer too).
+- **The Words list names things plainly.** A drafted translation says "Drafted from the English change" where it said "a former member", and a published put-back reads "The platform's words are back" where it said "Replaced by a newer change".
+- **Typing in the Edit words box no longer redraws the page more than it must.** The page is now told to draw again only when a word really changed, and a page that rewrites its own address is no longer drawn again for it. If a page still keeps drawing itself while an unsaved change is shown, the change comes off the page for a moment and the page settles; nothing typed is lost, it stays in the box and saves as usual.
+- **Marks in the middle of a sentence read as square brackets.** `Take a <0>Quest</0>, do the work` now reads `Take a [Quest], do the work` in the box, with a line saying the words in brackets have their own look. The marks go back exactly on Save.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.57 is safe.
+
+---
+
 ## 1.4.57 (2026-12-07)
 
 ### What changed for your village

@@ -5,14 +5,17 @@
  * corner itself. The file keeps its old name (it was the lotus of shortcuts),
  * so every hide rule keyed on `data-mobile-fab` in index.css still holds it.
  *
- * THE PHONE'S TWO CORNERS (Rye, 4 Dec 2026: "agents on the left and fab on the
+ * THE PHONE'S CORNER (Rye, 4 Dec 2026: "agents on the left and fab on the
  * right"). Below `md` the companions, their count and the guide anchor bottom
- * left as a whole, rows and all, and the round "Fixes & features" button
- * (FixesButton.tsx) takes the bottom right. This file draws both, so the button
- * shares the corner's routes, its offset over the tab bar and its tuck while
- * the reader scrolls down; it carries `data-mobile-fab` for every hide and lift
- * rule. From `md` up nothing moved: the companions sit bottom right and the
- * button is not drawn.
+ * left as a whole, rows and all; from `md` up they sit bottom right.
+ *
+ * FIXES & FEATURES IS ONE OF ITS ROWS (Rye, 7 Dec 2026: "weave in the fixes and
+ * features button into the Scarlet button so that when we click on that we see
+ * the various character and the fixes and features button which needs a better
+ * icon to say what it does"). The phone's own round button on the right is gone:
+ * a tap on the companions shows the characters and, nearest the button, Fixes &
+ * features with its wrench and spark (FixesMark). Inside Admin, where this corner
+ * draws nothing, the app's root still stands that round button (FixDeskRoot).
  *
  * ONE corner element. The lotus used to open a column of shortcuts that
  * repeated the menu, and the profile drew its companions in a corner of their
@@ -91,15 +94,15 @@ import { useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 import { useEntranceStands } from "@/lib/entranceStatus";
-import { FixesButton } from "./FixesButton";
+import { FixesMark } from "@/components/feedback/FooterFixes";
+import { openGuideFeedback } from "@/lib/guideFeedback";
 
 /**
  * Tab bar is h-16 (4rem) of content plus the safe-area pad. Offsetting by that same pad + 3.5rem leaves the
  * trigger's lower edge exactly 0.5rem over the bar's top edge on EVERY phone: the safe area cancels, so a
  * notched phone and a plain one overlap identically instead of drifting apart. Anchored in the corner it
  * belongs in, not hovering a thumb's width above it. Carried as a variable so `md:` can take over from it:
- * from `md` up there is no bar to clear, and the button sits 1.5rem in from the corner itself. Both phone
- * corners read it, so the companions and the Fixes & features button sit level.
+ * from `md` up there is no bar to clear, and the button sits 1.5rem in from the corner itself.
  */
 const FAB_BOTTOM = { "--fab-bottom": "max(calc(env(safe-area-inset-bottom, 0px) + 3.5rem), 3.5rem)" } as React.CSSProperties;
 
@@ -138,6 +141,8 @@ export type CornerRow = {
   companion?: CompanionView;
   /** The guide's own row: opens the guide's panel (its chat, its help, Admin's helper for an admin). */
   guidePanel?: boolean;
+  /** Fixes & features: opens the form over the page as it stands (the app's root hosts it). */
+  fixes?: boolean;
   /** The face the row wears, in a circle: a companion's, or the guide's. */
   face?: { look: CompanionLook; url: string | null };
 };
@@ -183,9 +188,18 @@ export function cornerRows(o: { signedIn: boolean; admin: boolean; army: readonl
   rows.push({
     key: "guide",
     label: o.guide,
-    sub: (personal ? waitingWords(draftsWaiting([personal]), o.t) : undefined) ?? o.t(msg({ message: "Help, and a place to share feedback", context: "the corner: under the guide's row" })),
+    sub: (personal ? waitingWords(draftsWaiting([personal]), o.t) : undefined) ?? o.t(msg({ message: "Help, and how things work here", context: "the corner: under the guide's row" })),
     guidePanel: true,
     face: guideFace(o.army),
+  });
+  // Fixes & features is woven into the companions' button (Rye, 7 Dec 2026: "weave in the fixes and features button
+  // into the Scarlet button so that when we click on that we see the various character and the fixes and features
+  // button"). It is the row nearest the button, for everybody, a visitor too; the phone's own round button is gone.
+  rows.push({
+    key: "fixes",
+    label: o.t(msg({ message: "Fixes & features", context: "the corner: the row that opens the form for a fix or an idea" })),
+    sub: o.t(msg({ message: "Report a problem or suggest an idea", context: "the corner: under the Fixes & features row" })),
+    fixes: true,
   });
   if (!o.signedIn) rows.push({ key: "signin", label: o.t(msg({ message: "Sign in", context: "the corner: a visitor's row" })), href: "/login" });
   return rows;
@@ -244,7 +258,6 @@ export default function MobileFab() {
     if (army?.length && window.location.hash === "#companions") setPanel("companions");
   }, [army]);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const fixesRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   // Set when the menu was opened from the keyboard, so focus can move into it.
   const focusOnOpen = useRef(false);
@@ -336,7 +349,7 @@ export default function MobileFab() {
       if (Math.abs(y - last) < 12) return;
       // Never away from a keyboard that has reached it: the scroll that focus itself causes used to
       // tuck it straight back, leaving the focus on nothing visible (QA, 25 Nov 2026).
-      if (document.activeElement === triggerRef.current || document.activeElement === fixesRef.current) {
+      if (document.activeElement === triggerRef.current) {
         last = y;
         return;
       }
@@ -348,9 +361,6 @@ export default function MobileFab() {
   }, []);
   useEffect(() => setTucked(false), [location]);
   const hidden = tucked && !open;
-  // The phone's right-hand corner. It steps out with the corner's tuck, and while the companions' menu is open,
-  // whose scrim it would otherwise float over.
-  const fixes = <FixesButton ref={fixesRef} hidden={tucked || open} style={FAB_BOTTOM} onFocus={() => setTucked(false)} />;
 
   const guidePanel = panel ? (
     <CompanionsDialog
@@ -401,7 +411,7 @@ export default function MobileFab() {
         // Rides up clear of the living map's circle peek while one shows (index.css).
         data-mobile-fab
         // Bottom LEFT on a phone (Rye, 4 Dec 2026: "agents on the left and fab on the right"), bottom right from
-        // `md` up, where it always stood. The offset is FAB_BOTTOM's, shared with the Fixes & features button.
+        // `md` up, where it always stood. The offset is FAB_BOTTOM's.
         className="fixed left-4 bottom-[var(--fab-bottom)] md:left-auto md:right-6 md:bottom-6 z-[60] flex flex-col items-end pointer-events-none print:hidden"
         style={FAB_BOTTOM}
         onClick={(e) => e.stopPropagation()}
@@ -448,6 +458,12 @@ export default function MobileFab() {
                   <span className="flex shrink-0 rounded-full shadow-lg transition-transform duration-200 group-hover/row:scale-105 group-active/row:scale-95">
                     <Face look={a.face.look} url={a.face.url} size="md" />
                   </span>
+                ) : a.fixes ? (
+                  // Filled the way the form's own primary buttons are (BTN_PRIMARY in journey/look.ts), so it reads as
+                  // the one call in the menu; the wrench and the spark say what it takes.
+                  <span className="flex w-12 h-12 flex-shrink-0 items-center justify-center rounded-full border border-notice bg-notice text-background shadow-lg transition-transform duration-200 group-hover/row:scale-105 group-active/row:scale-95">
+                    <FixesMark className="size-6" />
+                  </span>
                 ) : (
                   <span className="flex w-12 h-12 flex-shrink-0 items-center justify-center rounded-full border border-border bg-card text-card-foreground shadow-lg transition-transform duration-200 group-hover/row:scale-105 group-active/row:scale-95">
                     {a.key === "signin" ? <LogIn aria-hidden="true" className="size-5" /> : <FabTriggerIcon className="size-5" />}
@@ -464,6 +480,7 @@ export default function MobileFab() {
               setOpen(false);
               if (a.companion) setPanel("companions");
               else if (a.guidePanel) setPanel("guide");
+              else if (a.fixes) openGuideFeedback();
             };
 
             if (a.href) {
@@ -540,7 +557,6 @@ export default function MobileFab() {
           )}
         </button>
       </div>
-      {fixes}
       {guidePanel}
     </>
   );

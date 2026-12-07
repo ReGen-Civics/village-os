@@ -78,6 +78,7 @@ function compiledLiteral(literal: string, head: string): string {
     compiled = compileMessageOrThrow(message);
   } catch (err) {
     const id = /"([A-Za-z0-9_-]{6})"/.exec(head)?.[1];
+    // i18n-ok: a build error for a developer, never shown on a page
     throw new Error(`Lingui message ${id} does not compile ("${message}"): ${(err as Error).message}`);
   }
   // A plain message compiles to itself; wrap it so the runtime sees "already compiled".
