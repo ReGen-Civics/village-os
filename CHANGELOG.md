@@ -42,6 +42,27 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.57 (2026-12-07)
+
+### What changed for your village
+
+- **Delete my data clears everything left at that address.** A visitor who asks for their data to be deleted now also loses their saved, unsent proposal drafts, any investor key held for that address, and their entry in the address book. A member who leaves the village has their saved, unsent applications deleted with the rest.
+- **The Gate counts and chips agree.** One rule now decides when a proposal went to the anchor circle, so the number on the board and the chip on each card say the same thing.
+- **Edit words reaches words inside dialogs.** Words in a pop-up, such as the Fixes & features panel or a confirm box, can now be changed like the words on a page. The editor opens on top of the dialog and closing it leaves the dialog open. Words that appear in several places are named by where they appear.
+- **The Outside page sits properly in the Admin garden.** Its title block gives way to the garden's own header, and the Treasury desks fit beside the guide.
+- **Updated tools underneath.** The build actions, the development tools, the icon set, the image library and a style helper are on their newer versions. The database connector stays on its current version until a choice about encrypted database connections is made.
+- **The applicant walk test is steadier in Firefox.** A test-only change: a finished page closes only after the next one has loaded.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.56 is safe.
+
+---
+
 ## 1.4.56 (2026-12-07)
 
 ### What changed for your village

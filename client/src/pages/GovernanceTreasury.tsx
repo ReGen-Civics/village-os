@@ -408,9 +408,11 @@ export function TreasuryBody() {
                 {!known ? (
                   <BreathingLoader />
                 ) : held.length > 0 ? (
-                  <nav aria-label={t({ message: "Your desks", context: "treasury: the desk board, read aloud" })} className="space-y-3">
+                  <nav aria-label={t({ message: "Your desks", context: "treasury: the desk board, read aloud" })} className="@container space-y-3">
                     <HeldLine way={sharedHeldHow(held, heldHow)} count={held.length} />
-                    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {/* Columns follow the board's own width, never the screen's: inside an admin place beside the guide the board is half
+                        the screen, and four columns there stood one letter to a line (mobile pass, 7 Dec 2026). */}
+                    <ul className="grid gap-3 @lg:grid-cols-2 @4xl:grid-cols-4" data-treasury-desks="">
                       {held.map((k, i) => {
                         const Glyph = GLYPH[k];
                         const section = SECTION_OF[k];

@@ -49,7 +49,7 @@ export default function WordsOutline({
       aria-hidden="true"
       data-words-ui=""
       data-words-outline={kind}
-      className={`pointer-events-none fixed z-[69] rounded-md border-2 border-notice shadow-sm ${kind === "ring" ? "ring-2 ring-ring ring-offset-2" : ""}`}
+      className={`pointer-events-none fixed z-[109]rounded-md border-2 border-notice shadow-sm ${kind === "ring" ? "ring-2 ring-ring ring-offset-2" : ""}`}
       style={{
         left: rect.left - 4,
         top: rect.top - 3,

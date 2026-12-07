@@ -5,14 +5,15 @@
  * The taps. While on and not paused, a click or a press on the page is caught in the capture phase on `document`, before
  * the page's own handlers, and read as "these words" (`tapKind`, wordsPointing.ts). The tap never presses the button or
  * follows the link under the words; the editor's "Go there" does what the tap would have done. Left alone: a tap in the
- * bar, the editor, any dialog or sheet, and on a form field. And the person can always move around the app: a control with
+ * bar, the editor, and on a form field. And the person can always move around the app, and use an open dialog: a control with
  * no words (an icon) and a button that opens a menu behave as they always do, and words in the top bar, the bottom tab bar
- * or an open menu offer a small choice, "Change these words" or "Go there", instead of the full editor.
+ * an open menu or an open dialog offer a small choice, "Change these words" or "Go there", instead of the full editor.
  *
  * The keyboard. `Alt+W` walks a visible ring through the changeable words on the page (`Alt+Shift+W` goes back), `Enter`
  * opens the editor on the ringed words, `Esc` closes it. Focus returns where it was.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLingui } from "@lingui/react/macro";
 import { useWordsDesk, waitingCount } from "./wordsDesk";
 import { findWords, startWordsIndex, stopWordsIndex } from "./wordsApi";
@@ -124,6 +125,24 @@ export default function EditWords() {
       document.removeEventListener("mousedown", onDown, true);
     };
   }, [paused, open]);
+
+  // Inside an open dialog. A dialog library (and some hand-made dialogs) listens on `document` for a press, a focus or a
+  // scroll outside it: a press closes the dialog, focus is pulled back into it, and scrolling is blocked. The editor is
+  // drawn outside the dialog, so each of those, heard from the editor, would close the dialog or take the box away from
+  // the person typing. Stopped on `body` on the way up, after the editor's own handlers have run.
+  useEffect(() => {
+    const ours = (n: EventTarget | null) => n instanceof Element && !!n.closest("[data-words-ui]");
+    const stop = (e: Event) => {
+      const related = e instanceof FocusEvent ? e.relatedTarget : null;
+      if (ours(e.target) || ours(related)) e.stopPropagation();
+    };
+    const kinds = ["pointerdown", "mousedown", "touchstart", "focusin", "focusout", "wheel", "touchmove"];
+    const body = document.body;
+    for (const k of kinds) body.addEventListener(k, stop);
+    return () => {
+      for (const k of kinds) body.removeEventListener(k, stop);
+    };
+  }, []);
 
   // The soft outline under a mouse.
   useEffect(() => {
@@ -239,24 +258,32 @@ export default function EditWords() {
       />
       <WordsOutline el={editor ? (editor.el ?? null) : (choice?.el ?? hover)} />
       <WordsOutline el={ring} kind="ring" />
-      {editor ? (
-        <WordsEditor
-          key={editor.text + String(editor.el?.tagName)}
-          target={editor}
-          onClose={() => setEditor(null)}
-          onGoThere={goThere ? doGoThere : undefined}
-          onSaved={setSaid}
-        />
-      ) : null}
-      {choice ? (
-        <WordsChoice
-          el={choice.el}
-          opens={choice.opens}
-          onChange={() => open(choice.el, undefined, choice.act)}
-          onGo={() => goTo(choice.act ?? whatItDoes(choice.el))}
-          onClose={() => setChoice(null)}
-        />
-      ) : null}
+      {/* Drawn straight into <body>, so a dialog that hides the rest of the page from a screen reader while it is open
+          (it marks what was there when it opened) does not hide the editor opened on its own words. */}
+      {editor
+        ? createPortal(
+            <WordsEditor
+              key={editor.text + String(editor.el?.tagName)}
+              target={editor}
+              onClose={() => setEditor(null)}
+              onGoThere={goThere ? doGoThere : undefined}
+              onSaved={setSaid}
+            />,
+            document.body
+          )
+        : null}
+      {choice
+        ? createPortal(
+            <WordsChoice
+              el={choice.el}
+              opens={choice.opens}
+              onChange={() => open(choice.el, undefined, choice.act)}
+              onGo={() => goTo(choice.act ?? whatItDoes(choice.el))}
+              onClose={() => setChoice(null)}
+            />,
+            document.body
+          )
+        : null}
       {list ? (
         <WordsWaiting variant="sheet" onClose={() => setList(false)} />
       ) : null}

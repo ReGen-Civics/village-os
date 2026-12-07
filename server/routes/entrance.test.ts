@@ -25,6 +25,8 @@ import nodeCrypto from "node:crypto";
 import { portalGoogleVisitor, register } from "./entrance";
 import { createOrgRole, seatHolder } from "../lib/orgChart";
 import { loadVariables } from "../lib/variables";
+import { grantAccess, hasAccess } from "../repos/investorAccess";
+import { ensureContact } from "../lib/comms/contacts";
 
 const configured = testDbConfigured();
 const SECRET = "test-secret-for-the-entrance-routes-only"; // module-review-ok: a test fixture key for the HMAC, never a real credential
@@ -239,8 +241,15 @@ describe.skipIf(!configured)("the portal entrance, over HTTP", () => {
     expect(csv.split("\r\n")[0]).toContain("keep_in_touch");
     expect(csv).toContain("garden-steward");
 
+    // What else the address left: a saved draft, a key to the investor page, the address book (7 Dec 2026).
+    await pool.query("INSERT INTO application_drafts (id, token_hash, role_id, email, body, files, step, created_at, updated_at) VALUES ('ad-e0000000000000000001', 'h-moss', 'r-gate', 'moss@example.org', '{}', '[]', 1, NOW(), NOW())"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    await grantAccess(pool, { kind: "visitor", emailKey: "moss@example.org" }, null, null, new Date());
+    await ensureContact({ getPool: () => pool }, { email: "moss@example.org", name: "Moss", source: "portal" });
     const gone = await call(`/api/admin/entrance/entries?email=MOSS@example.org`, { method: "DELETE" });
     expect(((await gone.json()) as { removed: number }).removed).toBe(1);
+    expect(await read("SELECT id FROM application_drafts WHERE id = 'ad-e0000000000000000001'")).toEqual([]);
+    expect(await hasAccess(pool, [{ kind: "visitor", emailKey: "moss@example.org" }])).toBe(false);
+    expect(await read("SELECT id FROM comms_contacts WHERE email_key = 'moss@example.org'")).toEqual([]);
     const views = await read("SELECT COUNT(*) AS n FROM portal_views WHERE path = '/roles/garden-steward'");
     expect(Number(views[0].n)).toBe(0);
     member = false;
