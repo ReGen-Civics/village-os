@@ -11,7 +11,7 @@
  *
  * OPEN TO VISITORS ONLY AT `public` (the lead, 7 Dec 2026: "public = visitors" versus "members"). At `members`,
  * off, or a preview only admins see, every door here answers the 404 a member's would for a closed module
- * (server/lib/modules.ts, requireModule).
+ * (server/lib/visitorDoors.ts, requireVisitorModule).
  *
  * NO BIRTH DATA REACHES ANY OF THESE, as for a member (server/routes/geneKeys.ts). The chart is read from the sky in
  * the visitor's browser; a body carrying anything else is rebuilt from its 26 activations before it is stored.
@@ -29,6 +29,7 @@ import { openBodyOf } from "../../shared/openProposals";
 import { parseSave } from "../lib/geneKeys";
 import { applicationsAt } from "../repos/portalVisitors";
 import { clearGeneKeysAt, lookAt, setGeneKeysAt } from "../repos/visitorLooks";
+import { requireVisitorModule } from "../lib/visitorDoors";
 import { PLACES_FILE } from "./geneKeys";
 
 export interface VisitorGeneKeysContext {
@@ -36,8 +37,6 @@ export interface VisitorGeneKeysContext {
   now(): number;
   overLimit(bucket: string, max: number, windowMs: number): Promise<boolean>;
   visitorOf(req: Request): Promise<{ emailKey: string } | null>;
-  /** Whether the module is open to visitors now (server/routes/visitorLook.ts, `openToVisitors`). */
-  open(): boolean;
 }
 
 /** A visitor's own lines as their page reads them: the member's view, and nothing about showing them. */
@@ -75,13 +74,12 @@ export function registerVisitorGeneKeys(app: Express, ctx: VisitorGeneKeysContex
   const pool = () => ctx.getPool();
   let places: string | null = null;
 
-  /** The visitor, while the module is open to them; otherwise the answer is already sent. */
+  // Every door: open to visitors only while the module is public (server/lib/visitorDoors.ts), else the 404 a
+  // closed module gives, before anything asks who the visitor is.
+  const door = requireVisitorModule("gene-keys");
+
+  /** The verified visitor; otherwise the 401 is already sent. */
   async function standing(req: Request, res: Response): Promise<{ emailKey: string } | null> {
-    // The member's own 404 for a closed module: existence is hidden.
-    if (!ctx.open()) {
-      res.status(404).json({ error: "module_disabled", module: "gene-keys" });
-      return null;
-    }
     const v = await ctx.visitorOf(req);
     if (!v) {
       res.status(401).json(NOT_A_VISITOR);
@@ -90,14 +88,14 @@ export function registerVisitorGeneKeys(app: Express, ctx: VisitorGeneKeysContex
     return v;
   }
 
-  app.get("/api/visitor/me/gene-keys", async (req, res) => {
+  app.get("/api/visitor/me/gene-keys", door, async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     const v = await standing(req, res);
     if (!v) return;
     res.json({ geneKeys: await visitorGeneKeysAt(pool(), v.emailKey), fromApplication: await fromApplication(pool(), v.emailKey) });
   });
 
-  app.put("/api/visitor/me/gene-keys", async (req, res) => {
+  app.put("/api/visitor/me/gene-keys", door, async (req, res) => {
     const v = await standing(req, res);
     if (!v) return;
     if (await ctx.overLimit(`visitor-gene-keys-save:${v.emailKey}`, SAVES_PER_HOUR, HOUR_MS)) {
@@ -116,14 +114,14 @@ export function registerVisitorGeneKeys(app: Express, ctx: VisitorGeneKeysContex
     res.json({ geneKeys: await visitorGeneKeysAt(pool(), v.emailKey) });
   });
 
-  app.delete("/api/visitor/me/gene-keys", async (req, res) => {
+  app.delete("/api/visitor/me/gene-keys", door, async (req, res) => {
     const v = await standing(req, res);
     if (!v) return;
     res.json({ removed: await clearGeneKeysAt(pool(), v.emailKey, new Date(ctx.now())) });
   });
 
   /** The whole list, once per day per browser, as a member reads it: their search runs on their own device. */
-  app.get("/api/visitor/me/gene-keys/places", async (req, res) => {
+  app.get("/api/visitor/me/gene-keys/places", door, async (req, res) => {
     const v = await standing(req, res);
     if (!v) return;
     if (places === null) {
