@@ -46,7 +46,8 @@ import { authToken, useCatalyst } from "@/lib/gameApi";
 import { ChevronDown, KeyRound } from "lucide-react";
 import { Trans } from "@lingui/react/macro";
 import { CARD, EYEBROW, H1, H2, HINT, LEDE, NOTE, TILE, WORLD } from "@/components/journey/look";
-import { holderSentence, inFamilies, suggestionSentence, visitorHolderSentence, type PowerRow } from "@/lib/powersCopy";
+import { holderLine, inFamilies, suggestionLine, type PowerRow } from "@/lib/powersCopy";
+import { usePhoneWidth } from "@/components/calendar/CalendarNotes";
 import HandsForPower, { type HandRow } from "@/components/power/HandsForPower";
 
 function Powers() {
@@ -102,6 +103,12 @@ function Powers() {
    * count, for a village holding none of these or all of them (R55).
    */
   const visitor = !user;
+  /*
+   * ON A PHONE ONLY THE FIRST FAMILY STARTS OPEN for a member (admin phone pass, 7 Dec 2026): every family open
+   * made this page 32,000px tall at 390px. A visitor's families stay shut, as above, at every width.
+   */
+  const phone = usePhoneWidth();
+  const startsOpen = (index: number) => !visitor && (!phone || index === 0);
 
   return (
     <Layout>
@@ -136,58 +143,8 @@ function Powers() {
           </p>
         )}
 
-        {powers !== null && (
-          <ul className="space-y-4" data-testid="powers-list">
-            {inFamilies(powers, families).map((f) => (
-              <li key={`family-${f.id}`}>
-                <details className={`${CARD} group`} open={!visitor}>
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-                    <h2 className={H2}>{f.title}</h2>
-                    <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
-                  </summary>
-                  <ul className="mt-5 space-y-3">
-                    {f.powers.map((p) => (
-                      <li key={p.capability} className={TILE} data-testid={`power-${p.capability}`}>
-                        <div className="flex items-start gap-3">
-                          <KeyRound className="mt-1 h-5 w-5 shrink-0 text-notice" aria-hidden />
-                          <div className="min-w-0">
-                            <h3 className="font-display text-lg text-foreground">{p.title}</h3>
-                            {!visitor && p.surface && <p className={`${HINT} mt-1`}>{p.surface}.</p>}
-                            <p className="mt-2 text-base text-foreground">
-                              <Trans>Whoever holds this can {p.consequence}.</Trans>
-                            </p>
-                            <p className={`${NOTE} mt-2`}>{visitor ? visitorHolderSentence(p) : holderSentence(p)}</p>
-                            {p.heldBy?.byBallot && (
-                              <p className="mt-1 text-sm text-open">
-                                <Trans>The village voted this one across.</Trans>
-                              </p>
-                            )}
-                            {user && <p className={`${HINT} mt-1`}>{suggestionSentence(p)}</p>}
-                            {!visitor && p.guidance && guidance[p.guidance] && (
-                              <p className={`${HINT} mt-1`}>{guidance[p.guidance]}</p>
-                            )}
-                            {user && <HandsForPower capability={p.capability} hands={hands} onOpened={readHands} />}
-                          </div>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {powers !== null && visitor && (
-          <p className={`${NOTE} mt-10`}>
-            <Trans>
-              As the village grows, it takes these on through its own decisions, and this page changes with it.
-            </Trans>
-          </p>
-        )}
-
         {powers !== null && !visitor && (
-          <div className={`${CARD} mt-10`}>
+          <div className={`${CARD} mb-6`} data-testid="how-a-power-moves">
             <h2 className={H2}>
               <Trans>How a power moves</Trans>
             </h2>
@@ -207,6 +164,79 @@ function Powers() {
             </p>
           </div>
         )}
+
+        {powers !== null && (
+          <p className={`${NOTE} mb-6`} data-testid="powers-usual">
+            {visitor ? (
+              <Trans context="powers page, said once above the list for a visitor: the usual holder">
+                Unless a power below names who looks after it, the village's administrators do for now, and the village
+                can take it on by its own decision.
+              </Trans>
+            ) : (
+              <Trans context="powers page, said once above the list for a member: the usual holder and where a suggestion goes">
+                Unless a power below names who holds it, the admin panel looks after it and the village can take it on. A
+                suggested change to a power goes to a village vote, unless the power says its holders review it.
+              </Trans>
+            )}
+          </p>
+        )}
+
+        {powers !== null && (
+          <ul className="space-y-4" data-testid="powers-list">
+            {inFamilies(powers, families).map((f, index) => {
+              // A guidance line every power in the family shares is said once, under the family's title.
+              const shared = f.powers[0]?.guidance;
+              const familyGuidance = !visitor && shared && guidance[shared] && f.powers.every((p) => p.guidance === shared) ? guidance[shared] : null;
+              return (
+              <li key={`family-${f.id}`}>
+                <details key={phone ? "phone" : "wide"} className={`${CARD} group`} open={startsOpen(index)}>
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                    <h2 className={H2}>{f.title}</h2>
+                    <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+                  </summary>
+                  {familyGuidance && <p className={`${HINT} mt-3`}>{familyGuidance}</p>}
+                  <ul className="mt-5 space-y-3">
+                    {f.powers.map((p) => (
+                      <li key={p.capability} className={TILE} data-testid={`power-${p.capability}`}>
+                        <div className="flex items-start gap-3">
+                          <KeyRound className="mt-1 h-5 w-5 shrink-0 text-notice" aria-hidden />
+                          <div className="min-w-0">
+                            <h3 className="font-display text-lg text-foreground">{p.title}</h3>
+                            {!visitor && p.surface && <p className={`${HINT} mt-1`}>{p.surface}.</p>}
+                            <p className="mt-2 text-base text-foreground">
+                              <Trans>Whoever holds this can {p.consequence}.</Trans>
+                            </p>
+                            {holderLine(p, visitor) && <p className={`${NOTE} mt-2`}>{holderLine(p, visitor)}</p>}
+                            {p.heldBy?.byBallot && (
+                              <p className="mt-1 text-sm text-open">
+                                <Trans>The village voted this one across.</Trans>
+                              </p>
+                            )}
+                            {user && suggestionLine(p) && <p className={`${HINT} mt-1`}>{suggestionLine(p)}</p>}
+                            {!visitor && !familyGuidance && p.guidance && guidance[p.guidance] && (
+                              <p className={`${HINT} mt-1`}>{guidance[p.guidance]}</p>
+                            )}
+                            {user && <HandsForPower capability={p.capability} hands={hands} onOpened={readHands} />}
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {powers !== null && visitor && (
+          <p className={`${NOTE} mt-10`}>
+            <Trans>
+              As the village grows, it takes these on through its own decisions, and this page changes with it.
+            </Trans>
+          </p>
+        )}
+
       </section>
       </div>
     </Layout>

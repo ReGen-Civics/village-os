@@ -43,6 +43,7 @@ import {
   updateWeek,
   type Plan,
 } from "@/lib/planEdits";
+import { BTN_PRIMARY, BTN_SECONDARY } from "@/components/journey/look";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 /** The token a plan's text uses for the village's name, shown literally inside a translated sentence. */
@@ -667,7 +668,7 @@ export function PlanEditBar({
         <button
           type="button"
           onClick={onEdit}
-          className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 transition-colors"
+          className={BTN_SECONDARY}
         >
           <Trans context="PlanEditor, button"><Pencil className="w-3.5 h-3.5" />
           Edit the plan
@@ -677,9 +678,9 @@ export function PlanEditBar({
   }
   return (
     <div
-      className={`max-w-4xl mx-auto flex flex-wrap items-center gap-3 rounded-xl border border-teal-deep/30 bg-white px-4 py-3 shadow-sm ${bottom ? "mt-6" : "mb-4"}`}
+      className={`max-w-4xl mx-auto flex flex-wrap items-center gap-3 rounded-xl border border-notice/40 bg-card px-4 py-3 shadow-sm ${bottom ? "mt-6" : "mb-4"}`}
     >
-      <p className="flex-1 min-w-48 text-sm text-stone-700">
+      <p className="flex-1 min-w-48 text-sm text-foreground">
         <Trans context="PlanEditor, p"><span className="font-semibold">Editing the plan.</span> Nothing changes
         for anyone else until you save.
       </Trans></p>
@@ -687,7 +688,7 @@ export function PlanEditBar({
         type="button"
         onClick={onSave}
         disabled={saving}
-        className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-teal-deep text-white hover:bg-teal-deep-dark transition-colors disabled:opacity-60"
+        className={BTN_PRIMARY}
       >
         <Save className="w-3.5 h-3.5" />
         {saving ? "Saving..." : "Save plan"}
@@ -696,7 +697,7 @@ export function PlanEditBar({
         type="button"
         onClick={onCancel}
         disabled={saving}
-        className="text-xs px-3 py-1.5 rounded-lg bg-stone-200 text-stone-700 hover:bg-stone-300 transition-colors"
+        className={BTN_SECONDARY}
       >
         <Trans context="PlanEditor, button">Cancel
       </Trans></button>

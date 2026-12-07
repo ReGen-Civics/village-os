@@ -27,7 +27,7 @@ vi.mock("./useLanterns", () => ({
 }));
 
 import type { ReactNode } from "react";
-import AdminGardenShell, { SHORT_WIDE, type AdminGardenShellProps } from "./AdminGardenShell";
+import AdminGardenShell, { PHONE, SHORT_WIDE, type AdminGardenShellProps } from "./AdminGardenShell";
 import { navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
 import { GARDEN_LENS_KEY } from "@/components/admin/garden";
 import { forgetPageCopy } from "@/components/admin/garden/gardenMemory";
@@ -38,9 +38,10 @@ const rowsOnGround = (ground: Parameters<typeof rowsOf>[1], groups: Parameters<t
 
 const MENU = navGroups(true);
 
-// `short`: the window is also short (under about 860 tall), so the band folds into the header's row.
+// `short`: the window is also short (under about 860 tall), so the band folds into the header's row. A wide window is
+// not a phone: PHONE is a max-width query, so it matches exactly when the window is narrow.
 function wide(on: boolean, short = false) {
-  vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: q === SHORT_WIDE ? on && short : on, media: q, addEventListener: () => {}, removeEventListener: () => {} })));
+  vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: q === SHORT_WIDE ? on && short : q === PHONE ? !on : on, media: q, addEventListener: () => {}, removeEventListener: () => {} })));
   window.matchMedia = globalThis.matchMedia as typeof window.matchMedia;
 }
 
@@ -240,6 +241,31 @@ describe("the band", () => {
     expect(screen.getByRole("link", { name: "See the road to launch" }).getAttribute("href")).toBe("/journey-to-launch");
   });
 
+  it("on a phone, keeps to one line in its own place: the short words show, the sentence is read aloud (mobile audit, 7 Dec 2026)", () => {
+    wide(false);
+    launch = { short: "Launch · 2 open", full: "Journey to Launch: 2 blocking items open" };
+    show();
+    const band = screen.getByRole("region", { name: "Where the village stands" });
+    expect(band.querySelector(".gd-band-short")?.textContent).toContain("Launch · 2 open");
+    expect(band.querySelector(".sr-only")?.textContent).toContain("Journey to Launch: 2 blocking items open");
+    // Its one door stays: the short line itself, so the band is one row. It is read with the door's words.
+    const door = within(band).getByRole("link", { name: /See the road to launch$/ });
+    expect(door.getAttribute("href")).toBe("/journey-to-launch");
+    expect(door.textContent).toContain("Launch · 2 open");
+    expect(within(band).getAllByRole("link")).toHaveLength(1);
+    // The exit shows its brief words and is read by its whole name; it is never hidden.
+    const exit = within(band).getByRole("button", { name: "See the old admin dashboard" });
+    expect(exit.textContent).toBe("Old admin");
+    // CONTROL: on a wide window that is not short, the sentence shows in full, beside a door of its own and the whole exit.
+    cleanup();
+    wide(true);
+    show();
+    const wideBand = screen.getByRole("region", { name: "Where the village stands" });
+    expect(wideBand.querySelector(".gd-band-short")).toBeNull();
+    expect(within(wideBand).getByRole("link", { name: "See the road to launch" }).textContent).toBe("See the road to launch");
+    expect(within(wideBand).getByRole("button", { name: "See the old admin dashboard" }).textContent).toBe("See the old admin dashboard");
+  });
+
   it("on a short wide window, folds into the header's row on one line: the short words show, the sentence is read aloud", () => {
     wide(true, true);
     launch = { short: "Launch · 2 open", full: "Journey to Launch: 2 blocking items open" };
@@ -347,9 +373,16 @@ describe("what a place shows after its row (the pages beside Admin)", () => {
     const after = screen.getByTestId("board-off");
     const page = screen.getByTestId("page");
     expect(after.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // It stands in one box, the line a phone scrolls sideways (gardenMount.css), straight under the place's head.
+    const beside = after.closest("[data-garden-beside]");
+    expect(beside).not.toBeNull();
+    expect(beside!.parentElement!.matches("[data-garden-place-head], [data-garden-place]")).toBe(true);
     cleanup();
     show({ tab: "ledger", afterRow });
     expect(screen.queryByTestId("board-off")).toBeNull();
+    // CONTROL: with nothing to show, the box is empty, so `empty:hidden` takes it out of the column's gaps.
+    const empty = document.querySelector("[data-garden-beside]");
+    if (empty) expect(empty.childNodes.length).toBe(0);
   });
 });
 

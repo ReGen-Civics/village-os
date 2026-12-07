@@ -25,6 +25,8 @@ import {
   type LetterView,
 } from "./lettersApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { moduleOffOf } from "@/lib/moduleOff";
+import { CommsModuleOff } from "@/components/admin/ModuleOffNote";
 
 const STATE_LABEL: Record<LetterState, string> = {
   draft: "Draft",
@@ -132,7 +134,16 @@ export default function CommsLetters({ password }: { password: string }) {
     load();
   }, [load]);
 
-  if (error) return <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>;
+  if (error) {
+    // The comms module switched off answers `module_disabled`: the page keeps its heading and says so, with the door.
+    const off = moduleOffOf(error, null, "comms");
+    return (
+      <div className="space-y-4">
+        <h2 className="text-xl font-bold text-gray-900"><Trans context="CommsLetters, h2">Letters</Trans></h2>
+        {off !== null ? <CommsModuleOff module={off} /> : <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      </div>
+    );
+  }
   if (!data) return <p className="py-12 text-center text-sm text-muted-foreground"><Trans context="CommsLetters, p">Loading...</Trans></p>;
 
   const editing = open && open !== "new" ? data.letters.find((l) => l.id === open) ?? null : null;

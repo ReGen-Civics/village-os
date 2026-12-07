@@ -7,11 +7,17 @@ import { useEffect, useRef } from "react";
 const stack: Array<() => void> = [];
 let heard = false;
 
+/**
+ * Heard on `window` in the capture phase, before anything on the page: Esc over an editor opened on words inside a
+ * dialog closes the editor and nothing else. A dialog library listens on `document` in the capture phase and the fix
+ * desk on `window`, so heard any later the same Esc closed the dialog under the editor too.
+ */
 function onKey(e: KeyboardEvent) {
   if (e.key !== "Escape" || e.defaultPrevented) return;
   const top = stack[stack.length - 1];
   if (!top) return;
   e.preventDefault();
+  e.stopPropagation();
   top();
 }
 
@@ -24,14 +30,14 @@ export function useEscape(onEscape: () => void, active = true): void {
     const mine = () => latest.current();
     stack.push(mine);
     if (!heard) {
-      window.addEventListener("keydown", onKey);
+      window.addEventListener("keydown", onKey, true);
       heard = true;
     }
     return () => {
       const at = stack.lastIndexOf(mine);
       if (at >= 0) stack.splice(at, 1);
       if (stack.length === 0 && heard) {
-        window.removeEventListener("keydown", onKey);
+        window.removeEventListener("keydown", onKey, true);
         heard = false;
       }
     };

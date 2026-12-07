@@ -62,7 +62,7 @@ export default function ApplicantsDownload({ token }: { token: string }) {
   return (
     <div className="gate-chips" role="group" aria-label={t({ message: "Download applicants", context: "admin gate board, the applicants download, read aloud" })} data-gate-applicants-download="">
       <label className="gate-filter gate-chip" htmlFor={selectId}>
-        <span>{t({ message: "Role", context: "admin gate board, the applicants download's role choice" })}</span>
+        <span>{t({ message: "Download for", context: "admin gate board, the applicants download: the label of its choice of role (one role, or every role and joining form)" })}</span>
         <select id={selectId} value={role} onChange={(e) => setRole(e.target.value)} data-gate-applicants-role="">
           <option value="">{t({ message: "Every role and joining form", context: "admin gate board, the applicants download's all choice" })}</option>
           {roles.map((r) => (

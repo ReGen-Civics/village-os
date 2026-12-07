@@ -13,11 +13,13 @@
  *   - `held` is the review page's own (what the engine held back); Home leaves it out.
  *   - `listsApplications` is off on Home, which lists role applications itself right under the count, from its own
  *     read: saying a second number for them there could disagree with that list.
+ *   - `part` splits the sentence for a tile (the Sun Watchtower): "count" is the count with what stands beside it
+ *     (blocked, held), "rest" is the listed proposals and the queues that did not load. Both together say the whole.
  */
 import { Plural, Trans } from "@lingui/react/macro";
 import type { InboxCounts } from "./useReviewInbox";
 
-export default function DecisionsLine({ counts, held = 0, listsApplications = true }: { counts: InboxCounts; held?: number; listsApplications?: boolean }) {
+export default function DecisionsLine({ counts, held = 0, listsApplications = true, part = "all" }: { counts: InboxCounts; held?: number; listsApplications?: boolean; part?: "all" | "count" | "rest" }) {
   const { decisions, blocked } = counts;
   const applications = listsApplications ? counts.applications : 0;
   // Of those, the ones that wait on this reader. An admin with no seat may read the desk and is waited on by none of
@@ -25,9 +27,13 @@ export default function DecisionsLine({ counts, held = 0, listsApplications = tr
   const yours = Math.min(applications, counts.applicationsYours ?? applications);
   const heldCount = held;
   const unknown = counts.unknown.length;
+  const count = part !== "rest";
+  const rest = part !== "count";
+  // A space goes before a phrase only when something was said before it.
+  const gap = (first: boolean) => (first && part === "rest" ? null : " ");
   return (
     <>
-      {unknown && decisions === 0 ? (
+      {!count ? null : unknown && decisions === 0 ? (
         // No queue that answered holds a decision, and some did not answer: "at least 0" says nothing. Say it is unknown.
         <Trans context="the one count, when no queue that loaded holds any and some did not load">How many decisions wait on you is unknown.</Trans>
       ) : unknown ? (
@@ -35,38 +41,38 @@ export default function DecisionsLine({ counts, held = 0, listsApplications = tr
       ) : (
         <Plural context="the one count" value={decisions} one="# decision waiting on you." other="# decisions waiting on you." />
       )}
-      {blocked ? (
+      {count && blocked ? (
         <>
           {" "}
           <Plural context="review inbox: header" value={blocked} one="# blocked." other="# blocked." />
         </>
       ) : null}
-      {heldCount ? (
+      {count && heldCount ? (
         <>
           {" "}
           <Plural context="review inbox: header" value={heldCount} one="# held." other="# held." />
         </>
       ) : null}
-      {applications && yours === applications ? (
+      {!rest ? null : applications && yours === applications ? (
         <>
-          {" "}
+          {gap(true)}
           <Plural context="the one count: applications are listed and never counted" value={applications} one="# application is listed, and is not counted." other="# applications are listed, and are not counted." />
         </>
       ) : applications && yours === 0 ? (
         <>
-          {" "}
+          {gap(true)}
           <Plural context="the one count: proposals this reader may read are listed, and none waits on them" value={applications} one="# proposal is listed for you to read; it does not wait on you." other="# proposals are listed for you to read; none waits on you." />
         </>
       ) : applications ? (
         <>
-          {" "}
+          {gap(true)}
           <Plural context="the one count: proposals are listed and never counted, some of them waiting on this reader" value={applications} one="# proposal is listed, and is not counted." other="# proposals are listed, and are not counted." />{" "}
           <Plural context="the one count: how many of the listed proposals wait on this reader" value={yours} one="# of them waits on you." other="# of them wait on you." />
         </>
       ) : null}
-      {unknown ? (
+      {rest && unknown ? (
         <>
-          {" "}
+          {gap(!applications)}
           <Plural context="review inbox: header" value={unknown} one="# queue did not load, so its number is unknown." other="# queues did not load, so their numbers are unknown." />
         </>
       ) : null}

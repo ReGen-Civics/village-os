@@ -91,11 +91,32 @@ describe("a tap in the navigation", () => {
 });
 
 describe("what is always left alone", () => {
-  it("a form field, a dialog, and anything Edit words draws", () => {
-    html(`<input id="f"><div role="dialog"><p id="d">Hi</p></div><div data-words-ui><p id="o">Mine</p></div>`);
+  it("a form field, a tooltip, and anything Edit words draws", () => {
+    html(
+      `<input id="f"><div data-radix-popper-content-wrapper><p id="t">A tip</p></div><div data-words-ui><p id="o">Mine</p></div>`
+    );
     expect(isLeftAlone(q("#f"))).toBe(true);
-    expect(isLeftAlone(q("#d"))).toBe(true);
+    expect(isLeftAlone(q("#t"))).toBe(true);
     expect(isLeftAlone(q("#o"))).toBe(true);
+  });
+});
+
+describe("a tap in a dialog the page opened (every dialog was left alone before 7 Dec 2026)", () => {
+  it("opens the editor on plain words the index knows", () => {
+    index.known.add("Tell us what happened");
+    html(`<div role="dialog" aria-modal="true"><p id="w">Tell us what happened</p></div>`);
+    expect(isLeftAlone(q("#w"))).toBe(false);
+    expect(tapKind(q("#w")).kind).toBe("editor");
+  });
+  it("offers the small choice on a button whose words can be changed, so the dialog still works", () => {
+    index.known.add("Next");
+    html(`<div data-fix-desk><div role="dialog"><button id="b"><span id="w">Next</span></button></div></div>`);
+    const k = tapKind(q("#w"));
+    expect(k.kind).toBe("choice");
+  });
+  it("lets a button whose words are not a message simply work", () => {
+    html(`<div role="alertdialog"><button id="b">Elena's report</button></div>`);
+    expect(tapKind(q("#b")).kind).toBe("normal");
   });
 });
 

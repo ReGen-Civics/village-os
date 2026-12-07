@@ -235,7 +235,7 @@ export default function PricingDesk({ call, bare = false, look = PRICING_ADMIN }
       {bare ? null : <p className="text-muted-foreground mb-4"><Trans context="pricing desk">Every open quest, the engine's suggestion beside it, and one tap to use it. For the Treasurer.</Trans></p>}
       <div className="mb-3"><PayDoorNote door={read.payDoor} {...(look.doorNote ? { className: look.doorNote } : {})} /></div>
 
-      <ol className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+      <ol className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 mb-3">
         <li className={step(read.eeMeaningWritten, eeNow)}>
           <b className="block text-sm text-foreground">{read.eeMeaningWritten ? "✓ " : "1 "}{t({ message: `What ${equity} means`, context: "pricing desk, the first step on the Treasurer's path" })}</b>
           <span className="text-sm text-muted-foreground">{read.eeMeaningWritten ? t({ message: `Written`, context: "pricing desk" }) : <a className={look.link} href="/admin?tab=tokens"><Trans context="pricing desk">Write what it means first</Trans></a>}</span>

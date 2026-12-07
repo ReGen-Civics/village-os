@@ -108,12 +108,12 @@ export default function VoiceTranscriptionPicker({ password }: { password: strin
         {TRANSCRIPTION_CHOICES.map((c) => {
           const ready = c === "auto" || c === "off" ? true : !!s.providers.find((p) => p.id === c)?.ready;
           return (
-            <label key={c} className="flex min-h-10 cursor-pointer items-start gap-3 text-sm text-foreground">
-              <input type="radio" name="voice-transcription" className="mt-0.5 size-4 accent-teal-deep" checked={s.choice === c} onChange={() => void save({ choice: c })} />
+            <label key={c} className="flex min-h-11 cursor-pointer items-start gap-3 py-1 text-sm text-foreground">
+              <input type="radio" name="voice-transcription" className="mt-0.5 size-5 shrink-0 cursor-pointer accent-notice" checked={s.choice === c} onChange={() => void save({ choice: c })} />
               <span className="grid gap-0.5">
                 <span className="font-medium">
                   {i18n._(CHOICE_WORDS[c].label)}
-                  {!ready && <span className="ml-2 rounded-full bg-amber-light px-1.5 py-0.5 text-[10px] text-notice">{t({ message: "not ready", context: "voice transcription choice" })}</span>}
+                  {!ready && <span className="ml-2 inline-block whitespace-nowrap rounded-full bg-notice/10 px-1.5 py-0.5 text-xs text-notice">{t({ message: "not ready", context: "voice transcription choice" })}</span>}
                 </span>
                 <span className="text-xs text-muted-foreground">{i18n._(CHOICE_WORDS[c].line)}</span>
               </span>

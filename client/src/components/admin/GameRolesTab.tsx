@@ -41,7 +41,7 @@ import { AppointToRole } from "@/components/admin/AppointToRole";
 import { BelowFloorDialog, RemoveHolderDialog } from "@/components/admin/PowerGroupDialogs";
 import { useLingui } from "@lingui/react/macro";
 import { CAPABILITY_LABELS, type Capability } from "@shared/capabilities";
-import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, FIELD, H2, HINT, LABEL, LEDE, QUIET } from "@/components/journey/look";
+import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, FIELD, H2, HINT, LABEL, LEDE, QUIET, TICK } from "@/components/journey/look";
 import PowerPicker from "@/components/admin/powerGroups/PowerPicker";
 import PersonPowers, { type GiveTarget } from "@/components/admin/powerGroups/PersonPowers";
 import AskOnce from "@/components/admin/powerGroups/AskOnce";
@@ -524,7 +524,7 @@ export default function GameRolesTab({ password }: { password: string }) {
                   </>
                 )}
                 <label className="pg-radio">
-                  <input type="checkbox" checked={!!group.grantsAdmin} disabled={!!group.isExample} onChange={(e) => void setAdminAccess(group.id, group.name, e.target.checked)} />
+                  <input type="checkbox" className={TICK} checked={!!group.grantsAdmin} disabled={!!group.isExample} onChange={(e) => void setAdminAccess(group.id, group.name, e.target.checked)} />
                   <span className={HINT}>{w.about.adminAccess}</span>
                 </label>
               </section>
@@ -579,19 +579,24 @@ export default function GameRolesTab({ password }: { password: string }) {
                   </div>
                   <AppointToRole role={group} players={players} onAppoint={(userId, termEndsOn) => change(group.id, userId, "add", termEndsOn)} />
 
-                  <h3 className="pg-section-title">{w.can.heading}</h3>
-                  <ul className="pg-list" data-pg-can="">
-                    {(group.holders ?? []).map((h: any) => (
-                      <li key={h.userId} className={QUIET}>
-                        <span className="pg-choice-name">{holderName(h)}</span>
-                        <ul className="pg-sublist">
-                          {canDo(h.userId).map((x) => (
-                            <li key={x.capability} className={HINT}>{label(x.capability)} · {w.can.through(x.via.join(", "))}</li>
-                          ))}
-                        </ul>
-                      </li>
-                    ))}
-                  </ul>
+                  {/* No holders, nothing anyone can do through this group: the heading stays away with its empty list. */}
+                  {(group.holders ?? []).length > 0 ? (
+                    <>
+                      <h3 className="pg-section-title">{w.can.heading}</h3>
+                      <ul className="pg-list" data-pg-can="">
+                        {(group.holders ?? []).map((h: any) => (
+                          <li key={h.userId} className={QUIET}>
+                            <span className="pg-choice-name">{holderName(h)}</span>
+                            <ul className="pg-sublist">
+                              {canDo(h.userId).map((x) => (
+                                <li key={x.capability} className={HINT}>{label(x.capability)} · {w.can.through(x.via.join(", "))}</li>
+                              ))}
+                            </ul>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : null}
                 </section>
               </div>
             </>

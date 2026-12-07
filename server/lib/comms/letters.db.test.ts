@@ -24,6 +24,7 @@ import {
   type PreviewAnswer,
 } from "./letters";
 import { journeyOutcomes } from "./outcomes";
+import { gatheringSizes, pathSizes } from "../../repos/commsLetters";
 import { createPermissionFor, suppressionsPortFor, unsubscribe, type PeopleDeps } from "./permissions";
 import { drain, type CommsMode, type PostOfficeDeps } from "./postOffice";
 import type { Transport, TransportMessage } from "./transport";
@@ -159,6 +160,8 @@ describe.skipIf(!configured)("letters, against a provisioned schema", () => {
     const path = await resolveAudience(deps(), { kind: "path", pathId: "resident" });
     expect(path.recipients.map((c) => c.email).sort()).toEqual([ada.email, cleo.email].sort());
     expect(path).toMatchObject({ inGroup: 3, leftOut: 1 });
+    // The chooser's size is the whole group, the yes and no alike: the check is what counts who it reaches.
+    expect((await pathSizes(pool)).get("resident")).toBe(3);
 
     // Nobody marked as having come: everyone who said yes.
     await exec("INSERT INTO event_rsvps (id, event_id, user_id, status, idempotency_key) VALUES ('r1', 'ev-l', ?, 'going', 'k1'), ('r2', 'ev-l', ?, 'going', 'k2')", [
@@ -168,6 +171,7 @@ describe.skipIf(!configured)("letters, against a provisioned schema", () => {
     const going = await resolveAudience(deps(), { kind: "gathering", eventId: "ev-l" });
     expect(going.recipients.map((c) => c.email).sort()).toEqual([ben.email, cleo.email].sort());
     expect(going.note).toMatch(/Nobody was marked/);
+    expect(Object.fromEntries(await gatheringSizes(pool, ["ev-l", "ev-none"]))).toEqual({ "ev-l": { size: 2, came: false }, "ev-none": { size: 0, came: false } });
     // Marked: only the people who came.
     await exec("INSERT INTO event_attendance (event_id, person_key, status, marked_by) VALUES ('ev-l', ?, 'came', 'host'), ('ev-l', ?, 'missed', 'host')", [
       ben.userId,
@@ -176,6 +180,8 @@ describe.skipIf(!configured)("letters, against a provisioned schema", () => {
     const came = await resolveAudience(deps(), { kind: "gathering", eventId: "ev-l" });
     expect(came.recipients.map((c) => c.email)).toEqual([ben.email]);
     expect(came.note).toBeNull();
+    expect((await gatheringSizes(pool, ["ev-l"])).get("ev-l")).toEqual({ size: 1, came: true });
+    expect((await gatheringSizes(pool, [])).size).toBe(0);
   });
 
   it("refuses a stale confirmation", async () => {

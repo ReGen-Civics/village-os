@@ -12,7 +12,7 @@
  * is EMPTY rather than an error. See the comments there.
  */
 import { useCallback, useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, RefreshCw } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, RefreshCw } from "lucide-react";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
 import { docChangeCount } from "@/lib/unsavedChanges";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
@@ -30,6 +30,23 @@ import {
   type DocField,
 } from "./contentFields";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { BTN_SECONDARY } from "@/components/journey/look";
+
+/**
+ * Whether a document holds nothing yet (`{}`, `[]`, blank): the room's raw editor then stays folded until asked for.
+ * Anything that does not parse counts as holding something, so a half-typed edit is never hidden.
+ */
+export function holdsNothing(raw: string): boolean {
+  const text = raw.trim();
+  if (!text) return true;
+  try {
+    const doc = JSON.parse(text);
+    if (Array.isArray(doc)) return doc.length === 0;
+    return !!doc && typeof doc === "object" && Object.keys(doc).length === 0;
+  } catch {
+    return false;
+  }
+}
 
 /** Pages and Paths & Stages have their own editors; every other content tab is one stored section. */
 export default function ContentEditorTab(props: { password: string; sectionKey: string; sectionLabel: string }) {
@@ -244,6 +261,7 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
     }
   };
   const changes = loading ? 0 : docChangeCount(baseline, raw);
+  const [rawOpen, setRawOpen] = useState(false);
 
   // Team gets a card editor: plain fields, the raw JSON demoted to "advanced".
   // Editing mutates the PARSED array in place and re-serializes, so keys the
@@ -294,7 +312,7 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
       <label htmlFor={id} className="text-xs font-medium text-foreground block mb-1">
         {f.label}
         {f.claim && (
-          <span className="ml-2 text-[11px] font-normal rounded px-1.5 py-0.5 border border-amber-300 bg-amber-50 text-amber-800">
+          <span className="ml-2 inline-block whitespace-nowrap text-xs font-normal rounded-full px-2 py-0.5 border border-notice/60 bg-notice/10 text-notice">
             <Trans context="ContentEditorTab, span">a claim about your jurisdiction
           </Trans></span>
         )}
@@ -316,10 +334,24 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
           className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-deep/40"
         />
       )}
-      <p className="text-[11px] text-muted-foreground mt-0.5">{f.help}</p>
+      <p className="text-xs text-muted-foreground mt-0.5">{f.help}</p>
     </div>
     );
   };
+  // What a room with no field editor holds, in one sentence, so its folded editor is never the whole page.
+  const ROOM_WORDS: Partial<Record<string, string>> = {
+    money: t({
+      message: "This room holds the money figures your public pages show about the village: the deposit range, what each venture asks of an investor, and what your value token converts to. A figure left blank shows nothing.",
+      context: "ContentEditorTab, the Money and Value Claims room, what it holds",
+    }),
+  };
+  const rawLabel = isCards || spec ? "Raw JSON (advanced edits)" : "Edit JSON";
+  // The raw editor opens by itself when it is the place to look, and never closes by itself under somebody's hands.
+  const friendlyHidden = raw.trim() !== "" && ((!!spec && !docData) || (isCards && !cardsData));
+  const mustShowRaw = !loading && (!!parseError || friendlyHidden || (!isCards && !spec && !holdsNothing(raw)));
+  useEffect(() => { if (mustShowRaw) setRawOpen(true); }, [mustShowRaw]);
+  useEffect(() => { setRawOpen(false); }, [sectionKey]);
+
   // field spec: [key, label, kind, options?]
   const CARD_FIELDS: Array<[string, string, "text" | "long" | "lines" | "select", string[]?]> = [
     ["name", "Name", "text"],
@@ -407,7 +439,7 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
                 return (
                   <div key={g.path.join(".")}>
                     <p className="text-xs font-medium text-foreground">{g.label}</p>
-                    <p className="text-[11px] text-muted-foreground mb-2 max-w-2xl">{g.help}</p>
+                    <p className="text-xs text-muted-foreground mb-2 max-w-2xl">{g.help}</p>
                     <div className="space-y-3">
                       {rows.map((row: any, i: number) => (
                         <div key={i} className="border border-gray-200 rounded-xl p-4 bg-gray-50">
@@ -421,7 +453,7 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
                                 title={t({ message: "Move up", context: "ContentEditorTab, title" })}
                                 disabled={i === 0}
                                 onClick={() => { const n = [...rows]; const [c] = n.splice(i, 1); n.splice(i - 1, 0, c); write(n); }}
-                                className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-30"
+                                className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground disabled:opacity-30"
                               >
                                 <ArrowUp className="w-3.5 h-3.5" />
                               </button>
@@ -430,7 +462,7 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
                                 title={t({ message: "Move down", context: "ContentEditorTab, title" })}
                                 disabled={i === rows.length - 1}
                                 onClick={() => { const n = [...rows]; const [c] = n.splice(i, 1); n.splice(i + 1, 0, c); write(n); }}
-                                className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-30"
+                                className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground disabled:opacity-30"
                               >
                                 <ArrowDown className="w-3.5 h-3.5" />
                               </button>
@@ -440,7 +472,7 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
                                   const name = String(row?.[g.titlePath[0]] ?? "").trim() || "this one";
                                   if (window.confirm(`Remove "${name}"?`)) write(rows.filter((_, j) => j !== i));
                                 }}
-                                className="text-xs text-muted-foreground hover:text-red-600"
+                                className="inline-flex min-h-11 items-center px-2 text-xs text-muted-foreground hover:text-red-600"
                               >
                                 <Trans context="ContentEditorTab, button">Remove
                               </Trans></button>
@@ -460,17 +492,13 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
                     <button
                       type="button"
                       onClick={() => write([...rows, Object.fromEntries(g.fields.map((f) => [f.path[0], ""]))])}
-                      className="mt-2 text-sm text-teal-deep font-medium hover:underline"
+                      className={`mt-2 ${BTN_SECONDARY}`}
                     >
                       + {g.addLabel}
                     </button>
                   </div>
                 );
               })}
-
-              <p className="text-xs text-muted-foreground">
-                <Trans context="ContentEditorTab, p">Edits here go live once you press Save in the bar at the bottom.
-              </Trans></p>
             </div>
           )}
 
@@ -486,7 +514,7 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
                         onClick={() => mutateCards((a) => { if (idx > 0) { const [c] = a.splice(idx, 1); a.splice(idx - 1, 0, c); } })}
                         disabled={idx === 0}
                         title={t({ message: "Move up", context: "ContentEditorTab, title" })}
-                        className="p-1 text-muted-foreground hover:text-gray-700 disabled:opacity-30"
+                        className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground disabled:opacity-30"
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
                       </button>
@@ -494,13 +522,13 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
                         onClick={() => mutateCards((a) => { if (idx < a.length - 1) { const [c] = a.splice(idx, 1); a.splice(idx + 1, 0, c); } })}
                         disabled={idx === cardsData.length - 1}
                         title={t({ message: "Move down", context: "ContentEditorTab, title" })}
-                        className="p-1 text-muted-foreground hover:text-gray-700 disabled:opacity-30"
+                        className="inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground disabled:opacity-30"
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => { if (window.confirm(`Remove "${card.name || "this entry"}"?`)) mutateCards((a) => a.splice(idx, 1)); }}
-                        className="text-xs text-muted-foreground hover:text-red-600"
+                        className="inline-flex min-h-11 items-center px-2 text-xs text-muted-foreground hover:text-red-600"
                       >
                         <Trans context="ContentEditorTab, button">Remove
                       </Trans></button>
@@ -555,39 +583,57 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
                   </div>
                 </div>
               ))}
+              {cardsData.length === 0 ? (
+                // An empty team: one sentence and the door (mobile pass, 7 Dec 2026).
+                <p className="text-sm text-muted-foreground" data-team-empty="">
+                  <Trans context="ContentEditorTab, the team page with no one on it yet">Nobody is on the team page yet.</Trans>
+                </p>
+              ) : null}
               <button
+                type="button"
                 onClick={() => mutateCards((a) => a.push(
                   { name: "New team member", role: "", circle: "", photo: "", bio: "" },
                 ))}
-                className="text-sm text-teal-deep font-medium hover:underline"
+                className={BTN_SECONDARY}
               >
                 <Trans context="ContentEditorTab, button">+ Add a team member
               </Trans></button>
-              <p className="text-xs text-muted-foreground">
-                <Trans context="ContentEditorTab, p">Edits here go live once you press Save in the bar at the bottom.
-              </Trans></p>
             </div>
           )}
 
-          {/* Raw JSON editor, always shown, acts as ground truth */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label htmlFor="content-raw-json" className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                {isCards || spec ? "Raw JSON (advanced edits)" : "Edit JSON"}
-              </label>
+          {/* What a room with no field editor holds, said before its raw editor. */}
+          {!isCards && !spec && ROOM_WORDS[sectionKey] ? (
+            <p className="mb-4 max-w-2xl text-sm text-muted-foreground" data-room-words={sectionKey}>{ROOM_WORDS[sectionKey]}</p>
+          ) : null}
+
+          {/* Raw JSON editor, the ground truth. FOLDED (mobile pass, 7 Dec 2026): a black box 300 to 500px tall stood
+              open under every room. It opens by itself whenever it is the place to look: a save refused for bad JSON,
+              a field editor hidden by a syntax error, or a room with no field editor that already holds words. */}
+          <details
+            open={rawOpen}
+            onToggle={(e) => setRawOpen(e.currentTarget.open)}
+            className="group rounded-xl border border-border"
+            data-content-raw=""
+          >
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground [&::-webkit-details-marker]:hidden">
+              <span>{rawLabel}</span>
+              <ChevronDown aria-hidden="true" className="size-4 shrink-0 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="px-4 pb-4">
               {parseError && (
-                <span role="alert" className="text-xs text-red-500">{parseError}</span>
+                <p role="alert" className="mb-2 text-xs text-red-500">{parseError}</p>
               )}
+              <textarea
+                id="content-raw-json"
+                aria-label={rawLabel}
+                value={raw}
+                onChange={(e) => { setRaw(e.target.value); setParseError(""); }}
+                rows={isCards || spec ? 12 : 20}
+                spellCheck={false}
+                className="w-full px-4 py-3 text-xs font-mono border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-deep/40 bg-gray-900 text-green-300 resize-y"
+              />
             </div>
-            <textarea
-              id="content-raw-json"
-              value={raw}
-              onChange={(e) => { setRaw(e.target.value); setParseError(""); }}
-              rows={isCards || spec ? 12 : 28}
-              spellCheck={false}
-              className="w-full px-4 py-3 text-xs font-mono border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-deep/40 bg-gray-900 text-green-300 resize-none"
-            />
-          </div>
+          </details>
         </>
       )}
       <SaveBar

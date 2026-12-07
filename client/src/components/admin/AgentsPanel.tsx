@@ -24,6 +24,7 @@ import ApprovedWritesPanel from "./ApprovedWritesPanel";
 import AgentFullAccessPanel from "./AgentFullAccessPanel";
 import { PathTree } from "./AgentPathTree";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { BTN_PRIMARY, BTN_SECONDARY, LINK_DOOR } from "@/components/journey/look";
 import { mergePastedAgentPaths, type PastedPathsPlan } from "@shared/agentAdmin";
 import { APPROVALS_HREF } from "@shared/approvalInbox";
 import { agentNamedInAddress, agentRowId, FULL_ACCESS_DOOR } from "./agentDoor";
@@ -44,9 +45,9 @@ interface PathsAnswer {
 }
 
 const METHODS: readonly Method[] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
-const field = "w-full rounded-md border border-border bg-white px-2 py-1 text-sm text-foreground";
-const button = "min-h-9 rounded-md border border-border bg-white px-3 py-1.5 text-sm font-medium text-foreground";
-const primary = "min-h-9 rounded-md bg-teal-deep px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60";
+const field = "min-h-11 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground";
+const button = BTN_SECONDARY;
+const primary = BTN_PRIMARY;
 
 export default function AgentsPanel({ password, players }: { password: string; players: Player[] }) {
   const { t } = useLingui();
@@ -196,7 +197,7 @@ export default function AgentsPanel({ password, players }: { password: string; p
         </Trans></p>
       </div>
 
-      <div className="space-y-2 rounded-xl border border-border bg-white p-4">
+      <div className="space-y-2 rounded-xl border border-border bg-card p-4">
         {agents.length === 0 && <p className="text-sm text-muted-foreground"><Trans context="AgentsPanel, p">No account is marked as an agent's.</Trans></p>}
         {agents.map((id) => (
           <div
@@ -208,7 +209,7 @@ export default function AgentsPanel({ password, players }: { password: string; p
             className={`-mx-2 flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-1 outline-none ${landed === id ? "ring-2 ring-teal-deep" : ""}`}
           >
             <span className="text-sm text-foreground">
-              {nameOf(id)} <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-foreground"><Trans context="AgentsPanel, span">Agent</Trans></span>
+              {nameOf(id)} <span className="ml-1 rounded-full bg-notice/10 px-2 py-0.5 text-xs font-medium text-notice"><Trans context="AgentsPanel, span">Agent</Trans></span>
             </span>
             <button type="button" className={button} onClick={() => void mark(id, false)}><Trans context="AgentsPanel, button">Mark as a person's account</Trans></button>
           </div>
@@ -227,7 +228,7 @@ export default function AgentsPanel({ password, players }: { password: string; p
 
       <AgentFullAccessPanel password={password} landed={landed === FULL_ACCESS_DOOR} />
 
-      <div className="space-y-3 rounded-xl border border-border bg-white p-4">
+      <div className="space-y-3 rounded-xl border border-border bg-card p-4">
         <p className="text-sm font-semibold text-foreground"><Trans context="AgentsPanel, p">Admin paths an agent may call</Trans></p>
         <p className="text-sm text-muted-foreground">
           <Trans context="AgentsPanel, p">A path missing from this list stays closed to agents. The paths are grouped by the part of the village they reach; open a group to see, change or remove its paths. For each write, say who confirms it: the agent itself, for routine Operations work, or a person, who makes the change in the app.
@@ -311,12 +312,12 @@ export default function AgentsPanel({ password, players }: { password: string; p
       <ApprovedWritesPanel password={password} />
       <AiAgentsApprovalPanel password={password} />
       <LetterDraftsPanel password={password} />
-      <a href="/admin/review?view=batches" className="inline-flex min-h-11 items-center text-sm text-teal-deep underline">
+      <a href="/admin/review?view=batches" className={`${LINK_DOOR} text-sm`}>
         <Trans context="proposed changes">Proposed changes: review, edit and accept what agents propose</Trans>
       </a>
-      <div className="space-y-3 rounded-xl border border-border bg-white p-4">
+      <div className="space-y-3 rounded-xl border border-border bg-card p-4">
         <p className="text-sm font-semibold text-foreground"><Trans context="approval inbox">Approval inbox</Trans></p>
-        <a href={APPROVALS_HREF} className="inline-flex min-h-9 items-center text-sm text-teal-deep underline"><Trans context="approval inbox, admin">Open it in Your work</Trans></a>
+        <a href={APPROVALS_HREF} className={`${LINK_DOOR} text-sm`}><Trans context="approval inbox, admin">Open it in Your work</Trans></a>
         <Suspense fallback={null}>
           <ApprovalInbox headers={() => authHeaders(password, { "Content-Type": "application/json" })} />
         </Suspense>

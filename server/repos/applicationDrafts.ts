@@ -85,6 +85,13 @@ export async function draftIdsKept(db: Db, ids: readonly string[]): Promise<Set<
   return new Set(rows.map((r) => String(r.id)));
 }
 
+/** The ids of every draft saved under one address key (trimmed and lowercased, `emailKeyOf`), for "delete my data". */
+export async function draftIdsAt(db: Db, emailKey: string): Promise<string[]> {
+  if (!emailKey) return [];
+  const [rows] = await db.query<RowDataPacket[]>("SELECT id FROM application_drafts WHERE LOWER(TRIM(email)) = ?", [emailKey]);
+  return rows.map((r) => String(r.id));
+}
+
 export async function deleteDraft(db: Db, id: string): Promise<boolean> {
   const [res]: any = await db.query("DELETE FROM application_drafts WHERE id = ?", [id]);
   return Number(res?.affectedRows ?? 0) > 0;

@@ -11,6 +11,8 @@
  * The front door is the first row: which page a visitor arrives at now, and a door to its words in the Library.
  */
 import { useState } from "react";
+import { useLingui } from "@lingui/react/macro";
+import { ChevronDown } from "lucide-react";
 import { SWITCHABLE_PAGES, brochurePathServed, isMemberDoor } from "@shared/brochure";
 import { BTN_SECONDARY, EYEBROW, HINT } from "@/components/journey/look";
 import ShowAsk from "./ShowAsk";
@@ -27,6 +29,7 @@ export interface PublicPagesListProps {
 type Asking = { path: string; kind: "page" | "letter" } | null;
 
 export default function PublicPagesList({ words, switches, onOpenTab }: PublicPagesListProps) {
+  const { t } = useLingui();
   const w = words.list;
   const { state, busy, error, saved, send } = switches;
   const [asking, setAsking] = useState<Asking>(null);
@@ -53,6 +56,16 @@ export default function PublicPagesList({ words, switches, onOpenTab }: PublicPa
       {/* What the states and the acts mean, said once for every row. */}
       <p className={HINT} data-stage-list-meaning="">{state.enabled ? w.meaningOn : shownOnTheirOwn(state).length > 0 ? w.meaningOffOwn : w.meaningOff}</p>
 
+      {/*
+        WHILE THE STORY PAGES ARE OFF THE LIST FOLDS (admin phone pass, 7 Dec 2026): every row then read "Off with the
+        rest" over the same button, eighteen times. Its switches still work inside; with the story pages on it stays
+        open, where each row says something different.
+      */}
+      <details key={state.enabled ? "on" : "off"} open={state.enabled} className="group" data-stage-pages-fold="">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+          {t({ message: "Each page on its own", context: "stage, the fold holding every story page's own switch" })}
+          <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+        </summary>
       <ul className="flex flex-col">
         {SWITCHABLE_PAGES.map((path) => {
           const served = brochurePathServed(state, path);
@@ -89,6 +102,7 @@ export default function PublicPagesList({ words, switches, onOpenTab }: PublicPa
           );
         })}
       </ul>
+      </details>
 
       {asking ? (
         <ShowAsk

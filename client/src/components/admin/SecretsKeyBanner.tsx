@@ -42,7 +42,10 @@ export function sealingBlocked(status: VillageSecretsKeyStatus | null | undefine
 
 export default function SecretsKeyBanner({ status }: { status?: VillageSecretsKeyStatus | null }) {
   if (!sealingBlocked(status)) return null;
-  const code = "font-mono text-[11px] bg-white border border-amber-200 rounded px-1 py-0.5 break-all";
+  // A short code stays whole on its line; the long one is its own block that scrolls sideways (mobile pass, 7 Dec 2026:
+  // the border broke with the words at 11px).
+  const code = "font-mono text-xs bg-white border border-amber-200 rounded-lg px-1 py-0.5 whitespace-nowrap";
+  const codeBlock = "mt-1 block max-w-full overflow-x-auto whitespace-pre font-mono text-xs bg-white border border-amber-200 rounded-lg px-2 py-1";
   return (
     <section
       id={SECRETS_KEY_BANNER_ID}
@@ -61,7 +64,7 @@ export default function SecretsKeyBanner({ status }: { status?: VillageSecretsKe
         <li>
           <span className="font-semibold text-gray-900"><Trans context="SecretsKeyBanner, span">Generate the key.</Trans></span> On Mac or Linux:{" "}
           <code className={code}>openssl rand -hex 32</code>. On Windows PowerShell, which has no
-          openssl: <code className={code}>{NODE_ONE_LINER}</code>
+          openssl: <code className={codeBlock}>{NODE_ONE_LINER}</code>
         </li>
         <li>
           <Trans context="SecretsKeyBanner, li"><span className="font-semibold text-gray-900">Save it in a password manager first.</span>{" "}
@@ -111,7 +114,8 @@ export function SealedSaveButton({
         type="button"
         disabled
         aria-describedby={SECRETS_KEY_BANNER_ID}
-        className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-2 font-medium cursor-not-allowed"
+        // One quiet line on each card while the key is missing; the banner above holds the steps.
+        className="inline-flex min-h-11 items-center text-left text-xs text-muted-foreground cursor-not-allowed"
       >
         <Trans context="SecretsKeyBanner, button">Save needs VILLAGE_SECRETS_KEY: see the steps above
       </Trans></button>
@@ -122,7 +126,7 @@ export function SealedSaveButton({
       type="button"
       onClick={onSave}
       disabled={busy || empty}
-      className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium disabled:opacity-40"
+      className="min-h-11 text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium disabled:opacity-40"
     >
       <Trans context="SecretsKeyBanner, button">Save
     </Trans></button>

@@ -17,6 +17,11 @@ import { View } from "./panel";
 import { PLACE } from "./place";
 import { byBuilding, daysUntil } from "./vitals";
 
+// The village's module list, as the page reads it (modules/ModuleProvider.tsx): not loaded unless a test says so.
+type ModulesNow = { modules: Array<{ id: string; lifecycle: string }>; loaded: boolean; failed: boolean };
+let modulesNow: ModulesNow = { modules: [], loaded: false, failed: false };
+vi.mock("@/modules/ModuleProvider", async (orig) => ({ ...(await orig<typeof import("@/modules/ModuleProvider")>()), useModules: () => modulesNow }));
+
 type Answer = { status?: number; body: unknown };
 const AT = "2026-11-30T14:05:00.000Z";
 
@@ -82,6 +87,7 @@ const ALL = GARDEN_VITALS.map((v) => v.id);
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  modulesNow = { modules: [], loaded: false, failed: false };
 });
 
 describe("the Sun Watchtower's page", () => {
@@ -163,7 +169,60 @@ describe("the Sun Watchtower's page", () => {
     expect(tile("spring.health").textContent).toMatch(/\d+ things? needs? a look\.|well/i);
     expect(tile("nest.agents").textContent).toContain("2 acts in the record");
     expect(tile("nest.agents").textContent).toContain("1 refused.");
-    for (const id of ALL.filter((i) => i !== "spring.health")) expect(tile(id).querySelector("[data-vital-fresh]")?.textContent, id).toMatch(/^Read at /);
+    // How fresh, said once under the lede (admin phone pass, 7 Dec 2026), and on no tile read at that same time.
+    expect(document.querySelector("[data-vitals-read-at]")?.textContent).toMatch(/^Read at /);
+    for (const id of ALL) expect(tile(id).querySelector("[data-vital-fresh]"), id).toBeNull();
+  });
+
+  it("a tile read again at another time says its own time; the rest keep the page's one line", async () => {
+    const answers: Partial<VitalAnswers> = { ...HAPPY, "ceiba.road": { state: "unknown" } };
+    let at = AT;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const [path, query = ""] = String(url).split("?");
+        if (path === "/api/admin/garden/vitals") {
+          const ids = (new URLSearchParams(query).get("ids") ?? "").split(",");
+          return new Response(JSON.stringify({ at, vitals: Object.fromEntries(Object.entries(answers).filter(([k]) => ids.includes(k))) }), { status: 200 });
+        }
+        const a = SPRING[path] ?? { status: 200, body: {} };
+        return new Response(JSON.stringify(a.body), { status: a.status ?? 200 });
+      }),
+    );
+    show();
+    await drawn();
+    answers["ceiba.road"] = { state: "known", fact: { walked: 6, total: 14, blocking: null, carried: false } };
+    at = "2026-11-30T16:40:00.000Z";
+    fireEvent.click(within(tile("ceiba.road")).getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(tile("ceiba.road").textContent).toContain("6 of 14 stones walked"));
+    expect(tile("ceiba.road").querySelector("[data-vital-fresh]")?.textContent).toMatch(/^Read at /);
+    expect(tile("ceiba.road").querySelector("[data-vital-fresh]")?.textContent).not.toBe(document.querySelector("[data-vitals-read-at]")?.textContent);
+    // The control: a tile read with the rest says no time of its own.
+    expect(tile("store.purse").querySelector("[data-vital-fresh]")).toBeNull();
+  });
+
+  it("says Off in this village, with no Try again, for a vital whose module the village switched off (the admin phone pass)", async () => {
+    modulesNow = { modules: [{ id: "messages", lifecycle: "members" }], loaded: true, failed: false };
+    server({ ...HAPPY, "store.invoices": { state: "unknown" }, "store.outstanding": { state: "unknown" }, "ceiba.road": { state: "unknown" } });
+    show();
+    await drawn();
+    for (const id of ["store.invoices", "store.outstanding"] as const) {
+      expect(tile(id).textContent, id).toContain("Off in this village");
+      expect(tile(id).textContent, id).not.toContain("Not known");
+      expect(within(tile(id)).queryByRole("button", { name: "Try again" }), id).toBeNull();
+      expect(tile(id).textContent, id).not.toContain("module_disabled");
+    }
+    // The control: a vital of no module that failed still says Not known, with Try again.
+    expect(tile("ceiba.road").textContent).toContain("Not known");
+    expect(within(tile("ceiba.road")).getByRole("button", { name: "Try again" })).toBeTruthy();
+    cleanup();
+    // And with Moon review on, a failed read of it is a failed read.
+    modulesNow = { modules: [{ id: "moon-review", lifecycle: "members" }], loaded: true, failed: false };
+    server({ ...HAPPY, "store.invoices": { state: "unknown" } });
+    show();
+    await drawn();
+    expect(tile("store.invoices").textContent).toContain("Not known");
+    expect(within(tile("store.invoices")).getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 
   it("says how many applications wait on you and when the oldest arrived (the lead: \"Give a number.\")", async () => {

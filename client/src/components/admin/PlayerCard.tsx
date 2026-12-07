@@ -74,17 +74,17 @@ export type Player = {
 const ACCESS: Record<Access, { label: string; pill: string; does: string }> = {
   member: {
     label: "Member",
-    pill: "bg-gray-100 text-gray-600 border-gray-200",
+    pill: "bg-muted text-muted-foreground border-border",
     does: "Plays the village. No admin panel.",
   },
   admin: {
     label: "Admin",
-    pill: "bg-violet-100 text-violet-700 border-violet-200",
+    pill: "bg-muted text-foreground border-border",
     does: "Opens this admin panel: settings, content, players and stage grants.",
   },
   founder: {
     label: "Founder",
-    pill: "bg-amber-100 text-amber-800 border-amber-200",
+    pill: "bg-notice/10 text-notice border-notice/40",
     does: "Everything an admin does, and decides who is an admin or founder.",
   },
 };
@@ -129,7 +129,7 @@ function LadderDots({ stages, at, floor }: { stages: LadderStage[]; at: number; 
         <span
           key={s.id}
           title={s.name}
-          className={`h-2 w-2 rounded-full ${i <= at ? "bg-teal-deep" : "bg-gray-200"} ${i === floor ? "ring-2 ring-amber-400 ring-offset-1" : ""}`}
+          className={`h-2 w-2 rounded-full ${i <= at ? "bg-notice" : "bg-muted"} ${i === floor ? "ring-2 ring-notice/60 ring-offset-1" : ""}`}
         />
       ))}
     </div>
@@ -146,7 +146,7 @@ const RUNG_WORDS = { lit: "holds now", fell: "reached, and it has since ended", 
  */
 function PathRows({ chosen, paths, ladders }: { chosen: string[]; paths: PathOption[]; ladders: PathLadder[] | undefined }) {
   const { t } = useLingui();
-  if (chosen.length === 0) return <p className="text-xs text-gray-500"><Trans context="PlayerCard, p">No path chosen yet.</Trans></p>;
+  if (chosen.length === 0) return <p className="text-xs text-muted-foreground"><Trans context="PlayerCard, p">No path chosen yet.</Trans></p>;
   return (
     <ul className="space-y-2">
       {chosen.map((id) => {
@@ -155,14 +155,14 @@ function PathRows({ chosen, paths, ladders }: { chosen: string[]; paths: PathOpt
         const now = ladder && ladder.position > 0 ? ladder.rungs[ladder.position - 1]!.name : null;
         return (
           <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span className="min-w-[9rem] text-sm font-medium text-gray-900">{label}</span>
+            <span className="min-w-[9rem] text-sm font-medium text-foreground">{label}</span>
             {ladders === undefined ? (
               <span className="text-xs text-muted-foreground"><Trans context="PlayerCard, span">Loading...</Trans></span>
             ) : !ladder ? (
-              <span className="text-xs text-gray-500"><Trans context="PlayerCard, span">This path has no steps tracked yet.</Trans></span>
+              <span className="text-xs text-muted-foreground"><Trans context="PlayerCard, span">This path has no steps tracked yet.</Trans></span>
             ) : (
               <>
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${now ? "bg-teal-deep/10 text-teal-deep" : "bg-gray-100 text-gray-600"}`}>
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${now ? "bg-notice/10 text-notice" : "bg-muted text-muted-foreground"}`}>
                   {now ?? "Not started"}
                 </span>
                 <ol className="flex flex-wrap items-center gap-1.5" aria-label={t({ message: `${label} steps`, context: "PlayerCard, aria-label" })}>
@@ -173,7 +173,7 @@ function PathRows({ chosen, paths, ladders }: { chosen: string[]; paths: PathOpt
                       <li
                         key={r.id}
                         title={r.note ? `${r.meaning} ${r.note}` : r.meaning}
-                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${state === "lit" ? "border-teal-deep/30 text-teal-deep" : state === "fell" ? "border-amber-300 text-amber-800" : "border-gray-200 text-gray-500"}`}
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${state === "lit" ? "border-notice/40 text-notice" : state === "fell" ? "border-border text-muted-foreground" : "border-border text-muted-foreground"}`}
                       >
                         <Icon className="h-3 w-3" aria-hidden="true" />
                         {r.name}
@@ -195,12 +195,12 @@ function PathRows({ chosen, paths, ladders }: { chosen: string[]; paths: PathOpt
 function Holdings({ holdings }: { holdings: Holding[] | undefined }) {
   const { t } = useLingui();
   if (holdings === undefined) return <p className="text-xs text-muted-foreground"><Trans context="PlayerCard, p">Loading...</Trans></p>;
-  if (holdings.length === 0) return <p className="text-xs text-gray-500"><Trans context="PlayerCard, p">Holds no tokens yet</Trans></p>;
+  if (holdings.length === 0) return <p className="text-xs text-muted-foreground"><Trans context="PlayerCard, p">Holds no tokens yet</Trans></p>;
   return (
     <ul aria-label={t({ message: "Tokens they hold", context: "PlayerCard, aria-label" })} className="flex flex-wrap gap-1.5">
       {holdings.map((h) => (
-        <li key={h.slug} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
-          <span className="font-semibold text-gray-900">{formatTokenAmount(h.balance, h.decimals)}</span> {h.name}
+        <li key={h.slug} className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+          <span className="font-semibold text-foreground">{formatTokenAmount(h.balance, h.decimals)}</span> {h.name}
         </li>
       ))}
     </ul>
@@ -241,11 +241,11 @@ export function PlayersFilters({
   total: number;
 }) {
   const { t } = useLingui();
-  const field = "rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm";
+  const field = "min-h-11 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground";
   const set = (k: keyof PlayerFilter) => (e: { target: { value: string } }) => onChange({ ...value, [k]: e.target.value });
   return (
     <div role="search" id={ADMIN_FILTERS_ID} className="mb-3 flex scroll-mt-32 flex-wrap items-center gap-2">
-      <label className="relative min-w-[12rem] flex-1">
+      <label className="relative w-full sm:w-auto sm:min-w-[12rem] sm:flex-1">
         <span className="sr-only"><Trans context="PlayerCard, span">Search players</Trans></span>
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <input type="search" value={value.text} onChange={set("text")} placeholder={t({ message: "Name, handle or email", context: "PlayerCard, placeholder" })} className={`${field} w-full pl-8`} />
@@ -263,11 +263,11 @@ export function PlayersFilters({
         {paths.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
         <option value="none">No path chosen</option>
       </select>
-      <span className="text-xs text-gray-500" aria-live="polite">
+      <span className="text-xs text-muted-foreground" aria-live="polite">
         {shown === total ? `${total} players` : `${shown} of ${total} players`}
       </span>
       {shown !== total && (
-        <button type="button" onClick={() => onChange(NO_FILTER)} className="text-xs underline">
+        <button type="button" onClick={() => onChange(NO_FILTER)} className="inline-flex min-h-11 items-center px-2 text-xs underline">
           <Trans context="PlayerCard, button">Clear
         </Trans></button>
       )}
@@ -295,27 +295,27 @@ export function PlayersKey({
   const ceremony = stages.filter(isGranted);
   const ladderTitle = useGameConfig()?.ladder?.title;
   return (
-    <details open className="group mb-6 rounded-2xl border border-gray-200 bg-white">
-      <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-3 text-sm font-medium text-gray-900">
+    <details open className="group mb-6 rounded-2xl border border-border bg-card">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-5 py-3 text-sm font-medium text-foreground">
         <Trans context="PlayerCard, summary">How to read this page
-        <span className="text-xs font-normal text-gray-500 group-open:hidden">Show</span>
-        <span className="hidden text-xs font-normal text-gray-500 group-open:inline">Hide</span></Trans>
+        <span className="text-xs font-normal text-muted-foreground group-open:hidden">Show</span>
+        <span className="hidden text-xs font-normal text-muted-foreground group-open:inline">Hide</span></Trans>
       </summary>
-      <div className="grid gap-6 border-t border-gray-100 px-5 py-4 md:grid-cols-2">
+      <div className="grid gap-6 border-t border-border px-5 py-4 md:grid-cols-2">
         <section>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500"><Trans context="PlayerCard, h3">Access</Trans></h3>
-          <p className="mt-1 text-sm text-gray-600"><Trans context="PlayerCard, p">What their account may do on this site.</Trans></p>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"><Trans context="PlayerCard, h3">Access</Trans></h3>
+          <p className="mt-1 text-sm text-muted-foreground"><Trans context="PlayerCard, p">What their account may do on this site.</Trans></p>
           <ul className="mt-3 space-y-2">
             {ACCESS_ORDER.map((a) => (
               <li key={a} className="flex flex-wrap items-start gap-x-3 gap-y-1 text-sm">
                 <span className={`mt-0.5 shrink-0 max-w-full rounded-full border px-2 py-0.5 text-xs font-medium ${ACCESS[a].pill}`}>
                   {ACCESS[a].label} · {count(a)}
                 </span>
-                <span className="text-gray-700">{ACCESS[a].does}</span>
+                <span className="text-muted-foreground">{ACCESS[a].does}</span>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-gray-500">
+          <p className="mt-3 text-xs text-muted-foreground">
             <Trans context="PlayerCard, p">{founderWindow
               ? t({ message: "Admins set access. A founder can still give the Founder access, until the village's launch vote has carried.", context: "PlayerCard, who sets access while the launch vote is still ahead" })
               : gameStarted
@@ -325,8 +325,8 @@ export function PlayersKey({
           </Trans></p>
         </section>
         <section>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">{ladderLabel(stages, ladderTitle)}</h3>
-          <p className="mt-1 text-sm text-gray-600">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{ladderLabel(stages, ladderTitle)}</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
             <Trans context="PlayerCard, p">Where they stand in village life. Most stages arrive on their own from real acts. The ceremony stages are granted here.
           </Trans></p>
           <ol className="mt-3 flex flex-wrap gap-1.5">
@@ -334,13 +334,13 @@ export function PlayersKey({
               <li
                 key={s.id}
                 title={s.description}
-                className={`rounded-full px-2 py-0.5 text-xs ${isGranted(s) ? "border border-amber-300 bg-amber-50 text-amber-800" : "bg-gray-100 text-gray-600"}`}
+                className={`rounded-full px-2 py-0.5 text-xs ${isGranted(s) ? "border border-notice/60 bg-notice/10 text-notice" : "bg-muted text-muted-foreground"}`}
               >
                 {s.name}
               </li>
             ))}
           </ol>
-          <p className="mt-3 text-xs text-gray-500">
+          <p className="mt-3 text-xs text-muted-foreground">
             {ceremony.length > 0 && <>Outlined stages are ceremonies an admin grants. </>}
             A grant is a floor: they stand at least there, with every stage below it, and their own acts can still lift them higher.
           </p>
@@ -396,7 +396,7 @@ export function PlayerCard({
   const initial = (p.name || p.email).trim().charAt(0).toUpperCase();
 
   return (
-    <article className={`rounded-2xl border bg-white transition-colors ${picked ? "border-teal-deep/50 ring-1 ring-teal-deep/30" : "border-gray-200"}`}>
+    <article className={`rounded-2xl border bg-card transition-colors ${picked ? "border-notice/60 ring-1 ring-notice/40" : "border-border"}`}>
       <header className="flex items-center gap-3 px-5 pt-4">
         <label className="flex h-11 w-11 shrink-0 items-center justify-center">
           <input
@@ -407,15 +407,13 @@ export function PlayerCard({
             className="h-6 w-6"
           />
         </label>
-        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-deep/10 font-semibold text-teal-deep">
+        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-notice/10 font-semibold text-notice">
           {initial}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="truncate font-medium text-gray-900">
-            {p.name}
-            {p.handle && <span className="font-normal text-gray-500"> @{p.handle}</span>}
-          </div>
-          <div className="truncate text-xs text-gray-500">
+          <div className="truncate font-medium text-foreground">{p.name}</div>
+          {p.handle && <div className="truncate text-sm text-muted-foreground">@{p.handle}</div>}
+          <div className="truncate text-xs text-muted-foreground">
             <Trans context="PlayerCard, div">{p.email} · joined {shortDate(p.joinedAt)}</Trans>
           </div>
         </div>
@@ -425,15 +423,15 @@ export function PlayerCard({
       </div>
 
       <div className="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <section aria-label={t({ message: "Access", context: "PlayerCard, aria-label" })} className="rounded-xl bg-gray-50 px-4 py-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500"><Trans context="PlayerCard, h4">Access</Trans></h4>
+        <section aria-label={t({ message: "Access", context: "PlayerCard, aria-label" })} className="rounded-xl bg-muted px-4 py-3">
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"><Trans context="PlayerCard, h4">Access</Trans></h4>
           <div className="mt-2">
             {canSetAccess ? (
               <select
                 value={access}
                 onChange={(e) => onAccess(e.target.value as Access)}
                 aria-label={`Access for ${p.name}`}
-                className="w-full max-w-[12rem] rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm font-medium"
+                className="min-h-11 w-full max-w-[12rem] rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium text-foreground"
               >
                 <option value="member">Member</option>
                 <option value="admin">Admin</option>
@@ -452,32 +450,32 @@ export function PlayerCard({
               </span>
             )}
           </div>
-          <p className="mt-2 text-xs text-gray-600">{ACCESS[access].does}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{ACCESS[access].does}</p>
           {p.adminVia && p.adminVia.length > 0 && access === "member" && (
-            <p className="mt-1 text-xs text-gray-600">
+            <p className="mt-1 text-xs text-muted-foreground">
               <Trans context="PlayerCard, p">Opens the admin panel through {p.adminVia.join(" and ")}, while they hold it.
             </Trans></p>
           )}
         </section>
 
-        <section aria-label={ladderLabel(stages, ladderTitle)} className="rounded-xl bg-gray-50 px-4 py-3">
+        <section aria-label={ladderLabel(stages, ladderTitle)} className="rounded-xl bg-muted px-4 py-3">
           <div className="flex items-center justify-between gap-2">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500">{ladderLabel(stages, ladderTitle)}</h4>
+            <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{ladderLabel(stages, ladderTitle)}</h4>
             <StageFloorPicker stages={stages} value={p.stageGranted} onChange={onStage} label={t({ message: "Change stage", context: "PlayerCard, label" })} />
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span className="text-sm text-gray-600"><Trans context="PlayerCard, span">Now at</Trans></span>
-            <span className="rounded-full bg-teal-deep/10 px-2.5 py-0.5 text-sm font-semibold text-teal-deep">
+            <span className="text-sm text-muted-foreground"><Trans context="PlayerCard, span">Now at</Trans></span>
+            <span className="rounded-full bg-notice/10 px-2.5 py-0.5 text-sm font-semibold text-notice">
               {stages[at]?.name ?? p.stageComputed}
             </span>
             {at >= 0 && <LadderDots stages={stages} at={at} floor={floor} />}
           </div>
-          <p className="mt-2 text-xs text-gray-600">{howReached(stages, p)}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{howReached(stages, p)}</p>
           {(p.belowFloor ?? []).map((b) => {
             const group = b.roleName;
             const stage = stages.find((s) => s.id === b.minStage)?.name ?? b.minStage;
             return (
-              <p key={b.roleId} className="mt-1 text-xs text-amber-800" data-below-floor={b.roleId}>
+              <p key={b.roleId} className="mt-1 text-xs text-notice" data-below-floor={b.roleId}>
                 {b.viaOrgRoleId
                   ? t({ message: `Holds ${group} through an org chart role, below the ${stage} stage it asks for. Nothing changes by itself: a person decides whether to raise their stage or end that role.`, context: "PlayerCard, a power group held below its stage floor through an org chart role" })
                   : t({ message: `Holds ${group} below the ${stage} stage it asks for. Nothing changes by itself: a person decides whether to raise their stage or take them out of the group.`, context: "PlayerCard, a power group held below its stage floor" })}
@@ -485,25 +483,25 @@ export function PlayerCard({
             );
           })}
           {detail?.stageSet && (
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="mt-1 text-xs text-muted-foreground">
               <Trans context="PlayerCard, p">Stage last set{detail.stageSet.by ? ` by ${detail.stageSet.by}` : ""} on {shortDate(detail.stageSet.at)}.
             </Trans></p>
           )}
         </section>
 
-        <section aria-label={t({ message: "Paths they walk", context: "PlayerCard, aria-label" })} className="rounded-xl bg-gray-50 px-4 py-3 sm:col-span-2">
-          <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500"><Trans context="PlayerCard, h4">Paths they walk</Trans></h4>
+        <section aria-label={t({ message: "Paths they walk", context: "PlayerCard, aria-label" })} className="rounded-xl bg-muted px-4 py-3 sm:col-span-2">
+          <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"><Trans context="PlayerCard, h4">Paths they walk</Trans></h4>
           <PathRows chosen={p.paths} paths={paths} ladders={detail?.ladders} />
         </section>
       </div>
 
-      <footer className="flex flex-wrap justify-end gap-2 border-t border-gray-100 px-5 py-2.5">
+      <footer className="flex flex-wrap justify-end gap-2 border-t border-border px-5 py-2.5">
         {footerExtra}
         <button
           type="button"
           onClick={onSignOut}
           title="Ends every session and agent token. Their password keeps working."
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           <Trans context="PlayerCard, button"><LogOut className="h-3.5 w-3.5" aria-hidden="true" />
           Sign out everywhere
@@ -511,7 +509,7 @@ export function PlayerCard({
         <button
           type="button"
           onClick={onDelete}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-red-600 hover:bg-red-50 hover:text-red-700"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-destructive hover:bg-destructive/10"
         >
           <Trans context="PlayerCard, button"><Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
           Delete account

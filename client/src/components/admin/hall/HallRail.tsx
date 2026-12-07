@@ -32,6 +32,7 @@ export default function HallRail({ view, onOpenView }: { view: string | null; on
   const count = hallCount(useHallRead());
   const shown = (params.tags ?? "").split(",").filter(Boolean);
   const here = view && view !== "page" ? view : "waiting";
+  const listOrdered = here === "waiting" && count.known && count.here + count.elsewhere > 0;
 
   const find = (e: FormEvent) => {
     e.preventDefault();
@@ -87,9 +88,13 @@ export default function HallRail({ view, onOpenView }: { view: string | null; on
           </ul>
         </nav>
       ) : null}
-      <p className="hall-order">
-        <Trans context="admin garden, the Hall's rail: the order the list keeps">Blocked comes first, then what lapses soonest, then the oldest.</Trans>
-      </p>
+      {/* The order is said only over a waiting list that has decisions in it: never over an empty room, nor over Held,
+          Decided or Batches, which keep orders of their own. Proposals listed apart keep the order they arrived in. */}
+      {listOrdered ? (
+        <p className="hall-order" data-hall-rail-order="">
+          <Trans context="admin garden, the Hall's rail: the order the list keeps">Blocked comes first, then what lapses soonest, then the oldest.</Trans>
+        </p>
+      ) : null}
     </div>
   );
 }

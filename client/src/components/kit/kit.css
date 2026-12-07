@@ -36,6 +36,19 @@
 .kit-work[data-rail] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .kit-reading, .kit-rail { min-width: 0; }
 @media (min-width: 64rem) { .kit-work[data-rail] { grid-template-columns: 14rem minmax(0, 1fr); gap: 1.5rem; } }
+/* The place's head (KitPage's `head`): first in the one column under 1024, so a phone reads the place's name and rooms,
+   then its rail, then the work. From 1024 it heads the reading column and the rail runs beside both. */
+.kit-head { min-width: 0; }
+.kit-work[data-head] { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 1rem; }
+@media (min-width: 64rem) {
+  .kit-work[data-rail][data-head] {
+    grid-template-columns: 14rem minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 1.5rem;
+    grid-template-areas: "rail head" "rail reading";
+  }
+  .kit-work[data-rail][data-head] > .kit-head { grid-area: head; }
+  .kit-work[data-rail][data-head] > .kit-rail { grid-area: rail; }
+  .kit-work[data-rail][data-head] > .kit-reading { grid-area: reading; }
+}
 
 /* The side panel: a sheet rising from the foot below 1280, beside the work from 1280. */
 .kit-panel {
@@ -79,6 +92,19 @@
   color: var(--kit-soft); font: inherit; font-size: 1rem; text-align: left; cursor: pointer;
 }
 .kit-bar-dot { display: inline-block; flex: none; width: 0.625rem; height: 0.625rem; border-radius: 999px; background-color: var(--kit-gold); }
+
+/*
+ * BELOW 1280, WHERE THE PANEL IS A SHEET (mobile audit, 7 Dec 2026).
+ * - The phone's corner button (the fixes button, `data-mobile-fab`) stands above the foot and the save bar, never over
+ *   the bar that raises the sheet. KitPage writes their height on the root as --kit-stack-h while it is drawn.
+ * - The sheet has one close: its own. Inside it the guide's close and expand are not drawn, because her close sat just
+ *   under the sheet's and shut her, kept in the browser, where a person meant to lower the sheet; her expand only
+ *   changes anything beside the work, from 1280.
+ */
+@media (width < 80rem) {
+  :root:has(.kit-foot > .kit-bar) [data-mobile-fab] { bottom: calc(var(--kit-stack-h, 4.25rem) + 0.75rem); }
+  .kit-panel :is([data-guide-close], [data-testid="guide-dock-shape"]) { display: none; }
+}
 
 @media (min-width: 80rem) {
   .kit-page { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: 1.5rem; padding-bottom: 0; }

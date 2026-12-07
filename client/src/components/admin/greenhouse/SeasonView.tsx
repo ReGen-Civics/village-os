@@ -32,8 +32,22 @@ interface SeasonsRead {
   seatsFollowing?: Array<{ seasonId: string }> | null;
 }
 
+/**
+ * A season's day as a person reads it, in their own language (mobile pass, 7 Dec 2026: the view printed the stored
+ * "2026-11-06"). A season's dates are calendar days with no clock, so they are read as local days: `new Date("2026-11-06")`
+ * is midnight in London and the evening before in the Americas. Anything else is shown as it came.
+ */
+export function seasonDay(stored: string | undefined, locale?: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((stored ?? "").trim());
+  if (!m) return stored ?? "";
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (Number.isNaN(d.getTime())) return stored ?? "";
+  return d.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
+}
+
 export default function SeasonView({ token, onOpenTab }: { token: string; onOpenTab: (tab: string) => void }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
+  const on = (stored: string | undefined) => seasonDay(stored, i18n.locale);
   const [data, setData] = useState<SeasonsRead | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -70,7 +84,7 @@ export default function SeasonView({ token, onOpenTab }: { token: string; onOpen
             <h3 className={EYEBROW}>{t({ message: "Running now", context: "greenhouse season" })}</h3>
             <p className="text-base text-foreground">
               {current
-                ? t({ message: `${current.name}, ${current.startsOn ?? ""} to ${current.endsOn ?? ""}.`, context: "greenhouse season, the one that covers today" })
+                ? t({ message: `${current.name}, ${on(current.startsOn)} to ${on(current.endsOn)}.`, context: "greenhouse season, the one that covers today" })
                 : t({ message: "No season covers today. Queue the next one.", context: "greenhouse season, none today" })}
             </p>
             {data.needsNextSeason && <p className={HINT}>{t({ message: "The next season is not queued yet.", context: "greenhouse season, none queued" })}</p>}
@@ -81,7 +95,7 @@ export default function SeasonView({ token, onOpenTab }: { token: string; onOpen
               {seasons.map((s) => (
                 <li key={s.id} className="rounded-xl border border-border bg-card px-4 py-3" aria-current={s.id === data.currentId ? "true" : undefined}>
                   <p className="font-medium text-foreground">{s.name}</p>
-                  <p className="text-sm text-muted-foreground">{t({ message: `${s.startsOn ?? ""} to ${s.endsOn ?? ""}`, context: "greenhouse season, its dates" })}</p>
+                  <p className="text-sm text-muted-foreground">{t({ message: `${on(s.startsOn)} to ${on(s.endsOn)}`, context: "greenhouse season, its dates" })}</p>
                   {(s.goals ?? []).length > 0 && <p className="text-sm text-muted-foreground">{t({ message: `${(s.goals ?? []).filter((g) => g.done).length} of ${(s.goals ?? []).length} goals reached.`, context: "greenhouse season, its goals" })}</p>}
                   {following.some((f) => f.seasonId === s.id) && <p className="text-sm text-foreground">{t({ message: "Some roles' terms end with this season.", context: "greenhouse season, terms ending" })}</p>}
                 </li>

@@ -21,7 +21,7 @@ import { parseBookingUrl } from "../../shared/roleBooking";
 import { memberBookingUrl } from "../../shared/interviewBooking";
 import { holderFirstName } from "../../shared/roleHolderLabel";
 import { anchorCircleId } from "../../shared/circlePicker";
-import type { StageTimingFacts } from "../../shared/applicationStageTiming";
+import { toCircleAtOf, type StageTimingFacts } from "../../shared/applicationStageTiming";
 import { deleteReferencesOf, forgetMemberReferences } from "./applicantOnboarding";
 import { deleteGuideNotesOf, forgetGuideNotesBy } from "./applicationGuide";
 import { deleteGateCardsOf, forgetGateCardsBy } from "./gateCards";
@@ -495,9 +495,8 @@ async function stageFactsWhere(db: Db, where: "c.stamped_at >= ?" | "c.applicati
     door: String(a.ref).startsWith("op-") ? ("open" as const) : ("member" as const),
     refsAllFollowedUpAt: allFollowed.get(String(a.ref)) ?? null,
     adopted: a.how === "adopted",
-    // The round the last write-up opened stands in for the send only when there was a conversation to write up: with
-    // none, "every conversation written up" is true at confirmation and that round is no step at all (4b, 30 Nov 2026).
-    toCircleAt: ms(a.sent_s) ?? ((byRef.get(String(a.ref)) ?? []).length > 0 && a.consent_s != null && a.scores_s != null && Number(a.consent_s) >= Number(a.scores_s) ? ms(a.consent_s) : null),
+    // Sent to the anchor circle, or the consent round in flight before it: the one rule the role measures read too.
+    toCircleAt: toCircleAtOf({ sentAt: ms(a.sent_s), consentAt: ms(a.consent_s), scoresInAt: ms(a.scores_s), conversations: (byRef.get(String(a.ref)) ?? []).length }),
   } }));
 }
 

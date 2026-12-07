@@ -31,6 +31,8 @@ import { VISIT_PAGE } from "@shared/pageContent/visit";
 import { VISIT_PROGRAM_SETTING } from "@shared/adminSearch";
 import { useSettingFromAddress } from "../settingFocus";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { KitTextBox } from "@/components/kit/textBox";
+import { TICK } from "@/components/journey/look";
 
 type Doc = Record<string, any>;
 
@@ -70,12 +72,13 @@ function FieldBox({
   const full = n >= field.max;
   const input =
     field.kind === "long" ? (
-      <textarea
+      // The shared growing box: it grows with what is written, so no word is cut off behind a fixed height.
+      <KitTextBox
         id={id}
         value={value}
-        rows={Math.min(6, Math.max(2, Math.ceil(field.max / 90)))}
+        rows={2}
         onChange={(e) => onChange(clip(e.target.value, field.max))}
-        className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-deep/40 resize-y"
+        className="w-full px-3 py-2 text-sm border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-deep/40"
       />
     ) : (
       <input
@@ -83,7 +86,7 @@ function FieldBox({
         type="text"
         value={value}
         onChange={(e) => onChange(clip(e.target.value, field.max))}
-        className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-deep/40"
+        className="min-h-11 w-full px-3 py-2 text-sm border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-deep/40"
       />
     );
   return (
@@ -93,7 +96,7 @@ function FieldBox({
           {field.label}
           {field.optional && <span className="ml-1 font-normal text-muted-foreground"><Trans context="PagesEditor, span">(optional)</Trans></span>}
         </label>
-        <span className={`text-[11px] tabular-nums ${full ? "text-amber-800 font-semibold" : "text-muted-foreground"}`} aria-live="polite">
+        <span className={`text-xs tabular-nums ${full ? "text-amber-800 font-semibold" : "text-muted-foreground"}`} aria-live="polite">
           {n} / {field.max}
         </span>
       </div>
@@ -103,9 +106,9 @@ function FieldBox({
         <img src={value.trim()} alt="" loading="lazy" className="mt-1.5 w-48 aspect-[1200/630] object-cover rounded-lg border border-border bg-muted/30" />
       )}
       <div className="flex items-start justify-between gap-2 mt-0.5">
-        {field.help ? <p className="text-[11px] text-muted-foreground">{field.help}</p> : <span />}
+        {field.help ? <p className="text-xs text-muted-foreground">{field.help}</p> : <span />}
         {onReset && !isDefault && (
-          <button type="button" onClick={onReset} className="shrink-0 inline-flex items-center gap-1 text-[11px] text-teal-deep hover:underline">
+          <button type="button" onClick={onReset} className="shrink-0 inline-flex min-h-11 items-center gap-1 text-xs text-teal-deep hover:underline">
             <Trans context="PagesEditor, button"><RotateCcw className="w-3 h-3" aria-hidden="true" /> Reset to default
           </Trans></button>
         )}
@@ -142,9 +145,10 @@ function ListEditor({
   };
   const free = !list.fixed;
   return (
-    <fieldset className="border border-gray-200 rounded-lg p-3">
+    // One level less on a phone: the list draws no frame of its own inside the section's, from 640 wide it does.
+    <fieldset className="rounded-lg border-0 p-0 sm:border sm:border-border sm:p-3">
       <legend className="px-1 text-xs font-semibold text-foreground">{list.label}</legend>
-      {list.help && <p className="text-[11px] text-muted-foreground mb-2">{list.help}</p>}
+      {list.help && <p className="text-xs text-muted-foreground mb-2">{list.help}</p>}
       <div className="space-y-3">
         {editable.map((row, i) => (
           <div key={row.id ?? i} className="rounded-lg bg-muted/30 p-3 space-y-2">
@@ -155,13 +159,13 @@ function ListEditor({
               </span>
               {free && (
                 <span className="flex items-center gap-1">
-                  <button type="button" aria-label={`Move ${list.itemLabel} ${i + 1} up`} onClick={() => move(i, -1)} disabled={i === 0} className="p-1 rounded hover:bg-muted disabled:opacity-30">
+                  <button type="button" aria-label={`Move ${list.itemLabel} ${i + 1} up`} onClick={() => move(i, -1)} disabled={i === 0} className="inline-flex size-11 items-center justify-center rounded-lg hover:bg-muted disabled:opacity-30">
                     <ArrowUp className="w-3.5 h-3.5" />
                   </button>
-                  <button type="button" aria-label={`Move ${list.itemLabel} ${i + 1} down`} onClick={() => move(i, 1)} disabled={i === editable.length - 1} className="p-1 rounded hover:bg-muted disabled:opacity-30">
+                  <button type="button" aria-label={`Move ${list.itemLabel} ${i + 1} down`} onClick={() => move(i, 1)} disabled={i === editable.length - 1} className="inline-flex size-11 items-center justify-center rounded-lg hover:bg-muted disabled:opacity-30">
                     <ArrowDown className="w-3.5 h-3.5" />
                   </button>
-                  <button type="button" aria-label={`Remove ${list.itemLabel} ${i + 1}`} onClick={() => onChange(editable.filter((_, k) => k !== i))} className="p-1 rounded hover:bg-red-50 text-red-700">
+                  <button type="button" aria-label={`Remove ${list.itemLabel} ${i + 1}`} onClick={() => onChange(editable.filter((_, k) => k !== i))} className="inline-flex size-11 items-center justify-center rounded-lg text-destructive hover:bg-destructive/10">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </span>
@@ -186,7 +190,7 @@ function ListEditor({
             type="button"
             onClick={() => onChange([...editable, Object.fromEntries(list.fields.map((f) => [f.key, ""]))])}
             disabled={editable.length >= list.maxItems}
-            className="inline-flex items-center gap-1 text-xs font-medium text-teal-deep disabled:opacity-40"
+            className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-teal-deep disabled:opacity-40"
           >
             <Trans context="PagesEditor, button"><Plus className="w-3.5 h-3.5" aria-hidden="true" /> Add a {list.itemLabel.toLowerCase()} ({editable.length} of {list.maxItems})
           </Trans></button>
@@ -194,7 +198,7 @@ function ListEditor({
           <span />
         )}
         {stored && (
-          <button type="button" onClick={onReset} className="inline-flex items-center gap-1 text-[11px] text-teal-deep hover:underline">
+          <button type="button" onClick={onReset} className="inline-flex min-h-11 items-center gap-1 text-xs text-teal-deep hover:underline">
             <Trans context="PagesEditor, button"><RotateCcw className="w-3 h-3" aria-hidden="true" /> Reset {list.label.toLowerCase()} to default
           </Trans></button>
         )}
@@ -227,15 +231,15 @@ function SectionEditor({
   };
   const idBase = `page-${spec.id}-${section.id}`;
   return (
-    <section className="bg-card border border-gray-200 rounded-xl p-4 space-y-4" aria-labelledby={`${idBase}-h`}>
+    <section className="bg-card border border-border rounded-xl p-4 space-y-4" aria-labelledby={`${idBase}-h`}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 id={`${idBase}-h`} className="text-sm font-bold text-foreground">{section.label}</h3>
-          <p className="text-[11px] text-muted-foreground">{section.shows}</p>
+          <p className="text-xs text-muted-foreground">{section.shows}</p>
         </div>
         {section.hideable && (
-          <label className="shrink-0 max-w-full inline-flex items-center gap-2 text-xs text-foreground">
-            <input type="checkbox" checked={!resolved.hidden} onChange={(e) => write("hidden", e.target.checked ? undefined : true)} />
+          <label className="shrink-0 max-w-full inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-foreground">
+            <input type="checkbox" className={TICK} checked={!resolved.hidden} onChange={(e) => write("hidden", e.target.checked ? undefined : true)} />
             Show this section
           </label>
         )}
@@ -418,13 +422,13 @@ export default function PagesEditor({ password }: { password: string }) {
           onChange={(e) => setPageId(e.target.value)}
           disabled={dirty || programDirty}
           title={dirty || programDirty ? t({ message: "Save or reload before switching pages", context: "PagesEditor, title" }) : undefined}
-          className="px-3 py-2 text-sm border border-gray-200 rounded-lg"
+          className="min-h-11 max-w-full px-3 py-2 text-sm border border-border rounded-lg"
         >
           {specs.map((p) => (
             <option key={p.id} value={p.id}>{p.label}</option>
           ))}
         </select>
-        <a href={spec.path} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-teal-deep hover:underline">
+        <a href={spec.path} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-teal-deep hover:underline">
           <Trans context="PagesEditor, a">Open this page <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /></Trans>
         </a>
       </div>
@@ -443,7 +447,7 @@ export default function PagesEditor({ password }: { password: string }) {
       )}
 
       <details className="mb-4 text-xs text-muted-foreground">
-        <summary className="cursor-pointer font-medium text-foreground"><Trans context="PagesEditor, summary">Words you can type in curly brackets</Trans></summary>
+        <summary className="cursor-pointer py-3 font-medium text-foreground"><Trans context="PagesEditor, summary">Words you can type in curly brackets</Trans></summary>
         <ul className="mt-2 grid sm:grid-cols-2 gap-1">
           {WORDS.map(([w, means]) => (
             <li key={w}><code className="text-foreground">{w}</code> becomes {means}</li>
@@ -459,16 +463,16 @@ export default function PagesEditor({ password }: { password: string }) {
             <SectionEditor key={section.id} spec={spec} section={section} draft={draft} setDraft={setDraft} />
           ))}
           {spec.id === VISIT_PAGE.id && <VisitProgramEditor password={password} onDirtyChange={setProgramDirty} />}
-          <div className="border border-gray-200 rounded-xl p-4 bg-muted/20">
+          <div className="border border-border rounded-xl p-4 bg-muted/20">
             <h3 className="text-sm font-bold text-foreground"><Trans context="PagesEditor, h3">Keep the words you see now</Trans></h3>
-            <p className="text-[11px] text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               <Trans context="PagesEditor, p">Saves every box on this page as this village's own, including the ones still following the platform's default, so a later change to the defaults never changes your page.
             </Trans></p>
             <button
               type="button"
               onClick={() => put(adoptedDocument(spec, draft), "Every box on this page is now saved as your own.")}
               disabled={saving || loading || !!loadError || problems.length > 0}
-              className="mt-2 px-3 py-1.5 text-xs font-medium border border-teal-deep text-teal-deep rounded-lg hover:bg-teal-deep/5 disabled:opacity-50"
+              className="mt-2 min-h-11 px-3 py-1.5 text-xs font-medium border border-teal-deep text-teal-deep rounded-lg hover:bg-teal-deep/5 disabled:opacity-50"
             >
               <Trans context="PagesEditor, button">Keep these words as ours
             </Trans></button>

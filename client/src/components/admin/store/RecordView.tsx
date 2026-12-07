@@ -3,13 +3,16 @@
  * The filters live in the address (`kind`, `who`), so a filtered record can be linked; each row opens the page that
  * keeps the thing today.
  */
-import { BTN_SECONDARY, CARD, CHIP, CHIP_SOFT, FIELD, H2, HINT, LEDE } from "@/components/journey/look";
+import { BTN_SECONDARY, CARD, CHIP, CHIP_SOFT, FIELD, H2, HINT, LABEL, LEDE } from "@/components/journey/look";
 import type { CashQueueRead, TokensRead } from "./picture";
 import type { MintRequestsRead } from "./pictureMore";
 import { filterRecord, RECORD_KINDS, recordRows, type AuditRow, type BoardMembers, type PaidLine, type RecordRow } from "./record";
 import { openAddress } from "./openAddress";
 import { STORE_ROUTES, useStoreRead } from "./storeReads";
 import { useStoreWords, type StoreWords } from "./storeWords";
+import { PhoneFilter } from "@/components/admin/PhoneFilter";
+import { moduleOffOf } from "@/lib/moduleOff";
+import { ModuleOff } from "./ModuleOffNote";
 
 export interface RosterRead {
   /** `agent` marks an agent account: named in the record, never offered where a page picks a person. */
@@ -87,28 +90,34 @@ export default function RecordView({ token, params, onOpenView }: { token: strin
         <p className={LEDE}>{words.recordLede}</p>
       </header>
       <section className={`${CARD} space-y-4`} aria-label={words.recordHeading}>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={words.recordAll}>
-          <button type="button" className={params.kind ? CHIP_SOFT : CHIP} aria-pressed={!params.kind} onClick={() => set({ kind: null })}>
-            {words.recordAll}
-          </button>
-          {RECORD_KINDS.map((k) => (
-            <button key={k} type="button" className={params.kind === k ? CHIP : CHIP_SOFT} aria-pressed={params.kind === k} onClick={() => set({ kind: k })}>
-              {words.recordKind[k]}
+        {/* Who a row was for or by: it filters this list. The rail's Find a person opens one person's whole page instead. */}
+        <PhoneFilter chosen={(params.kind ? 1 : 0) + (params.who ? 1 : 0)}>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={words.recordAll}>
+            <button type="button" className={`${params.kind ? CHIP_SOFT : CHIP} min-h-11 px-4`} aria-pressed={!params.kind} onClick={() => set({ kind: null })}>
+              {words.recordAll}
             </button>
-          ))}
-        </div>
-        <label className="flex flex-wrap items-center gap-2 text-sm text-foreground">
-          {words.recordPerson}
-          <select className={FIELD} value={params.who ?? ""} onChange={(e) => set({ who: e.target.value || null })}>
-            <option value="">{words.anyone}</option>
-            {Array.from(names.entries()).map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
+            {RECORD_KINDS.map((k) => (
+              <button key={k} type="button" className={`${params.kind === k ? CHIP : CHIP_SOFT} min-h-11 px-4`} aria-pressed={params.kind === k} onClick={() => set({ kind: k })}>
+                {words.recordKind[k]}
+              </button>
             ))}
-          </select>
-        </label>
-        {failed.map(([name, r]) => (
+          </div>
+          <label className="block max-w-sm space-y-1">
+            <span className={LABEL}>{words.recordPerson}</span>
+            <select className={FIELD} value={params.who ?? ""} onChange={(e) => set({ who: e.target.value || null })}>
+              <option value="">{words.anyone}</option>
+              {Array.from(names.entries()).map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </PhoneFilter>
+        {Array.from(new Set(failed.map(([, r]) => (r.phase === "failed" ? moduleOffOf(r.code ?? r.message, r.module) : null)).filter((m): m is string => m !== null))).map((m) => (
+          <ModuleOff key={m} module={m} />
+        ))}
+        {failed.filter(([, r]) => r.phase === "failed" && moduleOffOf(r.code ?? r.message, r.module) === null).map(([name, r]) => (
           <p key={name} className="text-sm text-destructive">
             {r.phase === "failed" ? words.unknown(name as "audit" | "grants" | "cash" | "board", r.message) : null}
           </p>

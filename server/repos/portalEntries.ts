@@ -112,6 +112,13 @@ export async function portalEmailsFor(db: Pool, emailKey: string): Promise<strin
  * (`open_role_proposals`), an account (`users`), and forms sent to the village (`submissions`, whose
  * address lives in the form's own JSON). Read-only. Matched on the trimmed, lowercased address.
  */
+/** Whether any account is filed at this address key, so an erasure keyed on the address leaves that account's records alone. */
+export async function hasAccountAt(db: Pool, emailKey: string): Promise<boolean> {
+  if (!emailKey) return false;
+  const [rows] = await db.query<RowDataPacket[]>("SELECT 1 FROM users WHERE LOWER(TRIM(email)) = ? LIMIT 1", [emailKey]);
+  return rows.length > 0;
+}
+
 export async function journeysFor(db: Pool, emailKeys: string[]): Promise<Map<string, VisitorJourney>> {
   const keys = Array.from(new Set(emailKeys.filter(Boolean)));
   const out = new Map<string, VisitorJourney>();

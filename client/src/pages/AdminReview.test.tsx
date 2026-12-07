@@ -568,3 +568,40 @@ describe("a change under Waiting names its batch and links to it in the Batches 
     expect(screen.getByTestId("inbox-status").textContent).toContain("1 decision waiting on you.");
   });
 });
+
+describe("a kind's heading inside a place's group (the admin phone pass, 7 Dec 2026)", () => {
+  const open = (n: number) => ({ key: `open:o${n}`, source: "open", kind: "open_proposal_desk", code: null, summary: `A proposal from outside for Gate Keeper ${n}`, filedAt: "2026-12-06T10:00:00.000Z", batch: null, decideAt: `/open-proposals/o${n}`, touchesPerson: false });
+  const application = { key: "application:a1", source: "application", kind: "seat_application", code: null, summary: "An application for Gate Keeper", filedAt: "2026-12-06T10:00:00.000Z", batch: null, decideAt: "/role-applications/a1", touchesPerson: true };
+  const claim = { key: "claim:c1", source: "claim", kind: "quest.finished", code: null, summary: "Mend the east fence", filedAt: "2026-11-22T16:00:00.000Z", batch: null, decideAt: "/review", touchesPerson: false };
+  const arrange = {
+    groupOf: (s: string) => (s === "open" || s === "application" ? "apart" : "decide"),
+    groups: [
+      { key: "decide", title: "Decide here", line: "Decided on its page." },
+      { key: "apart", title: "Proposals", line: "Listed in the order they arrived." },
+    ],
+  };
+  const heading = (s: string) => document.getElementById(`review-${s}`)!;
+
+  it("a group holding only proposals from outside keeps their heading for a screen reader and does not draw it", async () => {
+    stub({ changes: [], extra: [open(1), open(2), claim] });
+    const { AdminReviewBody } = await import("./AdminReview");
+    render(<AdminReviewBody base="/admin?place=fire" inPlace arrange={arrange as never} />);
+    await screen.findByTestId("row-open:o1");
+    expect(heading("open").getAttribute("data-review-kind-heading")).toBe("quiet");
+    expect(heading("open").className).toContain("sr-only");
+    // A kind that carries its number keeps its heading, drawn one size under the group's.
+    expect(heading("claim").getAttribute("data-review-kind-heading")).toBe("shown");
+    expect(heading("claim").className).not.toContain("sr-only");
+    // The chip says where it came from; the row's own words already say it is a proposal.
+    expect(screen.getByTestId("row-open:o1").textContent).toContain("From outside the village");
+  });
+
+  it("control: a group holding two kinds draws both headings, so a mixed group still says which is which", async () => {
+    stub({ changes: [], extra: [open(1), application] });
+    const { AdminReviewBody } = await import("./AdminReview");
+    render(<AdminReviewBody base="/admin?place=fire" inPlace arrange={arrange as never} />);
+    await screen.findByTestId("row-open:o1");
+    expect(heading("open").getAttribute("data-review-kind-heading")).toBe("shown");
+    expect(heading("application").getAttribute("data-review-kind-heading")).toBe("shown");
+  });
+});

@@ -18,7 +18,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { BTN_NOTICE, BTN_SECONDARY, CHIP_SOFT, H2, HINT, LABEL, LEDE, LINK, TILE } from "@/components/journey/look";
+import { BTN_NOTICE, BTN_SECONDARY, CHIP_SOFT, H2, HINT, LABEL, LEDE, LINK_DOOR, TILE } from "@/components/journey/look";
 import { roadHref } from "@shared/roadDoors";
 import type { RoadStoneId } from "@shared/roadStones";
 import type { RoadItem, RoadStone, RoadView } from "@shared/roadView";
@@ -43,11 +43,11 @@ function Fix({ href, label }: { href: string | null; label: string }) {
   if (!href) return null;
   const to = roadHref(href);
   return to.startsWith("http") ? (
-    <a href={to} target="_blank" rel="noreferrer" className={LINK}>
+    <a href={to} target="_blank" rel="noreferrer" className={LINK_DOOR}>
       {label}
     </a>
   ) : (
-    <Link href={to} className={LINK}>
+    <Link href={to} className={LINK_DOOR}>
       {label}
     </Link>
   );
@@ -113,7 +113,7 @@ function ItemRow({ item, words, token, open, onChanged, focus }: { item: RoadIte
       ) : null}
       {item.seed ? (
         <details className="text-sm">
-          <summary className="cursor-pointer text-muted-foreground">{t({ message: "What it grants", context: "road to launch, a key's details" })}</summary>
+          <summary className="cursor-pointer py-3 text-muted-foreground">{t({ message: "What it grants", context: "road to launch, a key's details" })}</summary>
           <p className="m-0 mt-1">{item.seed.grants}</p>
           <p className="m-0 mt-1 text-muted-foreground">
             {t({ message: `Cost: ${item.seed.cost} Undo: ${item.seed.undo}`, context: "road to launch, a key's cost and undo" })}
@@ -143,14 +143,33 @@ function List({ title, items, words, token, open, onChanged, testId, focus }: { 
   );
 }
 
+/**
+ * SAY IT ONCE (mobile pass, 7 Dec 2026): a key that has its own launch row on this stone is said by that row. The row
+ * carries the key's "What it grants" and the key leaves the Keys and accounts list, so a founder reads each ask once.
+ * A key with no row here keeps its own line.
+ */
+export function sayItOnce(items: readonly RoadItem[]): { rows: RoadItem[]; seeds: RoadItem[] } {
+  const launch = items.filter((it) => it.source === "launch");
+  const ids = new Set(launch.map((it) => it.id));
+  const allSeeds = items.filter((it) => it.source === "seed");
+  const keyOf = new Map<string, RoadItem>();
+  for (const seed of allSeeds) if (seed.row && ids.has(seed.row) && !keyOf.has(seed.row)) keyOf.set(seed.row, seed);
+  return {
+    rows: launch.map((it) => {
+      const key = keyOf.get(it.id);
+      return key?.seed && !it.seed ? { ...it, seed: key.seed } : it;
+    }),
+    seeds: allSeeds.filter((seed) => !(seed.row && ids.has(seed.row))),
+  };
+}
+
 export default function StonePage({ token, view, stone, words, village, isFounder, onChanged, focus = null }: StonePageProps) {
   const { t } = useLingui();
   const here = view.stones.find((s) => s.id === stone) as RoadStone;
   const at = view.stones.findIndex((s) => s.id === stone);
   const before = at > 0 ? view.stones[at - 1] : null;
   const after = at < view.stones.length - 1 ? view.stones[at + 1] : null;
-  const rows = here.items.filter((it) => it.source === "launch");
-  const seeds = here.items.filter((it) => it.source === "seed");
+  const { rows, seeds } = sayItOnce(here.items);
   const needs = here.items.filter((it) => it.source === "need");
   const open = !view.frozen;
   const walked = here.state === "walked";
@@ -158,16 +177,16 @@ export default function StonePage({ token, view, stone, words, village, isFounde
   return (
     <article className="flex flex-col gap-5 p-4 sm:p-6" data-road-stone={stone} data-state={here.state} aria-labelledby="stone-name">
       <nav className="flex flex-wrap items-center gap-3 text-sm" aria-label={t({ message: "Along the road", context: "road to launch, the stone page's way back and on" })}>
-        <StoneLink stone={null} className={LINK}>
+        <StoneLink stone={null} className={LINK_DOOR}>
           <Trans context="road to launch, back to the road">The road</Trans>
         </StoneLink>
         {before ? (
-          <StoneLink stone={before.id} className={LINK}>
+          <StoneLink stone={before.id} className={LINK_DOOR}>
             {t({ message: `Back to ${words.name(before.id)}`, context: "road to launch, the stone before" })}
           </StoneLink>
         ) : null}
         {after ? (
-          <StoneLink stone={after.id} className={LINK}>
+          <StoneLink stone={after.id} className={LINK_DOOR}>
             {t({ message: `On to ${words.name(after.id)}`, context: "road to launch, the stone after" })}
           </StoneLink>
         ) : null}
