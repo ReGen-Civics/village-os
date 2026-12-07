@@ -32,3 +32,21 @@ body:has([data-garden-outside]) [data-mobile-fab],
   min-height: 0;
   padding-bottom: 0;
 }
+/*
+ * The page's own title block (its eyebrow, its h1 and its lede) repeats the name the place's header already shows
+ * (Treasury under "Treasury"). It stays in the page for a screen reader and for search, and is not drawn. Carried from
+ * #2016, narrowed twice: only on a page at one fixed address (`data-garden-outside-named`, outsideAddress.ts
+ * titleRepeatsHeader), because a record's page names the record there; and never a block holding a link, a button or a
+ * field, because hiding it would take a way to act out of reach. Matched by structure, so no member file gains a hook.
+ */
+[data-garden-outside] [data-garden-outside-page][data-garden-outside-named] main#main header:has(> h1):not(:has(a, button, input, select, textarea, [role="button"])) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
