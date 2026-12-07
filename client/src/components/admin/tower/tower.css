@@ -7,9 +7,10 @@
  */
 
 /* The night ground under the Tower's work, inside whatever sheet the shell draws around a page. */
+/* On a phone no inset of its own: the cards line up with the place's rooms row and its rail, at the sheet's own edge. */
 .tower-ground {
   border-radius: 1rem;
-  padding: 1rem;
+  padding: 0;
 }
 @media (min-width: 640px) {
   .tower-ground {

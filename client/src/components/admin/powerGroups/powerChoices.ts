@@ -116,3 +116,12 @@ export function powerChange(before: readonly string[], after: readonly string[])
     removed: ALL_CAPABILITIES.filter((c) => was.has(c) && !now.has(c)),
   };
 }
+
+/**
+ * Whether a power's "does" line says anything its name does not. Where the gate has no consequence sentence the line
+ * falls back to the label, and a card then read its own title twice (admin phone pass, 7 Dec 2026).
+ */
+export function saysMore(choice: Pick<PowerChoice, "label" | "does">): boolean {
+  const plain = (x: string) => x.trim().toLowerCase().replace(/[.:;,!\s]+$/, "");
+  return plain(choice.does) !== "" && plain(choice.does) !== plain(choice.label);
+}

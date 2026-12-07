@@ -175,14 +175,14 @@ export default function MintDesk({ password, tokens, members, mintCap, onChanged
           <Trans>
             Issues from the dedicated mint faucet, with a reason, audited. This village
             can bring at most {capWords} of a token into existence per
-            lunar cycle, counted net of what comes back (ledger.admin_mint_cycle_cap).
+            lunar cycle, counted net of what comes back (the setting Issuance cap per lunar cycle).
           </Trans>
           {" "}{MINT_CAP_SCOPE}{" "}
           <Trans>A busy month of stays or work-exchange quests can use it up before anyone mints anything here.</Trans>
           {" "}<Trans>Minting to your own account is refused.</Trans>{" "}
           {cosignOver > 0
-            ? <Trans>A grant over {cosignWords} waits for a second steward to agree before anything moves (ledger.admin_mint_cosign_over).</Trans>
-            : <Trans>A second steward is not asked for at any amount (ledger.admin_mint_cosign_over is 0).</Trans>}
+            ? <Trans>A grant over {cosignWords} waits for a second steward to agree before anything moves (the setting Second steward needed above).</Trans>
+            : <Trans>A second steward is not asked for at any amount (the setting Second steward needed above is 0).</Trans>}
         </p>
         )}
         <div className={look.formGrid}>

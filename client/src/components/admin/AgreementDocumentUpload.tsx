@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { FileText, Upload } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
+import { BTN_SECONDARY } from "@/components/journey/look";
 
 type Attached = { title: string; sha256: string; size: number } | null;
 
@@ -85,14 +86,27 @@ export default function AgreementDocumentUpload({ password }: { password: string
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder={file ? file.name.replace(/\.pdf$/i, "") : t`Blank takes the file's name`}
-            className="w-full rounded-lg border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-deep/40"
+            className="min-h-11 w-full rounded-lg border border-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-deep/40"
           />
         </div>
         <div>
-          <label htmlFor="agreement-doc-file" className="mb-1 block text-xs font-medium text-foreground">
+          <p id="agreement-doc-file-name" className="mb-1 block text-xs font-medium text-foreground">
             {t({ message: "The PDF", context: "admin confidentiality section" })}
+          </p>
+          {/* The browser's own picker ("Choose File, no file selected") hidden for the eye and kept for the hand: the
+              label around it is the 44px button, and it names the chosen file (mobile pass, 7 Dec 2026). */}
+          <label className={`${BTN_SECONDARY} w-full cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring`}>
+            <Upload className="size-4 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 truncate">{file ? file.name : t({ message: "Choose a PDF", context: "admin confidentiality section, the file picker's button" })}</span>
+            <input
+              id="agreement-doc-file"
+              type="file"
+              accept="application/pdf,.pdf"
+              aria-describedby="agreement-doc-file-name"
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              className="sr-only"
+            />
           </label>
-          <input id="agreement-doc-file" type="file" accept="application/pdf,.pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full text-sm" />
         </div>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">{t`Attaching a new document changes the agreement, so everybody who aligned is asked to align again.`}</p>

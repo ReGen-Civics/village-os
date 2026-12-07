@@ -36,7 +36,7 @@ export default function MemberEmails({ userId, password }: { userId: string; pas
 
   return (
     <details className="text-xs text-foreground" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && void load()}>
-      <summary className="cursor-pointer select-none text-muted-foreground">
+      <summary className="cursor-pointer select-none py-3 text-muted-foreground">
         <Trans context="admin member emails: summary">Email addresses</Trans>
       </summary>
       {failed ? (

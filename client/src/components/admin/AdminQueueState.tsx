@@ -7,8 +7,7 @@
  */
 import { handledOnThisDevice } from "./adminQueueModel";
 import { Trans } from "@lingui/react/macro";
-
-const TAP = "inline-flex min-h-[44px] items-center justify-center rounded-lg px-4 text-base font-medium";
+import { BTN_SECONDARY } from "@/components/journey/look";
 
 export default function AdminQueueState({
   kind,
@@ -22,9 +21,9 @@ export default function AdminQueueState({
   if (kind === "error") {
     return (
       <div role="alert" className="py-12 text-center">
-        <p className="text-base text-gray-900">{message || "The list did not load. Try again in a moment."}</p>
+        <p className="text-base text-foreground">{message || "The list did not load. Try again in a moment."}</p>
         {onRetry && (
-          <button type="button" onClick={onRetry} className={`${TAP} mt-3 bg-teal-deep text-white`}>
+          <button type="button" onClick={onRetry} className={`${BTN_SECONDARY} mt-3`}>
             <Trans context="AdminQueueState, button">Try again
           </Trans></button>
         )}
@@ -34,8 +33,8 @@ export default function AdminQueueState({
   const done = handledOnThisDevice() > 0;
   return (
     <div className="py-12 text-center">
-      <p className="text-lg text-gray-900">{done ? "Done for tonight" : "Nothing is waiting yet"}</p>
-      <p className="mt-1 text-base text-gray-600">
+      <p className="text-lg text-foreground">{done ? "Done for tonight" : "Nothing is waiting yet"}</p>
+      <p className="mt-1 text-base text-muted-foreground">
         {done ? "Nothing is waiting. It will keep until morning." : "New requests will show up here."}
       </p>
     </div>

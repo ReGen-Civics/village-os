@@ -49,8 +49,10 @@ export interface ApplicantChoices {
 export interface LettersAnswer {
   letters: LetterView[];
   choices: {
-    paths: Array<{ id: string; label: string }>;
-    gatherings: Array<{ id: string; title: string; startsAt: string }>;
+    /** `size` is how many walk the path now: a group's size, never who a letter reaches. Absent from an older server. */
+    paths: Array<{ id: string; label: string; size?: number }>;
+    /** `size` is how many came, or said yes where nobody was marked (`came` says which). Absent from an older server. */
+    gatherings: Array<{ id: string; title: string; startsAt: string; size?: number; came?: boolean }>;
     /** The applicant audiences' choices, sent only to a person who holds the applicant desk too (server/routes/commsLetters.ts). */
     applicants?: ApplicantChoices;
   };

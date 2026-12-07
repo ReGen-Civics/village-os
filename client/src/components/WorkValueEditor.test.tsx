@@ -87,3 +87,17 @@ describe("a value saved in a currency the village has since left", () => {
     expect(body.ok && body.valueMinor).toBeNull();
   });
 });
+
+describe("the line on who pays the cash (admin phone pass, 7 Dec 2026)", () => {
+  it("is left out where the host says it once for a list", () => {
+    const draft = draftFrom(null, offered, "CRC");
+    const { unmount } = render(<WorkValueEditor draft={draft} onChange={() => {}} offered={offered} currency="CRC" cadence="once" inputClassName="" hidePayLine />);
+    expect(screen.queryByText(/The village pays the cash itself/)).toBeNull();
+    unmount();
+  });
+  it("control: is said by default", () => {
+    const draft = draftFrom(null, offered, "CRC");
+    render(<WorkValueEditor draft={draft} onChange={() => {}} offered={offered} currency="CRC" cadence="once" inputClassName="" />);
+    expect(screen.getByText(/The village pays the cash itself/)).toBeTruthy();
+  });
+});

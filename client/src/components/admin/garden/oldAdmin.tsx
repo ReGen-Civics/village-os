@@ -29,6 +29,7 @@
  * <Garden> the old admin page names the person (`personKey`), as the guide's
  * dock does, so their setting is the one read.
  */
+import { useLingui } from "@lingui/react/macro";
 import { useGardenWords } from "./speaking";
 
 /**
@@ -44,15 +45,21 @@ export const GARDEN_EXIT = "jw-btn inline-flex min-h-11 items-center justify-cen
 export interface SeeOldAdminProps {
   /** What pressing it does: the page shows this person the old admin, and keeps that choice wherever it keeps it. */
   onPress: () => void;
+  /** On a phone: the brief words show ("Old admin"), and the whole name is what is read aloud. */
+  short?: boolean;
   className?: string;
 }
 
 /** The band's way to the old admin dashboard. Give it to the band as `exit`. */
-export function SeeOldAdmin({ onPress, className = "" }: SeeOldAdminProps) {
+export function SeeOldAdmin({ onPress, short = false, className = "" }: SeeOldAdminProps) {
   const words = useGardenWords();
+  const { t } = useLingui();
+  // The same two messages the garden's words hold (speaking.tsx), so their translations are the ones already made.
+  const brief = t({ message: "Old admin", context: "garden band, the way to the old admin, brief" });
+  const whole = t({ message: "See the old admin dashboard", context: "garden band, the way to the old admin" });
   return (
-    <button type="button" onClick={() => onPress()} className={`${GARDEN_EXIT} ${className}`.trim()}>
-      {words.seeOldAdmin}
+    <button type="button" onClick={() => onPress()} aria-label={short ? whole : undefined} className={`${GARDEN_EXIT} ${className}`.trim()}>
+      {short ? brief : words.seeOldAdmin}
     </button>
   );
 }

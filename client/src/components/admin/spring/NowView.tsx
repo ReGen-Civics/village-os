@@ -10,6 +10,7 @@
  * of one is read or drawn here (the integrations read's `last4` is never touched).
  */
 import { useEffect, useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { BTN_NOTICE, BTN_SECONDARY, CARD_FEATURED, EYEBROW, HINT, LABEL, TILE } from "@/components/journey/look";
 import { nextThing, springFacts, verdictOf, type Fact, type Fix, type NowReads } from "./springFacts";
 import { useSpringWords, type SpringWords } from "./springWords";
@@ -127,8 +128,12 @@ export default function NowView({ reads, open, onReadAgain }: { reads: NowReads;
         ) : null}
 
         {wellLines.length > 0 ? (
-          <details open={wide || undefined} data-spring-quiet="">
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-muted-foreground">{w.wellHeading(wellLines.length)}</summary>
+          <details open={wide || undefined} className="group" data-spring-quiet="">
+            {/* A chevron that turns, so the line reads as something to press (mobile pass, 7 Dec 2026). */}
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-medium text-muted-foreground [&::-webkit-details-marker]:hidden">
+              <ChevronDown aria-hidden="true" className="size-4 shrink-0 -rotate-90 transition-transform group-open:rotate-0" />
+              <span>{w.wellHeading(wellLines.length)}</span>
+            </summary>
             <ul className="list-none">
               {wellLines.map((f) => (
                 <Line key={f.key} fact={f} w={w} open={open} quiet />

@@ -45,7 +45,7 @@ export interface ConnectionLineProps {
   full?: boolean;
 }
 
-/** The state in one sentence, for the one line on every page but Connection. */
+/** The state in one sentence: the one line on every page, and Connection's line above the checklist that names each step. */
 export function shortLineOf(state: ConnectionState, words: TowerWords): string {
   if (state.kind === "not-connected") return state.sends ? words.shortStepsLeft(state.left) : words.shortNotConnected(state.left);
   return lineOf(state, words);
@@ -113,7 +113,8 @@ export default function ConnectionLine({ password, words, data, failed, apply, r
   return (
     <section aria-label={words.viewConnection} className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5" data-tower-line={state.kind}>
       <p role="status" aria-live="polite" className="text-base text-foreground">
-        {lineOf(state, words)}{" "}
+        {/* The steps' names are the checklist right below on Connection, so the line counts them and names none. */}
+        {shortLineOf(state, words)}{" "}
         {data.sender?.line && (
           <button type="button" onClick={() => setSenderOpen((o) => !o)} aria-expanded={senderOpen} className={`${LINK} inline-flex min-h-11 items-center text-sm`}>
             {senderOpen ? words.closeSender : words.changeSender}

@@ -53,6 +53,38 @@ describe("the kit's page in the garden", () => {
     expect(screen.getByTestId("page")).toBeTruthy();
   });
 
+  it("hands the place's name and rooms to the kit's head, so a phone reads them before the place's rail (mobile pass, 7 Dec 2026)", () => {
+    render(<AdminGardenShell {...props({ tab: "ledger" })} />);
+    const head = document.querySelector("[data-kit-head] [data-garden-place-head='store']");
+    expect(head).toBeTruthy();
+    expect(head!.querySelector("nav")).toBeTruthy();
+    // The section keeps the page and labels itself by the name, which now stands in the head.
+    const section = document.querySelector('section[data-garden-place="store"]')!;
+    expect(section.querySelector("nav")).toBeNull();
+    expect(document.getElementById(section.getAttribute("aria-labelledby")!)!.closest("[data-kit-head]")).toBeTruthy();
+    // CONTROL: without the kit, the name and rooms stay at the top of the section.
+    cleanup();
+    render(<AdminGardenShell {...props({ tab: "ledger", find: undefined })} />);
+    expect(document.querySelector("[data-kit-head]")).toBeNull();
+    expect(document.querySelector('section[data-garden-place="store"] nav')).toBeTruthy();
+  });
+
+  it("on a phone keeps the place's name for a screen reader only when the header already names the place", () => {
+    const header = (title: unknown) => <div data-testid="header">{title ? "named" : "unnamed"}</div>;
+    // With its own views, the Store is named in the header ("The Store"), so its own name gives way on a phone.
+    render(<AdminGardenShell {...props({ tab: "ledger", header, onOpenView: vi.fn() })} />);
+    expect(screen.getByTestId("header").textContent).toBe("named");
+    const name = document.querySelector("[data-garden-place-name]")!;
+    expect(name.className).toContain("max-md:sr-only");
+    // It stays in the page for a screen reader: hidden by class, never removed.
+    expect(name.querySelector("h2")?.textContent).toBeTruthy();
+    // CONTROL: where the header names no place, the place's own name shows on a phone too.
+    cleanup();
+    render(<AdminGardenShell {...props({ tab: "ledger", header })} />);
+    expect(screen.getByTestId("header").textContent).toBe("unnamed");
+    expect(document.querySelector("[data-garden-place-name]")!.className).not.toContain("sr-only");
+  });
+
   it("without Find handed in, the garden is drawn as before, with the guide in the frame's own slot", () => {
     render(<AdminGardenShell {...props({ find: undefined })} />);
     expect(document.querySelector("[data-kit-side-panel]")).toBeNull();
