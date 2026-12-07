@@ -56,6 +56,7 @@ import { ensureMemberNo, mapSession, memberNo, namesFor, type MemberLookup, type
 import { SESSION_SOMEONE, isItemAim, type ItemAim } from "../../shared/sessions";
 import { liveSeatIdsFor } from "../../shared/sessionTasks";
 import {
+  LIBRARY_COPY,
   LIBRARY_LIMITS,
   LIBRARY_MINUTES,
   LIBRARY_NOTICES,
@@ -71,6 +72,9 @@ import {
   isLibraryStatus,
   maySendTension,
   mayTakeInto,
+  maySettleIn,
+  readDay,
+  type SettledAs,
   planTakes,
   tensionAsItem,
   type LibraryCard,
@@ -118,6 +122,13 @@ export interface LibraryRec extends LibrarySubject {
   settledAt: string | null;
   /** The meeting it waits for (0401): a rhythm's key, or null for the circle's next meeting, whichever rhythm. */
   rhythmKey: string | null;
+  /** The two questions asked when it was added (0460). */
+  outcomeWanted: string | null;
+  neededBy: string | null;
+  /** How a room settled it without its agenda (0460), and the answer. */
+  settledAs: SettledAs | null;
+  resolution: string | null;
+  settledByNo: number | null;
 }
 
 export function mapLibrary(r: RowDataPacket | Record<string, unknown>): LibraryRec {
@@ -136,7 +147,34 @@ export function mapLibrary(r: RowDataPacket | Record<string, unknown>): LibraryR
     createdAt: toIso(r.created_at) ?? new Date(0).toISOString(),
     settledAt: toIso(r.settled_at),
     rhythmKey: r.rhythm_key == null || r.rhythm_key === "" ? null : String(r.rhythm_key),
+    outcomeWanted: r.outcome_wanted == null || r.outcome_wanted === "" ? null : String(r.outcome_wanted),
+    neededBy: dayOf(r.needed_by),
+    settledAs: r.settled_as === "resolved" || r.settled_as === "dismissed" ? r.settled_as : null,
+    resolution: r.resolution == null || r.resolution === "" ? null : String(r.resolution),
+    settledByNo: r.settled_by_no == null ? null : Number(r.settled_by_no),
   };
+}
+
+/** A DATE column as YYYY-MM-DD, whichever way the driver hands it back. */
+function dayOf(v: unknown): string | null {
+  if (v == null || v === "") return null;
+  if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, "0")}-${String(v.getDate()).padStart(2, "0")}`;
+  return readDay(String(v).slice(0, 10));
+}
+
+/**
+ * Each item's other circles (0460), read in one query and set on the records, so every rule that asks who may see
+ * an item or which room may take it reads them. Every door that reads rows for a rule calls this first.
+ */
+export async function withAlso<R extends LibraryRec>(q: Pool | PoolConnection, recs: R[]): Promise<R[]> {
+  if (!recs.length) return recs;
+  const by = new Map<number, string[]>();
+  for (const r of await store.alsoCircleRows(q, recs.map((x) => x.id))) {
+    const id = Number(r.library_id);
+    by.set(id, [...(by.get(id) ?? []), String(r.circle_id)]);
+  }
+  for (const r of recs) r.alsoCircleIds = by.get(r.id) ?? [];
+  return recs;
 }
 
 /** Every circle's rhythms by `<circle>|<key>`, with their names: what an item's meeting is checked and named against. */
@@ -230,6 +268,11 @@ async function cardsFor(pool: Pool, recs: readonly LibraryRec[], viewer: Library
       canMoveCircle: rights.circle && r.status === "waiting",
       canWithdraw: rights.withdraw,
       canBringAgain: rights.bringAgain && r.status === "taken_up",
+      alsoCircles: (r.alsoCircleIds ?? []).filter((c) => c !== r.circleId).map((c) => ({ id: c, name: deps.circleName(c) ?? c })),
+      outcomeWanted: r.outcomeWanted,
+      neededBy: r.neededBy,
+      settledAs: r.status === "taken_up" ? r.settledAs : null,
+      resolution: r.status === "taken_up" && r.settledAs === "resolved" ? r.resolution : null,
     };
   });
 }
@@ -242,8 +285,8 @@ export async function libraryFor(pool: Pool, who: LibraryAsker, deps: LibraryDep
   const no = await memberNo(pool, who.userId);
   const viewer = await libraryViewer(pool, { userId: who.userId, no, admin: who.admin }, deps);
   const since = new Date(now.getTime() - LIBRARY_LIMITS.takenUpDays * 24 * 60 * 60 * 1000);
-  const live = (await store.liveRows(pool, { admin: viewer.admin, no, standing: Array.from(viewer.standing), limit: LIVE_LIMIT })).map(mapLibrary);
-  const up = (await store.takenUpRows(pool, { admin: viewer.admin, no, since, limit: LIBRARY_LIMITS.takenUpShown })).map(mapLibrary);
+  const live = await withAlso(pool, (await store.liveRows(pool, { admin: viewer.admin, no, standing: Array.from(viewer.standing), limit: LIVE_LIMIT })).map(mapLibrary));
+  const up = await withAlso(pool, (await store.takenUpRows(pool, { admin: viewer.admin, no, since, limit: LIBRARY_LIMITS.takenUpShown })).map(mapLibrary));
   // The SQL already asked who may see each row; the contract's rule says it again, so a change to one is caught by the other.
   const items = await cardsFor(pool, [...live.filter((r) => canSeeBrought(r, viewer)), ...up], viewer, deps);
   return { items, myCircleIds: Array.from(viewer.standing).sort() };
@@ -261,7 +304,7 @@ export async function libraryFor(pool: Pool, who: LibraryAsker, deps: LibraryDep
 async function visible(q: Pool | PoolConnection, id: number, viewer: LibraryViewer, lock = false): Promise<LibraryRec | null> {
   const rows = await store.itemRow(q, id, lock);
   if (!rows.length) return null;
-  const rec = mapLibrary(rows[0]);
+  const [rec] = await withAlso(q, [mapLibrary(rows[0])]);
   if (!canSeeBrought(rec, viewer)) return null;
   if (rec.status !== "taken_up" || viewer.admin) return rec;
   if (viewer.no != null && viewer.no > 0 && rec.broughtByNo === viewer.no) return rec;
@@ -288,7 +331,9 @@ export async function bringItem(
   if (input.value.rhythmKey && !(await rhythmNames(pool)).has(`${input.value.circleId}|${input.value.rhythmKey}`)) return refuse(400, LIBRARY_REFUSALS.meetingUnknown);
   const no = await ensureMemberNo(pool, who.userId, now);
   if ((await store.waitingCountBy(pool, no)) >= LIBRARY_LIMITS.waitingPerMember) return refuse(409, LIBRARY_REFUSALS.tooManyWaiting);
-  const id = await store.insertItemRow(pool, { ...input.value, broughtByNo: no, now });
+  const { alsoCircleIds, ...row } = input.value;
+  const id = await store.insertItemRow(pool, { ...row, broughtByNo: no, now });
+  if (alsoCircleIds?.length) await store.writeAlsoCircles(pool, id, alsoCircleIds);
   const viewer = await libraryViewer(pool, { userId: who.userId, no, admin: who.admin }, deps);
   const item = await oneCard(pool, id, viewer, deps);
   if (!item) throw new Error("live sessions: an item just brought could not be read back");
@@ -430,11 +475,22 @@ export async function changeItem(
     if (rhythmKey && (!circleId || !(await rhythmNames(conn)).has(`${circleId}|${rhythmKey}`))) return refuse(400, LIBRARY_REFUSALS.meetingUnknown);
     // Which of its circle's meetings it waits for is part of its words: the room's hosts may move it between them.
     const wordsMove = words.title !== rec.title || words.aim !== rec.aim || noteMoves || (!circleMoves && rhythmKey !== rec.rhythmKey);
+    // The two questions (0460) are words; its other circles are its audience, as its circle is.
+    const asked = {
+      outcomeWanted: p.outcomeWanted === undefined ? rec.outcomeWanted : p.outcomeWanted,
+      neededBy: p.neededBy === undefined ? rec.neededBy : p.neededBy,
+    };
+    const askedMoves = asked.outcomeWanted !== rec.outcomeWanted || asked.neededBy !== rec.neededBy;
+    const also = p.alsoCircleIds === undefined ? (circleMoves ? [] : (rec.alsoCircleIds ?? [])) : p.alsoCircleIds;
+    const alsoMoves = also.join("|") !== (rec.alsoCircleIds ?? []).join("|");
     const rights = broughtRights(rec, viewer);
-    if (wordsMove && !rights.words) return refuse(403, LIBRARY_REFUSALS.wordsNotYours);
-    if (circleMoves && !rights.circle) return refuse(403, LIBRARY_REFUSALS.circleNotYours);
-    if (!wordsMove && !circleMoves) return done(null);
+    if ((wordsMove || askedMoves) && !rights.words) return refuse(403, LIBRARY_REFUSALS.wordsNotYours);
+    if ((circleMoves || alsoMoves) && !rights.circle) return refuse(403, LIBRARY_REFUSALS.circleNotYours);
+    if (!wordsMove && !circleMoves && !askedMoves && !alsoMoves) return done(null);
     if (rec.status !== "waiting") return refuse(409, LIBRARY_REFUSALS.notWaiting);
+    if (askedMoves) await store.writeAsked(conn, id, { ...asked, now });
+    if (alsoMoves) await store.writeAlsoCircles(conn, id, also);
+    if (!wordsMove && !circleMoves) return done(null);
     const own = known != null && known > 0 && rec.broughtByNo === known;
     // An admin who never touched a session gets their number now, so the card can say who changed it.
     const editor = own ? known! : (known ?? (await ensureMemberNo(pool, who.userId, now)));
@@ -501,8 +557,12 @@ export async function roomLibrary(pool: Pool, sessionId: number, who: LibraryAsk
   const roomCircleId = rows[0].circle_id == null ? null : String(rows[0].circle_id);
   const no = await memberNo(pool, who.userId);
   const viewer = await libraryViewer(pool, { userId: who.userId, no, admin: who.admin }, deps);
-  const live = (await store.liveRows(pool, { admin: viewer.admin, no, standing: Array.from(viewer.standing), limit: LIVE_LIMIT })).map(mapLibrary);
-  return cardsFor(pool, live.filter((r) => mayTakeInto(r, viewer, roomCircleId)), viewer, deps);
+  const live = await withAlso(pool, (await store.liveRows(pool, { admin: viewer.admin, no, standing: Array.from(viewer.standing), limit: LIVE_LIMIT })).map(mapLibrary));
+  const hosts = { circleId: roomCircleId, facilitatorNo: Number(rows[0].facilitator_no), secretaryNo: rows[0].secretary_no == null ? null : Number(rows[0].secretary_no) };
+  const cards = await cardsFor(pool, live.filter((r) => mayTakeInto(r, viewer, roomCircleId)), viewer, deps);
+  // Resolve or dismiss it here (0460): the room's hosts, whoever brought it, and admins.
+  const settle = new Set(live.filter((r) => maySettleIn(r, viewer, hosts)).map((r) => r.id));
+  return cards.map((c) => ({ ...c, canSettle: settle.has(c.id) }));
 }
 
 // ── Taking, inside the room's transaction ───────────────────────────────────
@@ -527,7 +587,7 @@ export async function lockForTaking(
   alreadyHere: ReadonlySet<number> = new Set(),
 ): Promise<{ ok: true; take: LibraryRec[] } | { ok: false }> {
   const wanted = ids.filter((id) => !alreadyHere.has(id));
-  const locked = (await store.rowsByIds(conn, wanted, true)).map(mapLibrary);
+  const locked = await withAlso(conn, (await store.rowsByIds(conn, wanted, true)).map(mapLibrary));
   return planTakes(ids, locked, viewer, roomCircleId, alreadyHere);
 }
 
@@ -577,6 +637,86 @@ export async function writeTakes(
     out.push({ takeId, libraryId: rec.id, broughtByNo: rec.broughtByNo, title: rec.title });
   }
   return out;
+}
+
+// ── Settling in a room without its agenda (0460) ────────────────────────────
+
+/** One item a room resolved or dismissed, for the notice that goes out after the commit. */
+export interface RoomSettledRecord {
+  libraryId: number;
+  broughtByNo: number;
+  title: string;
+  as: SettledAs;
+  /** When it was settled: an item added again and settled again is a new event. */
+  at: number;
+}
+
+/**
+ * Settle one waiting item from an open room, inside the room's transaction, after the session row is locked: the item
+ * is locked, its other circles read, and the rule asked (`maySettleIn`). A resolved item writes one line into the
+ * room's record, so the answer is kept where the room keeps everything it said. The caller has checked the entries'
+ * room when resolving.
+ */
+export async function settleInRoom(
+  conn: PoolConnection,
+  t: {
+    sessionId: number;
+    libraryId: number;
+    as: SettledAs;
+    answer: string | null;
+    viewer: LibraryViewer;
+    room: { circleId: string | null; facilitatorNo: number; secretaryNo: number | null };
+    actorNo: number;
+    now: Date;
+  },
+): Promise<{ ok: true; settled: RoomSettledRecord } | { ok: false; status: number; error: string }> {
+  const rows = await store.itemRow(conn, t.libraryId, true);
+  if (!rows.length) return { ok: false, status: 404, error: LIBRARY_REFUSALS.notFound };
+  const [rec] = await withAlso(conn, [mapLibrary(rows[0])]);
+  if (!canSeeBrought(rec, t.viewer)) return { ok: false, status: 404, error: LIBRARY_REFUSALS.notFound };
+  if (rec.status !== "waiting") return { ok: false, status: 409, error: LIBRARY_REFUSALS.moved };
+  if (!maySettleIn(rec, t.viewer, t.room)) return { ok: false, status: 403, error: LIBRARY_REFUSALS.settleNotYours };
+  if (!(await store.settleItem(conn, { id: rec.id, as: t.as, answer: t.answer, byNo: t.actorNo, sessionId: t.sessionId, now: t.now }))) {
+    return { ok: false, status: 409, error: LIBRARY_REFUSALS.moved };
+  }
+  if (t.as === "resolved" && t.answer) {
+    await room.insertEntry(conn, {
+      sessionId: t.sessionId,
+      itemId: null,
+      kind: "note",
+      text: LIBRARY_COPY.resolvedEntry(rec.title, t.answer),
+      authorNo: t.actorNo,
+      ownerSeatId: null,
+      dueOn: null,
+      now: t.now,
+    });
+  }
+  return { ok: true, settled: { libraryId: rec.id, broughtByNo: rec.broughtByNo, title: rec.title, as: t.as, at: t.now.getTime() } };
+}
+
+/** After the commit, best effort: whoever brought it hears how the room settled it, unless they settled it themselves. */
+export async function noticesAfterRoomSettle(
+  pool: Pool,
+  deps: LibraryNoticeDeps,
+  s: { sessionTitle: string; actorNo: number; settled: RoomSettledRecord },
+): Promise<void> {
+  const t = s.settled;
+  if (t.broughtByNo === s.actorNo || t.broughtByNo <= 0) return;
+  try {
+    const userId = (await room.memberUserIdRows(pool, [t.broughtByNo])).map((r) => String(r.user_id))[0];
+    if (!userId) return;
+    await deps.notify({
+      userId,
+      type: "session_item_settled",
+      title: t.as === "resolved" ? LIBRARY_NOTICES.resolved(s.sessionTitle) : LIBRARY_NOTICES.dismissed(s.sessionTitle),
+      body: t.title,
+      link: broughtLink(t.libraryId),
+      // One notice per settling and person: an item added again and settled again is a new settling, at a new instant.
+      dedupeKey: `session-library-settled:${t.libraryId}:${t.at}:${userId}`,
+    });
+  } catch (e) {
+    console.error("[sessions] the person whose item was settled was not told", e);
+  }
 }
 
 /** Whoever wrote an item's note as it stands, and so whose entry it becomes in the room. */

@@ -220,7 +220,37 @@ export const LIBRARY_LIMITS = {
   takenUpDays: 89,
   /** And at most this many of them. */
   takenUpShown: 30,
+  /** "What would settle it?", one line (0460). */
+  outcomeWanted: 300,
+  /** A room's short answer when it resolves an item on the spot (0460). */
+  resolution: 300,
+  /** The circles one item may be suggested for, its own first (0460). */
+  circles: 6,
 } as const;
+
+/**
+ * How a room settled an item without its agenda (0460, the lead, 7 Dec 2026): resolved on the spot with a short
+ * answer, or dismissed from the library. A settled item keeps the status taken_up, so the previous release reads it
+ * as taken up and "Add it again" undoes it; `settledAs` says which.
+ */
+export const SETTLED_AS = ["resolved", "dismissed"] as const;
+export type SettledAs = (typeof SETTLED_AS)[number];
+
+/** A day as YYYY-MM-DD that is a real date, or null. */
+export function readDay(v: unknown): string | null {
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v.trim())) return null;
+  const d = new Date(`${v.trim()}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v.trim() ? null : v.trim();
+}
+
+/**
+ * The room's suggestions in order (the lead, 7 Dec 2026): whatever is needed soonest first, then the newest, then the
+ * higher id, so two items brought in the same second keep one order.
+ */
+export function suggestionOrder(a: Pick<LibraryCard, "neededBy" | "broughtAt" | "id">, b: Pick<LibraryCard, "neededBy" | "broughtAt" | "id">): number {
+  const by = (c: Pick<LibraryCard, "neededBy">) => c.neededBy ?? "9999-12-31";
+  return by(a).localeCompare(by(b)) || (Date.parse(b.broughtAt) || 0) - (Date.parse(a.broughtAt) || 0) || b.id - a.id;
+}
 
 /** The minutes an item gets on the agenda, by its aim. The room changes them as it likes. */
 export const LIBRARY_MINUTES: Record<ItemAim, number> = { report: 5, explore: 10, decide: 15 };
@@ -275,6 +305,18 @@ export interface LibraryCard {
   canBringAgain: boolean;
   /** Where it came from, when it was a tension: a role's, or a room's. */
   source: LibrarySource | null;
+  /** The other circles it is suggested for, beyond `circleId` (0460). Absent from an older server. */
+  alsoCircles?: Array<{ id: string; name: string }>;
+  /** "What would settle it?" in the bringer's words, or null (0460). */
+  outcomeWanted?: string | null;
+  /** YYYY-MM-DD it is needed by, or null (0460). */
+  neededBy?: string | null;
+  /** How a room settled it without its agenda, or null (0460). */
+  settledAs?: SettledAs | null;
+  /** The room's short answer when it was resolved, or null. */
+  resolution?: string | null;
+  /** Resolve or dismiss it here: only on an open room's own list (GET /api/sessions/:id/library). */
+  canSettle?: boolean;
 }
 
 export interface LibraryPayload {
@@ -292,6 +334,21 @@ export interface LibraryInput {
   circleId?: string | null;
   /** One of that circle's rhythms by key, or null for its next meeting, whichever rhythm. Needs a circle. */
   rhythmKey?: string | null;
+  /** Every circle it is suggested for, its own first; when sent, the first is its circle (0460). */
+  circleIds?: string[];
+  outcomeWanted?: string | null;
+  neededBy?: string | null;
+}
+
+/** What settling an item in a room sends (POST /api/sessions/:id/library/:itemId/settle). */
+export interface SettleInput {
+  as: SettledAs;
+  /** Needed to resolve: how the room settled it, in one short line. */
+  answer?: string;
+}
+
+export function roomSettleUrl(sessionId: number, itemId: number): string {
+  return `${SESSIONS_API}/${sessionId}/library/${itemId}/settle`;
 }
 
 /**
@@ -315,6 +372,13 @@ export interface LibrarySubject {
   circleId: string | null;
   broughtByNo: number;
   status: LibraryStatus;
+  /** The other circles it is suggested for (0460). Their people read it, and their rooms may take it. */
+  alsoCircleIds?: readonly string[];
+}
+
+/** Every circle an item is for: its own, then the others. Empty for an item for no circle in particular. */
+export function circlesOf(item: Pick<LibrarySubject, "circleId" | "alsoCircleIds">): string[] {
+  return item.circleId == null ? [] : [item.circleId, ...(item.alsoCircleIds ?? []).filter((c) => c !== item.circleId)];
 }
 
 /**
@@ -345,8 +409,8 @@ function brought(item: Pick<LibrarySubject, "broughtByNo">, viewer: LibraryViewe
  * A member may bring something to a circle they are not in, the way a tension
  * is raised with the circle that holds it, and they always see their own.
  */
-export function canSeeBrought(item: Pick<LibrarySubject, "circleId" | "broughtByNo">, viewer: LibraryViewer): boolean {
-  return brought(item, viewer) || viewer.admin || item.circleId == null || viewer.standing.has(item.circleId);
+export function canSeeBrought(item: Pick<LibrarySubject, "circleId" | "broughtByNo" | "alsoCircleIds">, viewer: LibraryViewer): boolean {
+  return brought(item, viewer) || viewer.admin || item.circleId == null || circlesOf(item).some((c) => viewer.standing.has(c));
 }
 
 export interface LibraryRights {
@@ -390,7 +454,22 @@ export function broughtRights(item: Pick<LibrarySubject, "circleId" | "broughtBy
 /** May this viewer take this item into a session of `roomCircleId` (null: a session with no circle). */
 export function mayTakeInto(item: LibrarySubject, viewer: LibraryViewer, roomCircleId: string | null): boolean {
   if (item.status !== "waiting" || !canSeeBrought(item, viewer)) return false;
-  return item.circleId == null || item.circleId === roomCircleId;
+  return item.circleId == null || (roomCircleId != null && circlesOf(item).includes(roomCircleId));
+}
+
+/**
+ * May this person resolve or dismiss a waiting item from this open room (0460): the room's facilitator or secretary,
+ * whoever brought it, and admins, and only an item the room may take (it waits, they may see it, it fits the room's
+ * circle). Everybody else in the room adds it to the agenda as before.
+ */
+export function maySettleIn(
+  item: LibrarySubject,
+  viewer: LibraryViewer,
+  room: { circleId: string | null; facilitatorNo: number; secretaryNo: number | null },
+): boolean {
+  if (!mayTakeInto(item, viewer, room.circleId)) return false;
+  const no = viewer.no != null && viewer.no > 0 ? viewer.no : null;
+  return viewer.admin || brought(item, viewer) || (no != null && (room.facilitatorNo === no || room.secretaryNo === no));
 }
 
 /**
@@ -443,32 +522,85 @@ function readMeeting(v: unknown): Clean<string | null> {
   return key ? { ok: true, value: key } : { ok: false, status: 400, error: LIBRARY_REFUSALS.meetingUnknown };
 }
 
+/**
+ * Every circle an item is for, from `circleIds` (0460): each a live circle, each once, at most LIBRARY_LIMITS.circles.
+ * The first is its circle. `circleId`, when sent too, must be among them and goes first. Null when not sent.
+ */
+function readCircles(b: Record<string, unknown>, circleIds: ReadonlySet<string>): Clean<string[] | null> {
+  if (!has(b, "circleIds")) return { ok: true, value: null };
+  const raw = b.circleIds;
+  if (raw === null) return { ok: true, value: [] };
+  if (!Array.isArray(raw) || raw.length > LIBRARY_LIMITS.circles) return { ok: false, status: 400, error: LIBRARY_REFUSALS.tooManyCircles };
+  const out: string[] = [];
+  for (const v of raw) {
+    if (typeof v !== "string" || !circleIds.has(v)) return { ok: false, status: 400, error: SESSION_REFUSALS.circleUnknown };
+    if (!out.includes(v)) out.push(v);
+  }
+  if (has(b, "circleId") && b.circleId != null && b.circleId !== "") {
+    const first = String(b.circleId);
+    if (!out.includes(first)) return { ok: false, status: 400, error: SESSION_REFUSALS.circleUnknown };
+    return { ok: true, value: [first, ...out.filter((c) => c !== first)] };
+  }
+  return { ok: true, value: out };
+}
+
+/** The two questions an item is asked when it is added (0460), each optional. */
+function readAsked(b: Record<string, unknown>): Clean<{ outcomeWanted?: string | null; neededBy?: string | null }> {
+  const out: { outcomeWanted?: string | null; neededBy?: string | null } = {};
+  if (has(b, "outcomeWanted")) out.outcomeWanted = cleanLine(b.outcomeWanted, LIBRARY_LIMITS.outcomeWanted) || null;
+  if (has(b, "neededBy")) {
+    if (b.neededBy === null || b.neededBy === "") out.neededBy = null;
+    else {
+      const day = readDay(b.neededBy);
+      if (!day) return { ok: false, status: 400, error: LIBRARY_REFUSALS.neededByBad };
+      out.neededBy = day;
+    }
+  }
+  return { ok: true, value: out };
+}
+
 /** A new item's fields, cleaned and clipped. The circle is checked against the village's live circles. */
 export function cleanBrought(
   raw: unknown,
   circleIds: ReadonlySet<string>,
-): Clean<{ title: string; aim: ItemAim | null; note: string | null; circleId: string | null; rhythmKey?: string }> {
+): Clean<{ title: string; aim: ItemAim | null; note: string | null; circleId: string | null; rhythmKey?: string; alsoCircleIds?: string[]; outcomeWanted?: string | null; neededBy?: string | null }> {
   const b = bodyOf(raw);
   const title = cleanLine(b.title, LIBRARY_LIMITS.title);
   if (!title) return { ok: false, status: 400, error: SESSION_REFUSALS.itemTitleNeeded };
   const aim = readAim(b.aim);
   if (!aim.ok) return aim;
-  const circle = readCircle(b.circleId, circleIds);
+  const many = readCircles(b, circleIds);
+  if (!many.ok) return many;
+  const circle = many.value ? ({ ok: true, value: many.value[0] ?? null } as const) : readCircle(b.circleId, circleIds);
   if (!circle.ok) return circle;
+  const asked = readAsked(b);
+  if (!asked.ok) return asked;
   const meeting = readMeeting(b.rhythmKey);
   if (!meeting.ok) return meeting;
   if (meeting.value && !circle.value) return { ok: false, status: 400, error: LIBRARY_REFUSALS.meetingUnknown };
   // A key only when one was named, so an item for the circle's next meeting reads as it always did.
-  return { ok: true, value: { title, aim: aim.value, note: cleanText(b.note, LIBRARY_LIMITS.note), circleId: circle.value, ...(meeting.value ? { rhythmKey: meeting.value } : {}) } };
+  return {
+    ok: true,
+    value: {
+      title,
+      aim: aim.value,
+      note: cleanText(b.note, LIBRARY_LIMITS.note),
+      circleId: circle.value,
+      ...(meeting.value ? { rhythmKey: meeting.value } : {}),
+      // Only what was sent, so an item added the old way reads as it always did.
+      ...(many.value && many.value.length > 1 ? { alsoCircleIds: many.value.slice(1) } : {}),
+      ...asked.value,
+    },
+  };
 }
 
 /** The fields a change sends. A key left out is left alone; a note sent empty is cleared. */
 export function cleanBroughtPatch(
   raw: unknown,
   circleIds: ReadonlySet<string>,
-): Clean<{ title?: string; aim?: ItemAim | null; note?: string | null; circleId?: string | null; rhythmKey?: string | null }> {
+): Clean<{ title?: string; aim?: ItemAim | null; note?: string | null; circleId?: string | null; rhythmKey?: string | null; alsoCircleIds?: string[]; outcomeWanted?: string | null; neededBy?: string | null }> {
   const b = bodyOf(raw);
-  const out: { title?: string; aim?: ItemAim | null; note?: string | null; circleId?: string | null; rhythmKey?: string | null } = {};
+  const out: { title?: string; aim?: ItemAim | null; note?: string | null; circleId?: string | null; rhythmKey?: string | null; alsoCircleIds?: string[]; outcomeWanted?: string | null; neededBy?: string | null } = {};
   if (has(b, "title")) {
     const title = cleanLine(b.title, LIBRARY_LIMITS.title);
     if (!title) return { ok: false, status: 400, error: SESSION_REFUSALS.itemTitleNeeded };
@@ -480,17 +612,35 @@ export function cleanBroughtPatch(
     out.aim = aim.value;
   }
   if (has(b, "note")) out.note = cleanText(b.note, LIBRARY_LIMITS.note);
-  if (has(b, "circleId")) {
+  const many = readCircles(b, circleIds);
+  if (!many.ok) return many;
+  if (many.value) {
+    out.circleId = many.value[0] ?? null;
+    out.alsoCircleIds = many.value.slice(1);
+  } else if (has(b, "circleId")) {
     const circle = readCircle(b.circleId, circleIds);
     if (!circle.ok) return circle;
     out.circleId = circle.value;
   }
+  const asked = readAsked(b);
+  if (!asked.ok) return asked;
+  Object.assign(out, asked.value);
   if (has(b, "rhythmKey")) {
     const meeting = readMeeting(b.rhythmKey);
     if (!meeting.ok) return meeting;
     out.rhythmKey = meeting.value;
   }
   return { ok: true, value: out };
+}
+
+/** What settling an item sends (0460): resolved needs a short answer; dismissed takes none. */
+export function cleanSettle(raw: unknown): Clean<{ as: SettledAs; answer: string | null }> {
+  const b = bodyOf(raw);
+  if (b.as !== "resolved" && b.as !== "dismissed") return { ok: false, status: 400, error: LIBRARY_REFUSALS.settleHow };
+  if (b.as === "dismissed") return { ok: true, value: { as: "dismissed", answer: null } };
+  const answer = cleanLine(b.answer, LIBRARY_LIMITS.resolution);
+  if (!answer) return { ok: false, status: 400, error: LIBRARY_REFUSALS.answerNeeded };
+  return { ok: true, value: { as: "resolved", answer } };
 }
 
 /**
@@ -608,6 +758,29 @@ export const LIBRARY_COPY = {
   showLess: "Show less",
   loadFailed: "The agenda items didn't load. Try again in a moment.",
   failed: "That did not go through. Try again in a moment.",
+  /** The questions asked when an item is added (0460). */
+  alsoCirclesLabel: "Suggest it for other circles too",
+  alsoCirclesHint: "Their sessions will see it as well.",
+  outcomeLabel: "What would settle it?",
+  outcomePlaceholder: "Optional. A decision, an answer, a date...",
+  neededByLabel: "Needed by",
+  neededByHint: "Optional. Suggestions show what is needed soonest first.",
+  /** On a card. */
+  settleWith: (outcome: string): string => `Settled when: ${outcome}`,
+  neededByOn: (date: string): string => `Needed by ${date}`,
+  alsoFor: (names: string): string => `Also for ${names}`,
+  /** The room's card (0460). */
+  suggestedTitle: "Suggested for this meeting",
+  resolve: "Resolve it now",
+  resolveLabel: "How was it settled?",
+  resolvePlaceholder: "One short line for the record",
+  resolveYes: "Save the answer",
+  dismiss: "Dismiss",
+  dismissConfirm: "Dismiss it from the library? The person who added it can add it again.",
+  dismissYes: "Dismiss it",
+  settling: "Saving...",
+  /** The line the room's record keeps for an item resolved on the spot. */
+  resolvedEntry: (title: string, answer: string): string => `Resolved from the agenda items: ${title}. ${answer}`,
 } as const;
 
 /** The line a card says about where it came from, keyed by the source union. */
@@ -655,6 +828,12 @@ export const LIBRARY_STATUS_LINE: Record<LibraryStatus, (s: { title: string | nu
   taken_up: ({ title, date }) => (title && date ? `Taken up in ${title} on ${date}` : date ? `Taken up on ${date}` : "Taken up"),
 };
 
+/** The line for an item a room settled without its agenda (0460), keyed by the union. */
+export const LIBRARY_SETTLED_LINE: Record<SettledAs, (s: { title: string | null; date: string | null; answer: string | null }) => string> = {
+  resolved: ({ title, date, answer }) => `${title && date ? `Resolved in ${title} on ${date}` : date ? `Resolved on ${date}` : "Resolved"}${answer ? `: ${answer}` : ""}`,
+  dismissed: ({ title, date }) => (title && date ? `Dismissed in ${title} on ${date}` : date ? `Dismissed on ${date}` : "Dismissed"),
+};
+
 /** The sentence each refusal carries in `{ error }`. */
 export const LIBRARY_REFUSALS = {
   notFound: "That item isn't here.",
@@ -674,6 +853,11 @@ export const LIBRARY_REFUSALS = {
   alreadySent: "That tension has been sent to agenda items already.",
   circleGone: "That circle isn't one of the village's circles now. Choose again.",
   meetingUnknown: "That meeting isn't one of this circle's. Choose again, or any meeting.",
+  tooManyCircles: `Choose up to ${LIBRARY_LIMITS.circles} circles.`,
+  neededByBad: "Give the date it's needed by as a day, or leave it empty.",
+  settleHow: "Say whether it is resolved or dismissed.",
+  answerNeeded: "Say in one short line how it was settled.",
+  settleNotYours: "Only the room's facilitator or secretary, the person who added it, or an admin can resolve or dismiss it.",
 } as const;
 
 /** The words on the notices the person who added an item receives. In the bell only. */
@@ -684,6 +868,10 @@ export const LIBRARY_NOTICES = {
   takenUp: "An agenda item you added was taken up",
   /** The session closed before reaching it, and it waits again. */
   back: "An agenda item you added is waiting for next time",
+  /** A room resolved it on the spot (0460). An open room's title is read by every member. */
+  resolved: (sessionTitle: string): string => `Your agenda item was resolved in "${sessionTitle}"`,
+  /** A room dismissed it (0460). */
+  dismissed: (sessionTitle: string): string => `Your agenda item was dismissed in "${sessionTitle}"`,
 } as const;
 
 /** The aims a member can choose, in the room's order, for the form's select. */
