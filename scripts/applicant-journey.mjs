@@ -243,7 +243,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
           const vp = await ctx.newPage();
           try { await openPage(vp, `${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}&k=${k}`, p.label, "[data-open-proposal]"); }
           catch (e) { lost++; log(`OLOOP LOST ${k} at ${(tk/1000).toFixed(1)}s: ${String(e?.message ?? e).slice(0, 400)}`); }
-          await vp.close();
+          if (!process.env.OPEN_KEEP) await vp.close();
         }
         log(`OLOOP done: ${lost} lost in ${process.env.OPEN_LOOP}`);
         return;
