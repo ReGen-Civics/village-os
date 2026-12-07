@@ -33,7 +33,7 @@
  */
 import { useState } from "react";
 import { Download, Printer } from "lucide-react";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import Layout from "@/components/Layout";
 import ModuleGate from "@/components/modules/ModuleGate";
 import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
@@ -110,7 +110,8 @@ export default function CanvasWorkbook() {
 }
 
 function Workbook() {
-  const villageName = useVillageName("Your village");
+  const { t } = useLingui();
+  const villageName = useVillageName(t({ message: "Your village", context: "canvas workbook, the village's name when it has none" }));
   const [paper, setPaper] = useState<WorkbookPaper>(() =>
     defaultPaper(typeof navigator === "undefined" ? undefined : navigator.language),
   );

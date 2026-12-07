@@ -9,6 +9,8 @@
  *
  * No new governance path: the village's highest vote reaches the menu wherever it reaches `story.tell`.
  */
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { authToken, refreshGameConfig } from "@/lib/gameApi";
 import { MENU_SECTION, menuDocOf, type MenuDoc } from "@shared/menuDoc";
 import { choicesChangeNothing, withChoices, type MenuChoice } from "@shared/moduleMenu";
@@ -46,7 +48,7 @@ export async function saveMenuChoices(choices: readonly MenuChoice[], summary: s
   }
   const refusedBody = await put?.json().catch(() => null);
   // A rule the menu holds (400) is the same answer by any path: say it, and file nothing.
-  if (!put || put.status === 400) return { ok: false, message: said(refusedBody, "The menu did not save. Try again in a moment.") };
+  if (!put || put.status === 400) return { ok: false, message: said(refusedBody, i18n._(msg({ message: "The menu did not save. Try again in a moment.", context: "module menu, a save was refused or did not arrive" }))) };
   const body: Record<string, unknown> = { labels: next.labels, places: next.places ?? {} };
   const filed = await fetch("/api/admin/proposals", {
     method: "POST",
@@ -54,5 +56,5 @@ export async function saveMenuChoices(choices: readonly MenuChoice[], summary: s
     body: JSON.stringify({ batch: summary.slice(0, 80), items: [{ kind: "page_content", target: { section: MENU_SECTION }, body, summary }] }),
   }).catch(() => null);
   if (filed?.ok) return { ok: true, how: "proposed" };
-  return { ok: false, message: said(refusedBody, "The menu did not save.") };
+  return { ok: false, message: said(refusedBody, i18n._(msg({ message: "The menu did not save.", context: "module menu, a change was filed for review instead and that failed too" }))) };
 }

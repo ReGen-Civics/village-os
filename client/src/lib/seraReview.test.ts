@@ -9,6 +9,8 @@
  * route sends.
  */
 import { describe, expect, it } from "vitest";
+// The words come through Lingui; an English locale is what the app boots with.
+import "@/i18n/i18n";
 import { listed, type Over } from "@/test/seraDifferences";
 import {
   GROUP_OPEN_MAX,

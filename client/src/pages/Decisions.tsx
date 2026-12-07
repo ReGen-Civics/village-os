@@ -61,6 +61,7 @@ import { quorumPctOf } from "@shared/governanceEngine";
 import { BTN_NOTICE, BTN_SECONDARY, EYEBROW, H1, LEDE, WORLD } from "@/components/journey/look";
 import YourTurn from "@/components/governance/YourTurn";
 import { useLingui, Trans } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 import { byArrival } from "@/components/governance/deciderOrder";
 import GovernanceTabs from "@/components/governance/now/GovernanceTabs";
 import ChangeRequestsSection from "@/components/governance/ChangeRequestsSection";
@@ -268,9 +269,9 @@ function Decisions() {
 
               <Group
                 title={t({ message: "Waiting on you", context: "Decisions, title" })}
-                blurb="You are on the roll for these and have not voted yet."
+                blurb={t({ message: "You are on the roll for these and have not voted yet.", context: "decisions page, blurb under Waiting on you" })}
                 ballots={groups.mine}
-                emptyNote={ballots.length > 0 ? "You have voted in everything that is open to you." : null}
+                emptyNote={ballots.length > 0 ? t({ message: "You have voted in everything that is open to you.", context: "decisions page, nothing waits on this member" }) : null}
                 turn={
                   groups.mine[0] ? (
                     <YourTurn to={`/governance/decisions/${groups.mine[0].id}`} label={t({ message: "Open the one that has waited longest", context: "decisions: your turn" })} />
@@ -281,10 +282,10 @@ function Decisions() {
               {groups.mine.length > 0 ? <ChangeRequestsSection /> : null}
               <Group
                 title={t({ message: "Waiting to be closed", context: "Decisions, title" })}
-                blurb="The voting period ended. Nothing here closes itself: a person has to close it and say what the village decided."
+                blurb={t({ message: "The voting period ended. Nothing here closes itself: a person has to close it and say what the village decided.", context: "decisions page, blurb under Waiting to be closed" })}
                 ballots={groups.awaitingClose}
               />
-              <Group title={t({ message: "Being decided", context: "Decisions, title" })} blurb="Open, and still taking votes." ballots={groups.running} />
+              <Group title={t({ message: "Being decided", context: "Decisions, title" })} blurb={t({ message: "Open, and still taking votes.", context: "decisions page, blurb under Being decided" })} ballots={groups.running} />
               <Chronicle ballots={groups.decided} />
               {/* One copy of the whole database, by the village's vote (Rye, 2026-11-06). */}
               <AskForExport />
@@ -300,7 +301,7 @@ function Decisions() {
                     disabled={readingMore}
                     className="min-h-[44px] rounded-lg border border-border px-5 text-sm font-semibold text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
                   >
-                    {readingMore ? "Reading earlier decisions…" : "Show earlier decisions"}
+                    {readingMore ? t({ message: "Reading earlier decisions…", context: "decisions page, button while it loads" }) : t({ message: "Show earlier decisions", context: "decisions page, button to load more" })}
                   </button>
                   <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
                     <Trans context="Decisions, p">The record goes back as far as the village does.
@@ -392,6 +393,7 @@ function Group({
  * size, and the year is a fact about when, never a score.
  */
 function Chronicle({ ballots }: { ballots: BallotCard[] }) {
+  const { t } = useLingui();
   const years = useMemo(() => {
     const by = new Map<string, BallotCard[]>();
     for (const b of ballots) {
@@ -402,8 +404,9 @@ function Chronicle({ ballots }: { ballots: BallotCard[] }) {
        * and it names the year the vote OPENED instead of guessing at one.
        */
       const when = b.closedAt ?? b.closesAt;
-      const t = Date.parse(when);
-      const year = Number.isNaN(t) ? "Undated" : String(new Date(t).getFullYear());
+      const at = Date.parse(when);
+      // i18n-ok: key, the heading's sort key; the heading shows it through a message
+      const year = Number.isNaN(at) ? "Undated" : String(new Date(at).getFullYear());
       const list = by.get(year);
       if (list) list.push(b);
       else by.set(year, [b]);
@@ -421,7 +424,7 @@ function Chronicle({ ballots }: { ballots: BallotCard[] }) {
       </Trans></p>
       {years.map(([year, list]) => (
         <div key={year} className="mt-5">
-          <h3 className="border-b border-border pb-1 font-display text-lg font-bold text-foreground">{year}</h3>
+          <h3 className="border-b border-border pb-1 font-display text-lg font-bold text-foreground">{year === "Undated" ? t({ message: "Undated", context: "decisions page, the heading over decisions with no date" }) : year}</h3>
           <div className="mt-3 space-y-3">
             {list.map((b) => (
               <DecisionCard key={b.id} ballot={b} />
@@ -470,7 +473,7 @@ function TurnoutCard({ ballots }: { ballots: BallotCard[] }) {
   if (decided.length === 0) return null;
   const average =
     decided.reduce((sum, b) => sum + quorumPctOf(b.tallies, b.totalWeight), 0) / decided.length;
-  const votes = `${decided.length} closed ${decided.length === 1 ? "vote" : "votes"}`;
+  const votes = t({ message: plural(decided.length, { one: "# closed vote", other: "# closed votes" }), context: "decisions page, the turnout figure, a count of closed votes" });
   return (
     <div className="rounded-xl border border-border bg-card p-4">
       <h3 className="text-base font-bold text-foreground"><Trans context="Decisions, h3">How much the village turns out</Trans></h3>
@@ -479,8 +482,8 @@ function TurnoutCard({ ballots }: { ballots: BallotCard[] }) {
           valuePct={average}
           thresholdPct={null}
           title={t({ message: "Average turnout across closed votes", context: "Decisions, title" })}
-          reading={`Across ${votes}, this much of the village's weight has spoken`}
-          detail="Each silhouette is a twentieth of the weight on the roll."
+          reading={t({ message: `Across ${votes}, this much of the village's weight has spoken`, context: "decisions page, the turnout figure, what it measures" })}
+          detail={t({ message: "Each silhouette is a twentieth of the weight on the roll.", context: "decisions page, the turnout figure, how to read it" })}
         />
       </div>
       <p className="mt-2 text-sm text-muted-foreground leading-relaxed">

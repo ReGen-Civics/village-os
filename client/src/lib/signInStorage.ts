@@ -34,22 +34,32 @@
  * trap somebody in a session they asked to leave. So there is one sentence,
  * at one moment, and no banner.
  */
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { storageAvailable, type StorageWrite } from "./safeStorage";
 
 /**
  * Signing in, registering, and finishing a Google round trip all say this.
  * One sentence, one moment: three wordings would be three chances to drift.
  */
-export const SIGN_IN_STORAGE_BLOCKED =
-  "This browser is blocking site data, so signing in cannot finish here. Allow cookies and site data for this address in your browser settings, or use an ordinary window if this one is private, then try again.";
+export const SIGN_IN_STORAGE_BLOCKED = msg({
+  message: "This browser is blocking site data, so signing in cannot finish here. Allow cookies and site data for this address in your browser settings, or use an ordinary window if this one is private, then try again.",
+  context: "sign in, the browser is blocking site data",
+});
 
 /**
  * Setting a password is its own moment, and it needs its own first clause.
  * The password IS saved by the time this can fire, so a member who read only
  * the sign-in sentence would go and set it a second time.
  */
-export const PASSWORD_SET_STORAGE_BLOCKED =
-  "Your new password is saved. This browser is blocking site data, so signing in cannot finish here. Allow cookies and site data for this address in your browser settings, or use an ordinary window if this one is private, then sign in again.";
+export const PASSWORD_SET_STORAGE_BLOCKED = msg({
+  message: "Your new password is saved. This browser is blocking site data, so signing in cannot finish here. Allow cookies and site data for this address in your browser settings, or use an ordinary window if this one is private, then sign in again.",
+  context: "setting a password, the browser is blocking site data",
+});
+
+/** The two sentences in the reader's language, for the pages that show them. */
+export const signInStorageBlocked = (): string => i18n._(SIGN_IN_STORAGE_BLOCKED);
+export const passwordSetStorageBlocked = (): string => i18n._(PASSWORD_SET_STORAGE_BLOCKED);
 
 /**
  * Ask before sending anybody's password.

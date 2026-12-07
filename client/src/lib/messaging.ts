@@ -8,6 +8,8 @@
  * needs one the moment a member starts a conversation, before any response
  * has come back to read a title out of.
  */
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import { TASK_BOARD_PATH } from "@shared/sessionTasks";
 
 export type ConversationKind = "direct" | "group" | "crew";
@@ -70,10 +72,10 @@ export function threadTitle(
   conversation: Pick<InboxConversation, "kind" | "name" | "members">,
   viewerId: string,
 ): string {
-  if (conversation.kind !== "direct") return conversation.name?.trim() || "Group conversation";
+  if (conversation.kind !== "direct") return conversation.name?.trim() || i18n._(msg({ message: "Group conversation", context: "messages, title of a group chat with no name" }));
   const others = (conversation.members ?? []).filter((m) => m.userId !== viewerId);
   const present = others.find((m) => !m.left) ?? others[0];
-  return present?.name?.trim() || "A member";
+  return present?.name?.trim() || i18n._(msg({ message: "A member", context: "messages, title of a direct chat when the other person has no name" }));
 }
 
 /**
@@ -88,12 +90,12 @@ export function memberSummary(
 ): string {
   const live = liveMembers(members);
   const me = live.some((m) => m.userId === viewerId);
-  const others = live.filter((m) => m.userId !== viewerId).map((m) => m.name?.trim() || "a member");
-  if (!others.length) return me ? "Just you" : "Nobody here";
-  const lead = me ? ["You"] : [];
+  const others = live.filter((m) => m.userId !== viewerId).map((m) => m.name?.trim() || i18n._(msg({ message: "a member", context: "messages, a group member with no name, inside a sentence" })));
+  if (!others.length) return me ? i18n._(msg({ message: "Just you", context: "messages, group roster line, only the viewer is in it" })) : i18n._(msg({ message: "Nobody here", context: "messages, group roster line, nobody is in it" }));
+  const lead = me ? [i18n._(msg({ message: "You", context: "messages, group roster line, names the viewer first" }))] : [];
   const named = [...lead, ...others.slice(0, maxNamed)];
   const rest = others.length - Math.min(others.length, maxNamed);
-  if (rest > 0) return `${named.join(", ")} and ${rest} other${rest === 1 ? "" : "s"}`;
+  if (rest > 0) return i18n._(msg({ message: `${named.join(", ")} and ${plural(rest, { one: "# other", other: "# others" })}`, context: "messages, group roster line, long roster collapsed to a count" }));
   if (named.length === 1) return named[0];
   return `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}`;
 }
@@ -182,9 +184,9 @@ export function groupMessagesByDay(messages: ThreadMessage[], now: Date): Messag
     const key = dayKey(at);
     const label =
       key === today
-        ? "Today"
+        ? i18n._(msg({ message: "Today", context: "messages, day separator in a thread" }))
         : key === yesterday
-          ? "Yesterday"
+          ? i18n._(msg({ message: "Yesterday", context: "messages, day separator in a thread" }))
           : at.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
     const last = days[days.length - 1];
     if (last && last.label === label) last.messages.push(m);
@@ -230,7 +232,7 @@ export function isWorkThread(conversation: Pick<InboxConversation, "kind" | "con
 
 /** What a shared work chat is about, for the line under its title. */
 export function workLabel(conversation: Pick<InboxConversation, "contextType">): string {
-  return conversation.contextType === "task" ? "Task" : "Quest";
+  return conversation.contextType === "task" ? i18n._(msg({ message: "Task", context: "messages, line under a shared work chat title" })) : i18n._(msg({ message: "Quest", context: "messages, line under a shared work chat title" }));
 }
 
 /**

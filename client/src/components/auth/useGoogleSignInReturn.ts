@@ -18,7 +18,7 @@ import { useEffect, useState } from "react";
 import { TOKEN_KEY, useCatalyst } from "@/lib/gameApi";
 import { afterSignIn } from "@/lib/internalPath";
 import { writeStored } from "@/lib/safeStorage";
-import { SIGN_IN_STORAGE_BLOCKED, sessionWriteRefused } from "@/lib/signInStorage";
+import { signInStorageBlocked, sessionWriteRefused } from "@/lib/signInStorage";
 
 export type GoogleReturnState =
   | { status: "none" }
@@ -115,7 +115,7 @@ export function useGoogleSignInReturn(): GoogleReturnState {
         // that is what they need to hear. Nothing redirects on a refusal, so
         // the app never shows a signed-in page it cannot back up.
         if (sessionWriteRefused(writeStored("local", TOKEN_KEY, data.token))) {
-          if (alive) setState({ status: "failed", message: SIGN_IN_STORAGE_BLOCKED });
+          if (alive) setState({ status: "failed", message: signInStorageBlocked() });
           return;
         }
         // Checked again here, because this value came back through a URL a

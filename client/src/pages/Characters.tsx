@@ -53,6 +53,8 @@ import RoleStartSteps from "@/components/profile/RoleStartSteps";
 import RootTags, { RootGlyph } from "@/components/roots/RootTags";
 import { castArt, castLookFor } from "@shared/archetypeRoots";
 import { useLingui, Trans } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -93,10 +95,10 @@ interface Paths {
   powers?: Array<{ key: string; label: string }>;
 }
 
-const TONES: Array<{ key: Character["tone"]; label: string; swatch: string }> = [
-  { key: "deep", label: "Deep", swatch: "#5B3A21" },
-  { key: "olive", label: "Olive", swatch: "#A9743F" },
-  { key: "light", label: "Light", swatch: "#E3B58C" },
+const TONES: Array<{ key: Character["tone"]; label: MessageDescriptor; swatch: string }> = [
+  { key: "deep", label: msg({ message: "Deep", context: "characters page, a skin tone" }), swatch: "#5B3A21" },
+  { key: "olive", label: msg({ message: "Olive", context: "characters page, a skin tone" }), swatch: "#A9743F" },
+  { key: "light", label: msg({ message: "Light", context: "characters page, a skin tone" }), swatch: "#E3B58C" },
 ];
 
 /** The thirty assets are named by class, presentation and tone. */
@@ -272,20 +274,20 @@ export default function Characters() {
       });
       if (!res.ok) {
         const b = await res.json().catch(() => ({}));
-        const message = b.error || "That did not save. Try again.";
+        const message = b.error || t({ message: "That did not save. Try again.", context: "characters page, a save was refused with no sentence" });
         setError(message);
         setSaid(message);
         return;
       }
       loadParty();
       if (!playing) setJoined((j) => ({ count: j.count + 1, name: label }));
-      setSaid(playing ? `${label} saved.` : `${label} joined your roots.`);
+      setSaid(playing ? t({ message: `${label} saved.`, context: "characters page, announced after a character was saved" }) : t({ message: `${label} joined your roots.`, context: "characters page, announced after a character joined" }));
       announceProfileChange();
     } catch {
       // The `await fetch` here had no try at all, so a dropped connection
       // threw out of a click handler: no message, no state change, and the
       // button left disabled by a `setBusy(false)` that never ran.
-      const message = "That did not save. Try again.";
+      const message = t({ message: "That did not save. Try again.", context: "characters page, a save did not arrive" });
       setError(message);
       setSaid(message);
     } finally {
@@ -368,7 +370,7 @@ export default function Characters() {
                 href="/profile"
                 className="min-h-11 py-3 text-sm font-medium text-teal-deep underline"
               >
-                {party.length > 0 ? "Go to your profile" : "Skip for now"}
+                {party.length > 0 ? t({ message: "Go to your profile", context: "characters page, link out of the first run" }) : t({ message: "Skip for now", context: "characters page, link out of the first run" })}
               </Link>
             ) : null}
           </div>
@@ -479,28 +481,28 @@ export default function Characters() {
                           : "border-gray-300 bg-white text-gray-700"
                       }`}
                     >
-                      {p === "f" ? "Style one" : "Style two"}
+                      {p === "f" ? t({ message: "Style one", context: "characters page, the first look to choose" }) : t({ message: "Style two", context: "characters page, the second look to choose" })}
                     </button>
                   ))}
                 </div>
                 <div role="radiogroup" aria-label={t({ message: "Skin tone", context: "Characters, aria-label" })} className="flex items-center gap-3">
-                  {TONES.map((t) => (
+                  {TONES.map((tn) => (
                     <button
-                      key={t.key}
+                      key={tn.key}
                       type="button"
                       role="radio"
-                      aria-checked={tone === t.key}
-                      aria-label={`${t.label} skin tone`}
-                      tabIndex={tone === t.key ? 0 : -1}
+                      aria-checked={tone === tn.key}
+                      aria-label={t({ message: `${i18n._(tn.label)} skin tone`, context: "Characters, aria-label for a skin tone swatch" })}
+                      tabIndex={tone === tn.key ? 0 : -1}
                       onKeyDown={radioArrows(
                         TONES.map((x) => x.key),
                         tone,
                         setTone,
                       )}
-                      onClick={() => setTone(t.key)}
-                      style={{ background: t.swatch }}
+                      onClick={() => setTone(tn.key)}
+                      style={{ background: tn.swatch }}
                       className={`h-11 w-11 rounded-full border-2 ${
-                        tone === t.key ? "border-teal-deep ring-2 ring-teal-deep/40" : "border-gray-300"
+                        tone === tn.key ? "border-teal-deep ring-2 ring-teal-deep/40" : "border-gray-300"
                       }`}
                     />
                   ))}
@@ -514,7 +516,7 @@ export default function Characters() {
                   disabled={busy}
                   className="min-h-11 rounded-xl bg-teal-deep px-8 py-3 font-semibold text-white shadow hover:bg-teal-deep-dark disabled:opacity-50"
                 >
-                  {playing ? "Save this look" : t({ message: "Grow from this root", context: "characters page main act" })}
+                  {playing ? t({ message: "Save this look", context: "characters page, save button when already playing" }) : t({ message: "Grow from this root", context: "characters page main act" })}
                 </button>
                 {error ? <p role="alert" className="mt-3 text-sm text-red-700">{error}</p> : null}
                 {/*
@@ -571,7 +573,7 @@ export default function Characters() {
                   ratchet is at 1224 of 1224.
                 */
                 <p role="status" className="text-sm text-muted-foreground">
-                  The cast did not load.{" "}
+                  <Trans context="Characters, p">The cast did not load.</Trans>{" "}
                   <button
                     type="button"
                     onClick={loadCast}
@@ -593,7 +595,7 @@ export default function Characters() {
                         onClick={() => {
                           stageSettled.current = true;
                           setActiveKey(a.key);
-                          setSaid(`${a.name} is on the stage.`);
+                          setSaid(t({ message: `${a.name} is on the stage.`, context: "characters page, announced after a class was put on the stage" }));
                         }}
                         aria-current={isActive ? "true" : undefined}
                         aria-label={a.name}
@@ -676,7 +678,7 @@ export default function Characters() {
                     <p role="status" className="mt-2 text-sm text-gray-600"><Trans context="Characters, p">Looking.</Trans></p>
                   ) : pathsStatus === "failed" ? (
                     <p role="status" className="mt-2 text-sm text-red-700">
-                      The open paths did not load.{" "}
+                      <Trans context="Characters, p">The open paths did not load.</Trans>{" "}
                       <button
                         type="button"
                         onClick={() => loadPaths(activeKey)}
@@ -710,8 +712,8 @@ export default function Characters() {
                   {paths ? (
                     <p className="mt-4 text-sm text-gray-700">
                       {paths.questCount === 0
-                        ? "Every quest is open to you."
-                        : `${paths.questCount} quests on the land welcome these hands.`}
+                        ? t({ message: "Every quest is open to you.", context: "characters page, every quest suits this class" })
+                        : t({ message: `${paths.questCount} quests on the land welcome these hands.`, context: "characters page, how many quests suit this class" })}
                     </p>
                   ) : null}
                   {paths ? <RolesOpenNow archetypeKey={active.key} alsoOpen={paths.alsoOpen ?? []} /> : null}
@@ -858,8 +860,8 @@ export default function Characters() {
                           act(
                             `/api/me/characters/${c.id}/primary`,
                             "POST",
-                            `${label} now fronts your sheet.`,
-                            `${label} could not be fronted. Try again.`,
+                            t({ message: `${label} now fronts your sheet.`, context: "characters page, announced after a character was made the front one" }),
+                            t({ message: `${label} could not be fronted. Try again.`, context: "characters page, a character could not be made the front one" }),
                           )
                         }
                         className="absolute left-1 top-1 inline-flex items-center justify-center rounded-full bg-white/90 p-1.5 shadow pointer-coarse:min-h-11 pointer-coarse:min-w-11"
@@ -890,8 +892,8 @@ export default function Characters() {
                                 act(
                                   `/api/me/characters/${c.id}`,
                                   "DELETE",
-                                  `${label} left your roots.`,
-                                  `${label} could not leave. Try again.`,
+                                  t({ message: `${label} left your roots.`, context: "characters page, announced after a character left" }),
+                                  t({ message: `${label} could not leave. Try again.`, context: "characters page, a character could not leave" }),
                                 )
                               }
                               className="min-h-11 flex-1 rounded-lg bg-red-700 px-2 text-xs font-semibold text-white disabled:opacity-50"

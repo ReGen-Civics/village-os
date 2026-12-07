@@ -19,6 +19,7 @@ import { ExampleRefusal, readRefusal } from "@/components/ExampleRefusal";
 import { toast } from "sonner";
 import { REPORT_FAILED, reportFeedback } from "@/lib/reportFeedback";
 import VoiceArea from "@/components/voice/VoiceArea";
+import { i18n } from "@lingui/core";
 import { useLingui, Trans } from "@lingui/react/macro";
 import { failureWords } from "@/lib/failureWords";
 import MicInput from "@/components/form/MicInput";
@@ -354,7 +355,7 @@ function ThreadView({ id }: { id: string }) {
       if (said.tone === "success") toast.success(said.message);
       else toast.error(said.message);
     } catch {
-      toast.error(REPORT_FAILED);
+      toast.error(i18n._(REPORT_FAILED));
     } finally {
       setBusy(false);
     }
