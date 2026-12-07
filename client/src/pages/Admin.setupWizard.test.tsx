@@ -199,3 +199,29 @@ describe("SetupWizard keeps focus while a founder types", () => {
     expect(tagline).toHaveValue("healing");
   });
 });
+
+describe("the village's published words, each on the stone it describes (the lead, 2 Dec 2026, item 40b)", () => {
+  beforeEach(stubFetch);
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  it("a stone of the road shows only the editors of the words it describes", async () => {
+    render(<SetupWizard password="secret" onOpenTab={() => {}} only={["content"]} wordsOn="people" />);
+    expect(await screen.findByText("Team Page")).toBeTruthy();
+    expect(screen.getByText("Training modules")).toBeTruthy();
+    expect(screen.queryByText("FAQs")).toBeNull();
+    expect(screen.queryByText("Investor summary")).toBeNull();
+    cleanup();
+    render(<SetupWizard password="secret" onOpenTab={() => {}} only={["content"]} wordsOn="money" />);
+    expect(await screen.findByText("Investor summary")).toBeTruthy();
+    expect(screen.queryByText("Team Page")).toBeNull();
+  });
+
+  it("the Setup tab, with no stone, still shows every editor", async () => {
+    render(<SetupWizard password="secret" onOpenTab={() => {}} only={["content"]} />);
+    for (const label of ["Org Chart", "Team Page", "FAQs", "Investor summary", "Quests"]) expect(await screen.findByText(label)).toBeTruthy();
+  });
+});

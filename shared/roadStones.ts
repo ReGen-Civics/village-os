@@ -304,6 +304,30 @@ export const WIZARD_STEP_STONES = {
 
 export type RoadWizardStep = keyof typeof WIZARD_STEP_STONES;
 
+/*
+ * THE VILLAGE'S PUBLISHED WORDS, EACH ON THE STONE IT DESCRIBES (the lead, 2 Dec 2026, item 40b). Make this yours drew
+ * every editor of published words in one Content step; on the road each sits where a founder is already thinking about
+ * the thing it describes. Keyed by the editor's admin tab (client/src/components/admin/setupProgress.ts,
+ * SETUP_CONTENT_EDITORS), plus the character classes panel under `archetypes`. The test holds every editor placed.
+ */
+export const CONTENT_EDITOR_STONES = {
+  "org-chart": "seating",
+  team: "people",
+  faqs: "purpose",
+  milestones: "purpose",
+  "training-modules": "people",
+  "visit-config": "name",
+  "investor-summary": "money",
+  season: "modules",
+  "quests-admin": "modules",
+  archetypes: "people",
+} as const satisfies Record<string, RoadStoneId>;
+
+export type ContentEditorKey = keyof typeof CONTENT_EDITOR_STONES;
+
+/** The stones that draw any of the village's published words. */
+export const CONTENT_STONES: readonly RoadStoneId[] = Array.from(new Set(Object.values(CONTENT_EDITOR_STONES)));
+
 export const ROAD_WIZARD_STEPS = Object.keys(WIZARD_STEP_STONES) as RoadWizardStep[];
 
 export function stoneOfWizardStep(step: string): Placed {

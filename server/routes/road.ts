@@ -29,6 +29,8 @@ import { launchPreflight } from "../lib/launchPreflight";
 import { effectiveLifecycle } from "../lib/modules";
 import { cosignPhase } from "../lib/plantingRequests";
 import { roadView, type RoadView } from "../lib/roadView";
+import { measureSetup } from "../../shared/setupMeasure";
+import { readStoredBrand } from "./brandPreview";
 import { preflightFacts, type PreflightDeps } from "./launchPreflight";
 import { liveHandleReader, setupGameMap } from "./setupGame";
 
@@ -48,7 +50,7 @@ async function youOf(deps: RoadPersonDeps, req: Request | null): Promise<{ membe
 /** The whole view, read now. */
 export async function readRoad(deps: PreflightDeps & RoadPersonDeps, lang: CarryLang = "en", req: Request | null = null): Promise<RoadView> {
   const pool = deps.getPool();
-  const [facts, status, phase] = await Promise.all([readLaunchFacts(pool), deps.launchStatus(), cosignPhase(pool)]);
+  const [facts, status, phase, stored] = await Promise.all([readLaunchFacts(pool), deps.launchStatus(), cosignPhase(pool), readStoredBrand(pool)]);
   const pre = await preflightFacts(deps, status);
   return roadView(
     {
@@ -58,6 +60,8 @@ export async function readRoad(deps: PreflightDeps & RoadPersonDeps, lang: Carry
       modules: MODULES.map((m) => ({ id: m.id, name: m.name, lifecycle: effectiveLifecycle(m.id), setupNeeds: m.setupNeeds })),
       preflight: launchPreflight(pre, lang),
       you: await youOf(deps, req),
+      // Make this yours, by the wizard's own measure of the stored brand: one progress on the road (item 40).
+      wizard: measureSetup(stored.readable ? stored.document : null),
     },
     lang,
   );
