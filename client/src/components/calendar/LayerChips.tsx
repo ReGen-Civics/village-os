@@ -13,16 +13,18 @@
 import { useCallback, useEffect, useState } from "react";
 import type { CalendarItem, CalendarLayer } from "@shared/gatherings";
 import { readStoredJson, writeStoredJson } from "@/lib/safeStorage";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 
 const STORE_KEY = "calendar.layersOff";
 
 /** The v1 chip surface: mine, village, public, admin as read-only marks. */
-const CHIP_ORDER: Array<{ id: CalendarLayer; label: string }> = [
-  { id: "village", label: "Village" },
-  { id: "public", label: "Public" },
-  { id: "private", label: "Mine" },
-  { id: "admin", label: "Admin" },
+const CHIP_ORDER: Array<{ id: CalendarLayer; label: MessageDescriptor }> = [
+  { id: "village", label: msg({ message: "Village", context: "calendar layer chip: the village layer" }) },
+  { id: "public", label: msg({ message: "Public", context: "calendar layer chip: the public layer" }) },
+  { id: "private", label: msg({ message: "Mine", context: "calendar layer chip: your own layer" }) },
+  { id: "admin", label: msg({ message: "Admin", context: "calendar layer chip: the admin layer" }) },
 ];
 
 function readOff(): Set<CalendarLayer> {
@@ -76,7 +78,7 @@ export function LayerChips({ present, off, toggle }: { present: CalendarLayer[];
               on ? "bg-teal-deep text-white border-teal-deep" : "bg-card text-muted-foreground border-border hover:bg-muted"
             }`}
           >
-            {c.label}
+            {i18n._(c.label)}
           </button>
         );
       })}
@@ -86,8 +88,8 @@ export function LayerChips({ present, off, toggle }: { present: CalendarLayer[];
 
 /** The little pill an item wears when it is not on the default layer. */
 export function layerPillLabel(layer: CalendarLayer): string | null {
-  if (layer === "private") return "mine";
-  if (layer === "admin") return "admin";
-  if (layer === "public") return "public";
+  if (layer === "private") return i18n._(msg({ message: "mine", context: "calendar item pill: on your own layer" }));
+  if (layer === "admin") return i18n._(msg({ message: "admin", context: "calendar item pill: on the admin layer" }));
+  if (layer === "public") return i18n._(msg({ message: "public", context: "calendar item pill: on the public layer" }));
   return null;
 }

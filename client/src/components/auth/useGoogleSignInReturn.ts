@@ -15,6 +15,8 @@
  * more load costs nothing and starts the app in a clean signed-in state.
  */
 import { useEffect, useState } from "react";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { TOKEN_KEY, useCatalyst } from "@/lib/gameApi";
 import { afterSignIn } from "@/lib/internalPath";
 import { writeStored } from "@/lib/safeStorage";
@@ -36,28 +38,28 @@ export type GoogleReturnState =
 function messageFor(reason: string, catalyst: string): string {
   switch (reason) {
     case "cancelled":
-      return "That sign-in was cancelled. You can try again, or sign in with your email and password.";
+      return i18n._(msg({ message: "That sign-in was cancelled. You can try again, or sign in with your email and password.", context: "Google sign-in return, the member cancelled" }));
     case "email_unverified":
-      return "Google has not confirmed that email address belongs to you, so it cannot be used to sign in here. Use your email and password.";
+      return i18n._(msg({ message: "Google has not confirmed that email address belongs to you, so it cannot be used to sign in here. Use your email and password.", context: "Google sign-in return, the email is not verified at Google" }));
     case "already_linked_elsewhere":
-      return `This account is already connected to a different Google account. Sign in with your email and password, or ask ${catalyst} for help.`;
+      return i18n._(msg({ message: `This account is already connected to a different Google account. Sign in with your email and password, or ask ${catalyst} for help.`, context: "Google sign-in return, the account is linked to another Google account" }));
     case "account_unavailable":
-      return `That account cannot be signed into. Ask ${catalyst} for help.`;
+      return i18n._(msg({ message: `That account cannot be signed into. Ask ${catalyst} for help.`, context: "Google sign-in return, the account is unavailable" }));
     case "not_configured":
-      return "Google sign-in is not set up on this village. Use your email and password.";
+      return i18n._(msg({ message: "Google sign-in is not set up on this village. Use your email and password.", context: "Google sign-in return, this village has no Google sign-in" }));
     case "invitation_required":
-      return "Joining this village is by invitation. Open the invitation link a member sent you, or send a request to join from the sign-up page.";
+      return i18n._(msg({ message: "Joining this village is by invitation. Open the invitation link a member sent you, or send a request to join from the sign-up page.", context: "Google sign-in return, joining needs an invitation" }));
     case "invitation_used":
-      return "That invitation has already been used. Ask the person who sent it for a new one.";
+      return i18n._(msg({ message: "That invitation has already been used. Ask the person who sent it for a new one.", context: "Google sign-in return, the invitation was used" }));
     case "bad_state":
-      return "That sign-in link expired before it was finished. Start again.";
+      return i18n._(msg({ message: "That sign-in link expired before it was finished. Start again.", context: "Google sign-in return, the sign-in link expired" }));
     case "rate_limited":
       // The only refusal here that a member fixes by WAITING, so the sentence
       // has to say so. The default below says "try again", which from this
       // address would fail again straight away.
-      return "Too many sign-in attempts from this connection. Wait a few minutes and try again, or sign in with your email and password.";
+      return i18n._(msg({ message: "Too many sign-in attempts from this connection. Wait a few minutes and try again, or sign in with your email and password.", context: "Google sign-in return, too many attempts, so wait" }));
     default:
-      return "Google sign-in did not finish. You can try again, or sign in with your email and password.";
+      return i18n._(msg({ message: "Google sign-in did not finish. You can try again, or sign in with your email and password.", context: "Google sign-in return, any other reason it did not finish" }));
   }
 }
 
@@ -103,7 +105,7 @@ export function useGoogleSignInReturn(): GoogleReturnState {
           if (alive) {
             setState({
               status: "failed",
-              message: body?.error || "That sign-in expired before it finished. Start again.",
+              message: body?.error || i18n._(msg({ message: "That sign-in expired before it finished. Start again.", context: "Google sign-in return, the exchange was refused with no words" })),
             });
           }
           return;
@@ -123,7 +125,7 @@ export function useGoogleSignInReturn(): GoogleReturnState {
         window.location.replace(afterSignIn(params.get("next")));
       } catch {
         if (alive) {
-          setState({ status: "failed", message: "Could not reach the village to finish signing in. Try again." });
+          setState({ status: "failed", message: i18n._(msg({ message: "Could not reach the village to finish signing in. Try again.", context: "Google sign-in return, the village did not answer" })) });
         }
       }
     })();

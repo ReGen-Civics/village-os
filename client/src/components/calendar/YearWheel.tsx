@@ -24,6 +24,8 @@ import { gregorianMonthArcs, instantYearAngle, lunarMonthArcs, solarSpokes, type
 import PrintButton from "./PrintButton";
 import { kindColour, moonHeading, moonLabel, zoneNote, type EventsPayload } from "./calendarTime";
 import { villageMoonOrdinal } from "@shared/villageMoon";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 const T = {
@@ -35,7 +37,13 @@ const T = {
   ink: "var(--foreground, #1a3a39)",
 };
 
-const anchorWords = (a: YearAnchor) => ({ december_solstice: "December solstice", march_equinox: "March equinox", june_solstice: "June solstice", september_equinox: "September equinox" })[a] ?? a;
+const ANCHOR_WORDS: Record<YearAnchor, MessageDescriptor> = {
+  december_solstice: msg({ message: "December solstice", context: "year wheel, where the year's first moon follows from" }),
+  march_equinox: msg({ message: "March equinox", context: "year wheel, where the year's first moon follows from" }),
+  june_solstice: msg({ message: "June solstice", context: "year wheel, where the year's first moon follows from" }),
+  september_equinox: msg({ message: "September equinox", context: "year wheel, where the year's first moon follows from" }),
+};
+const anchorWords = (a: YearAnchor) => (ANCHOR_WORDS[a] ? i18n._(ANCHOR_WORDS[a]) : a);
 
 const C = 200; // centre
 const pt = (angle: number, r: number) => {
@@ -84,10 +92,12 @@ export default function YearWheel({ year, timezone, anchor, hemisphere, monthNam
       .filter((m) => m.angle > 0 && m.angle < 1),
     [items, year, timezone],
   );
+  const moonCount = moons.length;
+  const anchorWord = anchorWords(anchor);
   const moonYears = Array.from(new Set(moons.map((m) => `${m.anchorYear}:${m.monthCount}`)));
 
   return (
-    <figure className="calendar-print mx-auto max-w-[520px]" aria-label={`Year wheel for ${year}: twelve months on the outer ring, ${moons.length} moons on the inner ring`}>
+    <figure className="calendar-print mx-auto max-w-[520px]" aria-label={t({ message: `Year wheel for ${year}: twelve months on the outer ring, ${moonCount} moons on the inner ring`, context: "year wheel, read aloud: what the figure shows" })}>
       {/* 0088: the wheel is the year's print poster. */}
       <div className="print-header">
         <Trans context="YearWheel, div">The wheel of {year}
@@ -154,7 +164,7 @@ export default function YearWheel({ year, timezone, anchor, hemisphere, monthNam
             <g key={s.which}>
               <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={T.sun} strokeWidth="2.5" strokeDasharray="3 2" />
               <text x={lx} y={ly} textAnchor="middle" dominantBaseline="middle" fontSize="7.5" fill={T.brand} opacity="0.9">
-                {s.label === "Equal Day & Night" ? "Equinox" : "Solstice"}
+                {s.label === "Equal Day & Night" ? t({ message: "Equinox", context: "year wheel, label on an equinox line" }) : t({ message: "Solstice", context: "year wheel, label on a solstice line" })}
               </text>
             </g>
           );
@@ -164,11 +174,11 @@ export default function YearWheel({ year, timezone, anchor, hemisphere, monthNam
         <text x={C} y={C - 12} textAnchor="middle" fontSize="20" fill={T.brand} fontWeight="700">{year}</text>
         <text x={C} y={C + 6} textAnchor="middle" fontSize="8.5" fill={T.ink} opacity="0.75">
           {moonYears.length === 1
-            ? `${moonYears[0].split(":")[1]} moons this year`
-            : moonYears.map((y) => `${y.split(":")[1]} moons`).join(", then ")}
+            ? t({ message: `${moonYears[0].split(":")[1]} moons this year`, context: "year wheel, centre: how many moons this year holds" })
+            : moonYears.map((y) => t({ message: `${y.split(":")[1]} moons`, context: "year wheel, centre: how many moons one stretch of the year holds" })).join(t({ message: ", then ", context: "year wheel, centre: between two stretches of moons" }))}
         </text>
         <text x={C} y={C + 20} textAnchor="middle" fontSize="7.5" fill={T.ink} opacity="0.6">
-          {`The year's first moon follows the ${anchorWords(anchor)}`}
+          {t({ message: `The year's first moon follows the ${anchorWord}`, context: "year wheel, centre: where the first moon of the year comes from" })}
         </text>
         {/* today: a hand from the centre to the outer edge */}
         {showHand && (() => {

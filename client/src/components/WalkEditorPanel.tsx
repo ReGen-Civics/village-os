@@ -194,7 +194,7 @@ export default function WalkEditorPanel({ focus = false }: {
         </select>
         <button type="button"
           onClick={() => {
-            const code = window.prompt("Language code, two letters (for example: es)")?.trim().toLowerCase();
+            const code = window.prompt(t({ message: "Language code, two letters (for example: es)", context: "walk editor, asks for the code of a language to add" }))?.trim().toLowerCase();
             if (!code || !/^[a-z]{2}$/.test(code)) return;
             setWalk({ ...walk, [code]: walk[code] ?? [] });
             setLang(code);
@@ -206,8 +206,8 @@ export default function WalkEditorPanel({ focus = false }: {
         <div className="mb-5 border border-gray-200 rounded-xl p-4 bg-gray-50">
           <div className="text-sm font-medium text-gray-900 mb-1">
             {funnel.worstStep
-              ? `Most people stop at "${funnel.worstStep.step}"`
-              : "Nobody has left the walk partway"}
+              ? t({ message: `Most people stop at "${funnel.worstStep.step}"`, context: "walk editor, the step where most people stop" })
+              : t({ message: "Nobody has left the walk partway", context: "walk editor, nobody has stopped partway" })}
           </div>
           <p className="text-xs text-gray-500 mb-3">
             <Trans context="WalkEditorPanel, p">{funnel.runs} walk{funnel.runs === 1 ? "" : "s"} in the last {funnel.days} days.{" "}
@@ -263,13 +263,13 @@ export default function WalkEditorPanel({ focus = false }: {
                   by keyboard and awkward on a phone. */}
               <div className="flex items-center gap-1">
                 <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0}
-                  aria-label={`Move step ${i + 1} earlier`}
+                  aria-label={t({ message: `Move step ${i + 1} earlier`, context: "walk editor, button that moves a step up" })}
                   className="px-2 py-1 text-xs border border-gray-200 rounded disabled:opacity-30">↑</button>
                 <button type="button" onClick={() => move(i, i + 1)} disabled={i === steps.length - 1}
-                  aria-label={`Move step ${i + 1} later`}
+                  aria-label={t({ message: `Move step ${i + 1} later`, context: "walk editor, button that moves a step down" })}
                   className="px-2 py-1 text-xs border border-gray-200 rounded disabled:opacity-30">↓</button>
                 <button type="button" onClick={() => setSteps(steps.filter((_, n) => n !== i))}
-                  aria-label={`Delete step ${i + 1}`}
+                  aria-label={t({ message: `Delete step ${i + 1}`, context: "walk editor, button that deletes a step" })}
                   className="px-2 py-1 text-xs border border-red-200 text-red-700 rounded"><Trans context="WalkEditorPanel, button">Delete</Trans></button>
               </div>
             </div>
@@ -323,7 +323,7 @@ export default function WalkEditorPanel({ focus = false }: {
         </Trans></button>
         <button type="button" onClick={() => { setPreviewing((p) => !p); }}
           className="px-3 py-2 text-sm border border-gray-200 rounded-lg hover:bg-gray-50">
-          {previewing ? "Close preview" : "Preview on the map"}
+          {previewing ? t({ message: "Close preview", context: "walk editor, button that closes the map preview" }) : t({ message: "Preview on the map", context: "walk editor, button that opens the map preview" })}
         </button>
         {previewing && (
           <button type="button" onClick={pushPreview}
@@ -333,7 +333,7 @@ export default function WalkEditorPanel({ focus = false }: {
         )}
         <button onClick={save} disabled={saving}
           className="px-4 py-2 bg-teal-deep text-white rounded-lg text-sm font-medium disabled:opacity-50">
-          {saving ? "Saving..." : "Save welcome and walk"}
+          {saving ? t({ message: "Saving...", context: "walk editor, save button while it runs" }) : t({ message: "Save welcome and walk", context: "walk editor, the save button" })}
         </button>
       </div>
 

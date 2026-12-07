@@ -20,13 +20,15 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { gameFetch } from "@/lib/gameApi";
 import { petalColour, type FlowerBadge } from "./BadgeFlower";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 
-const KIND_WORD: Record<string, string> = {
-  earned: "Earned",
-  granted: "Granted",
-  self: "Self-claimed",
-  hypha: "Mirrored",
+const KIND_WORD: Record<string, MessageDescriptor> = {
+  earned: msg({ message: "Earned", context: "badge roster, how a badge came: earned" }),
+  granted: msg({ message: "Granted", context: "badge roster, how a badge came: granted" }),
+  self: msg({ message: "Self-claimed", context: "badge roster, how a badge came: claimed by the member" }),
+  hypha: msg({ message: "Mirrored", context: "badge roster, how a badge came: mirrored from Hypha" }),
 };
 
 function wideScreen(): boolean {
@@ -68,22 +70,31 @@ export default function BadgeRoster({
     try {
       const r = await gameFetch("/api/badges/featured", { method: "PUT", body: JSON.stringify({ badgeIds: next }) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d?.message ?? d?.error ?? "That didn't go through. Try again.");
-      setSaid(b.featured ? `${b.name} is off your card.` : `${b.name} now shows on your card.`);
+      if (!r.ok) throw new Error(d?.message ?? d?.error ?? t({ message: "That didn't go through. Try again.", context: "badge roster, a pick did not save" }));
+      const badgeName = b.name;
+      setSaid(
+        b.featured
+          ? t({ message: `${badgeName} is off your card.`, context: "badge roster, after taking a badge off the card" })
+          : t({ message: `${badgeName} now shows on your card.`, context: "badge roster, after putting a badge on the card" }),
+      );
       onChanged?.();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "That didn't go through. Try again.");
+      setError(e instanceof Error ? e.message : t({ message: "That didn't go through. Try again.", context: "badge roster, a pick did not save" }));
     } finally {
       setBusy(null);
     }
   };
 
-  const title = whose ? `${whose}'s badges` : "Your badges";
+  const pickedCount = picked.length;
+  const held = badges.length;
+  const title = whose ? t({ message: `${whose}'s badges`, context: "badge roster, heading on somebody else's roster" }) : t({ message: "Your badges", context: "badge roster, heading on your own roster" });
   const lead = editable
     ? max > 0
-      ? `Pick up to ${max} to show on your card. ${picked.length} of ${max} picked.`
-      : "Showing badges on cards is off in this village."
-    : `${badges.length} held. The ones with a star show on ${whose ?? "their"} card.`;
+      ? t({ message: `Pick up to ${max} to show on your card. ${pickedCount} of ${max} picked.`, context: "badge roster, how many badges you may pick" })
+      : t({ message: "Showing badges on cards is off in this village.", context: "badge roster, the village has badges on cards turned off" })
+    : whose
+      ? t({ message: `${held} held. The ones with a star show on ${whose} card.`, context: "badge roster, somebody else's roster, whose card shows the starred ones" })
+      : t({ message: `${held} held. The ones with a star show on their card.`, context: "badge roster, somebody else's roster, whose card shows the starred ones" });
 
   const body: ReactNode = (
     <div className="mt-2 flex flex-col gap-3">
@@ -101,7 +112,7 @@ export default function BadgeRoster({
                   {b.name}
                   {!editable && b.featured ? <span className="ml-1.5 text-dash-gold-lit" aria-label={t({ message: "shown on their card", context: "BadgeRoster, aria-label" })}>★</span> : null}
                 </p>
-                <p className="m-0 text-xs uppercase tracking-[0.12em] text-muted-foreground">{KIND_WORD[b.kind] ?? b.kind}</p>
+                <p className="m-0 text-xs uppercase tracking-[0.12em] text-muted-foreground">{KIND_WORD[b.kind] ? i18n._(KIND_WORD[b.kind]) : b.kind}</p>
                 {b.description ? <p className="m-0 mt-1 break-words text-sm text-foreground/85">{b.description}</p> : null}
               </div>
               {editable && max > 0 ? (
@@ -117,7 +128,7 @@ export default function BadgeRoster({
                       : "border-border bg-transparent text-foreground hover:bg-muted"
                   }`}
                 >
-                  {b.featured ? "On your card" : "Show on card"}
+                  {b.featured ? t({ message: "On your card", context: "badge roster, button: this badge is on your card" }) : t({ message: "Show on card", context: "badge roster, button: put this badge on your card" })}
                 </button>
               ) : null}
             </li>

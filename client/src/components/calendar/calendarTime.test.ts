@@ -3,7 +3,8 @@
  * `notice` token the moon spiral rings a gathering day with, and a colour a
  * row brings with it still wins.
  */
-import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
+import { beforeAll, describe, expect, it } from "vitest";
 import { GATHERING_DOT, kindColour, zoneNote } from "./calendarTime";
 
 /** WCAG relative luminance of a #rrggbb colour. */
@@ -15,6 +16,12 @@ const contrast = (a: string, b: string) => {
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
+
+// calendarTime reads its words through the runtime, which needs a language active.
+beforeAll(() => {
+  i18n.load("en", {});
+  i18n.activate("en");
+});
 
 describe("the gathering dot", () => {
   it("takes the notice token, the gold the spiral rings a gathering with", () => {
