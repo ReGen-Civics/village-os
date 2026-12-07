@@ -29,6 +29,10 @@ describe("the Gate declares itself from its own folder", () => {
     // The full list, and the kinds the board does not hold (a raised hand, an email change, a steward offer), stay the Hall's.
     expect(viewForTab("submissions", "?tab=submissions")).toBeNull();
     for (const type of ["power-application", "comms-change", "steward", "prosperity", "work-with-us"]) expect(viewForTab("submissions", `?tab=submissions&type=${type}`)).toBeNull();
+    // The board's own "Accept or decline on its page" asks for the desk by name, so it reaches the desk and never loops
+    // back to the board (the rooms audit, 2 Dec 2026).
+    expect(viewForTab("submissions", "?tab=submissions&type=investor-interest&desk=1")).toBeNull();
+    expect(viewForTab("submissions", "?tab=submissions&type=membership-request&desk=1")).toBeNull();
   });
 
   it("takes no old tab over yet: every old Gate tab still opens as it did", () => {

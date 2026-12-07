@@ -1037,8 +1037,10 @@ button, a, [role="button"], input, textarea, select, summary {
   --tabbar-h: calc(4rem + 1px + env(safe-area-inset-bottom, 0px));
   /* The your-turn bar's height plus a half-rem gap: line, door and padding (YourTurn.tsx). */
   --your-turn-h: 7rem;
-  /* Room at the end of a page for the shortcuts button on a phone: its 3.5rem
-     trigger plus a 1rem gap (Layout's <main>, go-live pass M4). */
+  /* Room at the end of a page for the phone's two corners (the companions on
+     the left, Fixes & features on the right, 4 Dec 2026): the 3.5rem trigger
+     plus a 1rem gap (Layout's <main>, go-live pass M4). Every rule below keyed
+     on [data-mobile-fab] holds both corners, which both carry it. */
   --fab-clear: 4.5rem;
 }
 /* Tailwind's own `md` (48rem), in its own unit: the bar is `md:hidden`, and a

@@ -6,15 +6,15 @@
  * component, the same reads, the same server doors. Nothing is redrawn and
  * nothing is cut. This file only says which stone each one sits on:
  *
- *   Host        the keys waiting for a second person (WaitingKeys)
+ *   Host        the wizard's Go live (hosting), and the keys waiting for a second person (WaitingKeys)
  *   Name it     the wizard's Identity (with the profile import) and Pictures
- *   Say what it is for   the wizard's purpose statement and needs, Map & styling
+ *   Say what it is for   the wizard's guide step, purpose statement and needs, Map & styling
  *   Choose what runs     the wizard's Content, and the Modules page
  *   Agree how you decide and part   the Governance Canvas, when it is on
- *   Connect     the wizard's guide step, the Spring plot (email) and the keys
+ *   Connect     the Spring plot (email) and the keys
  *               waiting for a second person
  *   Set the money   the wizard's Numbers, and Village economics
- *   Rehearse    the wizard's Go live, and the test run
+ *   Rehearse    the test run
  *   Hand over   HandOverPowers
  *   The vote    the pre-flight card and Start the Game, with the steward list
  *
@@ -31,7 +31,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { BTN_SECONDARY, HINT, LABEL, LINK, TILE } from "@/components/journey/look";
 import { REHEARSAL_DOC_URL } from "@shared/roadDoors";
-import type { RoadStoneId } from "@shared/roadStones";
+import { CONTENT_STONES, ROAD_WIZARD_STEPS, WIZARD_STEP_STONES, type RoadStoneId } from "@shared/roadStones";
 import type { RoadView } from "@shared/roadView";
 
 const SetupWizard = lazy(() => import("@/components/admin/SetupWizard").then((m) => ({ default: m.SetupWizard })));
@@ -46,15 +46,19 @@ const RollHere = lazy(() => import("./RollHere"));
 const HostHere = lazy(() => import("./HostHere"));
 const SeedVaultHere = lazy(() => import("./SeedVaultHere"));
 
-/** The wizard's steps each stone draws, by the wizard's own keys (shared/roadStones.ts, WIZARD_STEP_STONES). */
-export const WIZARD_ON_STONE: Partial<Record<RoadStoneId, readonly string[]>> = {
-  name: ["identity", "images"],
-  purpose: ["needs"],
-  modules: ["content", "map"],
-  connect: ["guide"],
-  money: ["numbers"],
-  rehearse: ["technical"],
-};
+/**
+ * The wizard's steps each stone draws, by the wizard's own keys, READ from the one table (shared/roadStones.ts,
+ * WIZARD_STEP_STONES) so the stone that draws a step and the stone the road counts it on can never disagree.
+ */
+export const WIZARD_ON_STONE: Partial<Record<RoadStoneId, readonly string[]>> = ROAD_WIZARD_STEPS.reduce(
+  (on, step) => {
+    // The Content step is the village's published words, and each set sits on the stone it describes (40b): the step
+    // is drawn on every stone that holds one of its editors, showing that stone's editors only.
+    const stones = step === "content" ? CONTENT_STONES : [WIZARD_STEP_STONES[step].stone];
+    return stones.reduce((acc, stone) => ({ ...acc, [stone]: [...(acc[stone] ?? []), step] }), on);
+  },
+  {} as Partial<Record<RoadStoneId, readonly string[]>>,
+);
 
 function Holding({ children }: { children: ReactNode }) {
   return <Suspense fallback={<p className={HINT} aria-busy="true"><Trans context="road to launch, while a stone's control loads">Opening.</Trans></p>}>{children}</Suspense>;
@@ -120,11 +124,18 @@ export default function StoneControls({ stone, token, view, isFounder, onChanged
     window.location.assign(`/admin?tab=${encodeURIComponent(tab)}`);
   }, []);
 
+  // ONE PROGRESS (item 40): the road counts each Make this yours step on its stone by the wizard's own measure, so the
+  // block says how far this stone's steps are, from the very items the road holds.
+  const counted = (view.stones?.find((s) => s.id === stone)?.items ?? []).filter((it) => it.source === "wizard" && it.state !== "door");
+  const doneHere = counted.filter((it) => it.state === "done").length;
+  const wizardTitle = counted.length
+    ? t({ message: `Make this yours: ${doneHere} of ${counted.length} done here`, context: "road to launch, the Setup Wizard's steps on a stone, with how many are done" })
+    : t({ message: "Make this yours", context: "road to launch, the Setup Wizard's steps on a stone" });
   const wizard = steps ? (
-    <Block title={t({ message: "Make this yours", context: "road to launch, the Setup Wizard's steps on a stone" })} testId="wizard">
+    <Block title={wizardTitle} testId="wizard">
       {/* The wizard draws on Admin's own light sheet, as it does on the Setup tab. */}
       <div className="admin-root sheet-night rounded-2xl p-4" data-road-wizard={steps.join(" ")}>
-        <SetupWizard password={token} onOpenTab={openTab} only={steps} />
+        <SetupWizard password={token} onOpenTab={openTab} only={steps} wordsOn={stone} />
       </div>
     </Block>
   ) : null;
@@ -133,6 +144,7 @@ export default function StoneControls({ stone, token, view, isFounder, onChanged
     case "host":
       return (
         <>
+          {wizard}
           <Block title={t({ message: "Hosting in one sitting", context: "road to launch, the Host stone's control" })} testId="host-sitting">
             <HostHere />
           </Block>
@@ -153,9 +165,12 @@ export default function StoneControls({ stone, token, view, isFounder, onChanged
       );
     case "people":
       return (
-        <Block title={t({ message: "Who the launch vote counts", context: "road to launch, the roll counter on its stone" })} testId="roll">
-          <RollHere token={token} />
-        </Block>
+        <>
+          {wizard}
+          <Block title={t({ message: "Who the launch vote counts", context: "road to launch, the roll counter on its stone" })} testId="roll">
+            <RollHere token={token} />
+          </Block>
+        </>
       );
     case "modules":
       return (

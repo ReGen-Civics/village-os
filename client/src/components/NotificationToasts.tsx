@@ -122,7 +122,10 @@ export default function NotificationToasts() {
       </p>
       {moments.length > 0 && (
         <div
-          className="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 w-[19rem] max-w-[calc(100vw-2rem)]"
+          // On a phone the toasts stand clear above the Fixes & features button (its 3.5rem offset over the tab
+          // bar, its 3rem circle, a 1rem gap: components/mobile/FixesButton.tsx); from `md` up, where that button
+          // is not drawn, 1rem in from the corner as before.
+          className="fixed bottom-[max(calc(env(safe-area-inset-bottom,0px)+7.5rem),7.5rem)] md:bottom-4 right-4 z-[60] flex flex-col gap-2 w-[19rem] max-w-[calc(100vw-2rem)]"
           onMouseEnter={() => {
             paused.current = true;
           }}

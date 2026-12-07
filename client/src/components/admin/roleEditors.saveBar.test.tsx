@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { resetUnsavedForTests } from "@/lib/unsavedChanges";
 import RoleHandoverEditor from "./RoleHandoverEditor";
-import RolePowerGroupsEditor from "./RolePowerGroupsEditor";
+import RolePowerGroupsEditor from "@/components/power/RolePowerGroupsEditor";
 import { ROLE_HANDOVER_WORDS as W } from "@shared/roleHandover";
 
 afterEach(() => {

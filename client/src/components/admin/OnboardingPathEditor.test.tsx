@@ -52,6 +52,17 @@ describe("the onboarding path editor", () => {
     expect(doc.phases[0].items).toHaveLength(2);
   });
 
+  it("writes the version of a step's document, and clearing it leaves none behind", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ doc: DOC }), { status: 200 })));
+    render(<OnboardingPathEditor password="pw" />);
+    const row = (await screen.findAllByText("Step 1"))[0].closest("[data-step-row]") as HTMLElement;
+    const box = within(row).getByLabelText(/^Version of that document/);
+    fireEvent.change(box, { target: { value: "v2 (3 Dec 2026)" } });
+    expect(json().phases[0].items[0].version).toBe("v2 (3 Dec 2026)");
+    fireEvent.change(box, { target: { value: "" } });
+    expect(json().phases[0].items[0]).not.toHaveProperty("version");
+  });
+
   it("pauses the form while the JSON does not read, and the JSON stays editable", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ doc: DOC }), { status: 200 })));
     render(<OnboardingPathEditor password="pw" />);

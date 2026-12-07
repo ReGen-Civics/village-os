@@ -9,13 +9,15 @@
  * The old addresses (`?tab=modules`, `?tab=variables`, with their words) land here in the garden through the shell's own
  * `serves` (place.ts). With the village's garden dial off this file is never fetched, and they draw today's pages.
  */
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import SaveBar from "@/components/SaveBar";
 import { navGroups } from "@/components/admin/adminNavGroups";
 import { TAB_TABLE } from "@/components/admin/gardenMount/tabTable";
 import { EYEBROW } from "@/components/journey/look";
 import { KitTextBox } from "@/components/kit/textBox";
 import { GreenhouseFrame } from "./frame";
+// Edit words' list, in its own lazy chunk: this file only mounts it (docs/EDIT_WORDS_SPEC.md 2.4).
+const WordsWaiting = lazy(() => import("@/components/words/WordsWaiting"));
 import ChangesView from "./ChangesView";
 import SeasonView from "./SeasonView";
 import Shelf, { useShelfModules } from "./Shelf";
@@ -97,6 +99,16 @@ export default function GreenhousePlace({ view, token: password, onOpenTab: open
     return (
       <GreenhouseFrame>
         <ChangesView token={password} onOpenView={onOpenView} />
+      </GreenhouseFrame>
+    );
+  }
+
+  if (view === "words") {
+    return (
+      <GreenhouseFrame>
+        <Suspense fallback={null}>
+          <WordsWaiting variant="view" />
+        </Suspense>
       </GreenhouseFrame>
     );
   }

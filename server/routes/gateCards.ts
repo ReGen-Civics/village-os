@@ -33,7 +33,9 @@ import { timelineFor } from "../lib/applicantTimeline";
 import { CALENDAR_FLAGS, type CalendarFlag } from "../../shared/calendarBooking";
 import { stageFactsOf } from "../repos/applicationReview";
 import { stageAt } from "../../shared/applicationStageTiming";
-import { adminsOnly, formIdOf, formRefOf, inboundTabOf, INBOUND_TABS, INBOUND_TYPES, nextInboundStep, onBoard, type InboundCard, type InboundTab } from "../../shared/gateInbound";
+import { adminsOnly, formIdOf, formRefOf, inboundTabOf, INBOUND_TABS, INBOUND_TYPES, nextInboundStep, onBoard, type InboundCard, type InboundTab, type InvestorReached } from "../../shared/gateInbound";
+import { INVESTOR_INTEREST_FORM, namesAHolder } from "../../shared/investorInterest";
+import { seraTaskIdFrom } from "../../shared/submissionHandling";
 import { listInbound, readInbound, type InboundRow } from "../repos/gateInbound";
 import { submissionStatusNotice } from "../lib/submissionNotices";
 import { voiceViewerOf } from "../lib/voiceForViewer";
@@ -176,6 +178,10 @@ export function registerGateCards(app: Express, deps: GateCardsDeps): void {
           member: !!r.userId,
           next,
           toldOnNext: !!r.userId && !!next && !!submissionStatusNotice(r.type, next, r.data),
+          // The form's task id in Sera, when it is one of Sera's tasks: the handling route tells Sera a reason only then.
+          ...(seraTaskIdFrom(r.data) ? { seraTaskId: seraTaskIdFrom(r.data)! } : {}),
+          // How an investor reached the village, so the card offers "Let them in" only where a key would open the page.
+          ...(r.type === INVESTOR_INTEREST_FORM ? { reached: (r.userId ? "account" : namesAHolder({ userId: r.userId, data: r.data }) ? "proven" : "unproven") as InvestorReached } : {}),
         };
       });
     }

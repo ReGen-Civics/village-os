@@ -3,7 +3,7 @@
  * browser really sends; the noise ones came in by email before this.
  */
 import { describe, expect, it } from "vitest";
-import { EXTENSION_SCHEMES, INJECTED_GLOBALS, browserKind, crashSignature, framesAreOurs, isCrashLineNoise, isCrashNoise, isRecordedNoise, stableFrame } from "./crashNoise";
+import { EXTENSION_SCHEMES, INJECTED_GLOBALS, browserKind, crashSignature, framePathsOnly, framesAreOurs, isCrashLineNoise, isCrashNoise, isRecordedNoise, messagesOfCrashLine, rawOurFrame, scrubFrame, stableFrame } from "./crashNoise";
 import { isNoise } from "../client/src/lib/crashReport";
 
 const OURS = ["render@/assets/Roles-B6yHa53f.js:12:345"];
@@ -110,8 +110,43 @@ describe("crashSignature", () => {
     expect(crashSignature("n is null", ["a@/assets/X-B6yHa53f.js:1:1"])).not.toBe(crashSignature("n is null", ["b@/assets/X-B6yHa53f.js:1:1"]));
   });
 
+  it("keeps a hyphenated chunk's whole name (2 Dec 2026: first-page read first, and every keyset-* read keyset)", () => {
+    expect(stableFrame("x@/assets/first-page-CfZwuCSr.js:2:41873")).toBe("x@/assets/first-page.js");
+    expect(stableFrame("at y (/assets/keyset-Home-Roles-ICGlYX8b.js:1:9)")).toBe("at y (/assets/keyset-Home-Roles.js)");
+    expect(stableFrame("z@/assets/index-B3WVS-_-.js:4:1")).toBe("z@/assets/index.js");
+    expect(crashSignature("m", ["a@/assets/keyset-Roles-ZQNFPhD6.js:1:1"])).not.toBe(crashSignature("m", ["a@/assets/keyset-Home-AAAAAAAA.js:1:1"]));
+    expect(crashSignature("m", ["a@/assets/first-page-CfZwuCSr.js:2:10"])).toBe(crashSignature("m", ["a@/assets/first-page-Q1w2E3r4.js:2:99"]));
+  });
+
   it("numbers in the message do not split one bug into many", () => {
     expect(crashSignature("Index 12 out of range", [])).toBe(crashSignature("Index 40 out of range", []));
+  });
+});
+
+describe("the raw frame, for mapping a crash to a statement", () => {
+  it("is the first frame of ours, with the hash, line and column the signature drops", () => {
+    expect(rawOurFrame(["@https://cdn.example.test/w.js:3:4", "x@/assets/first-page-CfZwuCSr.js:2:41873", "y@/assets/index-B3WVS-_-.js:1:1"])).toBe("/assets/first-page-CfZwuCSr.js:2:41873");
+    expect(rawOurFrame(["at r (/assets/Roles-B6yHa53f.js:12:345)"])).toBe("/assets/Roles-B6yHa53f.js:12:345");
+    expect(rawOurFrame(["@https://cdn.example.test/w.js:3:4"])).toBeNull();
+    expect(rawOurFrame([])).toBeNull();
+  });
+
+  it("a frame's URL keeps only its path: no origin, no query, no fragment", () => {
+    expect(framePathsOnly("at r (https://village.example.test/assets/a-B6yHa53f.js?v=3#x:2:9)")).toBe("at r (/assets/a-B6yHa53f.js:2:9)");
+    expect(framePathsOnly("r@https://village.example.test/assets/a-B6yHa53f.js:2:9")).toBe("r@/assets/a-B6yHa53f.js:2:9");
+    expect(framePathsOnly("r@/assets/a-B6yHa53f.js:2:9")).toBe("r@/assets/a-B6yHa53f.js:2:9");
+  });
+
+  it("a frame's scrub keeps the line and column after .js: and scrubs everything else", () => {
+    const hide = (t: string) => t.replace(/\b\d{5,}\b/g, "<number>");
+    expect(scrubFrame("Mn@/assets/first-page-CfZwuCSr.js:2:41873", hide)).toBe("Mn@/assets/first-page-CfZwuCSr.js:2:41873");
+    expect(scrubFrame("f12345@/assets/a.js?id=99999:1:2", hide)).toBe("f12345@/assets/a.js?id=<number>:1:2");
+    expect(scrubFrame("at 4111111111111111 (/assets/a.js:10:20)", hide)).toBe("at <number> (/assets/a.js:10:20)");
+  });
+
+  it("a crash line carrying it still gives its message back", () => {
+    const line = "ReferenceError: Cannot access uninitialized variable. (on /roles, Safari 15 macOS, build b1, index-B6yHa53f, at /assets/first-page-CfZwuCSr.js:2:41873)";
+    expect(messagesOfCrashLine(line)).toEqual({ whole: "ReferenceError: Cannot access uninitialized variable.", bare: "Cannot access uninitialized variable." });
   });
 });
 

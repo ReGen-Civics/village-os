@@ -50,6 +50,13 @@
  * in from their corners (`md:bottom-6`). Sharing the numbers keeps the two
  * level on every device.
  *
+ * SINCE 4 DEC 2026 THE PHONE'S LEFT CORNER IS THE COMPANIONS' (Rye: "agents on
+ * the left and fab on the right"), so below `md` the two would stand on the
+ * same spot. So on a phone the moon stands directly ABOVE the companions in the
+ * same left column, both pressable, neither covering the other (offered as the
+ * fix desk's question 2; Rye, 4 Dec 2026: "yes to your suggestions"). From `md`
+ * up nothing moved: the moon bottom left, the companions bottom right, level.
+ *
  * ── REACHABLE WITHOUT A MOUSE ────────────────────────────────────────────
  *
  * The dock is a `<button>` with an accessible name that says the phase and the
@@ -198,8 +205,11 @@ export default function MoonDock() {
       // can take over from them: an inline `bottom` beats every class.
       style={
         {
-          "--moon-bottom": "max(calc(env(safe-area-inset-bottom, 0px) + 3.5rem), 3.5rem)",
-          "--moon-panel-bottom": "max(calc(env(safe-area-inset-bottom, 0px) + 9rem), 9rem)",
+          // On a phone the moon stands ABOVE the companions in the left column (see "SINCE 4 DEC 2026" above):
+          // the corner's 3.5rem offset, plus the companions standing (a 56px face in 6px and 8px of padding,
+          // 4.375rem), plus a 0.75rem gap. The panel opens above the moon (4rem tall at `sm`) with a 0.5rem gap.
+          "--moon-bottom": "max(calc(env(safe-area-inset-bottom, 0px) + 8.75rem), 8.75rem)",
+          "--moon-panel-bottom": "max(calc(env(safe-area-inset-bottom, 0px) + 13.25rem), 13.25rem)",
         } as React.CSSProperties
       }
     >

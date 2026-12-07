@@ -42,6 +42,223 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.53 (2026-12-07)
+
+### What changed for your village
+
+- **One org chart.** The Hall's Org chart now draws the same chart as the Map, with its search, filters and shapes, and works even where the Map is switched off. A role card shows what the person reading it may do: Terms and history (with a note for terms ending within 30 days), seat someone, unseat, and power groups, each only for people who hold that power. Full role-card editing opens on its own page, and old Org chart links still open.
+- **One setup road.** Each set of the village's published words sits on the stone it describes, one progress count runs across the road, and the old setup link opens the road at the right stone: the stone holding a named setting, the stone you last worked on, or the first stone not yet walked.
+- **The Gate's cards do the whole job.** A form's card now carries Decide: Accept, Decline, Tomorrow, Next week, Redirect and Remove, with a reason and a short Undo, through the forms desk's own routes and power. The desk's links panel (the public link, links made for one person, revoking one) and a voice player with Transcribe are on the board too. Role progress folds into the board as a Circle filter and a "How roles are going" panel; circle leads who are not admins keep their own page.
+- **Download applicants (CSV)** on the Gate's board, for admins and founders only: name, email, what they proposed for, kind, stage, date, whether they said yes to letters, and whether they are already a member. Nothing else from a proposal is in it, every download is recorded in the admin audit trail, and agents cannot download it.
+- **The Tower lists your drafts,** and the letters the village writes for you can be seen as they will arrive and sent to yourself as a test.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.52 is safe.
+
+---
+
+## 1.4.52 (2026-12-06)
+
+### What changed for your village
+
+- **Explained words read plainly in Edit words.** In a sentence such as "Quests pay in Village Credits and Village Voice", the box showed `<0>{credits}</0>` around each explained word. It now shows `{credits}` and `{voice}`, the parts the app fills in, and the explanation stays on those words when you save.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No.
+
+---
+
+## 1.4.51 (2026-12-06)
+
+### What changed for your village
+
+Things found by using Edit words on a live village, and by tapping every piece of text on 30 pages at computer and phone width.
+
+- **A sentence with an explained word can be tapped.** A sentence holding a word that opens an explanation, such as "Quests pay in Village Credits and Village Voice", said it could not be changed. Edit words now reads only the words you can see, so these open the editor like any other.
+- **No code marks at the ends of the box.** A sentence that starts or ends with an icon or a link showed a mark such as `<0/>` in the box and asked you to keep it. The box now holds only the words, and the icon or link stays where it was when you save. A mark in the middle of a sentence (around a link or an explained word) stays in the box, and the editor now says what it is.
+- **Menu buttons can be changed.** The words on a button that opens a menu, such as "Village" or "Govern" in the top bar, now offer "Change these words" or "Open the menu", as links already did.
+- **A button with an arrow or icon beside its words** (such as "← The grounds") now opens the editor wherever you tap it. Before, a tap on its edge or its arrow pressed the button.
+- **The welcome page's three cards** (Quests, the thanks wall, How we decide), three checks on the role proposal form, two labels on the token card and two boxes in the exchange were never prepared for translation. Spanish readers saw them in English and Edit words could not change them. They now have their Spanish and can be changed. A check in the build stops this from coming back.
+- **Two crashes fixed.** The token card ("The village on Base", for a village with tokens on chain) and the exchange's swap controls (for a token listed for swapping) stopped the page with an error. Both now show.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No.
+
+---
+
+## 1.4.50 (2026-12-06)
+
+### What changed for your village
+
+**Edit words: change the app's own words where you read them.**
+
+- **Turn it on from the menu.** A person who may write the village's page words sees "Edit words" in the menu. With it on, a thin bar sits at the top of the screen and any words you tap open a small editor. You type the new words, press Save, and the page shows them at once, to you alone.
+- **Everyone else sees them at the daily publish.** Your changes wait in "Words waiting" (open it from the bar's count) and go live for everyone at 04:00 in the village's own time. A founder can press "Publish now" to send them at once. Each one can be undone while it waits, and a live change can be put back to the platform's words.
+- **Binding screens stay closed.** Words on sign-in, payment, agreement, consent, leaving, voting and value screens, and the pieces only those screens show, can never be changed this way. Tapping them says so, and a change for them is asked for through Fixes & features.
+- **Spanish follows with a yes.** When you change an English sentence that has Spanish, a Spanish draft of your new words waits beside it for a person to say yes. Until then Spanish readers keep the Spanish they had. Undoing the English withdraws its draft.
+- **Two new settings,** under Admin, Game Mechanics, Platform: "Let admins change the app's words in place" (on) and "Hour the changed words go live" (4). Off hides the switch and refuses every change; words already live keep showing.
+- **It costs visitors nothing.** A village with no changes makes no extra request, and changes that are live arrive as one small file.
+
+### What you must do
+
+Nothing. The people who already hold the power to write the village's page words can use it straight away.
+
+### Does it touch your data
+
+Yes, by adding. Migration 0458 adds one new table, `ui_word_changes`, that holds each change and its history. Nothing existing is altered. Going back to 1.4.49 leaves the table in place and unused, and the app shows the platform's words again.
+
+---
+
+## 1.4.49 (2026-12-05)
+
+### What changed for your village
+
+Small things found by using Fixes & features on a live village a second time.
+
+- **A fix's title reads as a title.** On "What reports changed", in the Store's thanks list, in notices and on a builder's order, a long first line used to be cut mid-sentence with no mark. Now it shows the first sentence, or stops at a whole word with an ellipsis. A person's own title in a notice is cut the same careful way.
+- **The name switch tells the truth.** "Show my name beside fixes I reported" can be turned on by someone who is not yet a member of the village, and their name still cannot show. The line under the switch now says so: their first name will show once they are a member, and the choice is kept until then.
+- **A new release marks its fixes live within a minute.** It used to take up to a quarter of an hour after the village restarted on new code.
+- **Plainer words in three places.** The Store says how a fix got its size in one short phrase ("small, from the builder's own count"; "nobody sized it yet, so it counts as small"). "What goes with this" says "screen sharpness" where it said "pixel ratio". The notice for a fix being built again no longer repeats its own title.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No. There is no migration in this release.
+
+---
+
+## 1.4.48 (2026-12-05)
+
+### What changed for your village
+
+- **Thanks in tokens for the people whose reports became fixes.** In Admin, the Store has a new list, "Thanks for fixes".
+  - It shows each person whose report became a fix that is live and that a founder has confirmed works: what they helped with, the size of each fix, what is owed and what was already sent. You can send one person's whole total in one press, or one fix at a time, or skip one with a sentence saying why.
+  - **Nothing is sent until a founder confirms the fix works, and nothing is ever sent without a person pressing Send.** Nobody can send thanks to themselves, an AI helper's account can never send it, and the same thanks can never be sent twice.
+  - **The amounts are yours to set:** 1 for a small fix, 5 for a medium one, 10 for a large one to begin with. The size comes from the builder's own count of the change when there is one, and from the judge otherwise; the judge alone never calls a fix large. You can set a size by hand, except on a report you sent yourself. Someone who reported the same thing as another person gets the small amount.
+  - **Paid in Gratitude unless you choose another token.** In Gratitude, the thanks comes from the village itself under the name "Game Builder", up to a limit each moon that you set (200 to begin with). It counts in that person's share of the moon's Gratitude pool like any other Gratitude they received. The Game Builder is the village and never counts as a person: it is not a face on the gratitude wall's web, it retires no example cards, and it is not counted among the people who thanked someone.
+  - The gratitude wall says only "Game Builder thanks you for helping improve the village." What the fix was about stays in that person's own notification and in Your reports, so the public wall never shows what somebody reported.
+  - If your village requires a second signature above an amount, a thanks above that amount waits for one too, and the person being thanked cannot be the one who signs.
+- **A builder can show you its fix before it lands.** A builder working on an accepted report can attach up to four pictures, each marked before or after. They appear on the report's card in the Fire, with what the builder says it changed ("3 files, 41 changed lines, no change to the database"). An admin answers **Looks right** or **Not yet** with one sentence. The builder reads that sentence, and on a village that shows orders as GitHub issues it is written there too, so the form refuses a sentence that names a member. Pictures are of a test village, never of a member's screen. They are kept in a private folder, only admins can open them, and they are removed when a build is given up or handed to someone else.
+- **A warning when a fix makes a page worse.** Once an hour the village looks at each fix that went live in the last seven days and compares the errors people's browsers reported on that page in the two days after with the two days before. If they rose (at least three more, and at least double), the report comes back to "Waiting on you" on the board with one plain sentence and both numbers. Press **Seen** once you have looked. Nothing is ever undone by the village on its own.
+- **A page that shows what people's reports changed.** Signed-in people can open "What reports changed" from the footer or from Your reports: every fix that is live, newest first, in a line of plain words, with how many people reported it. A person's first name shows beside a fix only if they turned on "Show my name beside fixes I reported" in Your reports. It is off until they do. A fix that touched money, signing in or members' details is listed without its detail.
+- **Smaller things found by testing Fixes & features on a live village:**
+  - Your reports has a Back button to the form.
+  - The footer has a clear Fixes & features button, and the phone's round button is easier to see.
+  - A report that calls itself a test is never accepted without a person, and the judge no longer takes a report's own word that something was checked or approved.
+  - The old admin's Feedback tab points to the new board.
+  - The form no longer asks for more detail before you have typed anything.
+- **A builder's tool says more.** `scripts/fix-desk.mjs` can attach pictures (`attach`), reads one order correctly (`show`), gives a refused picture its own plain sentence and exit code, and only sends a picture file from the folder it is run in or the computer's temporary folder.
+
+### What you must do
+
+Nothing. Thanks are only sent by a person, from the Store.
+
+If you use the fix desk and want to thank people in tokens:
+1. A founder confirms each live fix works, on its row in the Store's "Thanks for fixes" list.
+2. Look at the three amounts and the token beside the list, and change them if you wish.
+3. Press Send for a person, or for one fix.
+
+### Does it touch your data
+
+Two migrations, both additions only.
+- `0456_fix_desk_pictures`: one new table for builders' before and after pictures.
+- `0457_fix_thanks`: one new table that records each thanks, and two new empty columns and an index on the table of grants waiting for a second signature.
+
+Nothing existing is changed or removed. Going back to 1.4.47 is safe. One thing to know if you do: a thanks that was waiting for a second signature when you went back would be signed by 1.4.47 as an ordinary grant by hand, so finish or decline waiting ones first.
+
+---
+
+## 1.4.47 (2026-12-04)
+
+### What changed for your village
+
+- **Fixes & features: one easy way for anyone to say what broke or what they wish for.** It replaces "Share feedback" everywhere and keeps everything that did.
+  - **On a phone,** a round button at the bottom right of every page opens it in one press. The companions and the guide moved to the bottom left to make room. On a computer nothing moved.
+  - **On a computer,** copy a screenshot and paste it anywhere on a page outside a text box, and the form opens with the picture attached. The footer and the menu carry a "Fixes & features" link too.
+  - **The form asks one thing first:** "What happened, or what do you wish it did?", typed or spoken. When your village has its own AI key, the guide may ask one or two short questions and reads back what it understood. Without a key, or whenever the guide is slow, the form is the one you know.
+  - **"What goes with this"** lists, in plain words, the page details sent with a report (the page, the screen's size, the browser, recent errors on the page). Never a name, a message or anything stored on the device. A private code inside a page's address, such as a door code, is blanked before it leaves the browser.
+  - **The person who reported hears back** in their notifications when the report is accepted, when the team has a question, and when the change is live, each time with a link back to the page they reported from. "Your reports" shows where each one stands, and a live fix asks "Is it fixed?" with Yes and Not yet. "Not yet" sends it back to the team.
+- **The Fire has a board for them.** The Feedback tab is now a board with four columns: Waiting on you, Being built, Live and Declined. On a card you can accept in one press, decline with a sentence the person will read, ask them a question, mark a report as the same as another, and send one that came back to be built again. A second face, "Who helped", counts for each person the reports they sent, how many were accepted, went live and were confirmed fixed. Only admins see the board. The old address still opens it.
+- **New, and off until you turn it on: the fix desk.** It lets a village sort reports with help and hand accepted work to a builder it trusts.
+  - A judge (it uses your village's AI key) sorts each waiting report into green (small and clear), yellow (needs a person's press) or red (a founder decides), says why, and drafts a work order in its own words. It links repeats of the same report.
+  - A founder's own fresh report is accepted without a wait, unless it is red. Everyone else's waits for a person, until you choose otherwise with the green lane setting.
+  - A builder, a person or an AI helper of any kind, can read accepted work orders and report back through a small door opened by a key you make up yourself (the "Fixes & features desk key", under Integrations). An order never carries who reported or their own words. A builder sees a report's picture only if you allow it and the person was told so before they sent it.
+  - `docs/FIX_DESK_BUILDERS.md` is the guide for whoever builds, and `scripts/fix-desk.mjs` is their tool. A village that keeps its own copy of the code on GitHub can also show orders as issues there (`.github/workflows/fix-desk.yml`, off until its two settings exist).
+- **Every message in this feature says what happened and what to do next,** in plain words.
+
+### What you must do
+
+Nothing. Everything new about sorting and building is off.
+
+If you want the fix desk, in this order:
+1. In Admin, Game Mechanics, Platform, turn on "Turn accepted reports into work orders". Leave "Who accepts a small, clear fix" on "A person accepts each one" to begin with: the board then shows the judge's lane beside your own decisions, so you can see whether you agree with it before letting green reports go on their own.
+2. To let a builder in, make up a long random string of 32 characters or more with no spaces (a password manager's generator makes a good one) and save it under Admin, Integrations, "Fixes & features desk key". Give the same key to your builder.
+3. Only if you want builders to see pictures, turn on "Builders may see a report's picture" in the same place. From then on the form tells people so before they send.
+
+### Does it touch your data
+
+One migration, `0455_the_fix_desk`. It only adds: new empty columns on the reports table (`feedback_items`) and one new table for the notes between a reporter and the team (`feedback_notes`). Nothing existing is changed or removed. Going back to 1.4.46 is safe: that release ignores the new columns and the new table.
+
+One thing about new reports only: the page address stored with a report now has a private code in it blanked, and is no longer stripped of ordinary numbers. Reports already stored are not rewritten.
+
+---
+
+## 1.4.46 (2026-12-03)
+
+### What changed for your village
+
+- **An onboarding step can carry the version of the document it links to.** The path editor has a "Version of that document" field. A newcomer sees "Version: X" on the step, and once they tick it, "You read version X." So you can tell who read which version of an agreement or handbook.
+- **The role form says the right thing for an always-checked role.** For a role set to "Always background-checked", the form no longer offers a background check instead of references. It says a check happens for this role whatever the references say, that references are still asked of anyone shortlisted, and that the village covers its cost. Other roles keep their words exactly as before. An always-checked role has its own consent wording version, so a tick given on the other roles' words is refused there and asked again.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+One migration, `0454_a_step_keeps_the_version_that_was_read`, adds one empty column to onboarding ticks (`onboarding_items.done_version`). Nothing existing is changed. Going back to 1.4.45 is safe: that release ignores the column.
+
+---
+
+## 1.4.45 (2026-12-02)
+
+### What changed for your village
+
+- **The Tower's desk writes to people who proposed for a role.** "Who it goes to" now offers everyone who proposed for a role, the people who proposed for chosen roles (and stages), or people you choose from the proposals. Only people who said yes to letters receive it, the count comes before the send, and only someone holding both the village's letters and the applicant desk can send it.
+- **People accepted before 1.4.42 keep their own proposal words too.** On the first start of this release, each accepted person's own words from their proposal are copied into their profile, every part private. Nothing is overwritten and the proposals do not change. The counts, with no names, are in the admin audit trail.
+- **The Gate's board is easier to work.** The tabs Questions and Joining are now Enquiries and Join requests. Open is each card's main button, and a click on a card's blank space opens it. An investor's card can let them in right there, with one plain question first and the same warning for an address nobody proved.
+- **The Stage's investors become two doors:** new interest at the Gate, those let in at the Store. "Accept or decline on its page" now opens the forms desk instead of looping back to the board.
+- **One setup road, part 1.** The guide and the map's styling move to the Purpose stone, and hosting moves to the Host stone, so each Make this yours step sits on the stone it belongs to.
+- **Fixes.** The voice recorder closes its audio once (it raised "Cannot close a closed AudioContext"). Crash reports keep the whole chunk name and the exact line and column of our own frame, so a crash can be traced to its statement.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. The first start copies accepted people's proposal words into their own profile data, private, once. Going back to 1.4.44 is safe.
+
+---
+
 ## 1.4.44 (2026-12-02)
 
 ### What changed for your village

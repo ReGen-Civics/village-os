@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PHASES, cardItems, checkinDays, checkinsDue, dayOfPath, lastDayOf, mayFileCheckin, mayReadCheckins, mayTick, mergePath, openItems, ownerRoleNames, pathEnabled,
-  isSitePath, readCheckin, readLink, readVillageDoc, visibleItems, LINK_HREF_MAX, LINK_LABEL_MAX,
+  isSitePath, readCheckin, readLink, readVersion, readVillageDoc, visibleItems, LINK_HREF_MAX, LINK_LABEL_MAX, VERSION_MAX,
 } from "./onboardingPath";
 
 const village = {
@@ -190,5 +190,32 @@ describe("a step's link", () => {
     expect((bad as { error: string }).error).toContain("Phase 1, step 1");
     const badCircle = readVillageDoc({ circles: { c1: [{ title: "A", link: "https://example.org" }] } });
     expect(badCircle).toMatchObject({ ok: false });
+  });
+});
+
+describe("a step's document version", () => {
+  it("is plain text, trimmed and cut at its cap, and empty when there is none", () => {
+    expect(readVersion(" v2 (3 Dec 2026) ")).toBe("v2 (3 Dec 2026)");
+    expect(readVersion("x".repeat(200))).toHaveLength(VERSION_MAX);
+    expect(readVersion("v2\nv3\u0000")).toBe("v2 v3");
+    for (const bad of [undefined, null, 4, {}, ["v2"], "   "]) expect(readVersion(bad)).toBe("");
+  });
+  it("rides on the merged step from a phase and a circle, and is absent when none is given", () => {
+    const v = {
+      enabled: true,
+      phases: [{ name: "One", fromDay: 1, toDay: 3, items: [{ key: "a", title: "A", version: "v2" }, { key: "b", title: "B" }] }],
+      circles: { c1: [{ key: "c", title: "C", version: "2026-12-03" }] },
+    };
+    const items = mergePath({ village: v, circleId: "c1", first90: null });
+    expect(items.find((i) => i.key === "a")?.version).toBe("v2");
+    expect(items.find((i) => i.key === "b")).not.toHaveProperty("version");
+    expect(items.find((i) => i.key === "c")?.version).toBe("2026-12-03");
+  });
+  it("is kept by the editor's save, cleaned, and left out when empty", () => {
+    const r = readVillageDoc({ phases: [{ name: "One", items: [{ title: "A", version: "  v2  " }, { title: "B", version: "  " }] }] });
+    if (!r.ok) throw new Error(r.error);
+    const items = (r.doc as { phases: Array<{ items: Array<Record<string, unknown>> }> }).phases[0].items;
+    expect(items[0].version).toBe("v2");
+    expect(items[1]).not.toHaveProperty("version");
   });
 });

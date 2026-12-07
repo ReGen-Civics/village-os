@@ -49,6 +49,7 @@ const WORDS = {
   doneWhen: "Done when",
   linkLabel: "Link words (optional)",
   linkHref: "Link address (optional)",
+  version: "Version of that document (optional, such as v2, 3 Dec 2026)",
   addStep: "Add a step",
   addPhase: "Add a phase",
   removeStep: (n: number) => `Remove step ${n}`,
@@ -76,7 +77,7 @@ const OWNER_KEYS = Object.keys(WORDS.ownerNames) as OwnerKey[];
 export const ROLE_OWNER_KEYS = OWNER_KEYS.filter((k) => k !== "holder" && k !== "buddy");
 
 type Doc = Record<string, unknown>;
-type Step = { key?: string; kind?: string; title?: string; owner?: string; dueDay?: number; doneWhen?: string; link?: { label?: string; href?: string } };
+type Step = { key?: string; kind?: string; title?: string; owner?: string; dueDay?: number; doneWhen?: string; version?: string; link?: { label?: string; href?: string } };
 type PhaseRow = { key?: string; name?: string; fromDay?: number; toDay?: number; items?: Step[] };
 
 const asPhases = (d: Doc | null): PhaseRow[] => (Array.isArray(d?.phases) ? (d!.phases as PhaseRow[]) : []);
@@ -290,6 +291,11 @@ export default function OnboardingPathEditor({ password }: { password: string })
                             <input className={FIELD} value={st.link?.href ?? ""} maxLength={500} onChange={(e) => setStep(i, j, { link: linkFrom(st.link?.label ?? "", e.target.value) })} />
                           </label>
                         </div>
+                        <label className={`${LABEL} mt-2`}>
+                          {WORDS.version}
+                          {/* 40 is VERSION_MAX in shared/onboardingPath.ts (a type-only import here keeps it out of this chunk). */}
+                          <input /* textbox-ok: a document version such as v2, typed as a short code, never spoken */ className={FIELD} value={st.version ?? ""} maxLength={40} onChange={(e) => setStep(i, j, { version: e.target.value === "" ? undefined : e.target.value })} />
+                        </label>
                         <button
                           type="button"
                           className={`${SMALL_BTN} mt-2`}

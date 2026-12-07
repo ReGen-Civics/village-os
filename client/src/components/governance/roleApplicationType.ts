@@ -27,7 +27,7 @@
  */
 import { beyondOf, hasBeyond } from "@shared/beyondTheRole";
 import { aboutYouBody, aboutYouOf } from "@/components/openProposal/AboutYou";
-import { aboutYouStepProblem } from "./AboutYouField";
+import { aboutYouAlwaysChecked, aboutYouStepProblem } from "./AboutYouField";
 import { UserPlus } from "lucide-react";
 import { parseSeatSettings } from "@shared/seatSettings";
 import { MAX_SEATS } from "@shared/seatApplications";
@@ -112,7 +112,7 @@ export function doorAnswers(a: Record<string, unknown>): Record<string, unknown>
     terms: t ? { choice: t.choice, note: t.note.trim(), answers: t.answers, commitmentPct: t.commitmentPct } : null,
     goals: goalsForRoute(a),
     // About you (PR 2): judged again by the route, which knows which roles are always checked.
-    ...aboutYouBody(aboutYouOf(a.aboutYou)),
+    ...aboutYouBody(aboutYouOf(a.aboutYou), aboutYouAlwaysChecked(a)),
     // Beyond the role: sent only when something was written, kept exactly as written (shared/beyondTheRole.ts).
     ...(hasBeyond(beyondOf(a.beyond)) ? { beyond: beyondOf(a.beyond) } : {}),
   };

@@ -548,6 +548,10 @@ export const NOTIFICATION_KIND_WORDS: Record<string, NotificationKindWords> = {
     blurb: "A bug or an idea you sent in was triaged, and this is where it landed.",
     many: "{n} things you sent in were triaged.",
   },
+  words_live: {
+    blurb: "Changes you made to the app's words went live for everyone. Open the list to see which ones.",
+    many: "{n} times your changes to the app's words went live.",
+  },
   session_record_ready: {
     blurb: "A live session closed and its record is kept: the agenda, what was decided, who holds each action, and the backlog.",
     many: "{n} live session records are ready to read.",

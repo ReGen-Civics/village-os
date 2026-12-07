@@ -5,7 +5,7 @@
  * Today's rows write nothing to the server: Home reads lists the other places own, and its switches live in the browser
  * (client/src/components/admin/HomeBase.tsx, AdminFeel.tsx).
  */
-import { POST, PUT, list, long, inPlace } from "./types";
+import { POST, PUT, choice, list, long, text, inPlace } from "./types";
 
 const REVIEW = "/admin/review";
 const CHANGES = "/admin/proposals";
@@ -123,6 +123,73 @@ export const FIRE_ACTS = inPlace("fire", [
     help: "Refuse a production key that waits for a second signature.",
     synonyms: ["decline key", "refuse key", "object to key"],
     route: POST("/api/admin/planting-requests/:id/decline"),
+  },
+
+  // ── Fixes & features: the board of every report (docs/FIX_DESK_SPEC.md section 7; Rye, 4 Dec 2026: "if not it waits
+  // in a fixes and features queue in the fire in admin."). On the Feedback tab's address, which in the garden opens the
+  // board (fire/place.ts `serves`) and outside it the old tab. Setting a status stays `hall.feedback.set-status`.
+  {
+    id: "fire.fixes.accept", tab: "feedback", power: "admin", holder: "intake.moderate",
+    title: "Accept a fix or feature report",
+    help: "Accept a waiting report in one press. It becomes a work order while the fix desk is on. A red report is accepted only by a founder. The reporter is told.",
+    synonyms: ["accept report", "accept fix", "accept feature", "fixes and features", "bug report", "approve fix", "fix desk"],
+    route: POST("/api/admin/feedback/:id/accept"),
+  },
+  {
+    id: "fire.fixes.requeue", tab: "feedback", power: "admin", holder: "intake.moderate",
+    title: "Build a report again",
+    help: "Send a fix that came back (its reporter said it is not fixed yet, or a builder gave it up) to be built again, in one press. Only while the fix desk is on. A red report only by a founder. The reporter is told.",
+    synonyms: ["build it again", "requeue", "try again", "not fixed", "reopened", "gave up", "fixes and features"],
+    route: POST("/api/admin/feedback/:id/requeue"),
+  },
+  {
+    // The builder's before and after pictures (docs/FIX_DESK_SPEC.md 7b). The server takes it from a person only, and an
+    // admin only: no holder, since the pictures it judges load for admins alone (decision C, 4 Dec 2026).
+    id: "fire.fixes.review", tab: "feedback", power: "admin",
+    title: "Say whether a builder's fix looks right",
+    help: "Look at the builder's before and after pictures on a report being built, then press Looks right, or Not yet with one sentence. The builder reads it, and so does anyone reading the public issue on GitHub, so leave out anyone's name. It decides nothing else: landing the work is a separate step.",
+    synonyms: ["looks right", "not yet", "before and after", "pictures", "screenshots", "review the fix", "approve fix", "fixes and features"],
+    route: POST("/api/admin/feedback/:id/review"),
+    fields: [choice("verdict", "What you saw", ["looks_right", "not_yet"]), long("note", "One sentence for the builder")],
+  },
+  {
+    id: "fire.fixes.watch-seen", tab: "feedback", power: "admin", holder: "intake.moderate",
+    title: "Say you have seen a fix's error warning",
+    help: "A fix's page had more errors in people's browsers after it went live, and its card says so. Press Seen once you have looked: the warning goes and is not raised again for that fix. Nothing is reverted; a person decides.",
+    synonyms: ["seen", "errors rose", "fix made it worse", "warning", "crashes after fix", "fixes and features"],
+    route: POST("/api/admin/feedback/:id/watch-seen"),
+  },
+  {
+    id: "fire.fixes.ask", tab: "feedback", power: "admin", holder: "intake.moderate",
+    title: "Ask the reporter a question",
+    help: "Send the person who reported a fix or feature a question. They read it in their notifications and answer on the page they reported from.",
+    synonyms: ["ask reporter", "question", "more detail", "clarify report", "fixes and features"],
+    route: POST("/api/admin/feedback/:id/ask"),
+    fields: [long("body", "Your question to the reporter")],
+  },
+  {
+    id: "fire.fixes.decline", tab: "feedback", power: "admin", holder: "intake.moderate",
+    title: "Decline a report with a sentence",
+    help: "Decline a fix or feature report and write the sentence the reporter reads. Left empty, they read the usual line.",
+    synonyms: ["decline report", "reject fix", "say no", "won't fix", "fixes and features"],
+    route: PUT("/api/admin/feedback/:id"),
+    fields: [text("status", "Status"), long("reply", "The sentence the reporter will read")],
+  },
+  {
+    id: "fire.fixes.same-as", tab: "feedback", power: "admin", holder: "intake.moderate",
+    title: "Mark a report as the same as another",
+    help: "Link a report to the open report it repeats, so they are decided once and every reporter hears with the first.",
+    synonyms: ["duplicate", "same as", "repeat", "merge reports", "link report"],
+    route: PUT("/api/admin/feedback/:id"),
+    fields: [text("duplicateOf", "The report it repeats")],
+  },
+  {
+    id: "fire.fixes.lane", tab: "feedback", power: "admin", holder: "intake.moderate",
+    title: "Correct a report's lane",
+    help: "Set a report's lane to green, yellow or red, and edit its work order. Only a founder may move a report out of red.",
+    synonyms: ["lane", "green", "yellow", "red", "judge", "work order", "triage"],
+    route: PUT("/api/admin/feedback/:id"),
+    fields: [choice("judgeLane", "The lane", ["green", "yellow", "red"]), long("workBrief", "The work order a builder reads")],
   },
 
   // ── Today ───────────────────────────────────────────────────────────────

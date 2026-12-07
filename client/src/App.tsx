@@ -1,6 +1,9 @@
 import { Toaster } from "@/components/ui/sonner";
 import BreakGlass from "@/components/BreakGlass";
 import { FindAnythingRoot } from "@/components/search/FindAnything";
+import { FixDeskRoot } from "@/components/feedback/FixDeskRoot";
+import EditWordsRoot from "@/components/words/EditWordsRoot";
+import { isShellLess } from "@/lib/shellLess";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import QuietLoading from "@/components/natural/QuietLoading";
@@ -291,6 +294,8 @@ const Wallet = lazyPage(() => import("./pages/Wallet"));
 const Pay = lazyPage(() => import("./pages/Pay"));
 const Badges = lazyPage(() => import("./pages/Badges"));
 const Powers = lazyPage(() => import("./pages/Powers"));
+// What people's reports changed (docs/FIX_DESK_SPEC.md section 7d): every live fix, for signed-in people.
+const Fixes = lazyPage(() => import("./pages/Fixes"));
 // The village's one Treasury (the lead, 27 Nov 2026): the cash budget every member reads, and the desks a holder of a
 // treasury power opens (End of Moon pay, cash to pay out, quest prices, the mint). /budget, /treasury, /cash-payouts
 // and /pricing redirect to their sections (client/src/lib/treasuryAddress.ts).
@@ -341,12 +346,10 @@ export function PageLoading() {
   // screen. It draws the same shell now, with the quiet wait in the content area only. Layout ships in the boot set
   // (Login and NotFound import it), so this costs the first page nothing. The few pages that draw no shell of their
   // own wait without one, so a shell does not flash up and vanish.
-  if (SHELL_LESS.test(location)) return quiet;
+  // The pages that draw without the site's header and bar (Admin, OAuthAuthorize, Reset): lib/shellLess.ts.
+  if (isShellLess(location)) return quiet;
   return <Layout>{quiet}</Layout>;
 }
-
-/** The pages that draw without the site's header and bar (Admin, OAuthAuthorize, Reset). */
-const SHELL_LESS = /^\/(?:admin|oauth\/authorize|reset)(?:\/|$)/;
 
 /**
  * The responsive bottom bar's visit count (client/src/lib/navVisits.ts): after a
@@ -390,6 +393,7 @@ function Router() {
       <Route path="/claim" component={Bootstrap} />
       {/* Feedback lives in the guide's panel since the fold (26 Nov 2026): back to the page they came from, panel open (lib/guideFeedback.ts). */}
       <Route path="/feedback">{() => <Redirect to={feedbackRedirectTarget()} replace />}</Route>
+      <Route path="/fixes" component={Fixes} />
       <Route path="/network" component={Network} />
       <Route path="/contribute" component={Contribute} />
       <Route path="/seasonal-festivals" component={SeasonalFestivals} />
@@ -673,6 +677,13 @@ function App() {
               * the dialog is a lazy chunk.
               */}
             <FindAnythingRoot />
+            {/*
+              * Fixes & features' root (components/feedback/FixDeskRoot.tsx): a pasted picture and `#report-<id>` on
+              * every page, Admin and the not-found page included. Only listeners until asked; the panel is a lazy chunk.
+              */}
+            <FixDeskRoot />
+            {/* Edit words' root (components/words/EditWordsRoot.tsx): nothing until the switch is on; every screen is one lazy chunk. */}
+            <EditWordsRoot />
             <Router />
           </TooltipProvider>
 

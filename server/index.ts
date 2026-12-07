@@ -7,6 +7,7 @@ import { agentSendMark } from "./lib/comms/agentSent";
 import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "./lib/applicantDoorGuard";
 import { backfillSeasonGoalIds, SEASON_GOAL_ID_BACKFILL } from "./lib/seasonGoalIds";
 import { backfillConnectorOutcomes, CONNECTOR_OUTCOME_BACKFILL } from "./lib/suggestionOutcome";
+import { JOINING_WORDS_BACKFILL, keepJoiningWordsForEveryone } from "./lib/joiningWordsBackfill";
 import { markNameFreeJournalLinesPublic } from "./repos/orgSeatErasure";
 import { leftTheVillage, withoutFormerMembers } from "./lib/formerMember";
 import { proposalsAboutMember } from "./lib/externalProposals";
@@ -163,6 +164,7 @@ import { recentMintRequests } from "./repos/adminMintRequests";
 import { newMintRuleProblem } from "./lib/mintRuleCreate"; // a new minting rule by vote, checked at raise
 import { register as registerSeasonRoutes } from "./routes/seasons";
 import { register as registerCircleRoutes } from "./routes/circles";
+import { chartActs, register as registerOrgChartRoute, seatCandidates } from "./routes/orgChartRoute";
 import { register as registerReviewRoutes } from "./routes/review";
 import { register as registerHoldersRoutes } from "./routes/holders";
 import { register as registerSaberraRoutes } from "./routes/saberra";
@@ -276,6 +278,7 @@ import { register as registerApplicationCardRoutes, orgRoleExtras } from "./rout
 import { register as registerRoleProposalRoutes } from "./routes/roleProposals";
 import { register as registerCircleConsentRoutes, CONSENT_HUB_CARD } from "./routes/circleConsent";
 import { register as registerOpenProposalRoutes } from "./routes/openProposals";
+import { register as registerApplicantsExport } from "./routes/applicantsExport";
 import { adminDoorRefusal, register as registerStewardHandoverRoutes } from "./routes/stewardHandover";
 import { register as registerStewardTitleRoutes } from "./routes/stewardTitles";
 import { makeSteward } from "./lib/stewardTitle";
@@ -367,6 +370,17 @@ import { REDEMPTION_SUBJECT, openRedemptionBallot, redemptionCloser } from "./li
 import { badgeCapabilityRows } from "./repos/badgeCapabilities";
 import { expireRedemptions, retiredSupply } from "./lib/redemptionStore";
 import { register as registerFeedbackRoutes } from "./routes/feedback";
+import { register as registerFixDeskIntakeRoutes } from "./routes/fixDeskIntake";
+import { registerFixDeskJudge } from "./lib/fixDeskJudge";
+import { register as registerFixDeskOrders, FIX_DESK_CARD } from "./routes/fixDeskOrders";
+import { register as registerFixThanks } from "./routes/fixThanks";
+import { register as registerUiWords } from "./routes/uiWords"; // changing the app's own words in place (docs/EDIT_WORDS_SPEC.md)
+import { reconcileWithList, runDailyPublish, wordsVersions, type UiWordsDeps } from "./lib/uiWords";
+import { afterWordsSaved, theDoor as wordsDraftDoor } from "./lib/uiWordsDraft"; // the other language's draft of a changed English sentence (docs/EDIT_WORDS_SPEC.md 5.5)
+import { cosignOver, handMint } from "./lib/handMint";
+import { distinctGivers } from "../shared/fixThanks";
+import { builderPicturesDir, fixDeskLiveAfterBoot, fixDeskTokenWriteRefusal, runFixDeskClaims, runFixDeskLive } from "./lib/fixDeskOrders";
+import { registerFixDeskWatch } from "./lib/fixDeskWatch";
 import { register as registerSubmissionHandlingRoutes } from "./routes/submissionHandling";
 import { register as registerCharacterPortraitRoutes } from "./routes/characterPortraits";
 import { register as registerCompanionRoutes } from "./routes/companions";
@@ -767,7 +781,7 @@ import {
   runWeeklyBrief,
   type NotifyDeps, type NoticeAbout,
 } from "./lib/notify";
-import { registerJob, registeredJobs, startScheduler } from "./lib/scheduler";
+import { registerJob, registeredJobs, schedulerEnabled, startScheduler } from "./lib/scheduler";
 import { cyclePoolProblem } from "./lib/cyclePool";
 import { onReplyCreated, onThreadCreated, processMentions, subscribe } from "./lib/forum";
 import { auditLastMessageAt } from "./lib/messaging";
@@ -1037,7 +1051,7 @@ import {
 import { applyAcceptReward } from "./lib/proposalAward";
 import { cashNotGivenUp, statedProposalCash } from "./lib/cashOwed"; // 0285: a proposal's cash, owed when it is accepted; R4-4: deleting gives unpaid cash up
 import { GRATITUDE_ONLY_SENT } from "../shared/workValue";
-import { handMintSource, parseContributionKind } from "../shared/voiceSourceCaps";
+import { parseContributionKind } from "../shared/voiceSourceCaps";
 import { buildRetrospective, proposeNextPattern } from "./lib/seasonRetrospective";
 import {
   assertCanPurchase,
@@ -5398,6 +5412,10 @@ async function startServer() {
     });
     if (r.sent > 0) console.log(`[feedback] relayed ${r.sent} item(s) to the hub`);
   });
+  registerFixDeskJudge({ getPool, notify, noteUsage: noteAssistantUsage }); // the fix desk's judge, every 5 minutes while feedback.fix_desk is on (server/lib/fixDeskJudge.ts)
+  registerJob("fix-desk-claims", 60 * 60 * 1000, async () => runFixDeskClaims(getPool(), builderPicturesDir(UPLOADS_DIR))); // a claim with no report for 48 hours goes back to the queue, its build's pictures with it (server/lib/fixDeskOrders.ts)
+  registerJob("fix-desk-live", 15 * 60 * 1000, async () => runFixDeskLive({ getPool, notify })); // a planned report whose line is in shared/fixDeskLanded.ts goes live and its reporters are told; also once after listen, below
+  registerFixDeskWatch({ getPool }); // hourly while feedback.fix_desk is on: a live fix whose page's errors rose is flagged for a person (server/lib/fixDeskWatch.ts)
 
   // T1 (Wave 1): the dead-link check, unattended at last — shipped in the
   // SAME change as T2's pinned-IP dialer, never before it. A checker that
@@ -10028,14 +10046,11 @@ async function startServer() {
     };
   }
 
-  /**
-   * The one map payload. Tiers: anonymous visitors get STRUCTURE only —
-   * circles, role titles, seat counts, never names — and only while
-   * map.public_structure allows it; members with map.viewPeople see holders.
-   */
-  app.get("/api/map", async (req, res) => {
+  /** The one map payload, and the Hall's org chart (routes/orgChartRoute.ts). Visitors get STRUCTURE only, while map.public_structure allows; map.viewPeople sees holders. */
+  const powerChart = async (req: express.Request, res: express.Response) => {
     const viewer = await authedUser(req);
     const admin = await isAdmin(req);
+    const acts = await chartActs(req, { mayAct, isAdmin }); // what this reader may do on a role card: the one org chart (routes/orgChartRoute.ts)
     let viewPeople = admin;
     let viewerCapCtx: Awaited<ReturnType<typeof capabilityCtx>> | null = null;
     if (viewer) {
@@ -10045,7 +10060,7 @@ async function startServer() {
     if (!viewer && !boolVar("map.public_structure")) {
       return res.status(401).json({ error: "auth_required", message: "Sign in to see the village map" });
     }
-    const allMembers = viewPeople ? await members.all() : [];
+    const allMembers = viewPeople || acts.seesRoster ? await members.all() : [];
     const nameOf = (id: string) => firstName(allMembers.find((u: any) => u.id === id)?.name ?? "Member");
     const quests = boolVar("map.show_quests") ? await questsRepo.all() : [];
 
@@ -10093,7 +10108,7 @@ async function startServer() {
 
     // ONE seat object, shared with `/api/org` (server/lib/seatProjection.ts).
     const mapListing = listingViewerFor({ admin, capCtx: viewerCapCtx, userId: viewer?.id, assignments: orgAssignments });
-    const roles = projectSeats(orgRoles, orgAssignments, mapSeatTier(viewPeople, !!viewerCapCtx && hasCapability("terms.read", viewerCapCtx)), {
+    const roles = projectSeats(orgRoles, orgAssignments, mapSeatTier(viewPeople, !!viewerCapCtx && hasCapability("terms.read", viewerCapCtx), acts.seesRoster), {
       route: "map", listing: mapListing, cardGate: boolVar("org.apply_needs_complete_card"), cardWords: cardWordsFrom(orgRoles, circlesRepo.all() as Array<{ id: string; name: string }>, { firstConversationRole: stringVar("org.first_conversation_role"), paidConsentCircle: stringVar("org.paid_consent_circle"), defaultTrack: stringVar("org.default_track") }), now: new Date(), nameOf, firstName, avatarOf: (id) => avatarByUser.get(id) ?? null,
       heldTerms: viewerCapCtx && hasCapability("terms.read", viewerCapCtx) ? await heldTermsFor(getPool(), orgAssignments, { timezone: seatCalendar().timezone || "UTC", nameOf }) : undefined, payRules: viewerCapCtx && hasCapability("terms.read", viewerCapCtx) ? await rulesFor(getPool(), "role.cycle") : undefined, payBadges: viewerCapCtx && hasCapability("terms.read", viewerCapCtx) ? await payBadgeBoosts(getPool(), await dormantBadgeIds()).catch(() => []) : undefined,
     });
@@ -10129,6 +10144,7 @@ async function startServer() {
       viewer: {
         viewPeople,
         canContact: false, mayStyleMap: admin, mayEditWalk: admin, mayNameMapThings: admin, // the three map editors: admin today because their endpoints are, see power/types.ts
+        ...acts, seatCandidates: seatCandidates(acts, allMembers), // the role card's acts, each by the power its route asks
         ...(await arrangeViewer(getPool(), viewer, admin, liveHoldersOf)), // who may drag circles into place, and through which door: whoever may publish the org draft
         // Where this viewer may declare (P10): "village" and/or circle ids.
         // The pencil shows where this says; the server re-checks on write.
@@ -10152,7 +10168,9 @@ async function startServer() {
       vacantHighlight: boolVar("map.vacant_highlight"),
       conciergeEnabled: boolVar("map.concierge_enabled") && numberVar("map.contact_daily_cap") >= 0,
     });
-  });
+  };
+  app.get("/api/map", powerChart);
+  registerOrgChartRoute(app, { powerChart, isAdmin, mayAct });
 
   // The circle admin routes, and the rules for where a circle may sit, live in
   // server/routes/circles.ts.
@@ -11191,6 +11209,25 @@ async function startServer() {
    * template work over readers (calendarBrief.ts), and the harm-metric test
    * holds assistant_usage and the assistant-day buckets unchanged.
    */
+  /*
+   * THE WORDS DESK'S CLOCK AND DIALS (docs/EDIT_WORDS_SPEC.md 5.3 and 5.4; server/lib/uiWords.ts): the village's own time
+   * zone, the publish hour, whether editing is on, and the languages it offers.
+   */
+  const uiWordsClock = (): Omit<UiWordsDeps, "pool" | "notify"> => ({
+    timezone: () => getSeasonConfig().timezone || "UTC",
+    publishHour: () => numberVar("words.publish_hour"),
+    editOn: () => boolVar("words.edit_in_place"),
+    locales: () => villageLocaleTags((tag) => boolVar(offerLocaleKey(tag))),
+  });
+  const uiWordsDeps = (): UiWordsDeps => ({ ...uiWordsClock(), pool: getPool(), notify: notify as UiWordsDeps["notify"] });
+  /*
+   * WORDS-PUBLISH, hourly: from the village's publish hour on, every waiting change to the app's words that was made
+   * before that hour goes live in one transaction, and each person whose changes went live is told once. A village
+   * that was down at the hour catches up on its next run. It never publishes a drafted row and never touches a
+   * binding screen's words, and a run with nothing waiting writes nothing.
+   */
+  registerJob("words-publish", 60 * 60 * 1000, async () => runDailyPublish(uiWordsDeps()));
+
   registerJob("weekly-brief", 60 * 60 * 1000, async () => {
     const cfg = (moduleConfig<any>("events")?.brief ?? {}) as { enabled?: unknown; day?: unknown; hour?: unknown };
     const enabled = cfg.enabled !== false;
@@ -13268,7 +13305,11 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
 
   // ── S66: feedback — the local queue is the feature, the relay is a copy ──
   registerFeedbackRoutes(app, { isAdmin, authedUser, getPool, notify, overLimit, clientIp, projectName: notifyDeps.projectName, uploadsDir: UPLOADS_DIR });
+  registerFixDeskIntakeRoutes(app, { authedUser, clientIp, overLimit, getPool, noteAssistantUsage }); // POST /api/feedback/understand, the fix desk's guide (server/routes/fixDeskIntake.ts)
+  registerFixDeskOrders(app, { getPool, overLimit, clientIp, uploadsDir: UPLOADS_DIR, deskToken: () => secretValue("fix_desk_token") }); // the builders' desk, its own token (docs/FIX_DESK_SPEC.md 8.1)
+  registerFixThanks(app, { isAdmin, authedUser, getPool, notify, overLimit, mayAct, guardCapability, members }); // thanks for fixes, from the Store (docs/FIX_DESK_SPEC.md 7a; server/routes/fixThanks.ts)
   registerSubmissionHandlingRoutes(app, { isAdmin, getPool, adminActor });
+  registerUiWords(app, { authedUser, getPool, notify, overLimit, guardCapability, words: uiWordsClock(), afterSave: afterWordsSaved({ words: uiWordsDeps, guideOn: () => boolVar("platform.admin_helper"), villageName: () => mergedConfig().project.name, ask: wordsDraftDoor(noteAssistantUsage) }) }); // the words desk: change the app's own words in place (docs/EDIT_WORDS_SPEC.md; server/routes/uiWords.ts)
 
   // S70: the stewards' organizing counsel. Moved to server/routes/organize.ts whole
   // (Wave 4) and registered HERE, the spot it left: after /api/admin's audit row and
@@ -16262,31 +16303,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
   const issuedThisCycle = async (slug: string) =>
     readCycleIssuance(getPool(), slug, mintCycleStart());
 
-  /**
-   * 0106: what is already asked for and waiting for a second steward.
-   *
-   * A PENDING GRANT IS SPOKEN FOR. It counts against the cap alongside what
-   * has actually been minted, because otherwise an admin who cannot mint over
-   * the cap in one call raises a hundred requests just under it and holds a
-   * hundred times the cap, each needing one signature. A cap that only counts
-   * completed acts is a cap on paperwork.
-   *
-   * NOT filtered by cycle, on purpose. A grant raised last lunation and signed
-   * this one mints THIS lunation, so it has to be spoken for now.
-   */
-  async function pendingMints(slug: string): Promise<number> {
-    const [[row]] = await getPool().query<any[]>(
-      "SELECT COALESCE(SUM(amount), 0) AS waiting FROM admin_mint_requests " +
-        "WHERE status = 'pending' AND token_slug = ?",
-      [slug],
-    );
-    return Number(row?.waiting ?? 0);
-  }
-
-  /** The threshold above which a hand-mint waits for a second steward. 0 is off. */
-  function cosignOver(): number {
-    return numberVar("ledger.admin_mint_cosign_over");
-  }
+  // What is already waiting for a second steward is `pendingMintTotal` (server/repos/adminMintRequests.ts), read by
+  // `handMint` (server/lib/handMint.ts), where the hand-mint's decision moved on 4 Dec 2026. The co-sign line is
+  // `cosignOver` there too, and the list below reads it from there.
 
   // The rows and their statements: server/repos/adminMintRequests.ts. The
   // decisions: server/lib/mintRequests.ts, shared with the village's vote.
@@ -16464,161 +16483,11 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const contribution = parseContributionKind(req.body?.contribution);
     if (!contribution) return res.status(400).json({ error: 'Say what was contributed: "cash" or "other". Nothing was minted' });
     const amt = Number(amount) || 0; // HUMAN, as typed. Finer than the token holds is refused below, never truncated: 2.5 once minted 2 and said "Minted"
-    const def = tokenDef(slug);
-    if (!def) return res.status(404).json({ error: `unknown token "${slug}"` });
-    // Same rule as stocking: a hand-mint is a real ledger row against a slug
-    // that retirement deletes, and the next boot then refuses to serve.
-    if (def.isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
-    if (def.governance !== "platform") {
-      return res.status(400).json({ error: `${slug} is issued on Hypha and cannot be minted here` });
-    }
-    // Rye, 2026-10-23: Gratitude is only sent member to member.
-    if (slug === HEARTS) return res.status(400).json({ error: GRATITUDE_ONLY_SENT });
-    if (!toUserId || !Number.isFinite(amt) || amt <= 0) return res.status(400).json({ error: "toUserId and a positive amount are required" });
-    if (finerThanScale(amt, def.decimals)) return res.status(400).json({ error: `${def.name} ${def.decimals > 0 ? `goes to ${def.decimals} decimal places` : "is minted in whole amounts"}, so ${amt} cannot be minted exactly. Nothing was minted` });
-    if (!String(reason ?? "").trim()) {
-      return res.status(400).json({ error: "A reason is required. Every hand-mint must explain itself" });
-    }
-    const target = await members.byId(String(toUserId));
-    const refused = mintRecipientRefusal(target); if (!target || refused) return res.status(refused?.status ?? 404).json(refused?.body ?? { error: "Member not found" }); // nothing is minted to a tombstone or a standing example: server/lib/gratitude.ts
-
-    /*
-     * 0106: NOBODY GRANTS THEMSELVES POWER ALONE.
-     *
-     * QA-2 self-granted 25 through this route and watched their own balance go
-     * from 20 to 45. Every guard above is real and not one of them looked at
-     * who the tokens were going to. The sharp edge is `village-voice`: under
-     * `governance.weight_mode = token` that balance IS voting weight, so the
-     * scaffolding could mint itself the electorate.
-     *
-     * A GRANT TO YOURSELF WAITS FOR A SECOND SIGNER, at any amount (Rye,
-     * 2026-11-15: founders and Treasurers mint from pay requests, which can be
-     * their own). It is recorded as a pending request below and moves only when
-     * somebody else holding `token.mint` signs it. It was refused flat before.
-     *
-     * The actor is the signed-in account (`authedUser`): `adminActor` is null
-     * for a steward or Treasurer who is not an admin. An unnamed actor refuses.
-     */
+    // Everything from here is `handMint` (server/lib/handMint.ts), moved there unchanged so the fix desk's thanks
+    // passes the very same guards: the token, the recipient, the cap with what waits, the co-sign line, the self-grant.
     const acting = await authedUser(req);
-    if (!acting) return res.status(401).json({ error: "auth_required" });
-    const toSelf = String(acting.id) === String(target.id);
-
-    // The dial is WHOLE tokens, and this pre-flight weighs it in whole tokens:
-    // `minted` below is `fromLedgerUnits(issuance.net)` and `amt` is what the
-    // steward typed, so both sides of the comparison are the same unit. The
-    // conversion happens on the LEDGER side here and on the DIAL side inside
-    // `mintCapGuard`, which is the enforcement and counts in minor units.
-    const cap = numberVar("ledger.admin_mint_cycle_cap");
-    if (cap <= 0) return res.status(403).json({ error: "Manual minting is disabled (ledger.admin_mint_cycle_cap is 0)" });
-    // Pre-flight for a readable refusal; the guard on the post is the rule.
-    // A grant already waiting for a second steward is spoken for and counts
-    // here, or a hundred requests just under the cap would hold a hundred
-    // times it (`pendingMints`).
-    const issuance = await issuedThisCycle(slug);
-    const minted = fromLedgerUnits(slug, issuance.net);
-    const waiting = await pendingMints(slug);
-    if (minted + waiting + amt > cap) {
-      return res.status(409).json({
-        error: capRefusal(slug, cap, issuance) +
-          (waiting > 0 ? `, and ${waiting} more is waiting for a second steward` : ""),
-        minted,
-        waiting,
-        cap,
-        remaining: Math.max(0, cap - minted - waiting),
-      });
-    }
-
-    /*
-     * 0106: A GRANT OVER THE THRESHOLD WAITS FOR A SECOND STEWARD.
-     *
-     * `docs/FOUNDATION_HANDOFF_2026-08-11.md` section 3b recorded this as
-     * specified and unbuilt. The threshold is a village dial with the same
-     * shape as `library.intake_dual_signoff_over`, which is the one second
-     * signature this codebase had already built, so this follows it rather
-     * than inventing a scheme. 0 turns it off.
-     *
-     * NOTHING MOVES HERE. The row holds the token, the recipient, the amount
-     * and the reason exactly as they were asked for, and the approval reads
-     * every one of them back from the row. An approval that does not pin the
-     * amount is an approval of nothing.
-     */
-    // WHOLE TOKENS on both sides. `amt` is what the steward typed and the
-    // dial is a whole-token figure, so they are weighed as they are; the
-    // only conversion on this route is `toLedgerUnits(slug, amt)` at the
-    // post. Scaling the dial up to meet a ledger amount is right only on a
-    // route that takes ledger amounts, and this one does not: it would
-    // raise the co-sign threshold by the token's scale, which is a
-    // governance weakening wearing a units fix.
-    const threshold = cosignOver();
-    if (toSelf || (threshold > 0 && amt > threshold)) {
-      const why = toSelf ? "This grant pays you, so it waits for a second signer" : `${amt} ${def.name} is over the ${threshold} a steward may grant alone`;
-      if (!Number.isInteger(amt)) return res.status(400).json({ error: `${why}, and a grant that waits for a second steward is recorded in whole ${def.name}. Ask for a whole amount. Nothing was recorded` }); // admin_mint_requests.amount is BIGINT
-      const requestId = `amr-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      await getPool().query(
-        "INSERT INTO admin_mint_requests (id, token_slug, to_user_id, amount, reason, requested_by, status, contribution_kind) " +
-          "VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)",
-        [requestId, slug, target.id, amt, String(reason).trim().slice(0, 500), acting.id, contribution],
-      );
-      void recordEvent(getPool(), {
-        kind: "audit",
-        text: `mint-requested:${amt}:${slug}`,
-        actorUserId: acting.id,
-        entityType: "user",
-        entityRef: target.id,
-        audience: "admin",
-      });
-      return res.status(202).json({
-        pending: true,
-        requestId,
-        tokenSlug: slug,
-        toUserId: target.id,
-        amount: amt,
-        contribution,
-        cosignOver: threshold,
-        toSelf,
-        message: toSelf
-          ? "Recorded. This grant pays you, so it waits for a second signer to agree"
-          : `Recorded. ${amt} ${def.name} is over the ${threshold} a village steward may grant alone, so it waits for a second steward to agree`,
-      });
-    }
-
-    const r = await postTransfer(getPool(), {
-      from: "sys:mint",
-      to: memberAccount(target.id),
-      tokenType: slug,
-      amount: toLedgerUnits(slug, amt),
-      source: handMintSource(contribution), // admin_mint, or admin_mint_cash for cash put in
-      sourceRef: String(acting.id),
-      description: String(reason).trim().slice(0, 500),
-      idempotencyKey: String(req.body?.requestId ?? "").trim()
-        ? `admin_mint:${slug}:${String(req.body.requestId).trim().slice(0, 60)}`
-        : `admin_mint:${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    }, mintCapGuard(slug, toLedgerUnits(slug, amt)));
-    if (!r.ok) return res.status(r.error?.includes("mint cap") ? 409 : 400).json({ error: r.error });
-    // Recognition minted by hand still updates the profile's cached balance.
-    if (slug === "gratitude") {
-      await members.update(target.id, (u: any) => { u.recognitionBalance = r.toBalance; });
-    }
-    void recordEvent(getPool(), {
-      kind: "audit",
-      text: `mint:${amt}:${slug}`,
-      actorUserId: String(acting.id),
-      entityType: "user",
-      entityRef: target.id,
-      audience: "admin",
-    });
-    // `waiting` is subtracted here too, or this number would tell an admin
-    // they have room the next grant will be refused for. The 409 above already
-    // counts it; a success body that did not would be the same claim made
-    // quietly.
-    res.json({
-      success: true,
-      toBalance: r.toBalance,
-      minted: minted + amt,
-      waiting,
-      cap,
-      remaining: Math.max(0, cap - minted - waiting - amt),
-    });
+    const out = await handMint({ pool: getPool(), members }, { slug, toUserId, amount: amt, reason, contribution, actingId: acting ? String(acting.id) : null, requestId: req.body?.requestId });
+    res.status(out.status).json(out.body);
   });
 
   /**
@@ -17083,7 +16952,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     { key: "assistant_api_key", title: "Anthropic, the AI guide", unlocks: "The AI guide: proposal intake, the launch journey, and call synthesis. Blank means every form still works, with no guide on them.", getAt: "console.anthropic.com", placeholder: "sk-ant-…" },
     { key: "riverside_webhook_secret", title: "Riverside recording deliveries", unlocks: "Call automation's inbound deliveries. It fails closed: with no secret set, every payload is discarded with an inert 200 and nobody is told why.", getAt: "Riverside → webhook settings → send this same value as the x-riverside-secret header", placeholder: "a long random string you choose" },
     { key: "governance_hub_secret", title: "Governance hub deliveries", unlocks: "How a Hypha vote's executed outcome comes home. Fails closed the same way. Until it is set, outcomes are reported by the proposer and applied by an admin.", getAt: "Issued when your fork is registered with the hub", placeholder: "the value the hub issued you" },
-    { key: "basescan_api_key", title: "Basescan token lookup", unlocks: "Game Mechanics, Hypha Bridge lists the token contracts your founder account holds on Base. Without it that lookup answers 409 and addresses can still be pasted by hand.", getAt: "etherscan.io → API keys (one free key serves Base)", placeholder: "your Etherscan API key" }, HYPHA_VOICE_CARD, ...GOOGLE_CARDS, ERROR_WEBHOOK_CARD, BASE_RPC_CARD, ...ROOT_SLOT_CARDS, ...VOICE_TRANSCRIPTION_CARDS, TURNSTILE_CARD, ENTRANCE_PASS_CARD, BREVO_CARD, CALENDAR_BOOKINGS_CARD, CONSENT_HUB_CARD,
+    { key: "basescan_api_key", title: "Basescan token lookup", unlocks: "Game Mechanics, Hypha Bridge lists the token contracts your founder account holds on Base. Without it that lookup answers 409 and addresses can still be pasted by hand.", getAt: "etherscan.io → API keys (one free key serves Base)", placeholder: "your Etherscan API key" }, HYPHA_VOICE_CARD, ...GOOGLE_CARDS, ERROR_WEBHOOK_CARD, BASE_RPC_CARD, ...ROOT_SLOT_CARDS, ...VOICE_TRANSCRIPTION_CARDS, TURNSTILE_CARD, ENTRANCE_PASS_CARD, BREVO_CARD, CALENDAR_BOOKINGS_CARD, CONSENT_HUB_CARD, FIX_DESK_CARD,
   ];
 
   interface IntegrationCard {
@@ -17213,6 +17082,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     }
     // value: "" clears the admin-typed key (env fallback, if any, resumes).
     const voiceRefusal = voiceSecretWriteRefusal(key, value); if (voiceRefusal) return res.status(409).json({ error: voiceRefusal }); // R171: the voice secret's boot check, held at the write
+    const deskRefusal = fixDeskTokenWriteRefusal(key, value); if (deskRefusal) return res.status(409).json({ error: deskRefusal }); // a desk token the desk could never use (server/lib/fixDeskOrders.ts)
     const asked = await plantingDoor(key, value, actor); if (asked) return res.status(202).json(asked); // after launch a keystone waits for a co-sign (server/routes/plantingRequests.ts)
     await putSecret(getPool(), key, value, actor);
     void recordEvent(getPool(), {
@@ -18558,6 +18428,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       defaultLocale: String(stringVar("village.default_locale")), // the language a visitor gets when the browser names none we offer (spec i18n US3)
       offeredLocales: villageLocaleTags((tag) => boolVar(offerLocaleKey(tag))), // the languages this village offers: one switch each (shared/i18nLocales.ts)
       lightPaper: String(stringVar("look.light_paper")), // light mode's paper: "plain" or "sea-chart" (client/src/lib/paperLook.ts)
+      wordsVersion: await wordsVersions(uiWordsDeps()), // the village's own changes to the app's words, one version for each language, null when it has none (server/lib/uiWords.ts)
     });
   });
 
@@ -19795,7 +19666,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       totals: {
         received: log.filter((g) => g.toId === user.id).reduce((n, g) => n + (Number(g.amount) || 0), 0),
         sent: log.filter((g) => g.fromId === user.id).reduce((n, g) => n + (Number(g.amount) || 0), 0),
-        distinctAcknowledgers: new Set(log.filter((g) => g.toId === user.id).map((g) => g.fromId)).size,
+        distinctAcknowledgers: distinctGivers(log.filter((g) => g.toId === user.id).map((g) => g.fromId)), // people only, never the Game Builder (shared/fixThanks.ts)
       },
       byCycle: await memberMoonFlows(getPool(), dists, user.id, closedCycleIds),
     });
@@ -24666,6 +24537,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   // A circle consents between meetings (docs/CIRCLE_CONSENT_DESIGN.md): /api/consent, outside /api/governance so a person's own assistant can answer with their yes.
   registerCircleConsentRoutes(app, { authedUser, isAdmin, hasMembership, getPool, overLimit, notify, members, lapse: lapseContext, timeZone: () => getSeasonConfig().timezone, boolVar, numberVar, hubKey: () => secretValue("consent_hub_read_key") });
   registerOpenProposalRoutes(app, { proposalFileDir: path.join(DATA_DIR, "private-proposal-files"), getPool, overLimit, clientIp, guardCapability, mayAct, authedUser, commsPostOffice, deploymentOrigin, projectName: notifyDeps.projectName, escapeHtml, seasonState, notify, notifyAdmins, members, stageOf, recordStageEvent, liveHoldersOf, rolesCarrying, loadRoleHolders, seatCalendar, lapse: lapseContext, boolVar, stringVar, letterSource: () => letterSourceFrom(mergedConfig(), contentRepo.get()), signings: submissionsRepo, mayStillSee, mayReadPay: async (req) => { const u = await authedUser(req); return !!u && ((await isAdmin(req)) || hasCapability("terms.read", await capabilityCtx(u))); } }); // a role proposal from somebody with no account (0305), and its decision
+  registerApplicantsExport(app, { getPool, authedUser, isAdmin }); // the applicants spreadsheet, admins and founders only (the lead, 2 Dec 2026)
   registerStewardHandoverRoutes(app, { getPool, overLimit, authedUser, liveHoldersOf }); // the launch selection, then every hand-over to the village (Rye, 2026-11-01)
   registerStewardTitleRoutes(app, { getPool, overLimit, authedUser, members }); // making a steward, scoped at that moment (docs/POWER_SOURCES.md 2.4)
   registerRoleGuideRoutes(app, { authedUser, mayAct, getPool, clientIp, overLimit, members, seasonState, lapse: lapseContext, villageGuideName: () => String(getWorkWithUs().assistantName ?? ""), villageName: () => mergedConfig().project.name || "the village" });
@@ -26379,6 +26251,8 @@ Send an empty drafts array when you are still listening. A role payload is {name
   // Arm the scheduler tick only now that every boot stage has succeeded and
   // every registerJob call above has run. See the note at the old call site.
   startScheduler(getPool());
+  // After an update, a change whose sentence is gone can no longer show (docs/EDIT_WORDS_SPEC.md section 7). Never stops a boot.
+  void reconcileWithList(getPool()).catch((e) => console.error("[startup] the words desk could not check its changes against the build's list (continuing)", e));
   // The dials a previous release saved while this one booted (server/lib/variables.ts, refreshVariables).
   await refreshVariables(getPool());
   startVariablesRefresh(getPool());
@@ -26401,6 +26275,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const { written, skipped } = await backfillConnectorOutcomes(getPool());
     console.log(`[startup] suggestion outcomes: ${written} past decision(s) recorded, ${skipped} left out`);
   });
+  // 12b (the lead, 2 Dec 2026): people accepted before this release keep their own proposal words too, every part
+  // private. After listen for 0298's reason; fills only empty parts, never overwrites (server/lib/joiningWordsBackfill.ts).
+  void runOnce(JOINING_WORDS_BACKFILL, () => keepJoiningWordsForEveryone(getPool(), members).then(() => undefined));
   /*
    * /health's orphan count, measured once per boot (page speed pass, 14 Nov
    * 2026). It is served from the last sweep, and the sweep is daily, so every
@@ -26416,6 +26293,10 @@ Send an empty drafts array when you are still listening. A role payload is {name
   void markNameFreeJournalLinesPublic(getPool())
     .then((n) => n && console.log(`[startup] role journal: ${n} name-free line(s) re-marked public`))
     .catch((e) => console.error("[startup] role journal re-mark failed (continuing)", e));
+  // The fix desk's live job once, shortly after listen, so a new release marks the fixes it carries live at once instead
+  // of waiting for the scheduler to find the job due (up to a quarter hour after the old release last ran it). Only
+  // where background work runs; a repeat changes nothing and tells nobody (server/lib/fixDeskOrders.ts).
+  void fixDeskLiveAfterBoot({ enabled: schedulerEnabled(), run: () => runFixDeskLive({ getPool, notify }) });
   /*
    * A DEPLOY IS NOT A CRASH, and until now this process could not tell the
    * difference. `installCrashHandlers` above wires `unhandledRejection` and

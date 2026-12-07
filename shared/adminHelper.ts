@@ -379,6 +379,7 @@ export const FREE_TEXT_MONEY: Readonly<Record<string, { names: FreeTextNames; wh
   "hypha.link_treasury": { names: "destination", why: "The link people follow to the treasury." },
   "economy.hypha_space": { names: "destination", why: "The space that claims to move real value are raised into." },
   "gratitude.pool_token": { names: "destination", why: "The token the pool pays out." },
+  "feedback.thanks_token": { names: "destination", why: "The token thanks for fixes are paid in." },
   "governance.weight_token": { names: "destination", why: "The token whose holders weigh a vote." },
   "redemption.tokens": { names: "destination", why: "The tokens that may be turned into money." },
   "ledger.org_redemption_currencies": { names: "destination", why: "The currencies a venture is paid out in." },

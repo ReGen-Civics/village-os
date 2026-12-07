@@ -17,6 +17,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { setupI18n, type I18n } from "@lingui/core";
 import type { NoticeSay } from "../../shared/noticeKeyMessages";
 import { NOTIFICATION_KIND_WORDS } from "../../shared/notificationKindWords";
@@ -31,9 +32,15 @@ export function messageId(message: string, context = ""): string {
   return createHash("sha256").update(`${message}\u001F${context}`).digest("base64url").slice(0, 6);
 }
 
-/** Where the compiled catalogs are: beside the bundle in production, under dist/ from the source tree. */
+/**
+ * Where the compiled catalogs are: beside the bundle in production, under dist/ from the source tree. The bundle is an
+ * ES module with no `__dirname` (server/index.ts makes its own, which esbuild renames), so this read threw a
+ * ReferenceError in the built server while every unit test, which has one, passed. The folder comes from
+ * `import.meta.url`, as in server/lib/uiWords.ts. server/lib/noDirnameInBundledModules.test.ts holds the rule.
+ */
 function catalogDirs(): string[] {
-  return [path.join(__dirname, "i18n"), path.resolve(__dirname, "..", "..", "dist", "i18n"), path.resolve(process.cwd(), "dist", "i18n")];
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  return [path.join(here, "i18n"), path.resolve(here, "..", "..", "dist", "i18n"), path.resolve(process.cwd(), "dist", "i18n")];
 }
 
 const speakers = new Map<string, I18n | null>();

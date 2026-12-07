@@ -1,0 +1,82 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=utf-8\n"
+
+# needs-native-review: the one org chart, the role card's acts, 2 Dec 2026
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, after ending a holding"
+msgid "Holding ended"
+msgstr "Puesto terminado"
+
+# needs-native-review: the one org chart, the role card's acts, 2 Dec 2026
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, the heading over what this reader may do"
+msgid "Your acts on this role"
+msgstr "Lo que usted puede hacer en este rol"
+
+# needs-native-review: the one org chart, the role card's acts, 2 Dec 2026
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, a section heading"
+msgid "Terms and history"
+msgstr "Periodos e historial"
+
+# needs-native-review: the one org chart, the role card's acts, 2 Dec 2026
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, a note: a holder's term ends today"
+msgid "{name}'s term ends today."
+msgstr "El periodo de {name} termina hoy."
+
+# needs-native-review: the one org chart, the role card's acts, 2 Dec 2026
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, a note: a holder's term ends within 30 days"
+msgid "{name}'s term ends in {days} days."
+msgstr "El periodo de {name} termina en {days} días."
+
+# needs-native-review: the one org chart, the role card's acts, 2 Dec 2026
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, no holder to list terms for"
+msgid "Nobody holds this yet."
+msgstr "Nadie ocupa este rol todavía."
+
+# needs-native-review: the one org chart, the role card's acts, 2 Dec 2026
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, a holder and the day their term ends"
+msgid "{name} · term to {until}"
+msgstr "{name} · periodo hasta el {until}"
+
+# needs-native-review: the one org chart, the role card's acts, 2 Dec 2026
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, a holder whose term ends with the season"
+msgid "{name} · term ends with the season"
+msgstr "{name} · el periodo termina con la temporada"
+
+# needs-native-review: the one org chart, the role card's acts, 2 Dec 2026
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, a button to end someone's holding"
+msgid "Unseat {name}"
+msgstr "Retirar a {name}"
+
+# needs-native-review: the one org chart, the role card's acts, 2 Dec 2026
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, the confirm step's label"
+msgid "End {name}'s holding"
+msgstr "Terminar el puesto de {name}"
+
+# needs-native-review: the one org chart, the role card's acts, 2 Dec 2026
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, confirming the end of a holding"
+msgid "End {name}'s holding"
+msgstr "Terminar el puesto de {name}"
+
+# needs-native-review: the one org chart, the role card's acts, 2 Dec 2026
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, a button that changes nothing"
+msgid "Keep"
+msgstr "Mantener"
+
+# needs-native-review: the one org chart, the role card's acts, 2 Dec 2026
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, under the terms: the history is below"
+msgid "They stay in the record, and the role's history below shows every change."
+msgstr "Quedan en el registro, y el historial del rol, más abajo, muestra cada cambio."

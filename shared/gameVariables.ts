@@ -4496,6 +4496,123 @@ export const VARIABLES: VariableDef[] = [
     default: "true",
   },
   /*
+   * THE FIX DESK (docs/FIX_DESK_SPEC.md section 5.3; server/lib/fixDesk.ts). Every village ships with the desk off:
+   * reports keep arriving, the reporter keeps hearing back, and nothing is judged or built. Turning it on for a live
+   * village is the founder's own press. The day's cap fails closed: 0 means no report becomes a work order.
+   */
+  {
+    key: "feedback.fix_desk",
+    category: "Platform",
+    label: "Turn accepted reports into work orders",
+    description:
+      "On, a report the desk accepts becomes a work order for the builders, and the judge reads new reports and suggests a lane for each. Off, reports still arrive, the desk still accepts, asks and declines, and reporters still hear back in their notifications. Nothing is judged and nothing is built.",
+    type: "boolean",
+    default: "false",
+  },
+  {
+    key: "feedback.green_lane",
+    category: "Platform",
+    label: "Who accepts a small, clear fix",
+    description:
+      "A green report is a small fix the words and the page pin down: a typo, a broken link, spacing on one page. Hold keeps every report from someone who is not a founder waiting for a person to accept it. Auto lets a green report accept itself. A founder's own report never waits for this dial.",
+    type: "choice",
+    default: "hold",
+    choices: [
+      { value: "hold", label: "A person accepts each one", hint: "Every report from someone who is not a founder waits at the desk." },
+      { value: "auto", label: "Green reports accept themselves", hint: "A report the judge calls green becomes a work order with no wait." },
+    ],
+  },
+  {
+    key: "feedback.fix_desk_day_orders",
+    category: "Platform",
+    label: "Work orders a day",
+    description:
+      "The most reports that may become work orders in any 24 hours, however they were accepted. Past it, a report waits at the desk until fewer than this many became work orders in the last 24 hours. 0 means none at all.",
+    type: "integer",
+    default: "5",
+    min: 0,
+    max: 100,
+    unit: "per day",
+  },
+  /*
+   * Rye, 4 Dec 2026: "yes to showing the images if possible or whatever the builder needs". A report's picture is
+   * shown to a builder only when the reporter was told so at Send: the form reads this (with feedback.fix_desk) from
+   * GET /api/feedback/config, and the row records the answer at capture (picture_to_builders).
+   */
+  {
+    key: "feedback.builders_see_pictures",
+    category: "Platform",
+    label: "Builders may see a report's picture",
+    description:
+      "On, while work orders are on too, a builder holding the desk's key may open the picture sent with a report, and the form tells each person so before they send. It applies only to reports sent while it is on: a picture sent under the old promise is never shown to a builder. The picture never goes into an issue, a commit or a pull request.",
+    type: "boolean",
+    default: "false",
+  },
+  /*
+   * THANKS FOR FIXES (docs/FIX_DESK_SPEC.md section 7a; server/lib/fixThanks.ts). Rye, 4 Dec 2026: "2. Let's start
+   * simple with 1 token for small fixes 5 for medium and 10 for large with a setting in the store for me to edit these
+   * numbers", and "2. Let's pay in gratitude for now but have a selector in the store to decide what to pay in". Money
+   * dials, so they sit with the mint's own in Ledger, the open ring, changed by whoever holds `dial.set` (and, after the
+   * launch, by the village). Each amount fails closed: 0 sends nothing for that size. Shown and edited in the Store.
+   */
+  {
+    key: "feedback.thanks_small",
+    category: "Ledger",
+    label: "Thanks for a small fix",
+    description:
+      "How much a person is thanked for a small fix they reported, once it is live and someone confirmed it works. Everyone who reported the same thing is thanked this much too. Small is a fix of at most 8 files and 150 changed lines, in the app's pages only, with no change to the database. 0 sends nothing.",
+    type: "integer",
+    default: "1",
+    min: 0,
+    max: 1000,
+    unit: "tokens",
+  },
+  {
+    key: "feedback.thanks_medium",
+    category: "Ledger",
+    label: "Thanks for a medium fix",
+    description:
+      "How much the person who first reported it is thanked for a medium fix, once it is live and someone confirmed it works. Medium is anything between small and large. 0 sends nothing.",
+    type: "integer",
+    default: "5",
+    min: 0,
+    max: 1000,
+    unit: "tokens",
+  },
+  {
+    key: "feedback.thanks_large",
+    category: "Ledger",
+    label: "Thanks for a large fix",
+    description:
+      "How much the person who first reported it is thanked for a large fix, once it is live and someone confirmed it works. Large is more than 20 files or 600 changed lines, or a change to the database. 0 sends nothing.",
+    type: "integer",
+    default: "10",
+    min: 0,
+    max: 1000,
+    unit: "tokens",
+  },
+  {
+    key: "feedback.thanks_token",
+    category: "Ledger",
+    label: "What thanks for fixes are paid in",
+    description:
+      "The recognition token, given by Game Builder: the village gives it, up to its limit each moon, and it counts toward each person's share of the moon's pool. Or any token the Treasury's mint could mint, minted to them under the same limits as a hand-mint. Choose it in the Store.",
+    type: "text",
+    default: "gratitude",
+  },
+  {
+    key: "feedback.thanks_gratitude_moon_cap",
+    category: "Ledger",
+    label: "Most recognition Game Builder gives in a moon",
+    description:
+      "The most of the recognition token Game Builder gives in one moon, across the whole village, as thanks for fixes. The recognition each person received decides their share of the moon's pool, so what Game Builder gives counts in that share. Past it, thanks wait for the next moon. 0 means none at all.",
+    type: "integer",
+    default: "200",
+    min: 0,
+    max: 100000,
+    unit: "Gratitude",
+  },
+  /*
    * THE SETUP GAME'S CO-SIGN (migration 0306, server/lib/plantingRequests.ts).
    * After launch a keystone key waits for a second admin, or, in a village with
    * nobody else to co-sign, lands after a cooling-off the steward and founder
@@ -5485,6 +5602,34 @@ VARIABLES.push(
       default: "true",
     }),
   ),
+);
+
+/**
+ * CHANGING THE APP'S OWN WORDS IN PLACE (docs/EDIT_WORDS_SPEC.md section 5.3; server/lib/uiWords.ts). Rye, 5 Dec 2026:
+ * admins edit text on the app, changes go into a queue, and every 24 hours everything in the queue is applied. Off hides
+ * the switch and refuses every write; words already live keep showing. The hour is read in the village's own time zone.
+ */
+VARIABLES.push(
+  {
+    key: "words.edit_in_place",
+    category: "Platform",
+    label: "Let admins change the app's words in place",
+    description:
+      "On, an admin who may write the village's page words can switch on Edit words, tap any words in the app and change them. A change shows at once for the person who made it and goes live for everyone at the daily publish. Words on sign-in, payment, agreement, leaving and voting screens can never be changed this way. Off hides the switch and refuses every change; words already live keep showing.",
+    type: "boolean",
+    default: "true",
+  },
+  {
+    key: "words.publish_hour",
+    category: "Platform",
+    label: "Hour the changed words go live",
+    description:
+      "The hour of the day, in the village's own time zone, when every waiting change to the app's words goes live for everyone. 0 is midnight and 23 is eleven at night. A founder can also publish at once.",
+    type: "integer",
+    default: "4",
+    min: 0,
+    max: 23,
+  },
 );
 
 /** Lookup by key, for validation and defaults. */

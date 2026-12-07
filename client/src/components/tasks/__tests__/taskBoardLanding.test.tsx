@@ -88,16 +88,35 @@ describe("landing on one task", () => {
   });
 
   it("scrolls to the card the hash names, rings it, and puts focus on its words", async () => {
-    window.history.replaceState(null, "", "/profile#task-2");
-    fetchMock.mockResolvedValueOnce(reply(200, BOARD));
-    renderBoard();
-    await screen.findByText("Order seed");
-    await waitFor(() => expect(scrolls.map((s) => s.id)).toEqual([taskCardAnchor(2)]));
-    expect(scrolls[0].opts).toMatchObject({ block: "start", behavior: "smooth" });
-    expect(card(2).className).toContain("ring-gold");
-    expect(card(1).className).not.toContain("ring-gold");
-    // Focus is on the card's own words, the text its article is labelled by.
-    expect(document.activeElement).toBe(screen.getByText("Order seed"));
+    // The ring lasts LANDED_RING_MS, and on the real clock a slow runner could
+    // reach the assertion after it had already cleared (it did, on #2210's CI).
+    // So this case holds that one timer back: the ring's timeout is kept, never
+    // fired, and every other timer runs as it would. "lets the ring go after a
+    // moment" below is where the ring's timeout fires.
+    const realSetTimeout = window.setTimeout.bind(window);
+    const ringTimers: Array<{ ms: number | undefined }> = [];
+    const spy = vi.spyOn(window, "setTimeout").mockImplementation(((fn: TimerHandler, ms?: number, ...args: unknown[]) => {
+      if (ms === LANDED_RING_MS) {
+        ringTimers.push({ ms });
+        return 0;
+      }
+      return realSetTimeout(fn, ms, ...args);
+    }) as typeof window.setTimeout);
+    try {
+      window.history.replaceState(null, "", "/profile#task-2");
+      fetchMock.mockResolvedValueOnce(reply(200, BOARD));
+      renderBoard();
+      await screen.findByText("Order seed");
+      await waitFor(() => expect(scrolls.map((s) => s.id)).toEqual([taskCardAnchor(2)]));
+      expect(scrolls[0].opts).toMatchObject({ block: "start", behavior: "smooth" });
+      await waitFor(() => expect(ringTimers).toHaveLength(1));
+      expect(card(2).className).toContain("ring-gold");
+      expect(card(1).className).not.toContain("ring-gold");
+      // Focus is on the card's own words, the text its article is labelled by.
+      expect(document.activeElement).toBe(screen.getByText("Order seed"));
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("lets the ring go after a moment", async () => {

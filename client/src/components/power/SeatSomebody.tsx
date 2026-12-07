@@ -29,6 +29,7 @@
 import { useState } from "react";
 import { useRoleWord, useSeatWord } from "@/lib/gameApi";
 import SeatTermField from "./SeatTermField";
+import MicInput from "@/components/form/MicInput";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 const inputCls = "border border-gray-200 rounded-lg px-2 py-1.5 text-sm";
@@ -95,7 +96,7 @@ export function SeatSomebody({
       {seatingAnAgent && (
         <label className="text-xs text-muted-foreground">
           What the agent is called
-          <input
+          <MicInput
             className={`${inputCls} mt-1`}
             value={agentName}
             placeholder={t({ message: "Meeting Memory", context: "SeatSomebody, placeholder" })}

@@ -80,6 +80,11 @@ export function altOr(value: string | undefined, fallback: string): string {
 export interface PublicGameConfig {
   /** Light mode's paper, dial `look.light_paper`: "plain" or "sea-chart" (lib/paperLook.ts). Absent from an older server: plain. */
   lightPaper?: string;
+  /**
+   * The published version of the village's own words, per language, and null where a language has none (docs/EDIT_WORDS_SPEC.md,
+   * 5.2). Absent from an older server, and from a village with no changes: no request is made then (i18n/villageWords.ts).
+   */
+  wordsVersion?: Record<string, string | null>;
   /** The village's default language, dial `village.default_locale` (spec i18n US3). */
   defaultLocale?: string;
   /** The languages this village offers (its per-language switches); absent from an older server, which offers them all. */

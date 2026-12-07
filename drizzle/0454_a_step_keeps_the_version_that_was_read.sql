@@ -1,0 +1,12 @@
+-- 0454: an onboarding step keeps the version of the document the holder read.
+--
+-- One new nullable column and nothing else, so this file is expand-only: the previous release neither reads nor
+-- writes it, and rolling an image back over a migrated database leaves a column nobody asks about.
+--
+-- A step's link and its optional version live in the village's document and are looked up live (server/lib/onboarding.ts
+-- servePath). When a holder ticks the step, the version shown to them at that moment is copied here, so the record
+-- reads "ticked at done_at, version done_version" and a later edit of the document never rewrites it. NULL means the
+-- step carried no version, or is not done.
+--
+-- ERASURE: the column lives on the holder's own onboarding_items rows, which the erasure sweep already deletes whole.
+ALTER TABLE `onboarding_items` ADD COLUMN `done_version` varchar(40) NULL;

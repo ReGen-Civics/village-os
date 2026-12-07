@@ -57,6 +57,7 @@ export const FIND_PAGES: readonly FindPage[] = [
   { path: "/forum", audience: "everyone", module: "forum", help: "Conversations and questions.", synonyms: ["discuss", "talk", "threads", "questions", "board", "talk to members"] },
   { path: "/tools", audience: "member", module: "tools", help: "Where the village talks and meets outside this site.", synonyms: ["village tools", "chat", "apps", "group chat"] },
   { path: "/feedback", audience: "everyone", help: "Tell the village what is working and what could be better.", synonyms: ["share feedback", "bug", "report a problem", "suggestion", "idea"] },
+  { path: "/fixes", audience: "signedIn", help: "Every fix and feature that went live because someone reported it.", synonyms: ["fixes", "what changed", "changes", "fixed", "new features"] },
   { path: "/gratitude", audience: "everyone", help: "Thank someone, and read who thanked whom.", synonyms: ["thanks", "thank you", "appreciation", "recognition", "pay someone"] },
   { path: "/events", audience: "everyone", module: "events", help: "Gatherings on the village calendar.", synonyms: ["calendar", "gatherings", "meetups", "dates", "events"] },
   { path: "/sessions", audience: "member", module: "sessions", help: "The circle calls you take part in.", synonyms: ["calls", "meetings", "video", "live"] },

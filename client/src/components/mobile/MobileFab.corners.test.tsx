@@ -1,20 +1,31 @@
 // @vitest-environment jsdom
 /**
- * THE SHORTCUTS BUTTON AND THE OTHER THINGS THAT WANT ITS CORNER.
+ * THE PHONE'S TWO CORNERS, AND THE OTHER THINGS THAT WANT THEM.
  *
- * The button shows at every width (a ruling), always bottom right. Before
- * that it was phones only, so three neighbours that were safe on a desk met it
- * there for the first time:
+ * Rye, 4 Dec 2026: "have the button on mobile on the FAB on the bottom right
+ * (also we need to move our agents on mobile to be always bottom left so agents
+ * on the left and fab on the right." So below `md`:
  *
- *   the moon dock on /profile and /gratitude, which sat bottom right on a desk
- *   and lost the lower third of its moon under the trigger;
- *   the launch guide on /journey-to-launch, whose Send button sat under it;
- *   every z-50 modal, whose backdrop the button floated over, clickable.
+ *   the companions (the corner, MobileFab) stand bottom LEFT, rows and all;
+ *   the round Fixes & features button (FixesButton) stands bottom RIGHT;
+ *   the moon dock on /profile and /gratitude stands directly ABOVE the
+ *   companions in the same left column (the default until Rye rules, the fix
+ *   desk's question 2);
+ *   the docked agent panels (the canvas companion, the launch guide) dock left;
+ *   the celebration toasts rise clear above the Fixes & features button.
+ *
+ * From `md` up nothing moved: the companions bottom right, the moon bottom
+ * left level with them, no Fixes & features button, the panels on the right.
+ *
+ * Both phone corners obey every rule the corner always obeyed (hidden under
+ * every z-50 modal's backdrop, under the launch guide, while a field has
+ * focus), because both carry `data-mobile-fab`.
  *
  * jsdom lays nothing out, so geometry is held by the classes that make it (an
- * anchor side and an offset), and the hiding rule is read out of index.css
- * itself and applied, so a change to that rule is what these cases test.
- * A last block holds index.css's breakpoints to Tailwind's own `md`.
+ * anchor side and an offset, read unprefixed for a phone and `md:` for a desk),
+ * and the hiding rules are read out of index.css itself and applied, so a
+ * change to those rules is what these cases test. A last block holds
+ * index.css's breakpoints to Tailwind's own `md`.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -108,50 +119,126 @@ const withRouter = (ui: ReactNode, at = "/profile") => {
   return <Router hook={hook}>{ui}</Router>;
 };
 
-const fabBox = () => document.querySelector<HTMLElement>("[data-mobile-fab]")!;
+/** The companions' corner (it carries the tour's trigger), and the Fixes & features corner. */
+const fabBox = () => document.querySelector<HTMLElement>("[data-mobile-fab]:not([data-fixes-corner])")!;
+const fixesBox = () => document.querySelector<HTMLElement>("[data-fixes-corner]")!;
+/** Both phone corners; every rule keyed on `data-mobile-fab` must hold each of them. */
+const corners = () => [fabBox(), fixesBox()];
 
-/** The utilities on an element with their breakpoint prefix dropped: `sm:right-6` reads `right-6`. */
-const utilities = (el: Element) =>
-  String(el.getAttribute("class") ?? "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((c) => c.slice(c.lastIndexOf(":") + 1));
-const mdBottom = (el: Element) =>
-  String(el.getAttribute("class") ?? "")
-    .split(/\s+/)
-    .find((c) => c.startsWith("md:bottom-"));
+const classes = (el: Element) => String(el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
+/** The utilities that apply on a phone: no breakpoint prefix at all. */
+const phone = (el: Element) => classes(el).filter((c) => !c.includes(":"));
+/** The utilities `md:` sets, prefix dropped: `md:right-6` reads `right-6`. */
+const desk = (el: Element) => classes(el).filter((c) => c.startsWith("md:")).map((c) => c.slice(3));
+const sides = (list: string[], side: "left" | "right") => list.filter((u) => u.startsWith(`${side}-`) && u !== `${side}-auto`);
+const mdBottom = (el: Element) => classes(el).find((c) => c.startsWith("md:bottom-"));
 
-describe("the moon dock and the shortcuts button never share a corner", () => {
-  it("anchors the moon to the left at every width, and the button to the right", async () => {
-    render(withRouter(<><MoonDock /><MobileFab /></>));
-    const moon = await screen.findByRole("button", { name: /Moon 41/i });
-    const fab = fabBox();
+/** The rem term of an offset written `max(calc(env(safe-area-inset-bottom, 0px) + Nrem), Nrem)`: N. */
+const remOf = (expr: string): number => {
+  const m = expr.match(/\+\s*([\d.]+)rem\),\s*([\d.]+)rem\)$/);
+  expect(m, `an offset that rides the safe area with a floor: ${expr}`).not.toBeNull();
+  expect(m![1]).toBe(m![2]);
+  return Number(m![1]);
+};
+const SOURCE = (file: string) => fs.readFileSync(path.join(ROOT, file), "utf8");
 
-    expect(utilities(fab).filter((u) => u.startsWith("right-")).length).toBeGreaterThan(0);
-    expect(utilities(fab).filter((u) => u.startsWith("left-"))).toEqual([]);
-
-    // No breakpoint may move the moon to the right: before this it went
-    // `sm:left-auto sm:right-6`, under the trigger from `md` up.
-    expect(utilities(moon).filter((u) => u.startsWith("right-"))).toEqual([]);
-    expect(utilities(moon)).not.toContain("left-auto");
-    expect(utilities(moon).filter((u) => u.startsWith("left-")).length).toBeGreaterThan(0);
+describe("on a phone: the companions on the left, Fixes & features on the right", () => {
+  it("anchors the companions bottom left, and the Fixes & features button bottom right", () => {
+    render(withRouter(<MobileFab />));
+    expect(sides(phone(fabBox()), "left")).toEqual(["left-4"]);
+    expect(sides(phone(fabBox()), "right")).toEqual([]);
+    expect(sides(phone(fixesBox()), "right")).toEqual(["right-4"]);
+    expect(sides(phone(fixesBox()), "left")).toEqual([]);
+    // Level: one offset over the tab bar, read by both.
+    expect(phone(fabBox())).toContain("bottom-[var(--fab-bottom)]");
+    expect(phone(fixesBox())).toContain("bottom-[var(--fab-bottom)]");
+    expect(remOf(fabBox().style.getPropertyValue("--fab-bottom"))).toBe(3.5);
+    expect(fixesBox().style.getPropertyValue("--fab-bottom")).toBe(fabBox().style.getPropertyValue("--fab-bottom"));
   });
 
-  it("sits level with the button from md up, with no inline offset to beat the class", async () => {
+  it("opens the companions' rows from the left edge, faces nearest the edge", () => {
+    render(withRouter(<MobileFab />));
+    const menu = screen.getByRole("menu", { hidden: true });
+    expect(sides(phone(menu), "left")).toEqual(["left-0"]);
+    expect(sides(phone(menu), "right")).toEqual([]);
+    expect(phone(menu)).toContain("items-start");
+    const row = screen.getAllByRole("menuitem", { hidden: true })[0];
+    expect(phone(row)).toContain("flex-row-reverse");
+  });
+
+  it("stands the moon directly above the companions, in the same left column, neither covering the other", async () => {
     render(withRouter(<><MoonDock /><MobileFab /></>));
     const moon = await screen.findByRole("button", { name: /Moon 41/i });
+    // The same column: both 1rem in from the left edge.
+    expect(sides(phone(moon), "left")).toEqual(sides(phone(fabBox()), "left"));
+    expect(sides(phone(moon), "right")).toEqual([]);
+
+    const box = moon.parentElement!;
+    const corner = remOf(fabBox().style.getPropertyValue("--fab-bottom"));
+    const moonAt = remOf(box.style.getPropertyValue("--moon-bottom"));
+    // The companions standing are at most a 56px face in 6px and 8px of padding: 4.375rem.
+    const standing = (56 + 6 + 8) / 16;
+    expect(moonAt - corner, "the moon's lower edge clears the companions' top").toBeGreaterThanOrEqual(standing + 0.5);
+    // The moon is 3.5rem tall, 4rem from `sm`; its panel opens above it.
+    expect(remOf(box.style.getPropertyValue("--moon-panel-bottom")) - moonAt).toBeGreaterThanOrEqual(4);
+    expect(phone(moon)).toContain("bottom-[var(--moon-bottom)]");
+  });
+
+  it("docks the agent panels on the left: the launch guide and the canvas companion", async () => {
+    render(withRouter(<JourneyToLaunch />, "/journey-to-launch"));
+    fireEvent.click(await screen.findByRole("button", { name: /ask the guide/i }));
+    const guide = document.querySelector<HTMLElement>("[data-hides-fab]")!;
+    expect(sides(phone(guide), "left")).toEqual(["left-4"]);
+    expect(sides(phone(guide), "right")).toEqual([]);
+    expect(desk(guide)).toEqual(expect.arrayContaining(["left-auto", "right-4"]));
+
+    // The canvas companion needs a canvas to draw, so its class is read where it is written.
+    const panel = SOURCE("client/src/components/companion/CompanionPanel.tsx").match(/data-hides-fab\s+className="([^"]+)"/);
+    expect(panel, "CompanionPanel's docked panel").not.toBeNull();
+    const cls = panel![1].split(/\s+/);
+    expect(cls.filter((c) => !c.includes(":") && /^(left|right)-/.test(c))).toEqual(["left-4"]);
+    expect(cls).toEqual(expect.arrayContaining(["md:left-auto", "md:right-4"]));
+  });
+
+  it("lifts the celebration toasts clear above the Fixes & features button", () => {
+    const toast = SOURCE("client/src/components/NotificationToasts.tsx").match(
+      /className="fixed bottom-\[max\(calc\(env\(safe-area-inset-bottom,0px\)\+([\d.]+)rem\),([\d.]+)rem\)\] md:bottom-4 right-4 z-\[60\]/,
+    );
+    expect(toast, "the toasts' phone offset rides the safe area with a floor, then 1rem from md up").not.toBeNull();
+    expect(toast![1]).toBe(toast![2]);
+    const at = Number(toast![1]);
+    // The button: the corner's 3.5rem offset and its 3rem circle (size-12).
+    render(withRouter(<MobileFab />));
+    expect(classes(screen.getByRole("button", { name: "Fixes & features" }))).toContain("size-12");
+    expect(at).toBeGreaterThanOrEqual(3.5 + 3 + 0.5);
+  });
+});
+
+describe("from md up nothing moved", () => {
+  it("keeps the companions bottom right and draws no Fixes & features button", () => {
+    render(withRouter(<MobileFab />));
+    expect(desk(fabBox())).toEqual(expect.arrayContaining(["left-auto", "right-6", "bottom-6"]));
+    expect(desk(screen.getByRole("menu", { hidden: true }))).toEqual(expect.arrayContaining(["left-auto", "right-0", "items-end"]));
+    expect(desk(fixesBox())).toContain("hidden");
+  });
+
+  it("keeps the moon bottom left, level with the companions, with no inline offset to beat the class", async () => {
+    render(withRouter(<><MoonDock /><MobileFab /></>));
+    const moon = await screen.findByRole("button", { name: /Moon 41/i });
+    expect(desk(moon)).toContain("left-6");
+    expect(sides(desk(moon), "right")).toEqual([]);
     expect(moon.style.bottom).toBe("");
     expect(mdBottom(moon)).toBeDefined();
     expect(mdBottom(moon)).toBe(mdBottom(fabBox()));
   });
 
-  it("opens its panel from the left as well", async () => {
+  it("opens the moon's panel from the left as well", async () => {
     render(withRouter(<><MoonDock /><MobileFab /></>));
     fireEvent.click(await screen.findByRole("button", { name: /Moon 41/i }));
     const panel = await screen.findByRole("dialog");
     expect(panel.style.bottom).toBe("");
-    expect(utilities(panel)).not.toContain("left-auto");
-    expect(utilities(panel).filter((u) => u.startsWith("right-") && u !== "right-auto" && u !== "right-4")).toEqual([]);
+    expect(classes(panel)).not.toContain("md:left-auto");
+    expect(desk(panel)).toContain("left-6");
   });
 });
 
@@ -159,7 +246,7 @@ describe("the moon dock and the shortcuts button never share a corner", () => {
  * The hiding rule, lifted out of index.css and applied to this document, so
  * these cases exercise the selector that ships rather than a copy of it.
  */
-describe("the button steps out while something else owns the screen", () => {
+describe("both corners step out while something else owns the screen", () => {
   beforeAll(() => {
     const rule = INDEX_CSS.match(/:root:has\([^{]*?\)\s*\[data-mobile-fab\]\s*\{\s*visibility:\s*hidden;?\s*\}/);
     expect(rule, "index.css carries the rule that hides the button").not.toBeNull();
@@ -168,11 +255,28 @@ describe("the button steps out while something else owns the screen", () => {
     document.head.appendChild(style);
   });
 
-  const visibility = () => getComputedStyle(fabBox()).visibility;
+  /** "hidden" only when BOTH corners are hidden, "shown" only when both show: one rule holds the pair. */
+  const visibility = () => {
+    const each = corners().map((el) => getComputedStyle(el).visibility === "hidden");
+    return each.every(Boolean) ? "hidden" : each.some(Boolean) ? "split" : "shown";
+  };
 
-  it("shows the button when nothing is open, which is what makes the cases below mean something", () => {
+  /*
+   * The lifts (the circle peek, a page's bottom bar, the your-turn bar, a role proposal's step bar) and the garden's
+   * own hide are all keyed on the one attribute, so both corners carry it and no rule is copied for the second.
+   */
+  it("gives both corners the attribute every corner rule in index.css is keyed on", () => {
     render(withRouter(<MobileFab />));
-    expect(visibility()).not.toBe("hidden");
+    for (const el of corners()) expect(el.matches("[data-mobile-fab]")).toBe(true);
+    const keyed = INDEX_CSS.replace(/\/\*[\s\S]*?\*\//g, "").match(/\[data-mobile-fab\][^{]*\{/g) ?? [];
+    // circle peek, the modal hide, the phone modal hide, bottom bar, focus, your turn, step bar, motion, dark edge
+    expect(keyed.length).toBeGreaterThanOrEqual(9);
+  });
+
+  it("shows both when nothing is open, which is what makes the cases below mean something", () => {
+    render(withRouter(<MobileFab />));
+    expect(corners().every(Boolean)).toBe(true);
+    expect(visibility()).toBe("shown");
   });
 
   it("hides it under a hand-rolled aria-modal dialog (BreakGlass, ProposalWizard, WeeklyBrief)", () => {
@@ -180,7 +284,7 @@ describe("the button steps out while something else owns the screen", () => {
     rerender(withRouter(<><MobileFab /><div role="dialog" aria-modal="true" aria-label="Break the glass" /></>));
     expect(visibility()).toBe("hidden");
     rerender(withRouter(<MobileFab />));
-    expect(visibility()).not.toBe("hidden");
+    expect(visibility()).toBe("shown");
   });
 
   it("leaves it alone on desktop for a modal parked inside an md:hidden wrapper (the village map's SeatSheet)", () => {
@@ -198,7 +302,7 @@ describe("the button steps out while something else owns the screen", () => {
         </>,
       ),
     );
-    expect(visibility()).not.toBe("hidden");
+    expect(visibility()).toBe("shown");
   });
 
   it("hides it under a shadcn dialog's overlay", async () => {
@@ -223,12 +327,12 @@ describe("the button steps out while something else owns the screen", () => {
     render(withRouter(<><MoonDock /><MobileFab /></>));
     fireEvent.click(await screen.findByRole("button", { name: /Moon 41/i }));
     await screen.findByRole("dialog");
-    expect(visibility()).not.toBe("hidden");
+    expect(visibility()).toBe("shown");
   });
 
   it("hides it while the launch guide holds the corner, and puts it back when the guide closes", async () => {
     render(withRouter(<><JourneyToLaunch /><MobileFab /></>, "/journey-to-launch"));
-    expect(visibility()).not.toBe("hidden");
+    expect(visibility()).toBe("shown");
     fireEvent.click(await screen.findByRole("button", { name: /ask the guide/i }));
 
     const guide = document.querySelector<HTMLElement>("[data-hides-fab]");
@@ -240,7 +344,7 @@ describe("the button steps out while something else owns the screen", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(document.querySelector("[data-hides-fab]")).toBeNull();
-    expect(visibility()).not.toBe("hidden");
+    expect(visibility()).toBe("shown");
   });
 });
 
@@ -308,9 +412,27 @@ describe("index.css bounds its phone-only rules with Tailwind's own md", () => {
     document.head.appendChild(style);
     try {
       const { rerender } = render(withRouter(<MobileFab />));
-      expect(getComputedStyle(fabBox()).visibility).not.toBe("hidden");
+      for (const el of corners()) expect(getComputedStyle(el).visibility).not.toBe("hidden");
       rerender(withRouter(<><MobileFab /><div data-hides-fab-phone /></>));
-      expect(getComputedStyle(fabBox()).visibility).toBe("hidden");
+      for (const el of corners()) expect(getComputedStyle(el).visibility).toBe("hidden");
+    } finally {
+      style.remove();
+    }
+  });
+
+  /* The keyboard pushes a corner up onto the very field being filled (verify B11): both step out while one has focus. */
+  it("steps both corners out while a text field has focus on a phone, exactly below md", () => {
+    const blocks = mediaBlocks.filter((b) => b.body.includes("contenteditable"));
+    expect(blocks.length).toBe(1);
+    expect(blocks[0].cond).toBe(`(width < ${md})`);
+    const style = document.createElement("style");
+    style.textContent = blocks[0].body;
+    document.head.appendChild(style);
+    try {
+      render(withRouter(<><MobileFab /><input aria-label="A field" /></>));
+      for (const el of corners()) expect(getComputedStyle(el).visibility).not.toBe("hidden");
+      screen.getByRole("textbox", { name: "A field" }).focus();
+      for (const el of corners()) expect(getComputedStyle(el).visibility).toBe("hidden");
     } finally {
       style.remove();
     }
@@ -324,7 +446,7 @@ describe("index.css bounds its phone-only rules with Tailwind's own md", () => {
     document.head.appendChild(style);
     try {
       render(withRouter(<><MobileFab /><div data-step-bar="" /></>));
-      expect(getComputedStyle(fabBox()).bottom).toMatch(/136px|8\.5rem/);
+      for (const el of corners()) expect(getComputedStyle(el).bottom).toMatch(/136px|8\.5rem/);
     } finally {
       style.remove();
     }

@@ -22,21 +22,21 @@ There is no timestamp and no author line, on purpose. Both would change on every
 
 ## Who may change what
 
-Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 320 open and 82 founder:
+Every dial carries a RING, which is the platform's ceiling on who may move it. There are 2 of them, and today 325 open and 88 founder:
 
 - **open**, the whole village. Community-governable. These are the dials the village decides together, through the proposal loop. A founder can close one of these to their community; the platform ceiling says it may be open.
 - **founder**, the founder or an admin. Founder-held. Legal posture, infrastructure, privacy windows and abuse guards. They stay visible to everybody and they are never proposable. Nothing can open one of these to the village.
 
 The BOUNDS are constitutional in every case. Governance moves a value between the min and the max printed below; nothing here moves the min or the max. That is what keeps a vote from turning a dial into a different mechanism.
 
-Each dial also says WHEN a change lands. 375 of them as soon as it is saved, and 27 of them at the next cycle close.
+Each dial also says WHEN a change lands. 386 of them as soon as it is saved, and 27 of them at the next cycle close.
 
 - **instant**, as soon as it is saved. The new value is live immediately.
 - **cycle-close**, at the next cycle close. Changing one of these mid-cycle would move the basis a settlement is already being measured against, so the new value waits for the cycle to close. That gap is deliberate: it gives the village the window between a decision passing and the decision biting.
 
 ## At a glance
 
-402 dials in 41 categories. 195 carry a minimum and a maximum. By type: 156 integer, 21 decimal, 19 percentage, 60 boolean, 41 choice, 92 text, 13 longtext.
+413 dials in 41 categories. 201 carry a minimum and a maximum. By type: 162 integer, 21 decimal, 19 percentage, 63 boolean, 42 choice, 93 text, 13 longtext.
 
 | Category | Dials | the whole village | the founder or an admin |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ Each dial also says WHEN a change lands. 375 of them as soon as it is saved, and
 | Governance | 60 | 50 | 10 |
 | Village | 14 | 13 | 1 |
 | Gratitude | 11 | 11 | 0 |
-| Ledger | 25 | 13 | 12 |
+| Ledger | 30 | 18 | 12 |
 | The Mint | 7 | 6 | 1 |
 | Progression | 35 | 35 | 0 |
 | Quests | 3 | 3 | 0 |
@@ -71,7 +71,7 @@ Each dial also says WHEN a change lands. 375 of them as soon as it is saved, and
 | Payments | 4 | 4 | 0 |
 | Health | 1 | 1 | 0 |
 | Badges | 1 | 1 | 0 |
-| Platform | 12 | 1 | 11 |
+| Platform | 18 | 1 | 17 |
 | Calendar | 4 | 4 | 0 |
 | Introductions | 4 | 4 | 0 |
 | Exit | 10 | 10 | 0 |
@@ -206,6 +206,11 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Most the village will redeem per cycle, in money | `redemption.max_village_per_cycle` | Ledger | decimal | blank, which is no ceiling | the whole village |
 | How far under the suggestion one person may set pay | `valuation.band_below_pct` | Ledger | integer | blank, which is follows the valuation model | the whole village |
 | How far over the suggestion one person may set pay | `valuation.band_above_pct` | Ledger | integer | blank, which is follows the valuation model | the whole village |
+| Thanks for a small fix | `feedback.thanks_small` | Ledger | integer | `1` | the whole village |
+| Thanks for a medium fix | `feedback.thanks_medium` | Ledger | integer | `5` | the whole village |
+| Thanks for a large fix | `feedback.thanks_large` | Ledger | integer | `10` | the whole village |
+| What thanks for fixes are paid in | `feedback.thanks_token` | Ledger | text | `gratitude` | the whole village |
+| Most recognition Game Builder gives in a moon | `feedback.thanks_gratitude_moon_cap` | Ledger | integer | `200` | the whole village |
 | Voice needed before a member can claim | `economy.voice_claim_threshold` | The Mint | integer | `100` | the whole village |
 | Earned equity needed before a member can claim | `economy.equity_claim_threshold` | The Mint | integer | `1` | the whole village |
 | How many days Claims Week stays open | `economy.claims_week_days` | The Mint | integer | `7` | the whole village |
@@ -438,6 +443,10 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Alert when a metric moves this much | `health.alert_change_pct` | Health | integer | `40` | the whole village |
 | Featured badges per member | `badges.max_featured` | Badges | integer | `3` | the whole village |
 | Share bug reports and ideas with the platform team | `platform.feedback_relay` | Platform | boolean | `true` | the founder or an admin |
+| Turn accepted reports into work orders | `feedback.fix_desk` | Platform | boolean | `false` | the founder or an admin |
+| Who accepts a small, clear fix | `feedback.green_lane` | Platform | choice | `hold` | the founder or an admin |
+| Work orders a day | `feedback.fix_desk_day_orders` | Platform | integer | `5` | the founder or an admin |
+| Builders may see a report's picture | `feedback.builders_see_pictures` | Platform | boolean | `false` | the founder or an admin |
 | Cooling-off before a key lands with nobody to co-sign | `platform.cosign_cooling_hours` | Platform | integer | `48` | the founder or an admin |
 | How long a key waits for its co-sign | `platform.cosign_expiry_hours` | Platform | integer | `72` | the founder or an admin |
 | The guide's helper in Admin | `platform.admin_helper` | Platform | boolean | `true` | the founder or an admin |
@@ -449,6 +458,8 @@ The whole registry in one table, for finding a dial. Each one is written out in 
 | Window for counting visitors who hit a crash | `ops.crash_spread_minutes` | Platform | integer | `60` | the founder or an admin |
 | Hours between emails about the same crash | `ops.crash_email_every_hours` | Platform | integer | `24` | the founder or an admin |
 | Days browser crash reports are kept | `ops.crash_keep_days` | Platform | integer | `30` | the founder or an admin |
+| Let admins change the app's words in place | `words.edit_in_place` | Platform | boolean | `true` | the founder or an admin |
+| Hour the changed words go live | `words.publish_hour` | Platform | integer | `4` | the founder or an admin |
 | The solar event that opens the village year | `calendar.year_anchor` | Calendar | choice | `december_solstice` | the whole village |
 | Hemisphere | `calendar.hemisphere` | Calendar | choice | `north` | the whole village |
 | Mark the cross-quarter days | `calendar.cross_quarters` | Calendar | boolean | `false` | the whole village |
@@ -1933,7 +1944,7 @@ How many separate taps of appreciation one member can leave for another in a cyc
 
 ## Ledger
 
-25 dials. 13 for the whole village, 12 for the founder or an admin.
+30 dials. 18 for the whole village, 12 for the founder or an admin.
 
 ### Issuance cap per lunar cycle
 
@@ -2300,6 +2311,80 @@ The other side of the same band. A figure from the bottom of the band up to this
 | Range | 0 to 100 |
 | Counted in | % |
 | Left blank | follows the valuation model, and 0 is the number zero |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Thanks for a small fix
+
+How much a person is thanked for a small fix they reported, once it is live and someone confirmed it works. Everyone who reported the same thing is thanked this much too. Small is a fix of at most 8 files and 150 changed lines, in the app's pages only, with no change to the database. 0 sends nothing.
+
+| Fact | Value |
+| --- | --- |
+| Key | `feedback.thanks_small` |
+| Type | integer, a whole number |
+| Default | `1` |
+| Range | 0 to 1000 |
+| Counted in | tokens |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Thanks for a medium fix
+
+How much the person who first reported it is thanked for a medium fix, once it is live and someone confirmed it works. Medium is anything between small and large. 0 sends nothing.
+
+| Fact | Value |
+| --- | --- |
+| Key | `feedback.thanks_medium` |
+| Type | integer, a whole number |
+| Default | `5` |
+| Range | 0 to 1000 |
+| Counted in | tokens |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Thanks for a large fix
+
+How much the person who first reported it is thanked for a large fix, once it is live and someone confirmed it works. Large is more than 20 files or 600 changed lines, or a change to the database. 0 sends nothing.
+
+| Fact | Value |
+| --- | --- |
+| Key | `feedback.thanks_large` |
+| Type | integer, a whole number |
+| Default | `10` |
+| Range | 0 to 1000 |
+| Counted in | tokens |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### What thanks for fixes are paid in
+
+The recognition token, given by Game Builder: the village gives it, up to its limit each moon, and it counts toward each person's share of the moon's pool. Or any token the Treasury's mint could mint, minted to them under the same limits as a hand-mint. Choose it in the Store.
+
+| Fact | Value |
+| --- | --- |
+| Key | `feedback.thanks_token` |
+| Type | text, free text, one line |
+| Default | `gratitude` |
+| Range | no bounds are set |
+| Who may change it | the whole village |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Most recognition Game Builder gives in a moon
+
+The most of the recognition token Game Builder gives in one moon, across the whole village, as thanks for fixes. The recognition each person received decides their share of the moon's pool, so what Game Builder gives counts in that share. Past it, thanks wait for the next moon. 0 means none at all.
+
+| Fact | Value |
+| --- | --- |
+| Key | `feedback.thanks_gratitude_moon_cap` |
+| Type | integer, a whole number |
+| Default | `200` |
+| Range | 0 to 100000 |
+| Counted in | Gratitude |
 | Who may change it | the whole village |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |
@@ -6011,7 +6096,7 @@ How many badges a member may pin to their byline (forum posts, map chips). 0 tur
 
 ## Platform
 
-12 dials. 1 for the whole village, 11 for the founder or an admin.
+18 dials. 1 for the whole village, 17 for the founder or an admin.
 
 ### Share bug reports and ideas with the platform team
 
@@ -6022,6 +6107,68 @@ A copy of each bug report and idea submitted here reaches the platform team who 
 | Key | `platform.feedback_relay` |
 | Type | boolean, on or off |
 | Default | `true` |
+| Range | on or off |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Turn accepted reports into work orders
+
+On, a report the desk accepts becomes a work order for the builders, and the judge reads new reports and suggests a lane for each. Off, reports still arrive, the desk still accepts, asks and declines, and reporters still hear back in their notifications. Nothing is judged and nothing is built.
+
+| Fact | Value |
+| --- | --- |
+| Key | `feedback.fix_desk` |
+| Type | boolean, on or off |
+| Default | `false` |
+| Range | on or off |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Who accepts a small, clear fix
+
+A green report is a small fix the words and the page pin down: a typo, a broken link, spacing on one page. Hold keeps every report from someone who is not a founder waiting for a person to accept it. Auto lets a green report accept itself. A founder's own report never waits for this dial.
+
+| Fact | Value |
+| --- | --- |
+| Key | `feedback.green_lane` |
+| Type | choice, one of a fixed list |
+| Default | `hold` |
+| Range | one of the choices below |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+What it may be set to:
+
+- `hold` A person accepts each one. Every report from someone who is not a founder waits at the desk.
+- `auto` Green reports accept themselves. A report the judge calls green becomes a work order with no wait.
+
+### Work orders a day
+
+The most reports that may become work orders in any 24 hours, however they were accepted. Past it, a report waits at the desk until fewer than this many became work orders in the last 24 hours. 0 means none at all.
+
+| Fact | Value |
+| --- | --- |
+| Key | `feedback.fix_desk_day_orders` |
+| Type | integer, a whole number |
+| Default | `5` |
+| Range | 0 to 100 |
+| Counted in | per day |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Builders may see a report's picture
+
+On, while work orders are on too, a builder holding the desk's key may open the picture sent with a report, and the form tells each person so before they send. It applies only to reports sent while it is on: a picture sent under the old promise is never shown to a builder. The picture never goes into an issue, a commit or a pull request.
+
+| Fact | Value |
+| --- | --- |
+| Key | `feedback.builders_see_pictures` |
+| Type | boolean, on or off |
+| Default | `false` |
 | Range | on or off |
 | Who may change it | the founder or an admin |
 | A change takes effect | as soon as it is saved |
@@ -6191,6 +6338,34 @@ Browser crash reports older than this are deleted each day, and a crash nobody h
 | Default | `30` |
 | Range | 1 to 365 |
 | Counted in | days |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Let admins change the app's words in place
+
+On, an admin who may write the village's page words can switch on Edit words, tap any words in the app and change them. A change shows at once for the person who made it and goes live for everyone at the daily publish. Words on sign-in, payment, agreement, leaving and voting screens can never be changed this way. Off hides the switch and refuses every change; words already live keep showing.
+
+| Fact | Value |
+| --- | --- |
+| Key | `words.edit_in_place` |
+| Type | boolean, on or off |
+| Default | `true` |
+| Range | on or off |
+| Who may change it | the founder or an admin |
+| A change takes effect | as soon as it is saved |
+| What it costs to change | a routine vote |
+
+### Hour the changed words go live
+
+The hour of the day, in the village's own time zone, when every waiting change to the app's words goes live for everyone. 0 is midnight and 23 is eleven at night. A founder can also publish at once.
+
+| Fact | Value |
+| --- | --- |
+| Key | `words.publish_hour` |
+| Type | integer, a whole number |
+| Default | `4` |
+| Range | 0 to 23 |
 | Who may change it | the founder or an admin |
 | A change takes effect | as soon as it is saved |
 | What it costs to change | a routine vote |

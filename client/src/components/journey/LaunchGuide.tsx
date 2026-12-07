@@ -89,9 +89,10 @@ export function LaunchGuide({ open, onClose, launched = false }: { open: boolean
   if (!open) return null;
   // Above the phone tab bar and the shortcut button, as CompanionPanel.tsx does and says why.
   // `data-hides-fab` hides the covered shortcut button while this panel holds the corner
-  // (index.css), so a keyboard never lands on a control nobody can see.
+  // (index.css), so a keyboard never lands on a control nobody can see. Left on a phone, where the
+  // agents stand since 4 Dec 2026 (Rye: "agents on the left and fab on the right"); right from md up.
   return (
-    <div ref={panel} data-hides-fab data-dialogue className="fixed bottom-[max(calc(var(--tabbar-h,0px)+0.5rem),calc(var(--kb,0px)+0.5rem))] md:bottom-[max(1rem,calc(var(--kb,0px)+0.5rem))] right-4 z-[70] w-[min(24rem,calc(100vw-2rem))] bg-white border border-stone-200 rounded-2xl shadow-2xl flex flex-col max-h-[min(70vh,calc(var(--vvh,100vh)_-_1rem_-_max(0px,var(--tabbar-h,0px)_+_0.5rem_-_var(--kb,0px))))]">
+    <div ref={panel} data-hides-fab data-dialogue className="fixed bottom-[max(calc(var(--tabbar-h,0px)+0.5rem),calc(var(--kb,0px)+0.5rem))] md:bottom-[max(1rem,calc(var(--kb,0px)+0.5rem))] left-4 md:left-auto md:right-4 z-[70] w-[min(24rem,calc(100vw-2rem))] bg-white border border-stone-200 rounded-2xl shadow-2xl flex flex-col max-h-[min(70vh,calc(var(--vvh,100vh)_-_1rem_-_max(0px,var(--tabbar-h,0px)_+_0.5rem_-_var(--kb,0px))))]">
       <header className="px-4 py-3 border-b border-stone-100 flex items-center justify-between gap-2">
         <div className="flex gap-1">
           {!launched && (

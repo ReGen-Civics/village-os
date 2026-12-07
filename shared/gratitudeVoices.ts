@@ -87,6 +87,11 @@ export interface WallEntry {
   amount: number;
   message: string;
   at: string;
+  /**
+   * The village thanked them itself: a Game Builder thanks for a fix (server/lib/fixThanks.ts). The wall lists it,
+   * and the web this moon never draws the village as a face or its thanks as a thread between two people.
+   */
+  byVillage?: true;
 }
 
 export interface VoicesAnswer {

@@ -27,6 +27,7 @@
  */
 import { createContext } from "react";
 import { authToken } from "@/lib/gameApi";
+import { closeAudioContext } from "@/lib/closeAudio";
 
 /** The application's door for spoken words (VoiceClipsProvider): its link, and whether the applicant's switch is on. */
 export interface DictationDoor {
@@ -374,11 +375,7 @@ export function watchForStarvation(stream: MediaStream, ms: number, onStarved: (
         sink = null;
       }
     } catch {
-      try {
-        ctx?.close?.();
-      } catch {
-        /* nothing to close */
-      }
+      closeAudioContext(ctx);
       ctx = null;
       analyser = null;
     }
@@ -427,10 +424,10 @@ export function watchForStarvation(stream: MediaStream, ms: number, onStarved: (
     try {
       src?.disconnect();
       sink?.disconnect();
-      ctx?.close();
     } catch {
-      /* already closed */
+      /* already disconnected */
     }
+    closeAudioContext(ctx);
   };
 }
 

@@ -210,6 +210,7 @@ export const SEED_STONES: Readonly<Record<string, RoadStoneId>> = {
   "governance-hub-secret": "connect",
   "hypha-voice-webhook-secret": "connect",
   "consent-hub-read-key": "connect",
+  "fix-desk-token": "connect",
   "basescan-api-key": "connect",
   "base-rpc-url": "connect",
   "satellite-imagery-key": "connect",
@@ -283,18 +284,49 @@ export function stoneOfNeed(moduleId: string, needId: string): Placed {
  * the wizard's own, held equal to it by the test, so the road never renames a
  * step a founder already knows.
  */
+/*
+ * ONE SETUP JOURNEY (the lead, 2 Dec 2026, item 40: Make this yours folds into the road, "not just linking in but
+ * folding it into one coherent path"). Each step sits on the stone it belongs to:
+ *   - the guide on Say what it is for (40a), beside the purpose it helps write;
+ *   - Map & styling on Say what it is for too, beside the welcome walk it shapes;
+ *   - Go live's hosting on Host, where the hosting is done.
+ */
 export const WIZARD_STEP_STONES = {
-  guide: { stone: "connect", label: "Bring your agent or guide" },
+  guide: { stone: "purpose", label: "Bring your agent or guide" },
   identity: { stone: "name", label: "Identity" },
   needs: { stone: "purpose", label: "What this village is for" },
   images: { stone: "name", label: "Pictures" },
   numbers: { stone: "money", label: "Numbers" },
   content: { stone: "modules", label: "Content" },
-  map: { stone: "modules", label: "Map & styling" },
-  technical: { stone: "rehearse", label: "Go live" },
+  map: { stone: "purpose", label: "Map & styling" },
+  technical: { stone: "host", label: "Go live" },
 } as const satisfies Record<string, { stone: RoadStoneId; label: string }>;
 
 export type RoadWizardStep = keyof typeof WIZARD_STEP_STONES;
+
+/*
+ * THE VILLAGE'S PUBLISHED WORDS, EACH ON THE STONE IT DESCRIBES (the lead, 2 Dec 2026, item 40b). Make this yours drew
+ * every editor of published words in one Content step; on the road each sits where a founder is already thinking about
+ * the thing it describes. Keyed by the editor's admin tab (client/src/components/admin/setupProgress.ts,
+ * SETUP_CONTENT_EDITORS), plus the character classes panel under `archetypes`. The test holds every editor placed.
+ */
+export const CONTENT_EDITOR_STONES = {
+  "org-chart": "seating",
+  team: "people",
+  faqs: "purpose",
+  milestones: "purpose",
+  "training-modules": "people",
+  "visit-config": "name",
+  "investor-summary": "money",
+  season: "modules",
+  "quests-admin": "modules",
+  archetypes: "people",
+} as const satisfies Record<string, RoadStoneId>;
+
+export type ContentEditorKey = keyof typeof CONTENT_EDITOR_STONES;
+
+/** The stones that draw any of the village's published words. */
+export const CONTENT_STONES: readonly RoadStoneId[] = Array.from(new Set(Object.values(CONTENT_EDITOR_STONES)));
 
 export const ROAD_WIZARD_STEPS = Object.keys(WIZARD_STEP_STONES) as RoadWizardStep[];
 

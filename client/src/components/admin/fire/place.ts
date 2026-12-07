@@ -21,6 +21,9 @@ import type { PlaceMeta } from "@/components/admin/gardenMount/placeKit";
 export const PLACE: PlaceMeta = {
   views: [
     { key: "today", label: msg({ message: "Today", context: "the Fire, a page: what needs you now" }) },
+    // Every Fixes & features report as a board (docs/FIX_DESK_SPEC.md section 7). Rye, 4 Dec 2026: "if not it waits in
+    // a fixes and features queue in the fire in admin."
+    { key: "fixes", label: msg({ message: "Fixes & features", context: "the Fire, a page: the board of every fix and feature report" }) },
     // The Hall's review views, woven in as they are (6B step 4; Rye, 29 Nov 2026: "the Fire weaves in everything that's
     // in the Hall right now"). Same words and same catalogue entries as the Hall's, so no new translation. Declaring
     // them here is what turns on their aliases from the Hall's addresses (shared/gardenHomes.ts).
@@ -35,14 +38,17 @@ export const PLACE: PlaceMeta = {
     { key: "page", label: msg({ message: "A page", context: "admin garden, the Hall's hidden view: a page beside Admin" }), hidden: true },
   ],
   first: "today",
+  // The old Feedback tab's address (`/admin?tab=feedback`, and every link to it: the review list's rows, the Hall's
+  // breadcrumb, search) opens the board in the garden. With the garden off the tab opens as it always did.
+  serves: { feedback: "fixes" },
   // Rye, 29 Nov 2026, answering the regroup's second reading ("yes"): the Fire's plaque says "What needs you, and what
   // was decided". The same words and catalogue entry as the garden's own table (garden/places.ts).
   subtitle: msg({ message: "What needs you, and what was decided", context: "garden place, what it holds" }),
 };
 
 /** The Fire's view keys, as the address names them. */
-export type FireView = "today";
+export type FireView = "today" | "fixes";
 
-export function fireView(_view: string): FireView {
-  return "today";
+export function fireView(view: string): FireView {
+  return view === "fixes" ? "fixes" : "today";
 }

@@ -8,8 +8,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { ABOUT_WORDS, CHECK_WORDS, checkConsentVersion } from "@shared/proposalAbout";
-import { AboutYouView, aboutYouBody, aboutYouOf, aboutYouProblem, consentRequired } from "./AboutYou";
+import { ABOUT_WORDS, CHECK_WORDS, CHECK_WORDS_ALWAYS, checkConsentVersion } from "@shared/proposalAbout";
+import { AboutYouView, ReferencesBlock, EMPTY_ABOUT_YOU, aboutYouBody, aboutYouOf, aboutYouProblem, consentRequired } from "./AboutYou";
 import { doorAnswers } from "@/components/governance/roleApplicationType";
 import { aboutYouReview, alwaysCheckedIn } from "@/components/governance/AboutYouField";
 import { walkFor } from "@/components/governance/wizardWalk";
@@ -61,6 +61,11 @@ describe("the step's verdict and what it sends", () => {
     const body = aboutYouBody(aboutYouOf({ based: " Uvita ", references: [REF, { name: "", how: "", contact: "" }], consent: true }));
     expect(body).toEqual({ references: [REF], about: { based: "Uvita" }, checkConsent: { given: true, version: checkConsentVersion() } });
   });
+  it("sends the always-checked wording version when a role picked is always checked", () => {
+    const body = aboutYouBody(aboutYouOf({ references: [REF, REF2], consent: true }), true);
+    expect(body.checkConsent).toEqual({ given: true, version: checkConsentVersion(true) });
+    expect(checkConsentVersion(true)).not.toBe(checkConsentVersion());
+  });
   it("rides in the member door's answers, and a renewal asks nothing", () => {
     const a = { door: true, seatIds: ["r1"], aboutYou: { references: [REF], consent: false } };
     expect(doorAnswers(a)).toMatchObject({ references: [REF], about: {} });
@@ -77,6 +82,6 @@ describe("the step's verdict and what it sends", () => {
 describe("the form's words are the shared rules' words", () => {
   it("every line of the consent is in the component, so the version cannot drift from what is shown", () => {
     const source = fs.readFileSync(path.resolve(__dirname, "AboutYou.tsx"), "utf8");
-    for (const line of [...CHECK_WORDS.lines, CHECK_WORDS.contactLine, CHECK_WORDS.roleLine, CHECK_WORDS.tick]) expect(source, line).toContain(line);
+    for (const line of [...CHECK_WORDS.lines, ...CHECK_WORDS_ALWAYS.lines, CHECK_WORDS.contactLine, CHECK_WORDS.roleLine, CHECK_WORDS.tick]) expect(source, line).toContain(line);
   });
 });

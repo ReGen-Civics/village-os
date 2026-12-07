@@ -11,7 +11,7 @@
  * about their report, never a status code from somebody's admin panel.
  */
 import { describe, expect, it } from "vitest";
-import { feedbackStatusNotice } from "./feedback";
+import { feedbackStatusNotice, liveNotice } from "./feedback";
 
 const QUEUE_WORDS = ["new", "seen", "planned", "done", "declined"];
 const SPEAKING = ["seen", "planned", "done", "declined"];
@@ -27,7 +27,8 @@ describe("feedbackStatusNotice", () => {
       for (const status of SPEAKING) {
         const notice = feedbackStatusNotice(status, kind);
         expect(notice, `${kind} at ${status} said nothing`).toBeTruthy();
-        expect(notice!.headline.length).toBeGreaterThan(10);
+        // A headline is words, never a queue word: "Live now" (8) is the shortest, and it is followed by the report's title.
+        expect(notice!.headline.length).toBeGreaterThanOrEqual(8);
         expect(notice!.line.length).toBeGreaterThan(10);
       }
     }
@@ -38,14 +39,20 @@ describe("feedbackStatusNotice", () => {
     expect(feedbackStatusNotice("seen", "idea")!.headline).toBe("Someone read your idea");
     expect(feedbackStatusNotice("planned", "idea")!.headline).toContain("build");
     expect(feedbackStatusNotice("planned", "bug")!.headline).toContain("fix");
-    expect(feedbackStatusNotice("done", "bug")!.headline).toContain("fixed");
+    expect(feedbackStatusNotice("done", "bug")!.line).toBe("The change for your report is live on the village. Is it fixed? Open it and say Yes or Not yet.");
+    expect(feedbackStatusNotice("done", "idea")!.line).toContain("your idea is live");
   });
 
   it("calls the third kind, how something felt, feedback (the guide's panel, 26 Nov 2026)", () => {
     for (const status of SPEAKING) expect(feedbackStatusNotice(status, "feedback"), status).toBeTruthy();
     expect(feedbackStatusNotice("seen", "feedback")!.headline).toBe("Someone read your feedback");
     expect(feedbackStatusNotice("planned", "feedback")!.headline).not.toContain("fix");
-    expect(feedbackStatusNotice("done", "feedback")!.headline).toContain("acted on");
+    expect(feedbackStatusNotice("done", "feedback")!.line).toContain("your feedback is live");
+  });
+
+  it("says a live report the same way whoever made it live: a person at the desk, or the live job (liveNotice)", () => {
+    for (const kind of ["bug", "idea", "feedback", ""]) expect(feedbackStatusNotice("done", kind)).toEqual(liveNotice(kind));
+    expect(liveNotice("bug").headline).toBe("Live now");
   });
 
   it("treats an unknown kind as a report, which is the safer of the two", () => {

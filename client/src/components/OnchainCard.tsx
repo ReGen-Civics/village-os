@@ -224,13 +224,14 @@ export default function OnchainCard() {
         <div className="mt-6 pt-5 border-t border-border">
           <h3 className="text-sm font-semibold text-card-foreground"><Trans context="OnchainCard, h3">The village on Base</Trans></h3>
           <div className="grid sm:grid-cols-2 gap-4 mt-3">
-            {village.tokens.map((t: any) => (
-              <div key={t.slug} className="border border-border rounded-xl p-4">
+            {/* `tok`, never `t`: a token named `t` hid the translator, so the labels called the token and threw. */}
+            {village.tokens.map((tok: any) => (
+              <div key={tok.slug} className="border border-border rounded-xl p-4">
                 <p className="text-xs text-muted-foreground mb-1">
-                  {t.name} ({t.symbol})
+                  {tok.name} ({tok.symbol})
                 </p>
-                <VillageFigure label={t({ message: "Total supply", context: "OnchainCard, label" })} figure={t.totalSupply} />
-                {village.treasuryConfigured && <VillageFigure label={t({ message: "Treasury holds", context: "OnchainCard, label" })} figure={t.treasuryBalance} />}
+                <VillageFigure label={t({ message: "Total supply", context: "OnchainCard, label" })} figure={tok.totalSupply} />
+                {village.treasuryConfigured && <VillageFigure label={t({ message: "Treasury holds", context: "OnchainCard, label" })} figure={tok.treasuryBalance} />}
               </div>
             ))}
           </div>

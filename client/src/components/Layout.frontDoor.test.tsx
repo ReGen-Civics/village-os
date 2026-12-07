@@ -198,6 +198,17 @@ describe("the footer", () => {
     expect(columns()).toEqual(["Village", "Community", "Join", "Govern", "Connect"]);
   });
 
+  it("links the page of what people's reports changed beside Fixes & features, for a signed-in reader only (spec 7d)", async () => {
+    expect(await footerShows()).not.toContain("/fixes");
+    cleanup();
+    user = { id: "u1", name: "Ora Vale", role: "member", membershipGranted: true };
+    expect(await footerShows()).toContain("/fixes");
+    const link = document.querySelector('footer a[href="/fixes"]')!;
+    expect(link.textContent).toBe("What reports changed");
+    // It stands in the column that holds the Fixes & features button.
+    expect(link.closest("ul")!.textContent).toContain("Fixes & features");
+  });
+
   it("CONTROL: keeps them for a member", async () => {
     user = { id: "u1", name: "Ora Vale", role: "member", membershipGranted: true };
     const hrefs = await footerShows();
