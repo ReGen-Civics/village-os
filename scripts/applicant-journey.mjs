@@ -151,7 +151,9 @@ export async function openLink(page, url, { timeout = 30_000, loadMs = 10_000, b
       const drawn = !!expect && here === url && (await page.locator(expect).first().waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false));
       if (drawn) return { response: null, documentMs: Date.now() - t0, loadMs: null, held: [], unreported: true };
       const state = await page.evaluate(() => `readyState ${document.readyState}, ${document.querySelectorAll("script").length} script(s), body ${document.body ? document.body.innerText.length : "none"} chars`).catch((x) => `the page could not be read (${String(x?.message ?? x).split("\n")[0].slice(0, 80)})`);
-      throw new Error(`${String(e?.message ?? e).split("\n")[0]} opening ${url.replace(base, "").slice(0, 120)}; still loading: ${still().join(" | ") || "nothing"}; the page: ${state}; what happened: ${story.slice(0, 14).join(" > ") || "nothing"}`);
+      // Why the page was not accepted as arrived: the two things the check above needs, each said.
+      const why = `not accepted as arrived: it says it is at ${here === null ? "an address that could not be read" : here === url ? "the address asked for" : here.replace(base, "").replace(/token=[^&]+/, "token=…").slice(0, 120)}, and ${expect ? `${expect} was ${drawn ? "drawn" : "not drawn within 10s"}` : "no element was named to look for"}`;
+      throw new Error(`${String(e?.message ?? e).split("\n")[0]} opening ${url.replace(base, "").slice(0, 120)}; still loading: ${still().join(" | ") || "nothing"}; the page: ${state}; ${why}; what happened: ${story.slice(0, 14).join(" > ") || "nothing"}`);
     }
     const documentMs = Date.now() - t0;
     const loaded = await page.waitForLoadState("load", { timeout: loadMs }).then(() => true, () => false);
