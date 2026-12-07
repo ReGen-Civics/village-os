@@ -43,6 +43,7 @@ import { deskToolsOf, waitingRecordings, type DeskTools } from "./deskTools";
 import NoCeilingNote from "@/components/roleEdit/NoCeilingNote";
 import { inboundTabOf, type InboundCard, type InboundRead as InboundBody, type InboundTab } from "@shared/gateInbound";
 import InboundBoard from "./InboundBoard";
+import ApplicantsDownload from "./ApplicantsDownload";
 
 /*
  * The Questions, Joining and Investors tabs (InboundBoard.tsx) ride in the Gate's own chunk, which the garden already
@@ -470,6 +471,7 @@ export default function Board({
         <p className="gate-lede"><Trans context="admin gate board, the lede: the order is people's votes, and no software scores anyone">Cards are ordered by people's votes: anyone who sees them can vote a card up or down, so the team knows which to look at first. A vote only sorts; it moves nobody and sends nothing. Cards with the same votes stand in the order they arrived. No software scores, ranks or votes on anyone.</Trans></p>
         <p className="gate-lede"><Trans context="admin gate board, the second lede: how to move a card">The kanban shows every card in the column of its step. Drag a card to the next step, or use its Move to menu. A move asks once before any letter goes.</Trans></p>
         </details>
+        <ApplicantsDownload token={token} />
       </div>
 
       {/* OPEN THE NEXT (the lead, 30 Nov 2026): the proposal that has waited longest on this reader, one press away.

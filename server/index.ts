@@ -278,6 +278,7 @@ import { register as registerApplicationCardRoutes, orgRoleExtras } from "./rout
 import { register as registerRoleProposalRoutes } from "./routes/roleProposals";
 import { register as registerCircleConsentRoutes, CONSENT_HUB_CARD } from "./routes/circleConsent";
 import { register as registerOpenProposalRoutes } from "./routes/openProposals";
+import { register as registerApplicantsExport } from "./routes/applicantsExport";
 import { adminDoorRefusal, register as registerStewardHandoverRoutes } from "./routes/stewardHandover";
 import { register as registerStewardTitleRoutes } from "./routes/stewardTitles";
 import { makeSteward } from "./lib/stewardTitle";
@@ -24536,6 +24537,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   // A circle consents between meetings (docs/CIRCLE_CONSENT_DESIGN.md): /api/consent, outside /api/governance so a person's own assistant can answer with their yes.
   registerCircleConsentRoutes(app, { authedUser, isAdmin, hasMembership, getPool, overLimit, notify, members, lapse: lapseContext, timeZone: () => getSeasonConfig().timezone, boolVar, numberVar, hubKey: () => secretValue("consent_hub_read_key") });
   registerOpenProposalRoutes(app, { proposalFileDir: path.join(DATA_DIR, "private-proposal-files"), getPool, overLimit, clientIp, guardCapability, mayAct, authedUser, commsPostOffice, deploymentOrigin, projectName: notifyDeps.projectName, escapeHtml, seasonState, notify, notifyAdmins, members, stageOf, recordStageEvent, liveHoldersOf, rolesCarrying, loadRoleHolders, seatCalendar, lapse: lapseContext, boolVar, stringVar, letterSource: () => letterSourceFrom(mergedConfig(), contentRepo.get()), signings: submissionsRepo, mayStillSee, mayReadPay: async (req) => { const u = await authedUser(req); return !!u && ((await isAdmin(req)) || hasCapability("terms.read", await capabilityCtx(u))); } }); // a role proposal from somebody with no account (0305), and its decision
+  registerApplicantsExport(app, { getPool, authedUser, isAdmin }); // the applicants spreadsheet, admins and founders only (the lead, 2 Dec 2026)
   registerStewardHandoverRoutes(app, { getPool, overLimit, authedUser, liveHoldersOf }); // the launch selection, then every hand-over to the village (Rye, 2026-11-01)
   registerStewardTitleRoutes(app, { getPool, overLimit, authedUser, members }); // making a steward, scoped at that moment (docs/POWER_SOURCES.md 2.4)
   registerRoleGuideRoutes(app, { authedUser, mayAct, getPool, clientIp, overLimit, members, seasonState, lapse: lapseContext, villageGuideName: () => String(getWorkWithUs().assistantName ?? ""), villageName: () => mergedConfig().project.name || "the village" });
