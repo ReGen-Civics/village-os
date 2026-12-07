@@ -56,4 +56,21 @@ describe("About you, for a visitor", () => {
     await waitFor(() => expect(sent).toEqual([{ path: "/api/visitor/me/look", method: "PATCH", body: { bio: "I grow food." } }]));
     expect(await screen.findByRole("status")).toBeTruthy();
   });
+
+  it("keeps Human Design and Gene Keys out of sight while the module is closed to visitors", async () => {
+    render(<VisitorAboutYou />);
+    await screen.findByRole("link", { name: "Choose your roots" });
+    expect(document.querySelector("[data-visitor-gene-keys]")).toBeNull();
+  });
+
+  it("offers to find their lines when the module is open, and shows type, authority and profile once saved", async () => {
+    look = { ...LOOK, geneKeysOn: true };
+    render(<VisitorAboutYou />);
+    expect((await screen.findByRole("link", { name: "Find your lines" })).getAttribute("href")).toBe("/visitor/gene-keys");
+    cleanup();
+    look = { ...LOOK, geneKeysOn: true, geneKeys: { profile: "2/5", hdType: "Manifestor", hdAuthority: "Emotional", savedAt: "2026-12-07T00:00:00.000Z" } };
+    render(<VisitorAboutYou />);
+    expect(await screen.findByText("Manifestor · Emotional authority · Profile 2/5")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Find them again" }).getAttribute("href")).toBe("/visitor/gene-keys");
+  });
 });

@@ -105,3 +105,33 @@ export async function isVillageArchetype(db: Pool, villageId: string, key: strin
   const [rows] = await db.query<RowDataPacket[]>("SELECT 1 FROM `archetypes` WHERE `village_id` = ? AND `key` = ? LIMIT 1", [villageId, key]);
   return rows.length > 0;
 }
+
+/** What a visitor's Gene Keys save keeps: the chart and what member_gene_keys keeps beside it. Never a birth detail. */
+export interface VisitorGeneKeysWrite {
+  chart: unknown;
+  profile: string;
+  hdType: string;
+  hdAuthority: string;
+  source: string;
+  calcVersion: number;
+  signs: { sun: number | null; moon: number | null; rising: number | null };
+}
+
+export async function setGeneKeysAt(db: Pool, emailKey: string, w: VisitorGeneKeysWrite, at: Date): Promise<void> {
+  await ensure(db, emailKey, at);
+  await db.query(
+    "UPDATE portal_visitor_looks SET gk_chart = ?, gk_profile = ?, gk_hd_type = ?, gk_hd_authority = ?, gk_source = ?, gk_calc_version = ?, " +
+      "gk_sun = ?, gk_moon = ?, gk_rising = ?, gk_saved_at = ?, updated_at = ? WHERE email_key = ?",
+    [JSON.stringify(w.chart), w.profile, w.hdType, w.hdAuthority, w.source, w.calcVersion, w.signs.sun, w.signs.moon, w.signs.rising, at, at, emailKey],
+  );
+}
+
+/** Remove their Gene Keys and keep the rest of the look. True when there were any. */
+export async function clearGeneKeysAt(db: Pool, emailKey: string, at: Date): Promise<boolean> {
+  const [res]: any = await db.query(
+    "UPDATE portal_visitor_looks SET gk_chart = NULL, gk_profile = NULL, gk_hd_type = NULL, gk_hd_authority = NULL, gk_source = NULL, gk_calc_version = NULL, " +
+      "gk_sun = NULL, gk_moon = NULL, gk_rising = NULL, gk_saved_at = NULL, updated_at = ? WHERE email_key = ? AND gk_saved_at IS NOT NULL",
+    [at, emailKey],
+  );
+  return Number(res?.affectedRows ?? 0) > 0;
+}
