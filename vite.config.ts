@@ -1463,6 +1463,18 @@ function frontDoorIcons(getModuleInfo: GetModuleInfo, getModuleIds: () => Iterab
   return frontDoorIconIds;
 }
 
+/** PROBE: every module id, recorded when the module graph is complete (Rolldown gives a chunking group no getModuleIds). */
+let moduleIdList: string[] = [];
+const allModuleIds = (): IterableIterator<string> => moduleIdList[Symbol.iterator]();
+function moduleIdsAtBuildEnd() {
+  return {
+    name: "module-ids-at-build-end",
+    buildEnd(this: { getModuleIds(): Iterable<string> }) {
+      moduleIdList = Array.from(this.getModuleIds());
+    },
+  };
+}
+
 function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () => IterableIterator<string>): string | undefined {
   if (isFirstPageSource(id, getModuleInfo, getModuleIds)) return "first-page";
   const adminOnly = adminOnlySet(getModuleInfo, getModuleIds);
@@ -1581,7 +1593,7 @@ function baseChunkOf(id: string, getModuleInfo: GetModuleInfo, getModuleIds: () 
 }
 
 export default defineConfig({
-  plugins: [linguiMacros(longCopy, wordsList), splitLongCopy(longCopy, LONG_COPY_PARTS), writeWordsListPlugin(wordsList, WORDS_LIST_FILE), react(), tailwindcss(), serveGroundsInDev(), dropLegacyWoffFallback(), useUnhintedFonts(), routeChunkPreload(), preloadDisplayFace(), guardBootSet(), guardRouteFirstViews(), capturePreloadBundle(), writeChunkGraph()],
+  plugins: [moduleIdsAtBuildEnd(), linguiMacros(longCopy, wordsList), splitLongCopy(longCopy, LONG_COPY_PARTS), writeWordsListPlugin(wordsList, WORDS_LIST_FILE), react(), tailwindcss(), serveGroundsInDev(), dropLegacyWoffFallback(), useUnhintedFonts(), routeChunkPreload(), preloadDisplayFace(), guardBootSet(), guardRouteFirstViews(), capturePreloadBundle(), writeChunkGraph()],
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),
@@ -1678,9 +1690,14 @@ export default defineConfig({
          * the rule alone gives 362. Off costs the block-charged total about 250
          * KB; SMALL_PAGE_BYTES above won back what kept it under the ceiling.
          */
-        // Groups hold only what manualChunks names: see SMALL_MODULE_BYTES.
-        onlyExplicitManualChunks: true,
-        manualChunks: (id: string, { getModuleInfo, getModuleIds }) => baseChunkOf(id, getModuleInfo, getModuleIds) ?? keySetPlan(getModuleInfo, getModuleIds).get(id),
+        // PROBE (Vite 8 / Rolldown): the same plan through codeSplitting. Rolldown hands a group only getModuleInfo,
+        // so the module list comes from moduleIdsAtBuildEnd(); includeDependenciesRecursively: false is
+        // onlyExplicitManualChunks (groups hold only what the plan names).
+        strictExecutionOrder: true,
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [{ name: (id: string, ctx: { getModuleInfo: GetModuleInfo }) => { const info: GetModuleInfo = (m) => ctx.getModuleInfo(m); return baseChunkOf(id, info, allModuleIds) ?? keySetPlan(info, allModuleIds).get(id); } }],
+        },
       },
     },
   },
