@@ -108,8 +108,6 @@
   "client/src/components/comms/TimePollPanel.tsx": 1,
   "client/src/components/geneKeys/CircleGlyph.tsx": 1,
   "client/src/components/geneKeys/GeneKeysMoon.tsx": 2,
-  "client/src/components/gratitude/VoicesHero.tsx": 1,
-  "client/src/components/journal/ReviewStep.tsx": 1,
   "client/src/components/modules/ConsentCard.tsx": 1,
   "client/src/components/modules/GoLiveCard.tsx": 1,
   "client/src/components/modules/PlanBasketPanel.tsx": 3,
