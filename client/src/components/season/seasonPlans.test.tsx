@@ -290,6 +290,56 @@ describe("the role holders who have not proposed", () => {
   });
 });
 
+describe("where a role proposal's consent stands, under its chip", () => {
+  it("draws the state and the counts while it waits, and nothing once decided", async () => {
+    const waiting = {
+      id: "sa-00000000000000c1",
+      href: "/role-applications/sa-00000000000000c1",
+      status: "awaiting-holder",
+      statusWords: "Waiting on a holder",
+      seats: [{ id: "seat-gate", name: "Gate keeper" }],
+      consent: {
+        state: "open",
+        words: "",
+        asked: 3,
+        consented: 2,
+        objected: 0,
+        closesOn: "2026-12-22",
+      },
+    };
+    village = () =>
+      json({
+        ...VILLAGE,
+        people: [
+          card({
+            userId: "u-ana",
+            name: "Ana Quillfeather",
+            applications: [waiting],
+          }),
+          card({
+            userId: "u-mo",
+            name: "Mo Brindlecap",
+            applications: [
+              {
+                ...waiting,
+                id: "sa-00000000000000c2",
+                href: "/role-applications/sa-00000000000000c2",
+                status: "adopted",
+                statusWords: "Accepted",
+              },
+            ],
+          }),
+        ],
+      });
+    render(<SeasonPlans />);
+    const line = await screen.findByText(
+      "Waiting on the circle. 2 of 3 consented, 0 objected"
+    );
+    expect(line.getAttribute("data-consent-line")).toBe("open");
+    expect(document.querySelectorAll("[data-consent-line]").length).toBe(1);
+  });
+});
+
 describe("your own season", () => {
   it("opens the member door on a held seat for this season, hands a seat back, and files", async () => {
     render(<MySeason />);

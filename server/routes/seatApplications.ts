@@ -161,7 +161,8 @@ import { readTexts } from "../repos/alignments";
 import { asksFor, proposalsForApplications, setDecidedWords, type StoredAsk, type StoredProposal } from "../repos/roleProposals";
 import { changesRoles } from "../../shared/roleProposals";
 import { CONSENT_WORDS, consentState } from "../../shared/roleProposalConsent";
-import { applyProposalChanges, askRolesFor, consentAsksWaitingOn, consentView, readableConsent, decisionFor, type AskRoles } from "../lib/roleProposals";
+import { adviceFor, applyProposalChanges, askRolesFor, consentAsksWaitingOn, consentView, readableConsent, decisionFor, holdsAdvisingRole, type AskRoles } from "../lib/roleProposals";
+import { ROLE_PROPOSAL_ADVISE_ROLES_KEY, roleIdsOf } from "../../shared/proposalAskedRoles";
 import { revertDraft } from "../lib/orgDrafts";
 import { groupApplications, groupingContext, PAST_SEATING_WORDS } from "../../shared/applicationGroups";
 import { registerJob } from "../lib/scheduler";
@@ -486,7 +487,10 @@ export function register(app: Express, deps: Deps): void {
     const askRoles = known ? known.askRoles : await askRolesFor(pool, asks);
     // The one rule for the candidate's own words beyond the terms: About you, the three questions, the terms offer and
     // Beyond the role all go to these readers and nobody else (server/lib/proposalReaders.ts).
-    const aboutThem = readsAboutThem({ viewerId, isCandidate, readsIt, asks });
+    // An adviser (shared/proposalAskedRoles.ts) reads a role proposal's words and its advice, on the one-application read.
+    const adviseRoles = proposal && !known ? roleIdsOf(stringVar(ROLE_PROPOSAL_ADVISE_ROLES_KEY)) : [];
+    const advises = !isCandidate && (await holdsAdvisingRole(pool, adviseRoles, viewerId));
+    const aboutThem = readsAboutThem({ viewerId, isCandidate, readsIt, asks, advises });
     const awaiting = a.status === "awaiting-holder";
     const seatNames = a.seatIds.map((id) => seats.find((x) => x.id === id)?.name ?? proposed.get(id) ?? id);
     return {
@@ -502,7 +506,15 @@ export function register(app: Express, deps: Deps): void {
       }),
       // The role proposal it came from: whether it changes roles, where the circle's consent stands, and the decision in words.
       proposal: proposal
-        ? { id: proposal.id, changesRoles: changes, consent: answersCloseWith(readableConsent(consentView(asks, new Date(), tz, viewerId, askRoles), asks, viewerId, askRoles, isCandidate), awaiting), decided: proposal.decidedWords }
+        ? {
+            id: proposal.id,
+            changesRoles: changes,
+            consent: answersCloseWith(readableConsent(consentView(asks, new Date(), tz, viewerId, askRoles), asks, viewerId, askRoles, isCandidate), awaiting),
+            decided: proposal.decidedWords,
+            // The advice (never counted toward consent): to the people who read about them and the candidate, on the one read.
+            advice: !known && (aboutThem || isCandidate) ? await adviceFor(pool, proposal.id, roleIdsOf(stringVar(ROLE_PROPOSAL_ADVISE_ROLES_KEY)), tz) : null,
+            mayAdvise: advises && awaiting,
+          }
         : null,
       note: a.note,
       // The goals the member listed, or the older words as one goal; `deliverables` is what is left beside them (joining lane PR 1).

@@ -6,6 +6,7 @@
  * anybody who does not hold terms.read, and the pages say "members read this"
  * in a sentence, so the status travels with the answer.
  */
+import type { ConsentState } from "@shared/roleProposalConsent";
 import { authToken } from "@/lib/gameApi";
 import type { ApplicationStatus } from "@shared/seatApplications";
 import type { PlanCommitments, PlanWindowPayload } from "@shared/seasonPlans";
@@ -26,6 +27,15 @@ export interface PlanApplication {
   status: ApplicationStatus;
   statusWords: string;
   seats: Array<{ id: string; name: string }>;
+  /** Where the circle's consent stands, on an application from a role proposal (village page only): counts, never names. */
+  consent?: {
+    state: ConsentState;
+    words: string;
+    asked: number;
+    consented: number;
+    objected: number;
+    closesOn: string | null;
+  };
 }
 
 export interface HeldSeat {

@@ -82,6 +82,19 @@ import {
   type StoredPlan,
 } from "../repos/seasonPlans";
 import { applicationsInSeason, readApplications, type StoredApplication } from "../repos/seatApplications";
+import { asksFor, proposalsForApplications } from "../repos/roleProposals";
+import { consentView } from "../lib/roleProposals";
+import type { ConsentState } from "../../shared/roleProposalConsent";
+
+/** Where a role proposal's consent stands, on the village page: counts and a state, never a name or a reason. */
+interface ConsentSummary {
+  state: ConsentState;
+  words: string;
+  asked: number;
+  consented: number;
+  objected: number;
+  closesOn: string | null;
+}
 
 /** Everything a member's plans hold, for `GET /api/profile/export`. */
 export { plansOfMember as seasonPlansForMember } from "../repos/seasonPlans";
@@ -248,14 +261,35 @@ export function register(app: Express, deps: Deps): void {
   }
 
   /** An application as a plan shows it: the seats and where it stands. Never its terms. */
-  function appOut(a: StoredApplication, nameOf: (id: string) => string) {
+  function appOut(a: StoredApplication, nameOf: (id: string) => string, consent?: Map<string, ConsentSummary>) {
     return {
       id: a.id,
       href: applicationHref(a.id),
       status: a.status,
       statusWords: STATUS_WORDS[a.status],
       seats: a.seatIds.map((id) => ({ id, name: nameOf(id) })),
+      // Where the circle's consent stands on a role proposal, as counts and a state: never a name, never a reason.
+      ...(consent?.has(a.id) ? { consent: consent.get(a.id)! } : {}),
     };
+  }
+
+  /**
+   * Where the circle's consent stands on each application that came from a role proposal, for the village page:
+   * the state, the sentence and the counts. The reasons and the titles of who objected are left out, so the
+   * roster says no more than any member reads on the proposal's page. Three reads however many applications.
+   */
+  async function consentSummaries(pool: ReturnType<typeof getPool>, apps: readonly StoredApplication[], at: Date, tz: string): Promise<Map<string, ConsentSummary>> {
+    const out = new Map<string, ConsentSummary>();
+    const waiting = apps.filter((a) => a.status !== "withdrawn");
+    if (!waiting.length) return out;
+    const proposals = await proposalsForApplications(pool, waiting.map((a) => a.id));
+    if (!proposals.size) return out;
+    const asks = await asksFor(pool, Array.from(proposals.values()).map((p) => p.id));
+    for (const [appId, p] of Array.from(proposals.entries())) {
+      const v = consentView(asks.get(p.id) ?? [], at, tz, null);
+      out.set(appId, { state: v.state, words: v.words, asked: v.asked, consented: v.consented, objected: v.objected, closesOn: v.closesOn });
+    }
+    return out;
   }
 
   async function seatNamer(): Promise<(id: string) => string> {
@@ -320,11 +354,12 @@ export function register(app: Express, deps: Deps): void {
     ]);
 
     const tz = seasonState().timezone || "UTC";
+    const consent = await consentSummaries(pool, apps, at, tz);
     const cards = people
       .map((m) => {
         const id = String(m.id);
         const { newest, filed } = latestOf(plans.filter((p) => p.userId === id));
-        const mine = apps.filter((a) => a.candidateUserId === id && a.status !== "withdrawn").map((a) => appOut(a, nameOf));
+        const mine = apps.filter((a) => a.candidateUserId === id && a.status !== "withdrawn").map((a) => appOut(a, nameOf, consent));
         const words = planWords(filed);
         return {
           userId: id,

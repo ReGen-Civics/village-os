@@ -9,9 +9,11 @@
  * one door every application uses.
  *
  *   circleAsksFor         who the circle asks: every live holder of a role in
- *                         the circles the proposed roles sit in (or the anchor
- *                         circle, by the village's dial), the candidate
+ *                         the circles the proposed roles sit in (or the roles
+ *                         the village names to consent), the candidate
  *                         excluded, each asked once
+ *   advisersFor           who the proposal is sent to advise on: the holders
+ *                         of the roles the village names to advise
  *   consentView           where a proposal's consent stands, for one reader
  *   answerConsent         a holder consents or objects; an objection writes a
  *                         tension into the circle's backlog
@@ -50,7 +52,7 @@ import {
   type NudgeReason,
 } from "../../shared/roleProposalConsent";
 import { changesRoles, wordFieldsOf, type ProposalBody, type WordFieldsContext } from "../../shared/roleProposals";
-import { circlesAsked, type ProposalConsentCircle } from "../../shared/proposalConsentCircle";
+import { askedByRole } from "../../shared/proposalAskedRoles";
 import { applicationHref, seatList } from "../../shared/seatApplications";
 import type { WaitingConsent } from "../../shared/waitingOnYou";
 import { civilDateKey } from "../../shared/lunar";
@@ -92,21 +94,22 @@ export function circlesOf(body: ProposalBody, roleCircle: (roleId: string) => st
 }
 
 /**
- * Every live holder of a role in the circles the proposal asks, the candidate
- * excluded, once each, with the first of those circles they hold in.
+ * Every live holder of a role in the proposal's circles, the candidate
+ * excluded, once each, with the first of the proposal's circles they hold in.
  *
- * Which circles: the ones the proposed roles sit in, unless the village's dial
- * names its anchor circle instead or as well (`circlesAsked`,
- * shared/proposalConsentCircle.ts). Left out, `asking` keeps the roles' circles.
+ * Or, when the village names the roles that consent (shared/proposalAskedRoles.ts),
+ * every live holder of those roles instead, the candidate excluded, once each,
+ * with the circle of the first listed role they hold.
  */
 export async function circleAsksFor(
   db: Pool | PoolConnection,
   body: ProposalBody,
   candidateId: string,
   roleCircle: (roleId: string) => string | null,
-  asking: { mode: ProposalConsentCircle; anchor: string | null } = { mode: "role", anchor: null },
+  consentRoles: readonly string[] = [],
 ): Promise<Array<{ userId: string; circleId: string }>> {
-  const circles = circlesAsked(asking.mode, circlesOf(body, roleCircle), asking.anchor);
+  if (consentRoles.length) return askedByRole(await store.holdersOfRoles(db, consentRoles), consentRoles, [], candidateId).consent;
+  const circles = circlesOf(body, roleCircle);
   const holders = await store.holdersInCircles(db, circles);
   const out: Array<{ userId: string; circleId: string }> = [];
   for (const circleId of circles) {
@@ -116,6 +119,42 @@ export async function circleAsksFor(
     }
   }
   return out;
+}
+
+/**
+ * The advisers a proposal is sent to: every live holder of the advising roles, never the candidate and never
+ * anybody asked to consent (shared/proposalAskedRoles.ts). They are not asks, so they never count.
+ */
+export async function advisersFor(db: Pool | PoolConnection, adviseRoles: readonly string[], candidateId: string, asked: readonly { userId: string }[]): Promise<string[]> {
+  if (!adviseRoles.length) return [];
+  const advise = askedByRole(await store.holdersOfRoles(db, adviseRoles), [], adviseRoles, candidateId).advise;
+  return advise.filter((id) => !asked.some((a) => a.userId === id));
+}
+
+/** Whether this member holds an advising role now (shared/proposalAskedRoles.ts). One read. */
+export async function holdsAdvisingRole(db: Pool | PoolConnection, adviseRoles: readonly string[], userId: string | null): Promise<boolean> {
+  if (!userId || !adviseRoles.length) return false;
+  return (await store.holdersOfRoles(db, adviseRoles)).some((h) => h.userId === userId);
+}
+
+/** One adviser's comment as a reader reads it: the words, the day, and the advising roles its author holds now, never a name. */
+export interface AdviceOut {
+  text: string;
+  on: string;
+  roles: string[];
+}
+
+/** The advice on a proposal, oldest first, each signed with its author's advising roles by title. Two reads. */
+export async function adviceFor(db: Pool | PoolConnection, proposalId: string, adviseRoles: readonly string[], timeZone: string): Promise<AdviceOut[]> {
+  const rows = await store.adviceOn(db, proposalId);
+  if (!rows.length) return [];
+  const titles = new Map<string, string[]>();
+  for (const h of await store.holdersOfRoles(db, adviseRoles)) {
+    const list = titles.get(h.userId) ?? [];
+    if (h.roleName && !list.includes(h.roleName)) list.push(h.roleName);
+    titles.set(h.userId, list);
+  }
+  return rows.map((c) => ({ text: c.body, on: civilDateKey(c.createdAt, timeZone || "UTC"), roles: (c.authorId && titles.get(c.authorId)) || [] }));
 }
 
 // ── Where consent stands ────────────────────────────────────────────────────
@@ -212,6 +251,8 @@ export function consentView(asks: readonly store.StoredAsk[], now: Date, timeZon
 export function mayReadObjectionReasons(asks: readonly store.StoredAsk[], viewerId: string | null, rolesOf: AskRoles, isApplicant: boolean): boolean {
   if (isApplicant) return true;
   if (!viewerId) return false;
+  // Everyone the round asked reads them, a holder of a role in no circle included (shared/proposalAskedRoles.ts).
+  if (asks.some((a) => a.userId === viewerId)) return true;
   return Array.from(new Set(asks.map((a) => a.circleId))).some((c) => rolesOf(viewerId, c).length > 0);
 }
 

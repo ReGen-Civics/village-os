@@ -32,7 +32,7 @@ import { legacyChoice } from "./choiceValue";
 import { autonym, LOCALES, offerLocaleKey } from "./i18nLocales";
 import { CHANGE_SET_CAP_DEFAULT, CHANGE_SET_CAP_KEY, CHANGE_SET_CAP_MAX, CHANGE_SET_CAP_MIN } from "./changeSetCap";
 import { CONFLICT_INTRO_DEFAULT, CONFLICT_INTRO_KEY } from "./conflictIntro";
-import { ROLE_PROPOSAL_CONSENT_KEY } from "./proposalConsentCircle";
+import { askedRolesProblem, ROLE_PROPOSAL_ADVISE_ROLES_KEY, ROLE_PROPOSAL_CONSENT_ROLES_KEY } from "./proposalAskedRoles";
 import { CRASH_ALERT_RECIPIENTS_KEY, crashAlertRecipientsProblem } from "./crashAlerts";
 import { GATHERING_LIMIT_DEFAULT, GATHERING_LIMIT_KEY, REVIEW_DAYS_DEFAULT, REVIEW_DAYS_KEY } from "./changeRequestLimits";
 
@@ -3413,20 +3413,25 @@ export const VARIABLES: VariableDef[] = [
     max: 336,
   },
   {
-    key: ROLE_PROPOSAL_CONSENT_KEY,
+    key: ROLE_PROPOSAL_CONSENT_ROLES_KEY,
     category: "Governance",
-    label: "The circle that consents to a member's role proposal",
+    label: "The roles that consent to a member's role proposal",
     // Moving it changes who decides on a seating, which is not a routine tune.
     criticality: "structural",
     description:
-      "Who is asked when a member submits a role proposal for next season. Each live member holding a role in that circle is asked once, and the member who proposes is never asked about their own proposal. A holder of the power to place people in roles still records the adoption.",
-    type: "choice",
-    default: "role",
-    choices: [
-      { value: "role", label: "The circles the roles sit in", hint: "Holders of the circles the proposed roles belong to." },
-      { value: "anchor", label: "The anchor circle", hint: "Holders of the circle marked as anchor on the org chart, whichever circle the roles sit in." },
-      { value: "both", label: "Both", hint: "The circles the roles sit in, and the anchor circle." },
-    ],
+      "The roles whose holders are asked to consent or object when a member submits a role proposal for next season. Paste role ids from the org chart, separated by commas. A person holding several of them is asked once, and the member who proposes is never asked about their own proposal. Leave it empty and the holders of the circles the proposed roles sit in are asked. A holder of the power to place people in roles still records the adoption.",
+    type: "text",
+    default: "",
+  },
+  {
+    key: ROLE_PROPOSAL_ADVISE_ROLES_KEY,
+    category: "Governance",
+    label: "The roles that advise on a member's role proposal",
+    criticality: "structural",
+    description:
+      "The roles whose holders are sent a submitted role proposal to read and advise on. Advice is a comment the circle and the member read; it never counts toward consent and never blocks. Paste role ids from the org chart, separated by commas. A holder of a consenting role consents instead. Leave it empty and nobody is sent a proposal to advise on.",
+    type: "text",
+    default: "",
   },
   {
     key: "consent.daily_digest",
@@ -5858,6 +5863,11 @@ export function validateVariable(def: VariableDef, raw: string): string | null {
     // Who hears about a crash is a list of addresses or it is blank (shared/crashAlerts.ts).
     if (def.key === CRASH_ALERT_RECIPIENTS_KEY) {
       const problem = crashAlertRecipientsProblem(raw);
+      if (problem) return problem;
+    }
+    // The roles asked about a member's role proposal are role ids or nothing (shared/proposalAskedRoles.ts).
+    if (def.key === ROLE_PROPOSAL_CONSENT_ROLES_KEY || def.key === ROLE_PROPOSAL_ADVISE_ROLES_KEY) {
+      const problem = askedRolesProblem(raw);
       if (problem) return problem;
     }
     if (def.key === "calendar.seasons") {

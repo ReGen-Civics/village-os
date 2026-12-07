@@ -10,6 +10,8 @@
  */
 import type { ReactNode } from "react";
 import { Link } from "wouter";
+import { useLingui } from "@lingui/react/macro";
+import { useConsentHeadings } from "@/components/roleProposal/consentWords";
 import { civilDayWords, questPipsWords } from "@shared/seasonPlans";
 import type {
   PlanApplication,
@@ -72,12 +74,43 @@ export function QuestPips({
 /** An application's chip: its seats and where it stands, linking its page. */
 export function ApplicationChip({ app }: { app: PlanApplication }) {
   return (
-    <Link
-      href={app.href}
-      className="inline-flex min-h-11 items-center rounded-full border border-notice/60 bg-notice/10 px-3 text-sm font-medium text-notice hover:bg-notice/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    <span className="inline-flex flex-col gap-0.5">
+      <Link
+        href={app.href}
+        className="inline-flex min-h-11 items-center rounded-full border border-notice/60 bg-notice/10 px-3 text-sm font-medium text-notice hover:bg-notice/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {app.seats.map(s => s.name).join(", ")}: {app.statusWords}
+      </Link>
+      {app.consent && app.status === "awaiting-holder" && (
+        <ConsentLine consent={app.consent} />
+      )}
+    </span>
+  );
+}
+
+/**
+ * Where the circle's consent stands on a role proposal, under its chip, so a circle meeting reads which proposals
+ * wait and where each stands: the state and the counts, never a name or a reason (next-season proposals, 7 Dec 2026).
+ */
+function ConsentLine({
+  consent,
+}: {
+  consent: NonNullable<PlanApplication["consent"]>;
+}) {
+  const { t } = useLingui();
+  const headings = useConsentHeadings();
+  const asked = consent.asked;
+  const consented = consent.consented;
+  const objected = consent.objected;
+  return (
+    <span
+      className="px-3 text-xs text-muted-foreground"
+      data-consent-line={consent.state}
     >
-      {app.seats.map(s => s.name).join(", ")}: {app.statusWords}
-    </Link>
+      {headings.states[consent.state]}
+      {asked > 0 &&
+        `. ${t({ message: `${consented} of ${asked} consented, ${objected} objected`, context: "season roster, a role proposal's consent counts" })}`}
+    </span>
   );
 }
 

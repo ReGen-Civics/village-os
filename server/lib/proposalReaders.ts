@@ -3,7 +3,7 @@
  *
  * About you (references, the background check), the three questions (shared/proposalPlace.ts), the terms offer and
  * Beyond the role (shared/beyondTheRole.ts) are for the people who decide the application, the people holding the
- * welcoming role, and the people the circle asked for consent. Never the candidate's peers, never a passer-by, and
+ * welcoming role, the people the circle asked for consent, and the people sent a role proposal to advise on. Never the candidate's peers, never a passer-by, and
  * never the candidate through this rule: what the candidate reads of their own is decided field by field.
  *
  * One rule in one place (circle consent lane, 1 Dec 2026), so the four cannot drift apart.
@@ -16,7 +16,9 @@ export function readsAboutThem(o: {
   readsIt: boolean;
   /** The circle's consent asks on the role proposal it came from, if any. */
   asks: ReadonlyArray<{ userId: string }>;
+  /** The viewer holds a role the village names to advise on role proposals, and this came from one (shared/proposalAskedRoles.ts). */
+  advises?: boolean;
 }): boolean {
   if (!o.viewerId || o.isCandidate) return false;
-  return o.readsIt || o.asks.some((k) => k.userId === o.viewerId);
+  return o.readsIt || !!o.advises || o.asks.some((k) => k.userId === o.viewerId);
 }

@@ -143,6 +143,10 @@ export const KIND_WORDS_MSG: Readonly<Record<string, Pair>> = {
     blurb: msg({ message: "A member of the circle objected to your role proposal, so it goes to the circle's next meeting.", context: "the bell: why a notice of this kind matters, kind role_proposal_objection" }),
     many: msg({ message: "{n} objections to your role proposals.", context: "the bell: several notices of one kind batched into a line, kind role_proposal_objection" }),
   },
+  "role_proposal_advice_ask": {
+    blurb: msg({ message: "A member's role proposal is sent to your role to advise on. Your advice is read by the circle and the member, and does not count toward consent.", context: "the bell: why a notice of this kind matters, kind role_proposal_advice_ask" }),
+    many: msg({ message: "{n} role proposals sent to you to advise on.", context: "the bell: several notices of one kind batched into a line, kind role_proposal_advice_ask" }),
+  },
   "consent_ask": {
     blurb: msg({ message: "A proposal asks your circle to consent between meetings. Consent, advise, object or ask for a call before the window closes.", context: "the bell: why a notice of this kind matters, kind consent_ask" }),
     many: msg({ message: "{n} proposals ask your circle to consent.", context: "the bell: several notices of one kind batched into a line, kind consent_ask" }),

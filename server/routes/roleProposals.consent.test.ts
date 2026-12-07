@@ -42,7 +42,7 @@ import { emptyBody } from "../../shared/roleProposals";
 import { harness, HOLDER, OWNER, P, PEOPLE, READER, SEASONS } from "../testkit/roleProposalHarness";
 import { pathFactsFor, type PathEnv } from "../lib/pathFacts";
 import { loadVariables } from "../lib/variables";
-import { ROLE_PROPOSAL_CONSENT_KEY } from "../../shared/proposalConsentCircle";
+import { ROLE_PROPOSAL_ADVISE_ROLES_KEY, ROLE_PROPOSAL_CONSENT_ROLES_KEY } from "../../shared/proposalAskedRoles";
 
 const FOURTH = "u-four";
 const configured = testDbConfigured();
@@ -296,30 +296,59 @@ describe.skipIf(!configured)("the circle consents to a role proposal, on a real 
     expect(adopted.body.decided).toBe(`Adopted on ${shortDay(new Date(), "UTC")} by the founder's power`);
   });
 
-  it("the village's dial asks the anchor circle instead: the same lone holder's proposal asks the anchor holders, who answer it", async () => {
+  it("the village names the roles that consent and advise: their holders are asked or sent it, advice never counts", async () => {
     const solo = await role("Seed Keeper", "c-solo", [OWNER]);
-    await role("Hearth Keeper", "c-people", [READER, FOURTH]);
-    await q("UPDATE circles SET is_anchor = 1 WHERE id = 'c-people'");
-    await q("INSERT INTO game_variables (config_key, value) VALUES (?, 'anchor') ON DUPLICATE KEY UPDATE value = VALUES(value)", [ROLE_PROPOSAL_CONSENT_KEY]);
+    const hearth = await role("Hearth Keeper", "c-people", [READER]);
+    const ledger = await role("Ledger Keeper", "c-people", [FOURTH]);
+    const hiring = await role("Hiring Keeper", "c-people", [HOLDER]);
+    const setDial = (key: string, value: string) =>
+      q("INSERT INTO game_variables (config_key, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [key, value]);
+    await setDial(ROLE_PROPOSAL_CONSENT_ROLES_KEY, `${hearth}, ${ledger}`);
+    await setDial(ROLE_PROPOSAL_ADVISE_ROLES_KEY, hiring);
     await loadVariables(pool);
     try {
       const s = await submit(OWNER, [solo]);
+      // The consenting roles' holders are the asks; the adviser is not one.
       const asks = await q("SELECT user_id, circle_id FROM role_proposal_asks WHERE proposal_id = ? ORDER BY user_id", [s.proposalId]);
       expect(asks.map((a: any) => [a.user_id, a.circle_id])).toEqual([
         [FOURTH, "c-people"],
         [READER, "c-people"],
       ]);
-      const view = (await page(s.applicationId, READER)).proposal.consent;
-      expect(view).toMatchObject({ state: "open", asked: 2, you: { asked: true, mayAnswer: true } });
-      // The anchor holders' answers settle it the ordinary way.
+      // The adviser hears, once, with the link; the asked hear the consent ask.
+      const advised = h.notices.filter((x) => x.type === "role_proposal_advice_ask");
+      expect(advised.map((x) => x.userId)).toEqual([HOLDER]);
+      expect(advised[0].title).toBe("You are asked to advise on a role proposal: Seed Keeper");
+      expect(advised[0].link).toBe(`/role-applications/${s.applicationId}`);
+      expect(h.notices.filter((x) => x.type === "role_proposal_consent_ask").map((x) => x.userId).sort()).toEqual([FOURTH, READER].sort());
+
+      // The adviser reads it, may advise and may not answer for consent.
+      const asAdviser = await page(s.applicationId, HOLDER);
+      expect(asAdviser.proposal).toMatchObject({ mayAdvise: true, advice: [], consent: { asked: 2, you: { asked: false } } });
+      expect((await answer(HOLDER, s.applicationId, { answer: "consent" })).status).toBe(404);
+      h.as(HOLDER);
+      const advised1 = await h.call("POST", `/api/governance/role-applications/${s.applicationId}/advice`, { text: "  Name a review date in February.  " });
+      expect(advised1.status, advised1.text).toBe(201);
+      expect(advised1.body.advice).toEqual([{ text: "Name a review date in February.", on: expect.any(String), roles: ["Hiring Keeper"] }]);
+      // Nobody else advises: not the candidate, not an asked holder, not a member holding no advising role.
+      for (const who of [OWNER, READER]) {
+        h.as(who);
+        expect((await h.call("POST", `/api/governance/role-applications/${s.applicationId}/advice`, { text: "x" })).status).toBe(403);
+      }
+      // The candidate and the asked read the advice; it never moved the tally.
+      expect((await page(s.applicationId, OWNER)).proposal.advice.map((x: any) => x.text)).toEqual(["Name a review date in February."]);
+      expect((await page(s.applicationId, READER)).proposal).toMatchObject({ mayAdvise: false, consent: { state: "open", asked: 2, consented: 0 } });
+
+      // The two asked settle it the ordinary way; advice did not count.
       expect((await answer(READER, s.applicationId, { answer: "consent" })).status).toBe(200);
       expect((await answer(FOURTH, s.applicationId, { answer: "consent" })).status).toBe(200);
       expect((await page(s.applicationId)).proposal.consent).toMatchObject({ state: "consented", record: CONSENT_WORDS.record });
       h.as(OWNER);
       await h.call("POST", `/api/governance/role-applications/${s.applicationId}/withdraw`);
+      // Closed: no advice once it is no longer waiting.
+      h.as(HOLDER);
+      expect((await h.call("POST", `/api/governance/role-applications/${s.applicationId}/advice`, { text: "Late." })).status).toBe(409);
     } finally {
-      await q("DELETE FROM game_variables WHERE config_key = ?", [ROLE_PROPOSAL_CONSENT_KEY]);
-      await q("UPDATE circles SET is_anchor = 0 WHERE id = 'c-people'");
+      await q("DELETE FROM game_variables WHERE config_key IN (?, ?)", [ROLE_PROPOSAL_CONSENT_ROLES_KEY, ROLE_PROPOSAL_ADVISE_ROLES_KEY]);
       await loadVariables(pool);
     }
   });

@@ -214,6 +214,22 @@ export async function commentsOn(db: Db, proposalId: string, authorId?: string):
   return rows.map(toComment);
 }
 
+/**
+ * An adviser's comment on a SUBMITTED proposal (shared/proposalAskedRoles.ts) lives beside the draft feedback in the
+ * same table, told apart by its id: advice is `rpa-`, draft feedback `rpc-`. No column, no migration.
+ */
+export const ADVICE_ID_PREFIX = "rpa-";
+
+/** The advice on a proposal, oldest first: only the `rpa-` rows, never the draft feedback. */
+export async function adviceOn(db: Db, proposalId: string): Promise<StoredComment[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT id, proposal_id, author_id, body, UNIX_TIMESTAMP(created_at) AS created_s FROM role_proposal_comments " +
+      "WHERE proposal_id = ? AND id LIKE ? ORDER BY created_at, id",
+    [proposalId, `${ADVICE_ID_PREFIX}%`],
+  );
+  return rows.map(toComment);
+}
+
 // ── The circle's asks (0276) ────────────────────────────────────────────────
 
 export interface StoredAsk {
@@ -333,6 +349,21 @@ export async function holdersInCircles(db: Db, circleIds: readonly string[]): Pr
     [[...circleIds]],
   );
   return rows.map((r: any) => ({ userId: String(r.user_id), circleId: String(r.circle_id), roleId: String(r.org_role_id), roleName: String(r.name ?? "") }));
+}
+
+/**
+ * Every live member holding one of these roles, with the circle the role sits in (null for a role in no circle):
+ * the same live holders `holdersInCircles` reads, by role instead of by circle (shared/proposalAskedRoles.ts).
+ */
+export async function holdersOfRoles(db: Db, roleIds: readonly string[]): Promise<Array<{ userId: string; roleId: string; roleName: string; circleId: string | null }>> {
+  if (!roleIds.length) return [];
+  const [rows] = await db.query<RowDataPacket[]>(
+    "SELECT a.user_id, a.org_role_id, r.name, r.circle_id FROM org_role_assignments a JOIN org_roles r ON r.id = a.org_role_id LEFT JOIN users u ON u.id = a.user_id " +
+      "WHERE a.ended_at IS NULL AND a.holder_kind = 'member' AND a.is_example = 0 AND a.user_id IS NOT NULL AND (u.is_agent IS NULL OR u.is_agent <> 1) AND r.is_example = 0 AND r.active = 1 AND r.id IN (?) " +
+      "ORDER BY a.started_at, a.id",
+    [[...roleIds]],
+  );
+  return rows.map((r: any) => ({ userId: String(r.user_id), roleId: String(r.org_role_id), roleName: String(r.name ?? ""), circleId: r.circle_id == null ? null : String(r.circle_id) }));
 }
 
 // ── Erasure ─────────────────────────────────────────────────────────────────
