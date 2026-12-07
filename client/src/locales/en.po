@@ -697,6 +697,11 @@ msgstr "Pay the contract for {role} will record"
 msgid "\"{0}\" uploaded and set as the {1} face"
 msgstr "\"{0}\" uploaded and set as the {1} face"
 
+#: client/src/components/roleCard/ClosedRoleNote.tsx
+msgctxt "role card: a held role that takes no more applications"
+msgid "Someone holds this role now."
+msgstr "Someone holds this role now."
+
 #: client/src/components/profileDash/StagePanel.tsx
 msgctxt "StagePanel, p"
 msgid "Your next step"
@@ -7329,6 +7334,11 @@ msgstr "Make a proposal for {name}"
 msgctxt "future venture pitch, the list's lead-in"
 msgid "Your pitch covers:"
 msgstr "Your pitch covers:"
+
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, where an agent account's settings are changed"
+msgid "What it may do is changed on Players, by a person."
+msgstr "What it may do is changed on Players, by a person."
 
 #: client/src/components/governance/ProposalWizard.tsx
 msgctxt "ProposalWizard, p"
@@ -23270,6 +23280,11 @@ msgstr "Cancel"
 msgctxt "module sessions, promise"
 msgid "A circle's working call, held together live, from the first breath to the last action claimed."
 msgstr "A circle's working call, held together live, from the first breath to the last action claimed."
+
+#: client/src/components/roleCard/ClosedRoleNote.tsx
+msgctxt "role card: the way on from a role that takes no application"
+msgid "See the open roles"
+msgstr "See the open roles"
 
 #: client/src/pages/TodayCard.tsx
 msgctxt "today's card: the reading's second row"
@@ -39813,6 +39828,11 @@ msgctxt "site header: under the mode switch, the mode the page is in"
 msgid "Light"
 msgstr "Light"
 
+#: client/src/pages/VisitorProfile.tsx
+msgctxt "visitor profile: where the detailed status of an application is"
+msgid "Each step, and what to do at it, is on the status page linked in the email we sent you."
+msgstr "Each step, and what to do at it, is on the status page linked in the email we sent you."
+
 #: client/src/components/admin/ClosingPolicyEditor.tsx
 msgid "Adopted. Members read it on the exit policy page, and the launch checklist counts it."
 msgstr "Adopted. Members read it on the exit policy page, and the launch checklist counts it."
@@ -42430,6 +42450,11 @@ msgstr "A role proposal for next season"
 msgctxt "role editor: the commitment range"
 msgid "What the role needs in all"
 msgstr "What the role needs in all"
+
+#: client/src/components/openProposal/PlaceQuestions.tsx
+msgctxt "proposal form, years of experience, before it is moved, beside the slider"
+msgid "Move the slider"
+msgstr "Move the slider"
 
 #: client/src/components/hiddenMap/PinPanel.tsx
 msgctxt "hidden map, one place's details"
@@ -47843,6 +47868,11 @@ msgstr "Lunation snapshots"
 #~ msgid "It could be as little as {storedLow}."
 #~ msgstr "It could be as little as {storedLow}."
 
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, a link to this agent account's row on the Players tab"
+msgid "Open it on Players"
+msgstr "Open it on Players"
+
 #: client/src/components/admin/powerGroups/powerGroupsWords.ts
 msgctxt "power groups, the person view's groups"
 msgid "Their groups"
@@ -51317,9 +51347,9 @@ msgid "None of these grow from your roots yet."
 msgstr "None of these grow from your roots yet."
 
 #: client/src/components/openProposal/PlaceQuestions.tsx
-msgctxt "proposal form, years of experience, before it is moved, beside the slider"
-msgid "Not yet"
-msgstr "Not yet"
+#~ msgctxt "proposal form, years of experience, before it is moved, beside the slider"
+#~ msgid "Not yet"
+#~ msgstr "Not yet"
 
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: a row, what deciding it does"
@@ -52722,6 +52752,11 @@ msgstr "Turn on the ones your village wants."
 msgctxt "agent paths, open a path's editor"
 msgid "Change"
 msgstr "Change"
+
+#: client/src/components/fireflyPath/Thresholds.tsx
+msgctxt "after sending a proposal: the link to the profile"
+msgid "Open your profile"
+msgstr "Open your profile"
 
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the desk, no time picked yet"
@@ -93304,6 +93339,11 @@ msgctxt "SaberraConfigPanel, p"
 msgid "A schedule saved now starts once the module is on."
 msgstr "A schedule saved now starts once the module is on."
 
+#: client/src/components/fireflyPath/Thresholds.tsx
+msgctxt "after sending a proposal: where to follow it"
+msgid "You can check where your proposal is any time in your profile."
+msgstr "You can check where your proposal is any time in your profile."
+
 #: client/src/components/review/useSeraActs.ts
 msgctxt "sera answers"
 msgid "Added {n} to the draft. They go live when the draft is published."
@@ -96517,6 +96557,11 @@ msgstr "Your total is above the band at {0}% ({ends}). You can still propose it.
 msgctxt "SaberraBridgeBoard, p"
 msgid "The list tables are not in this database yet."
 msgstr "The list tables are not in this database yet."
+
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, a link to full access on the Players tab"
+msgid "Open full access on Players"
+msgstr "Open full access on Players"
 
 #: client/src/components/roleMeasures/RoleMeasuresPanel.tsx
 #~ msgctxt "role measures, how to read"
