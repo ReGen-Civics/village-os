@@ -64,6 +64,8 @@ import {
   type BarReading,
 } from "./voteBars";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 
 const MARK_ICON = { met: Check, short: X, none: Minus } as const;
 const MARK_TONE = { met: "text-open", short: "text-destructive", none: "text-muted-foreground" } as const;
@@ -75,27 +77,22 @@ const MARK_TONE = { met: "text-open", short: "text-destructive", none: "text-mut
  * zero, because zero of the weight really has spoken.
  */
 const unityValueText = (bar: BarReading): string =>
-  bar.mark === "none" ? "none yet" : pctText(bar.valuePct);
+  bar.mark === "none" ? i18n._(msg({ message: "none yet", context: "vote result, the agreement figure before anybody has taken a side" })) : pctText(bar.valuePct);
 
 /** The one sentence that teaches the whole system, in the founder's own case. */
-const TWO_PICTURES =
-  "Two pictures, because a vote asks two questions. If one member votes yes and nobody else has voted yet, the moon is full and the field is nearly empty: everyone who took a side agrees, and hardly any of the village has spoken. Abstaining fills a silhouette and leaves the moon alone.";
+const TWO_PICTURES = msg({ message: "Two pictures, because a vote asks two questions. If one member votes yes and nobody else has voted yet, the moon is full and the field is nearly empty: everyone who took a side agrees, and hardly any of the village has spoken. Abstaining fills a silhouette and leaves the moon alone.", context: "vote result, the lesson under a vote with a moon and a field" });
 
 /**
  * The same lesson on a ballot that has no moon. Saying "two pictures" over one
  * picture teaches a member to look for something this method never draws.
  */
-const ONE_PICTURE =
-  "One picture, because a consent decision does not count agreement. It carries when enough of the village has spoken and nothing stands in the way. Abstaining fills a silhouette and takes no side.";
+const ONE_PICTURE = msg({ message: "One picture, because a consent decision does not count agreement. It carries when enough of the village has spoken and nothing stands in the way. Abstaining fills a silhouette and takes no side.", context: "vote result, the lesson under a consent vote" });
 
-const UNITY_TIP =
-  "Of the weight that took a side, how much sided yes. The moon fills with that share, and the dashed line is where this vote needs it to reach. People who abstained are left out of this number on purpose.";
+const UNITY_TIP = msg({ message: "Of the weight that took a side, how much sided yes. The moon fills with that share, and the dashed line is where this vote needs it to reach. People who abstained are left out of this number on purpose.", context: "vote result, the tip on Agreement" });
 
-const QUORUM_TIP =
-  "How much of the frozen electorate has voted, counting abstentions. Each silhouette is a twentieth of the frozen weight, so a member carrying more weight fills more of the field. This is how much showed up, never how much agreed.";
+const QUORUM_TIP = msg({ message: "How much of the frozen electorate has voted, counting abstentions. Each silhouette is a twentieth of the frozen weight, so a member carrying more weight fills more of the field. This is how much showed up, never how much agreed.", context: "vote result, the tip on Participation" });
 
-const CONSENT_TIP =
-  "This is a consent decision. It does not count how many agree, so it has no moon. It carries unless somebody names a consequence the village should avoid.";
+const CONSENT_TIP = msg({ message: "This is a consent decision. It does not count how many agree, so it has no moon. It carries unless somebody names a consequence the village should avoid.", context: "vote result, the tip on Objections" });
 
 function Heading({
   title,
@@ -135,7 +132,7 @@ function UnityMoon({ bar, size }: { bar: BarReading; size: number }) {
       label={t({ message: "Agreement", context: "VoteResult, label" })}
       threshold={bar.thresholdPct / 100}
       thresholdTone={bar.mark}
-      thresholdLabel={`This vote needs ${pctText(bar.thresholdPct)}`}
+      thresholdLabel={t({ message: `This vote needs ${pctText(bar.thresholdPct)}`, context: "vote result, the label on the moon's dashed line" })}
       description={bar.reading}
     />
   );
@@ -171,7 +168,15 @@ export default function VoteResult({
   const objections = objectionState(openObjections);
   const ObjectionMark = MARK_ICON[objections.mark];
 
-  const fieldDetail = `${weightText(spokenWeight)} of ${weightText(totalWeight)} weight has spoken, from ${votedCount} of ${electorateCount} ${electorateCount === 1 ? "member" : "members"}.`;
+  const spokenText = weightText(spokenWeight);
+  const totalText = weightText(totalWeight);
+  const fieldDetail = t({
+    message: plural(electorateCount, {
+      one: `${spokenText} of ${totalText} weight has spoken, from ${votedCount} of # member.`,
+      other: `${spokenText} of ${totalText} weight has spoken, from ${votedCount} of # members.`,
+    }),
+    context: "vote result, the line under the participation field",
+  });
 
   return (
     <div className="space-y-5">
@@ -179,7 +184,7 @@ export default function VoteResult({
         <div>
           {consent ? (
             <>
-              <Heading title={t({ message: "Objections", context: "VoteResult, title" })} tip={CONSENT_TIP} mark={objections.mark} value={null} />
+              <Heading title={t({ message: "Objections", context: "VoteResult, title" })} tip={i18n._(CONSENT_TIP)} mark={objections.mark} value={null} />
               <div className="mt-3 flex items-start gap-3 rounded-lg border border-border bg-muted px-3 py-3">
                 <ObjectionMark
                   className={`mt-0.5 w-5 h-5 shrink-0 ${MARK_TONE[objections.mark]}`}
@@ -192,7 +197,7 @@ export default function VoteResult({
             </>
           ) : (
             <>
-              <Heading title={t({ message: "Agreement", context: "VoteResult, title" })} tip={UNITY_TIP} mark={unity.mark} value={unityValueText(unity)} />
+              <Heading title={t({ message: "Agreement", context: "VoteResult, title" })} tip={i18n._(UNITY_TIP)} mark={unity.mark} value={unityValueText(unity)} />
               <div className="mt-3 flex items-center gap-4">
                 <UnityMoon bar={unity} size={96} />
                 <p className="text-xs text-muted-foreground leading-relaxed">
@@ -209,7 +214,7 @@ export default function VoteResult({
         <div>
           <Heading
             title={t({ message: "Participation", context: "VoteResult, title" })}
-            tip={QUORUM_TIP}
+            tip={i18n._(QUORUM_TIP)}
             mark={quorum.mark}
             value={pctText(quorum.valuePct)}
           />
@@ -229,7 +234,7 @@ export default function VoteResult({
       </div>
 
       <p className="border-t border-border pt-3 text-xs text-muted-foreground leading-relaxed">
-        {consent ? ONE_PICTURE : TWO_PICTURES}
+        {i18n._(consent ? ONE_PICTURE : TWO_PICTURES)}
       </p>
     </div>
   );
@@ -276,8 +281,8 @@ export function VoteResultMini({
           <span className="flex items-center gap-1 text-xs font-bold text-foreground">
             <ObjectionMark className={`w-3 h-3 ${MARK_TONE[objections.mark]}`} aria-hidden="true" />
             {standingObjections > 0
-              ? `${standingObjections} standing`
-              : "None standing"}
+              ? t({ message: `${standingObjections} standing`, context: "vote result, how many objections stand, on a consent card" })
+              : t({ message: "None standing", context: "vote result, no objection stands, on a consent card" })}
           </span>
         </div>
       ) : (
@@ -300,7 +305,7 @@ export function VoteResultMini({
             thresholdPct={quorum.thresholdPct}
             title={t({ message: "Participation", context: "VoteResult, title" })}
             reading={quorum.reading}
-            detail={`Of the frozen weight, ${pctText(quorum.valuePct)} has spoken.`}
+            detail={t({ message: `Of the frozen weight, ${pctText(quorum.valuePct)} has spoken.`, context: "vote result, the line under the small participation field" })}
             compact
           />
         </div>

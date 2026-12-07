@@ -25,11 +25,13 @@ import { useModule } from "@/modules/ModuleProvider";
 import type { Evenness, VoiceSpreadView } from "@shared/voiceSpread";
 import { fetchVoiceSpread } from "./governanceApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 
-const EVENNESS_WORDS: Record<Evenness, string> = {
-  even: "Voice is spread fairly evenly: each group's say is close to its size.",
-  leaning: "Voice leans toward the most active: the top groups have more say than their size.",
-  concentrated: "Most of the Voice sits with a few: the top groups have far more say than their size.",
+const EVENNESS_WORDS: Record<Evenness, MessageDescriptor> = {
+  even: msg({ message: "Voice is spread fairly evenly: each group's say is close to its size.", context: "Voice spread band, the reading when Voice is even" }),
+  leaning: msg({ message: "Voice leans toward the most active: the top groups have more say than their size.", context: "Voice spread band, the reading when Voice leans" }),
+  concentrated: msg({ message: "Most of the Voice sits with a few: the top groups have far more say than their size.", context: "Voice spread band, the reading when Voice is concentrated" }),
 };
 
 /** The word for Voice in the village's heading, English or Spanish, its first whole-word use. */
@@ -73,8 +75,8 @@ export default function VoiceSpreadBand({ heading, intro }: { heading: string; i
         {intro.trim() !== "" && <p className="mt-2 max-w-3xl text-muted-foreground leading-relaxed break-words">{intro}</p>}
         <p className="mt-3 text-sm font-medium text-foreground">
           {view.weightedByVoice
-            ? "Votes here are weighted by Voice."
-            : "Right now every member's vote counts the same, so Voice moves no result yet."}
+            ? t({ message: "Votes here are weighted by Voice.", context: "Voice spread band, whether votes are weighted" })
+            : t({ message: "Right now every member's vote counts the same, so Voice moves no result yet.", context: "Voice spread band, whether votes are weighted" })}
         </p>
 
         <div className="mt-6 grid gap-8 md:grid-cols-[3fr_2fr]">
@@ -83,7 +85,7 @@ export default function VoiceSpreadBand({ heading, intro }: { heading: string; i
               <p className="text-muted-foreground"><Trans context="VoiceSpreadBand, p">Nobody holds any Voice yet.</Trans></p>
             ) : spread.bands.length === 0 ? (
               <p className="text-muted-foreground">
-                {`With ${spread.voters} ${spread.voters === 1 ? "voter" : "voters"}, the village is too small to show how Voice is spread without pointing at someone. It shows once there are more of you.`}
+                {t({ message: plural(spread.voters, { one: "With # voter, the village is too small to show how Voice is spread without pointing at someone. It shows once there are more of you.", other: "With # voters, the village is too small to show how Voice is spread without pointing at someone. It shows once there are more of you." }), context: "Voice spread band, shown when the village is too small to show the spread" })}
               </p>
             ) : (
               <>
@@ -104,17 +106,17 @@ export default function VoiceSpreadBand({ heading, intro }: { heading: string; i
                 </ul>
                 <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                   <span className="inline-block h-4 w-1 rounded-full bg-foreground" aria-hidden="true" />
-                  The upright mark is where an even share would be.
+                  <Trans context="Voice spread band, legend under the bars">The upright mark is where an even share would be.</Trans>
                 </p>
-                {spread.evenness && <p className="mt-3 text-sm text-foreground">{EVENNESS_WORDS[spread.evenness]}</p>}
+                {spread.evenness && <p className="mt-3 text-sm text-foreground">{i18n._(EVENNESS_WORDS[spread.evenness])}</p>}
               </>
             )}
           </div>
 
           <div className="grid grid-cols-2 gap-3 self-start">
             <Tile label={ballots.since ? t({ message: "Votes this season", context: "VoiceSpreadBand, label" }) : t({ message: "Votes so far", context: "VoiceSpreadBand, label" })} value={String(ballots.run)} />
-            <Tile label={t({ message: "Carried", context: "VoiceSpreadBand, label" })} value={ballots.closed ? `${ballots.passed} of ${ballots.closed}` : "None yet"} />
-            <Tile label={t({ message: "Average turnout", context: "VoiceSpreadBand, label" })} value={ballots.turnoutPct === null ? "None closed yet" : `${ballots.turnoutPct}%`} />
+            <Tile label={t({ message: "Carried", context: "VoiceSpreadBand, label" })} value={ballots.closed ? t({ message: `${ballots.passed} of ${ballots.closed}`, context: "Voice spread band, votes carried out of votes closed" }) : t({ message: "None yet", context: "Voice spread band, tile value when no vote has closed" })} />
+            <Tile label={t({ message: "Average turnout", context: "VoiceSpreadBand, label" })} value={ballots.turnoutPct === null ? t({ message: "None closed yet", context: "Voice spread band, tile value when no vote has closed" }) : `${ballots.turnoutPct}%`} />
             <Tile label={t({ message: "Quorum", context: "VoiceSpreadBand, label" })} value={`${view.quorumPct}%`} slot="quorum" />
           </div>
         </div>

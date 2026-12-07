@@ -19,6 +19,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import {
   addHamlet,
   hamletNumbers,
@@ -44,6 +45,9 @@ import {
   type HomeTypeFounderRow,
   type PublicHome,
 } from "./housingForm";
+
+i18n.load("en", {});
+i18n.activate("en");
 
 /** A hamlet with four homes typed and two of them live from reservations. */
 const row = (over: Partial<FounderRow> = {}): FounderRow => ({

@@ -16,25 +16,31 @@
 import { useEffect, useState } from "react";
 import { Clock } from "lucide-react";
 import { countdown, tickMsFor } from "./voteBars";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n as coreI18n, type I18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 export function landingReading(
   landsAtIso: string,
   nowMs: number,
+  // The component's own instance, so a language change reaches the words; the app's otherwise.
+  say: Pick<I18n, "_"> = coreI18n,
 ): { ended: boolean; remainingMs: number; text: string; reading: string } {
   const c = countdown(landsAtIso, nowMs);
+  const left = c.text;
   if (c.ended) {
-    return { ended: true, remainingMs: 0, text: "Taking effect now", reading: "This decision is taking effect now" };
+    return { ended: true, remainingMs: 0, text: say._(msg({ message: "Taking effect now", context: "decision page, the countdown to a decision taking effect, the digits' place when it is time" })), reading: say._(msg({ message: "This decision is taking effect now", context: "decision page, the countdown to a decision taking effect, read aloud when it is time" })) };
   }
   return {
     ended: false,
     remainingMs: c.remainingMs,
-    text: `${c.text} until it takes effect`,
+    text: say._(msg({ message: `${left} until it takes effect`, context: "decision page, the countdown to a decision taking effect, under the clock, with the time left" })),
     reading: c.span + " until it takes effect",
   };
 }
 
 export default function LandingClock({ landsAt, sentence }: { landsAt: string; sentence: string }) {
+  const { i18n } = useLingui();
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -50,7 +56,7 @@ export default function LandingClock({ landsAt, sentence }: { landsAt: string; s
     return () => clearTimeout(timer);
   }, [landsAt]);
 
-  const r = landingReading(landsAt, now);
+  const r = landingReading(landsAt, now, i18n);
   const on = new Date(landsAt).toLocaleString(undefined, {
     year: "numeric",
     month: "short",

@@ -10,6 +10,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { i18n } from "@lingui/core";
 
 import LandingClock, { landingReading } from "./LandingClock";
 import { outcomeFor } from "./DecisionOutcome";
@@ -31,38 +32,38 @@ const landing = (over: Partial<Landing> = {}): Landing => ({
 describe("the word on a carried decision", () => {
   it("says carried and not yet in effect while the countdown runs, and is not law", () => {
     const o = outcomeFor("passed", landing(), NOW);
-    expect(o.word).toBe("Carried, not yet in effect");
+    expect(i18n._(o.word)).toBe("Carried, not yet in effect");
     expect(o.law).toBe(false);
   });
 
   it("reads as carried law once the instant has passed, once it has landed, or when no landing was read", () => {
-    expect(outcomeFor("passed", landing({ landsAt: "2026-09-13T12:00:00Z" }), NOW).word).toBe("Carried");
+    expect(i18n._(outcomeFor("passed", landing({ landsAt: "2026-09-13T12:00:00Z" }), NOW).word)).toBe("Carried");
     expect(outcomeFor("passed", landing({ landingStatus: "applied" }), NOW).law).toBe(true);
-    expect(outcomeFor("passed", null, NOW).word).toBe("Carried");
+    expect(i18n._(outcomeFor("passed", null, NOW).word)).toBe("Carried");
   });
 
   it("reads as stopped when a steward stopped it, even on a build where the ballot still says passed", () => {
     const o = outcomeFor("passed", landing({ landingStatus: "vetoed", vetoedAt: "2026-09-14T10:00:00Z" }), NOW);
-    expect(o.word).toBe("Stopped by a steward");
+    expect(i18n._(o.word)).toBe("Stopped by a steward");
     expect(o.law).toBe(false);
   });
 
   it("says carried and not yet in effect when the server says its landing failed, whatever the instant", () => {
     const sentence = "The vote carried and the decision has not taken effect yet.";
     const stalled = outcomeFor("passed", landing({ landsAt: null, landingStatus: "stalled", notYetInEffect: sentence }), NOW);
-    expect(stalled.word).toBe("Carried, not yet in effect");
+    expect(i18n._(stalled.word)).toBe("Carried, not yet in effect");
     expect(stalled.law).toBe(false);
     // A row the landing job is retrying carries an instant already behind it.
     const retrying = outcomeFor("passed", landing({ landsAt: "2026-09-13T12:00:00Z", notYetInEffect: sentence }), NOW);
-    expect(retrying.word).toBe("Carried, not yet in effect");
+    expect(i18n._(retrying.word)).toBe("Carried, not yet in effect");
     expect(retrying.law).toBe(false);
     // A vote that did not carry is untouched by it.
-    expect(outcomeFor("failed", landing({ notYetInEffect: sentence }), NOW).word).toBe("Did not carry");
+    expect(i18n._(outcomeFor("failed", landing({ notYetInEffect: sentence }), NOW).word)).toBe("Did not carry");
   });
 
   it("leaves every status that did not carry exactly as the card had it", () => {
-    expect(outcomeFor("failed", landing(), NOW).word).toBe("Did not carry");
-    expect(outcomeFor("no_quorum", landing(), NOW).word).toBe("Too few spoke");
+    expect(i18n._(outcomeFor("failed", landing(), NOW).word)).toBe("Did not carry");
+    expect(i18n._(outcomeFor("no_quorum", landing(), NOW).word)).toBe("Too few spoke");
   });
 });
 

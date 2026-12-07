@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import { ACTION_FAILED, actionError } from "./actionOutcome";
+
+i18n.load("en", {});
+i18n.activate("en");
 
 describe("actionError", () => {
   it("says nothing when the action worked", () => {
@@ -16,7 +20,7 @@ describe("actionError", () => {
     // The exact case the sweep found: a fetch that failed with no readable
     // body, and a handler that printed nothing at all.
     for (const res of [{ ok: false }, { ok: false, error: "" }, { ok: false, error: null }, { ok: false, error: "   " }]) {
-      expect(actionError(res)).toBe(ACTION_FAILED);
+      expect(actionError(res)).toBe(i18n._(ACTION_FAILED));
     }
   });
 });

@@ -404,9 +404,9 @@ export function useVillageLinks(): {
  * reads worse than one holding the platform default for a beat. Same shape as
  * `?? "Gratitude"` on the currency name.
  */
-export const CATALYST_FALLBACK = "Catalyst";
-export const ROLE_FALLBACK = "Role";
-export const SEAT_FALLBACK = "Seat";
+export const CATALYST_FALLBACK = "Catalyst"; // i18n-ok: platform default of a word the village names for itself (project.catalystName, roleName, seatName), run through English article and plural rules in shared/villageWord.ts
+export const ROLE_FALLBACK = "Role"; // i18n-ok: platform default of a word the village names for itself (project.catalystName, roleName, seatName), run through English article and plural rules in shared/villageWord.ts
+export const SEAT_FALLBACK = "Seat"; // i18n-ok: platform default of a word the village names for itself (project.catalystName, roleName, seatName), run through English article and plural rules in shared/villageWord.ts
 
 /** The article, the plural and the word together: shared/villageWord.ts, kept importable from here. */
 export { articleFor, pluralFor, villageWord, type CatalystLabel } from "@shared/villageWord";

@@ -51,6 +51,8 @@ import { openAdvisory } from "./governanceApi";
 import type { WizardType } from "./wizardConfig";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useDecisionNoun } from "@/components/governance/decisionNounWords";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput from "@/components/form/MicInput";
@@ -59,12 +61,12 @@ import MicInput from "@/components/form/MicInput";
  * The methods a practice vote may run, in the order a member meets them.
  * "" leaves it to the village's own setting, which is why it is first.
  */
-const METHOD_CHOICES: Array<{ id: string; label: string; help: string }> = [
-  { id: "", label: "However this village usually decides", help: "The village's own setting, which is what a real vote here would use." },
-  { id: "majority", label: "Majority", help: "More than half of the weight that took a side carries it." },
-  { id: "consensus", label: "Consensus", help: "Everyone who takes a side has to agree. One no stops it." },
-  { id: "consent", label: "Consent", help: "Nobody has to agree. It carries unless somebody names a consequence to avoid." },
-  { id: "custom", label: "This village's own dials", help: "The unity and turnout numbers the village set for itself." },
+const METHOD_CHOICES: Array<{ id: string; label: MessageDescriptor; help: MessageDescriptor }> = [
+  { id: "", label: msg({ message: "However this village usually decides", context: "practice vote, the choice of how it is decided, its name" }), help: msg({ message: "The village's own setting, which is what a real vote here would use.", context: "practice vote, the choice of how it is decided, what it means" }) },
+  { id: "majority", label: msg({ message: "Majority", context: "practice vote, the choice of how it is decided, its name" }), help: msg({ message: "More than half of the weight that took a side carries it.", context: "practice vote, the choice of how it is decided, what it means" }) },
+  { id: "consensus", label: msg({ message: "Consensus", context: "practice vote, the choice of how it is decided, its name" }), help: msg({ message: "Everyone who takes a side has to agree. One no stops it.", context: "practice vote, the choice of how it is decided, what it means" }) },
+  { id: "consent", label: msg({ message: "Consent", context: "practice vote, the choice of how it is decided, its name" }), help: msg({ message: "Nobody has to agree. It carries unless somebody names a consequence to avoid.", context: "practice vote, the choice of how it is decided, what it means" }) },
+  { id: "custom", label: msg({ message: "This village's own dials", context: "practice vote, the choice of how it is decided, its name" }), help: msg({ message: "The unity and turnout numbers the village set for itself.", context: "practice vote, the choice of how it is decided, what it means" }) },
 ];
 
 /**
@@ -115,11 +117,11 @@ export default function PracticeVote({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const chosenHelp = METHOD_CHOICES.find((m) => m.id === method)?.help ?? "";
+  const chosenHelp = METHOD_CHOICES.find((m) => m.id === method)?.help;
 
   const ask = async () => {
     if (question.trim().length < 10) {
-      setProblem("Ask it in a full sentence. The whole village reads this one line.");
+      setProblem(t({ message: "Ask it in a full sentence. The whole village reads this one line.", context: "practice vote, shown when the question is too short" }));
       return;
     }
     setBusy(true);
@@ -146,8 +148,8 @@ export default function PracticeVote({
           than one of them skipping one. */}
       <Heading className="flex items-center gap-2 text-lg font-bold text-stone-900">
         <MessageCircleQuestion className="w-5 h-5 text-teal-deep" aria-hidden="true" />
-        <InfoTip tip="A practice vote runs on the same engine a binding one does: the same roll, the same weights, the same turnout to reach. Closing it records the answer and changes nothing on its own.">
-          {asking ? asking.heading : "Ask the village about this"}
+        <InfoTip tip={t({ message: "A practice vote runs on the same engine a binding one does: the same roll, the same weights, the same turnout to reach. Closing it records the answer and changes nothing on its own.", context: "practice vote, the tip on the heading" })}>
+          {asking ? asking.heading : t({ message: "Ask the village about this", context: "practice vote, heading of the free practice vote" })}
         </InfoTip>
       </Heading>
       {/* The type is named as a CHIP and never inside a sentence. The wizard
@@ -163,17 +165,17 @@ export default function PracticeVote({
       <p className="mt-2 text-sm text-stone-600 leading-relaxed">
         {asking
           ? asking.lead
-          : "This kind of decision does not carry a binding vote in this village yet. A practice vote is real in every other way: the whole roll, the real weights, and an answer the village can act on when it chooses to."}
+          : t({ message: "This kind of decision does not carry a binding vote in this village yet. A practice vote is real in every other way: the whole roll, the real weights, and an answer the village can act on when it chooses to.", context: "practice vote, what a practice vote is" })}
       </p>
 
       <div className="mt-4">
         <p className="block text-sm font-semibold text-stone-900">
-          {asking ? "What the village is asked" : "What are you asking the village?"}
+          {asking ? t({ message: "What the village is asked", context: "practice vote, label above a question that is already written" }) : t({ message: "What are you asking the village?", context: "practice vote, label above the question field" })}
         </p>
         <p className="mt-0.5 text-xs text-stone-600 leading-relaxed">
           {asking
-            ? "This is the line every member sees in their bell and on the decision. It reads the same for everyone who asks for this one, which is how a second ask finds the first."
-            : "One sentence. This is the line every member sees in their bell and on the decision."}
+            ? t({ message: "This is the line every member sees in their bell and on the decision. It reads the same for everyone who asks for this one, which is how a second ask finds the first.", context: "practice vote, help under a question that is already written" })
+            : t({ message: "One sentence. This is the line every member sees in their bell and on the decision.", context: "practice vote, help under the question field" })}
         </p>
         {asking ? (
           /* Shown, never typed. The sameness of this sentence is what makes
@@ -196,12 +198,12 @@ export default function PracticeVote({
 
       <div className="mt-4">
         <label htmlFor="practice-detail" className="block text-sm font-semibold text-stone-900">
-          {asking ? asking.detailLabel : "Anything the village should read first"}
+          {asking ? asking.detailLabel : t({ message: "Anything the village should read first", context: "practice vote, label of the optional detail field" })}
         </label>
         <p className="mt-0.5 text-xs text-stone-600 leading-relaxed">
           {asking
             ? asking.detailHelp
-            : "Optional. It is frozen into the document when the vote opens, so it cannot change while people are voting."}
+            : t({ message: "Optional. It is frozen into the document when the vote opens, so it cannot change while people are voting.", context: "practice vote, help under the optional detail field" })}
         </p>
         <GrowingTextField
           id="practice-detail"
@@ -225,11 +227,11 @@ export default function PracticeVote({
         >
           {METHOD_CHOICES.map((m) => (
             <option key={m.id || "village"} value={m.id}>
-              {m.label}
+              {i18n._(m.label)}
             </option>
           ))}
         </select>
-        {chosenHelp && <p className="mt-1 text-xs text-stone-600 leading-relaxed">{chosenHelp}</p>}
+        {chosenHelp && <p className="mt-1 text-xs text-stone-600 leading-relaxed">{i18n._(chosenHelp)}</p>}
       </div>
 
       {problem && (
@@ -246,14 +248,14 @@ export default function PracticeVote({
           className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-teal-deep px-5 text-sm font-semibold text-white hover:bg-teal-deep-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-deep focus-visible:ring-offset-2 disabled:opacity-60"
         >
           {busy && <BreathingLoader decorative size={16} />}
-          {asking ? asking.submitLabel : "Open the practice vote"}
+          {asking ? asking.submitLabel : t({ message: "Open the practice vote", context: "practice vote, the button that opens it" })}
         </button>
         <button
           type="button"
           onClick={onCancel}
           className="min-h-[44px] rounded-lg border border-stone-300 px-5 text-sm font-medium text-stone-700 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-deep"
         >
-          {asking ? asking.cancelLabel : "Back to the kinds"}
+          {asking ? asking.cancelLabel : t({ message: "Back to the kinds", context: "practice vote, the button that goes back to the kinds of decision" })}
         </button>
       </div>
 

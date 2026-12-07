@@ -9,6 +9,7 @@
  * set proves nothing about either.
  */
 import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import {
   breakGlassCopy,
   declinedMessage,
@@ -16,6 +17,9 @@ import {
   readOverrideRefusal,
   OVERRIDE_HEADER,
 } from "./breakGlass";
+
+i18n.load("en", {});
+i18n.activate("en");
 
 const REFUSAL = {
   error: "This village holds this one. Steward Circle looks after it now, and you are not seated there.",

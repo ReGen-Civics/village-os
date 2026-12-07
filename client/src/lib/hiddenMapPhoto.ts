@@ -15,6 +15,7 @@
  * with the location in it. When this cannot re-encode, it refuses, and the
  * server's own strip still runs on everything it receives.
  */
+import { t } from "@lingui/core/macro";
 import { readJpegGps, type GpsReading } from "@shared/exifGps";
 
 /** A box to cover, in fractions of the picture's width and height (0 to 1). */
@@ -29,7 +30,7 @@ export const MAX_EDGE = 2000;
 
 export class CannotMakeSafe extends Error {
   constructor() {
-    super("This phone could not prepare that photo safely, so it was not added. Try a different photo.");
+    super(t({ message: "This phone could not prepare that photo safely, so it was not added. Try a different photo.", context: "hidden map, a photo could not be made safe to send" }));
   }
 }
 

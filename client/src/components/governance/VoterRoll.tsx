@@ -24,7 +24,9 @@ import type { VoteChoice } from "@shared/governanceEngine";
 import InfoTip from "@/components/InfoTip";
 import { weightText } from "./voteBars";
 import type { BallotSilent, BallotVote } from "./governanceApi";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 
 /**
  * What each vote reads as. The authority is `VOTE_CHOICES` in
@@ -40,10 +42,10 @@ import { Trans } from "@lingui/react/macro";
  * straight the next line throws inside the list and takes the whole decision
  * page to the error boundary for every member.
  */
-const CHOICE_MARK: Record<VoteChoice, { icon: typeof CircleCheck; label: string; tone: string }> = {
-  yes: { icon: CircleCheck, label: "Yes", tone: "text-open" },
-  abstain: { icon: CircleMinus, label: "Abstain", tone: "text-muted-foreground" },
-  no: { icon: CircleX, label: "No", tone: "text-destructive" },
+const CHOICE_MARK: Record<VoteChoice, { icon: typeof CircleCheck; label: MessageDescriptor; tone: string }> = {
+  yes: { icon: CircleCheck, label: msg({ message: "Yes", context: "voter roll, the mark beside a name that voted yes" }), tone: "text-open" },
+  abstain: { icon: CircleMinus, label: msg({ message: "Abstain", context: "voter roll, the mark beside a name that abstained" }), tone: "text-muted-foreground" },
+  no: { icon: CircleX, label: msg({ message: "No", context: "voter roll, the mark beside a name that voted no" }), tone: "text-destructive" },
 };
 
 /**
@@ -51,12 +53,12 @@ const CHOICE_MARK: Record<VoteChoice, { icon: typeof CircleCheck; label: string;
  * one of the three above: what this member said is on the ballot's record, and
  * printing "Abstain" over a yes would be a false statement about their vote.
  */
-const UNKNOWN_CHOICE = { icon: CircleHelp, label: "Recorded", tone: "text-muted-foreground" };
+const UNKNOWN_CHOICE = { icon: CircleHelp, label: msg({ message: "Recorded", context: "voter roll, the mark beside a name whose vote this page cannot read" }), tone: "text-muted-foreground" };
 
 export const VOTER_ROLL_CHOICES = CHOICE_MARK;
 
 /** The mark beside a name, never undefined. */
-export function choiceMark(choice: VoteChoice): { icon: typeof CircleCheck; label: string; tone: string } {
+export function choiceMark(choice: VoteChoice): { icon: typeof CircleCheck; label: MessageDescriptor; tone: string } {
   return CHOICE_MARK[choice] ?? UNKNOWN_CHOICE;
 }
 
@@ -72,10 +74,13 @@ export default function VoterRoll({
   /** An open ballot is still waiting; a closed one has finished waiting. */
   live: boolean;
 }) {
+  const { t } = useLingui();
   const [expanded, setExpanded] = useState(false);
   const total = votes.length + silent.length;
   const shownVotes = expanded ? votes : votes.slice(0, SHOWN_AT_FIRST);
   const shownSilent = expanded ? silent : silent.slice(0, SHOWN_AT_FIRST);
+  const spoken = votes.length;
+  const waiting = silent.length;
   const hidden = total - shownVotes.length - shownSilent.length;
 
   return (
@@ -85,8 +90,7 @@ export default function VoterRoll({
         <InfoTip tip="This roll froze when the ballot opened. Members who joined since are not on it, and members who left still are.">Who may vote</InfoTip></Trans>
       </h3>
       <p className="mt-1 text-sm text-muted-foreground">
-        <Trans context="VoterRoll, p">{total} {total === 1 ? "member" : "members"}, {votes.length} spoken, {silent.length} yet to.
-      </Trans></p>
+        {t({ message: plural(total, { one: `# member, ${spoken} spoken, ${waiting} yet to.`, other: `# members, ${spoken} spoken, ${waiting} yet to.` }), context: "voter roll, the count under the heading" })}</p>
 
       {votes.length > 0 && (
         <ul className="mt-3 divide-y divide-border">
@@ -100,7 +104,7 @@ export default function VoterRoll({
                   <span className="truncate text-sm text-foreground">{v.name}</span>
                 </span>
                 <span className="shrink-0 text-xs text-muted-foreground">
-                  <Trans context="VoterRoll, span"><span className="font-medium text-foreground">{mark.label}</span>
+                  <Trans context="VoterRoll, span"><span className="font-medium text-foreground">{i18n._(mark.label)}</span>
                   <span className="text-muted-foreground"> · </span>
                   weighs {weightText(v.weight)}</Trans>
                 </span>
@@ -113,7 +117,7 @@ export default function VoterRoll({
       {silent.length > 0 && (
         <>
           <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {live ? "Still to speak" : "Never spoke"}
+            {live ? t({ message: "Still to speak", context: "voter roll, heading over the names that have not voted, while the vote is open" }) : t({ message: "Never spoke", context: "voter roll, heading over the names that never voted, after the vote closed" })}
           </p>
           <ul className="mt-1 divide-y divide-border">
             {shownSilent.map((s) => (
