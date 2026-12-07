@@ -610,7 +610,9 @@ const FIXED: Record<string, number> = {
   "client/src/components/ui/button.tsx": 1,
   // Admin.tsx had 12 until the separate Visit program tab was folded (cut C6, 27 Nov 2026): its Save button left
   // with the tab, and the one editor that stays, inside Pages, saves through the floating save bar. 30.
-  "client/src/pages/Admin.tsx": 10,
+  // Six more left on 7 Dec 2026 (admin phone pass): the investor inbox and the vault, Training's two, Milestones
+  // and the investor summary save with the shared look's buttons (journey/look.ts BTN_PRIMARY). 24.
+  "client/src/pages/Admin.tsx": 4,
   // The Setup Wizard moved whole to its own file (29 Nov 2026, so the road can draw it) and took one with it; the total stays 30.
   "client/src/components/admin/SetupWizard.tsx": 1,
   // The Comms setup editors took one of Admin.tsx's fixed hovers with them; the total stays 63.
@@ -666,11 +668,12 @@ describe("under the pointer, a brand button stays readable and visibly moves, li
     // 33 since the game mechanics folded into How we work together, in the night world (26 Nov 2026), and 31
     // since Your First Walk and its two hovers were removed (the lead, 27 Nov 2026).
     // 30 since the separate Visit program tab was folded into the editor inside Pages (cut C6, 27 Nov 2026).
-    expect(Object.values(FIXED).reduce((n, v) => n + v, 0)).toBe(30);
+    // 24 since six of Admin.tsx's saves took the shared look's buttons (admin phone pass, 7 Dec 2026).
+    expect(Object.values(FIXED).reduce((n, v) => n + v, 0)).toBe(24);
     for (const [file, n] of Object.entries(FIXED)) {
       expect(POINTER_LISTS.filter((l) => l.file === file).length, `${file} hovers read`).toBeGreaterThanOrEqual(n);
     }
-    expect(POINTER_LISTS.length).toBeGreaterThanOrEqual(30 + 25);
+    expect(POINTER_LISTS.length).toBeGreaterThanOrEqual(24 + 25);
   });
 
   for (const list of POINTER_LISTS) {
