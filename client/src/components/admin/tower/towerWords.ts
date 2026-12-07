@@ -463,6 +463,18 @@ export function useTowerWords() {
       t({ message: "These are written in the platform. Their words change with a platform update.", context: "the Tower, automatic, letters written in the platform" }),
       t({ message: "Platform words.", context: "the Tower, automatic, letters written in the platform, brief" }),
     ),
+    autoSendMe: t({ message: "Send me a test", context: "the Tower, automatic, send a letter written in the platform to yourself" }),
+    autoSending: t({ message: "Sending...", context: "the Tower, automatic, a test on its way" }),
+    // Saved letters, on the desk (the lead's audit, 2 Dec 2026): the drafts the Letters room listed, now in the Tower too.
+    draftsHeading: t({ message: "Your drafts", context: "the Tower, the desk, saved letters not sent" }),
+    draftsLede: say(
+      t({ message: "Letters saved and not sent, newest first. Open one to carry on where it was left.", context: "the Tower, the desk, saved letters not sent, lede" }),
+      t({ message: "Saved, not sent.", context: "the Tower, the desk, saved letters not sent, lede, brief" }),
+    ),
+    draftOpen: t({ message: "Open", context: "the Tower, the desk, open a saved letter" }),
+    draftSaved: (when: string) => t({ message: `Saved ${when}`, context: "the Tower, the desk, when a draft was saved" }),
+    draftOffSchedule: t({ message: "Taken off the schedule", context: "the Tower, the desk, a letter taken off the schedule" }),
+    draftsMore: (n: number) => t({ message: `Show ${n} more`, context: "the Tower, the desk, more saved letters" }),
     autoOn: t({ message: "On", context: "the Tower, automatic, a message that is on" }),
     autoOff: t({ message: "Off", context: "the Tower, automatic, a message that is off" }),
     autoAlways: t({ message: "Always on", context: "the Tower, automatic, a message with no switch of its own" }),

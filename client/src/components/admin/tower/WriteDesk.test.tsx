@@ -232,3 +232,47 @@ describe("people who proposed for a role, at the desk (the lead, 2 Dec 2026)", (
     expect(audienceFrom("applicants:best")).toBeNull();
   });
 });
+
+describe("a saved letter to applicants, and the drafts under the desk (the lead's audit, 2 Dec 2026)", () => {
+  const letter = (over: Record<string, unknown>) => ({ subject: "Springs", preheader: null, bodyMd: "Saturday.", layout: "plain", audience: { kind: "everyone" }, audienceLabel: "Everyone who said yes to letters", state: "draft", createdAt: "2026-12-01T09:00:00.000Z", scheduledFor: null, sentAt: null, recipientCount: 0, numbers: null, ...over }) as any;
+
+  it("a letter to applicants opened from its link saves again with its roles, never silently refused", async () => {
+    const saved = letter({ id: ID, audience: { kind: "applicants", pick: "roles", roleIds: ["role-springs"], refs: [], stages: ["received", "shortlisted", "accepted", "declined"] }, audienceLabel: "People who proposed for Spring Keeper", state: "cancelled" });
+    const calls = server(preview(), { ...WITH_APPLICANTS, letters: [saved] });
+    render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} params={{ letter: ID }} />);
+    await waitFor(() => expect((screen.getByLabelText("Who it goes to") as HTMLSelectElement).value).toBe("applicants:roles"));
+    fireEvent.click(screen.getByRole("button", { name: "Save the draft" }));
+    await screen.findByText("Thanks. Your draft is saved.");
+    const put = calls.find((c) => c.method === "PUT");
+    expect(put?.url).toMatch(new RegExp(`/letters/${ID}$`));
+    expect(put?.body.audience).toEqual({ kind: "applicants", pick: "roles", roleIds: ["role-springs"], refs: [], stages: [] });
+  });
+
+  it("lists drafts and letters taken off the schedule, newest first, never a sent or scheduled one, and Open opens it on the desk", async () => {
+    const letters = [
+      letter({ id: "ltr_000000000000000000000001", subject: "Older draft", createdAt: "2026-11-20T09:00:00.000Z" }),
+      letter({ id: "ltr_000000000000000000000002", subject: "Newest draft", createdAt: "2026-12-01T09:00:00.000Z", audience: { kind: "applicants", pick: "people", roleIds: [], refs: ["op-a"], stages: [] }, audienceLabel: "1 person chosen from the proposals" }),
+      letter({ id: "ltr_000000000000000000000003", subject: "Taken back", state: "cancelled", createdAt: "2026-11-25T09:00:00.000Z" }),
+      letter({ id: "ltr_000000000000000000000004", subject: "Went out", state: "sent" }),
+      letter({ id: "ltr_000000000000000000000005", subject: "Goes Friday", state: "scheduled" }),
+    ];
+    server(preview(), { ...LETTERS, letters });
+    const opened: Array<[string, unknown]> = [];
+    render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={(v, p) => opened.push([v, p])} />);
+    await screen.findByRole("heading", { name: "Your drafts" });
+    const rows = Array.from(document.querySelectorAll("[data-tower-draft]")).map((el) => el.getAttribute("data-tower-draft"));
+    expect(rows).toEqual(["ltr_000000000000000000000002", "ltr_000000000000000000000003", "ltr_000000000000000000000001"]);
+    // A letter to chosen applicants is listed by its count, never by a name.
+    expect(screen.getByText(/^1 person chosen from the proposals/)).toBeTruthy();
+    expect(screen.getByText(/Taken off the schedule/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open: Older draft" }));
+    expect(opened).toEqual([["desk", { letter: "ltr_000000000000000000000001" }]]);
+  });
+
+  it("draws no drafts list when nothing is saved", async () => {
+    server(preview(), LETTERS);
+    render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} />);
+    await screen.findByRole("option", { name: "Builders" });
+    expect(document.querySelector("[data-tower-drafts]")).toBeNull();
+  });
+});
