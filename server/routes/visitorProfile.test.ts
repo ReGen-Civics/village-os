@@ -22,7 +22,7 @@ import express from "express";
 import type { Pool } from "mysql2/promise";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
-import { portalGoogleVisitor, portalVisitorKnown, register } from "./entrance";
+import { portalGoogleVisitor, portalVisitorKnown, register, type EntranceHandle } from "./entrance";
 import { draftFromApplication } from "./visitorProfile";
 import nodeCrypto from "node:crypto";
 import { insertDraft } from "../repos/applicationDrafts";
@@ -37,6 +37,7 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
   let base = "";
   let steward = false;
   let mayAdmit = true;
+  let handle: EntranceHandle;
   const letters: { to: string; subject: string; html: string }[] = [];
   const accounts = new Map<string, any>();
   const codeIn = (html: string) => (/(\d{3}) (\d{3})/.exec(html) ?? []).slice(1).join("");
@@ -48,7 +49,7 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
     await pool.query("INSERT INTO users (id, name, email, password_hash) VALUES ('u-steward', 'Steward Test', 'steward@example.test', 'x')"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
     const app = express();
     app.use(express.json());
-    register(app, {
+    handle = register(app, {
       getPool: () => pool,
       authedUser: async () => (steward ? { id: "u-steward", tokenVersion: 0 } : null),
       boolVar: (k) => k === "entrance.required",
@@ -134,6 +135,17 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
   }
 
   let cookie = "";
+
+  it("names the address this device proved, and only once it is proved (7 Dec 2026)", async () => {
+    const asReq = (cookie: string) => ({ headers: cookie ? { cookie } : {} }) as any;
+    expect(await handle.verifiedAddress(asReq(""))).toBeNull();
+    letters.length = 0;
+    const res = await send("/api/entrance", "POST", { name: "Fern Proving", email: "Fern.Proving@example.org", website: "", shownAt: Date.now() - 10_000, consentWords: "words" });
+    const cookie = cookiesOf(res).find((c) => c.startsWith("vos_portal="))!;
+    expect(await handle.verifiedAddress(asReq(cookie))).toBeNull();
+    expect((await send("/api/entrance/code", "POST", { code: codeIn(letters[0].html) }, cookie)).status).toBe(200);
+    expect(await handle.verifiedAddress(asReq(cookie))).toBe("fern.proving@example.org");
+  });
 
   it("gives a verified visitor a profile, and an unverified one none", async () => {
     letters.length = 0;

@@ -18,7 +18,7 @@ import { BTN_PRIMARY, CARD, EYEBROW, FIELD, HINT, LABEL, LINK, TICK } from "@/co
 import { CONVERSATION_WHY_MAX, OPEN_ANONYMISE_DAYS, OPEN_APPLY_ROLES, OPEN_CONFIRM_HOURS, OPEN_WORDS } from "@shared/openProposals";
 import { addressProblem } from "@shared/comms/address";
 import { applyWordT, notSentWords } from "./applyWordsT";
-import type { SentNote } from "./Thresholds";
+import { confirmedFrom, type SentNote } from "./Thresholds";
 import MicInput from "@/components/form/MicInput";
 import LettersTick from "@/components/openProposal/LettersTick";
 
@@ -122,6 +122,7 @@ export default function StartConversation({
           replyMoons: typeof data?.replyMoons === "number" ? data.replyMoons : null,
           afterFounding: data?.afterFounding === true,
           comingSoon: picked.some((id) => roles.find((r) => r.id === id)?.comingSoon === true),
+          ...confirmedFrom(data),
           ...(kept ? { kept, statusPath: typeof data?.statusPath === "string" && data.statusPath.startsWith("/application-status/") ? data.statusPath : null } : {}),
         },
         picked,

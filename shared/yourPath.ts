@@ -107,7 +107,16 @@ export interface PathFacts {
   /** The season document's zone. */
   timeZone: string;
   person:
-    | { kind: "visitor"; deviceProposal: DeviceProposal | null }
+    | {
+        kind: "visitor";
+        deviceProposal: DeviceProposal | null;
+        /**
+         * A visitor whose address is proved: their confirmed applications, read from their visitor profile
+         * (`/api/visitor/me`), so the strip moves on once one is confirmed (the lead's Q3, 7 Dec 2026). Absent for a
+         * visitor with no proved address.
+         */
+        proposals?: ProposalFacts[];
+      }
     | { kind: "token"; proposal: ProposalFacts }
     | { kind: "account"; role: string; founderPowerStands: boolean; proposals: ProposalFacts[] };
   applications: ApplicationFacts[];
@@ -203,6 +212,7 @@ export const PATH_KEYS = [
   "path.firstDays.after",
   "path.taskDue.step",
   "path.inReview.step",
+  "path.inReview.visitorStep",
   "path.inReview.firstReply",
   "path.inReview.interview",
   "path.inReview.consent",
@@ -330,7 +340,7 @@ export const renewHref = (roleId: string): string => `/season?renew=${encodeURIC
 type Rule = (f: PathFacts, today: string) => Hit | null;
 
 const isAccount = (f: PathFacts): f is PathFacts & { person: { kind: "account" } } => f.person.kind === "account";
-const proposalsOf = (f: PathFacts): ProposalFacts[] => (f.person.kind === "account" ? f.person.proposals : f.person.kind === "token" ? [f.person.proposal] : []);
+const proposalsOf = (f: PathFacts): ProposalFacts[] => (f.person.kind === "account" ? f.person.proposals : f.person.kind === "token" ? [f.person.proposal] : (f.person.proposals ?? []));
 const liveSeatings = (f: PathFacts): SeatingFacts[] => f.seatings.filter((s) => !s.lapsed);
 const roleOf = (a: ApplicationFacts): string => a.roles[0] ?? "";
 const commitmentOf = (f: PathFacts): string => (f.commitment ?? "").trim();
@@ -526,7 +536,9 @@ export const PATH_RULES: ReadonlyArray<{ state: PathState; rule: Rule }> = [
               : p.step === "consent"
                 ? line("path.inReview.consentNoDay")
                 : null;
-      return { state: "in-review", whose: "ours", step: stepOf("path.inReview.step", "/quests"), after };
+      // A visitor holds no account, so no quest to take: the step is their own list of applications.
+      const step = f.person.kind === "visitor" ? stepOf("path.inReview.visitorStep", VISITOR_APPLICATIONS_PATH) : stepOf("path.inReview.step", "/quests");
+      return { state: "in-review", whose: "ours", step, after };
     },
   },
   {
@@ -626,6 +638,9 @@ export const PATH_RULES: ReadonlyArray<{ state: PathState; rule: Rule }> = [
   },
 ];
 
+/** Where a visitor follows their applications: the list on their visitor profile. */
+export const VISITOR_APPLICATIONS_PATH = "/visitor#applications";
+
 /** A sent proposal waits two days for its link to be opened (server/routes/openProposals.ts `tidyOpenProposals`). */
 export const UNCONFIRMED_DAYS = 2;
 
@@ -697,11 +712,11 @@ export function yourPath(f: PathFacts, rules: ReadonlyArray<{ state: PathState; 
 }
 
 /** The facts of somebody with no account, for the strip a visitor sees. */
-export function visitorFacts(now: Date, timeZone: string, deviceProposal: DeviceProposal | null = null): PathFacts {
+export function visitorFacts(now: Date, timeZone: string, deviceProposal: DeviceProposal | null = null, proposals: ProposalFacts[] = []): PathFacts {
   return {
     now,
     timeZone,
-    person: { kind: "visitor", deviceProposal },
+    person: { kind: "visitor", deviceProposal, ...(proposals.length ? { proposals } : {}) },
     applications: [],
     seatings: [],
     agentsKept: [],
@@ -793,6 +808,7 @@ const EN: PathTable = {
   "path.firstDays.after": "Due on {day}.",
   "path.taskDue.step": "A task of yours is due {dayWords}",
   "path.inReview.step": "While we read it, take a quest",
+  "path.inReview.visitorStep": "Follow your proposal",
   "path.inReview.firstReply": "The role that welcomes people writes to you by {day}.",
   "path.inReview.interview": "Your conversation with {withRole} is next. We arrange a time with you.",
   "path.inReview.consent": "The circle answers by {day}.",
@@ -852,6 +868,7 @@ const ES: PathTable = {
   "path.firstDays.after": "Para el {day}.",
   "path.taskDue.step": "Tiene una tarea para {dayWords}",
   "path.inReview.step": "Mientras la leemos, tome una misión",
+  "path.inReview.visitorStep": "Siga su propuesta",
   "path.inReview.firstReply": "El rol que da la bienvenida le escribe a más tardar el {day}.",
   "path.inReview.interview": "Lo que sigue es su conversación con {withRole}. Acordamos con usted un momento.",
   "path.inReview.consent": "El círculo responde a más tardar el {day}.",

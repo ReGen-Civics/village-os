@@ -81,6 +81,22 @@ export interface SentNote {
   kept?: boolean;
   /** The applicant's own status page, shown once here when no email could carry it. Only an address of its own. */
   statusPath?: string | null;
+  /**
+   * Confirmed as it was sent (the lead's Q4, 7 Dec 2026): the address had already been proved at the entrance on this
+   * device, so no link was emailed and the page goes straight to Confirmed, with its dated steps.
+   */
+  confirmed?: boolean;
+  steps?: StepAfterSubmit[];
+}
+
+/** A status page address of its own, or null. */
+const ownStatusPath = (v: unknown): string | null => (typeof v === "string" && v.startsWith("/application-status/") ? v : null);
+/** The dated steps after submit the server carried, checked. */
+const stepsFrom = (v: unknown): StepAfterSubmit[] => (Array.isArray(v) ? v.filter((x: any) => x && typeof x.name === "string" && typeof x.when === "string").slice(0, 8) : []);
+
+/** The confirmed-at-send part of a send's answer, for a SentNote: nothing unless the server says it confirmed. */
+export function confirmedFrom(data: any): Pick<SentNote, "confirmed" | "statusPath" | "steps"> {
+  return data?.confirmed === true ? { confirmed: true, statusPath: ownStatusPath(data.statusPath), steps: stepsFrom(data.steps) } : {};
 }
 
 export function prefersStill(): boolean {
@@ -216,7 +232,6 @@ export function ReplyPromise({ moons }: { moons: number | null }) {
 /** The link in the confirmation email: a threshold, where you and the village meet. */
 export function ConfirmProposal() {
   const { t } = useLingui();
-  const whatComesNext = useWhatComesNext();
   const locale = useLocale();
   const gone = t({ message: `That link has run out or was already used. If you opened it before, your proposal is already with us, and the email we sent then has the link to its page. If not, send your proposal again and open the new link within ${OPEN_CONFIRM_HOURS} hours.`, context: "founding application confirm" });
   const [said, setSaid] = useState<{ ok: boolean; message: string; statusPath?: string | null; replyMoons?: number | null; steps?: StepAfterSubmit[] } | null>(null);
@@ -232,12 +247,12 @@ export function ConfirmProposal() {
       .then(async (r) => {
         const data = await r.json().catch(() => ({}));
         // The applicant's own page (role journey L5): shown once here as well as mailed, and only an address of its own.
-        const statusPath = typeof data?.statusPath === "string" && data.statusPath.startsWith("/application-status/") ? data.statusPath : null;
+        const statusPath = ownStatusPath(data?.statusPath);
         // The page speaks the language they proposed in, unless this browser has already chosen one.
         if (r.ok && isApplicantLanguage(data?.locale) && data.locale !== i18n.locale && !storedText("local", LOCALE_STORAGE_KEY) && locale.supported.includes(data.locale)) locale.setLocale(data.locale);
         const replyMoons = typeof data?.replyMoons === "number" ? data.replyMoons : null;
         // The steps after submit, in their language, when the server carries them (the slot in shared/openProposals.ts).
-        const steps: StepAfterSubmit[] = Array.isArray(data?.steps) ? data.steps.filter((x: any) => x && typeof x.name === "string" && typeof x.when === "string").slice(0, 8) : [];
+        const steps = stepsFrom(data?.steps);
         setSaid({ ok: r.ok, message: typeof data?.message === "string" ? data.message : typeof data?.error === "string" ? data.error : gone, statusPath, replyMoons, steps });
       })
       .catch(() => setSaid({ ok: false, message: gone }));
@@ -269,6 +284,18 @@ export function ConfirmProposal() {
       </Shell>
     );
   }
+  return <ConfirmedBody met={met} replyMoons={said.replyMoons ?? null} steps={said.steps} statusPath={said.statusPath ?? null} />;
+}
+
+/**
+ * THE CONFIRMED PAGE: the circles met, the dated steps, the status link and the profile. The emailed link opens it
+ * (ConfirmProposal), and so does a send from an address already proved at the entrance (SentThreshold). `children`
+ * go under the profile line: the other roles, after a send.
+ */
+function ConfirmedBody({ met, replyMoons, steps, statusPath, children }: { met: boolean; replyMoons: number | null; steps?: StepAfterSubmit[]; statusPath: string | null; children?: React.ReactNode }) {
+  const { t } = useLingui();
+  const whatComesNext = useWhatComesNext();
+  const said = { replyMoons, steps, statusPath };
   const by = said.replyMoons ? replyByMoons(new Date(), said.replyMoons) : null;
   const byWords = by ? whenWords(by, false) : "";
   return (
@@ -306,6 +333,7 @@ export function ConfirmProposal() {
           )}
           {said.statusPath && <p className={HINT}>{t`We emailed you this link too. Keep it to yourself: it is how we know it is you.`}</p>}
           <FollowInProfile />
+          {children}
         </section>
         <aside className="grid gap-4">
           <WhileYouWait />
@@ -380,8 +408,28 @@ function KeptThreshold({ sent, roles, onAnother }: { sent: SentNote; roles: Comp
 
 /** `onAnother`, when the village offers more than one role: a door to apply for another, which starts from what they wrote (fireflyPath/applyCarry.ts). */
 export function SentThreshold({ sent, roles, onFixAddress, onAnother }: { sent: SentNote; roles: ComponentProps<typeof NextForRoles>["roles"]; onFixAddress: () => void; onAnother?: () => void }) {
+  if (sent.confirmed) return <SentConfirmedThreshold sent={sent} roles={roles} onAnother={onAnother} />;
   if (sent.kept) return <KeptThreshold sent={sent} roles={roles} onAnother={onAnother} />;
   return <CheckEmailThreshold sent={sent} roles={roles} onFixAddress={onFixAddress} onAnother={onAnother} />;
+}
+
+/** Confirmed as it was sent: the confirmed page at once, with the steps for the roles picked and the door to another. */
+function SentConfirmedThreshold({ sent, roles, onAnother }: { sent: SentNote; roles: ComponentProps<typeof NextForRoles>["roles"]; onAnother?: () => void }) {
+  const { t } = useLingui();
+  const [met, setMet] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setMet(true), prefersStill() ? 0 : 250);
+    return () => window.clearTimeout(id);
+  }, []);
+  return (
+    <ConfirmedBody met={met} replyMoons={sent.replyMoons} steps={sent.steps} statusPath={sent.statusPath ?? null}>
+      <div className="grid gap-2 text-left">
+        <h2 className={EYEBROW}>{t({ message: "For the roles you picked", context: "open proposal confirmed at send" })}</h2>
+        <NextForRoles roles={roles} />
+        {onAnother && <AnotherRoleDoor onChoose={onAnother} />}
+      </div>
+    </ConfirmedBody>
+  );
 }
 
 function CheckEmailThreshold({ sent, roles, onFixAddress, onAnother }: { sent: SentNote; roles: ComponentProps<typeof NextForRoles>["roles"]; onFixAddress: () => void; onAnother?: () => void }) {
