@@ -9,13 +9,15 @@
  *
  *   High, Medium, Low          -> high, priority, not_yet (tierFromLibrary)
  *   anything else              -> priority, flagged for the steward
+ *   status Proposed or Offered -> lands as an offer the member accepts (also every
+ *                                 new task when the caller says so: `offerAll`)
  *   status Done or Cancelled   -> skipped
  *   status Needs Owner         -> the steward queue, never the member's list
  *   already held, untouched    -> title, tier and due date refreshed
  *   already held and edited    -> left alone: the member's edits win
  *   removed or done by them    -> left alone: a tombstone never comes back
  */
-import { TITLE_MAX, isDayKey, tierFromLibrary, type TaskStatus, type Tier } from "./memberTasks";
+import { ORIGIN_QUOTE_MAX, TITLE_MAX, isDayKey, tierFromLibrary, type OriginKind, type TaskStatus, type Tier } from "./memberTasks";
 
 export interface LibraryTask {
   externalId: string;
@@ -31,6 +33,14 @@ export interface LibraryTask {
   requestedBy: string | null;
   /** The library's role id when it sends one (Sera's Role relation). */
   roleId: string | null;
+  /** The library marked it proposed: it lands as an offer, never straight on the list. */
+  offered: boolean;
+  /** Where it came from, when the library says (call or meeting id, quote, day, season goal). */
+  originKind: OriginKind | null;
+  originRef: string | null;
+  originQuote: string | null;
+  originDate: string | null;
+  seasonGoalId: string | null;
 }
 
 export interface HeldTask {
@@ -42,6 +52,8 @@ export interface HeldTask {
   status: TaskStatus;
   memberEdited: boolean;
   requestedBy?: string | null;
+  /** What the row says about its source today; undefined when the caller did not read it. */
+  origin?: { ref: string | null; quote: string | null; date: string | null; seasonGoalId: string | null };
 }
 
 export interface ImportPlan {
@@ -93,6 +105,37 @@ export function readLibraryTask(raw: unknown): LibraryTask | null {
       return r || null;
     })(),
     confidence: (() => { const c = Number(pick(o, ["confidence"])); return Number.isFinite(c) && c >= 0 && c <= 1 ? c : null; })(),
+    offered: OFFER_WORDS.has(str(pick(o, ["status", "Status", "state"])).toLowerCase()),
+    ...originOf(o),
+  };
+}
+
+/** Statuses that mean "offered, not yet taken". */
+const OFFER_WORDS = new Set(["proposed", "offered", "suggested"]);
+
+const short = (v: unknown, max: number): string | null => {
+  const s = str(v).replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "").replace(/\s+/g, " ").trim().slice(0, max);
+  return s || null;
+};
+
+/**
+ * Where a library task came from, read from the field names a source might
+ * use. A meeting id says "meeting"; a call id says "call". The quote is the
+ * words said, with emails taken out. Nothing here is a guess: a field the
+ * library did not send stays null.
+ */
+function originOf(o: Record<string, unknown>): Pick<LibraryTask, "originKind" | "originRef" | "originQuote" | "originDate" | "seasonGoalId"> {
+  const meeting = short(pick(o, ["source_meeting_id", "meeting_id", "meetingId"]), 128);
+  const call = short(pick(o, ["source_call_id", "call_id", "callId", "recording_id"]), 128);
+  const dateRaw = str(pick(o, ["source_date", "meeting_date", "meetingDate", "call_date", "callDate"])).slice(0, 10);
+  const quote = short(pick(o, ["source_quote", "quote", "evidence"]), ORIGIN_QUOTE_MAX);
+  const date = isDayKey(dateRaw) ? dateRaw : null;
+  return {
+    originKind: meeting ? "meeting" : call ? "call" : null,
+    originRef: meeting ?? call,
+    originQuote: quote,
+    originDate: date,
+    seasonGoalId: short(pick(o, ["season_goal_id", "seasonGoalId", "goal_id", "goalId"]), 64),
   };
 }
 
@@ -136,10 +179,17 @@ export function planImport(rawItems: readonly unknown[], ownerId: string, held: 
     if (h.status !== "open") { plan.tombstoned.push(item); continue; }
     plan.ownedAgain.push(h.id);
     if (h.memberEdited) { plan.keptEdits.push(item); continue; }
-    if (h.title === item.title && h.tier === item.tier && h.dueOn === item.dueOn && (h.requestedBy ?? null) === item.requestedBy) plan.unchanged.push(item);
+    if (h.title === item.title && h.tier === item.tier && h.dueOn === item.dueOn && (h.requestedBy ?? null) === item.requestedBy && sameOrigin(h, item)) plan.unchanged.push(item);
     else plan.update.push({ id: h.id, next: item });
   }
   return plan;
+}
+
+/** A held row that has never been told its origin is "the same" only when the library has none either. */
+function sameOrigin(h: HeldTask, item: LibraryTask): boolean {
+  if (h.origin === undefined) return true;
+  return (h.origin.quote ?? null) === item.originQuote && (h.origin.date ?? null) === item.originDate &&
+    (h.origin.seasonGoalId ?? null) === item.seasonGoalId && (h.origin.ref ?? null) === item.originRef;
 }
 
 /** What a steward reads before saying yes: counts, the first ten titles, and the items to look at. */

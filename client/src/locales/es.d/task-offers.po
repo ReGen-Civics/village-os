@@ -1,0 +1,52 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: tasks offered on Your list (task offers), 7 Dec 2026
+#: client/src/components/yourList/OfferedToYou.tsx
+msgctxt "OfferedToYou, button"
+msgid "Accept"
+msgstr "Aceptar"
+
+# needs-native-review: tasks offered on Your list (task offers), 7 Dec 2026
+#: client/src/components/yourList/OfferedToYou.tsx
+msgctxt "OfferedToYou, button"
+msgid "Not mine"
+msgstr "No es mío"
+
+# needs-native-review: tasks offered on Your list (task offers), 7 Dec 2026
+#: client/src/components/yourList/OfferedToYou.tsx
+msgctxt "OfferedToYou, button"
+msgid "Ask me later"
+msgstr "Pregúnteme después"
+
+# needs-native-review: tasks offered on Your list (task offers), 7 Dec 2026
+#: client/src/components/yourList/OfferedToYou.tsx
+msgctxt "OfferedToYou, h3"
+msgid "Offered to you ({0})"
+msgstr "Le ofrecen ({0})"
+
+# needs-native-review: tasks offered on Your list (task offers), 7 Dec 2026
+#: client/src/components/yourList/OfferedToYou.tsx
+msgctxt "OfferedToYou, p"
+msgid "These are yours only when you accept them. One you leave goes back to its role and onto that circle's agenda."
+msgstr "Son suyas solo cuando las acepta. La que deje vuelve a su rol y pasa a la agenda de ese círculo."
+
+# needs-native-review: tasks offered on Your list (task offers), 7 Dec 2026
+#: client/src/components/yourList/OfferedToYou.tsx
+msgctxt "OfferedToYou, p"
+msgid "Asked by {0}"
+msgstr "La pidió {0}"
+
+# needs-native-review: tasks offered on Your list (task offers), 7 Dec 2026
+#: client/src/components/yourList/OfferedToYou.tsx
+msgctxt "OfferedToYou, p"
+msgid "Due {0}"
+msgstr "Vence el {0}"
+
+# needs-native-review: tasks offered on Your list (task offers), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "YourListCard, undo"
+msgid "Handing this task on."
+msgstr "Pasando esta tarea."

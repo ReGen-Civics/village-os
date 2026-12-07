@@ -5456,6 +5456,35 @@ export const VARIABLES: VariableDef[] = [
     type: "boolean",
     default: "true",
   },
+  // READ by server/lib/memberTaskBridge.ts `syncMember` and the steward import
+  // (server/routes/memberTasks.ts): every NEW task from Organisational Memory
+  // lands as an offer the member accepts. OFF by default, which keeps the
+  // earlier behaviour exactly; a task the library itself marks proposed is an
+  // offer either way (shared/memberTaskImport.ts).
+  {
+    key: "memberTasks.libraryOffers",
+    category: "Journal",
+    label: "Tasks from Organisational Memory arrive as offers",
+    description:
+      "When on, a new task from Organisational Memory waits under Offered to you until the member accepts it, hands it on, or says later. Only accepting puts it on their list. When off, new tasks go straight onto the list, which is how boards worked before. Tasks already on a board are never changed.",
+    type: "boolean",
+    default: "false",
+  },
+  // READ by server/lib/memberTaskOffers.ts, the return sweep: an offer nobody
+  // has taken up after this many days goes back to its role and onto that
+  // circle's agenda items. Never onto another person.
+  {
+    key: "memberTasks.offerReturnDays",
+    category: "Journal",
+    label: "Days an offered task waits",
+    description:
+      "How many days a task offered to a member waits for their answer. After that it leaves their board, goes back to its role, and is added to that circle's agenda items so a person can take it up there. It is never moved onto another person.",
+    type: "integer",
+    default: "14",
+    unit: "days",
+    min: 1,
+    max: 90,
+  },
 
   // ── The connector: writes the lead approves in the chat ───────────────────
   //

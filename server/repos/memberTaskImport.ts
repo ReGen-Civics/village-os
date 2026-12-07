@@ -17,13 +17,20 @@ import { recordTaskEvent, type Queryable } from "./memberTasks";
 
 export async function heldFromLibrary(db: Queryable, userId: string): Promise<HeldTask[]> {
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT `id`, `external_id`, `title`, `tier`, DATE_FORMAT(`due_on`, '%Y-%m-%d') AS `due_on`, `status`, `member_edited`, `requested_by` FROM `member_tasks` WHERE `user_id` = ? AND `source` = 'sera' AND `external_id` IS NOT NULL",
+    "SELECT `id`, `external_id`, `title`, `tier`, DATE_FORMAT(`due_on`, '%Y-%m-%d') AS `due_on`, `status`, `member_edited`, `requested_by`, " +
+      "`origin_ref`, `origin_quote`, DATE_FORMAT(`origin_date`, '%Y-%m-%d') AS `origin_date`, `season_goal_id` FROM `member_tasks` WHERE `user_id` = ? AND `source` = 'sera' AND `external_id` IS NOT NULL",
     [userId],
   );
   return rows.map((r) => ({
     id: String(r.id), externalId: String(r.external_id), title: String(r.title), tier: r.tier as Tier,
     dueOn: r.due_on == null ? null : String(r.due_on), status: r.status as TaskStatus, memberEdited: Number(r.member_edited) === 1,
     requestedBy: r.requested_by == null ? null : String(r.requested_by),
+    origin: {
+      ref: r.origin_ref == null ? null : String(r.origin_ref),
+      quote: r.origin_quote == null ? null : String(r.origin_quote),
+      date: r.origin_date == null ? null : String(r.origin_date),
+      seasonGoalId: r.season_goal_id == null ? null : String(r.season_goal_id),
+    },
   }));
 }
 
@@ -47,8 +54,14 @@ export interface ImportResult {
   queued: number;
 }
 
+/**
+ * `offerAll`: every NEW task lands as an offer the member accepts (the game
+ * variable `memberTasks.libraryOffers`, read by the caller). A task the library
+ * itself marks proposed is an offer either way. Tasks already on the board are
+ * never turned into offers after the fact.
+ */
 export async function runImport(
-  pool: Pool, userId: string, seraOwnerId: string, plan: ImportPlan, createdOn: string, byUserId: string | null,
+  pool: Pool, userId: string, seraOwnerId: string, plan: ImportPlan, createdOn: string, byUserId: string | null, opts: { offerAll?: boolean } = {},
 ): Promise<ImportResult> {
   const batch = `imp-${randomUUID()}`;
   const conn = await pool.getConnection();
@@ -60,19 +73,29 @@ export async function runImport(
     await linkSeraPerson(conn, seraOwnerId, userId, byUserId);
     for (const t of plan.create) {
       const id = `mt-${randomUUID()}`;
+      const offered = t.offered || opts.offerAll === true;
       const [res] = await conn.query<any>(
-        "INSERT IGNORE INTO `member_tasks` (`id`, `user_id`, `title`, `tier`, `due_on`, `source`, `external_id`, `import_batch`, `confidence`, `requested_by`, `created_on`) VALUES (?,?,?,?,?,'sera',?,?,?,?,?)",
-        [id, userId, t.title, t.tier, t.dueOn, t.externalId, batch, t.confidence, t.requestedBy ?? null, createdOn],
+        "INSERT IGNORE INTO `member_tasks` (`id`, `user_id`, `title`, `tier`, `due_on`, `source`, `external_id`, `import_batch`, `confidence`, `requested_by`, `created_on`, " +
+          "`offer_state`, `offered_at`, `origin_kind`, `origin_ref`, `origin_quote`, `origin_date`, `season_goal_id`, `role_id`) VALUES (?,?,?,?,?,'sera',?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        [
+          id, userId, t.title, t.tier, t.dueOn, t.externalId, batch, t.confidence, t.requestedBy ?? null, createdOn,
+          offered ? "offered" : null, offered ? new Date() : null, t.originKind ?? null, t.originRef ?? null, t.originQuote ?? null, t.originDate ?? null, t.seasonGoalId ?? null, t.roleId ?? null,
+        ],
       );
       if (res.affectedRows === 1) {
         created += 1;
-        await recordTaskEvent(conn, id, userId, "add", { source: "sera", batch }, byUserId);
+        await recordTaskEvent(conn, id, userId, "add", { source: "sera", batch, ...(offered ? { offered: true } : {}) }, byUserId);
       }
     }
     for (const u of plan.update) {
       const [res] = await conn.query<any>(
-        "UPDATE `member_tasks` SET `title` = ?, `tier` = ?, `due_on` = ?, `requested_by` = ?, `version` = `version` + 1 WHERE `id` = ? AND `user_id` = ? AND `status` = 'open' AND `member_edited` = 0",
-        [u.next.title, u.next.tier, u.next.dueOn, u.next.requestedBy ?? null, u.id, userId],
+        "UPDATE `member_tasks` SET `title` = ?, `tier` = ?, `due_on` = ?, `requested_by` = ?, " +
+          "`origin_kind` = ?, `origin_ref` = ?, `origin_quote` = ?, `origin_date` = ?, `season_goal_id` = ?, `version` = `version` + 1 " +
+          "WHERE `id` = ? AND `user_id` = ? AND `status` = 'open' AND `member_edited` = 0",
+        [
+          u.next.title, u.next.tier, u.next.dueOn, u.next.requestedBy ?? null,
+          u.next.originKind ?? null, u.next.originRef ?? null, u.next.originQuote ?? null, u.next.originDate ?? null, u.next.seasonGoalId ?? null, u.id, userId,
+        ],
       );
       if (res.affectedRows === 1) {
         updated += 1;

@@ -88,3 +88,30 @@ describe("role routing from the library", () => {
     expect(planImport([{ id: "a", title: "A", priority: "High", owner_id: "own" }], "own", held).ownedAgain).toEqual(["m1"]);
   });
 });
+
+describe("offers and origins from the library", () => {
+  it("reads a proposed task as an offer, with its source", async () => {
+    const { readLibraryTask } = await import("./memberTaskImport");
+    const t = readLibraryTask({
+      id: "s-1", title: "Chase the drilling quote", status: "Proposed", role_id: "r-water",
+      source_meeting_id: "mtg-1", meeting_date: "2026-12-07", source_quote: "Ask a@b.test about the rig", season_goal_id: "g-water",
+    })!;
+    expect(t).toMatchObject({ offered: true, originKind: "meeting", originRef: "mtg-1", originDate: "2026-12-07", seasonGoalId: "g-water", roleId: "r-water" });
+    expect(t.originQuote).toBe("Ask about the rig");
+  });
+
+  it("takes today's evidence line as the words said, and is no offer when open", async () => {
+    const { readLibraryTask } = await import("./memberTaskImport");
+    const t = readLibraryTask({ id: "s-2", title: "Book the potluck", status: "Open", evidence: "[Operations] Potluck: book the hall" })!;
+    expect(t).toMatchObject({ offered: false, originKind: null, originQuote: "[Operations] Potluck: book the hall", originDate: null });
+  });
+
+  it("refreshes a held task when only its source changed", async () => {
+    const { planImport } = await import("./memberTaskImport");
+    const held = [{ id: "mt-1", externalId: "s-2", title: "Book the potluck", tier: "priority" as const, dueOn: null, status: "open" as const, memberEdited: false, requestedBy: null,
+      origin: { ref: null, quote: null, date: null, seasonGoalId: null } }];
+    const item = { id: "s-2", title: "Book the potluck", priority: "Medium", status: "Open", evidence: "said on the call" };
+    expect(planImport([item], "own", held).update).toHaveLength(1);
+    expect(planImport([{ ...item, evidence: undefined }], "own", held).unchanged).toHaveLength(1);
+  });
+});
