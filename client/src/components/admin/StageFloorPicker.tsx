@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { API_BASE, authHeaders } from "./adminApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { TICK } from "@/components/journey/look";
 
 /**
  * Granting a stage, shown as the ladder it is (Rye, 2026-10-30: "when you click
@@ -44,8 +45,8 @@ export function StageFloorPicker({
         <legend className="sr-only"><Trans context="StageFloorPicker, legend">Stage floor</Trans></legend>
         <p className="px-1 pb-1 text-muted-foreground"><Trans context="StageFloorPicker, p">A stage includes every stage below it.</Trans></p>
         {stages.map((s, i) => (
-          <label key={s.id} className="flex min-h-9 items-center gap-2 rounded px-1 hover:bg-gray-50">
-            <input type="checkbox" checked={i <= at} onChange={() => onChange(floorAfterToggle(stages, value, i))} />
+          <label key={s.id} className="flex min-h-11 items-center gap-2 rounded-lg px-1 hover:bg-muted">
+            <input type="checkbox" className={TICK} checked={i <= at} onChange={() => onChange(floorAfterToggle(stages, value, i))} />
             <span className={i === at ? "font-semibold" : undefined}>{s.name}</span>
           </label>
         ))}

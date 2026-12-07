@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
+import { TICK } from "@/components/journey/look";
 
 interface FullAccessAnswer {
   on: boolean;
@@ -135,9 +136,10 @@ export default function AgentFullAccessPanel({ password }: { password: string })
           <p className="text-sm text-foreground">
             <Trans>With this on, the same agent may read the village's pages without a listed path, as a plain member reads them, so an admin's wider view never reaches it. Writes still need your yes in Your work. Secrets and keys, money and pay, applicant data, members' contact details and legal names, sign-in and tokens, the agent list, voice recordings and erasure records stay closed.</Trans>
           </p>
-          <label className="flex items-center gap-2 text-sm text-foreground">
+          <label className="flex min-h-11 items-center gap-2 text-sm text-foreground">
             <input
               type="checkbox"
+              className={TICK}
               aria-label={t`Reads open for the full-access role's agent`}
               checked={state.readsOpen}
               disabled={savingReads || (!state.on && !state.readsOpen)}
