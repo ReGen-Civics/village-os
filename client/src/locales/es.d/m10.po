@@ -1499,12 +1499,6 @@ msgstr "{tokenName} volvió por el hilo hasta {0}."
 
 # needs-native-review: hard-coded English made translatable (m10), 7 Dec 2026
 #: client/src/pages/CrowdpoolCampaign.tsx
-msgctxt "crowdpool campaign, the recognition token's name when the village has none"
-msgid "Recognition"
-msgstr "Reconocimiento"
-
-# needs-native-review: hard-coded English made translatable (m10), 7 Dec 2026
-#: client/src/pages/CrowdpoolCampaign.tsx
 msgctxt "crowdpool campaign, what a partner's tally is"
 msgid "Ordinary money travels through this partner, never through this page. The tally is the hub's cache of the partner's own numbers."
 msgstr "El dinero ordinario viaja por este aliado, nunca por esta página. El total es la copia que guarda el centro de las cifras propias del aliado."

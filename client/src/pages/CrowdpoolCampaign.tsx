@@ -102,7 +102,8 @@ function narrate(e: PoolEvent, tokenName: string): string {
 
 export default function CrowdpoolCampaign() {
   const { t } = useLingui();
-  const tokenName = useTokenName(t({ message: "Recognition", context: "crowdpool campaign, the recognition token's name when the village has none" }));
+  // i18n-ok: the token kind key; the village's own name for it comes from the config
+  const tokenName = useTokenName("Recognition");
   const modules = useModules();
   const crowdpool = useModule("crowdpool");
   const [, params] = useRoute("/campaign/:slug");
