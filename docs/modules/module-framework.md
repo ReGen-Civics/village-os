@@ -120,6 +120,26 @@ interface ModuleDef {
 
 **Lifecycle state machine:** `off → preview → members → public` (rank-ordered; any direct transition allowed via PUT, subject to dependency rules). Semantics: `off` = routes 404, zero nav, zero admin tabs, variables hidden; `preview` = admins only (non-admins get the same 404 as off — existence hidden); `members` = any signed-in user (anonymous gets 401 so the client can prompt login); `public` = everyone, normal capability gating applies on top.
 
+**The lifecycle decides a visitor's reach (the lead, 7 Dec 2026).** "Visitor profile is 'public' so that setting is how we decide what is 'public = visitors' versus 'members'." A visitor is someone who has passed the entrance and has no member account. For every non-core module:
+
+| Lifecycle | Who reaches it | A visitor gets |
+|---|---|---|
+| `public` | visitors and members | the module |
+| `members` | signed-in members only | 401 |
+| `preview` | admins only | 404 |
+| `off` | nobody | 404 |
+
+The four core modules are always public. With the entrance on, nobody passes it without becoming a visitor, so `public` means verified visitors and never the open internet. The admin switch says so in words: `public` reads "Visitors and members", `members` reads "Members only".
+
+What this asks of a new module:
+- **A route that serves one module** mounts behind `requireModule(id)` and needs nothing else. The gate already answers with the rungs above.
+- **A read that mixes several modules' rows into one answer** (the Pulse, a member's profile inventory) filters each row by its module for the reader: `readerReaches`, `modulesHiddenFrom` and `inventoryFor` in `server/lib/readerReach.ts`. Never test `!== "off"` or `>= members` on a path a visitor can call: both let a visitor in at `members`.
+- **A door built for visitors** (under `/api/visitor/`) uses the shared visitor-door check, never a lifecycle test of its own.
+- **A setting may narrow `public` further** (`map.public_structure` is one). Nothing may widen `members` to reach a visitor.
+- **Exceptions proposed, waiting for the lead's yes.** These carry no module's rows:
+  - the module catalogue's names (`/api/modules` `signInToSee`, `/api/game/mechanics`, `/.well-known/village.json`), so a visitor sees what signing in would open;
+  - the comms consent box on a public form (`GET /api/comms/consent`), which tells a visitor what they agree to. A notice that protects the visitor is not module content: hiding it would not stop the mail, only the visitor's sight of what they are agreeing to.
+
 **Server gating (ONE GATE preserved):** `requireModule(id)` Express middleware factory in `server/lib/modules.ts`, mounted per-router as `index.ts` splits: `app.use('/api/library', requireModule('library'), libraryRouter)`.
 ```
 lc = effectiveLifecycle(id)

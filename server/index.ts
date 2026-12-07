@@ -649,6 +649,7 @@ import { addCharacter, avatarFor, listArchetypes, openNowCounts, openPathsFor, p
 import { TEAM_SECTION, teamCardsFor } from "./lib/teamCards";
 import { hidesFirstNameFromVisitors, livingHandle, loadGratitude, loadProfile, loadStanding, membersHidingFirstName, membersHidingRoles, publicView, userIdForHandle } from "./lib/profile";
 import { loadInventory } from "./repos/profileInventory";
+import { inventoryFor, readerReaches } from "./lib/readerReach";
 import { register as registerProfilePrivacyRoutes } from "./routes/profilePrivacy";
 import { seedEconomy, suggestClassTags } from "./lib/economySeed";
 import { blankFlatRoleMint } from "./lib/flatRoleMint";
@@ -11563,7 +11564,12 @@ async function startServer() {
    * then there is no such picture to serve.
    */
   app.get("/api/events/who-is-here", async (req, res) => {
-    if (effectiveLifecycle("stays") === "off") return res.status(404).json({ error: "Not found" });
+    const user = await authedUser(req);
+    const admin = await isAdmin(req);
+    // Stays is its own module inside the events page: a visitor reads it only while stays is public (the lead, 7 Dec 2026).
+    if (!readerReaches(!user ? "visitor" : admin ? "admin" : "member", "stays")) {
+      return effectiveLifecycle("stays") === "members" ? res.status(401).json({ error: "auth_required", module: "stays" }) : res.status(404).json({ error: "Not found" });
+    }
     const tz = villageTimezone();
     const dayKey = /^\d{4}-\d{2}-\d{2}$/;
     const today = villageDateKey(tz);
@@ -11576,8 +11582,6 @@ async function startServer() {
     };
     if (!to || to < from) to = plusDays(from, 7);
     if (to > plusDays(from, 60)) to = plusDays(from, 60);
-    const user = await authedUser(req);
-    const admin = await isAdmin(req);
     const withNames = admin || (user ? hasCapability("map.viewPeople", await capabilityCtx(user)) : false);
     res.json({ window: { from, to }, ...(await whoIsHere(getPool(), { from, to }, withNames)) });
   });
@@ -19277,11 +19281,14 @@ Send an empty drafts array when you are still listening. A role payload is {name
     if (!viewer && hidesFirstNameFromVisitors(loaded.privacy)) return res.status(404).json({ error: "Not found" });
 
     const { startsAt } = cycleWindow();
+    // Loans and stays on somebody else's sheet follow their own modules for this reader (the lead, 7 Dec 2026).
+    const inventoryReader = !viewer ? "visitor" : (await isAdmin(req)) ? "admin" : "member";
+    const inventory = await loadInventory(getPool(), targetId);
     const full = {
       ...loaded.view,
       standing: await loadStanding(getPool(), targetId),
       gratitude: await loadGratitude(getPool(), villageId(), targetId, startsAt),
-      inventory: await loadInventory(getPool(), targetId),
+      inventory: viewer?.id === targetId ? inventory : inventoryFor(inventory, inventoryReader),
     };
     if (viewer?.id === targetId) {
       return res.json({ ...full, party: await partyFor(getPool(), villageId(), targetId, viewer?.id ?? null) });
@@ -25672,7 +25679,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
 
   // The village pulse and the admin roster, each registered at exactly the
   // point its own routes used to sit. Express matches in registration order.
-  registerPulseRoutes(app, { getPool });
+  registerPulseRoutes(app, { getPool, authedUser, isAdmin });
   registerTreasuryRoutes(app, { authedUser, mayAct, guardCapability, members, tokens: () => allTokens(), mintCap: () => numberVar("ledger.admin_mint_cycle_cap") });
   registerPlayersRoutes(app, {
     isAdmin, authedUser, members, claimsRepo, computeStage, hasMembership, stageOf, recordStageEvent, getPool, lapseContext,

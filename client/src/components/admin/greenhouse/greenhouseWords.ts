@@ -57,7 +57,7 @@ export function useGreenhouseWords() {
         return (quiet ? brief : full).filter(Boolean).join(" ");
       },
       rows: {
-        running: { name: t({ message: "Running", context: "greenhouse shelf row" }), line: say(t({ message: "On for members, or for everyone.", context: "greenhouse shelf row line" }), t({ message: "On.", context: "greenhouse shelf row line, brief" })) },
+        running: { name: t({ message: "Running", context: "greenhouse shelf row" }), line: say(t({ message: "On for members only, or for visitors and members.", context: "greenhouse shelf row line" }), t({ message: "On.", context: "greenhouse shelf row line, brief" })) },
         preview: { name: t({ message: "In preview", context: "greenhouse shelf row" }), line: say(t({ message: "On for the people who run the village. Nobody else sees it yet.", context: "greenhouse shelf row line" }), t({ message: "Preview. Only you see it.", context: "greenhouse shelf row line, brief" })) },
         needs: { name: t({ message: "Needs answers first", context: "greenhouse shelf row" }), line: say(t({ message: "Chosen, and waiting on a few answers before it can run.", context: "greenhouse shelf row line" }), t({ message: "Needs answers.", context: "greenhouse shelf row line, brief" })) },
         resting: { name: t({ message: "Resting", context: "greenhouse shelf row" }), line: say(t({ message: "Built and ready. Off until the village wants it.", context: "greenhouse shelf row line" }), t({ message: "Off.", context: "greenhouse shelf row line, brief" })) },
@@ -87,15 +87,15 @@ export function useGreenhouseWords() {
       rung: {
         off: t({ message: "Off", context: "greenhouse leaf rung" }),
         preview: t({ message: "Preview", context: "greenhouse leaf rung" }),
-        members: t({ message: "Members", context: "greenhouse leaf rung" }),
-        public: t({ message: "Everyone", context: "greenhouse leaf rung" }),
+        members: t({ message: "Members only", context: "greenhouse leaf rung" }),
+        public: t({ message: "Visitors and members", context: "greenhouse leaf rung" }),
       },
       changesHeading: t({ message: "What changes if you press", context: "greenhouse leaf, each rung's consequence" }),
       rungLine: {
         off: say(t({ message: "Off: its pages and its menu entry close to members. Nothing anyone made is deleted.", context: "greenhouse leaf rung line" }), t({ message: "Off: closed to members. Nothing deleted.", context: "greenhouse leaf rung line, brief" })),
         preview: say(t({ message: "Preview: only the people who run the village see it, to look before anyone else does.", context: "greenhouse leaf rung line" }), t({ message: "Preview: only you.", context: "greenhouse leaf rung line, brief" })),
-        members: say(t({ message: "Members: every signed in member sees it in the menu and can use it.", context: "greenhouse leaf rung line" }), t({ message: "Members: every member.", context: "greenhouse leaf rung line, brief" })),
-        public: say(t({ message: "Everyone: visitors see it too, signed in or not.", context: "greenhouse leaf rung line" }), t({ message: "Everyone: visitors too.", context: "greenhouse leaf rung line, brief" })),
+        members: say(t({ message: "Members only: every signed in member sees it in the menu and can use it. Visitors do not.", context: "greenhouse leaf rung line" }), t({ message: "Members only: no visitors.", context: "greenhouse leaf rung line, brief" })),
+        public: say(t({ message: "Visitors and members: visitors see it too, as well as every signed in member.", context: "greenhouse leaf rung line" }), t({ message: "Visitors and members: visitors too.", context: "greenhouse leaf rung line, brief" })),
       },
       now: t({ message: "Now", context: "greenhouse leaf, marks the rung it is on" }),
       core: say(t({ message: "Always on. The Game needs it.", context: "greenhouse leaf, a core module" }), t({ message: "Always on.", context: "greenhouse leaf, a core module, brief" })),

@@ -1,0 +1,58 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: a module's reach, visitors and members, 7 Dec 2026
+#: client/src/components/modules/GoLiveCard.tsx
+msgctxt "GoLiveCard, button"
+msgid "Visitors and members"
+msgstr "Visitantes y miembros"
+
+# needs-native-review: a module's reach, visitors and members, 7 Dec 2026
+#: client/src/components/modules/GoLiveCard.tsx
+msgctxt "GoLiveCard, p"
+msgid "Visitors are out of reach for now: {0} opens narrower than that. Widen {1} first."
+msgstr "Por ahora no llega a los visitantes: {0} se abre de forma más estrecha. Amplíe {1} primero."
+
+# needs-native-review: a module's reach, visitors and members, 7 Dec 2026
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse shelf row line"
+msgid "On for members only, or for visitors and members."
+msgstr "Activo solo para miembros, o para visitantes y miembros."
+
+# needs-native-review: a module's reach, visitors and members, 7 Dec 2026
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse leaf rung"
+msgid "Members only"
+msgstr "Solo miembros"
+
+# needs-native-review: a module's reach, visitors and members, 7 Dec 2026
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse leaf rung"
+msgid "Visitors and members"
+msgstr "Visitantes y miembros"
+
+# needs-native-review: a module's reach, visitors and members, 7 Dec 2026
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse leaf rung line"
+msgid "Members only: every signed in member sees it in the menu and can use it. Visitors do not."
+msgstr "Solo miembros: cada miembro con sesión iniciada lo ve en el menú y puede usarlo. Los visitantes no."
+
+# needs-native-review: a module's reach, visitors and members, 7 Dec 2026
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse leaf rung line, brief"
+msgid "Members only: no visitors."
+msgstr "Solo miembros: sin visitantes."
+
+# needs-native-review: a module's reach, visitors and members, 7 Dec 2026
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse leaf rung line"
+msgid "Visitors and members: visitors see it too, as well as every signed in member."
+msgstr "Visitantes y miembros: lo ven los visitantes y también cada miembro con sesión iniciada."
+
+# needs-native-review: a module's reach, visitors and members, 7 Dec 2026
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse leaf rung line, brief"
+msgid "Visitors and members: visitors too."
+msgstr "Visitantes y miembros: también visitantes."

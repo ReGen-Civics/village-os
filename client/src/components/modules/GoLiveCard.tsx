@@ -100,7 +100,7 @@ export function GoLiveCard({
         toast.error(String(d?.message || d?.error || "That change was refused"));
       } else {
         toast.success(
-          lifecycle === "members" ? `${m.name} is live for members` : `${m.name} is live for everyone`,
+          lifecycle === "members" ? `${m.name} is live for members only` : `${m.name} is live for visitors and members`,
         );
         window.dispatchEvent(new Event("modules:changed"));
         onChanged?.();
@@ -138,10 +138,10 @@ export function GoLiveCard({
         <button
           disabled={busy || !everyoneAllowed}
           onClick={() => choose("public")}
-          title={everyoneAllowed ? undefined : `${narrowDeps.join(" and ")} would need to reach everyone first`}
+          title={everyoneAllowed ? undefined : `${narrowDeps.join(" and ")} would need to reach visitors first`}
           className={`${preferMembers ? secondary : primary} ${everyoneAllowed ? "" : "cursor-not-allowed"}`}
         >
-          <Trans context="GoLiveCard, button">Everyone
+          <Trans context="GoLiveCard, button">Visitors and members
         </Trans></button>
         <button
           disabled={busy}
@@ -156,7 +156,7 @@ export function GoLiveCard({
       </div>
       {!everyoneAllowed && narrowDeps.length > 0 && (
         <p className="text-xs text-gray-600 mt-2">
-          <Trans context="GoLiveCard, p">Everyone is out of reach for now: {narrowDeps.join(" and ")} opens narrower than that.
+          <Trans context="GoLiveCard, p">Visitors are out of reach for now: {narrowDeps.join(" and ")} opens narrower than that.
           Widen {narrowDeps.length === 1 ? "it" : "them"} first.
         </Trans></p>
       )}

@@ -20,14 +20,24 @@ import type { ModuleLifecycle } from "@shared/modules";
 export const LIFECYCLE_HINT: Record<ModuleLifecycle, string> = {
   off: "Nobody sees it. Its pages and menu items are gone.",
   preview: "Only the people who run this village see it.",
-  members: "Signed-in members see it.",
-  public: "Everyone sees it, visitors too.",
+  members: "Only signed-in members see it. Visitors do not.",
+  public: "Visitors and signed-in members see it.",
 };
 export const LIFECYCLE_LABEL: Record<ModuleLifecycle, string> = {
   off: "Off",
   preview: "Preview",
-  members: "Members",
-  public: "Everyone",
+  members: "Members only",
+  public: "Visitors and members",
+};
+/**
+ * What the toast says after a switch, so it reads as a sentence: "Rites is now open to members only".
+ * The rungs are the lead's rule of 7 Dec 2026: public is visitors and members, members is members only.
+ */
+export const LIFECYCLE_NOW: Record<ModuleLifecycle, string> = {
+  off: "off",
+  preview: "in preview",
+  members: "open to members only",
+  public: "open to visitors and members",
 };
 
 export const asLifecycle = (v: unknown): ModuleLifecycle => (v === "preview" || v === "members" || v === "public" ? v : "off");
@@ -74,7 +84,7 @@ export function useModuleSwitch(m: any, all: any[], onChanged: () => void) {
       toast.error(out.refused.id === m.id ? out.refused.message : `${out.refused.name}: ${out.refused.message}`);
     } else {
       const name = m.name;
-      const level = LIFECYCLE_LABEL[to].toLowerCase();
+      const level = LIFECYCLE_NOW[to];
       toast.success(t({ message: `${name} is now ${level}`, context: "ModuleStewardPanel: a module's switch moved" }));
       // Its menu name and place, saved the way the menu saves (lib/moduleMenuApi.ts); kept as they were, nothing is written.
       if (lifecycle === "off" && menuChoices.length) {
