@@ -42,6 +42,22 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.56 (2026-12-07)
+
+### What changed for your village
+
+- **The resume link starts a new visit.** Opening a link to finish a saved proposal now lets the person past the entrance as a new, unverified visitor, so they can finish their proposal. To see their visit page and profile they enter the code sent to their address. A returning visitor on a new device enters that code once.
+
+### What you must do
+
+Update to this release.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.55 is possible, but this release is the one to run.
+
+---
+
 ## 1.4.55 (2026-12-07)
 
 ### What changed for your village
