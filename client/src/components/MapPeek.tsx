@@ -114,7 +114,7 @@ export default function MapPeek() {
             {/* It promised every building traced to something true, the same
                 promise the map's own guide made over sample data, and both
                 were taken back on 2026-10-02. The map says how it moves. */}
-            The village drawn as a map you can walk. Step in and tap any building to open its door.
+            <Trans context="landing page, map preview, line under the heading">The village drawn as a map you can walk. Step in and tap any building to open its door.</Trans>
           </p>
         </div>
 

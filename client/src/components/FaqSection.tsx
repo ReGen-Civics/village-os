@@ -5,7 +5,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 interface FaqItem {
   id: string;
@@ -14,7 +14,8 @@ interface FaqItem {
 }
 
 /** `headers`: the reader's token, for a pathway the server keeps for some readers (the investor page). */
-export default function FaqSection({ pathway, heading = "Common Questions", headers }: { pathway: string; heading?: string; headers?: Record<string, string> }) {
+export default function FaqSection({ pathway, heading, headers }: { pathway: string; heading?: string; headers?: Record<string, string> }) {
+  const { t } = useLingui();
   const [items, setItems] = useState<FaqItem[]>([]);
   const [loaded, setLoaded] = useState(false);
 

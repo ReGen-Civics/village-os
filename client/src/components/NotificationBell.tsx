@@ -54,6 +54,7 @@ import { Suspense, lazy, useCallback, useEffect, useId, useMemo, useRef, useStat
 import { Bell, ChevronDown, Settings2 } from "lucide-react";
 import { Link } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 import { groupTitle } from "@/lib/noticeGroupWords";
 import { buildFeed, unreadIdsOf, type FeedRow } from "@/lib/notificationFeed";
 import { loadNoticeKindWords, useNoticeKindWords } from "@/lib/noticeKindWords";
@@ -229,10 +230,10 @@ export default function NotificationBell({ memberId = null }: NotificationBellPr
     const marked = await markNotificationsRead();
     setNote(
       marked === 0
-        ? "Nothing was unread, so nothing changed."
-        : `Marked ${marked} ${marked === 1 ? "notice" : "notices"} read. They stay in the list.`,
+        ? t({ message: "Nothing was unread, so nothing changed.", context: "notification bell, note after marking all read when none was unread" })
+        : t({ message: `Marked ${plural(marked, { one: "# notice", other: "# notices" })} read. They stay in the list.`, context: "notification bell, note after marking all notices read" }),
     );
-  }, []);
+  }, [t]);
 
   // The whole string, never the bare number: WCAG SC 4.1.3's own worked
   // example is a cart announcing "3 items" and not "3". The screen shows no

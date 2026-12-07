@@ -96,7 +96,7 @@ function ReferenceTile({ reference, onRemove }: { reference: Reference; onRemove
         >
           <span className="text-xs font-semibold text-teal-deep">{extLabel(reference)}</span>
           <span className="line-clamp-2 break-all text-[10px] text-muted-foreground">
-            {reference.name || "Reference file"}
+            {reference.name || t({ message: "Reference file", context: "identity pack, tile of a reference with no name" })}
           </span>
         </a>
       )}
@@ -185,7 +185,7 @@ export default function IdentityPackPanel({ password }: { password: string }) {
         body: form,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message ?? data.error ?? "Upload failed");
+      if (!res.ok) throw new Error(data.message ?? data.error ?? t({ message: "Upload failed", context: "identity pack, reference upload failed" }));
       // The filename and the mime type are stored beside the address so that
       // whatever reads this pack later can find the style guide among the
       // photographs. The stamped name on the volume says nothing about either.
@@ -199,7 +199,7 @@ export default function IdentityPackPanel({ password }: { password: string }) {
       setPack({ ...pack, references: [...(pack.references ?? []), reference] });
       clearChoice();
       toast.success(t({ message: "Reference added. Save it from the bar at the bottom.", context: "IdentityPackPanel, toast" }));
-    } catch (e: any) { toast.error(e.message || "Upload failed"); }
+    } catch (e: any) { toast.error(e.message || t({ message: "Upload failed", context: "identity pack, reference upload failed" })); }
     setUploading(false);
   };
 
@@ -278,14 +278,14 @@ export default function IdentityPackPanel({ password }: { password: string }) {
           htmlFor="identity-pack-file"
           className="cursor-pointer px-4 py-2 bg-teal-deep text-white rounded-lg text-sm font-medium hover:bg-teal-deep-dark peer-focus-visible:ring-2 peer-focus-visible:ring-teal-deep peer-focus-visible:ring-offset-2"
         >
-          {chosen ? "Choose a different file" : "Choose file"}
+          {chosen ? t({ message: "Choose a different file", context: "identity pack, file picker label after a file is chosen" }) : t({ message: "Choose file", context: "identity pack, file picker label" })}
         </label>
         {chosen && (
           <>
             <span className="text-xs text-muted-foreground break-all max-w-full">{chosen.name}</span>
             <button onClick={upload} disabled={uploading}
               className="px-3 py-1.5 bg-white border border-gray-200 text-teal-deep rounded-lg text-sm font-medium hover:bg-gray-50 disabled:opacity-50">
-              {uploading ? "Uploading…" : "Add reference"}
+              {uploading ? t({ message: "Uploading…", context: "identity pack, add reference button while uploading" }) : t({ message: "Add reference", context: "identity pack, add reference button" })}
             </button>
           </>
         )}
