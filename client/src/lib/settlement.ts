@@ -14,6 +14,8 @@
  * POST /api/admin/cycles/close.
  */
 
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import { settlementRefusalWarning, type SettlementRefusal } from "@shared/moonSettlement";
 
 export interface CycleShare {
@@ -93,23 +95,29 @@ export interface CloseResult {
  * A confirmation that named only the pool would be a confirmation of a
  * fraction of the deed.
  */
-export const CLOSE_CONSEQUENCES = [
-  "Every finished lunation that is still open settles, oldest first.",
-  "The value pool pays each recipient a share of the recognition they received.",
-  "This lunation's health snapshot freezes. It is the only moment those numbers are true.",
-  "Earned badges are re-evaluated, and anyone who crossed a threshold is told.",
-  "Passed proposals held for a cycle boundary take effect, while automatic apply is on.",
-] as const;
+const CLOSE_WORDS = [
+  msg({ message: "Every finished lunation that is still open settles, oldest first.", context: "settlement desk, what a close sets in motion" }),
+  msg({ message: "The value pool pays each recipient a share of the recognition they received.", context: "settlement desk, what a close sets in motion" }),
+  msg({ message: "This lunation's health snapshot freezes. It is the only moment those numbers are true.", context: "settlement desk, what a close sets in motion" }),
+  msg({ message: "Earned badges are re-evaluated, and anyone who crossed a threshold is told.", context: "settlement desk, what a close sets in motion" }),
+  msg({ message: "Passed proposals held for a cycle boundary take effect, while automatic apply is on.", context: "settlement desk, what a close sets in motion" }),
+];
 
-function count(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
-}
+/**
+ * The five lines as plain strings, each read through the language at the moment a page reads it (a getter per
+ * line), so the readers keep treating them as an array of sentences.
+ */
+export const CLOSE_CONSEQUENCES: readonly string[] = Object.defineProperties(
+  new Array<string>(CLOSE_WORDS.length),
+  Object.fromEntries(CLOSE_WORDS.map((d, i) => [i, { get: () => i18n._(d), enumerable: true }])),
+);
 
 /** "328", "327 and 328", "326, 327 and 328". */
 export function joinNumbers(numbers: readonly number[]): string {
   const list = numbers.map((n) => String(n));
   if (list.length <= 1) return list[0] ?? "";
-  return `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
+  const head = list.slice(0, -1).join(", ");
+  return i18n._(msg({ message: `${head} and ${list[list.length - 1]}`, context: "settlement desk, a list of lunation numbers, the last one joined with and" }));
 }
 
 /**
@@ -123,7 +131,7 @@ export function settlementIntent(pending: PendingSettlement | null): string[] {
   // MADE it empty. The close refuses on the same sentence at the server.
   if (pending.unreadableCycles) return [pending.unreadableCycles];
   if (pending.due.length === 0) {
-    return ["Nothing is due. Every finished lunation is already settled."];
+    return [i18n._(msg({ message: "Nothing is due. Every finished lunation is already settled.", context: "settlement desk, the confirmation when nothing is due" }))];
   }
 
   const lines: string[] = [];
@@ -137,28 +145,34 @@ export function settlementIntent(pending: PendingSettlement | null): string[] {
   const token = pending.due[0]?.token ?? pending.pool.token;
   const tokenName = token === pending.pool.token ? pending.pool.tokenName : token;
 
+  const due = pending.due.length;
+  const listed = joinNumbers(numbers);
   lines.push(
-    `Closing ${count(pending.due.length, "finished lunation", "finished lunations")}: ${joinNumbers(numbers)}.`,
+    i18n._(msg({ message: `Closing ${plural(due, { one: "# finished lunation", other: "# finished lunations" })}: ${listed}.`, context: "settlement desk, the confirmation, which lunations close" })),
   );
   lines.push(
     credited > 0
-      ? `${count(recipients, "member", "members")} share ${credited} ${tokenName}, credited the moment you confirm.`
-      : `${count(recipients, "member", "members")} are recorded as acknowledged. The pool releases nothing this time.`,
+      ? i18n._(msg({ message: `${plural(recipients, { one: "# member", other: "# members" })} share ${credited} ${tokenName}, credited the moment you confirm.`, context: "settlement desk, the confirmation, who shares the pool" }))
+      : i18n._(msg({ message: `${plural(recipients, { one: "# member", other: "# members" })} are recorded as acknowledged. The pool releases nothing this time.`, context: "settlement desk, the confirmation, the pool releases nothing" })),
   );
 
   const sticky = pending.due.filter((c) => c.fromPersistedSplit).map((c) => c.cycleNumber);
   if (sticky.length > 0) {
+    const earlier = joinNumbers(sticky);
     lines.push(
-      `An earlier close already wrote the split for ${joinNumbers(sticky)}. This pays from that record, and anything already paid pays once.`,
+      i18n._(msg({ message: `An earlier close already wrote the split for ${earlier}. This pays from that record, and anything already paid pays once.`, context: "settlement desk, the confirmation, a split is already on record" })),
     );
   }
   // A founder may overrule the village, and the confirmation is the last place
   // to see it before the press.
   for (const c of pending.due) {
-    if (c.villageRefused) lines.push(`Lunation ${c.cycleNumber}: ${settlementRefusalWarning(c.villageRefused)}`);
+    if (c.villageRefused) {
+      const warning = settlementRefusalWarning(c.villageRefused);
+      lines.push(i18n._(msg({ message: `Lunation ${c.cycleNumber}: ${warning}`, context: "settlement desk, the confirmation, a lunation the village refused" })));
+    }
   }
   if (pending.pool.problem) lines.push(pending.pool.problem);
-  lines.push("Settlement cannot be undone from this desk.");
+  lines.push(i18n._(msg({ message: "Settlement cannot be undone from this desk.", context: "settlement desk, the confirmation, the last line" })));
   return lines;
 }
 
@@ -186,27 +200,30 @@ export function closeReport(
   if (!result.closed) {
     return {
       settled: false,
-      headline: "Nothing was due",
+      headline: i18n._(msg({ message: "Nothing was due", context: "settlement desk, the result when nothing was due, headline" })),
       lines: [
-        "Every finished lunation was already settled. No value moved, and nothing paid twice.",
+        i18n._(msg({ message: "Every finished lunation was already settled. No value moved, and nothing paid twice.", context: "settlement desk, the result when nothing was due" })),
       ],
     };
   }
 
+  const closedNow = result.closed;
+  const listed = joinNumbers(numbers);
   const lines = [
-    `${count(result.closed, "lunation is", "lunations are")} now closed: ${joinNumbers(numbers)}.`,
+    i18n._(msg({ message: `${plural(closedNow, { one: "# lunation is", other: "# lunations are" })} now closed: ${listed}.`, context: "settlement desk, the result, which lunations closed" })),
     result.poolCredited > 0
-      ? `The pool released ${result.poolCredited} ${tokenName}.`
-      : "The pool released nothing. Recognition was recorded all the same.",
+      ? i18n._(msg({ message: `The pool released ${result.poolCredited} ${tokenName}.`, context: "settlement desk, the result, the pool released value" }))
+      : i18n._(msg({ message: "The pool released nothing. Recognition was recorded all the same.", context: "settlement desk, the result, the pool released nothing" })),
   ];
   if (result.governanceApplied > 0) {
+    const applied = result.governanceApplied;
     lines.push(
-      `${count(result.governanceApplied, "passed proposal", "passed proposals")} took effect at the boundary.`,
+      i18n._(msg({ message: `${plural(applied, { one: "# passed proposal", other: "# passed proposals" })} took effect at the boundary.`, context: "settlement desk, the result, held proposals took effect" })),
     );
   }
   return {
     settled: true,
-    headline: `Settled ${count(result.closed, "lunation", "lunations")}`,
+    headline: i18n._(msg({ message: `Settled ${plural(closedNow, { one: "# lunation", other: "# lunations" })}`, context: "settlement desk, the result, headline" })),
     lines,
   };
 }

@@ -186,7 +186,7 @@ export default function ItemPage({ view, now, actions, item }: StageProps & { it
                   label={RC.itemTitleLabel}
                   max={SESSION_LIMITS.agendaTitle}
                   singleLine
-                  draftKey={`${view.id}:edit:item:${item.id}:title`}
+                  draftKey={`${view.id}:edit:item:${item.id}:title`} // i18n-ok: a storage key for a draft, not shown
                   onSave={saveTitle}
                   render={(text) => (
                     <h3 id={ids.title} className={ITEM_TITLE}>

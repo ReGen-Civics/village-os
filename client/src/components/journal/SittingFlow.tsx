@@ -15,10 +15,11 @@ import MetricScale from "./MetricScale";
 import ReviewStep from "./ReviewStep";
 import type { Sitting, Step } from "./sitting";
 import { BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, HINT, INPUT } from "./ui";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import MicInput from "@/components/form/MicInput";
 
 function DebriefMeta({ sitting, onChange }: { sitting: Sitting; onChange: (s: Sitting) => void }) {
+  const { t } = useLingui();
   return (
     <div className="mb-6 flex flex-col gap-3 rounded-xl border border-border bg-muted/40 p-3 sm:flex-row sm:items-end">
       <div className="flex-1">
@@ -38,11 +39,11 @@ function DebriefMeta({ sitting, onChange }: { sitting: Sitting; onChange: (s: Si
         <legend className="text-xs font-semibold text-muted-foreground"><Trans context="SittingFlow, legend">Same call in another village? (optional)</Trans></legend>
         <div className="mt-1 flex gap-2">
           {([
-            [true, "Yes"],
-            [false, "No"],
+            [true, t({ message: "Yes", context: "journal debrief, 'Same call in another village?' answer yes" })],
+            [false, t({ message: "No", context: "journal debrief, 'Same call in another village?' answer no" })],
           ] as const).map(([v, label]) => (
             <button
-              key={label}
+              key={String(v)}
               type="button"
               aria-pressed={sitting.portable === v}
               onClick={() => onChange({ ...sitting, portable: sitting.portable === v ? null : v })}
@@ -80,6 +81,7 @@ export default function SittingFlow({
   onOpenGuide: () => void;
   guideButtonRef: RefObject<HTMLButtonElement | null>;
 }) {
+  const { t } = useLingui();
   const index = Math.min(Math.max(sitting.step, 0), steps.length - 1);
   const step = steps[index]!;
   const asked = steps.filter((s) => s.kind !== "review");
@@ -111,7 +113,7 @@ export default function SittingFlow({
     <div data-hides-fab-phone>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold text-muted-foreground">
-          {def.label}, {sitting.depth === "deep" ? "deep" : "light"}
+          {def.label}, {sitting.depth === "deep" ? t({ message: "deep", context: "journal sitting, the depth chosen, in the heading line" }) : t({ message: "light", context: "journal sitting, the depth chosen, in the heading line" })}
         </p>
         <button type="button" className={BTN_QUIET} onClick={onStartOver}>
           <Trans context="SittingFlow, button">Choose another practice
@@ -196,7 +198,7 @@ export default function SittingFlow({
         </Trans></button>
         {step.kind !== "review" && (
           <button type="button" className={BTN_PRIMARY} onClick={() => go(index + 1)}>
-            {isLastAsked ? "Review" : "Next"}
+            {isLastAsked ? t({ message: "Review", context: "journal sitting, button to the last step" }) : t({ message: "Next", context: "journal sitting, button to the next question" })}
           </button>
         )}
       </div>

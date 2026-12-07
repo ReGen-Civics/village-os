@@ -2,13 +2,11 @@
  * The review queue's batch limit and its withdraw refusals, read out of
  * client/src/pages/Review.tsx, which sits at the file-lines threshold.
  */
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 
 /** Where an admin changes the limit: the Game Mechanics tab, opened at that one dial. */
 export const CHANGE_LIMIT_HREF = "/admin?tab=variables&variable=org.proposal_change_limit";
-
-function changes(n: number): string {
-  return n === 1 ? "1 change" : `${n} changes`;
-}
 
 /**
  * The limit a batch meets, said before anybody accepts it. Rye, 2026-09-14:
@@ -20,10 +18,12 @@ function changes(n: number): string {
  * batch well inside it, "An admin can raise it." read as raising the batch.
  */
 export function limitSentence(limit: number, proposed: number, mayChange: boolean): string {
-  const parts = [`This village accepts up to ${changes(limit)} from one outside batch. This batch proposes ${proposed}.`];
+  const parts = [
+    i18n._(msg({ message: `This village accepts up to ${plural(limit, { one: "# change", other: "# changes" })} from one outside batch. This batch proposes ${proposed}.`, context: "review queue, the batch limit said before accepting" })),
+  ];
   if (proposed > limit) {
-    parts.push(`Every change past the first ${limit} will be blocked.`);
-    if (!mayChange) parts.push("An admin can raise the limit.");
+    parts.push(i18n._(msg({ message: `Every change past the first ${limit} will be blocked.`, context: "review queue, the batch is over the limit" })));
+    if (!mayChange) parts.push(i18n._(msg({ message: "An admin can raise the limit.", context: "review queue, who can raise the batch limit" })));
   }
   return parts.join(" ");
 }

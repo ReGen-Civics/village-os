@@ -44,6 +44,7 @@ import GrowingTextField from "@/components/form/GrowingTextField";
  * consent still shows the recognition its witness granted, badge bonus and all.
  */
 function ConsentedReward({ claim, decimals, pay }: { claim: QuestClaim; decimals: number; pay?: WorkPay | null }) {
+  const { t } = useLingui();
   const granted = claim.amount ?? 0;
   const credited = claim.credited ?? granted;
   const bonus = credited - granted;
@@ -58,6 +59,7 @@ function ConsentedReward({ claim, decimals, pay }: { claim: QuestClaim; decimals
    * never read as a quantity.
    */
   const show = (n: number) => formatTokenAmount(n, decimals);
+  const creditedWords = credited ? show(credited) : "";
   // Read once on mount: claiming the moment IS the check, so a re-render can
   // never re-open it, and two mounted copies cannot both play it. A consent
   // whose pay the reward moment names is celebrated there instead, once and on
@@ -89,7 +91,7 @@ function ConsentedReward({ claim, decimals, pay }: { claim: QuestClaim; decimals
             intensity="moment"
             size={88}
             seed={granted}
-            message={credited ? `Quest complete! +${show(credited)}` : "Quest complete!"}
+            message={credited ? t({ message: `Quest complete! +${creditedWords}`, context: "quest actions, celebration with the amount credited" }) : t({ message: "Quest complete!", context: "quest actions, celebration with no amount" })}
           />
         </span>
       )}
@@ -198,7 +200,7 @@ export default function QuestActions({
       const res = await gameFetch(`/api/game/quests/${questId}/claim`, { method: "POST" });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        setError(d.message ?? d.error ?? "That didn't go through. Try again.");
+        setError(d.message ?? d.error ?? t({ message: "That didn't go through. Try again.", context: "quest actions, when a request is refused" }));
         // And the claim is read again. The likeliest refusal is a claim this
         // member already holds, from a second tap or another tab.
         onChanged();
@@ -206,7 +208,7 @@ export default function QuestActions({
         onChanged();
       }
     } catch {
-      setError("That didn't go through. Try again.");
+      setError(t({ message: "That didn't go through. Try again.", context: "quest actions, when a request is refused" }));
     }
     setBusy(false);
   };
@@ -268,7 +270,7 @@ export default function QuestActions({
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        setError(d.message ?? d.error ?? "That didn't go through. Try again.");
+        setError(d.message ?? d.error ?? t({ message: "That didn't go through. Try again.", context: "quest actions, when a request is refused" }));
         // And the claim is read again, with the form left open on what was
         // typed. The likeliest refusal is a claim a steward decided meanwhile,
         // and the page should show that decision.
@@ -278,7 +280,7 @@ export default function QuestActions({
         onChanged();
       }
     } catch {
-      setError("That didn't go through. Try again.");
+      setError(t({ message: "That didn't go through. Try again.", context: "quest actions, when a request is refused" }));
     }
     setBusy(false);
   };
@@ -291,7 +293,7 @@ export default function QuestActions({
           disabled={busy}
           className="inline-flex items-center gap-2 text-sm font-semibold bg-teal-deep text-white px-4 py-2 rounded-lg hover:bg-teal-deep-dark disabled:opacity-50 transition-colors pointer-coarse:min-h-11"
         >
-          <SeedGlint className="w-4 h-4" /> {busy ? "Taking it…" : "Take this Quest"}
+          <SeedGlint className="w-4 h-4" /> {busy ? t({ message: "Taking it…", context: "quest actions, take button while taking" }) : t({ message: "Take this Quest", context: "quest actions, take button" })}
         </button>
       ) : claim.status === "claimed" ? (
         showSubmit ? (

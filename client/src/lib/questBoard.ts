@@ -8,6 +8,8 @@
  * story layer existed renders from description and impact alone.
  */
 
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import { hashString, sceneStopsFor, type SceneStop } from "@shared/questScenes";
 import type { StageRule } from "@shared/gameConfig";
 import type { WorkPay } from "@shared/workValue";
@@ -331,12 +333,15 @@ export function gateLabel(
 ): string | null {
   if (q.minStage) {
     const s = (stages ?? []).find((x) => x.id === q.minStage);
-    return `Opens at ${s?.name ?? q.minStage}`;
+    const stage = s?.name ?? q.minStage;
+    return i18n._(msg({ message: `Opens at ${stage}`, context: "quest card, what opens a gated quest, a stage" }));
   }
   if (q.requiresRole) {
-    return q.roleRequired ? `Held for: ${q.roleRequired}` : "Held for a village role";
+    return q.roleRequired
+      ? i18n._(msg({ message: `Held for: ${q.roleRequired}`, context: "quest card, what opens a gated quest, a named role" }))
+      : i18n._(msg({ message: "Held for a village role", context: "quest card, what opens a gated quest, a role the village chooses" }));
   }
-  if (q.roleRequired) return `Asks for: ${q.roleRequired}`;
+  if (q.roleRequired) return i18n._(msg({ message: `Asks for: ${q.roleRequired}`, context: "quest card, what a quest asks of the person" }));
   return null;
 }
 
@@ -355,17 +360,17 @@ export function gateFix(
   const rule = (stages ?? []).find((x) => x.id === q.minStage)?.rule;
   switch (rule?.type) {
     case "account":
-      return "Create your account to get there.";
+      return i18n._(msg({ message: "Create your account to get there.", context: "quest card, the step that reaches a stage, account" }));
     case "training-complete":
-      return "Finish community training to get there.";
+      return i18n._(msg({ message: "Finish community training to get there.", context: "quest card, the step that reaches a stage, training" }));
     case "membership":
-      return `Sign the ${commitment} to get there.`;
+      return i18n._(msg({ message: `Sign the ${commitment} to get there.`, context: "quest card, the step that reaches a stage, membership" }));
     case "quests":
-      return `Complete ${rule.min} ${rule.min === 1 ? "Quest" : "Quests"} to get there.`;
+      return i18n._(msg({ message: `Complete ${plural(rule.min, { one: "# Quest", other: "# Quests" })} to get there.`, context: "quest card, the step that reaches a stage, finishing quests" }));
     case "role":
-      return "Take on a role on the org chart to get there.";
+      return i18n._(msg({ message: "Take on a role on the org chart to get there.", context: "quest card, the step that reaches a stage, a role" }));
     case "granted":
-      return "The village grants this stage.";
+      return i18n._(msg({ message: "The village grants this stage.", context: "quest card, the step that reaches a stage, granted by the village" }));
     default:
       return null;
   }
@@ -393,9 +398,9 @@ export function relativeWhen(iso: string | null | undefined, now: Date): string 
   const t = new Date(iso).getTime();
   if (Number.isNaN(t)) return "";
   const days = Math.floor((now.getTime() - t) / 86_400_000);
-  if (days <= 0) return "today";
-  if (days === 1) return "yesterday";
-  return `${days} days ago`;
+  if (days <= 0) return i18n._(msg({ message: "today", context: "quest list, how long ago, same day" }));
+  if (days === 1) return i18n._(msg({ message: "yesterday", context: "quest list, how long ago, one day" }));
+  return i18n._(msg({ message: plural(days, { one: "# day ago", other: "# days ago" }), context: "quest list, how long ago, several days" }));
 }
 
 /** The board's filters (decision 5). "All" means the filter is off. */
@@ -408,6 +413,7 @@ export interface BoardFilters {
   place: string;
 }
 
+// i18n-ok: key, the filter-off value the board compares by; the chips that draw it are in pages/Quests.tsx
 export const NO_FILTERS: BoardFilters = { circle: "All", difficulty: "All", goal: "All", place: "All" };
 
 /** Narrow the board by its chips. Keeps the board's order: a filter narrows, it never re-ranks. */

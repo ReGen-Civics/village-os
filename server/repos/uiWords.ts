@@ -297,7 +297,9 @@ export async function publishWaiting(pool: Pool, opts: PublishOptions): Promise<
       await conn.query("SELECT `id` FROM `ui_word_changes` WHERE `msg_id` = ? AND `locale` = ? AND `state` IN ('waiting', 'live') FOR UPDATE", [row.msgId, row.locale]);
       if (row.wordsJson === null) {
         await conn.query("UPDATE `ui_word_changes` SET `state` = 'replaced', `ended_at` = NOW() WHERE `msg_id` = ? AND `locale` = ? AND `state` = 'live'", [row.msgId, row.locale]);
-        const [r] = await conn.query<ResultSetHeader>("UPDATE `ui_word_changes` SET `state` = 'replaced', `ended_at` = NOW(), `publish_run` = ? WHERE `id` = ? AND `state` = 'waiting'", [opts.runId, row.id]);
+        // `live_at` says when the platform's words came back, so the history can say the put-back went live; before
+        // 7 Dec 2026 it read "Replaced by a newer change" when nothing newer existed.
+        const [r] = await conn.query<ResultSetHeader>("UPDATE `ui_word_changes` SET `state` = 'replaced', `live_at` = NOW(), `ended_at` = NOW(), `publish_run` = ? WHERE `id` = ? AND `state` = 'waiting'", [opts.runId, row.id]);
         if (r.affectedRows === 1) went.push({ id: row.id, msgId: row.msgId, locale: row.locale, madeBy: row.madeBy, kind: "put_back" });
         continue;
       }

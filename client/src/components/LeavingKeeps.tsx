@@ -20,6 +20,8 @@
  */
 import { useEffect, useState } from "react";
 import { Banknote} from "lucide-react";
+import { useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
 import { CouncilCircle } from "@/components/sacred/living";
 import { authToken } from "@/lib/gameApi";
 import {
@@ -32,7 +34,7 @@ import {
 } from "@shared/cashOwed";
 
 /** The sentence both doors carry about a vote already cast. */
-export const VOTE_CAST_STAYS = "A vote you already cast on an open ballot still counts when it closes.";
+export const VOTE_CAST_STAYS = msg({ message: "A vote you already cast on an open ballot still counts when it closes.", context: "leaving the village, the line about a vote already cast" });
 
 /** How many cash payments the village still owes the signed-in member; null until read, or when the read fails. */
 export function useUnpaidCash(enabled: boolean): number | null {
@@ -86,10 +88,11 @@ export function CashOwedNotice({
 
 /** The vote line, at both doors. */
 export function VotesCastNotice() {
+  const { i18n } = useLingui();
   return (
     <p data-leaving-votes="" className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
       <CouncilCircle className="size-3.5" aria-hidden="true" />
-      {VOTE_CAST_STAYS}
+      {i18n._(VOTE_CAST_STAYS)}
     </p>
   );
 }

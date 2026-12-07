@@ -43,6 +43,7 @@ describe("the shortcuts button on the founding team's pages", () => {
     expect(isFoundingRoute(path)).toBe(false);
     at(path);
     expect(screen.getByRole("button", { name: "Open help" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Fixes & features" })).toBeTruthy();
+    // Fixes & features is a row of the corner's menu since 7 Dec 2026.
+    expect(screen.getByRole("menuitem", { name: /Fixes & features/, hidden: true })).toBeTruthy();
   });
 });

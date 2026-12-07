@@ -145,6 +145,8 @@ The link is built server-side from the stored page address: parse it as a URL, r
 
 ## 3. The phone's corners
 
+**Changed 7 Dec 2026.** Rye: "weave in the fixes and features button into the Scarlet button so that when we click on that we see the various character and the fixes and features button which needs a better icon to say what it does." Fixes & features is now the row nearest the button in the companions' menu (`cornerRows`, `client/src/components/mobile/MobileFab.tsx`), at every width, for a visitor too. The phone's round button on the right is gone everywhere the companions stand; Admin keeps it (`FixDeskRoot`). The mark is a wrench and a spark (`FixesMark`). The rest of this section is the 4 Dec layout it replaced, kept for its rules.
+
 Rye: "agents on the left and fab on the right".
 
 Below `md`:

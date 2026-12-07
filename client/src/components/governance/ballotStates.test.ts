@@ -39,10 +39,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import { BALLOT_METHODS, VOTE_CHOICES } from "@shared/governanceEngine";
 import { DECISION_OUTCOME_COPY } from "./DecisionOutcome";
 import { VOTER_ROLL_CHOICES, choiceMark } from "./VoterRoll";
-import { i18n } from "@lingui/core";
 import { DECISION_METHOD_TIPS, DECISION_WEIGHT_TIPS } from "@/pages/Decision";
 
 const ROOT = path.resolve(__dirname, "../../../..");
@@ -100,11 +100,11 @@ describe("the decision surfaces speak every state the server can send", () => {
     expect(missing, `no tip for ballot method(s): ${missing.join(", ")}`).toEqual([]);
 
     const src = fs.readFileSync(path.join(ROOT, "client/src/pages/Decision.tsx"), "utf8");
-    const m = src.match(/const UNKNOWN_METHOD_TIP\s*=\s*\n?\s*"([^"]+)"/);
+    const m = src.match(/const UNKNOWN_METHOD_TIP\s*=\s*msg\(\{\s*message:\s*"([^"]+)"/);
     expect(m, "UNKNOWN_METHOD_TIP was not found in Decision.tsx").toBeTruthy();
     const fallback = m![1];
     // It used to be METHOD_TIP.custom, which describes one specific rule.
-    expect(Object.values(DECISION_METHOD_TIPS)).not.toContain(fallback);
+    expect(Object.values(DECISION_METHOD_TIPS).map((d) => i18n._(d))).not.toContain(fallback);
   });
 
   it("the decision page explains every weight mode, and never explains the wrong one", () => {
@@ -112,10 +112,10 @@ describe("the decision surfaces speak every state the server can send", () => {
       expect(DECISION_WEIGHT_TIPS, `no tip for weight mode ${mode}`).toHaveProperty(mode);
     }
     const src = fs.readFileSync(path.join(ROOT, "client/src/pages/Decision.tsx"), "utf8");
-    const m = src.match(/const UNKNOWN_WEIGHT_TIP\s*=\s*\n?\s*"([^"]+)"/);
+    const m = src.match(/const UNKNOWN_WEIGHT_TIP\s*=\s*msg\(\{\s*message:\s*"([^"]+)"/);
     expect(m, "UNKNOWN_WEIGHT_TIP was not found in Decision.tsx").toBeTruthy();
     // It used to be WEIGHT_MODE_TIP.equal, which tells a member every vote on
     // the roll weighs the same. On a token ballot that is simply false.
-    expect(Object.values(DECISION_WEIGHT_TIPS)).not.toContain(m![1]);
+    expect(Object.values(DECISION_WEIGHT_TIPS).map((d) => i18n._(d))).not.toContain(m![1]);
   });
 });

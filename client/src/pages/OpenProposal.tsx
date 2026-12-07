@@ -29,6 +29,8 @@ import { AboutYouView, type ServedAboutYou } from "@/components/openProposal/Abo
 import { AttachedView, type ServedAttachments } from "@/components/openProposal/ProposalAttachments";
 import { VoiceHeard, type ServedVoice } from "@/components/voice/VoiceHeard";
 import { useLingui, Trans } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n as appI18n } from "@lingui/core";
 import { APPLICANT_NOTE_MAX } from "@shared/applicantWords";
 import { CardSideBySide } from "@/components/openProposal/RoleCardBridge";
 import PieceSuggestionsReview from "@/components/roleCard/PieceSuggestionsReview";
@@ -55,8 +57,8 @@ import ConsentSeal from "@/components/governance/ConsentSeal";
 
 /** Decider calm: the one lit door, when the circle asked the reader and the answer is still open. */
 const TURN_WORDS = {
-  consent: "Go to the circle's answer",
-  consentLine: "The circle asked you, and your answer is still open.",
+  consent: msg({ message: "Go to the circle's answer", context: "open proposal, the lit door for a holder the circle asked" }),
+  consentLine: msg({ message: "The circle asked you, and your answer is still open.", context: "open proposal, the line under the lit door" }),
 } as const;
 import ReviewPanel from "@/components/review/ReviewPanel";
 import Walkthrough from "@/components/openProposal/Walkthrough";
@@ -424,7 +426,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
                 ) : (
                   <>
                     {DW.fromOutside}
-                    {p.season ? ` ${p.season.name ?? "The season"} starts on ${civilDayWords(p.season.startsOn)}.` : ""}
+                    {p.season ? ` ${p.season.name ?? t({ message: "The season", context: "open proposal, the season's name when it has none" })} starts on ${civilDayWords(p.season.startsOn)}.` : ""}
                   </>
                 )}
               </p>
@@ -531,7 +533,7 @@ export function OpenProposalBody({ id, Frame = Layout, back: backLink, bare = fa
             {/* Decider calm: the one lit door, for a holder the circle asked who has not answered.
                 It leads to the round and chooses nothing in it. */}
             {p.status === "confirmed" && p.consent.you.mayAnswer && (
-              <YourTurn shape="sticky" to="#op-round" label={TURN_WORDS.consent} line={TURN_WORDS.consentLine} />
+              <YourTurn shape="sticky" to="#op-round" label={appI18n._(TURN_WORDS.consent)} line={appI18n._(TURN_WORDS.consentLine)} />
             )}
             {(p.status === "confirmed" || p.status === "adopted") && (
               <div id="op-round" className="scroll-mt-24 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">

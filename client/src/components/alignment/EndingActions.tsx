@@ -17,6 +17,7 @@
  * nobody; agreement ends them once every party asks.
  */
 import { useId, useState } from "react";
+import { useLingui } from "@lingui/react/macro";
 import { ENDINGS_WORDS } from "@shared/alignments";
 import { endByAgreement, giveNotice, takeBackEnding, type PartyActs } from "./alignmentsApi";
 
@@ -39,6 +40,7 @@ function PartyEnding({
   asVillage: boolean;
   onDone?: () => void;
 }) {
+  const { t } = useLingui();
   const [asking, setAsking] = useState<"notice" | "agreement" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -49,7 +51,7 @@ function PartyEnding({
     const a = await go();
     setBusy(false);
     if (!a.ok) {
-      setError(a.error ?? "That did not go through. Try again.");
+      setError(a.error ?? t({ message: "That did not go through. Try again.", context: "ending aligned terms, a notice or an ask failed" }));
       return;
     }
     setAsking(null);

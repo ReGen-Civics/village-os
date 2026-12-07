@@ -99,14 +99,20 @@ export function LensSheet({
   };
 
   const preview = (): string | null => {
-    if (id === "gk") return gk?.has ? `I'll let your lines (${gk.profile}) and your Human Design type (${gk.hdType}) shape how I put things, lightly, and I'll say so when I do.` : null;
+    if (id === "gk") {
+      if (!gk?.has) return null;
+      const profile = gk.profile;
+      const hdType = gk.hdType;
+      return t({ message: `I'll let your lines (${profile}) and your Human Design type (${hdType}) shape how I put things, lightly, and I'll say so when I do.`, context: "companion welcome, lens sheet, preview of what the Gene Keys lens does" });
+    }
     if (id === "vedic") return moon && moon.rashi !== null ? lensNote("vedic", { rashi: moon.rashi, nakshatra: moon.nakshatra }).replace("Their", "Your").replace("Keep your tone", "I'll keep my tone") : null;
     if (id === "type") {
       if (!enneagram && !four.trim() && !useFive) return null;
       const n = lensNote("type", { enneagram: enneagram ? Number(enneagram) : null, four: /^[EI][SN][TF][JP]$/i.test(four.trim()) ? four.trim().toUpperCase() : null, bigFive: useFive ? five : null });
       return n || null;
     }
-    return own.trim() ? `I'll remember, in your words: "${own.trim()}"` : null;
+    const ownWords = own.trim();
+    return ownWords ? t({ message: `I'll remember, in your words: "${ownWords}"`, context: "companion welcome, lens sheet, preview of the own words lens" }) : null;
   };
 
   const save = async () => {

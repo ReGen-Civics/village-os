@@ -31,6 +31,7 @@ import {
   attributionLine,
   type PlacePhoto,
 } from "@shared/placePhotos";
+import { i18n } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 /** The round buttons over the picture (back, next, close); each adds its place. */
@@ -129,13 +130,13 @@ export default function PhotoViewer({
       const res = await fetch(path, { method, headers: jsonHeaders(), body: body === undefined ? undefined : JSON.stringify(body) });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
-        onSay(payload?.error || REPORT_FAILED);
+        onSay(payload?.error || i18n._(REPORT_FAILED));
         return;
       }
       onSay(payload?.fresh === false ? already : ok);
       onChanged();
     } catch {
-      onSay(REPORT_FAILED);
+      onSay(i18n._(REPORT_FAILED));
     } finally {
       setBusy(false);
     }

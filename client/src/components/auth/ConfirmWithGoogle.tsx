@@ -13,6 +13,9 @@
  * A member with a password sees exactly the password box they always had.
  */
 import { useEffect, useState } from "react";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { authToken } from "@/lib/gameApi";
 import { GoogleMark } from "./GoogleSignInButton";
 
@@ -31,22 +34,29 @@ export interface IdentityConfirmState {
 }
 
 /** Every reason the callback sends back on this path, in words. */
-const RETURN_REFUSALS: Record<string, string> = {
-  cancelled: "The Google confirmation was cancelled. Nothing has changed.",
-  not_linked:
-    "That Google account is not the one connected to your account here. Confirm with the Google account you sign in with.",
-  has_password: "Your account has a password. Confirm with your password.",
-  account_unavailable: "That account cannot be confirmed right now. Nothing has changed.",
-  rate_limited: "Too many attempts from this connection. Wait a few minutes and try again.",
-  bad_state: "The Google confirmation took too long to finish. Start again.",
-  not_configured: "Google sign-in is not set up on this village.",
+const RETURN_REFUSALS: Record<string, MessageDescriptor> = {
+  cancelled: msg({ message: "The Google confirmation was cancelled. Nothing has changed.", context: "confirm with Google, the member cancelled at Google" }),
+  not_linked: msg({
+    message: "That Google account is not the one connected to your account here. Confirm with the Google account you sign in with.",
+    context: "confirm with Google, the Google account is not the one linked",
+  }),
+  has_password: msg({ message: "Your account has a password. Confirm with your password.", context: "confirm with Google, the account has a password" }),
+  account_unavailable: msg({ message: "That account cannot be confirmed right now. Nothing has changed.", context: "confirm with Google, the account is unavailable" }),
+  rate_limited: msg({ message: "Too many attempts from this connection. Wait a few minutes and try again.", context: "confirm with Google, too many attempts" }),
+  bad_state: msg({ message: "The Google confirmation took too long to finish. Start again.", context: "confirm with Google, the round trip took too long" }),
+  not_configured: msg({ message: "Google sign-in is not set up on this village.", context: "confirm with Google, this village has no Google sign-in" }),
 };
-const RETURN_FALLBACK = "The Google confirmation did not finish. Nothing has changed. Try again.";
+const RETURN_FALLBACK = msg({ message: "The Google confirmation did not finish. Nothing has changed. Try again.", context: "confirm with Google, any other reason it did not finish" });
 
-export const CONFIRMED_WITH_GOOGLE = "Google confirmed it is you. This lasts five minutes and works once.";
+export const CONFIRMED_WITH_GOOGLE = msg({
+  message: "Google confirmed it is you. This lasts five minutes and works once.",
+  context: "confirm with Google, after a confirmation",
+});
 
-export const NO_WAY_TO_CONFIRM =
-  "Your account has no password, and this village has no other way to confirm it is you. Set a password, then come back.";
+export const NO_WAY_TO_CONFIRM = msg({
+  message: "Your account has no password, and this village has no other way to confirm it is you. Set a password, then come back.",
+  context: "confirm with Google, the member has no way to confirm",
+});
 
 export function useIdentityConfirm(action: ConfirmAction): IdentityConfirmState {
   const [confirmWith, setConfirmWith] = useState<ConfirmWith | null>(null);
@@ -79,7 +89,7 @@ export function useIdentityConfirm(action: ConfirmAction): IdentityConfirmState 
     const word = params.get("google_confirm");
     if (word === action) setConfirmed(true);
     else if (word === "error" && params.get("for") === action) {
-      setReturnError(RETURN_REFUSALS[params.get("reason") ?? ""] ?? RETURN_FALLBACK);
+      setReturnError(i18n._(RETURN_REFUSALS[params.get("reason") ?? ""] ?? RETURN_FALLBACK));
     } else return;
     // Off the address bar, so a reload or a shared link does not claim a
     // confirmation the server has since spent.
@@ -106,7 +116,7 @@ export function ConfirmWithGoogleButton({ action }: { action: ConfirmAction }) {
       className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-card-foreground hover:shadow-md transition-shadow"
     >
       <GoogleMark />
-      Confirm with Google
+      <Trans context="confirm with Google, the button">Confirm with Google</Trans>
     </a>
   );
 }
@@ -132,7 +142,7 @@ export function IdentityConfirmField({
 }) {
   if (state.confirmWith === "google") {
     return state.confirmed ? (
-      <p role="status" className="text-xs text-card-foreground">{CONFIRMED_WITH_GOOGLE}</p>
+      <p role="status" className="text-xs text-card-foreground">{i18n._(CONFIRMED_WITH_GOOGLE)}</p>
     ) : (
       <ConfirmWithGoogleButton action={action} />
     );
@@ -140,9 +150,9 @@ export function IdentityConfirmField({
   if (state.confirmWith === "none") {
     return (
       <p className="text-xs text-muted-foreground">
-        {NO_WAY_TO_CONFIRM}{" "}
+        {i18n._(NO_WAY_TO_CONFIRM)}{" "}
         <a href="/forgot-password" className="underline">
-          Set a password
+          <Trans context="confirm with Google, link to set a password">Set a password</Trans>
         </a>
       </p>
     );

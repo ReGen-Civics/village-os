@@ -10,6 +10,8 @@
  * approved design's, Cormorant Garamond over Jost (both already shipped by
  * main.tsx), set as two properties the shared picture reads back.
  */
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { formatMoney } from "@shared/money";
 import { CONTRIBUTION_WORDS, type SeasonSummary, type ShareChoices } from "@shared/seasonSummary";
 import { amountText, firstName, seasonSpan, termText } from "@/lib/seasonCard";
@@ -18,7 +20,7 @@ import type { CSSProperties } from "react";
 
 const FACES = {
   "--card-display": "'Cormorant Garamond', Georgia, serif",
-  "--card-body": "Jost, system-ui, sans-serif",
+  "--card-body": "Jost, system-ui, sans-serif", // i18n-ok: a CSS font stack, not words
   fontFamily: "var(--card-body)",
 } as CSSProperties;
 const DISPLAY = { fontFamily: "var(--card-display)" };
@@ -27,15 +29,17 @@ function Heading({ children, shared }: { children: string; shared: boolean }) {
   return (
     <div className="flex flex-wrap items-baseline gap-2">
       <h4 className="text-xs font-semibold uppercase tracking-widest text-notice">{children}</h4>
-      {!shared && <span className="text-xs text-muted-foreground">Only you see this</span>}
+      {!shared && <span className="text-xs text-muted-foreground"><Trans context="season summary card: beside a heading the member left out of the shared picture">Only you see this</Trans></span>}
     </div>
   );
 }
 
 export default function SeasonSummaryCard({ summary, choices }: { summary: SeasonSummary; choices: ShareChoices }) {
   const s = summary;
+  const { t } = useLingui();
   const thanks = useTokenName();
   const who = firstName(s.member.name);
+  const { sentNotes, receivedNotes, people } = s.gratitude;
   const earned = [...s.tokens, ...s.voice];
   const nothingYet =
     earned.length === 0 && s.cash.length === 0 && s.top.length === 0 && s.badges.length === 0 &&
@@ -52,24 +56,24 @@ export default function SeasonSummaryCard({ summary, choices }: { summary: Seaso
           {s.season.name} · {seasonSpan(s.season)}
         </p>
         <h3 id="season-summary-title" style={DISPLAY} className="text-4xl font-semibold sm:text-5xl">
-          {who ? `${who}'s season` : "Your season"}
+          {who ? t({ message: `${who}'s season`, context: "season summary card: title, the member's first name" }) : t({ message: "Your season", context: "season summary card: title, when the member has no name" })}
         </h3>
-        {!s.season.closed && <p className="text-sm text-muted-foreground">This season is still running. The summary so far.</p>}
+        {!s.season.closed && <p className="text-sm text-muted-foreground"><Trans context="season summary card: under the title while the season is open">This season is still running. The summary so far.</Trans></p>}
       </header>
 
       {nothingYet && (
         <p className="text-center text-sm text-muted-foreground">
-          Nothing was recorded for you in this season. The next one is yours to fill.
+          <Trans context="season summary card: when nothing was recorded for the member">Nothing was recorded for you in this season. The next one is yours to fill.</Trans>
         </p>
       )}
 
       {earned.length > 0 && (
         <section className="space-y-2">
-          <Heading shared={choices.earnings}>What you earned</Heading>
+          <Heading shared={choices.earnings}>{t({ message: "What you earned", context: "season summary card: heading over the tokens earned" })}</Heading>
           <ul className="flex flex-wrap gap-2">
-            {earned.map((t) => (
-              <li key={t.token} className="rounded-full border border-border px-4 py-1.5 text-sm">
-                <span className="font-semibold">{amountText(t.amount)}</span> {t.name}
+            {earned.map((tk) => (
+              <li key={tk.token} className="rounded-full border border-border px-4 py-1.5 text-sm">
+                <span className="font-semibold">{amountText(tk.amount)}</span> {tk.name}
               </li>
             ))}
           </ul>
@@ -78,14 +82,17 @@ export default function SeasonSummaryCard({ summary, choices }: { summary: Seaso
 
       {s.cash.length > 0 && (
         <section className="space-y-2">
-          <Heading shared={choices.cash}>Cash</Heading>
+          <Heading shared={choices.cash}>{t({ message: "Cash", context: "season summary card: heading over the money earned and paid" })}</Heading>
           <ul className="space-y-1 text-sm">
-            {s.cash.map((c) => (
-              <li key={c.currency}>
-                <span className="font-semibold">{formatMoney(c.earnedMinor, c.currency)}</span> earned,{" "}
-                {formatMoney(c.paidMinor, c.currency)} paid so far
-              </li>
-            ))}
+            {s.cash.map((c) => {
+              const earnedAmount = formatMoney(c.earnedMinor, c.currency);
+              const paidAmount = formatMoney(c.paidMinor, c.currency);
+              return (
+                <li key={c.currency}>
+                  <Trans context="season summary card: cash, an amount earned and an amount paid so far"><span className="font-semibold">{earnedAmount}</span> earned, {paidAmount} paid so far</Trans>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
@@ -94,16 +101,22 @@ export default function SeasonSummaryCard({ summary, choices }: { summary: Seaso
         <section className="space-y-2">
           <Heading shared={choices.gratitude}>{thanks}</Heading>
           <p className="text-sm">
-            You sent {s.gratitude.sentNotes} {s.gratitude.sentNotes === 1 ? "note" : "notes"}
-            {s.gratitude.people > 0 ? ` to ${s.gratitude.people} ${s.gratitude.people === 1 ? "person" : "people"}` : ""}, and
-            received {s.gratitude.receivedNotes}.
+            {s.gratitude.people > 0
+              ? t({
+                  message: `You sent ${plural(sentNotes, { one: "# note", other: "# notes" })} to ${plural(people, { one: "# person", other: "# people" })}, and received ${receivedNotes}.`,
+                  context: "season summary card: thanks notes sent to some people, and the number received",
+                })
+              : t({
+                  message: `You sent ${plural(sentNotes, { one: "# note", other: "# notes" })}, and received ${receivedNotes}.`,
+                  context: "season summary card: thanks notes sent, and the number received",
+                })}
           </p>
         </section>
       )}
 
       {s.top.length > 0 && (
         <section className="space-y-2">
-          <Heading shared>What you carried</Heading>
+          <Heading shared>{t({ message: "What you carried", context: "season summary card: heading over the roles and work the member carried" })}</Heading>
           <ol className="space-y-2">
             {s.top.map((c) => (
               <li key={`${c.kind}:${c.id}`} className="rounded-xl border border-border bg-muted p-4">
@@ -118,7 +131,7 @@ export default function SeasonSummaryCard({ summary, choices }: { summary: Seaso
 
       {s.badges.length > 0 && (
         <section className="space-y-2">
-          <Heading shared>Badges</Heading>
+          <Heading shared>{t({ message: "Badges", context: "season summary card: heading over the badges" })}</Heading>
           <ul className="flex flex-wrap gap-2">
             {s.badges.map((b) => (
               <li key={b.id} className="rounded-full border border-notice px-4 py-1.5 text-sm text-notice">
@@ -129,7 +142,7 @@ export default function SeasonSummaryCard({ summary, choices }: { summary: Seaso
         </section>
       )}
 
-      <p style={DISPLAY} className="text-center text-2xl italic text-notice">Thank you for the season</p>
+      <p style={DISPLAY} className="text-center text-2xl italic text-notice"><Trans context="season summary card: closing line">Thank you for the season</Trans></p>
     </article>
   );
 }

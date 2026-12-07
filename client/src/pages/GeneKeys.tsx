@@ -41,6 +41,8 @@ import { BTN_GOLD, BTN_LINK, BTN_PLAIN, EYEBROW, HINT, INPUT } from "@/component
 import { useGuideName } from "@/hooks/useGuideName";
 import { guideNameAtSentenceStart } from "@shared/guideName";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
 import MicInput from "@/components/form/MicInput";
 
 type Step = "form" | "choose" | "result" | "share" | "done";
@@ -52,17 +54,19 @@ type Step = "form" | "choose" | "result" | "share" | "done";
  * night wraps, so it is two spans of the same calendar day.
  */
 export const PARTS = [
-  { id: "morning", label: "Morning", spans: [[300, 719]] },
-  { id: "afternoon", label: "Afternoon", spans: [[720, 1019]] },
-  { id: "evening", label: "Evening", spans: [[1020, 1259]] },
-  { id: "night", label: "Night", spans: [[0, 299], [1260, 1439]] },
-  { id: "unknown", label: "No idea", spans: [[0, 1439]] },
+  { id: "morning", label: msg({ message: "Morning", context: "gene keys, part of the day a member was born in" }), spans: [[300, 719]] },
+  { id: "afternoon", label: msg({ message: "Afternoon", context: "gene keys, part of the day a member was born in" }), spans: [[720, 1019]] },
+  { id: "evening", label: msg({ message: "Evening", context: "gene keys, part of the day a member was born in" }), spans: [[1020, 1259]] },
+  { id: "night", label: msg({ message: "Night", context: "gene keys, part of the day a member was born in" }), spans: [[0, 299], [1260, 1439]] },
+  { id: "unknown", label: msg({ message: "No idea", context: "gene keys, part of the day a member was born in" }), spans: [[0, 1439]] },
 ] as const;
 type Part = (typeof PARTS)[number]["id"];
 
 /** The words a member sends to whoever was there, through their own phone's share sheet. Nothing reaches the village. */
-const ASK_WORDS =
-  "Hi! Do you remember roughly what time I was born? Morning, afternoon, evening or night is enough. I'm finding my Gene Keys and the time changes the result.";
+const ASK_WORDS = msg({
+  message: "Hi! Do you remember roughly what time I was born? Morning, afternoon, evening or night is enough. I'm finding my Gene Keys and the time changes the result.",
+  context: "gene keys, the text a member sends to whoever was there at their birth",
+});
 
 interface Picked {
   chart: Chart;
@@ -107,7 +111,7 @@ export default function GeneKeysPage() {
   // Where to go after (`?next=`, an internal path only): the session card's invitation sends a member here
   // from a live room and brings them back to it.
   const next = internalPath(new URLSearchParams(useSearch()).get("next"));
-  const backWords = next?.startsWith("/sessions/") ? "Back to the session" : "Back where you were";
+  const backWords = next?.startsWith("/sessions/") ? t({ message: "Back to the session", context: "gene keys, back link when the member came from a live session" }) : t({ message: "Back where you were", context: "gene keys, back link when the member came from another page" });
   // Reached from a session card's invitation, the last step also asks the card's own yes (ShareChoices).
   const fromCard = !!next?.startsWith("/sessions/");
   // Every box starts as the member left it last time; nothing is ticked for somebody new.
@@ -158,9 +162,9 @@ export default function GeneKeysPage() {
   if (!user) return <SignInToSee moduleId="gene-keys" name="Gene Keys" />;
 
   const read = () => {
-    if (!date) return setProblem("Add your birth date to continue.");
-    if (!unknownTime && !time) return setProblem("Add your birth time, or tick that you don't know it.");
-    if (!place) return setProblem("Pick your birth town from the list, or the nearest one with the same clock.");
+    if (!date) return setProblem(t({ message: "Add your birth date to continue.", context: "gene keys, form problem when the birth date is missing" }));
+    if (!unknownTime && !time) return setProblem(t({ message: "Add your birth time, or tick that you don't know it.", context: "gene keys, form problem when the birth time is missing" }));
+    if (!place) return setProblem(t({ message: "Pick your birth town from the list, or the nearest one with the same clock.", context: "gene keys, form problem when the birth town is missing" }));
     setProblem(null);
     setWorking(true);
     // Let "Reading the sky" paint before the scan, which takes a moment on a slow phone.
@@ -190,7 +194,7 @@ export default function GeneKeysPage() {
           setStep("choose");
         }
       } catch {
-        setProblem("That date could not be read. Check it and try again.");
+        setProblem(t({ message: "That date could not be read. Check it and try again.", context: "gene keys, form problem when the chart could not be worked out" }));
       } finally {
         setWorking(false);
       }
@@ -210,7 +214,7 @@ export default function GeneKeysPage() {
       setBadge(saved.badgeEarned);
       setStep("done");
     } catch (e) {
-      setProblem(e instanceof GeneKeysRefusal ? e.message : "Your lines did not save. Try again.");
+      setProblem(e instanceof GeneKeysRefusal ? e.message : t({ message: "Your lines did not save. Try again.", context: "gene keys, problem when saving fails" }));
     } finally {
       setWorking(false);
     }
@@ -227,16 +231,16 @@ export default function GeneKeysPage() {
                 <Trans context="GeneKeys, h1">When and where were you born?
               </Trans></h1>
               <label className="flex flex-col gap-1.5 text-sm font-medium">
-                Birth date
+                <Trans context="gene keys, form field label">Birth date</Trans>
                 <input className={INPUT} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
               </label>
               <label className="flex flex-col gap-1.5 text-sm font-medium">
-                Birth time
+                <Trans context="gene keys, form field label">Birth time</Trans>
                 <input className={INPUT} type="time" value={time} disabled={unknownTime} onChange={(e) => setTime(e.target.value)} />
               </label>
               <label className="flex min-h-11 items-center gap-3 text-base">
                 <input type="checkbox" className="h-5 w-5 accent-notice" checked={unknownTime} onChange={(e) => setUnknownTime(e.target.checked)} />
-                I don't know my birth time
+                <Trans context="gene keys, form checkbox label">I don't know my birth time</Trans>
               </label>
               {unknownTime ? (
                 <fieldset className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
@@ -250,7 +254,7 @@ export default function GeneKeysPage() {
                         }`}
                       >
                         <input type="radio" name="gk-part" className="sr-only" checked={part === x.id} onChange={() => setPart(x.id)} />
-                        {x.label}
+                        {i18n._(x.label)}
                       </label>
                     ))}
                   </div>
@@ -261,11 +265,11 @@ export default function GeneKeysPage() {
                     onClick={async () => {
                       try {
                         if (navigator.share) {
-                          await navigator.share({ text: ASK_WORDS });
-                          setAsked("Sent. Come back when they answer.");
+                          await navigator.share({ text: i18n._(ASK_WORDS) });
+                          setAsked(t({ message: "Sent. Come back when they answer.", context: "gene keys, note after the ask-someone message was shared" }));
                         } else {
-                          await navigator.clipboard.writeText(ASK_WORDS);
-                          setAsked("Copied. Paste it to whoever was there.");
+                          await navigator.clipboard.writeText(i18n._(ASK_WORDS));
+                          setAsked(t({ message: "Copied. Paste it to whoever was there.", context: "gene keys, note after the ask-someone message was copied" }));
                         }
                       } catch {
                         // A share sheet the member closed is not an error.
@@ -328,10 +332,10 @@ export default function GeneKeysPage() {
               <p className={HINT}><Trans context="GeneKeys, p">We keep your lines and keys. Your birth details never leave this device.</Trans></p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={BTN_GOLD} disabled={working} onClick={read}>
-                  {working ? "Reading the sky" : "Show my lines"}
+                  {working ? t({ message: "Reading the sky", context: "gene keys, form button while working out the chart" }) : t({ message: "Show my lines", context: "gene keys, form button that works out the chart" })}
                 </button>
                 <Link href={next ?? "/profile"} className={BTN_PLAIN}>
-                  {next ? backWords : "Back to your profile"}
+                  {next ? backWords : t({ message: "Back to your profile", context: "gene keys, form link back to the profile" })}
                 </Link>
               </div>
               <p className="text-xs text-muted-foreground"><Trans context="GeneKeys, p">Town data: GeoNames (CC BY 4.0)</Trans></p>
@@ -342,12 +346,12 @@ export default function GeneKeysPage() {
             <section aria-labelledby="gk-choose-h" className="flex flex-col gap-4">
               <p className={EYEBROW}><Trans context="GeneKeys, p">Step 1 of 2 · One more check</Trans></p>
               <h1 id="gk-choose-h" tabIndex={-1} className="font-display text-4xl focus:outline-none">
-                {mine === null ? "Your lines shift during that day" : "You were born close to a change"}
+                {mine === null ? t({ message: "Your lines shift during that day", context: "gene keys, choose-a-window heading when the birth time is unknown" }) : t({ message: "You were born close to a change", context: "gene keys, choose-a-window heading when the birth time is near a change" })}
               </h1>
               <p className="text-base text-muted-foreground">
                 {mine === null
-                  ? "Pick the window you were born in. Not sure? Pick the one that reads truer to you."
-                  : "A few minutes either way gives a different result. Pick the time that matches your birth record."}
+                  ? t({ message: "Pick the window you were born in. Not sure? Pick the one that reads truer to you.", context: "gene keys, choose-a-window line when the birth time is unknown" })
+                  : t({ message: "A few minutes either way gives a different result. Pick the time that matches your birth record.", context: "gene keys, choose-a-window line when the birth time is near a change" })}
               </p>
               <ul className="flex flex-col gap-2">
                 {windows.map((w) => {
@@ -410,7 +414,7 @@ export default function GeneKeysPage() {
                 <Trans context="GeneKeys, h1">Who sees your lines?
               </Trans></h1>
               <ShareChoices fromCard={fromCard} choices={choices} onChange={setChoices} guide={guide} />
-              <p className={HINT}>{fromCard ? "You can change each of these any time on your profile." : "You can change both any time on your profile."}</p>
+              <p className={HINT}>{fromCard ? t({ message: "You can change each of these any time on your profile.", context: "gene keys, share step note when asked from a session card" }) : t({ message: "You can change both any time on your profile.", context: "gene keys, share step note" })}</p>
               {problem ? (
                 <p role="alert" className="text-sm text-destructive">
                   {problem}
@@ -418,7 +422,7 @@ export default function GeneKeysPage() {
               ) : null}
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={BTN_GOLD} disabled={working} onClick={save}>
-                  {working ? "Saving" : "Save"}
+                  {working ? t({ message: "Saving", context: "gene keys, share step button while saving" }) : t({ message: "Save", context: "gene keys, share step save button" })}
                 </button>
                 <button type="button" className={BTN_PLAIN} disabled={working} onClick={() => setStep("result")}>
                   <Trans context="GeneKeys, button">Back
@@ -434,7 +438,7 @@ export default function GeneKeysPage() {
                 {picked.view.names}
               </h1>
               <p className="text-base text-muted-foreground">
-                {choices.visibility === "show" ? "Your seal now sits by your portrait." : "Your lines are saved and kept to you."}
+                {choices.visibility === "show" ? t({ message: "Your seal now sits by your portrait.", context: "gene keys, last step when the seal is shown" }) : t({ message: "Your lines are saved and kept to you.", context: "gene keys, last step when the lines are private" })}
               </p>
               {badge ? (
                 <p role="status" className="rounded-full border border-notice/60 bg-notice/15 px-4 py-2 text-sm font-semibold text-notice">

@@ -16,7 +16,7 @@ const PAID = ["Paid ", ["paidOn"], " <0>here</0> ", ["count", "plural", { one: [
 const read = (id: string, values?: Record<string, unknown>) => i18n._(id, values);
 
 afterEach(() => {
-  for (const id of ["pv1", "pv2", "lw9", "lm2"]) previewWords(id, null);
+  for (const id of ["pv1", "pv2", "lw9", "lm2", "lf1", "lf3"]) previewWords(id, null);
   for (const locale of ["en", "es"]) {
     setVillageWords(locale, {});
     setMyWords(locale, {});
@@ -220,6 +220,49 @@ describe("a village with no changes", () => {
     setVillageWords("en", { lc2: ["Changed"] });
     stop();
     expect(changes).toBe(1);
+  });
+});
+
+describe("while a change is shown (the live freeze of 7 Dec 2026)", () => {
+  it("a lay that moves no word draws nothing, however often it is called", () => {
+    registerEnglish({ lf1: ["Plain"], lf2: ["Other"] });
+    activateLocale("en", {});
+    previewWords("lf1", ["Typed"]);
+    let changes = 0;
+    const stop = i18n.on("change", () => changes++);
+    for (let i = 0; i < 10; i++) {
+      layVillageWords();
+      setMyWords("en", {});
+      registerEnglish({ lf2: ["Other"] });
+      previewWords("lf1", ["Typed"]);
+    }
+    stop();
+    expect(changes).toBe(0);
+    expect(read("lf1")).toBe("Typed");
+    previewWords("lf1", null);
+  });
+
+  it("a page that keeps asking to be drawn again has the unsaved change taken off, and settles", () => {
+    registerEnglish({ lf3: ["Plain"] });
+    activateLocale("en", {});
+    const errors: unknown[] = [];
+    const was = console.error;
+    console.error = (...a: unknown[]) => void errors.push(a);
+    let changes = 0;
+    // Every redraw changes the preview again, the way a page that loops on its own draw would.
+    const stop = i18n.on("change", () => {
+      changes++;
+      if (changes < 500) previewWords("lf3", [`Typed ${changes}`]);
+    });
+    try {
+      previewWords("lf3", ["Typed 0"]);
+    } finally {
+      stop();
+      console.error = was;
+    }
+    expect(changes).toBeLessThan(260);
+    expect(read("lf3")).toBe("Plain");
+    expect(String((errors[0] as unknown[])?.[0])).toMatch(/kept drawing itself again/);
   });
 });
 

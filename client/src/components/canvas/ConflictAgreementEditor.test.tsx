@@ -7,6 +7,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { i18n } from "@lingui/core";
 
 vi.mock("@/lib/gameApi", () => ({ authToken: () => "a-token" }));
 
@@ -92,9 +93,10 @@ describe("ConflictAgreementEditor", () => {
     render(<ConflictAgreementEditor />);
     await screen.findByDisplayValue("We talk first");
     fireEvent.click(frameButton("Practices"));
-    expect(screen.queryByDisplayValue(PRACTICE_IDEAS[0].name)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: PRACTICE_IDEAS[0].name }));
-    expect(screen.getByDisplayValue(PRACTICE_IDEAS[0].name)).toBeTruthy();
+    const firstIdea = i18n._(PRACTICE_IDEAS[0].name);
+    expect(screen.queryByDisplayValue(firstIdea)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: firstIdea }));
+    expect(screen.getByDisplayValue(firstIdea)).toBeTruthy();
   });
 
   it("refuses an adoption with no reply time in the server's words, sends nothing, and opens the reply frame", async () => {

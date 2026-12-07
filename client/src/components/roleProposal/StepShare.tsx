@@ -34,7 +34,7 @@ import {
 import { FOCUS, INPUT, LEDE, PANEL, PRIMARY, QUIET, SECONDARY } from "./parts";
 import DownloadCardText from "./DownloadCardText";
 import { cardTextUrl } from "./roleCardApi";
-import { RC_WORDS } from "./roleCardWords";
+import { useRoleCardWords } from "./roleCardWordsMirror";
 import { useProposalWords } from "@/components/roleProposal/proposalWordsMirror";
 
 const absolute = (link: string) => (typeof window !== "undefined" ? `${window.location.origin}${link}` : link);
@@ -321,6 +321,7 @@ export default function StepShare({
   termsOpen?: boolean;
   partner?: string;
 }) {
+  const RCW = useRoleCardWords();
   const [comments, setComments] = useState<CommentOut[] | null>(null);
   useEffect(() => {
     let alive = true;
@@ -334,8 +335,8 @@ export default function StepShare({
   return (
     <div className="grid gap-4">
       <SharePanel proposal={proposal} onShare={onShare} termsOpen={termsOpen} partner={partner} />
-      <section aria-label={RC_WORDS.download} className={`${PANEL} grid gap-2`} data-card-text="">
-        <p className={LEDE}>{RC_WORDS.downloadLine}</p>
+      <section aria-label={RCW.download} className={`${PANEL} grid gap-2`} data-card-text="">
+        <p className={LEDE}>{RCW.downloadLine}</p>
         <div>
           <DownloadCardText url={cardTextUrl(proposal.id)} className={SECONDARY} />
         </div>

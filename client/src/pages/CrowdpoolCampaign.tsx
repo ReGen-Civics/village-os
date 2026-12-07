@@ -31,6 +31,8 @@ import {
 } from "@/components/crowdpool/PoolPieces";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -89,15 +91,18 @@ interface Campaign {
 /** One arrival, in the register Maia uses on the map. */
 function narrate(e: PoolEvent, tokenName: string): string {
   if (e.type === "delivered") {
-    return e.item ? `${e.item} arrived; the walls grew.` : "Something promised arrived; the walls grew.";
+    return e.item
+      ? i18n._(msg({ message: `${e.item} arrived; the walls grew.`, context: "crowdpool campaign, an arrival told in the activity line" }))
+      : i18n._(msg({ message: "Something promised arrived; the walls grew.", context: "crowdpool campaign, an arrival told in the activity line, no item named" }));
   }
-  if (e.type === "thanked") return `${tokenName} went back down the thread to ${e.who}.`;
-  if (e.item) return `${e.who} spoke for ${e.item}.`;
-  return `${e.who} laid a promise on the ring.`;
+  if (e.type === "thanked") return i18n._(msg({ message: `${tokenName} went back down the thread to ${e.who}.`, context: "crowdpool campaign, thanks told in the activity line" }));
+  if (e.item) return i18n._(msg({ message: `${e.who} spoke for ${e.item}.`, context: "crowdpool campaign, a claim told in the activity line" }));
+  return i18n._(msg({ message: `${e.who} laid a promise on the ring.`, context: "crowdpool campaign, a promise told in the activity line" }));
 }
 
 export default function CrowdpoolCampaign() {
   const { t } = useLingui();
+  // i18n-ok: the token kind key; the village's own name for it comes from the config
   const tokenName = useTokenName("Recognition");
   const modules = useModules();
   const crowdpool = useModule("crowdpool");
@@ -201,6 +206,7 @@ export default function CrowdpoolCampaign() {
    * because delivered at or above wanted IS met, and it is now NAMED.
    */
   const overDelivered = (c?.needs ?? []).filter(isOverDelivered);
+  const overNames = overDelivered.map((n) => n.name).join(", ");
 
   return (
     <Layout>
@@ -290,7 +296,7 @@ export default function CrowdpoolCampaign() {
                       </span>
                       <span className="inline-flex items-center gap-1.5">
                         <MushroomNetwork className="w-4 h-4" style={{ color: "#c9a25e" }} />
-                        {c.contributorsCount === 1 ? "1 backer so far" : `${c.contributorsCount} backers so far`}
+                        {t({ message: plural(c.contributorsCount, { one: "# backer so far", other: "# backers so far" }), context: "crowdpool campaign, how many backers" })}
                       </span>
                     </div>
                     <div className="mt-5">
@@ -359,8 +365,8 @@ export default function CrowdpoolCampaign() {
                           <h3 className="font-semibold text-sm leading-snug" style={{ color: "#241a10" }}>{n.name}</h3>
                           <p className="text-[11px] mt-0.5" style={{ color: tint }}>
                             {needLabel(n)},{" "}
-                            <InfoTip tip="The village counts more kinds of wealth than money: material, living, social, intellectual and more. Every need names the capital it calls for."><Trans context="CrowdpoolCampaign, InfoTip">{n.capitalType} capital</Trans></InfoTip>
-                            {n.groupClaimable ? ", many hands welcome" : ""}
+                            <InfoTip tip={t({ message: "The village counts more kinds of wealth than money: material, living, social, intellectual and more. Every need names the capital it calls for.", context: "crowdpool campaign, what capital means on a need" })}><Trans context="CrowdpoolCampaign, InfoTip">{n.capitalType} capital</Trans></InfoTip>
+                            {n.groupClaimable ? <>, {t({ message: "many hands welcome", context: "crowdpool campaign, a need many people can share" })}</> : ""}
                           </p>
                           {n.description && (
                             <p className="text-xs mt-1.5 leading-relaxed" style={{ color: "#4a3a26" }}>{n.description}</p>
@@ -411,16 +417,20 @@ export default function CrowdpoolCampaign() {
               {metNeeds.length > 0 && (
                 <p className="text-xs text-muted-foreground mt-3 inline-flex items-center gap-1.5">
                   <Package className="w-3.5 h-3.5" />
-                  {metNeeds.length === 1 ? "1 need already fully delivered" : `${metNeeds.length} needs already fully delivered`}
+                  {t({ message: plural(metNeeds.length, { one: "# need already fully delivered", other: "# needs already fully delivered" }), context: "crowdpool campaign, how many needs are fully delivered" })}
                 </p>
               )}
               {overDelivered.length > 0 && (
                 <p className="text-xs mt-2 text-amber-800 dark:text-amber-200" role="status">
-                  {overDelivered.length === 1
-                    ? `More arrived than were wanted on 1 of them: ${overDelivered[0].name}.`
-                    : `More arrived than were wanted on ${overDelivered.length} of them: ${overDelivered.map((n) => n.name).join(", ")}.`}
-                  {" "}The hub counts a delivery twice when two stewards confirm it at once, and it is fixing
-                  that. Nothing here changes what the hub recorded.
+                  {t({
+                    message: plural(overDelivered.length, {
+                      one: `More arrived than were wanted on # of them: ${overNames}.`,
+                      other: `More arrived than were wanted on # of them: ${overNames}.`,
+                    }),
+                    context: "crowdpool campaign, how many needs got more than they wanted",
+                  })}
+                  {" "}<Trans context="CrowdpoolCampaign, over-delivered note">The hub counts a delivery twice when two stewards confirm it at once, and it is fixing
+                  that. Nothing here changes what the hub recorded.</Trans>
                 </p>
               )}
             </div>
@@ -438,7 +448,7 @@ export default function CrowdpoolCampaign() {
                     <div key={p.partner} className="cp-plaque p-4">
                       <div className="flex items-center justify-between gap-3">
                         <h3 className="font-semibold text-sm" style={{ color: "#241a10" }}>
-                          <InfoTip tip="Ordinary money travels through this partner, never through this page. The tally is the hub's cache of the partner's own numbers.">{p.label}</InfoTip>
+                          <InfoTip tip={t({ message: "Ordinary money travels through this partner, never through this page. The tally is the hub's cache of the partner's own numbers.", context: "crowdpool campaign, what a partner's tally is" })}>{p.label}</InfoTip>
                         </h3>
                         <span className="text-xs font-bold" style={{ color: "#8a6a33" }}>{p.percent}%</span>
                       </div>

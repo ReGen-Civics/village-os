@@ -188,7 +188,7 @@ export default function LoveLetter() {
   const contributionShortNote = membership?.contributionShortNote?.trim();
   const footerNote =
     membership?.footerNote?.trim() ||
-    "Ask your community how membership contributions are structured.";
+    t({ message: "Ask your community how membership contributions are structured.", context: "love letter, note under the contribution choices when the village wrote none" });
   // This page's words, `{entity}` included. Null until the saved words have
   // arrived, so the defaults never flash first. A path choice the village left
   // as the platform's words carries its path name (Admin, Paths & Stages); the
@@ -274,7 +274,6 @@ export default function LoveLetter() {
   // The letter is a member's door, drawn even while the story pages are off (shared/brochure.ts, MEMBER_DOORS),
   // so it asks whether the village serves a page at all, not only whether that page was switched off alone.
   const pageShown = useStoryPageShown();
-  const emailFallback = contactEmail ? ` or email ${contactEmail}` : "";
 
   // The thank-you replaces a long form, so it opens at its own top; on a phone it used to open at the footer.
   useEffect(() => {
@@ -294,19 +293,19 @@ export default function LoveLetter() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.goodNeighbor || !form.commitmentAck) {
-      setError("Please acknowledge both commitments to proceed.");
+      setError(t({ message: "Please acknowledge both commitments to proceed.", context: "love letter, form error when a commitment box is not ticked" }));
       return;
     }
     if (form.paths.length === 0) {
-      setError("Please select at least one path.");
+      setError(t({ message: "Please select at least one path.", context: "love letter, form error when no path is chosen" }));
       return;
     }
     if (!form.contribution) {
-      setError("Please select a monthly contribution level.");
+      setError(t({ message: "Please select a monthly contribution level.", context: "love letter, form error when no contribution level is chosen" }));
       return;
     }
     if (form.contribution === "custom" && !form.customAmount.trim()) {
-      setError("Please describe your custom contribution amount.");
+      setError(t({ message: "Please describe your custom contribution amount.", context: "love letter, form error when a custom amount is not described" }));
       return;
     }
     if (user && !letter) {
@@ -364,10 +363,10 @@ export default function LoveLetter() {
         else void readLetter();
         setError(String(body?.message ?? LETTER_WORDS.changed));
       } else {
-        setError(`Something went wrong. Please try again${emailFallback}.`);
+        setError(contactEmail ? t({ message: `Something went wrong. Please try again or email ${contactEmail}.`, context: "love letter, form error when sending failed and the village has a contact email" }) : t({ message: "Something went wrong. Please try again.", context: "love letter, form error when sending failed" }));
       }
     } catch {
-      setError(`Could not connect. Please try again${emailFallback}.`);
+      setError(contactEmail ? t({ message: `Could not connect. Please try again or email ${contactEmail}.`, context: "love letter, form error when the connection failed and the village has a contact email" }) : t({ message: "Could not connect. Please try again.", context: "love letter, form error when the connection failed" }));
     }
     setSubmitting(false);
   };
@@ -462,7 +461,7 @@ export default function LoveLetter() {
             </h1>
             <p className={`text-xl text-muted-foreground max-w-2xl mx-auto break-words${hero ? "" : " invisible"}`}>
               {hero?.lede}
-              {user ? ` ${word("letter", "readReflect") ?? LETTER_WORDS.readReflect}` : " Read. Reflect. Sign."}
+              {user ? ` ${word("letter", "readReflect") ?? LETTER_WORDS.readReflect}` : ` ${t({ message: "Read. Reflect. Sign.", context: "love letter, line after the intro for a visitor who is not signed in" })}`}
             </p>
           </m.div>
 
@@ -641,7 +640,7 @@ export default function LoveLetter() {
                   onChange={e => setForm(p => ({ ...p, contribution: e.target.value }))}
                   className="w-full px-4 py-3 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                 >
-                  <option value="">Select contribution level</option>
+                  <option value="">{t({ message: "Select contribution level", context: "love letter, contribution menu prompt" })}</option>
                   {tiers.map((tier, i) => (
                     <option key={`${i}-${tier.value}`} value={tier.value}>
                       {tier.label}
@@ -688,7 +687,7 @@ export default function LoveLetter() {
                     className={TICK}
                   />
                   <span className="text-sm text-muted-foreground">
-                    I have read and agree to the{" "}
+                    <Trans context="love letter, agreement checkbox, before the link to the standards">I have read and agree to the</Trans>{" "}
                     {/* With the Good Neighbor page not served (the story pages off,
                         or that page off on its own), the standards keep their name here and lose the link. */}
                     {!pageShown("/good-neighbor") ? (
@@ -698,7 +697,7 @@ export default function LoveLetter() {
                         {words.fields.standardsLabel}
                       </a>
                     )}{" "}
-                    and understand the community standards expected of all members. <span className="text-destructive">*</span>
+                    <Trans context="love letter, agreement checkbox, after the link to the standards">and understand the community standards expected of all members.</Trans> <span className="text-destructive">*</span>
                   </span>
                 </label>
 
@@ -742,7 +741,7 @@ export default function LoveLetter() {
                     <span className={still ? "flex-shrink-0" : "nat-breathe flex-shrink-0"} aria-hidden="true">
                       <Leaf size={20} unfurl={false} />
                     </span>
-                    {user ? (word("letter", "busy") ?? LETTER_WORDS.busy) : "Signing your membership..."}
+                    {user ? (word("letter", "busy") ?? LETTER_WORDS.busy) : t({ message: "Signing your membership...", context: "love letter, submit button while signing" })}
                   </>
                 ) : (
                   <>

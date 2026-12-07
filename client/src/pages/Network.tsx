@@ -37,13 +37,14 @@ const headers = (): Record<string, string> => {
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
 function TypeBadge({ type }: { type: string }) {
+  const { t } = useLingui();
   const need = type === "need";
   return (
     <span className={`inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide rounded-full border px-2 py-0.5 ${
       need ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-emerald-50 text-emerald-700 border-emerald-200"
     }`}>
       {need ? <HelpingHand className="w-3 h-3" /> : <HandHeart className="w-3 h-3" />}
-      {need ? "Need" : "Offer"}
+      {need ? t({ message: "Need", context: "network, badge on a shared item that asks for something" }) : t({ message: "Offer", context: "network, badge on a shared item that gives something" })}
     </span>
   );
 }
@@ -95,7 +96,7 @@ function Network() {
     return fetch(route, { headers: headers(), ...opts })
       .then(async (r) => {
         const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(d.message ?? d.error ?? "That did not go through");
+        if (!r.ok) throw new Error(d.message ?? d.error ?? t({ message: "That did not go through", context: "network, error when an action does not go through" }));
         return d;
       })
       .catch((e) => { setError(failureWords(e)); return null; })
@@ -168,7 +169,7 @@ function Network() {
                         }}
                         className="text-teal-deep font-medium hover:underline"
                       >
-                        {m.status === "open" ? "Close" : "Reopen"}
+                        {m.status === "open" ? t({ message: "Close", context: "network, button that closes a shared item" }) : t({ message: "Reopen", context: "network, button that reopens a shared item" })}
                       </button>
                     )}
                   </div>
@@ -198,7 +199,7 @@ function Network() {
                   className="w-full text-sm border border-border rounded-lg px-3 py-2" />
                 <button onClick={publish} disabled={busy === "publish" || form.title.trim().length < 4 || form.detail.trim().length < 10}
                   className="inline-flex items-center gap-1.5 text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium disabled:opacity-40">
-                  {busy === "publish" ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />} Publish
+                  {busy === "publish" ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />} <Trans context="network, button that publishes a shared item">Publish</Trans>
                 </button>
               </div>
             )}
@@ -218,8 +219,10 @@ function Network() {
                     const quiet = Number(d.failed ?? 0);
                     setSyncNote(
                       heard === 0 && quiet === 0
-                        ? "Nothing to reach. Every village listed here is an example, so there is no address to call."
-                        : `Heard from ${heard} village(s)${quiet > 0 ? `, ${quiet} did not answer` : ""}.`,
+                        ? t({ message: "Nothing to reach. Every village listed here is an example, so there is no address to call.", context: "network, note after listening to every village when none could be reached" })
+                        : quiet > 0
+                          ? t({ message: `Heard from ${heard} village(s), ${quiet} did not answer.`, context: "network, note after listening to every village, some did not answer" })
+                          : t({ message: `Heard from ${heard} village(s).`, context: "network, note after listening to every village" }),
                     );
                     load();
                   }}
@@ -290,7 +293,7 @@ function Network() {
                     className="flex-1 min-w-[220px] text-sm border border-border rounded-lg px-3 py-2" />
                   <button onClick={addPeerUrl} disabled={busy === "peer" || !peerUrl.trim()}
                     className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium disabled:opacity-40">
-                    {busy === "peer" ? "Shaking hands…" : "Add"}
+                    {busy === "peer" ? t({ message: "Shaking hands…", context: "network, add a village button while working" }) : t({ message: "Add", context: "network, add a village button" })}
                   </button>
                 </div>
                 {peers.length > 0 && (
@@ -308,12 +311,12 @@ function Network() {
                         )}
                         <button
                           onClick={async () => {
-                            if (!window.confirm(`Stop listening to ${p.name}? Their shared items disappear from this page.`)) return;
+                            if (!window.confirm(t({ message: `Stop listening to ${p.name}? Their shared items disappear from this page.`, context: "network, confirm before removing a village that is listened to" }))) return;
                             const d = await call(`/api/admin/network/peers/${p.id}`, { method: "DELETE" }, p.id);
                             if (d) { loadPeers(); load(); }
                           }}
                           className="text-red-500 hover:text-red-700"
-                          aria-label={`Remove ${p.name}`}
+                          aria-label={t({ message: `Remove ${p.name}`, context: "network, remove-a-village button accessible name" })}
                         >
                           <Trash2 className="w-3 h-3" />
                         </button>

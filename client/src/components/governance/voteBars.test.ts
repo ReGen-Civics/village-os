@@ -12,7 +12,8 @@
  * own state rather than a shade of failure, and every bar carries a mark and a
  * sentence so nothing means anything by colour alone.
  */
-import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
+import { beforeAll, describe, expect, it } from "vitest";
 import { dialsForMethod, evaluateBallot } from "@shared/governanceEngine";
 import {
   CROWD_FIGURES,
@@ -28,6 +29,12 @@ import {
   unityBar,
   weightText,
 } from "./voteBars";
+
+// The bars' sentences are messages now: with no catalog loaded they read as their English source.
+beforeAll(() => {
+  i18n.load("en", {});
+  i18n.activate("en");
+});
 
 describe("the two bars are two measurements", () => {
   it("nine of a hundred, all agreeing: unity is met and quorum is not", () => {
@@ -340,6 +347,12 @@ describe("the clock", () => {
     expect(at("2026-08-24T15:14:09.000Z").reading).toBe("2 days 3 hours left to vote");
     expect(at("2026-08-22T12:00:31.000Z").reading).toBe("less than a minute left to vote");
     expect(at("2026-08-22T12:45:00.000Z").reading).toBe("45 minutes left to vote");
+  });
+
+  it("hands back the span on its own, so a caller can word its own sentence without reading English", () => {
+    expect(at("2026-08-24T15:14:09.000Z").span).toBe("2 days 3 hours");
+    expect(at("2026-08-22T12:45:00.000Z").span).toBe("45 minutes");
+    expect(at("2026-08-21T12:00:00.000Z").span).toBe("");
   });
 
   it("ticks per second only when a second could matter", () => {

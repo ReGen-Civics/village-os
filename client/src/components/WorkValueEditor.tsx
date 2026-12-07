@@ -23,7 +23,9 @@
 import { useEffect, useState } from "react";
 import { currencyExponent } from "@/lib/workPay";
 import type { TokenAmount } from "@shared/workValue";
-import { Trans } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 /** One token the village lets work pay, as the options read sends it. */
 export interface PayOption {
@@ -151,10 +153,10 @@ export function draftToBody(
   if (raw === "" && draft.held) {
     valueMinor = undefined;
   } else if (raw === "") {
-    if (opts.required) return { ok: false, error: "Say what this is worth before it goes on the board." };
+    if (opts.required) return { ok: false, error: i18n._(msg({ message: "Say what this is worth before it goes on the board.", context: "work value editor, a value is required" })) };
   } else {
     const major = Number(raw);
-    if (!Number.isFinite(major) || major < 0) return { ok: false, error: "A value is a number, zero or more." };
+    if (!Number.isFinite(major) || major < 0) return { ok: false, error: i18n._(msg({ message: "A value is a number, zero or more.", context: "work value editor, the value is not a number" })) };
     valueMinor = Math.round(major * 10 ** currencyExponent(currency));
   }
   const valueTokens: TokenAmount[] = [];
@@ -162,7 +164,10 @@ export function draftToBody(
     const text = String(draft.tokens[o.token] ?? "").replace(/,/g, "").trim();
     if (text === "") continue;
     const amount = Number(text);
-    if (!Number.isFinite(amount) || amount < 0) return { ok: false, error: `The amount of ${o.name} is a number, zero or more.` };
+    if (!Number.isFinite(amount) || amount < 0) {
+      const tokenName = o.name;
+      return { ok: false, error: i18n._(msg({ message: `The amount of ${tokenName} is a number, zero or more.`, context: "work value editor, a token amount is not a number" })) };
+    }
     if (amount > 0) valueTokens.push({ token: o.token, amount });
   }
   // The cash (0285). Undefined leaves it alone: a draft that never carried the
@@ -173,7 +178,7 @@ export function draftToBody(
     if (rawCash === "") cashMinor = draft.cashHeld ? undefined : null;
     else {
       const major = Number(rawCash);
-      if (!Number.isFinite(major) || major < 0) return { ok: false, error: "Cash is a number, zero or more." };
+      if (!Number.isFinite(major) || major < 0) return { ok: false, error: i18n._(msg({ message: "Cash is a number, zero or more.", context: "work value editor, the cash is not a number" })) };
       cashMinor = Math.round(major * 10 ** currencyExponent(currency));
     }
   }
@@ -203,10 +208,22 @@ export default function WorkValueEditor({
    */
   hidePayLine?: boolean;
 }) {
+  const { t } = useLingui();
+  const worthLabel = currency
+    ? t({ message: `What it is worth, in ${currency}`, context: "work value editor, label of the value box, with the village's currency" })
+    : t({ message: "What it is worth", context: "work value editor, label of the value box" });
+  const cashLabel =
+    cadence === "cycle"
+      ? currency
+        ? t({ message: `Cash it pays each holder, every cycle, in ${currency}`, context: "work value editor, label of the cash box for a role, with the currency" })
+        : t({ message: "Cash it pays each holder, every cycle", context: "work value editor, label of the cash box for a role" })
+      : currency
+        ? t({ message: `Cash it pays when the work is confirmed, in ${currency}`, context: "work value editor, label of the cash box for a quest, with the currency" })
+        : t({ message: "Cash it pays when the work is confirmed", context: "work value editor, label of the cash box for a quest" });
   return (
     <div className="space-y-2">
       <label className="block text-xs font-medium">
-        What it is worth{currency ? `, in ${currency}` : ""}
+        {worthLabel}
         <input
           inputMode="decimal"
           value={draft.value}
@@ -222,8 +239,7 @@ export default function WorkValueEditor({
         </p>
       )}
       <label className="block text-xs font-medium">
-        {cadence === "cycle" ? "Cash it pays each holder, every cycle" : "Cash it pays when the work is confirmed"}
-        {currency ? `, in ${currency}` : ""}
+        {cashLabel}
         <input
           inputMode="decimal"
           value={draft.cash ?? ""}
@@ -250,7 +266,7 @@ export default function WorkValueEditor({
       ) : (
         <fieldset className="space-y-1.5">
           <legend className="text-xs font-medium">
-            {cadence === "cycle" ? "What it pays each holder, every cycle" : "What it pays when the work is confirmed"}
+            {cadence === "cycle" ? t({ message: "What it pays each holder, every cycle", context: "work value editor, legend over the token amounts for a role" }) : t({ message: "What it pays when the work is confirmed", context: "work value editor, legend over the token amounts for a quest" })}
           </legend>
           {offered.map((o) => (
             <label key={o.token} className="flex items-center gap-2 text-xs">

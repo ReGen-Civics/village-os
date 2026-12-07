@@ -20,6 +20,7 @@ import { ExampleRefusal, readRefusal } from "@/components/ExampleRefusal";
 import VoiceArea from "@/components/voice/VoiceArea";
 import { failureWords } from "@/lib/failureWords";
 import MicInput from "@/components/form/MicInput";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -31,6 +32,7 @@ const SYSTEM_ICON: Record<string, React.ElementType> = {
 };
 
 export default function Feed() {
+  const { t } = useLingui();
   const modules = useModules();
   const feedModule = useModule("feed");
   const introModule = useModule("introductions");
@@ -100,7 +102,7 @@ export default function Feed() {
     })
       .then(async (r) => {
         const d = await r.json();
-        if (!r.ok) throw new Error(d.message ?? d.error ?? "That didn't send. Try again.");
+        if (!r.ok) throw new Error(d.message ?? d.error ?? t({ message: "That didn't send. Try again.", context: "village feed, error when a post fails to send" }));
         setDraft("");
         // Drops the forum's label with it: the two are retired as a pair
         // server-side (RETIRE_TOGETHER), and the helper keeps that rule.
@@ -116,7 +118,7 @@ export default function Feed() {
       .then(async (r) => {
         const { ok, data: d, refusal } = await readRefusal(r);
         if (refusal) { setRefusedPost({ id: item.id, message: refusal }); return; }
-        if (!ok) throw new Error(d?.message ?? d?.error ?? "That didn't send. Try again.");
+        if (!ok) throw new Error(d?.message ?? d?.error ?? t({ message: "That didn't send. Try again.", context: "village feed, error when a heart fails to send" }));
         load();
       })
       .catch((e) => setError(failureWords(e)));
@@ -126,25 +128,25 @@ export default function Feed() {
     <Layout>
       <section className="py-6 md:py-12 bg-gradient-to-b from-teal-deep/5 to-background">
         <div className="container text-center">
-          <h1 className="font-display text-4xl font-bold text-foreground mb-3">Village Feed</h1>
+          <h1 className="font-display text-4xl font-bold text-foreground mb-3"><Trans context="village feed, page heading">Village Feed</Trans></h1>
           {/* R47: the line a reader acts on first, the Lore line last and
               quiet. Only a member can tap a heart, so only a member is told to. */}
           {user && (
             <p className="text-muted-foreground">
-              Tap a heart to thank someone. Each one is a real gift from your
-              sending budget.
+              <Trans context="village feed, line under the heading for members">Tap a heart to thank someone. Each one is a real gift from your
+              sending budget.</Trans>
             </p>
           )}
           <p className="text-sm italic text-muted-foreground mt-1">
-            Everyday life, woven with the village's milestones.
+            <Trans context="village feed, line under the heading">Everyday life, woven with the village's milestones.</Trans>
           </p>
           {/* Introductions is where a member says what they are looking for and
               is matched with someone who has it, and the feed is where they are
               already reading. Gated: the module ships off and its page 404s. */}
           {introModule && (
             <p className="text-sm text-muted-foreground mt-2">
-              Looking for someone in particular? Say so in{" "}
-              <Link href="/introductions" className="text-teal-deep font-medium hover:underline">Introductions</Link>.
+              <Trans context="village feed, pointer to the Introductions page">Looking for someone in particular? Say so in{" "}
+              <Link href="/introductions" className="text-teal-deep font-medium hover:underline">Introductions</Link>.</Trans>
             </p>
           )}
           <ExamplesBanner moduleId="feed" noun="post" />
@@ -156,14 +158,14 @@ export default function Feed() {
             <div className="bg-card border border-border rounded-xl p-4 space-y-2">
               <VoiceArea value={draft} onValue={setDraft}>
               <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={2}
-                placeholder="Share a moment… mention people with @handle."
+                placeholder={t({ message: "Share a moment… mention people with @handle.", context: "village feed, post box placeholder" })}
                 className="w-full text-sm border border-border rounded-lg px-3 py-2" />
               </VoiceArea>
               <div className="flex items-center justify-between">
                 {error ? <p role="alert" className="text-xs text-red-600">{error}</p> : <span />}
                 <button onClick={post} disabled={!draft.trim()}
                   className="inline-flex items-center gap-1.5 text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium disabled:opacity-40">
-                  <Send className="w-3.5 h-3.5" /> Post
+                  <Send className="w-3.5 h-3.5" /> <Trans context="village feed, post button">Post</Trans>
                 </button>
               </div>
             </div>
@@ -174,9 +176,9 @@ export default function Feed() {
           {data && (
             <div className="flex flex-wrap items-center gap-2 px-1">
               {[
-                { v: "", label: "Everything" },
-                { v: "post", label: "Posts" },
-                { v: "system", label: "Village happenings" },
+                { v: "", label: t({ message: "Everything", context: "village feed, filter chip showing all items" }) },
+                { v: "post", label: t({ message: "Posts", context: "village feed, filter chip showing posts only" }) },
+                { v: "system", label: t({ message: "Village happenings", context: "village feed, filter chip showing milestones" }) },
               ].map((f) => (
                 <button
                   key={f.v || "all"}
@@ -194,8 +196,8 @@ export default function Feed() {
               <MicInput
                 value={tag}
                 onChange={(e) => setTag(e.target.value)}
-                placeholder="filter by tag"
-                aria-label="Filter the feed by tag"
+                placeholder={t({ message: "filter by tag", context: "village feed, tag filter placeholder" })}
+                aria-label={t({ message: "Filter the feed by tag", context: "village feed, tag filter accessible name" })}
                 className="text-xs border border-border rounded-full px-3 py-1.5 w-36"
               />
             </div>
@@ -211,6 +213,9 @@ export default function Feed() {
                 </div>
               );
             }
+            const heartAmount = data?.heartAmount ?? 1;
+            const heartCount = item.heartCount;
+            const replyCount = item.replyCount;
             return (
               <div key={item.id} className="bg-card border border-border rounded-xl p-4">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground mb-2">
@@ -223,7 +228,7 @@ export default function Feed() {
                   {item.isExample && <ExampleChip />}
                   {item.kind === "announcement" && (
                     <span className="inline-flex items-center gap-1 text-[10px] bg-amber/20 text-amber-800 px-1.5 py-0.5 rounded-full">
-                      <Songbird className="w-3 h-3" /> announcement
+                      <Songbird className="w-3 h-3" /> <Trans context="village feed, badge on an announcement post">announcement</Trans>
                     </span>
                   )}
                   {item.kind === "event" && item.meta?.startsAt && (
@@ -252,15 +257,15 @@ export default function Feed() {
                     above. */}
                 {(item.tags ?? []).length > 0 && (
                   <div className="flex flex-wrap gap-x-1.5 mt-1">
-                    {item.tags.map((t: string) => (
+                    {item.tags.map((tagName: string) => (
                       <button
-                        key={t}
-                        onClick={() => setTag(t)}
-                        aria-label={`Show only posts tagged ${t}`}
+                        key={tagName}
+                        onClick={() => setTag(tagName)}
+                        aria-label={t({ message: `Show only posts tagged ${tagName}`, context: "village feed, tag chip on a post" })}
                         className="inline-flex items-center min-h-[44px]"
                       >
                         <span className="text-[10px] bg-muted text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded-full">
-                          #{t}
+                          #{tagName}
                         </span>
                       </button>
                     ))}
@@ -274,8 +279,8 @@ export default function Feed() {
                   <button
                     onClick={() => !item.heartedByMe && user && heart(item)}
                     disabled={item.heartedByMe || !user}
-                    title={item.heartedByMe ? "Already sent" : `Sends ${data?.heartAmount ?? 1} recognition from your budget`}
-                    aria-label={`${item.heartCount} recognition, ${item.heartedByMe ? "already sent" : "send one"}`}
+                    title={item.heartedByMe ? t({ message: "Already sent", context: "village feed, heart button tooltip once sent" }) : t({ message: `Sends ${heartAmount} recognition from your budget`, context: "village feed, heart button tooltip" })}
+                    aria-label={item.heartedByMe ? t({ message: `${heartCount} recognition, already sent`, context: "village feed, heart button accessible name once sent" }) : t({ message: `${heartCount} recognition, send one`, context: "village feed, heart button accessible name" })}
                     className={`inline-flex items-center gap-1.5 text-sm min-h-[44px] px-2 -mx-2 ${item.heartedByMe ? "text-rose-500" : "text-muted-foreground hover:text-rose-500"} disabled:cursor-default`}
                   >
                     <Heart className={`w-4 h-4 ${item.heartedByMe ? "fill-rose-500" : ""}`} />
@@ -283,7 +288,7 @@ export default function Feed() {
                   </button>
                   <Link
                     href={`/forum/${item.id}`}
-                    aria-label={`${item.replyCount} replies, open the thread`}
+                    aria-label={t({ message: `${replyCount} replies, open the thread`, context: "village feed, reply count link accessible name" })}
                     className="inline-flex items-center gap-1.5 text-sm min-h-[44px] px-2 text-muted-foreground hover:text-foreground"
                   >
                     <MessageCircle className="w-4 h-4" /> {item.replyCount}
@@ -304,10 +309,10 @@ export default function Feed() {
                   only offered to the reader who has the box to type in. This
                   is the shape Network.tsx already uses for its peers list. */}
               {kind || tag
-                ? "Nothing matches that filter. Clear it to see more."
+                ? t({ message: "Nothing matches that filter. Clear it to see more.", context: "village feed, empty list while a filter is on" })
                 : user
-                  ? "Quiet so far. Share the first moment."
-                  : "Quiet so far. Nothing has been posted here yet."}
+                  ? t({ message: "Quiet so far. Share the first moment.", context: "village feed, empty list for a member" })
+                  : t({ message: "Quiet so far. Nothing has been posted here yet.", context: "village feed, empty list for a visitor" })}
             </p>
           )}
           {more && (
@@ -317,7 +322,7 @@ export default function Feed() {
                 disabled={loadingMore}
                 className="text-sm text-teal-deep border border-border rounded-lg px-4 py-2 hover:bg-teal-deep/5 disabled:opacity-40"
               >
-                {loadingMore ? "Looking further back…" : "Show older"}
+                {loadingMore ? t({ message: "Looking further back…", context: "village feed, older posts button while loading" }) : t({ message: "Show older", context: "village feed, button that loads older posts" })}
               </button>
             </div>
           )}

@@ -19,13 +19,22 @@ import { fetchGuide } from "@/lib/guideApi";
 import type { GuideState } from "@shared/guideChoice";
 import { GUIDE_ANSWER_MAX, ROLE_GUIDE_WORDS, type GuideLine, type GuideSuggestion, type RoleGuideStep } from "@shared/roleGuide";
 import type { GuideFlag } from "@shared/roleGuideChecks";
+// A value import of the runtime, so the build compiles the messages in `labelOf` (config/navWords.ts says why).
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { askGuide } from "./roleGuideApi";
 import { EDIT_FIELDS } from "./roleWords";
 import { INPUT, LEDE, PANEL, QUIET, SECONDARY } from "./parts";
 import GrowingTextField from "@/components/form/GrowingTextField";
 
 const labelOf = (field: string): string =>
-  EDIT_FIELDS.find((f) => f.field === field)?.label ?? (field === "seasonalGoals" ? "Season goals" : field === "aim" ? "Aim" : field);
+  EDIT_FIELDS.find((f) => f.field === field)?.label ??
+  (field === "seasonalGoals"
+    ? i18n._(msg({ message: "Season goals", context: "role guide panel: the name of the season goals field, when the role words do not name it" }))
+    : field === "aim"
+      ? i18n._(msg({ message: "Aim", context: "role guide panel: the name of the aim field, when the role words do not name it" }))
+      : field);
 
 const show = (w: string | string[]) => (Array.isArray(w) ? w.join("\n") : w);
 
@@ -47,6 +56,7 @@ export default function RoleGuidePanel({
   /** The member pressed Use this: put the words where `path` says. */
   onAccept: (s: GuideSuggestion) => void;
 }) {
+  const { t } = useLingui(); // also redraws the field names when the language changes
   const [guide, setGuide] = useState<GuideState | null>(null);
   const [suggestions, setSuggestions] = useState<GuideSuggestion[]>([]);
   const [flags, setFlags] = useState<GuideFlag[]>([]);
@@ -155,7 +165,7 @@ export default function RoleGuidePanel({
               {edits[s.path] === undefined ? (
                 <p className="whitespace-pre-line break-words text-foreground">{show(s.words)}</p>
               ) : (
-                <GrowingTextField className={INPUT} rows={3} value={edits[s.path]} aria-label={`Edit ${labelOf(s.field)}`} onChange={(e) => setEdits((m) => ({ ...m, [s.path]: e.target.value }))} />
+                <GrowingTextField className={INPUT} rows={3} value={edits[s.path]} aria-label={t({ message: `Edit ${labelOf(s.field)}`, context: "role guide panel, screen reader: the box where the member edits a suggestion, named by its field" })} onChange={(e) => setEdits((m) => ({ ...m, [s.path]: e.target.value }))} />
               )}
               <p className="text-xs text-muted-foreground">
                 {s.source ? (

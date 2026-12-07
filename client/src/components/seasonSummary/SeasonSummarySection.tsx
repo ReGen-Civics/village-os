@@ -31,12 +31,6 @@ const headers = (): Record<string, string> => {
 
 export const SEASON_SUMMARY_ANCHOR = "season-summary";
 
-const choiceWords = (thanks: string): Record<keyof ShareChoices, string> => ({
-  earnings: "What I earned",
-  gratitude: thanks,
-  cash: "Cash",
-});
-
 export default function SeasonSummarySection() {
   const { t } = useLingui();
   const { user } = useAuth();
@@ -47,7 +41,11 @@ export default function SeasonSummarySection() {
   const [busy, setBusy] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const thanks = useTokenName();
-  const CHOICE_WORDS = choiceWords(thanks);
+  const CHOICE_WORDS: Record<keyof ShareChoices, string> = {
+    earnings: t({ message: "What I earned", context: "season summary section: tick box, share the tokens earned in the picture" }),
+    gratitude: thanks,
+    cash: t({ message: "Cash", context: "season summary section: tick box, share the cash in the picture" }),
+  };
 
   useEffect(() => {
     let live = true;
@@ -91,14 +89,14 @@ export default function SeasonSummarySection() {
     setNotice("");
     try {
       const blob = await picture();
-      if (!blob) return setNotice("This browser could not make the picture.");
+      if (!blob) return setNotice(t({ message: "This browser could not make the picture.", context: "season summary section: saving the picture failed" }));
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
       a.download = fileName;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setNotice("Saved. Post it wherever you like.");
+      setNotice(t({ message: "Saved. Post it wherever you like.", context: "season summary section: the picture was saved" }));
     } finally {
       setBusy(false);
     }
@@ -107,15 +105,16 @@ export default function SeasonSummarySection() {
   const link = summary.member.handle ? `${window.location.origin}/profile/${encodeURIComponent(summary.member.handle)}` : "";
   const canShareFiles = typeof navigator !== "undefined" && typeof navigator.canShare === "function";
 
+  const seasonName = summary.season.name;
   const share = async () => {
     setBusy(true);
     setNotice("");
     try {
       const blob = await picture();
-      if (!blob) return setNotice("This browser could not make the picture.");
+      if (!blob) return setNotice(t({ message: "This browser could not make the picture.", context: "season summary section: saving the picture failed" }));
       const file = new File([blob], fileName, { type: "image/png" });
-      if (!navigator.canShare?.({ files: [file] })) return setNotice("This device cannot share a picture. Save it instead.");
-      await navigator.share({ files: [file], title: `${summary.season.name}, summed up`, ...(link ? { url: link } : {}) });
+      if (!navigator.canShare?.({ files: [file] })) return setNotice(t({ message: "This device cannot share a picture. Save it instead.", context: "season summary section: sharing the picture is not possible here" }));
+      await navigator.share({ files: [file], title: t({ message: `${seasonName}, summed up`, context: "season summary section: the title handed to the share sheet, the season name first" }), ...(link ? { url: link } : {}) });
     } catch {
       /* the member closed the share sheet */
     } finally {
@@ -126,7 +125,7 @@ export default function SeasonSummarySection() {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link);
-      setNotice("Link copied.");
+      setNotice(t({ message: "Link copied.", context: "season summary section: the profile link was copied" }));
     } catch {
       setNotice(link);
     }
@@ -136,7 +135,7 @@ export default function SeasonSummarySection() {
     <section id={SEASON_SUMMARY_ANCHOR} aria-label={t({ message: "Your season, summed up", context: "SeasonSummarySection, aria-label" })} className="scroll-mt-24 space-y-4">
       {summary.seasons.length > 1 && (
         <label className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          Season
+          <Trans context="season summary section: label of the season picker">Season</Trans>
           <select
             value={season || summary.season.id}
             onChange={(e) => setSeason(e.target.value)}
@@ -144,7 +143,7 @@ export default function SeasonSummarySection() {
           >
             {summary.seasons.map((x) => (
               <option key={x.id} value={x.id}>
-                {x.name}{x.closed ? "" : " (running)"}
+                {x.name}{x.closed ? "" : ` ${t({ message: "(running)", context: "season summary section: after a season's name in the picker while it is still open" })}`}
               </option>
             ))}
           </select>

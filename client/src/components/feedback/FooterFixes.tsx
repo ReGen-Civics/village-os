@@ -10,8 +10,8 @@
  * The press puts focus on the button before the form opens (a browser that does not focus a pressed button, Safari,
  * would otherwise leave focus on the page), so the panel gives focus back to it when it closes (FixDeskPanel.tsx).
  *
- * THE MARK is the form's own glyph, a speech bubble with a plus, drawn inline: a new lucide icon would cost every first
- * view. The phone's round button (mobile/FixesButton.tsx) draws the same one.
+ * THE MARK is the form's own glyph, a wrench and a spark, drawn inline: a new lucide icon would cost every first view.
+ * The companions' menu (mobile/MobileFab.tsx) and Admin's round button (mobile/FixesButton.tsx) draw the same one.
  */
 import { Trans } from "@lingui/react/macro";
 import { openGuideFeedback } from "@/lib/guideFeedback";
@@ -20,12 +20,16 @@ import { openGuideFeedback } from "@/lib/guideFeedback";
 export const BAND_BUTTON =
   "inline-flex min-h-11 items-center gap-1.5 px-3 py-2 border border-white/50 text-white rounded-lg font-medium hover:bg-white/10 transition-colors text-sm whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-teal-deep";
 
-/** The form's mark: a speech bubble with a plus. Decorative; the words beside it, or a label, name the control. */
+/**
+ * The form's mark: a wrench for a fix and a spark for a new idea, the two things the form takes (Rye, 7 Dec 2026: the
+ * button "needs a better icon to say what it does"; it was a speech bubble with a plus, which read as "a message").
+ * Decorative; the words beside it, or a label, name the control.
+ */
 export function FixesMark({ className }: { className: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" data-fixes-mark="" className={className} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 15a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z" />
-      <path d="M12 7.5v6M9 10.5h6" />
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+      <path d="M5.5 2.5v4M3.5 4.5h4" />
     </svg>
   );
 }

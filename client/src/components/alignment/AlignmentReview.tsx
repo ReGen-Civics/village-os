@@ -13,6 +13,8 @@
  * stale (decision 3), and the publish button waits for it.
  */
 import { useEffect, useState } from "react";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { BreathingLoader } from "@/components/natural";
 import { ALIGN_WORDS } from "@shared/alignments";
 import { ReconfirmPanel } from "./AlignButton";
@@ -26,9 +28,9 @@ export interface ReviewAlignment {
 }
 
 export const REVIEW_WORDS = {
-  heading: "The words you align with",
-  lead: "Proposing records that you align with these words, from your own account. Nobody types a name.",
-  reading: "Reading the words",
+  heading: msg({ message: "The words you align with", context: "role application review, heading over the exact words" }),
+  lead: msg({ message: "Proposing records that you align with these words, from your own account. Nobody types a name.", context: "role application review, line under the heading" }),
+  reading: msg({ message: "Reading the words", context: "role application review, loading label while the words are read" }),
 } as const;
 
 export default function AlignmentReview({ body, onState }: { body: Record<string, unknown>; onState: (s: ReviewAlignment) => void }) {
@@ -73,12 +75,12 @@ export default function AlignmentReview({ body, onState }: { body: Record<string
   return (
     <section aria-labelledby="review-align-h" data-alignment-review="" className="rounded-xl border border-border bg-card p-4 text-card-foreground">
       <h3 id="review-align-h" className="text-base font-bold text-foreground">
-        {REVIEW_WORDS.heading}
+        {i18n._(REVIEW_WORDS.heading)}
       </h3>
-      <p className="mt-1 text-sm text-muted-foreground">{REVIEW_WORDS.lead}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{i18n._(REVIEW_WORDS.lead)}</p>
       {!words && !error && (
         <div className="flex justify-center py-6">
-          <BreathingLoader label={REVIEW_WORDS.reading} />
+          <BreathingLoader label={i18n._(REVIEW_WORDS.reading)} />
         </div>
       )}
       {error && (

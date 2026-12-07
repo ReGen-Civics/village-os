@@ -7,6 +7,9 @@
  * Comms Settings checks. It draws on the setup game's own world styles.
  */
 import { useCallback, useEffect, useState } from "react";
+// A value import of the runtime, so the build compiles the message in `load` (config/navWords.ts says why).
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { DomainPanel, SettingsPayload } from "@/components/admin/comms/commsSettingsApi";
 import SpringPlot from "@/components/setupGame/SpringPlot";
@@ -22,7 +25,7 @@ export default function SpringHere() {
   const guide = useVillageName("");
   const load = useCallback(async () => {
     const [m, c, d] = await Promise.all([readMap(), readComms(), readDomain()]);
-    if (!m.ok) return setProblem(said(m.data, "The village's keys could not be read. Sign in again and try once more."));
+    if (!m.ok) return setProblem(said(m.data, i18n._(msg({ message: "The village's keys could not be read. Sign in again and try once more.", context: "road to launch, the Spring plot: the keys could not be read" }))));
     setProblem("");
     setMap(m.data);
     if (c.ok) setComms(c.data);

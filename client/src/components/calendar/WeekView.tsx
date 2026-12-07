@@ -5,8 +5,10 @@
  * under each day in village time. This is where the RSVP work happens on a
  * phone, so it stays plain: tap a day to see its items in full below.
  */
+import { plural } from "@lingui/core/macro";
 import type { CalendarItem } from "@shared/gatherings";
 import type { YearAnchor } from "@shared/lunar";
+import { monthName, weekdayName } from "./calendarNames";
 import { LayerChips, layerPillLabel, useLayerFilter } from "./LayerChips";
 import MoonGlyph from "./MoonGlyph";
 import { StackedHeaders } from "./MonthView";
@@ -23,10 +25,8 @@ import {
   type CivilDay,
   type EventsPayload,
 } from "./calendarTime";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export interface WeekViewProps {
   cursor: CivilDay;
@@ -43,6 +43,7 @@ export interface WeekViewProps {
 }
 
 export default function WeekView(p: WeekViewProps) {
+  const { t } = useLingui();
   const days = weekOf(p.cursor, p.timezone);
   // 0088: the chips hide layers on screen; the server already decided what
   // this viewer may see at all.
@@ -51,17 +52,23 @@ export default function WeekView(p: WeekViewProps) {
   const focus = days.find((d) => d.key === p.selectedKey) ?? p.cursor;
   const info = lunarDayInfo(focus, p.anchor, p.timezone);
   const label = info ? moonLabel(info.monthIndex, info.cycleNumber, p.moonOneCycle, p.monthNames) : null;
+  const heading = label ? moonHeading(label) : "";
+  const lunarDayNumber = info?.day;
+  const lunarLength = info?.length;
   const first = days[0];
   const last = days[6];
+  const firstShort = monthName(first.month - 1).slice(0, 3);
+  const lastShort = monthName(last.month - 1).slice(0, 3);
+  const lastYear = last.year;
   const top = first.month === last.month
-    ? `${MONTHS[first.month - 1]} ${first.year}`
-    : `${MONTHS[first.month - 1].slice(0, 3)} to ${MONTHS[last.month - 1].slice(0, 3)} ${last.year}`;
+    ? `${monthName(first.month - 1)} ${first.year}`
+    : t({ message: `${firstShort} to ${lastShort} ${lastYear}`, context: "calendar week grid, a week that spans two months" });
 
   return (
     <div>
       <StackedHeaders
         top={top}
-        bottom={info && label ? `${moonHeading(label)}, day ${info.day} of ${info.length}` : "Outside the lunar table"}
+        bottom={info && label ? t({ message: `${heading}, day ${lunarDayNumber} of ${lunarLength}`, context: "calendar week grid, the moon and the lunar day under the month" }) : t({ message: "Outside the lunar table", context: "calendar week grid, the date is outside the lunar table" })}
       />
       <LayerChips present={present} off={off} toggle={toggle} />
       {/* 0088: who is on the land this week, from stays. Renders nothing
@@ -79,12 +86,12 @@ export default function WeekView(p: WeekViewProps) {
               type="button"
               onClick={() => p.onSelectDay(day)}
               aria-pressed={selected}
-              aria-label={`${WEEKDAYS[day.weekday]} ${day.day} ${MONTHS[day.month - 1]}${li ? `, ${moonDayLine(li, p.moonOneCycle)}` : ""}, ${list.length} item${list.length === 1 ? "" : "s"}`}
+              aria-label={`${weekdayName(day.weekday)} ${day.day} ${monthName(day.month - 1)}${li ? `, ${moonDayLine(li, p.moonOneCycle)}` : ""}, ${t({ message: plural(list.length, { one: "# item", other: "# items" }), context: "calendar week grid, how many items a day holds, read aloud" })}`}
               className={`flex flex-col justify-start text-left rounded-lg border p-1 sm:p-2 min-h-[120px] transition-colors ${
                 selected ? "border-notice bg-muted" : "border-border bg-card hover:bg-muted/60"
               }`}
             >
-              <div className="text-[10px] text-muted-foreground">{WEEKDAYS[day.weekday]}</div>
+              <div className="text-[10px] text-muted-foreground">{weekdayName(day.weekday)}</div>
               <div className="flex items-center justify-between gap-1">
                 <span className={`text-base font-semibold leading-none ${isToday ? "rounded-full bg-notice text-background px-1.5 py-0.5" : ""}`}>{day.day}</span>
                 {li && <MoonGlyph phase={li.phase} size={14} hemisphere={p.hemisphere} />}

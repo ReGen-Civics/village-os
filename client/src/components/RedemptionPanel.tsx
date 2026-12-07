@@ -29,6 +29,8 @@ import { formatHumanAmount } from "@/lib/tokenAmount";
 import { formatMoney } from "@shared/money";
 import { OfferingHands } from "@/components/sacred/living";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 import MicInput from "@/components/form/MicInput";
 
 const headers = (): Record<string, string> => {
@@ -113,17 +115,17 @@ const day = (iso: string) =>
  * and the compiler checks every member of it is answered.
  */
 type EndingState = "confirmed" | "refused" | "withdrawn" | "expired";
-const ENDING: Record<EndingState, string> = {
-  confirmed: "Confirmed, and the tokens are gone",
-  refused: "Not confirmed, and the tokens came back",
-  withdrawn: "You took this one back",
-  expired: "Nobody answered before it ran out of time, so the tokens came back",
+const ENDING: Record<EndingState, MessageDescriptor> = {
+  confirmed: msg({ message: "Confirmed, and the tokens are gone", context: "redemption panel, how a past redemption ended" }),
+  refused: msg({ message: "Not confirmed, and the tokens came back", context: "redemption panel, how a past redemption ended" }),
+  withdrawn: msg({ message: "You took this one back", context: "redemption panel, how a past redemption ended" }),
+  expired: msg({ message: "Nobody answered before it ran out of time, so the tokens came back", context: "redemption panel, how a past redemption ended" }),
 };
 const isEnding = (s: string): s is EndingState =>
   s === "confirmed" || s === "refused" || s === "withdrawn" || s === "expired";
 
 export default function RedemptionPanel() {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   // "Loading", "loaded and genuinely empty" and "the request failed" are three
   // different facts, and collapsing them tells a member who has a redemption
   // open that they have none, in the one place they come to check.
@@ -172,19 +174,19 @@ export default function RedemptionPanel() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(body?.error || "That did not go through.");
+        setError(body?.error || t({ message: "That did not go through.", context: "redemption panel, when a request is refused" }));
         return;
       }
       setNotice(
         body?.holds
-          ? "Your redemption is open, and those tokens are held while it is."
-          : "Your redemption is open.",
+          ? t({ message: "Your redemption is open, and those tokens are held while it is.", context: "redemption panel, notice after asking, when tokens are held" })
+          : t({ message: "Your redemption is open.", context: "redemption panel, notice after asking" }),
       );
       setAmount("");
       setAskedFor("");
       load();
     } catch {
-      setError("That did not go through.");
+      setError(t({ message: "That did not go through.", context: "redemption panel, when a request is refused" }));
     } finally {
       setBusy(false);
     }
@@ -198,13 +200,13 @@ export default function RedemptionPanel() {
       const res = await fetch(`/api/redemptions/${id}/withdraw`, { method: "POST", headers: headers() });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(body?.error || "That did not go through.");
+        setError(body?.error || t({ message: "That did not go through.", context: "redemption panel, when a request is refused" }));
         return;
       }
-      setNotice("You took that one back, and the tokens are in your wallet again.");
+      setNotice(t({ message: "You took that one back, and the tokens are in your wallet again.", context: "redemption panel, notice after taking a redemption back" }));
       load();
     } catch {
-      setError("That did not go through.");
+      setError(t({ message: "That did not go through.", context: "redemption panel, when a request is refused" }));
     } finally {
       setBusy(false);
     }
@@ -221,7 +223,7 @@ export default function RedemptionPanel() {
     return (
       <div className="bg-card border border-border rounded-xl p-5">
         <p className="text-sm text-muted-foreground">
-          Couldn't load your redemptions.{" "}
+          <Trans context="redemption panel, when the list failed to load">Couldn't load your redemptions.</Trans>{" "}
           <button type="button" onClick={load} className="text-teal-deep font-medium hover:underline">
             <Trans context="RedemptionPanel, button">Retry
           </Trans></button>
@@ -320,12 +322,7 @@ export default function RedemptionPanel() {
         <div className="border border-border rounded-lg px-4 py-3">
           {Object.entries(data.held).map(([slug, held]) => (
             <p key={slug} className="text-sm text-foreground">
-              <span className="font-semibold">
-                {formatHumanAmount(held, decimalsFor(slug))}{" "}
-                {data.tokens.find((t) => t.slug === slug)?.name ?? slug}
-              </span>{" "}
-              are held against a redemption you have open. They are yours until it is
-              confirmed or refused. You cannot spend them while it is open.
+              <Trans context="redemption panel, the amount held against an open redemption"><span className="font-semibold">{formatHumanAmount(held, decimalsFor(slug))} {data.tokens.find((t) => t.slug === slug)?.name ?? slug}</span> are held against a redemption you have open. They are yours until it is confirmed or refused. You cannot spend them while it is open.</Trans>
             </p>
           ))}
         </div>
@@ -486,20 +483,11 @@ export default function RedemptionPanel() {
           {/* THE MATHS, BEFORE THE BUTTON. */}
           {quote ? (
             <p className="text-sm text-muted-foreground">
-              <span className="font-semibold text-foreground">
-                <Trans context="RedemptionPanel, span">{amount} {tokenRow?.name ?? token} pays {formatMoney(quote.grossMinor, quote.currency)}</Trans>
-              </span>
               {quote.feeMinor > 0 ? (
-                <>
-                  , minus a fee of {formatMoney(quote.feeMinor, quote.currency)}, so you receive{" "}
-                  <span className="font-semibold text-foreground">
-                    {formatMoney(quote.netMinor, quote.currency)}
-                  </span>
-                </>
+                <Trans context="redemption panel, the maths before the button, with a fee"><span className="font-semibold text-foreground">{amount} {tokenRow?.name ?? token} pays {formatMoney(quote.grossMinor, quote.currency)}</span>, minus a fee of {formatMoney(quote.feeMinor, quote.currency)}, so you receive <span className="font-semibold text-foreground">{formatMoney(quote.netMinor, quote.currency)}</span>. Your village pays that off the platform, and this page never sees it.</Trans>
               ) : (
-                <>, and this village takes no fee</>
+                <Trans context="redemption panel, the maths before the button, with no fee"><span className="font-semibold text-foreground">{amount} {tokenRow?.name ?? token} pays {formatMoney(quote.grossMinor, quote.currency)}</span>, and this village takes no fee. Your village pays that off the platform, and this page never sees it.</Trans>
               )}
-              . Your village pays that off the platform, and this page never sees it.
             </p>
           ) : (
             Number(amount) > 0 && (
@@ -511,12 +499,7 @@ export default function RedemptionPanel() {
           )}
           {data.holds && Number(amount) > 0 && (
             <p className="text-sm text-muted-foreground">
-              <span className="font-semibold text-foreground">
-                {amount} {data.tokens.find((t) => t.slug === token)?.name ?? token} will be held
-              </span>{" "}
-              while this is open. They stay yours and they stop being spendable. If your
-              redemption is confirmed, they are destroyed. If it is refused, or if it
-              expires, they come straight back.
+              <Trans context="redemption panel, what holding does while a redemption is open"><span className="font-semibold text-foreground">{amount} {data.tokens.find((t) => t.slug === token)?.name ?? token} will be held</span> while this is open. They stay yours and they stop being spendable. If your redemption is confirmed, they are destroyed. If it is refused, or if it expires, they come straight back.</Trans>
             </p>
           )}
           {/* Before the button, so nobody learns it after (closing policy, 2026-09-25). */}
@@ -545,7 +528,7 @@ export default function RedemptionPanel() {
               <div key={r.id} className="border border-border rounded-lg px-4 py-2">
                 <p className="text-sm text-foreground">
                   <Trans context="RedemptionPanel, p">{formatHumanAmount(r.amount, decimalsFor(r.token))} {r.tokenName} for{" "}
-                  {r.askedFor}. {isEnding(r.state) ? ENDING[r.state] : r.state}.
+                  {r.askedFor}. {isEnding(r.state) ? i18n._(ENDING[r.state]) : r.state}.
                 </Trans></p>
                 {r.state === "confirmed" && (
                   <p className="text-xs text-muted-foreground mt-1">
