@@ -30,8 +30,8 @@ import {
 import { avatarFor } from "../lib/characters";
 import { ACCEPTED_PORTRAIT_TYPES, isPortraitMimeType, MAX_PORTRAIT_BYTES, portraitUrl, writePortrait } from "../lib/characterPortraits";
 import { villageId } from "../lib/economy";
-import { effectiveLifecycle } from "../lib/modules";
 import { CarriesLocationData, LocationDataSurvived } from "../lib/uploads";
+import { openToVisitors, requireVisitorModule } from "../lib/visitorDoors";
 import { deleteLookAt, isVillageArchetype, lookAt, setBio, setPhoto, setRoots, type VisitorLookRow } from "../repos/visitorLooks";
 
 export interface VisitorLookContext {
@@ -72,12 +72,6 @@ export async function forgetLookAt(pool: Pool, emailKey: string, uploadsDir = re
   return removed;
 }
 
-/** Whether a module is open to visitors: exactly when it is open to members (the lead, Q2). */
-export function openToVisitors(moduleId: string): boolean {
-  const lc = effectiveLifecycle(moduleId);
-  return lc === "members" || lc === "public";
-}
-
 /** The look as its owner reads it. */
 export function lookView(row: VisitorLookRow | null): VisitorLook {
   const geneKeysOn = openToVisitors("gene-keys");
@@ -116,6 +110,9 @@ export function partyOf(roots: VisitorRoot[], photo: string | null) {
 export function registerVisitorLook(app: Express, ctx: VisitorLookContext): void {
   const pool = () => ctx.getPool();
   registeredUploadsDir = ctx.uploadsDir;
+  // A visitor's look, roots and photo are the member's Profile section (the core profiles module, always public);
+  // every door goes through the one visitor check all the same (server/lib/visitorDoors.ts).
+  const profileDoor = requireVisitorModule("profiles");
 
   /** The visitor, or a 401 already sent. */
   async function visitor(req: Request, res: Response): Promise<{ emailKey: string } | null> {
@@ -132,14 +129,14 @@ export function registerVisitorLook(app: Express, ctx: VisitorLookContext): void
     return { roots: row?.roots ?? [], photo: row?.photo ?? null };
   };
 
-  app.get("/api/visitor/me/look", async (req, res) => {
+  app.get("/api/visitor/me/look", profileDoor, async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     const v = await visitor(req, res);
     if (!v) return;
     res.json({ look: lookView(await lookAt(pool(), v.emailKey)) });
   });
 
-  app.patch("/api/visitor/me/look", async (req, res) => {
+  app.patch("/api/visitor/me/look", profileDoor, async (req, res) => {
     const v = await visitor(req, res);
     if (!v) return;
     const bio = cleanVisitorBio(req.body?.bio);
@@ -148,7 +145,7 @@ export function registerVisitorLook(app: Express, ctx: VisitorLookContext): void
     res.json({ look: lookView(await lookAt(pool(), v.emailKey)) });
   });
 
-  app.post("/api/visitor/me/photo", async (req, res) => {
+  app.post("/api/visitor/me/photo", profileDoor, async (req, res) => {
     const v = await visitor(req, res);
     if (!v) return;
     if (await ctx.overLimit(`visitor-photo:${v.emailKey}`, PHOTOS_PER_HOUR, HOUR_MS)) {
@@ -189,7 +186,7 @@ export function registerVisitorLook(app: Express, ctx: VisitorLookContext): void
     });
   });
 
-  app.delete("/api/visitor/me/photo", async (req, res) => {
+  app.delete("/api/visitor/me/photo", profileDoor, async (req, res) => {
     const v = await visitor(req, res);
     if (!v) return;
     const before = await setPhoto(pool(), v.emailKey, null, new Date(ctx.now()));
@@ -199,7 +196,7 @@ export function registerVisitorLook(app: Express, ctx: VisitorLookContext): void
 
   // ── Roots: the four doors a member's Characters page calls, answered alike ──
 
-  app.get("/api/visitor/me/characters", async (req, res) => {
+  app.get("/api/visitor/me/characters", profileDoor, async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     const v = await visitor(req, res);
     if (!v) return;
@@ -207,7 +204,7 @@ export function registerVisitorLook(app: Express, ctx: VisitorLookContext): void
     res.json({ party: partyOf(roots, photo) });
   });
 
-  app.post("/api/visitor/me/characters", async (req, res) => {
+  app.post("/api/visitor/me/characters", profileDoor, async (req, res) => {
     const v = await visitor(req, res);
     if (!v) return;
     const b = (req.body ?? {}) as Record<string, unknown>;
@@ -232,7 +229,7 @@ export function registerVisitorLook(app: Express, ctx: VisitorLookContext): void
     res.json({ success: true, character });
   });
 
-  app.post("/api/visitor/me/characters/:id/primary", async (req, res) => {
+  app.post("/api/visitor/me/characters/:id/primary", profileDoor, async (req, res) => {
     const v = await visitor(req, res);
     if (!v) return;
     const key = archetypeOfRootId(String(req.params.id));
@@ -244,7 +241,7 @@ export function registerVisitorLook(app: Express, ctx: VisitorLookContext): void
     res.json({ success: true, party: partyOf(next, photo) });
   });
 
-  app.delete("/api/visitor/me/characters/:id", async (req, res) => {
+  app.delete("/api/visitor/me/characters/:id", profileDoor, async (req, res) => {
     const v = await visitor(req, res);
     if (!v) return;
     const key = archetypeOfRootId(String(req.params.id));
