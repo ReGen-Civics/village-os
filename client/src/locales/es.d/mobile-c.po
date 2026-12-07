@@ -1,0 +1,40 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: admin phone pass, the road's trail folded on a phone, 7 Dec 2026
+#: client/src/components/road/panel.tsx
+msgctxt "road to launch, the folded trail on a phone: the stone you stand on"
+msgid "Stone {n} of {total}: {name}"
+msgstr "Piedra {n} de {total}: {name}"
+
+# needs-native-review: admin phone pass, hosting in one sitting, the folded paste block, 7 Dec 2026
+#: client/src/components/road/HostHere.tsx
+msgctxt "road to launch, hosting in one sitting: opens the paste block"
+msgid "Show the {0} still to set as one block to paste"
+msgstr "Mostrar las {0} que faltan como un solo bloque para pegar"
+
+# needs-native-review: admin phone pass, the team page with no one on it, 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "ContentEditorTab, the team page with no one on it yet"
+msgid "Nobody is on the team page yet."
+msgstr "Todavía no hay nadie en la página del equipo."
+
+# needs-native-review: admin phone pass, what the Money room holds, 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "ContentEditorTab, the Money and Value Claims room, what it holds"
+msgid "This room holds the money figures your public pages show about the village: the deposit range, what each venture asks of an investor, and what your value token converts to. A figure left blank shows nothing."
+msgstr "Esta sala guarda las cifras de dinero que tus páginas públicas muestran sobre la aldea: el rango del depósito, lo que cada emprendimiento pide a quien invierte y en qué se convierte tu token de valor. Una cifra en blanco no muestra nada."
+
+# needs-native-review: admin phone pass, the agreement's file picker, 7 Dec 2026
+#: client/src/components/admin/AgreementDocumentUpload.tsx
+msgctxt "admin confidentiality section, the file picker's button"
+msgid "Choose a PDF"
+msgstr "Elegir un PDF"
+
+# needs-native-review: admin phone pass, how the menu is used, 7 Dec 2026
+#: client/src/components/admin/MenuUseTab.tsx
+msgctxt "admin, how the menu is used: the least visited list is empty"
+msgid "Every page that was opened is in the Most visited list."
+msgstr "Cada página que se abrió está en la lista de Más visitadas."

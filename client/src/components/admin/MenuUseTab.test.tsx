@@ -76,6 +76,8 @@ describe("MenuUseTab", () => {
     // The suggestion names the first unopened page in the menu's order, and Join leads the menu (the lead, 27 Nov 2026).
     expect(suggestions.textContent).toMatch(/No one opened Open Roles this season: consider folding it\./);
     expect(screen.getByTestId("menu-use-unopened").textContent).toContain("Gratitude");
+    // The long list of unopened pages is folded under its heading (mobile pass, 7 Dec 2026).
+    expect((screen.getByTestId("menu-use-unopened").closest("details") as HTMLDetailsElement).open).toBe(false);
     expect(screen.getByTestId("menu-use-window").textContent).toBe("1 Nov 2026 to 31 Jan 2027, counted in UTC days");
     // Places in one line, in the menu's order: "In Village, and in Govern under This season".
     expect(rows[0].textContent).toContain("In Village, and in Govern under This season");

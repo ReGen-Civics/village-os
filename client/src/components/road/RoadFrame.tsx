@@ -12,7 +12,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { GARDEN_EXIT, SeedOfLife } from "@/components/admin/garden";
 import { KitList, KitRow, type KitStone } from "@/components/kit/KitPieces";
-import { H2, HINT, LABEL, LEDE, LINK, TAB, TAB_ON, TILE } from "@/components/journey/look";
+import { H2, HINT, LABEL, LEDE, LINK_DOOR, TAB, TILE } from "@/components/journey/look";
 import { useVillageName } from "@/hooks/useVillageName";
 import { OLD_LAUNCH_PATH, OLD_SETUP_PATH, ROAD_LIST_VIEW, oldPageHref } from "@shared/roadDoors";
 import { BACKUP_DRILL_ROW, type RoadStoneId } from "@shared/roadStones";
@@ -39,6 +39,13 @@ export interface RoadFrameProps {
   go: RoadGo;
   isFounder: boolean;
 }
+
+/**
+ * The chosen view, drawn with an edge (mobile pass, 7 Dec 2026): gold fill belongs to the one main act on a page, and
+ * a view switch is not one. TAB's shape, so the pair keeps its size.
+ */
+const TAB_PICKED =
+  "jw-btn inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-notice bg-card px-3 text-sm font-semibold text-foreground sm:flex-none sm:px-5";
 
 export default function RoadFrame({ token, stone, params, go, isFounder }: RoadFrameProps) {
   const { t, i18n } = useLingui();
@@ -121,7 +128,8 @@ function RoadHome({ view, words, village, listed, go }: { view: RoadView; words:
         </div>
       </header>
 
-      <p className="m-0 flex flex-wrap items-center gap-x-4 gap-y-2">
+      {/* The exits carry their own inner padding; the row steps back by it, so their words line up with the page's. */}
+      <p className="-ml-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         <a href={oldPageHref(OLD_LAUNCH_PATH)} className={GARDEN_EXIT} data-road-old="launch">
           <Trans context="road to launch, the way to the old launch page">See the old launch page</Trans>
         </a>
@@ -133,10 +141,10 @@ function RoadHome({ view, words, village, listed, go }: { view: RoadView; words:
       <WaitingKeysHere />
 
       <div role="group" aria-label={t({ message: "How the road is shown", context: "road to launch, the view switch" })} className="flex flex-wrap items-center gap-2">
-        <button type="button" aria-pressed={!list} onClick={() => choose(false)} className={list ? TAB : TAB_ON}>
+        <button type="button" aria-pressed={!list} onClick={() => choose(false)} className={list ? TAB : TAB_PICKED}>
           <Trans context="road to launch, the view switch">Stones</Trans>
         </button>
-        <button type="button" aria-pressed={list} onClick={() => choose(true)} className={list ? TAB_ON : TAB}>
+        <button type="button" aria-pressed={list} onClick={() => choose(true)} className={list ? TAB_PICKED : TAB}>
           <Trans context="road to launch, the view switch">Every item</Trans>
         </button>
       </div>
@@ -155,11 +163,11 @@ function RoadHome({ view, words, village, listed, go }: { view: RoadView; words:
                 <span className="flex flex-wrap items-center gap-3">
                   {s.id === "host" && drill && drill.state !== "done" ? (
                     // The backup drill, one press from the list: the Host stone opens with its row in view.
-                    <StoneLink stone="host" params={{ item: BACKUP_DRILL_ROW }} className={LINK} data-road-drill="">
+                    <StoneLink stone="host" params={{ item: BACKUP_DRILL_ROW }} className={LINK_DOOR} data-road-drill="">
                       {t({ message: "Do the backup drill", context: "road to launch, from the stone list to the backup drill on the Host stone" })}
                     </StoneLink>
                   ) : null}
-                  <StoneLink stone={s.id} className={LINK} data-road-open={s.id}>
+                  <StoneLink stone={s.id} className={LINK_DOOR} data-road-open={s.id}>
                     {t({ message: "Open", context: "road to launch, open a stone from the road" })}
                   </StoneLink>
                 </span>

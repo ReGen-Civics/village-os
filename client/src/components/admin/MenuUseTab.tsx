@@ -16,6 +16,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
+import { ChevronDown } from "lucide-react";
 import { plural } from "@lingui/core/macro";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 import { navWord, type NavLink } from "@/config/nav";
@@ -285,11 +286,13 @@ export default function MenuUseTab({ password }: { password: string }) {
             <div className={`${BOX} min-w-0`}>
               <h3 className={H3}>{t({ message: "Least visited", context: "admin, how the menu is used: h3" })}</h3>
               <p className={`mt-1 ${NOTE}`}>{t({ message: "Opened at least once, fewest first.", context: "admin, how the menu is used" })}</p>
-              {usage.least.length ? table(usage.least, t({ message: "Least visited", context: "admin, how the menu is used: h3" })) : <p className={`mt-2 ${NOTE}`}>{t({ message: "Every page that was opened is in the list beside this one.", context: "admin, how the menu is used" })}</p>}
+              {usage.least.length ? table(usage.least, t({ message: "Least visited", context: "admin, how the menu is used: h3" })) : <p className={`mt-2 ${NOTE}`}>{t({ message: "Every page that was opened is in the Most visited list.", context: "admin, how the menu is used: the least visited list is empty" })}</p>}
             </div>
           </div>
 
-          <div className={BOX}>
+          {/* Folded (mobile pass, 7 Dec 2026): a long list of names a founder reads once, under the counts. */}
+          <details className={`${BOX} group`} data-menu-use-unopened-fold="">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
             <h3 className={H3}>
               {span.kind === "past"
                 ? t({ message: `No one opened these in ${seasonName} (${unopenedCount})`, context: "admin, how the menu is used: h3" })
@@ -297,6 +300,8 @@ export default function MenuUseTab({ password }: { password: string }) {
                 ? t({ message: `No one opened these this season (${unopenedCount})`, context: "admin, how the menu is used: h3" })
                 : t({ message: `No one opened these in the last 90 days (${unopenedCount})`, context: "admin, how the menu is used: h3" })}
             </h3>
+              <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+            </summary>
             {usage.unopened.length ? (
               <ul className="mt-3 grid gap-x-6 gap-y-1 text-sm text-foreground sm:grid-cols-2" data-testid="menu-use-unopened">
                 {usage.unopened.map((p) => (
@@ -308,7 +313,7 @@ export default function MenuUseTab({ password }: { password: string }) {
             ) : (
               <p className={`mt-2 ${NOTE}`}>{t({ message: "Every page in the menu was opened at least once.", context: "admin, how the menu is used" })}</p>
             )}
-          </div>
+          </details>
 
           {(usage.unlisted.length > 0 || usage.notInMenu.length > 0) && (
             <details className={BOX}>

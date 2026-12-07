@@ -254,3 +254,59 @@ describe("the content editor never offers a failed read as content", () => {
   });
 });
 
+
+/*
+ * THE ROOMS ON A PHONE (mobile pass, 7 Dec 2026): the raw JSON box stood open, 300 to 500px of black, under every
+ * room. It folds, and opens by itself only where it is the place to look. A room with no field editor says in one
+ * sentence what it holds; an empty team says so once and offers its door; the "goes live" line is said once.
+ */
+describe("the rooms on a phone", () => {
+  let writes: Write[];
+  beforeEach(() => { writes = []; });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+  const fold = () => document.querySelector("details[data-content-raw]") as HTMLDetailsElement;
+
+  it("folds the raw editor of a room with a field editor", async () => {
+    stubFetch({ covenant: 200 }, writes);
+    render(<ContentEditorTab password="secret" sectionKey="covenant" sectionLabel="Love Letter Covenant" />);
+    await waitFor(() => expect(box().value).toContain("already saved"));
+    expect(fold().open).toBe(false);
+    expect(screen.getAllByText(/go live once/)).toHaveLength(1);
+  });
+
+  it("says what an empty Money room holds and keeps its editor folded", async () => {
+    stubFetch({ money: 404 }, writes);
+    render(<ContentEditorTab password="secret" sectionKey="money" sectionLabel="Money & Value Claims" />);
+    await waitFor(() => expect(box().value).not.toBe(""));
+    expect(document.querySelector("[data-room-words='money']")?.textContent).toMatch(/money figures your public pages show/);
+    expect(fold().open).toBe(false);
+  });
+
+  it("opens the raw editor of a Money room that already holds words (control)", async () => {
+    stubFetch({ money: 200 }, writes);
+    render(<ContentEditorTab password="secret" sectionKey="money" sectionLabel="Money & Value Claims" />);
+    await waitFor(() => expect(box().value).toContain("already saved"));
+    await waitFor(() => expect(fold().open).toBe(true));
+  });
+
+  it("opens the raw editor by itself when a syntax error hides the fields", async () => {
+    const user = userEvent.setup();
+    stubFetch({ covenant: 200 }, writes);
+    render(<ContentEditorTab password="secret" sectionKey="covenant" sectionLabel="Love Letter Covenant" />);
+    await waitFor(() => expect(box().value).toContain("already saved"));
+    expect(fold().open).toBe(false);
+    await user.type(box(), "x");
+    await waitFor(() => expect(fold().open).toBe(true));
+  });
+
+  it("gives an empty team one sentence and the door", async () => {
+    stubFetch({ team: 404 }, writes);
+    render(<ContentEditorTab password="secret" sectionKey="team" sectionLabel="Team Page" />);
+    expect(await screen.findByText("Nobody is on the team page yet.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Add a team member/ })).toBeTruthy();
+  });
+});
