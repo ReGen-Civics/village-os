@@ -86,7 +86,7 @@ export default function NeedsYouNow({ inbox }: { inbox: Inbox }) {
           <Trans context="Admin Today, needs you now heading">Needs you now</Trans>
         </h3>
         {total > 0 && (
-          <Link href="/admin/review" className="text-sm font-medium text-primary underline underline-offset-2">
+          <Link href="/admin/review" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-2">
             <Trans context="Admin Today, needs you now">Open the whole review list</Trans>
           </Link>
         )}

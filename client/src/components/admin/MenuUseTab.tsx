@@ -317,7 +317,7 @@ export default function MenuUseTab({ password }: { password: string }) {
 
           {(usage.unlisted.length > 0 || usage.notInMenu.length > 0) && (
             <details className={BOX}>
-              <summary className="cursor-pointer text-sm font-medium text-foreground">
+              <summary className="cursor-pointer py-3 text-sm font-medium text-foreground">
                 {t({ message: "Pages outside the menu", context: "admin, how the menu is used: summary" })}
               </summary>
               {usage.unlisted.length > 0 && (

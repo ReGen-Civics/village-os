@@ -38,7 +38,7 @@ export function StageFloorPicker({
   const summary = at < 0 ? "No stage granted" : `Granted: ${stages[at]!.name} and below`;
   return (
     <details className="relative text-xs">
-      <summary className="cursor-pointer list-none border border-gray-200 rounded-lg px-2 py-1.5 bg-white font-medium">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center border border-gray-200 rounded-lg px-2 py-1.5 bg-white font-medium">
         {label ?? summary}
       </summary>
       <fieldset className="absolute right-0 z-20 mt-1 w-56 rounded-lg border border-gray-200 bg-white p-2 shadow-lg">
