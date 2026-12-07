@@ -42,6 +42,26 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.54 (2026-12-07)
+
+### What changed for your village
+
+- **No dead ends on a role card.** A card that takes no proposal (the role is held and not recruiting, or its card is still being written) now says why and offers "See the open roles", and "No account needed." appears only under a real way to propose. On a wide screen the last tab ends with the way to propose (or the open roles), where Next used to be.
+- **The proposal form is easier to finish.** A visitor the entrance already verified finds their name and email filled in (they can change them). The years slider reads "Move the slider" until it is moved. Every screen after Send says they can check where their proposal is any time in their profile, with a link that lands on their proposals; a visitor who opens /profile goes to their visit page.
+- **Nothing asked twice on the setup road.** The village's identity rides on "Name your village", the needs on the purpose statement, and the guide on "Connect the AI guide"; the assistant key sits beside the guide, and the currency box draws on the money stone.
+- **The Nest links each agent to its settings on Players,** landing on that agent's row.
+- **Steps that run once at start now record themselves properly.** Several ran side by side and could erase each other's record, so some ran again on every start. Each is now recorded as it finishes, and one that fails is tried again next start. The copy of proposal words for people accepted before 1.4.42 reads the records correctly and runs once more on the first start of this release; its counts, with no names, are in the admin audit trail.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. On the first start, three earlier start-up steps may run once more and then record themselves; each is safe to repeat. Going back to 1.4.53 is safe.
+
+---
+
 ## 1.4.53 (2026-12-07)
 
 ### What changed for your village

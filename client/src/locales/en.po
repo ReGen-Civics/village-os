@@ -403,6 +403,11 @@ msgctxt "Admin, summary"
 msgid "Price history (append-only, latest {0})"
 msgstr "Price history (append-only, latest {0})"
 
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, what accepting a request to join does"
+msgid "Accepting a request to join sends them an invitation; declining sends a short, kind no."
+msgstr "Accepting a request to join sends them an invitation; declining sends a short, kind no."
+
 #: client/src/components/tasks/taskWords.ts
 msgctxt "task board: statusLabels.circle"
 msgid "Back with the circle"
@@ -692,6 +697,11 @@ msgstr "Pay the contract for {role} will record"
 msgid "\"{0}\" uploaded and set as the {1} face"
 msgstr "\"{0}\" uploaded and set as the {1} face"
 
+#: client/src/components/roleCard/ClosedRoleNote.tsx
+msgctxt "role card: a held role that takes no more applications"
+msgid "Someone holds this role now."
+msgstr "Someone holds this role now."
+
 #: client/src/components/profileDash/StagePanel.tsx
 msgctxt "StagePanel, p"
 msgid "Your next step"
@@ -769,6 +779,11 @@ msgstr "set at the start"
 msgctxt "role card front: the token part of the pay, as the value the village counts it at"
 msgid "{money} in {usage}"
 msgstr "{money} in {usage}"
+
+#: client/src/components/admin/OrgChartTab.tsx
+msgctxt "OrgChartTab, the old circle list under the shared chart"
+msgid "The list view: circles, listed roles and links"
+msgstr "The list view: circles, listed roles and links"
 
 #: client/src/pages/VillageHealth.tsx
 msgctxt "VillageHealth, textPath"
@@ -1593,6 +1608,11 @@ msgctxt "GameDashboard, h2"
 msgid "Quests"
 msgstr "Quests"
 
+#: client/src/components/admin/gate/ProgressPanel.tsx
+msgctxt "admin gate board, closes the panel of role measures"
+msgid "Hide how roles are going"
+msgstr "Hide how roles are going"
+
 #. placeholder {0}: ballot.myWeight
 #: client/src/components/governance/VoteWidget.tsx
 #~ msgctxt "VoteWidget, span"
@@ -1701,7 +1721,7 @@ msgctxt "proposal wizard"
 msgid "The quest"
 msgstr "The quest"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, the stage holding the longest wait"
 msgid "Longest wait"
 msgstr "Longest wait"
@@ -3475,6 +3495,7 @@ msgstr "Open this now, on this device:"
 #~ msgid "No price ask for this role."
 #~ msgstr "No price ask for this role."
 
+#: client/src/components/admin/gate/FormActs.tsx
 #: client/src/components/admin/SubmissionHandling.tsx
 msgctxt "SubmissionHandling, label"
 msgid "A role"
@@ -4417,6 +4438,11 @@ msgctxt "the bell: why a notice of this kind matters, kind applicant_update"
 msgid "An update about a role you proposed to hold: a reply, a conversation, the circle weighing it, or the answer."
 msgstr "An update about a role you proposed to hold: a reply, a conversation, the circle weighing it, or the answer."
 
+#: client/src/components/admin/gate/ProgressBody.tsx
+msgctxt "admin gate board, the panel refused"
+msgid "The measures are for administrators and circle leads."
+msgstr "The measures are for administrators and circle leads."
+
 #: client/src/pages/PlacePhotos.tsx
 #~ msgctxt "PlacePhotos, Link"
 #~ msgid "All places"
@@ -4720,6 +4746,11 @@ msgstr "We sent a code to {0}. Enter it below."
 msgctxt "the Store, where a figure was read"
 msgid "the token list"
 msgstr "the token list"
+
+#: client/src/components/power/OrgChart.tsx
+msgctxt "the org chart, a village with no circles or roles yet"
+msgid "No circles or roles yet."
+msgstr "No circles or roles yet."
 
 #: client/src/components/proposalDrafts/AskSera.tsx
 msgid "Get help drafting from {name}, our regeneratively trained digital assistant"
@@ -5670,6 +5701,11 @@ msgctxt "consent between meetings: a round's outcome"
 msgid "Not settled in its window"
 msgstr "Not settled in its window"
 
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, said after Next week"
+msgid "{first}'s form is out of sight on this device for a week."
+msgstr "{first}'s form is out of sight on this device for a week."
+
 #: client/src/components/QuestCard.tsx
 msgctxt "open work card: the quest asks more than the reader can give"
 msgid "Harder"
@@ -6426,6 +6462,11 @@ msgctxt "open proposal decide: membersOnlyLine"
 msgid "A proposal carries what somebody wrote to the village, so it opens at the member rung."
 msgstr "A proposal carries what somebody wrote to the village, so it opens at the member rung."
 
+#: client/src/components/admin/gate/ApplicantsDownload.tsx
+msgctxt "admin gate board, the applicants download, read aloud"
+msgid "Download applicants"
+msgstr "Download applicants"
+
 #: client/src/components/admin/greenhouse/ProposeSlip.tsx
 msgctxt "greenhouse propose, the vote that decides"
 msgid "a structural vote"
@@ -6525,6 +6566,11 @@ msgstr "Whose move: {who}."
 msgctxt "module library, builder step number"
 msgid "Step {n}"
 msgstr "Step {n}"
+
+#: client/src/components/admin/gate/LinksPanel.tsx
+msgctxt "admin gate links, copy an address"
+msgid "Copy"
+msgstr "Copy"
 
 #: client/src/components/companionWelcome/CompanionWelcome.tsx
 msgctxt "companion welcome"
@@ -7289,6 +7335,11 @@ msgctxt "future venture pitch, the list's lead-in"
 msgid "Your pitch covers:"
 msgstr "Your pitch covers:"
 
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, where an agent account's settings are changed"
+msgid "What it may do is changed on Players, by a person."
+msgstr "What it may do is changed on Players, by a person."
+
 #: client/src/components/governance/ProposalWizard.tsx
 msgctxt "ProposalWizard, p"
 msgid "Unsaved changes. They save on their own in a moment."
@@ -7693,6 +7744,11 @@ msgctxt "greenhouse dial card, at the default, brief"
 msgid "Now {dflt}. Default."
 msgstr "Now {dflt}. Default."
 
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, confirming the end of a holding"
+msgid "End {name}'s holding"
+msgstr "End {name}'s holding"
+
 #: client/src/pages/gameMechanicsDialWords1.ts
 msgctxt "game variable governance.quorum_fallback, label"
 msgid "Ask again when too few vote"
@@ -7783,6 +7839,11 @@ msgstr "Which circles do we have?"
 msgctxt "SpringPlot, li"
 msgid "resend_webhook_secret<0>{0}</0>"
 msgstr "resend_webhook_secret<0>{0}</0>"
+
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, a holder whose term ends with the season"
+msgid "{name} · term ends with the season"
+msgstr "{name} · term ends with the season"
 
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: why a notice of this kind matters, kind veto_window_closing"
@@ -8264,6 +8325,11 @@ msgstr "{label}, every week on {weekday} at {time}, for {role}"
 msgctxt "game variable governance.highest_tier, description"
 msgid "A steward can veto a change the village passed. The village can bring the same proposal back and pass it again at this tier, and then it lands whatever any steward says. This names which tier that is: the highest one your village works at. Moving this setting costs whatever the tier it currently names costs, so lowering it is as hard as the bar you are lowering."
 msgstr "A steward can veto a change the village passed. The village can bring the same proposal back and pass it again at this tier, and then it lands whatever any steward says. This names which tier that is: the highest one your village works at. Moving this setting costs whatever the tier it currently names costs, so lowering it is as hard as the bar you are lowering."
+
+#: client/src/components/power/OrgChart.tsx
+msgctxt "the org chart, when it could not be read"
+msgid "The circles could not be read just now."
+msgstr "The circles could not be read just now."
 
 #. placeholder {0}: c.state
 #: client/src/components/admin/store/PayView.tsx
@@ -9437,6 +9503,11 @@ msgctxt "player card, how I hold"
 msgid "How I hold my roles"
 msgstr "How I hold my roles"
 
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, said after Tomorrow"
+msgid "{first}'s form is out of sight on this device until tomorrow."
+msgstr "{first}'s form is out of sight on this device until tomorrow."
+
 #: client/src/components/fireflyPath/Thresholds.tsx
 #~ msgctxt "founding application, when we reply"
 #~ msgid "We reply within 1 day."
@@ -9919,6 +9990,11 @@ msgstr "How each circle decides is declared once the circle exists: after the dr
 #~ msgid "Left blank, the line under it says when it was added instead."
 #~ msgstr "Left blank, the line under it says when it was added instead."
 
+#: client/src/components/power/OrgChart.tsx
+msgctxt "the org chart, while it is read"
+msgid "Reading the village's circles…"
+msgstr "Reading the village's circles…"
+
 #: client/src/components/SwapCard.tsx
 msgctxt "SwapCard, button"
 msgid "Not now"
@@ -9954,6 +10030,11 @@ msgstr "Where it stands"
 msgctxt "all photos view"
 msgid "Open it and press \"This is me, take it down\"."
 msgstr "Open it and press \"This is me, take it down\"."
+
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, the undo line for Redirect"
+msgid "Handing this on."
+msgstr "Handing this on."
 
 #: client/src/components/admin/OrgChartTab.tsx
 msgctxt "OrgChartTab, button"
@@ -11203,6 +11284,11 @@ msgstr "Draft from {name}"
 msgid "Someone who reaches out hears back within {replyHours, plural, one {# hour} other {# hours}}."
 msgstr "Someone who reaches out hears back within {replyHours, plural, one {# hour} other {# hours}}."
 
+#: client/src/components/admin/gate/LinksPanel.tsx
+msgctxt "admin gate links, copying failed"
+msgid "Could not copy. Select the address and copy it yourself."
+msgstr "Could not copy. Select the address and copy it yourself."
+
 #: client/src/components/mobile/MobileFab.tsx
 msgctxt "the guide's panel: the door to Admin's helper, for an admin"
 msgid "Admin help"
@@ -11830,7 +11916,7 @@ msgctxt "about you"
 msgid "A check happens for this role whatever the references say."
 msgstr "A check happens for this role whatever the references say."
 
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, button"
 msgid "Vision"
 msgstr "Vision"
@@ -12019,6 +12105,11 @@ msgstr "{0} capital"
 msgctxt "proposal wizard"
 msgid "What makes this person the right one for this role."
 msgstr "What makes this person the right one for this role."
+
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, Sera is told"
+msgid "Sera is told when this is one of Sera's tasks."
+msgstr "Sera is told when this is one of Sera's tasks."
 
 #: client/src/components/openProposal/RoleCardBridge.tsx
 #~ msgid "Wants to talk about the terms: {termsNote}"
@@ -12226,6 +12317,11 @@ msgctxt "proposal form check, the three questions"
 msgid "Say whether you'd want to live in the village yourself."
 msgstr "Say whether you'd want to live in the village yourself."
 
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, the Sera switch did not save"
+msgid "That switch did not save."
+msgstr "That switch did not save."
+
 #: client/src/components/YourAgentPanel.tsx
 msgctxt "YourAgentPanel, button"
 msgid "Withdraw"
@@ -12276,6 +12372,7 @@ msgctxt "guide dock, a suggested question about organizing"
 msgid "How do we handle a disagreement?"
 msgstr "How do we handle a disagreement?"
 
+#: client/src/components/admin/gate/FormActs.tsx
 #: client/src/components/admin/hall/HallFormCard.tsx
 #: client/src/components/admin/SubmissionHandling.tsx
 msgctxt "SubmissionHandling, the one status system: the undo line"
@@ -12646,7 +12743,7 @@ msgstr "Every founder on the vote's roll, by a notice that the vote is open"
 msgid "{more, plural, one {And # more change.} other {And # more changes.}}"
 msgstr "{more, plural, one {And # more change.} other {And # more changes.}}"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, an empty stage"
 msgid "Nobody waiting here"
 msgstr "Nobody waiting here"
@@ -13120,7 +13217,7 @@ msgctxt "admin quests: after marking all as examples"
 msgid "{marked} marked as examples"
 msgstr "{marked} marked as examples"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, a measure"
 msgid "Calls written up (of those booked)"
 msgstr "Calls written up (of those booked)"
@@ -13692,7 +13789,7 @@ msgctxt "admin gate story"
 msgid "{by} removed a comment from the card."
 msgstr "{by} removed a comment from the card."
 
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, button"
 msgid "Now"
 msgstr "Now"
@@ -13855,7 +13952,7 @@ msgctxt "signing key"
 msgid "Type \"{confirmWith}\" to confirm."
 msgstr "Type \"{confirmWith}\" to confirm."
 
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, aria-label"
 msgid "Back to the village overview"
 msgstr "Back to the village overview"
@@ -16314,6 +16411,11 @@ msgstr "This answer is getting full."
 msgid "Human Design and Gene Keys on the role draft board"
 msgstr "Human Design and Gene Keys on the role draft board"
 
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, Redirect: a person with no name"
+msgid "A member"
+msgstr "A member"
+
 #: client/src/components/admin/garden/view.tsx
 #~ msgctxt "garden view switch"
 #~ msgid "What leads this page"
@@ -16612,7 +16714,7 @@ msgctxt "portal entrance: the privacy line, how to see or delete it, with the vi
 msgid "To see it or have it deleted, write to {contact}."
 msgstr "To see it or have it deleted, write to {contact}."
 
-#: client/src/components/admin/RolePowerGroupsEditor.tsx
+#: client/src/components/power/RolePowerGroupsEditor.tsx
 msgctxt "RolePowerGroupsEditor, p"
 msgid "Loading the Power groups…"
 msgstr "Loading the Power groups…"
@@ -16793,12 +16895,12 @@ msgctxt "Admin, p"
 msgid "Your Stripe webhook URL"
 msgstr "Your Stripe webhook URL"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, the phone tabs"
 msgid "Which measures"
 msgstr "Which measures"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role measures, failed"
 msgid "Could not read the measures."
 msgstr "Could not read the measures."
@@ -19861,6 +19963,7 @@ msgctxt "guide dock, a prepared change: puts it ready to save"
 msgid "Review and save"
 msgstr "Review and save"
 
+#: client/src/components/admin/gate/FormActs.tsx
 #: client/src/components/admin/hall/HallFormCard.tsx
 #: client/src/components/admin/SubmissionHandling.tsx
 msgctxt "SubmissionHandling, the one status system: button"
@@ -20032,6 +20135,11 @@ msgstr "Someone let in"
 msgctxt "AttendanceList, button"
 msgid "Save who came"
 msgstr "Save who came"
+
+#: client/src/components/admin/gate/ProgressBody.tsx
+msgctxt "admin gate board, the panel's scope with no circle chosen"
+msgid "Every circle. Counts and medians from stamped times, no names."
+msgstr "Every circle. Counts and medians from stamped times, no names."
 
 #: client/src/components/investor/InvestorInterest.tsx
 msgctxt "investor interest: accreditation"
@@ -20437,6 +20545,11 @@ msgstr "Sign in to read the budget."
 #~ msgid "What the village is deciding now"
 #~ msgstr "What the village is deciding now"
 
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, the reason's question for Remove"
+msgid "Why remove it?"
+msgstr "Why remove it?"
+
 #: client/src/components/admin/dock/dockWords.tsx
 msgctxt "guide dock, her advice: the setting holds free text about money, and no value of hers is shown"
 msgid "This one is yours to type."
@@ -20477,7 +20590,7 @@ msgctxt "moon recap: ADMIN_WORDS: save"
 msgid "Save"
 msgstr "Save"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, a measure"
 msgid "Adoption to start"
 msgstr "Adoption to start"
@@ -21059,6 +21172,7 @@ msgctxt "the bell: why a notice of this kind matters, kind stage_advanced"
 msgid "A door opened for you, and the notice names what you can now do."
 msgstr "A door opened for you, and the notice names what you can now do."
 
+#: client/src/components/admin/gate/ProgressBody.tsx
 #: client/src/pages/RoleProgress.tsx
 msgctxt "role measures, failed read"
 msgid "Try again"
@@ -21907,6 +22021,11 @@ msgstr "The village's letters open when Village Comms is on. Mail settings and S
 msgid "No Quests posted yet. Propose the first one."
 msgstr "No Quests posted yet. Propose the first one."
 
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, the switch to tell Sera"
+msgid "Tell Sera, so it can learn from this reason"
+msgstr "Tell Sera, so it can learn from this reason"
+
 #: client/src/pages/ConsentProposal.tsx
 msgctxt "consent between meetings: the timeline"
 msgid "Amended. Round {round} asks everyone again."
@@ -21951,7 +22070,7 @@ msgctxt "the Tower, Connection, resume"
 msgid "Yes, let email flow again"
 msgstr "Yes, let email flow again"
 
-#: client/src/components/admin/RolePowerGroupsEditor.tsx
+#: client/src/components/power/RolePowerGroupsEditor.tsx
 msgctxt "RolePowerGroupsEditor, p"
 msgid "There are no Power groups yet."
 msgstr "There are no Power groups yet."
@@ -21980,7 +22099,7 @@ msgstr "This is what the village will see. Everything here is still yours to cha
 msgid "Choose a gathering with a seat fee"
 msgstr "Choose a gathering with a seat fee"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, a group of measures"
 msgid "After adoption"
 msgstr "After adoption"
@@ -22073,6 +22192,11 @@ msgstr "Close reads again? The Anchor Circle is told."
 #~ msgctxt "companion corner: the button, read aloud"
 #~ msgid "Your companions: {names}. {waiting} drafts wait for your yes."
 #~ msgstr "Your companions: {names}. {waiting} drafts wait for your yes."
+
+#: client/src/components/power/OrgChart.tsx
+msgctxt "the org chart, a button to read it again"
+msgid "Try again"
+msgstr "Try again"
 
 #: client/src/components/proposals/BatchCard.tsx
 msgctxt "proposed changes: a batch"
@@ -23157,6 +23281,11 @@ msgctxt "module sessions, promise"
 msgid "A circle's working call, held together live, from the first breath to the last action claimed."
 msgstr "A circle's working call, held together live, from the first breath to the last action claimed."
 
+#: client/src/components/roleCard/ClosedRoleNote.tsx
+msgctxt "role card: the way on from a role that takes no application"
+msgid "See the open roles"
+msgstr "See the open roles"
+
 #: client/src/pages/TodayCard.tsx
 msgctxt "today's card: the reading's second row"
 msgid "Your design today"
@@ -23630,6 +23759,11 @@ msgstr "How this serves the village's purpose, in one line"
 msgctxt "JourneyToLaunch, p"
 msgid "Sign in to see how far this village is from opening its doors. Members can run the test over its settings; the checklist itself belongs to the team running the village."
 msgstr "Sign in to see how far this village is from opening its doors. Members can run the test over its settings; the checklist itself belongs to the team running the village."
+
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, a decision that did not save"
+msgid "That did not save. Nothing was changed."
+msgstr "That did not save. Nothing was changed."
 
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, the middle shelf's first line, every number computed"
@@ -24352,6 +24486,12 @@ msgctxt "player card, load tasks"
 msgid "{n, plural, one {# open task} other {# open tasks}} this moon"
 msgstr "{n, plural, one {# open task} other {# open tasks}} this moon"
 
+#. placeholder {0}: counted.length
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the Setup Wizard's steps on a stone, with how many are done"
+msgid "Make this yours: {doneHere} of {0} done here"
+msgstr "Make this yours: {doneHere} of {0} done here"
+
 #: client/src/components/admin/QuestsTab.tsx
 msgctxt "QuestsTab, button"
 msgid "Save"
@@ -24768,6 +24908,11 @@ msgstr "The board members see. Edits are live immediately, no deploy. A quest wi
 msgctxt "notebook document kind and date"
 msgid "{0}, added {1}."
 msgstr "{0}, added {1}."
+
+#: client/src/components/admin/gate/LinksPanel.tsx
+msgctxt "admin gate links, a refusal with no words"
+msgid "That did not work. Try again."
+msgstr "That did not work. Try again."
 
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: orgGoalsHeading"
@@ -25222,13 +25367,18 @@ msgctxt "RoleValueEditor, refused"
 msgid "That did not save. The reason is in the note above."
 msgstr "That did not save. The reason is in the note above."
 
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, after ending a holding"
+msgid "Holding ended"
+msgstr "Holding ended"
+
 #: client/src/components/calendar/MonthView.tsx
 msgctxt "MonthView, aria-label"
 msgid "Month and moon"
 msgstr "Month and moon"
 
 #: client/src/components/roleMeasures/parts.tsx
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role measures, holding chain"
 msgid "Path done by day 30"
 msgstr "Path done by day 30"
@@ -26957,6 +27107,11 @@ msgctxt "steward question form: a field to fix"
 msgid "Write your question, in under 2,000 characters."
 msgstr "Write your question, in under 2,000 characters."
 
+#: client/src/components/admin/gate/LinksPanel.tsx
+msgctxt "admin gate links, make a one-person link"
+msgid "Make a link"
+msgstr "Make a link"
+
 #: client/src/components/places/PhotoViewer.tsx
 msgctxt "place photo viewer"
 msgid "Sign in to ask for a photo of you to come down"
@@ -27245,6 +27400,11 @@ msgstr "The top <0>{0}%</0> of voters hold <1>{1}%</1> of the Voice"
 msgctxt "constitution law \"What the village can conjure can never claim what people paid for\", plain"
 msgid "Tokens the village issues freely (rewards, comps) can never be swapped into tokens that people bought with real money. The test is structural: it is about where tokens came from, and no privilege level overrides it."
 msgstr "Tokens the village issues freely (rewards, comps) can never be swapped into tokens that people bought with real money. The test is structural: it is about where tokens came from, and no privilege level overrides it."
+
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, a button that changes nothing"
+msgid "Keep"
+msgstr "Keep"
 
 #: client/src/pages/ProfileSettings.tsx
 msgctxt "settings: inner life door"
@@ -27861,6 +28021,11 @@ msgctxt "module moon-review, for whom"
 msgid "Villages that pay their core team for deliverables and want one honest record of the moon's work."
 msgstr "Villages that pay their core team for deliverables and want one honest record of the moon's work."
 
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, Redirect: the empty choice"
+msgid "Choose a person or a role"
+msgstr "Choose a person or a role"
+
 #: client/src/components/openProposal/ConversationNotes.tsx
 msgctxt "conversation notes: the file picker"
 msgid "Add a file"
@@ -27900,7 +28065,7 @@ msgctxt "Admin, button"
 msgid "Open Settings →"
 msgstr "Open Settings →"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, a measure"
 msgid "Withdrawn"
 msgstr "Withdrawn"
@@ -28604,6 +28769,11 @@ msgctxt "open proposal decide: fromOutside"
 msgid "Proposed through the village's public page. Accepted, they hold these roles from the season's first day."
 msgstr "Proposed through the village's public page. Accepted, they hold these roles from the season's first day."
 
+#: client/src/components/admin/gate/ApplicantsDownload.tsx
+msgctxt "admin gate board, the applicants download button"
+msgid "Download applicants (CSV)"
+msgstr "Download applicants (CSV)"
+
 #: client/src/pages/Admin.tsx
 msgctxt "Admin, label"
 msgid "Explanation note (shown under the figure)"
@@ -28799,6 +28969,11 @@ msgstr "Restore {0}"
 msgctxt "QuestsTab, p"
 msgid "Beginner places this quest in the board's Start here ring. Any other setting, and an empty one, place it under The village. A stage floor or a role requirement moves it to Further in whatever you pick."
 msgstr "Beginner places this quest in the board's Start here ring. Any other setting, and an empty one, place it under The village. A stage floor or a role requirement moves it to Further in whatever you pick."
+
+#: client/src/components/admin/gate/LinksPanel.tsx
+msgctxt "admin gate links, switch a one-person link off"
+msgid "Switch off"
+msgstr "Switch off"
 
 #: client/src/components/admin/CompareTab.tsx
 msgctxt "admin compare saved split"
@@ -29339,6 +29514,11 @@ msgctxt "live session room: hideCues"
 msgid "Hide the cues"
 msgstr "Hide the cues"
 
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, more saved letters"
+msgid "Show {n} more"
+msgstr "Show {n} more"
+
 #: client/src/components/admin/SecretsKeyBanner.tsx
 msgctxt "SecretsKeyBanner, li"
 msgid "<0>On any other host:</0> set the same environment variable and restart."
@@ -29797,6 +29977,7 @@ msgctxt "garden band, several places wait, brief"
 msgid "{n} places need you."
 msgstr "{n} places need you."
 
+#: client/src/components/admin/gate/ProgressBody.tsx
 #: client/src/pages/RoleProgress.tsx
 msgctxt "role progress, when it last read"
 msgid "Updated {updated}. It reads again every minute while open."
@@ -30036,7 +30217,7 @@ msgctxt "ReasonSheet, span"
 msgid "Which task stays? (optional)"
 msgstr "Which task stays? (optional)"
 
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, aria-label"
 msgid "The circles on the map, by number"
 msgstr "The circles on the map, by number"
@@ -31451,6 +31632,11 @@ msgctxt "library shelf name"
 msgid "Documents"
 msgstr "Documents"
 
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, what Redirect does"
+msgid "This keeps the form and marks it in conversation. Nothing is deleted."
+msgstr "This keeps the form and marks it in conversation. Nothing is deleted."
+
 #: client/src/components/ComingSoon.tsx
 #~ msgctxt "note on a coming-soon role: the card, the application form and its confirmation"
 #~ msgid "We're focused on our three lead hires first. You're welcome to apply now; interviews for this role may take a little while to start."
@@ -32752,6 +32938,11 @@ msgctxt "Admin, h3"
 msgid "What the season taught"
 msgstr "What the season taught"
 
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, under the terms: the history is below"
+msgid "They stay in the record, and the role's history below shows every change."
+msgstr "They stay in the record, and the role's history below shows every change."
+
 #: client/src/pages/Entrance.tsx
 #: client/src/pages/EntranceCode.tsx
 msgctxt "portal entrance: the network failed"
@@ -32811,6 +33002,11 @@ msgstr "Save as a new version"
 msgctxt "DecisionOutcome, dt"
 msgid "Abstain"
 msgstr "Abstain"
+
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, close the reason"
+msgid "Cancel"
+msgstr "Cancel"
 
 #: client/src/components/admin/library/place.ts
 msgctxt "the Library, a page: one piece of the village's words"
@@ -33119,6 +33315,7 @@ msgctxt "moon recap: MOON_WORDS: billTo"
 msgid "Bill to"
 msgstr "Bill to"
 
+#: client/src/components/admin/gate/FormActs.tsx
 #: client/src/components/admin/hall/HallFormCard.tsx
 #: client/src/components/admin/SubmissionHandling.tsx
 msgctxt "SubmissionHandling, the one status system: what the buttons do"
@@ -34470,6 +34667,11 @@ msgid "1 blocks the launch. Start?"
 msgstr "1 blocks the launch. Start?"
 
 #: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, automatic, a test on its way"
+msgid "Sending..."
+msgstr "Sending..."
+
+#: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the desk, an audience"
 msgid "Members who said yes to letters"
 msgstr "Members who said yes to letters"
@@ -34934,7 +35136,7 @@ msgctxt "founding application check"
 msgid "Say what value {n} brings."
 msgstr "Say what value {n} brings."
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, door to the review queue"
 msgid "See them in Review"
 msgstr "See them in Review"
@@ -35005,7 +35207,7 @@ msgctxt "fix desk, a report's card: a count of the same report"
 msgid "{others} others reported this too."
 msgstr "{others} others reported this too."
 
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, button"
 msgid "Resources"
 msgstr "Resources"
@@ -35059,6 +35261,11 @@ msgctxt "game variable platform.admin_helper, label"
 msgid "The guide's helper in Admin"
 msgstr "The guide's helper in Admin"
 
+#: client/src/components/admin/gate/ApplicantsDownload.tsx
+msgctxt "admin gate board, the applicants download failed"
+msgid "The list did not download. Try again in a moment."
+msgstr "The list did not download. Try again in a moment."
+
 #: client/src/pages/Protocols.tsx
 msgctxt "protocols practice run"
 msgid "Practise again"
@@ -35094,7 +35301,7 @@ msgctxt "open work board: status mark, a carried quest"
 msgid "Underway: someone carries it"
 msgstr "Underway: someone carries it"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, a measure"
 msgid "Final conversations adopted"
 msgstr "Final conversations adopted"
@@ -35602,6 +35809,7 @@ msgctxt "the Fire, who helped: loading"
 msgid "Loading who helped..."
 msgstr "Loading who helped..."
 
+#: client/src/components/admin/gate/FormActs.tsx
 #: client/src/components/admin/SubmissionHandling.tsx
 msgctxt "SubmissionHandling, label"
 msgid "A person"
@@ -36406,6 +36614,11 @@ msgctxt "module canvas, benefit 1"
 msgid "A reading for each of the twelve blocks: a level and one sentence, with who recorded it and when"
 msgstr "A reading for each of the twelve blocks: a level and one sentence, with who recorded it and when"
 
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, a section heading"
+msgid "Terms and history"
+msgstr "Terms and history"
+
 #: client/src/components/investor/InvestorInterest.tsx
 msgctxt "investor interest: investor type, question"
 msgid "What kind of investor are you?"
@@ -36531,7 +36744,7 @@ msgctxt "module crowdpool, benefit 5"
 msgid "Hub outages degrade to the last snapshot with its age named"
 msgstr "Hub outages degrade to the last snapshot with its age named"
 
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, h1"
 msgid "Circles"
 msgstr "Circles"
@@ -36541,7 +36754,7 @@ msgctxt "game variable org.stay_close_name, description"
 msgid "The name of the village's open way in for someone not invited to a role, such as its supporters' circle. The not-invited letter and the status page point to it first, then to quests and events. Leave it empty and they point to quests and events only."
 msgstr "The name of the village's open way in for someone not invited to a role, such as its supporters' circle. The not-invited letter and the status page point to it first, then to quests and events. Leave it empty and they point to quests and events only."
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, how long the oldest at a stage has waited"
 msgid "The oldest has waited {waited}"
 msgstr "The oldest has waited {waited}"
@@ -37176,6 +37389,7 @@ msgctxt "training chooser: the lessons are one list"
 msgid "Both paths share these lessons for now."
 msgstr "Both paths share these lessons for now."
 
+#: client/src/components/admin/gate/FormActs.tsx
 #: client/src/components/admin/hall/HallFormCard.tsx
 #: client/src/components/admin/SubmissionHandling.tsx
 msgctxt "SubmissionHandling, the one status system: the undo line"
@@ -37386,6 +37600,11 @@ msgstr "Saving"
 msgid "The village has not written any rows of its own yet."
 msgstr "The village has not written any rows of its own yet."
 
+#: client/src/components/admin/gate/LinksPanel.tsx
+msgctxt "admin gate board, closes the panel of proposal links"
+msgid "Hide the links"
+msgstr "Hide the links"
+
 #: client/src/components/GameDashboard.tsx
 msgctxt "GameDashboard, p"
 msgid "No quests yet. Quests are another way to take part, alone or with others: find one in Quests."
@@ -37560,7 +37779,7 @@ msgctxt "OpenProposal, Link"
 msgid "<0/>Your profile"
 msgstr "<0/>Your profile"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, the stage timing section"
 msgid "Time at each stage"
 msgstr "Time at each stage"
@@ -37891,6 +38110,7 @@ msgctxt "proposal wizard"
 msgid "Who would sit, and in which role."
 msgstr "Who would sit, and in which role."
 
+#: client/src/components/admin/gate/LinksPanel.tsx
 #: client/src/components/admin/OpenProposalsPanel.tsx
 msgctxt "open proposals desk term"
 msgid "next season"
@@ -37954,6 +38174,11 @@ msgstr "Library reservations per member per day"
 msgctxt "applicant onboarding: referencesAsked"
 msgid "References were asked for. The applicant adds them from their status page."
 msgstr "References were asked for. The applicant adds them from their status page."
+
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, a link to the role's full page where every word is edited"
+msgid "Edit the whole role"
+msgstr "Edit the whole role"
 
 #: client/src/components/places/PlaceCard.tsx
 msgctxt "places shelf"
@@ -38114,7 +38339,7 @@ msgid "What needs you now"
 msgstr "What needs you now"
 
 #: client/src/components/roleMeasures/parts.tsx
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role measures, applying chain"
 msgid "First reply"
 msgstr "First reply"
@@ -38138,6 +38363,7 @@ msgctxt "GeneKeysLines, p"
 msgid "Prosperity"
 msgstr "Prosperity"
 
+#: client/src/components/admin/gate/CardVoice.tsx
 #: client/src/components/admin/OpenProposalsPanel.tsx
 msgctxt "admin open proposals"
 msgid "Transcribe all waiting"
@@ -38389,6 +38615,11 @@ msgstr "In your own words"
 msgctxt "shared kit, the slip"
 msgid "What moves"
 msgstr "What moves"
+
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, when a draft was saved"
+msgid "Saved {when}"
+msgstr "Saved {when}"
 
 #: client/src/pages/StructureReview.tsx
 msgctxt "StructureReview, span"
@@ -38857,7 +39088,7 @@ msgctxt "proposal wizard"
 msgid "The quests a funding round's two counts disagree on"
 msgstr "The quests a funding round's two counts disagree on"
 
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, button"
 msgid "How we decide"
 msgstr "How we decide"
@@ -39171,7 +39402,7 @@ msgctxt "admin gate card, a vote that did not save"
 msgid "Your vote did not save. Try again."
 msgstr "Your vote did not save. Try again."
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, a measure"
 msgid "Conversations booked"
 msgstr "Conversations booked"
@@ -39596,6 +39827,11 @@ msgstr "{n} role proposals from outside the village wait on you."
 msgctxt "site header: under the mode switch, the mode the page is in"
 msgid "Light"
 msgstr "Light"
+
+#: client/src/pages/VisitorProfile.tsx
+msgctxt "visitor profile: where the detailed status of an application is"
+msgid "Each step, and what to do at it, is on the status page linked in the email we sent you."
+msgstr "Each step, and what to do at it, is on the status page linked in the email we sent you."
 
 #: client/src/components/admin/ClosingPolicyEditor.tsx
 msgid "Adopted. Members read it on the exit policy page, and the launch checklist counts it."
@@ -41974,6 +42210,11 @@ msgctxt "booking link field"
 msgid "That did not save. Try again."
 msgstr "That did not save. Try again."
 
+#: client/src/components/admin/gate/LinksPanel.tsx
+msgctxt "admin gate links, a one-person link just made"
+msgid "{linkMade} For {madeFor}:"
+msgstr "{linkMade} For {madeFor}:"
+
 #: client/src/components/admin/QuestSafetyEditor.tsx
 msgctxt "admin quest safety"
 msgid "Every quest is open to every age, and families are welcome. A village that wants minimum ages turns on Let quests ask a minimum age in Settings, under Quests."
@@ -42209,6 +42450,11 @@ msgstr "A role proposal for next season"
 msgctxt "role editor: the commitment range"
 msgid "What the role needs in all"
 msgstr "What the role needs in all"
+
+#: client/src/components/openProposal/PlaceQuestions.tsx
+msgctxt "proposal form, years of experience, before it is moved, beside the slider"
+msgid "Move the slider"
+msgstr "Move the slider"
 
 #: client/src/components/hiddenMap/PinPanel.tsx
 msgctxt "hidden map, one place's details"
@@ -43976,12 +44222,12 @@ msgctxt "founding team tally: roles opening after the founding team"
 msgid "{laterCount} opening next"
 msgstr "{laterCount} opening next"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, a stage"
 msgid "Our review"
 msgstr "Our review"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, the stage chain"
 msgid "From review to agreement"
 msgstr "From review to agreement"
@@ -44942,7 +45188,7 @@ msgctxt "org chart, a sample circle or role"
 msgid "Standing example"
 msgstr "Standing example"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, a group of measures"
 msgid "Moving through"
 msgstr "Moving through"
@@ -45003,7 +45249,7 @@ msgctxt "portal code step: change the address"
 msgid "Use a different email"
 msgstr "Use a different email"
 
-#: client/src/components/admin/RolePowerGroupsEditor.tsx
+#: client/src/components/power/RolePowerGroupsEditor.tsx
 msgctxt "RolePowerGroupsEditor, span"
 msgid "(opens the admin panel)"
 msgstr "(opens the admin panel)"
@@ -45741,6 +45987,11 @@ msgctxt "sera changes"
 msgid "Read the list again"
 msgstr "Read the list again"
 
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, said after Decline"
+msgid "Done. {first}'s form is declined."
+msgstr "Done. {first}'s form is declined."
+
 #: client/src/components/orgDraft/DraftChangeCard.tsx
 msgctxt "draft page: a change's kind"
 msgid "Changed"
@@ -46265,6 +46516,11 @@ msgstr "https://your-agent.example/village"
 msgid "({count} of at most {cap})"
 msgstr "({count} of at most {cap})"
 
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, the optional note"
+msgid "A note, if you want one"
+msgstr "A note, if you want one"
+
 #: client/src/components/admin/HandoverTab.tsx
 msgctxt "HandoverTab, toast"
 msgid "Back with the admin panel"
@@ -46285,7 +46541,7 @@ msgctxt "the bell: why a notice of this kind matters, kind capability_override"
 msgid "An admin acted on a power you hold. It is on the village's own record, with their name on it."
 msgstr "An admin acted on a power you hold. It is on the village's own record, with their name on it."
 
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, p"
 msgid "Tap a circle to step inside it. Tap a role to meet whoever holds it, or to apply for it."
 msgstr "Tap a circle to step inside it. Tap a role to meet whoever holds it, or to apply for it."
@@ -46765,6 +47021,11 @@ msgstr "Mark who you consider qualified. The helper then maps only their deliver
 msgctxt "button that opens the conflict agreement editor"
 msgid "Edit the agreement"
 msgstr "Edit the agreement"
+
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, automatic, send a letter written in the platform to yourself"
+msgid "Send me a test"
+msgstr "Send me a test"
 
 #: client/src/components/gratitude/SuggestionChips.tsx
 msgctxt "SuggestionChips, title"
@@ -47607,6 +47868,11 @@ msgstr "Lunation snapshots"
 #~ msgid "It could be as little as {storedLow}."
 #~ msgstr "It could be as little as {storedLow}."
 
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, a link to this agent account's row on the Players tab"
+msgid "Open it on Players"
+msgstr "Open it on Players"
+
 #: client/src/components/admin/powerGroups/powerGroupsWords.ts
 msgctxt "power groups, the person view's groups"
 msgid "Their groups"
@@ -47820,6 +48086,11 @@ msgctxt "Housing, Link"
 msgid "Learn About Residency<0/>"
 msgstr "Learn About Residency<0/>"
 
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, a holder and the day their term ends"
+msgid "{name} · term to {until}"
+msgstr "{name} · term to {until}"
+
 #: client/src/components/admin/gate/gateActs.ts
 msgctxt "admin gate, after a press: why no email went (a failure)"
 msgid "the email did not go through, so tell them yourself or try again later."
@@ -47950,7 +48221,7 @@ msgctxt "the Tower, the desk, an applicant audience with no role chosen"
 msgid "Choose at least one role."
 msgstr "Choose at least one role."
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, a stage"
 msgid "Agreement"
 msgstr "Agreement"
@@ -47984,6 +48255,11 @@ msgstr "Withdrawn. The village keeps its key."
 msgctxt "role term preset platform:fixed-monthly-stipend, label"
 msgid "Fixed monthly stipend"
 msgstr "Fixed monthly stipend"
+
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, saved letters not sent"
+msgid "Your drafts"
+msgstr "Your drafts"
 
 #: client/src/pages/Roles.tsx
 #~ msgid "Circles are sociocratic working groups with real authority over their own domain. Decisions inside a circle pass by consent or other circle-chosen processes."
@@ -48156,6 +48432,11 @@ msgstr "Anybody seated in {toWhom} can do this. The admin panel keeps it too, so
 msgctxt "StructureDraft, a"
 msgid "See the list"
 msgstr "See the list"
+
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, Redirect: nobody to hand it to"
+msgid "No one is available to hand this to yet."
+msgstr "No one is available to hand this to yet."
 
 #: client/src/pages/Wallet.tsx
 msgctxt "Wallet, p"
@@ -48993,6 +49274,11 @@ msgctxt "settings: the way back"
 msgid "Back to your profile"
 msgstr "Back to your profile"
 
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, Redirect: who should have it"
+msgid "Who should have this?"
+msgstr "Who should have this?"
+
 #: client/src/components/admin/stage/stageWords.ts
 #~ msgctxt "stage, what closing the door does"
 #~ msgid "They can no longer read the investor page. Letting them in again asks first."
@@ -49522,6 +49808,11 @@ msgctxt "YourCompanions, button"
 msgid "Edit first"
 msgstr "Edit first"
 
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, forms put off with Tomorrow or Next week, shown"
+msgid "Showing {putOff} put off on this device."
+msgstr "Showing {putOff} put off on this device."
+
 #: client/src/components/openProposal/onboardingWords.ts
 msgctxt "applicant onboarding: owner"
 msgid "Follows up"
@@ -49558,6 +49849,11 @@ msgstr "Who could hold this next"
 msgctxt "SetupWalk, p"
 msgid "{0} of {1}"
 msgstr "{0} of {1}"
+
+#: client/src/components/admin/gate/ProgressPanel.tsx
+msgctxt "admin gate board, the panel of role measures"
+msgid "How roles are going"
+msgstr "How roles are going"
 
 #: client/src/components/modules/SuggestDial.tsx
 msgctxt "a switch setting"
@@ -50695,7 +50991,7 @@ msgctxt "Admin, p"
 msgid "What this shape declared, against what the village actually used."
 msgstr "What this shape declared, against what the village actually used."
 
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, button"
 msgid "<0/> PNG"
 msgstr "<0/> PNG"
@@ -51051,9 +51347,9 @@ msgid "None of these grow from your roots yet."
 msgstr "None of these grow from your roots yet."
 
 #: client/src/components/openProposal/PlaceQuestions.tsx
-msgctxt "proposal form, years of experience, before it is moved, beside the slider"
-msgid "Not yet"
-msgstr "Not yet"
+#~ msgctxt "proposal form, years of experience, before it is moved, beside the slider"
+#~ msgid "Not yet"
+#~ msgstr "Not yet"
 
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: a row, what deciding it does"
@@ -52080,6 +52376,7 @@ msgctxt "draft page: the way back"
 msgid "Org chart draft"
 msgstr "Org chart draft"
 
+#: client/src/components/admin/gate/FormActs.tsx
 #: client/src/components/admin/hall/HallFormCard.tsx
 #: client/src/components/admin/SubmissionHandling.tsx
 msgctxt "SubmissionHandling, button"
@@ -52455,6 +52752,11 @@ msgstr "Turn on the ones your village wants."
 msgctxt "agent paths, open a path's editor"
 msgid "Change"
 msgstr "Change"
+
+#: client/src/components/fireflyPath/Thresholds.tsx
+msgctxt "after sending a proposal: the link to the profile"
+msgid "Open your profile"
+msgstr "Open your profile"
 
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the desk, no time picked yet"
@@ -55431,6 +55733,11 @@ msgstr "The reference on the bank transfer"
 #~ msgid "One moon"
 #~ msgstr "One moon"
 
+#: client/src/components/admin/gate/LinksPanel.tsx
+msgctxt "admin gate links, what public proposals are for"
+msgid "Proposals are for:"
+msgstr "Proposals are for:"
+
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "work with us: what happens next, third step"
 msgid "They may write to the email you give, with questions or a next step."
@@ -55628,6 +55935,11 @@ msgctxt "Decisions, h3"
 msgid "How much the village turns out"
 msgstr "How much the village turns out"
 
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, said after Accept"
+msgid "Done. {first}'s form is accepted."
+msgstr "Done. {first}'s form is accepted."
+
 #: client/src/components/power/roleSheetMirror.ts
 msgctxt "role card"
 msgid "Asks for a rung this village no longer names."
@@ -55744,6 +56056,11 @@ msgstr "The signing secret"
 msgctxt "a proposal's saved split"
 msgid "Shared with {0}."
 msgstr "Shared with {0}."
+
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, a button to end someone's holding"
+msgid "Unseat {name}"
+msgstr "Unseat {name}"
 
 #: client/src/components/fireflyPath/KnowUsWays.tsx
 #~ msgctxt "founding application know us push"
@@ -57341,6 +57658,11 @@ msgctxt "player card, agreements"
 msgid "My agreements"
 msgstr "My agreements"
 
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, a letter taken off the schedule"
+msgid "Taken off the schedule"
+msgstr "Taken off the schedule"
+
 #: client/src/components/fireflyPath/ApplySteps.tsx
 #~ msgctxt "founding application compensation"
 #~ msgid "Credits"
@@ -58059,6 +58381,7 @@ msgctxt "ConsentQueue, p"
 msgid "Its quest is gone from the board, so nothing is advertised. The server answers when you press."
 msgstr "Its quest is gone from the board, so nothing is advertised. The server answers when you press."
 
+#: client/src/components/admin/gate/CardVoice.tsx
 #: client/src/components/admin/OpenProposalsPanel.tsx
 msgctxt "admin open proposals"
 msgid "Only the people who decide this proposal and the village's admins hear it. It is deleted with the proposal, and at the latest 90 days after the decision."
@@ -58746,7 +59069,7 @@ msgctxt "the Store, a vital's name"
 msgid "Left this moon"
 msgstr "Left this moon"
 
-#: client/src/components/admin/RolePowerGroupsEditor.tsx
+#: client/src/components/power/RolePowerGroupsEditor.tsx
 msgctxt "RolePowerGroupsEditor, p"
 msgid "Whoever holds this role holds the powers of each group you tick, for as long as they hold the role."
 msgstr "Whoever holds this role holds the powers of each group you tick, for as long as they hold the role."
@@ -59284,6 +59607,11 @@ msgstr "What it is for"
 msgctxt "QuestDetail, p"
 msgid "Fifteen minutes or less. The rest of the quest can wait until you've done this."
 msgstr "Fifteen minutes or less. The rest of the quest can wait until you've done this."
+
+#: client/src/components/admin/gate/CardVoice.tsx
+msgctxt "admin open proposals"
+msgid "Writing down {started} recordings. Each appears here as it finishes."
+msgstr "Writing down {started} recordings. Each appears here as it finishes."
 
 #: client/src/components/admin/FeedbackShot.tsx
 msgctxt "Admin, feedback: the screenshot failed"
@@ -60139,7 +60467,7 @@ msgctxt "module hidden-map, benefit 1"
 msgid "Log a place from a phone, with its location read from the photo and then removed from it"
 msgstr "Log a place from a phone, with its location read from the photo and then removed from it"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, the measures section"
 msgid "Key measures"
 msgstr "Key measures"
@@ -60173,6 +60501,11 @@ msgstr "All"
 msgctxt "proposal goals list"
 msgid "Remove goal {n}"
 msgstr "Remove goal {n}"
+
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, the box of the forms desk's acts, short"
+msgid "Decide"
+msgstr "Decide"
 
 #: client/src/pages/QuestDetail.tsx
 msgctxt "QuestDetail, p"
@@ -60473,6 +60806,11 @@ msgstr "the Sera addresses"
 msgctxt "pay page, amount pad"
 msgid "You hold {heldText} {tokenName}."
 msgstr "You hold {heldText} {tokenName}."
+
+#: client/src/components/admin/gate/ProgressPanel.tsx
+msgctxt "admin gate board, opens the panel of role measures"
+msgid "How roles are going"
+msgstr "How roles are going"
 
 #: client/src/pages/Library.tsx
 msgctxt "Library, InfoTip"
@@ -61198,7 +61536,9 @@ msgctxt "admin gate story"
 msgid "{by} invited {name} to the conversations."
 msgstr "{by} invited {name} to the conversations."
 
+#. placeholder {0}: ++n
 #. placeholder {0}: i + 1
+#: client/src/components/admin/gate/CardVoice.tsx
 #: client/src/components/admin/OpenProposalsPanel.tsx
 msgctxt "admin open proposals"
 msgid "Recording {0}"
@@ -64743,6 +65083,11 @@ msgctxt "founding application value"
 msgid "How we will know it is done"
 msgstr "How we will know it is done"
 
+#: client/src/components/admin/gate/LinksPanel.tsx
+msgctxt "admin gate links, an address copied"
+msgid "Copied."
+msgstr "Copied."
+
 #: client/src/components/followUps/FollowUps.tsx
 msgctxt "follow-ups: heading"
 msgid "One thing is yours to do"
@@ -64753,7 +65098,7 @@ msgctxt "guide dock, a prepared change: declines it"
 msgid "Not now"
 msgstr "Not now"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, a measure"
 msgid "Still in the role at day 30"
 msgstr "Still in the role at day 30"
@@ -65425,7 +65770,7 @@ msgctxt "ModuleStewardPanel, h2"
 msgid "For the people who run this village"
 msgstr "For the people who run this village"
 
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, button"
 msgid "<0/> SVG"
 msgstr "<0/> SVG"
@@ -65583,6 +65928,12 @@ msgstr "None waiting"
 msgctxt "role proposal: newRoleHeading"
 msgid "Propose a new role"
 msgstr "Propose a new role"
+
+#: client/src/components/admin/gate/ProgressBody.tsx
+#: client/src/components/admin/gate/ProgressPanel.tsx
+msgctxt "admin gate board, the panel loading"
+msgid "Reading the measures."
+msgstr "Reading the measures."
 
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: why a notice of this kind matters, kind role_proposal_consent_ask"
@@ -67111,7 +67462,7 @@ msgctxt "sera answers"
 msgid "(including 1 role inside a new circle)"
 msgstr "(including 1 role inside a new circle)"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, a measure"
 msgid "Applications"
 msgstr "Applications"
@@ -67278,6 +67629,11 @@ msgstr "Earned at {0} {1}{2}."
 msgctxt "pay page"
 msgid "Loading your credits"
 msgstr "Loading your credits"
+
+#: client/src/components/admin/gate/CardVoice.tsx
+msgctxt "admin gate card, the box of a proposal's recordings"
+msgid "Hear {first}'s voice"
+msgstr "Hear {first}'s voice"
 
 #: client/src/components/notebook/NotebookDocument.tsx
 msgid "The block it speaks to"
@@ -67822,6 +68178,11 @@ msgstr "OpenAI only"
 msgctxt "greenhouse leaf, the full record of its switch"
 msgid "Every change to it"
 msgstr "Every change to it"
+
+#: client/src/components/admin/gate/LinksPanel.tsx
+msgctxt "admin gate board, the panel of proposal links"
+msgid "Links people propose through"
+msgstr "Links people propose through"
 
 #: client/src/components/RedemptionQueue.tsx
 msgctxt "RedemptionQueue, p"
@@ -68451,6 +68812,11 @@ msgstr "Edit this message"
 msgctxt "approval inbox"
 msgid "Approved"
 msgstr "Approved"
+
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, a note: a holder's term ends today"
+msgid "{name}'s term ends today."
+msgstr "{name}'s term ends today."
 
 #: client/src/components/admin/gardenOutside/breadcrumbs.ts
 msgctxt "admin garden, a breadcrumb in the Store to the Investor summary and vault in the Library"
@@ -69101,6 +69467,11 @@ msgstr "A role handed back"
 msgctxt "VisitProgramEditor, span"
 msgid "(optional)"
 msgstr "(optional)"
+
+#: client/src/components/admin/gate/LinksPanel.tsx
+msgctxt "admin gate board, opens the panel of proposal links"
+msgid "Links"
+msgstr "Links"
 
 #: client/src/pages/Entrance.tsx
 msgctxt "portal entrance: the privacy list, the pages opened, with the village's name"
@@ -69998,6 +70369,11 @@ msgstr "File check-in"
 msgctxt "stage, working documents"
 msgid "Save links"
 msgstr "Save links"
+
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, a note: a holder's term ends within 30 days"
+msgid "{name}'s term ends in {days} days."
+msgstr "{name}'s term ends in {days} days."
 
 #: client/src/components/admin/stage/stageWords.ts
 msgctxt "stage, board tile source, brief"
@@ -71466,6 +71842,7 @@ msgctxt "moon recap: ADMIN_WORDS: settings.hostName"
 msgid "Host country name"
 msgstr "Host country name"
 
+#: client/src/components/admin/gate/FormActs.tsx
 #: client/src/components/admin/hall/HallFormCard.tsx
 #: client/src/components/admin/SubmissionHandling.tsx
 msgctxt "SubmissionHandling, button"
@@ -71619,6 +71996,7 @@ msgctxt "module profiles, setup"
 msgid "Nothing to set up. Core, on from the first day."
 msgstr "Nothing to set up. Core, on from the first day."
 
+#: client/src/components/admin/gate/ProgressBody.tsx
 #: client/src/pages/RoleProgress.tsx
 msgctxt "role measures, a season chip"
 msgid "No season"
@@ -71664,6 +72042,11 @@ msgstr "Circle: {0}. "
 #: client/src/components/ErrorBoundary.tsx
 msgid "We'll keep your answers. When you're back online, tap try again."
 msgstr "We'll keep your answers. When you're back online, tap try again."
+
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, open a saved letter"
+msgid "Open"
+msgstr "Open"
 
 #: client/src/components/admin/ProtocolsEditor.tsx
 msgctxt "admin protocols editor"
@@ -72139,6 +72522,11 @@ msgstr "The season, week by week"
 msgctxt "game variable org.consent_after_interviews, label"
 msgid "Ask the circle to consent after the conversations"
 msgstr "Ask the circle to consent after the conversations"
+
+#: client/src/components/admin/gate/CardVoice.tsx
+msgctxt "admin gate card, the box of a proposal's recordings, short"
+msgid "Voice"
+msgstr "Voice"
 
 #: client/src/components/openProposal/decideWords.ts
 msgctxt "open proposal decide: status.adopted"
@@ -73066,7 +73454,7 @@ msgctxt "review inbox: a row, the door"
 msgid "Answer it"
 msgstr "Answer it"
 
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, aria-label"
 msgid "Download the map as SVG"
 msgstr "Download the map as SVG"
@@ -73205,6 +73593,11 @@ msgstr "Claimed, ready to send"
 msgctxt "moon recap: THANKS_WORDS: sendGratitude"
 msgid "Send gratitude"
 msgstr "Send gratitude"
+
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, said after Redirect"
+msgid "Done. {first}'s form is handed on and in conversation."
+msgstr "Done. {first}'s form is handed on and in conversation."
 
 #: client/src/components/beyond/beyondWords.ts
 msgctxt "beyond the role: the reviewers' folded read"
@@ -74397,6 +74790,7 @@ msgctxt "game variable exit.voice_on_exit, choice keep, hint"
 msgid "Where this starts. The Voice stays in their account, and the account stays on as a former member while it holds anything of value."
 msgstr "Where this starts. The Voice stays in their account, and the account stays on as a former member while it holds anything of value."
 
+#: client/src/components/admin/gate/CardVoice.tsx
 #: client/src/components/admin/OpenProposalsPanel.tsx
 msgctxt "admin open proposals"
 msgid "{waiting} recordings have no words yet. Each is written down by an AI service and kept with its proposal, marked as an AI transcript."
@@ -74628,7 +75022,7 @@ msgctxt "game variable introductions.recipient_daily_cap, description"
 msgid "Protects busy people, the map relay's per-recipient brake extended to introductions: the relay's received count and the day's surfaced introductions share one day. A match over the cap is held for the sweep, never dropped."
 msgstr "Protects busy people, the map relay's per-recipient brake extended to introductions: the relay's received count and the day's surfaced introductions share one day. A match over the cap is held for the sweep, never dropped."
 
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, h2"
 msgid "The whole village"
 msgstr "The whole village"
@@ -74875,7 +75269,7 @@ msgstr "Moved up from {0}"
 #~ msgid "Now"
 #~ msgstr "Now"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, a stage"
 msgid "References and proposal"
 msgstr "References and proposal"
@@ -75119,7 +75513,7 @@ msgctxt "Admin, placeholder"
 msgid "Getting-started note (optional)"
 msgstr "Getting-started note (optional)"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, a group of measures"
 msgid "How applications end"
 msgstr "How applications end"
@@ -75347,6 +75741,7 @@ msgctxt "Review, a step"
 msgid "Read it."
 msgstr "Read it."
 
+#: client/src/components/admin/gate/CardVoice.tsx
 #: client/src/components/admin/OpenProposalsPanel.tsx
 #: client/src/components/voice/VoiceHeard.tsx
 msgctxt "their voice, for deciders"
@@ -75369,6 +75764,11 @@ msgstr " → {0} {1} credited"
 msgctxt "approved writes"
 msgid "Each change the connector made with a person's approval: when, what, who approved it and their words. Each one is also sent to the village's organisational memory, and the last column says whether it holds it yet."
 msgstr "Each change the connector made with a person's approval: when, what, who approved it and their words. Each one is also sent to the village's organisational memory, and the last column says whether it holds it yet."
+
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, Sera is not told"
+msgid "Sera is not told."
+msgstr "Sera is not told."
 
 #: client/src/pages/StructureReview.tsx
 msgid "Add it as a second role"
@@ -75659,6 +76059,11 @@ msgstr "Seat fee"
 msgctxt "review inbox: Sera's one row"
 msgid "The oldest has waited since {since}"
 msgstr "The oldest has waited since {since}"
+
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, no holder to list terms for"
+msgid "Nobody holds this yet."
+msgstr "Nobody holds this yet."
 
 #. placeholder {0}: waiting.length === 1 ? "1 page is" : `${waiting.length} pages are`
 #: client/src/pages/Journal.tsx
@@ -77065,6 +77470,11 @@ msgctxt "Agents section, opens the route an act called"
 msgid "more"
 msgstr "more"
 
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, the heading over what this reader may do"
+msgid "Your acts on this role"
+msgstr "Your acts on this role"
+
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, needs you, the test failed"
 msgid "The last test did not arrive."
@@ -77839,6 +78249,11 @@ msgstr "A standing example. Its posted rates are here to show what the module do
 #~ msgctxt "stage, the investors view's lede, brief"
 #~ msgid "In the order they asked."
 #~ msgstr "In the order they asked."
+
+#: client/src/components/admin/gate/ProgressBody.tsx
+msgctxt "admin gate board, the panel's scope with a circle chosen"
+msgid "For {named}. Counts and medians from stamped times, no names."
+msgstr "For {named}. Counts and medians from stamped times, no names."
 
 #: client/src/components/admin/gate/ComingIn.tsx
 #~ msgctxt "admin gate, the card's door"
@@ -78736,6 +79151,11 @@ msgstr "Members with the link read it, terms included, and can leave feedback."
 #~ msgid "Your first day"
 #~ msgstr "Your first day"
 
+#: client/src/components/admin/gate/LinksPanel.tsx
+msgctxt "admin gate links, who a one-person link is for"
+msgid "Who it's for (only you see this)"
+msgstr "Who it's for (only you see this)"
+
 #: client/src/components/companionWelcome/CompanionWelcome.tsx
 msgctxt "companion welcome"
 msgid "Not now"
@@ -78953,6 +79373,11 @@ msgctxt "draft page"
 msgid "Edit"
 msgstr "Edit"
 
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, show the forms put off"
+msgid "Show them"
+msgstr "Show them"
+
 #: client/src/components/governance/TermsEight.tsx
 msgctxt "terms setting answer"
 msgid "I accept"
@@ -79144,6 +79569,11 @@ msgstr "Your token pay"
 msgctxt "visitor profile: the invitation button"
 msgid "Request an invitation"
 msgstr "Request an invitation"
+
+#: client/src/components/admin/gate/LinksPanel.tsx
+msgctxt "admin gate links, the heading for one-person links"
+msgid "A link for one person"
+msgstr "A link for one person"
 
 #: client/src/components/hiddenMap/WorldMap.tsx
 msgid "Latitude and longitude grid"
@@ -81167,6 +81597,11 @@ msgctxt "the Store, Investors: who sees it"
 msgid "Key holders only"
 msgstr "Key holders only"
 
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, the box of the forms desk's acts"
+msgid "Decide on {first}'s form"
+msgstr "Decide on {first}'s form"
+
 #: client/src/components/fireflyPath/ApplySteps.tsx
 msgctxt "founding application value"
 msgid "Remove value {n}"
@@ -81585,6 +82020,11 @@ msgctxt "follow-ups: a group"
 msgid "Waiting on others"
 msgstr "Waiting on others"
 
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, what Remove does"
+msgid "This takes the form out of the list. The reason stays here."
+msgstr "This takes the form out of the list. The reason stays here."
+
 #: client/src/components/admin/ClosingPolicyEditor.tsx
 msgid "Saved as a draft. It counts once the village adopts it."
 msgstr "Saved as a draft. It counts once the village adopts it."
@@ -81794,6 +82234,11 @@ msgctxt "funding rounds"
 msgid "{who} pledged {much}"
 msgstr "{who} pledged {much}"
 
+#: client/src/components/admin/gate/ApplicantsDownload.tsx
+msgctxt "admin gate board, the applicants download while it runs"
+msgid "Preparing the list..."
+msgstr "Preparing the list..."
+
 #: client/src/components/roleDraft/ArchetypeStep.tsx
 #~ msgctxt "roles page archetypes"
 #~ msgid "You might pick this if"
@@ -81829,6 +82274,7 @@ msgctxt "ArchetypesPanel, p"
 msgid "Four short lines a member reads while choosing. A blank line is dropped when you save."
 msgstr "Four short lines a member reads while choosing. A blank line is dropped when you save."
 
+#: client/src/components/admin/gate/FormActs.tsx
 #: client/src/components/admin/hall/HallFormCard.tsx
 #: client/src/components/admin/SubmissionHandling.tsx
 msgctxt "SubmissionHandling, the one status system: button"
@@ -83054,7 +83500,7 @@ msgctxt "road to launch, stone name"
 msgid "Seat the people"
 msgstr "Seat the people"
 
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, aria-label"
 msgid "Download the map as PNG"
 msgstr "Download the map as PNG"
@@ -83345,6 +83791,11 @@ msgstr "Not counted yet"
 #~ msgid "Each role is priced at the commitment you give it, and the prices add up: two roles at 50% are rewarded like one whole role."
 #~ msgstr "Each role is priced at the commitment you give it, and the prices add up: two roles at 50% are rewarded like one whole role."
 
+#: client/src/components/power/RoleActs.tsx
+msgctxt "the org chart's role card, the confirm step's label"
+msgid "End {name}'s holding"
+msgstr "End {name}'s holding"
+
 #: client/src/components/admin/VariablesTab.tsx
 msgctxt "VariablesTab, button"
 msgid "Reset"
@@ -83557,6 +84008,7 @@ msgctxt "module canvas, benefit 2"
 msgid "Five frames for each block: sense it, see what the village already runs, learn, say the village's answer, adopt a change"
 msgstr "Five frames for each block: sense it, see what the village already runs, learn, say the village's answer, adopt a change"
 
+#: client/src/components/admin/gate/ProgressBody.tsx
 #: client/src/pages/RoleProgress.tsx
 msgctxt "role measures, season picker"
 msgid "Season"
@@ -84570,9 +85022,9 @@ msgid "Seat"
 msgstr "Seat"
 
 #: client/src/components/admin/gate/InboundBoard.tsx
-msgctxt "admin gate inbound, accepting this form happens on its own page"
-msgid "Accept or decline on its page"
-msgstr "Accept or decline on its page"
+#~ msgctxt "admin gate inbound, accepting this form happens on its own page"
+#~ msgid "Accept or decline on its page"
+#~ msgstr "Accept or decline on its page"
 
 #: client/src/components/LoadFailed.tsx
 msgctxt "a page's data failed to load: read it again"
@@ -85717,7 +86169,7 @@ msgctxt "live sessions: startTitle"
 msgid "Start a session"
 msgstr "Start a session"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, eyebrow"
 msgid "Today"
 msgstr "Today"
@@ -85861,7 +86313,7 @@ msgid "I've taken it to Hypha"
 msgstr "I've taken it to Hypha"
 
 #: client/src/components/roleMeasures/parts.tsx
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role measures, holding chain"
 msgid "Still in the role at day 90"
 msgstr "Still in the role at day 90"
@@ -86702,6 +87154,11 @@ msgstr "Agreements"
 #: client/src/components/openProposal/RoleCardBridge.tsx
 msgid "The earliest you could start (optional)"
 msgstr "The earliest you could start (optional)"
+
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, Remove's press"
+msgid "Remove it"
+msgstr "Remove it"
 
 #: client/src/components/governance/seatPresetWords.ts
 msgctxt "role term preset platform:stipend-range, label"
@@ -88032,6 +88489,7 @@ msgctxt "open proposal decide: rolesHeading"
 msgid "The roles"
 msgstr "The roles"
 
+#: client/src/components/admin/gate/FormActs.tsx
 #: client/src/components/admin/SubmissionHandling.tsx
 msgctxt "SubmissionHandling, button"
 msgid "Redirect"
@@ -88180,6 +88638,7 @@ msgctxt "admin venture accounts"
 msgid "from {0}"
 msgstr "from {0}"
 
+#: client/src/components/admin/gate/FormActs.tsx
 #: client/src/components/admin/SubmissionHandling.tsx
 msgctxt "SubmissionHandling, button"
 msgid "Remove"
@@ -88974,7 +89433,7 @@ msgstr "Reference {0}: name"
 #~ msgid "Scoreboard"
 #~ msgstr "Scoreboard"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, a measure"
 msgid "Declined"
 msgstr "Declined"
@@ -89534,6 +89993,7 @@ msgstr "Close the photo"
 msgid "Say where it sits on your list, so whoever raised it knows."
 msgstr "Say where it sits on your list, so whoever raised it knows."
 
+#: client/src/components/admin/gate/ProgressBody.tsx
 #: client/src/pages/RoleProgress.tsx
 msgctxt "role measures, empty"
 msgid "Nothing has been stamped yet."
@@ -89585,7 +90045,7 @@ msgstr "Legal notices"
 #~ msgid "Every tunable rule, grouped by the part of the Game it shapes. <0><1/> community</0> dials can be changed by proposal. Adjust one below to begin. <2><3/> founder-held</2> dials stay with the founders. Every dial only ever moves within the bounds shown."
 #~ msgstr "Every tunable rule, grouped by the part of the Game it shapes. <0><1/> community</0> dials can be changed by proposal. Adjust one below to begin. <2><3/> founder-held</2> dials stay with the founders. Every dial only ever moves within the bounds shown."
 
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, button"
 msgid "<0/> Links"
 msgstr "<0/> Links"
@@ -89910,6 +90370,11 @@ msgctxt "GeneKeys, Link"
 msgid "See them on your profile"
 msgstr "See them on your profile"
 
+#: client/src/components/admin/gate/ApplicantsDownload.tsx
+msgctxt "admin gate board, the applicants download's role choice"
+msgid "Role"
+msgstr "Role"
+
 #: client/src/components/places/PlaceGallery.tsx
 msgctxt "add a photo form"
 msgid "Picture"
@@ -90218,6 +90683,11 @@ msgctxt "pricing desk"
 msgid "Suggestion"
 msgstr "Suggestion"
 
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, saved letters not sent, lede, brief"
+msgid "Saved, not sent."
+msgstr "Saved, not sent."
+
 #: client/src/components/QuestSafety.tsx
 msgctxt "quest safety, badges needed"
 msgid "You need: {badges}"
@@ -90469,6 +90939,11 @@ msgstr "The village sees the new season when it turns, as a line in its news."
 msgctxt "Agents section, the list was edited"
 msgid "A person has changed this list from the shipped one. It is changed in Players, Agent accounts."
 msgstr "A person has changed this list from the shipped one. It is changed in Players, Agent accounts."
+
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, Redirect's press"
+msgid "Hand it on"
+msgstr "Hand it on"
 
 #: client/src/components/roleCard/rewardWords.ts
 #~ msgctxt "role card fact: a role that can be shared"
@@ -90827,6 +91302,11 @@ msgstr "Nothing is waiting to go this week."
 msgctxt "TurnOnAction, p"
 msgid "This asks for {0}, in that order."
 msgstr "This asks for {0}, in that order."
+
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, the forms desk's acts' group"
+msgid "What to do with {first}'s form"
+msgstr "What to do with {first}'s form"
 
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module journal, benefit 3"
@@ -91337,6 +91817,11 @@ msgstr "Mark as example"
 msgctxt "fixes page: how a name comes to show beside a fix"
 msgid "A name shows beside a fix only when that person chose it, in Your reports. Everyone else is counted, never named."
 msgstr "A name shows beside a fix only when that person chose it, in Your reports. Everyone else is counted, never named."
+
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, said after Remove"
+msgid "Done. {first}'s form is out of the list. The reason stays here."
+msgstr "Done. {first}'s form is out of the list. The reason stays here."
 
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: makeLink"
@@ -92533,6 +93018,11 @@ msgctxt "roles page, hear first: join a call and sign up"
 msgid "and"
 msgstr "and"
 
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, hide the forms put off"
+msgid "Hide them"
+msgstr "Hide them"
+
 #: client/src/components/review/QuestProposalCard.tsx
 msgctxt "QuestProposalCard, aria-label"
 msgid "What the quest asks"
@@ -92577,6 +93067,11 @@ msgstr "How we create together<0/>"
 msgctxt "map chip gatherings_ahead, under the number"
 msgid "gatherings in the next 30 days"
 msgstr "gatherings in the next 30 days"
+
+#: client/src/components/admin/tower/towerWords.ts
+msgctxt "the Tower, the desk, saved letters not sent, lede"
+msgid "Letters saved and not sent, newest first. Open one to carry on where it was left."
+msgstr "Letters saved and not sent, newest first. Open one to carry on where it was left."
 
 #: client/src/components/feedback/ContextList.tsx
 msgctxt "fix desk, what goes with this: what is never sent"
@@ -92844,6 +93339,11 @@ msgctxt "SaberraConfigPanel, p"
 msgid "A schedule saved now starts once the module is on."
 msgstr "A schedule saved now starts once the module is on."
 
+#: client/src/components/fireflyPath/Thresholds.tsx
+msgctxt "after sending a proposal: where to follow it"
+msgid "You can check where your proposal is any time in your profile."
+msgstr "You can check where your proposal is any time in your profile."
+
 #: client/src/components/review/useSeraActs.ts
 msgctxt "sera answers"
 msgid "Added {n} to the draft. They go live when the draft is published."
@@ -92984,7 +93484,7 @@ msgctxt "admin garden, the Hall's hidden view: a page beside Admin"
 msgid "A page"
 msgstr "A page"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, eyebrow"
 msgid "Median time at each stage"
 msgstr "Median time at each stage"
@@ -93413,7 +93913,7 @@ msgctxt "open proposal: the way in"
 msgid "Send this link in your reply. It opens the full application for this person."
 msgstr "Send this link in your reply. It opens the full application for this person."
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, a stage"
 msgid "Final conversation"
 msgstr "Final conversation"
@@ -94389,6 +94889,11 @@ msgctxt "proposed changes: a list row"
 msgid "Taken out"
 msgstr "Taken out"
 
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, the undo line for Remove"
+msgid "Removing this form."
+msgstr "Removing this form."
+
 #: client/src/pages/gameMechanicsConstitutionWords.ts
 msgctxt "constitution law \"Value is released by human consent, never by a timer\", plain"
 msgid "Recognition lands when a person consents to someone's work, and cycles close when a human closes them. No scheduled job ever releases value or closes a cycle on its own."
@@ -94559,6 +95064,11 @@ msgstr "Yes"
 #~ msgctxt "founding application intro"
 #~ msgid "What your first month with us would look like, and when you could begin."
 #~ msgstr "What your first month with us would look like, and when you could begin."
+
+#: client/src/components/admin/gate/LinksPanel.tsx
+msgctxt "admin gate links, a link already switched off"
+msgid "(switched off)"
+msgstr "(switched off)"
 
 #: client/src/components/mobile/MobileFab.tsx
 msgctxt "the corner: under the Admin helper's row"
@@ -94825,7 +95335,7 @@ msgstr "Every box needs words. Fill in each one."
 #. placeholder {3}: counts.roles === 1 ? "" : "s"
 #. placeholder {4}: counts.held
 #. placeholder {5}: counts.places
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, p"
 msgid "{0} circle{1} · {2} role{3} · {4} of {5} held"
 msgstr "{0} circle{1} · {2} role{3} · {4} of {5} held"
@@ -96048,6 +96558,11 @@ msgctxt "SaberraBridgeBoard, p"
 msgid "The list tables are not in this database yet."
 msgstr "The list tables are not in this database yet."
 
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, a link to full access on the Players tab"
+msgid "Open full access on Players"
+msgstr "Open full access on Players"
+
 #: client/src/components/roleMeasures/RoleMeasuresPanel.tsx
 #~ msgctxt "role measures, how to read"
 #~ msgid "Too few means under three people, so the number stays hidden."
@@ -96120,7 +96635,7 @@ msgstr "A form somebody sent"
 #. placeholder {0}: open === 1 ? "" : "s"
 #. placeholder {1}: counts.openRoles
 #. placeholder {2}: counts.openRoles === 1 ? "" : "s"
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, p"
 msgid "{open} opening{0} in {1} role{2}: the dashed places are waiting for someone."
 msgstr "{open} opening{0} in {1} role{2}: the dashed places are waiting for someone."
@@ -96236,7 +96751,7 @@ msgctxt "role editor"
 msgid "The pay group of the terms"
 msgstr "The pay group of the terms"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, a measure"
 msgid "References followed up"
 msgstr "References followed up"
@@ -96310,6 +96825,11 @@ msgstr "Said it is fixed"
 msgctxt "circle picker"
 msgid "No circle matches."
 msgstr "No circle matches."
+
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, the reason saved and the form not moved"
+msgid "The reason was kept, and the form is still here."
+msgstr "The reason was kept, and the form is still here."
 
 #: client/src/components/admin/PathsStagesEditor.tsx
 msgctxt "PathsStagesEditor, h2"
@@ -97163,7 +97683,7 @@ msgctxt "account emails: attached"
 msgid "Address added. You can sign in with it now."
 msgstr "Address added. You can sign in with it now."
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, applications at each stage today"
 msgid "Right now"
 msgstr "Right now"
@@ -98330,7 +98850,7 @@ msgctxt "Agents section, a filter: for whom or about whom"
 msgid "By person"
 msgstr "By person"
 
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, aria-label"
 msgid "Now or Vision"
 msgstr "Now or Vision"
@@ -101084,7 +101604,7 @@ msgctxt "rights and agreements page: who a chapter is for"
 msgid "Anyone leaving"
 msgstr "Anyone leaving"
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, a measure"
 msgid "Closed after 90 quiet days"
 msgstr "Closed after 90 quiet days"
@@ -101159,7 +101679,7 @@ msgctxt "work with us: said to a signed-in reader"
 msgid "You are signed in, so your name and email are filled in for you."
 msgstr "You are signed in, so your name and email are filled in for you."
 
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, button"
 msgid "Walk the setup: roles, methods, shape"
 msgstr "Walk the setup: roles, methods, shape"
@@ -101825,7 +102345,7 @@ msgctxt "CircleLines, p"
 msgid "How this circle works best"
 msgstr "How this circle works best"
 
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, p"
 msgid "The village's shape, how each circle decides, who holds each role, and the roles waiting for someone like you."
 msgstr "The village's shape, how each circle decides, who holds each role, and the roles waiting for someone like you."
@@ -101870,7 +102390,7 @@ msgctxt "limit notice, read aloud"
 msgid "This answer is nearly full."
 msgstr "This answer is nearly full."
 
-#: client/src/pages/RoleProgress.tsx
+#: client/src/components/roleMeasures/progressParts.tsx
 msgctxt "role progress, a measure"
 msgid "Agreements countered first"
 msgstr "Agreements countered first"
@@ -102053,6 +102573,11 @@ msgctxt "SeatTermField, button"
 msgid "End it with the season instead"
 msgstr "End it with the season instead"
 
+#: client/src/components/admin/gate/LinksPanel.tsx
+msgctxt "admin gate links, the public link's switch"
+msgid "The public link is on: anyone with it can propose"
+msgstr "The public link is on: anyone with it can propose"
+
 #: client/src/pages/gameMechanicsDialWords4.ts
 msgctxt "game variable org.nudge_book_days, description"
 msgid "A conversation still open this many days after it opened sends the applicant one gentle reminder to book it, with its link. Once per conversation. A reminder never moves the application."
@@ -102105,6 +102630,11 @@ msgstr "Write it down again"
 #: client/src/components/canvas/ConflictAgreementEditor.tsx
 msgid "Saved as a draft. The exit policy reads it from now on."
 msgstr "Saved as a draft. The exit policy reads it from now on."
+
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, forms put off with Tomorrow or Next week, hidden"
+msgid "{putOff} put off on this device until later."
+msgstr "{putOff} put off on this device until later."
 
 #: client/src/pages/ReserveHome.tsx
 msgctxt "ReserveHome, Link"
@@ -102784,7 +103314,7 @@ msgctxt "moon recap: ADMIN_WORDS: settings.remove"
 msgid "Remove"
 msgstr "Remove"
 
-#: client/src/pages/VillageMap.tsx
+#: client/src/components/power/OrgChart.tsx
 msgctxt "VillageMap, p"
 msgid "Sign in to see the village map."
 msgstr "Sign in to see the village map."
@@ -103054,6 +103584,11 @@ msgstr "Your first {0}"
 msgctxt "admin gate card, a person's own letter, what became of it"
 msgid "Sent to {first}. It is in their story."
 msgstr "Sent to {first}. It is in their story."
+
+#: client/src/components/admin/gate/ApplicantsDownload.tsx
+msgctxt "admin gate board, the applicants download's all choice"
+msgid "Every role and joining form"
+msgstr "Every role and joining form"
 
 #: client/src/lib/noticeKindWordsI18n.ts
 msgctxt "the bell: several notices of one kind batched into a line, kind arrival"
@@ -103639,6 +104174,11 @@ msgctxt "admin gate, a chip that waits on someone else"
 msgid "Waiting on {who}"
 msgstr "Waiting on {who}"
 
+#: client/src/components/admin/gate/FormActs.tsx
+msgctxt "admin gate inbound, the reason's question for Redirect"
+msgid "Why hand it on?"
+msgstr "Why hand it on?"
+
 #: client/src/components/admin/comms/CommsSentMail.tsx
 msgctxt "CommsSentMail, aria-label"
 msgid "The email"
@@ -104104,6 +104644,7 @@ msgstr "Materials"
 msgid "Warning: with this on, the agent of whoever holds this role can make most admin changes, change settings, send email and accept proposals, each one waiting for that person's yes in Your work and recorded, and every email names who it goes to before the yes. Money, secrets, erasure, the veto and the agent accounts stay a person's act."
 msgstr "Warning: with this on, the agent of whoever holds this role can make most admin changes, change settings, send email and accept proposals, each one waiting for that person's yes in Your work and recorded, and every email names who it goes to before the yes. Money, secrets, erasure, the veto and the agent accounts stay a person's act."
 
+#: client/src/components/admin/gate/LinksPanel.tsx
 #: client/src/components/admin/OpenProposalsPanel.tsx
 msgctxt "open proposals desk term"
 msgid "this moon (from its new moon to the next)"
@@ -104422,6 +104963,11 @@ msgstr "On the email list"
 msgctxt "GeneKeys, p"
 msgid "No town by that name yet. Try the nearest bigger town with the same clock."
 msgstr "No town by that name yet. Try the nearest bigger town with the same clock."
+
+#: client/src/components/admin/gate/ProgressBody.tsx
+msgctxt "admin gate board, the panel's scope with a circle not named"
+msgid "For one circle. Counts and medians from stamped times, no names."
+msgstr "For one circle. Counts and medians from stamped times, no names."
 
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: sendOpsLine, the operations role"

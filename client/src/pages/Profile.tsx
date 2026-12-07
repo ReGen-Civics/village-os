@@ -65,6 +65,7 @@ const OnboardingPath = lazy(() => import("@/components/profile/OnboardingPath"))
 // MEET YOUR COMPANION (approved design, 14 Nov 2026): the guided welcome and its resume card, never on the first page.
 const CompanionWelcomeMount = lazy(() => import("@/components/companionWelcome/CompanionWelcomeMount"));
 import { Link, useLocation } from "wouter";
+import ToVisitOrSignIn from "@/components/profile/ToVisitOrSignIn";
 import { onProfileRefresh } from "@/lib/profileRefresh";
 import { useStoryPageShown } from "@/lib/brochure";
 import { roleWithHolders } from "@shared/roleHolderLabel";
@@ -396,10 +397,7 @@ export default function Profile() {
     );
   }
 
-  if (!user) {
-    navigate("/login");
-    return null;
-  }
+  if (!user) return <ToVisitOrSignIn />;
 
   const recentContributions = (user.contributions ?? []).slice(-5).reverse();
 

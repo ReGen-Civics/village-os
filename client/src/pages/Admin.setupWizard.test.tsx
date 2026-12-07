@@ -35,7 +35,7 @@
  * nothing.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -218,6 +218,19 @@ describe("the village's published words, each on the stone it describes (the lea
     render(<SetupWizard password="secret" onOpenTab={() => {}} only={["content"]} wordsOn="money" />);
     expect(await screen.findByText("Investor summary")).toBeTruthy();
     expect(screen.queryByText("Team Page")).toBeNull();
+  });
+
+  it("on the road the currency sits with the money, and the Setup tab keeps it under Identity", async () => {
+    const { container } = render(<SetupWizard password="secret" onOpenTab={() => {}} only={["numbers"]} wordsOn="money" />);
+    await screen.findByText("Numbers");
+    await waitFor(() => expect(container.querySelector("#project-fiat-currency")).toBeTruthy());
+    cleanup();
+    const name = render(<SetupWizard password="secret" onOpenTab={() => {}} only={["identity"]} wordsOn="name" />);
+    await screen.findByText("Identity");
+    expect(name.container.querySelector("#project-fiat-currency")).toBeNull();
+    cleanup();
+    const tab = render(<SetupWizard password="secret" onOpenTab={() => {}} only={["identity"]} />);
+    await waitFor(() => expect(tab.container.querySelector("#project-fiat-currency")).toBeTruthy());
   });
 
   it("the Setup tab, with no stone, still shows every editor", async () => {

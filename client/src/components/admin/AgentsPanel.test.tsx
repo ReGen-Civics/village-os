@@ -9,6 +9,8 @@
  *   3. When the doors answer 401 (not an admin) nothing renders.
  *   4. The paths show as a tree by area, with counts; search filters it, and Change and Remove work inside it.
  *   5. The approved writes read from the events, with whether the memory holds each.
+ *   6. The Nest's door (agentDoor.ts): opened as ?tab=players&agent=<id>, the page lands on that agent's row, or on
+ *      the full-access seat, scrolled into view, focused and outlined; with no agent named, nothing is outlined.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -19,6 +21,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  window.history.replaceState({}, "", "/");
 });
 
 const players = [
@@ -38,7 +41,7 @@ const WRITES = [
   { writeKey: "k2", at: "2026-11-11T09:00:00.000Z", what: "", target: null, approvedBy: null, approvalNote: null, text: "connector (vat_ab...): Seated a member in a role (r-tend), with approval from The lead", memory: "none", memoryError: null },
 ];
 
-function stub(status = 200, paths: any = PATHS) {
+function stub(status = 200, paths: any = PATHS, withFullAccess = false) {
   const calls: Array<{ url: string; method: string; body: any }> = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
@@ -46,6 +49,7 @@ function stub(status = 200, paths: any = PATHS) {
     if (status !== 200) return { ok: false, status, json: async () => ({ error: "auth_required" }) };
     if (String(url).endsWith("/admin/agent-accounts")) return { ok: true, status: 200, json: async () => ({ agents: ["u-agent"] }) };
     if (String(url).endsWith("/admin/agent-admin-paths")) return { ok: true, status: 200, json: async () => (method === "PUT" ? { document: JSON.parse(String(init!.body)).document } : paths) };
+    if (withFullAccess && String(url).endsWith("/admin/agent-accounts/full-access")) return { ok: true, status: 200, json: async () => ({ on: false, roleId: null, roleName: null, setBy: null, setAt: null, roles: [{ id: "r-ops", name: "Operations" }], readsOpen: false }) };
     if (String(url).endsWith("/admin/agent-approvals")) return { ok: true, status: 200, json: async () => ({ writes: WRITES }) };
     return { ok: true, status: 200, json: async () => ({}) };
   }));
@@ -189,5 +193,40 @@ describe("the agent accounts panel", () => {
     render(<AgentsPanel password="tok" players={players} />);
     await waitFor(() => expect(calls.length).toBeGreaterThan(0));
     expect(screen.queryByText("Agent accounts")).toBeNull();
+  });
+});
+
+describe("the door from the Nest", () => {
+  it("lands on the agent's row, scrolled into view, focused and outlined", async () => {
+    window.history.replaceState({}, "", "/admin?tab=players&agent=u-agent");
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    stub();
+    render(<AgentsPanel password="tok" players={players} />);
+    await screen.findByText("Agent");
+    const row = document.getElementById("agent-account-u-agent")!;
+    expect(row.getAttribute("data-landed")).toBe("true");
+    await waitFor(() => expect(document.activeElement).toBe(row));
+    expect(scrolled).toHaveBeenCalled();
+  });
+
+  it("lands on the full-access seat once its box has drawn", async () => {
+    window.history.replaceState({}, "", "/admin?tab=players&agent=full-access");
+    Element.prototype.scrollIntoView = vi.fn();
+    stub(200, PATHS, true);
+    render(<AgentsPanel password="tok" players={players} />);
+    await screen.findByLabelText("Role whose agent has full access");
+    const box = document.getElementById("agent-full-access")!;
+    expect(box.getAttribute("data-landed")).toBe("true");
+    await waitFor(() => expect(document.activeElement).toBe(box));
+    expect(document.getElementById("agent-account-u-agent")!.getAttribute("data-landed")).toBeNull();
+  });
+
+  it("outlines nothing on a visit that names no agent", async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    stub();
+    render(<AgentsPanel password="tok" players={players} />);
+    await screen.findByText("Agent");
+    expect(document.querySelector("[data-landed]")).toBeNull();
   });
 });

@@ -82,7 +82,8 @@ describe("the road as one list", () => {
     // The four sources, counted against their own lists.
     const of = (source: string) => all.filter((it) => it.source === source);
     expect(of("launch").map((it) => it.id).sort()).toEqual(LAUNCH_REQUIREMENTS.map((r) => r.id).sort());
-    expect(of("wizard").map((it) => it.id).sort()).toEqual([...ROAD_WIZARD_STEPS].sort());
+    // Every wizard step is on the road once: as its own item, or riding on the launch row that asks the same thing.
+    expect([...of("wizard").map((it) => it.id), ...all.filter((it) => it.wizard).map((it) => it.wizard!)].sort()).toEqual([...ROAD_WIZARD_STEPS].sort());
     const everySeed = new Set(input().map.layers.flatMap((l) => l.seeds).concat(input().map.modules.flatMap((m) => m.seeds)));
     expect(of("seed").map((it) => it.id).sort()).toEqual(Array.from(everySeed).sort());
     const everyNeed = MODULES.flatMap((m) => (m.setupNeeds ?? []).map((n) => `${m.id}/${n.id}`));
@@ -257,23 +258,39 @@ describe("seeds, needs and the wizard's steps", () => {
     for (const n of needs) expect(n.fixAt?.startsWith("/"), n.id).toBe(true);
   });
 
-  it("the wizard's eight steps are doors on their stones, each with the boxes drawn in it", () => {
+  it("the wizard's steps are doors on their stones, each with the boxes drawn in it", () => {
     const steps = roadItems(input()).filter((it) => it.source === "wizard");
-    // One setup journey (the lead, 2 Dec 2026, item 40): the guide and Map & styling on Say what it is for (40a), and
-    // Go live's hosting on Host.
+    // One setup journey (the lead, 2 Dec 2026, item 40): Map & styling on Say what it is for (40a), Go live's hosting on
+    // Host. The guide, Identity and the needs ride on their launch rows (below), so they are not listed twice.
     expect(steps.map((s) => [s.id, s.stone, s.state])).toEqual([
-      ["guide", "purpose", "door"],
-      ["identity", "name", "door"],
-      ["needs", "purpose", "door"],
       ["images", "name", "door"],
       ["numbers", "money", "door"],
       ["content", "modules", "door"],
       ["map", "purpose", "door"],
       ["technical", "host", "door"],
     ]);
-    expect(steps.find((s) => s.id === "identity")?.fields).toContain("project.name");
     expect(steps.find((s) => s.id === "images")?.fields).toContain("images.logo");
-    expect(steps.find((s) => s.id === "numbers")?.fields).toEqual([]);
+    // The currency is drawn with the money on the road (item 40).
+    expect(steps.find((s) => s.id === "numbers")?.fields).toEqual(["project.fiatCurrency"]);
+  });
+
+  it("NOTHING ASKED TWICE: a step and the launch row asking the same thing are one item, the row", () => {
+    const items = roadItems(input());
+    const joined = items.filter((it) => it.wizard);
+    expect(joined.map((it) => [it.id, it.wizard, it.stone, it.source])).toEqual([
+      ["brand-basics", "identity", "name", "launch"],
+      ["gps-written", "needs", "purpose", "launch"],
+      ["assistant-key", "guide", "purpose", "launch"],
+    ]);
+    expect(joined[0].fields).toContain("project.name");
+    // Each thing is asked once.
+    for (const step of ["identity", "needs", "guide"]) expect(items.filter((it) => it.id === step || it.wizard === step)).toHaveLength(1);
+  });
+
+  it("a step with no row on this road is still listed as its own step", () => {
+    const rows = input().rows.filter((r) => r.id !== "brand-basics");
+    const items = roadItems({ ...input(), rows });
+    expect(items.find((it) => it.source === "wizard" && it.id === "identity")?.stone).toBe("name");
   });
 });
 
@@ -307,14 +324,26 @@ describe("ONE PROGRESS (the one setup road, item 40): each Make this yours step 
   it("takes each step's state from the wizard's own measure of the stored brand", () => {
     const steps = roadItems({ ...input(), wizard: measureSetup(filledName as any) }).filter((it) => it.source === "wizard");
     const state = (id: string) => steps.find((s) => s.id === id)?.state;
-    expect(state("identity")).toBe("done");
     expect(state("images")).toBe("open");
     // A ticked step, which the wizard counts by the founder's own tick.
     expect(state("numbers")).toBe("done");
     // Nothing the road can measure and nothing ticked: a door, out of the count, never "to do" and never a guess.
     expect(state("technical")).toBe("door");
-    expect(state("guide")).toBe("door");
     expect(steps.find((s) => s.id === "images")?.detail).toMatch(/^Still blank: /);
+  });
+
+  it("a joined row keeps its own check; only an optional row takes the step's done too", () => {
+    const rowsWith = (state: "ok" | "missing") => input().rows.map((r) => (["brand-basics", "assistant-key"].includes(r.id) ? { ...r, state } : r));
+    const blankName = { project: { tagline: "By the river" }, images: {}, setup: { guide: true, identity: true } };
+    const items = roadItems({ ...input(), rows: rowsWith("missing"), wizard: measureSetup(blankName as any) });
+    const of = (id: string) => items.find((it) => it.id === id)!;
+    // The name's row blocks launch and decides alone, whatever was ticked in the wizard.
+    expect(of("brand-basics").state).toBe("open");
+    expect(of("brand-basics").detail).toContain("Still blank: ");
+    // The guide's row is optional: a village that brought its own agent is done by the step's tick.
+    expect(of("assistant-key").state).toBe("done");
+    const ok = roadItems({ ...input(), rows: rowsWith("ok"), wizard: measureSetup(blankName as any) });
+    expect(ok.find((it) => it.id === "brand-basics")!.state).toBe("done");
   });
 
   it("a brand that could not be read leaves every step unknown, and no measure at all leaves the doors as they were", () => {

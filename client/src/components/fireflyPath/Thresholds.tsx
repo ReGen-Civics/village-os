@@ -19,7 +19,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useLingui } from "@lingui/react/macro";
 import { useGameConfig } from "@/lib/gameApi";
-import { ArrowRight, MailOpen, PenLine } from "lucide-react";
+import { ArrowRight, MailOpen, PenLine, UserRound } from "lucide-react";
 import Layout from "@/components/Layout";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, DOOR, EYEBROW, H1, HINT, LEDE, TILE, WORLD } from "@/components/journey/look";
 import { Fireflies, Vesica } from "@/components/journey/nature";
@@ -33,6 +33,31 @@ import { OPEN_CONFIRM_HOURS, type StepAfterSubmit } from "@shared/openProposals"
 import { confirmBy, inboxFor, replyByMoons } from "./stones";
 import { AnotherRoleDoor } from "./RestoredNote";
 import { applyWordT } from "./applyWordsT";
+import { useOptionalAuth } from "@/contexts/AuthContext";
+
+/** Where a person follows their proposal from their own profile: a member's profile, else the visitor's, at its list. */
+export const VISITOR_APPLICATIONS_HREF = "/visitor#applications";
+
+/**
+ * "CHECK IT ANY TIME IN YOUR PROFILE" (ops, 7 Dec 2026: at the end, remind them they can check their status in their
+ * profile, with a link). Every threshold after Send carries it, so the last screen of the journey names the place to
+ * come back to. A member's profile shows the waiting application on its first tab; a visitor's lists every one of theirs.
+ */
+export function FollowInProfile() {
+  const { t } = useLingui();
+  const member = !!useOptionalAuth()?.user;
+  return (
+    <div className={`${TILE} flex flex-wrap items-center justify-between gap-3`} data-follow-in-profile="">
+      <p className="min-w-0 flex-1 text-sm text-foreground">
+        {t({ message: "You can check where your proposal is any time in your profile.", context: "after sending a proposal: where to follow it" })}
+      </p>
+      <a href={member ? "/profile" : VISITOR_APPLICATIONS_HREF} className={BTN_SECONDARY} data-profile-link="">
+        <UserRound className="size-4" aria-hidden="true" />
+        {t({ message: "Open your profile", context: "after sending a proposal: the link to the profile" })}
+      </a>
+    </div>
+  );
+}
 
 // The other ways to build, shown only after a send: loaded then, so the application's first view does not carry them
 // (scripts/route-first-view.json, /propose-a-role).
@@ -280,6 +305,7 @@ export function ConfirmProposal() {
             </div>
           )}
           {said.statusPath && <p className={HINT}>{t`We emailed you this link too. Keep it to yourself: it is how we know it is you.`}</p>}
+          <FollowInProfile />
         </section>
         <aside className="grid gap-4">
           <WhileYouWait />
@@ -337,6 +363,7 @@ function KeptThreshold({ sent, roles, onAnother }: { sent: SentNote; roles: Comp
             </div>
           )}
           {sent.statusPath && <p className={HINT}>{t({ message: "Keep this link: we couldn't email it to you. Keep it to yourself too: it is how we know it is you.", context: "open proposal kept" })}</p>}
+          <FollowInProfile />
           <div className="grid gap-2">
             <h2 className={EYEBROW}>{t({ message: "What comes next", context: "open proposal sent" })}</h2>
             <NextForRoles roles={roles} />
@@ -415,6 +442,7 @@ function CheckEmailThreshold({ sent, roles, onFixAddress, onAnother }: { sent: S
             <NextForRoles roles={roles} />
             {onAnother && <AnotherRoleDoor onChoose={onAnother} />}
           </div>
+          <FollowInProfile />
           <p className={HINT}>{t({ message: "No email after a few minutes? Look in spam or promotions, or fix the address and send again. A proposal nobody confirms is deleted on its own.", context: "founding application sent" })}</p>
         </section>
         <aside className="grid gap-4">

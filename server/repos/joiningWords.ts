@@ -77,11 +77,31 @@ export async function forgetJoiningWords(db: Db, userId: string): Promise<number
 /**
  * For the backfill: every application the village adopted (or adopted with every place full), for a candidate who
  * is still a person here (a tombstone's address ends in @anonymized.invalid). Read only.
+ *
+ * Two plain reads, never a JOIN (the coordinator, 7 Dec 2026: the boot run read zero on production): the
+ * applications by their status alone, then their candidates' addresses, so nothing about how the two tables meet can
+ * hide an application. A candidate with no account row is left out.
  */
 export async function adoptedApplicationsForJoining(db: Db): Promise<Array<{ id: string; candidateUserId: string; answers: unknown }>> {
-  const [rows]: any = await db.query(
-    "SELECT sa.id, sa.candidate_user_id, sa.answers FROM seat_applications sa JOIN users u ON u.id = sa.candidate_user_id " +
-      "WHERE sa.status IN ('adopted', 'held-full') AND LOWER(u.email) NOT LIKE '%@anonymized.invalid' ORDER BY sa.decided_at, sa.id",
-  );
-  return (rows ?? []).map((r: any) => ({ id: String(r.id), candidateUserId: String(r.candidate_user_id), answers: json(r.answers) }));
+  const [rows]: any = await db.query("SELECT id, candidate_user_id, answers FROM seat_applications WHERE status IN ('adopted', 'held-full') ORDER BY created_at, id");
+  const apps = (rows ?? []).map((r: any) => ({ id: String(r.id), candidateUserId: String(r.candidate_user_id), answers: json(r.answers) }));
+  if (!apps.length) return [];
+  const ids = Array.from(new Set(apps.map((a: { candidateUserId: string }) => a.candidateUserId)));
+  const [users]: any = await db.query("SELECT id, email FROM users WHERE id IN (?)", [ids]);
+  const live = new Set((users ?? []).filter((u: any) => !String(u.email ?? "").toLowerCase().endsWith("@anonymized.invalid")).map((u: any) => String(u.id)));
+  return apps.filter((a: { candidateUserId: string }) => live.has(a.candidateUserId));
+}
+
+/** What the backfill's reads stand on, as counts only (never a name, an id or a word), for its boot line. */
+export async function joiningCensus(db: Db): Promise<{ applications: Record<string, number>; openProposals: Record<string, number> }> {
+  const [apps]: any = await db.query("SELECT status, COUNT(*) AS n FROM seat_applications GROUP BY status");
+  const [open]: any = await db.query("SELECT status, anonymised_at IS NOT NULL AS gone, COUNT(*) AS n FROM open_role_proposals GROUP BY status, gone");
+  const applications: Record<string, number> = {};
+  for (const r of apps ?? []) applications[String(r.status)] = Number(r.n);
+  const openProposals: Record<string, number> = {};
+  for (const r of open ?? []) {
+    const k = Number(r.gone) ? `${String(r.status)} (anonymised)` : String(r.status);
+    openProposals[k] = (openProposals[k] ?? 0) + Number(r.n);
+  }
+  return { applications, openProposals };
 }
