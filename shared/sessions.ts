@@ -313,8 +313,13 @@ export function isArrivalScore(v: unknown): v is number {
 
 /** How often an open room asks whether anything changed. A 304 costs almost nothing. */
 export const ROOM_POLL_MS = 2500;
-/** Someone seen within this window is "here". */
-export const PRESENT_WINDOW_MS = 45_000;
+/**
+ * Someone seen within this window is "here". A page in a hidden tab keeps
+ * saying it is here, and a browser may hold a hidden tab's timers to one beat a
+ * minute, so the window is wider than that: a tab behind the call never reads
+ * as away between two beats (the lead, 7 Dec 2026).
+ */
+export const PRESENT_WINDOW_MS = 90_000;
 /** How often a page in the room says it is still here. */
 export const HERE_EVERY_MS = 20_000;
 
