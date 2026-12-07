@@ -42,7 +42,7 @@ describe("Download applicants (CSV)", () => {
     const button = await screen.findByRole("button", { name: "Download applicants (CSV)" });
     fireEvent.click(button);
     await waitFor(() => expect(calls).toContain("/api/admin/applicants-export"));
-    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "role-springs" } });
+    fireEvent.change(screen.getByLabelText("Download for"), { target: { value: "role-springs" } });
     fireEvent.click(screen.getByRole("button", { name: "Download applicants (CSV)" }));
     await waitFor(() => expect(calls).toContain("/api/admin/applicants-export?role=role-springs"));
     expect(URL.createObjectURL).toHaveBeenCalledTimes(2);

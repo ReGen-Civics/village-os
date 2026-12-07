@@ -3,7 +3,8 @@
  *
  *   View   draws one of the Store's own pages (place.ts names them): the command centre (no rail), Held, owed,
  *          promised, The record, Capital plans
- *   Rail   This moon and Needs you, on the work's left (design/STORE.md 2.3, 2.5)
+ *   Rail   Find a person, This moon and Needs you, on the work's left (design/STORE.md 2.3, 2.5); nothing on the
+ *          command centre, which carries all three itself (the shell hands every view the Rail, with the view's key)
  *
  * The Store has no `Dock` yet: Now moves nothing, so it has no main act for the thumb. Today `frame.tsx` hands the
  * Rail to the kit's page skeleton itself; when the shell mounts the skeleton, that import goes and the shell reads
@@ -11,7 +12,7 @@
  */
 import { useCallback } from "react";
 import { authToken } from "@/lib/gameApi";
-import { EYEBROW, FIELD, HINT, TILE } from "@/components/journey/look";
+import { EYEBROW, FIELD, HINT, LINK_DOOR, TILE } from "@/components/journey/look";
 import type { PlaceViewProps } from "@/components/admin/gardenMount/placeKit";
 import { gardenNeeds } from "@/components/admin/gardenMount/needs";
 import { useLanterns } from "@/components/admin/gardenMount/useLanterns";
@@ -44,8 +45,22 @@ export function View({ view, token, params, onOpenView, onOpenTab }: PlaceViewPr
 }
 
 
-/** The Store's rail: This moon (the cash budget's moon and what is left in it), then Needs you. */
-export function Rail({ onOpenView }: { onOpenView?: (view: string, params?: Readonly<Record<string, string>>) => void } = {}) {
+/**
+ * Whether the rail draws for this view. The shell passes the open view's key (null for the place's first page, the
+ * command centre); the Store's own frame passes none and has already chosen. PURE.
+ */
+export function railDraws(view: string | null | undefined): boolean {
+  return view === undefined || storeView(view ?? "now") !== "now";
+}
+
+/** The Store's rail: Find a person, This moon (the cash budget's moon and what is left in it), then Needs you. */
+export function Rail(props: { view?: string | null; onOpenView?: (view: string, params?: Readonly<Record<string, string>>) => void } = {}) {
+  // The command centre says Find a person and Needs you itself, and its purse is a vital: a rail beside it says them twice.
+  if (!railDraws(props.view)) return null;
+  return <RailBody onOpenView={props.onOpenView} />;
+}
+
+function RailBody({ onOpenView }: { onOpenView?: (view: string, params?: Readonly<Record<string, string>>) => void }) {
   const words = useStoreWords();
   const token = authToken() ?? "";
   const roster = useStoreRead<RosterRead>("/treasury/mint-options", token);
@@ -78,7 +93,19 @@ export function Rail({ onOpenView }: { onOpenView?: (view: string, params?: Read
         {budget.phase === "loading" ? (
           <p className={HINT} role="status">{words.loading}</p>
         ) : budget.phase === "failed" ? (
-          <p className={HINT}>{budget.message && !/^[a-z_]+$/.test(budget.message) ? words.refusedServer(budget.message) : words.unknown("budget", null)}</p>
+          // One line here: the whole refusal is said once, on Held, owed, promised, beside the figure it closes.
+          budget.status === 401 || budget.status === 403 ? (
+            <>
+              <p className={HINT} data-store-moon-refused="">{words.moonMembersOnly}</p>
+              {budget.fixAt ? (
+                <a href={budget.fixAt} className={LINK_DOOR} data-store-moon-sign="">
+                  {words.moonSign}
+                </a>
+              ) : null}
+            </>
+          ) : (
+            <p className={HINT}>{words.unknown("budget", null)}</p>
+          )
         ) : left ? (
           <>
             <p className="text-sm text-muted-foreground">{words.left}</p>

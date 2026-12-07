@@ -40,8 +40,14 @@ export default function AdminSearch({
   password,
   groups,
   onHelper,
+  field = false,
 }: {
   password: string;
+  /**
+   * Drawn as a whole field with its words at every width (the garden's side panel). Left out, it is the header's
+   * button, which a phone draws as a lone magnifier: in the side panel on a phone that icon read as nothing at all.
+   */
+  field?: boolean;
   /** The menu this person sees, already filtered by the modules that are on. */
   groups: readonly NavGroup[];
   /** Opens the guide's panel. Absent, no guide row. */
@@ -200,10 +206,15 @@ export default function AdminSearch({
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-label={t({ message: "Search Admin", context: "admin search, opens the search" })}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm text-muted-foreground hover:border-foreground/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-w-[15rem] sm:justify-start"
+        data-admin-search-field={field ? "" : undefined}
+        className={
+          field
+            ? "flex min-h-11 w-full items-center justify-start gap-2 rounded-lg border border-border bg-background px-3 text-sm text-muted-foreground hover:border-foreground/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            : "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm text-muted-foreground hover:border-foreground/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-w-[15rem] sm:justify-start"
+        }
       >
         <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span className="hidden sm:inline"><Trans context="admin search, field placeholder">Search Admin</Trans></span>
+        <span className={field ? "inline" : "hidden sm:inline"}><Trans context="admin search, field placeholder">Search Admin</Trans></span>
         <span className="ml-auto hidden items-center gap-1 sm:inline-flex" aria-hidden="true">
           <kbd className="rounded border border-border px-1.5 text-xs">/</kbd>
           <kbd className="rounded border border-border px-1.5 text-xs">{shortcut}</kbd>

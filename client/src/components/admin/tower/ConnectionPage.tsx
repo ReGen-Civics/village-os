@@ -11,6 +11,13 @@
  * server and never comes back to a browser; nothing in this folder hands any of it to the guide.
  */
 import { useState, type ComponentType, type ReactNode } from "react";
+// The runtime as a value the build keeps, as store/place.ts does: the English precompile compiles the messages only of a
+// file that imports it, and the dials' names below are `msg` descriptors.
+export { i18n as connectionPageRuntime } from "@lingui/core";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
+import { ChevronDown } from "lucide-react";
 import { keyIsSendOnly, type SetupItem, type SetupKey } from "@shared/comms/settings";
 import { BTN_SECONDARY, CARD, EYEBROW, H2, HINT, LABEL, LEDE, LINK, TILE } from "@/components/journey/look";
 import ModuleSettingsSection from "@/components/admin/ModuleSettingsSection";
@@ -64,6 +71,28 @@ export const DIALS_ELSEWHERE = [
   "ops.crash_email_every_hours",
 ] as const;
 
+/**
+ * Each of those dials by its name, the very messages the Game mechanics page translates (pages/gameMechanicsDialWords*.ts,
+ * same English and context, so the same catalog entry): a copy, so the Tower's chunk does not carry every dial's words.
+ * connectionPage.test.tsx holds each one equal to that page's.
+ */
+export const DIAL_ELSEWHERE_NAME: Readonly<Record<(typeof DIALS_ELSEWHERE)[number], MessageDescriptor>> = {
+  "notify.daily_email_cap": msg({ message: "Most emails one member receives per day", context: "game variable notify.daily_email_cap, label" }),
+  "retention.notifications_days": msg({ message: "Keep read notifications for", context: "game variable retention.notifications_days, label" }),
+  "messaging.sends_per_minute": msg({ message: "Messages one member may send per minute", context: "game variable messaging.sends_per_minute, label" }),
+  "messaging.max_members": msg({ message: "Largest group conversation", context: "game variable messaging.max_members, label" }),
+  "org.letter_team": msg({ message: "The team that signs letters to applicants", context: "game variable org.letter_team, label" }),
+  "org.onboarding_role": msg({ message: "The role that sends first replies to applicants", context: "game variable org.onboarding_role, label" }),
+  "org.stay_close_name": msg({ message: "The way to stay close, named in the not-invited letter", context: "game variable org.stay_close_name, label" }),
+  "org.newsletter_link": msg({ message: "Where to sign up for the newsletter", context: "game variable org.newsletter_link, label" }),
+  "org.decline_next_steps_on": msg({ message: "Decline letter: offer next steps", context: "game variable org.decline_next_steps_on, label" }),
+  "org.decline_next_steps_intro": msg({ message: "Decline letter: the line above the next steps", context: "game variable org.decline_next_steps_intro, label" }),
+  "org.decline_next_steps_waitlist": msg({ message: "Decline letter: the waitlist line", context: "game variable org.decline_next_steps_waitlist, label" }),
+  "org.decline_next_steps_quests": msg({ message: "Decline letter: the quests line", context: "game variable org.decline_next_steps_quests, label" }),
+  "ops.crash_spread_visitors": msg({ message: "Visitors who must hit a crash before it emails", context: "game variable ops.crash_spread_visitors, label" }),
+  "ops.crash_email_every_hours": msg({ message: "Hours between emails about the same crash", context: "game variable ops.crash_email_every_hours, label" }),
+};
+
 export interface ConnectionPageProps {
   password: string;
   words: TowerWords;
@@ -75,13 +104,14 @@ export interface ConnectionPageProps {
 function StepRow({ item, words, children, open, onToggle }: { item: SetupItem; words: TowerWords; children?: ReactNode; open: boolean; onToggle?: () => void }) {
   return (
     <li className={`${TILE} space-y-3`} data-tower-step={item.key}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
+      {/* The press always sits beside the title, whatever the title's length: the title wraps, the press never moves. */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 space-y-1">
           <p className={LABEL}>{item.label}</p>
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{item.done ? words.stepDone : words.stepOpen}</p>
         </div>
         {onToggle && (
-          <button type="button" onClick={onToggle} aria-expanded={open} className={BTN_SECONDARY}>
+          <button type="button" onClick={onToggle} aria-expanded={open} className={`${BTN_SECONDARY} shrink-0`}>
             {open ? words.closeSender : item.done ? words.change : words.setUp}
           </button>
         )}
@@ -92,6 +122,7 @@ function StepRow({ item, words, children, open, onToggle }: { item: SetupItem; w
 }
 
 export default function ConnectionPage({ password, words, data, apply, onOpenTab }: ConnectionPageProps) {
+  const { t, i18n } = useLingui();
   const [toggled, setToggled] = useState<Partial<Record<SetupKey, boolean>>>({});
   const [asking, setAsking] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
@@ -170,18 +201,28 @@ export default function ConnectionPage({ password, words, data, apply, onOpenTab
         </ol>
       </section>
 
-      <section aria-labelledby="tower-dials" className={`${CARD} space-y-3`}>
-        <h2 id="tower-dials" className={H2}>{words.dialsHeading}</h2>
+      {/* The dials and the ones kept elsewhere are read rarely and are long: folded, with the heading as the press. */}
+      <details className={`${CARD} group space-y-3`} data-tower-dials="">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+          <h2 id="tower-dials" className={H2}>{words.dialsHeading}</h2>
+          <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-notice">
+            <span className="group-open:hidden">{t({ message: "Show", context: "the Tower, Connection: opens the folded dials" })}</span>
+            <span className="hidden group-open:inline">{t({ message: "Hide", context: "the Tower, Connection: folds the dials again" })}</span>
+            <ChevronDown className="size-5 transition-transform group-open:rotate-180" aria-hidden="true" />
+          </span>
+        </summary>
         <ModuleSettingsSection moduleId="comms" moduleName="Village Comms" lifecycle={data.lifecycle} moduleNames={{}} password={password} />
         <p className="text-sm text-foreground">{words.dialsElsewhere}</p>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1">
+        <ul className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           {DIALS_ELSEWHERE.map((key) => (
             <li key={key}>
-              <a href={`/admin?tab=variables&variable=${encodeURIComponent(key)}`} className={`${LINK} inline-flex min-h-11 items-center font-mono text-sm`}>{key}</a>
+              <a href={`/admin?tab=variables&variable=${encodeURIComponent(key)}`} className={`${LINK} inline-flex min-h-11 items-center text-sm`} data-tower-dial-elsewhere={key}>
+                {i18n._(DIAL_ELSEWHERE_NAME[key])}
+              </a>
             </li>
           ))}
         </ul>
-      </section>
+      </details>
 
       <DeliveryDangerZone data={data} password={password} apply={apply} />
 

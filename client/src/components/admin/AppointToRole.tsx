@@ -7,18 +7,19 @@
  * sent, and a role carrying the steward veto can end no later than that, so
  * the picker says which before the founder presses Appoint.
  *
- * Light-only, like the rest of the admin panel.
+ * Drawn in the semantic tokens, so it follows the admin panel's night look.
  */
 import { useState } from "react";
 import SeatTermField, { carriesStewardVeto, type SeatTermLook } from "@/components/power/SeatTermField";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { BTN_PRIMARY, FIELD } from "@/components/journey/look";
 
 const LOOK: SeatTermLook = {
-  label: "block text-xs text-gray-500",
-  input: "mt-1 min-h-11 text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white",
-  line: "text-xs text-gray-500",
-  caution: "text-xs text-amber-700",
-  refusal: "text-xs text-red-600",
+  label: "block text-xs text-muted-foreground",
+  input: `mt-1 ${FIELD} text-sm`,
+  line: "text-xs text-muted-foreground",
+  caution: "text-xs text-notice",
+  refusal: "text-xs text-destructive",
 };
 
 export function AppointToRole({
@@ -44,12 +45,12 @@ export function AppointToRole({
   };
 
   return (
-    <div className="flex flex-wrap items-start gap-2">
+    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start">
       <select
         value={who}
         onChange={(e) => setWho(e.target.value)}
         aria-label={t({ message: "Appoint a member", context: "AppointToRole, aria-label" })}
-        className="min-h-11 max-w-full text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white"
+        className={`${FIELD} text-sm sm:w-auto sm:max-w-full`}
       >
         <option value="">Appoint a member…</option>
         {players
@@ -61,17 +62,19 @@ export function AppointToRole({
             </option>
           ))}
       </select>
-      <SeatTermField
-        value={termEndsOn}
-        onChange={setTermEndsOn}
-        capAtSeasonEnd={carriesStewardVeto(role.capabilities)}
-        look={LOOK}
-        label={t({ message: "Ends on (optional)", context: "AppointToRole, label" })}
-      />
+      <div className="w-full sm:w-56">
+        <SeatTermField
+          value={termEndsOn}
+          onChange={setTermEndsOn}
+          capAtSeasonEnd={carriesStewardVeto(role.capabilities)}
+          look={LOOK}
+          label={t({ message: "Ends on (optional)", context: "AppointToRole, label" })}
+        />
+      </div>
       <button
         onClick={() => void appoint()}
         disabled={!who}
-        className="min-h-11 text-xs bg-teal-deep text-white rounded-lg px-4 py-1.5 font-medium disabled:opacity-40"
+        className={`${BTN_PRIMARY} sm:self-start`}
       >
         <Trans context="AppointToRole, button">Appoint
       </Trans></button>

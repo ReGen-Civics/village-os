@@ -21,9 +21,12 @@ const ErasePrepPanel = lazy(() => import("@/components/yourList/ErasePrepPanel")
 import { NO_FILTER, PlayerCard, PlayersFilters, PlayersKey, filterPlayers, type LadderStage, type PathOption, type Player, type PlayerDetail } from "./PlayerCard";
 import { Trans, useLingui } from "@lingui/react/macro";
 import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
+import { usePhoneWidth } from "@/components/calendar/CalendarNotes";
+import { ChevronDown } from "lucide-react";
 
 export default function PlayersTab({ password }: { password: string }) {
   const { t } = useLingui();
+  const phone = usePhoneWidth();
   const { user: me } = useAuth();
   const iAmFounder = me?.role === "founder";
   const [players, setPlayers] = useState<Player[]>([]);
@@ -199,6 +202,14 @@ export default function PlayersTab({ password }: { password: string }) {
     };
   };
 
+  const extras = (
+    <>
+      <PersonalListsPanel password={password} players={players} />
+      <Suspense fallback={null}><AgentsPanel password={password} players={players} /></Suspense>
+      <PlayersKey players={players} stages={stages} gameStarted={gameStarted} founderRoleOpen={founderRoleOpen} />
+    </>
+  );
+
   return (
     <div>
       <SaveBar
@@ -222,8 +233,8 @@ export default function PlayersTab({ password }: { password: string }) {
         </div>
       )}
       <div className="mb-4">
-        <h2 className="text-xl font-bold text-gray-900"><Trans context="PlayersTab, h2">Players</Trans></h2>
-        <p className="text-sm text-gray-500 mt-1">
+        <h2 className="text-xl font-bold text-foreground"><Trans context="PlayersTab, h2">Players</Trans></h2>
+        <p className="text-sm text-muted-foreground mt-1">
           <Trans context="PlayersTab, p">Everyone with an account: what they may do on this site, and where they stand in village life.
         </Trans></p>
       </div>
@@ -231,9 +242,13 @@ export default function PlayersTab({ password }: { password: string }) {
         <p className="text-sm text-muted-foreground"><Trans context="PlayersTab, p">No players yet.</Trans></p>
       ) : (
         <>
-          <PersonalListsPanel password={password} players={players} />
-          <Suspense fallback={null}><AgentsPanel password={password} players={players} /></Suspense>
-          <PlayersKey players={players} stages={stages} gameStarted={gameStarted} founderRoleOpen={founderRoleOpen} />
+          {/*
+            On a phone the roster is the page's purpose, so the filters and the
+            member cards come first and the lists, the agent accounts and the key
+            fold into one "More" at the foot (admin phone pass, 7 Dec 2026: the
+            first card sat ~7000px down). A wide screen keeps the old order.
+          */}
+          {!phone && extras}
           <PlayersFilters value={filter} onChange={setFilter} stages={stages} paths={paths} shown={filterPlayers(players, filter).length} total={players.length} />
           <div className="space-y-3">
             {picked.length > 0 && <BulkStageGrant stages={stages} ids={picked} password={password} onDone={() => { setPicked([]); load(); }} />}
@@ -264,6 +279,15 @@ export default function PlayersTab({ password }: { password: string }) {
               />
             ))}
           </div>
+          {phone && (
+            <details className="group mt-6 rounded-2xl border border-border bg-card" data-testid="players-more">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-2 text-sm font-semibold text-foreground">
+                <Trans context="PlayersTab, the fold under the roster on a phone holding the lists, the agent accounts and the key">More: lists, agent accounts and how to read this page</Trans>
+                <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="px-4 pb-4">{extras}</div>
+            </details>
+          )}
         </>
       )}
     </div>

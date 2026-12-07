@@ -5,6 +5,9 @@ import {
   CALENDAR_LAYERS,
   EVENT_STATUSES,
   describeRecurrence,
+  type AttendanceMode,
+  type CalendarLayer,
+  type EventStatus,
   isNthWeek,
   nthWeekdayRulesFor,
   type CalendarItem,
@@ -14,6 +17,8 @@ import GatheringEmailSettings from "@/components/comms/GatheringEmailSettings";
 import HostRecapPanel, { hostToolsFor } from "@/components/comms/HostRecapPanel";
 import TimePollEditor from "@/components/admin/comms/TimePollEditor";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ChevronDown } from "lucide-react";
+import { BTN_PRIMARY, BTN_SECONDARY, TICK } from "@/components/journey/look";
 
 /**
  * Admin, The Game, Calendar: the village calendar's own surface (0059,
@@ -430,7 +435,30 @@ export default function EventsAdminPanel({ password }: { password: string }) {
     if (res.ok) { toast.success(t({ message: "Detached", context: "EventsAdminPanel, toast" })); loadCalendars(); load(); } else toast.error(t({ message: "That did not work", context: "EventsAdminPanel, toast" }));
   };
 
-  const input = "w-full text-sm border border-gray-200 rounded-lg px-2.5 py-2";
+  const input = "min-h-11 w-full text-sm border border-border bg-background text-foreground rounded-lg px-3 py-2";
+  /*
+   * THE CHOICES IN WORDS (admin phone pass, 7 Dec 2026): the selects showed their stored values ("draft", "offline").
+   * Keyed by each union, so a value added in shared/gatherings.ts cannot draw an empty option.
+   */
+  const statusWords: Record<EventStatus, string> = {
+    draft: t({ message: "Draft", context: "EventsAdminPanel, a gathering's status" }),
+    scheduled: t({ message: "Scheduled", context: "EventsAdminPanel, a gathering's status" }),
+    cancelled: t({ message: "Cancelled", context: "EventsAdminPanel, a gathering's status" }),
+    postponed: t({ message: "Postponed", context: "EventsAdminPanel, a gathering's status" }),
+  };
+  const modeWords: Record<AttendanceMode, string> = {
+    offline: t({ message: "In person", context: "EventsAdminPanel, how people attend" }),
+    online: t({ message: "Online", context: "EventsAdminPanel, how people attend" }),
+    mixed: t({ message: "In person and online", context: "EventsAdminPanel, how people attend" }),
+  };
+  const layerWords: Record<CalendarLayer, string> = {
+    village: t({ message: "Village", context: "EventsAdminPanel, who sees a gathering" }),
+    circle: t({ message: "Circle", context: "EventsAdminPanel, who sees a gathering" }),
+    household: t({ message: "Household", context: "EventsAdminPanel, who sees a gathering" }),
+    private: t({ message: "Private", context: "EventsAdminPanel, who sees a gathering" }),
+    admin: t({ message: "Admin", context: "EventsAdminPanel, who sees a gathering" }),
+    public: t({ message: "Public", context: "EventsAdminPanel, who sees a gathering" }),
+  };
   const field = (label: string, key: keyof Form, type = "text", placeholder = "") => (
     <div>
       <label className="block text-xs font-medium text-muted-foreground mb-1" htmlFor={`ev-${key}`}>{label}</label>
@@ -452,7 +480,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
 
   return (
     <div>
-      <h2 id="integration-calendar" tabIndex={-1} className="text-xl font-bold text-gray-900 mb-1"><Trans context="EventsAdminPanel, h2">Calendar</Trans></h2>
+      <h2 id="integration-calendar" tabIndex={-1} className="text-xl font-bold text-foreground mb-1"><Trans context="EventsAdminPanel, h2">Calendar</Trans></h2>
       <p className="text-sm text-muted-foreground mb-5">
         <Trans context="EventsAdminPanel, p">The village calendar: gatherings you write here, the thirteen moons by name, and calendars you attach
         from elsewhere. Everything starts as a draft, so nothing reaches the calendar until you publish it.
@@ -460,18 +488,24 @@ export default function EventsAdminPanel({ password }: { password: string }) {
       </p>
 
       {moduleOff && (
-        <p className="mb-5 text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
+        <p className="mb-5 text-sm text-foreground bg-notice/10 border border-notice/40 rounded-lg px-3 py-2">
           <Trans context="EventsAdminPanel, p">The Events module is off, so the calendar is not being served. Turn it on under
           Module Library and this page starts working.
         </Trans></p>
       )}
 
-      <div className="border border-gray-200 rounded-xl p-5 mb-6">
-        <h3 className="font-semibold text-gray-900 mb-3">
-          {editing ? "Edit gathering" : "Add a gathering"}
-        </h3>
+      {/* The long form waits behind its own name until asked for, and opens by itself to edit one (admin phone pass,
+          7 Dec 2026: fifteen fields stood open above the calendar). */}
+      <details key={editing ? `edit-${editing}` : "add"} open={!!editing} className="group border border-border rounded-xl p-5 mb-6" data-events-form="">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+          <h3 className="font-semibold text-foreground">
+            {editing ? "Edit gathering" : "Add a gathering"}
+          </h3>
+          <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <div className="mt-3">
         {editingVoted && (
-          <p className="mb-4 text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
+          <p className="mb-4 text-sm text-foreground bg-notice/10 border border-notice/40 rounded-lg px-3 py-2">
             <Trans context="EventsAdminPanel, p">This gathering's time follows its vote, so saving here leaves the time as it is. Change the time from the vote.
           </Trans></p>
         )}
@@ -488,7 +522,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
               onChange={(e) => setForm({ ...form, capacity: e.target.value })}
               placeholder={t({ message: "blank = no limit", context: "EventsAdminPanel, placeholder" })} className={input} />
             {/* The distinction the whole capacity path turns on. */}
-            <p className="text-[11px] text-muted-foreground mt-0.5"><Trans context="EventsAdminPanel, p">Blank means no limit. 0 means nobody.</Trans></p>
+            <p className="text-xs text-muted-foreground mt-0.5"><Trans context="EventsAdminPanel, p">Blank means no limit. 0 means nobody.</Trans></p>
           </div>
           {/* 0092: a gathering that asks for credits. Held from the moment
               somebody takes a place, and returned in full on every way out:
@@ -511,7 +545,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
                 ))}
               </select>
             </div>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               <Trans context="EventsAdminPanel, p">Held when somebody takes a place, returned whenever they give it up.
             </Trans></p>
           </div>
@@ -522,7 +556,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
             <input id="ev-keys" value={form.structureKeys}
               onChange={(e) => setForm({ ...form, structureKeys: e.target.value })}
               placeholder={t({ message: "greenhouse, commons", context: "EventsAdminPanel, placeholder" })} className={input} />
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               <Trans context="EventsAdminPanel, p">Comma separated. The map lights these buildings.
             </Trans></p>
           </div>
@@ -530,16 +564,16 @@ export default function EventsAdminPanel({ password }: { password: string }) {
             <label className="block text-xs font-medium text-muted-foreground mb-1" htmlFor="ev-status"><Trans context="EventsAdminPanel, label">Status</Trans></label>
             <select id="ev-status" value={form.status}
               onChange={(e) => setForm({ ...form, status: e.target.value })}
-              className={`${input} bg-white`}>
-              {EVENT_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+              className={input}>
+              {EVENT_STATUSES.map((s) => <option key={s} value={s}>{statusWords[s]}</option>)}
             </select>
           </div>
           <div>
             <label className="block text-xs font-medium text-muted-foreground mb-1" htmlFor="ev-mode"><Trans context="EventsAdminPanel, label">Attendance</Trans></label>
             <select id="ev-mode" value={form.attendanceMode}
               onChange={(e) => setForm({ ...form, attendanceMode: e.target.value })}
-              className={`${input} bg-white`}>
-              {ATTENDANCE_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
+              className={input}>
+              {ATTENDANCE_MODES.map((m) => <option key={m} value={m}>{modeWords[m]}</option>)}
             </select>
           </div>
           {form.attendanceMode !== "offline" && field("Online link", "onlineUrl", "text", "https://")}
@@ -547,52 +581,53 @@ export default function EventsAdminPanel({ password }: { password: string }) {
             <label className="block text-xs font-medium text-muted-foreground mb-1" htmlFor="ev-kind"><Trans context="EventsAdminPanel, label">Kind</Trans></label>
             <select id="ev-kind" value={form.kind}
               onChange={(e) => setForm({ ...form, kind: e.target.value })}
-              className={`${input} bg-white`}>
-              <option value="gathering">gathering</option>
-              <option value="festival">festival</option>
+              className={input}>
+              <option value="gathering">{t({ message: "Gathering", context: "EventsAdminPanel, a gathering's kind" })}</option>
+              <option value="festival">{t({ message: "Festival", context: "EventsAdminPanel, a gathering's kind" })}</option>
             </select>
           </div>
           <div>
             <label className="block text-xs font-medium text-muted-foreground mb-1" htmlFor="ev-layer"><Trans context="EventsAdminPanel, label">Who sees it</Trans></label>
             <select id="ev-layer" value={form.layer}
               onChange={(e) => setForm({ ...form, layer: e.target.value })}
-              className={`${input} bg-white`}>
-              {CALENDAR_LAYERS.map((l) => <option key={l} value={l}>{l}</option>)}
+              className={input}>
+              {CALENDAR_LAYERS.map((l) => <option key={l} value={l}>{layerWords[l]}</option>)}
             </select>
-            <p className="text-[11px] text-muted-foreground mt-0.5"><Trans context="EventsAdminPanel, p">village and public: anyone past the module gate. circle, household: members. admin: founders.</Trans></p>
+            <p className="text-xs text-muted-foreground mt-0.5"><Trans context="EventsAdminPanel, p">village and public: anyone past the module gate. circle, household: members. admin: founders.</Trans></p>
           </div>
           <div>
             <label className="block text-xs font-medium text-muted-foreground mb-1" htmlFor="ev-repeat"><Trans context="EventsAdminPanel, label">Repeats</Trans></label>
             <select id="ev-repeat" value={form.repeat}
               onChange={(e) => setForm({ ...form, repeat: e.target.value })}
-              className={`${input} bg-white`}>
+              className={input}>
               {repeatOptions.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
             </select>
-            <p className="text-[11px] text-muted-foreground mt-0.5"><Trans context="EventsAdminPanel, p">A moon or sun rhythm lands on the village date of the sky event, at the start's time of day. A weekday of the month is offered from the start's date.</Trans></p>
+            <p className="text-xs text-muted-foreground mt-0.5"><Trans context="EventsAdminPanel, p">A moon or sun rhythm lands on the village date of the sky event, at the start's time of day. A weekday of the month is offered from the start's date.</Trans></p>
           </div>
           {field("Link (optional)", "link", "text", "https:// or /quests/...")}
-          <div className="flex items-center gap-2 pt-5">
-            <input id="ev-allday" type="checkbox" checked={form.allDay}
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 md:pt-5" htmlFor="ev-allday">
+            <input id="ev-allday" type="checkbox" className={TICK} checked={form.allDay}
               onChange={(e) => setForm({ ...form, allDay: e.target.checked })} />
-            <label className="text-sm text-gray-700" htmlFor="ev-allday"><Trans context="EventsAdminPanel, label">All day</Trans></label>
-          </div>
+            <span className="text-sm text-foreground"><Trans context="EventsAdminPanel, label">All day</Trans></span>
+          </label>
         </div>
         <div>
           <label className="block text-xs font-medium text-muted-foreground mb-1" htmlFor="ev-desc"><Trans context="EventsAdminPanel, label">Description</Trans></label>
           <textarea id="ev-desc" rows={3} value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })} className={input} />
         </div>
-        <div className="flex items-center gap-2 mt-4">
+        <div className="flex flex-wrap items-center gap-2 mt-4">
           <button onClick={save} disabled={saving}
-            className="px-4 py-2 bg-teal-deep text-white rounded-lg text-sm font-medium disabled:opacity-50">
+            className={BTN_PRIMARY}>
             {saving ? "Saving..." : editing ? "Save changes" : "Add gathering"}
           </button>
           {editing && (
             <button onClick={() => { setEditing(null); setEditingVoted(false); setForm(EMPTY); }}
-              className="px-4 py-2 border border-gray-200 rounded-lg text-sm"><Trans context="EventsAdminPanel, button">Cancel</Trans></button>
+              className={BTN_SECONDARY}><Trans context="EventsAdminPanel, button">Cancel</Trans></button>
           )}
         </div>
-      </div>
+        </div>
+      </details>
 
       {authored.length === 0 && !moduleOff && (
         <p className="text-sm text-muted-foreground py-6 text-center"><Trans context="EventsAdminPanel, p">Nothing on the calendar yet.</Trans></p>
@@ -600,22 +635,22 @@ export default function EventsAdminPanel({ password }: { password: string }) {
 
       {/* 0088: members' requests for the public calendar wait here. */}
       {authored.some((g) => g.status === "draft" && g.layer === "public") && (
-        <div className="border border-amber-200 bg-amber-50 rounded-xl p-4 mb-4">
-          <h3 className="font-semibold text-amber-900 mb-1"><Trans context="EventsAdminPanel, h3">Approve for the public calendar</Trans></h3>
-          <p className="text-xs text-amber-800 mb-2">
+        <div className="border border-notice/40 bg-notice/10 rounded-xl p-4 mb-4">
+          <h3 className="font-semibold text-foreground mb-1"><Trans context="EventsAdminPanel, h3">Approve for the public calendar</Trans></h3>
+          <p className="text-xs text-foreground mb-2">
             <Trans context="EventsAdminPanel, p">Members asked for these on the public calendar. Publishing puts them in front of visitors and search
             engines; they stay drafts until you say yes.
           </Trans></p>
           <ul className="space-y-1.5">
             {authored.filter((g) => g.status === "draft" && g.layer === "public").map((g) => (
               <li key={`approve:${g.id}`} className="flex items-center justify-between gap-2 text-sm">
-                <span className="min-w-0 truncate text-gray-900">
+                <span className="min-w-0 truncate text-foreground">
                   {g.title}
                   <span className="text-xs text-muted-foreground"> {new Date(g.startsAt).toLocaleString()}</span>
                 </span>
                 <span className="flex items-center gap-1.5 shrink-0">
                   <button onClick={() => setStatus(g, "scheduled")}
-                    className="px-2.5 py-1 text-xs bg-teal-deep text-white rounded-lg"><Trans context="EventsAdminPanel, button">Approve</Trans></button>
+                    className="inline-flex min-h-11 items-center px-3 text-xs bg-notice text-background font-semibold rounded-lg"><Trans context="EventsAdminPanel, button">Approve</Trans></button>
                   <button onClick={() => remove(g)}
                     className="px-2.5 py-1 text-xs border border-red-200 text-red-700 rounded-lg"><Trans context="EventsAdminPanel, button">Delete</Trans></button>
                 </span>
@@ -627,22 +662,22 @@ export default function EventsAdminPanel({ password }: { password: string }) {
 
       <div className="space-y-3">
         {authored.map((g) => (
-          <div key={`${g.id}:${g.occurrenceKey}`} className="border border-gray-200 rounded-xl p-4">
+          <div key={`${g.id}:${g.occurrenceKey}`} className="border border-border rounded-xl p-4">
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div className="min-w-0">
-                <div className="font-medium text-gray-900">
+                <div className="font-medium text-foreground">
                   {g.title}
-                  <span className={`ml-2 text-[11px] px-1.5 py-0.5 rounded border align-middle ${
-                    g.status === "scheduled" ? "text-emerald-700 bg-emerald-50 border-emerald-100"
-                    : g.status === "draft" ? "text-gray-600 bg-gray-50 border-gray-200"
-                    : "text-amber-700 bg-amber-50 border-amber-100"}`}>{g.status}</span>
+                  <span className={`ml-2 text-xs px-1.5 py-0.5 rounded border align-middle ${
+                    g.status === "scheduled" ? "text-open bg-open/10 border-open/40"
+                    : g.status === "draft" ? "text-muted-foreground bg-muted border-border"
+                    : "text-notice bg-notice/10 border-notice/40"}`}>{statusWords[g.status] ?? g.status}</span>
                   {g.recurrence && (
-                    <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded border align-middle text-gray-600 bg-gray-50 border-gray-200">
+                    <span className="ml-2 text-xs px-1.5 py-0.5 rounded border align-middle text-muted-foreground bg-muted border-border">
                       {describeRecurrence(g.recurrence) ?? "repeats"}{g.occurrenceKey ? `, ${g.occurrenceKey}` : ""}
                     </span>
                   )}
                   {g.layer !== "village" && (
-                    <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded border align-middle text-gray-600 bg-gray-50 border-gray-200">{g.layer}</span>
+                    <span className="ml-2 text-xs px-1.5 py-0.5 rounded border align-middle text-muted-foreground bg-muted border-border">{layerWords[g.layer as CalendarLayer] ?? g.layer}</span>
                   )}
                 </div>
                 <div className="text-xs text-muted-foreground mt-0.5">
@@ -659,32 +694,32 @@ export default function EventsAdminPanel({ password }: { password: string }) {
               </div>
               <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
                 <button onClick={() => toggleRsvps(g)}
-                  className="px-2.5 py-1 text-xs border border-gray-200 rounded-lg hover:bg-gray-50">
+                  className="px-2.5 py-1 text-xs border border-border rounded-lg hover:bg-muted">
                   {openRsvps === g.id ? "Hide answers" : "Answers"}
                 </button>
                 <button onClick={() => toggleSlots(g)}
-                  className="px-2.5 py-1 text-xs border border-gray-200 rounded-lg hover:bg-gray-50">
+                  className="px-2.5 py-1 text-xs border border-border rounded-lg hover:bg-muted">
                   {openSlots === g.id ? "Hide slots" : "Slots"}
                 </button>
                 {hostToolsFor(g) && (
                   <button onClick={() => setOpenRecap(openRecap === `${g.id}:${g.occurrenceKey}` ? null : `${g.id}:${g.occurrenceKey}`)}
-                    className="px-2.5 py-1 text-xs border border-gray-200 rounded-lg hover:bg-gray-50">
+                    className="px-2.5 py-1 text-xs border border-border rounded-lg hover:bg-muted">
                     {openRecap === `${g.id}:${g.occurrenceKey}` ? "Hide recap" : "Recap"}
                   </button>
                 )}
                 <button onClick={() => setOpenPoll(openPoll === `${g.id}:${g.occurrenceKey}` ? null : `${g.id}:${g.occurrenceKey}`)}
-                  className="px-2.5 py-1 text-xs border border-gray-200 rounded-lg hover:bg-gray-50">
+                  className="px-2.5 py-1 text-xs border border-border rounded-lg hover:bg-muted">
                   {openPoll === `${g.id}:${g.occurrenceKey}` ? "Hide time vote" : g.timePoll ? "Time vote" : "Vote on the time"}
                 </button>
                 <button onClick={() => edit(g)}
-                  className="px-2.5 py-1 text-xs border border-gray-200 rounded-lg hover:bg-gray-50"><Trans context="EventsAdminPanel, button">Edit</Trans></button>
+                  className="inline-flex min-h-11 items-center px-3 text-xs border border-border rounded-lg hover:bg-muted"><Trans context="EventsAdminPanel, button">Edit</Trans></button>
                 {g.status === "draft" && (
                   <button onClick={() => setStatus(g, "scheduled")}
-                    className="px-2.5 py-1 text-xs bg-teal-deep text-white rounded-lg"><Trans context="EventsAdminPanel, button">Publish</Trans></button>
+                    className="inline-flex min-h-11 items-center px-3 text-xs bg-notice text-background font-semibold rounded-lg"><Trans context="EventsAdminPanel, button">Publish</Trans></button>
                 )}
                 {g.status === "scheduled" && (
                   <button onClick={() => setStatus(g, "cancelled")}
-                    className="px-2.5 py-1 text-xs border border-amber-200 text-amber-800 rounded-lg"><Trans context="EventsAdminPanel, button">Cancel</Trans></button>
+                    className="inline-flex min-h-11 items-center px-3 text-xs border border-border text-foreground rounded-lg"><Trans context="EventsAdminPanel, button">Cancel</Trans></button>
                 )}
                 <button onClick={() => remove(g)}
                   className="px-2.5 py-1 text-xs border border-red-200 text-red-700 rounded-lg"><Trans context="EventsAdminPanel, button">Delete</Trans></button>
@@ -692,11 +727,11 @@ export default function EventsAdminPanel({ password }: { password: string }) {
             </div>
 
             {openRsvps === g.id && (
-              <div className="mt-3 border-t border-gray-100 pt-3">
+              <div className="mt-3 border-t border-border pt-3">
                 {(rsvps[g.id] ?? []).length === 0 && (
                   <p className="text-xs text-muted-foreground"><Trans context="EventsAdminPanel, p">Nobody has answered yet.</Trans></p>
                 )}
-                <ul className="text-xs text-gray-600 space-y-1">
+                <ul className="text-xs text-muted-foreground space-y-1">
                   {(rsvps[g.id] ?? []).map((r) => (
                     <li key={`${r.userId}:${r.occurrenceKey ?? ""}`} className="flex items-center justify-between gap-3">
                       {/* A deleted member's answer still counts toward the room,
@@ -718,7 +753,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
 
             {/* 0088: what this gathering asks people to bring or hold. */}
             {openSlots === g.id && (
-              <div className="mt-3 border-t border-gray-100 pt-3">
+              <div className="mt-3 border-t border-border pt-3">
                 <p className="text-xs text-muted-foreground mb-2">
                   <Trans context="EventsAdminPanel, p">Slots the gathering asks for: a dish, a ride, childcare, setup crew. Members going can take
                   them; counts are public, names show to people going and to you.
@@ -726,44 +761,44 @@ export default function EventsAdminPanel({ password }: { password: string }) {
                 {(slots[g.id] ?? []).length === 0 && (
                   <p className="text-xs text-muted-foreground mb-2"><Trans context="EventsAdminPanel, p">No slots declared yet.</Trans></p>
                 )}
-                <ul className="text-xs text-gray-600 space-y-1 mb-3">
+                <ul className="text-xs text-muted-foreground space-y-1 mb-3">
                   {(slots[g.id] ?? []).map((s) => (
                     <li key={s.id} className="flex items-center justify-between gap-3">
                       <span className="min-w-0 truncate">
-                        <span className="text-gray-900">{s.label}</span>
+                        <span className="text-foreground">{s.label}</span>
                         <span className="text-muted-foreground"> <Trans context="EventsAdminPanel, span">({s.kind}, {s.takenCount} of {s.needed})</Trans></span>
                         {s.names && s.names.length > 0 && (
                           <span className="text-muted-foreground"> {s.names.map((n) => n.name ?? "a member who has since left").join(", ")}</span>
                         )}
                       </span>
                       <button onClick={() => removeSlot(g.id, s.id)}
-                        className="px-2 py-0.5 text-[11px] border border-red-200 text-red-700 rounded-lg shrink-0"><Trans context="EventsAdminPanel, button">Remove</Trans></button>
+                        className="px-2 py-0.5 text-xs border border-red-200 text-red-700 rounded-lg shrink-0"><Trans context="EventsAdminPanel, button">Remove</Trans></button>
                     </li>
                   ))}
                 </ul>
                 <div className="flex items-end gap-2 flex-wrap">
                   <div>
-                    <label className="block text-[11px] font-medium text-muted-foreground mb-0.5" htmlFor={`slot-kind-${g.id}`}><Trans context="EventsAdminPanel, label">Kind</Trans></label>
+                    <label className="block text-xs font-medium text-muted-foreground mb-0.5" htmlFor={`slot-kind-${g.id}`}><Trans context="EventsAdminPanel, label">Kind</Trans></label>
                     <select id={`slot-kind-${g.id}`} value={slotForm.kind}
                       onChange={(e) => setSlotForm({ ...slotForm, kind: e.target.value })}
-                      className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white">
+                      className="text-xs border border-border rounded-lg px-2 py-1.5 bg-card">
                       {SLOT_KIND_CHOICES.map((k) => <option key={k} value={k}>{k}</option>)}
                     </select>
                   </div>
                   <div className="flex-1 min-w-[140px]">
-                    <label className="block text-[11px] font-medium text-muted-foreground mb-0.5" htmlFor={`slot-label-${g.id}`}><Trans context="EventsAdminPanel, label">What is needed</Trans></label>
+                    <label className="block text-xs font-medium text-muted-foreground mb-0.5" htmlFor={`slot-label-${g.id}`}><Trans context="EventsAdminPanel, label">What is needed</Trans></label>
                     <input id={`slot-label-${g.id}`} value={slotForm.label}
                       onChange={(e) => setSlotForm({ ...slotForm, label: e.target.value })}
-                      placeholder={t({ message: "A salad for twelve", context: "EventsAdminPanel, placeholder" })} className="w-full text-xs border border-gray-200 rounded-lg px-2 py-1.5" />
+                      placeholder={t({ message: "A salad for twelve", context: "EventsAdminPanel, placeholder" })} className="w-full text-xs border border-border rounded-lg px-2 py-1.5" />
                   </div>
                   <div className="w-16">
-                    <label className="block text-[11px] font-medium text-muted-foreground mb-0.5" htmlFor={`slot-needed-${g.id}`}><Trans context="EventsAdminPanel, label">How many</Trans></label>
+                    <label className="block text-xs font-medium text-muted-foreground mb-0.5" htmlFor={`slot-needed-${g.id}`}><Trans context="EventsAdminPanel, label">How many</Trans></label>
                     <input id={`slot-needed-${g.id}`} type="number" min={1} value={slotForm.needed}
                       onChange={(e) => setSlotForm({ ...slotForm, needed: e.target.value })}
-                      className="w-full text-xs border border-gray-200 rounded-lg px-2 py-1.5" />
+                      className="w-full text-xs border border-border rounded-lg px-2 py-1.5" />
                   </div>
                   <button onClick={() => addSlot(g.id)} disabled={!slotForm.label.trim()}
-                    className="px-3 py-1.5 text-xs bg-teal-deep text-white rounded-lg disabled:opacity-50"><Trans context="EventsAdminPanel, button">Add slot</Trans></button>
+                    className="inline-flex min-h-11 items-center px-3 text-xs bg-notice text-background font-semibold rounded-lg disabled:opacity-50"><Trans context="EventsAdminPanel, button">Add slot</Trans></button>
                 </div>
               </div>
             )}
@@ -776,45 +811,45 @@ export default function EventsAdminPanel({ password }: { password: string }) {
 
       {/* ── 0088: the weekly brief's evening ─────────────────────────────── */}
       {brief && (
-        <div className="border border-gray-200 rounded-xl p-5 mt-8">
-          <h3 className="font-semibold text-gray-900 mb-1"><Trans context="EventsAdminPanel, h3">The weekly brief</Trans></h3>
+        <div className="border border-border rounded-xl p-5 mt-8">
+          <h3 className="font-semibold text-foreground mb-1"><Trans context="EventsAdminPanel, h3">The weekly brief</Trans></h3>
           <p className="text-sm text-muted-foreground mb-4">
             <Trans context="EventsAdminPanel, p">Once a week, on the evening you pick here in village time, every member gets one digest: arrivals
             and departures, meals and gatherings, the moon and the season, open roles, new quests. Written by a
             template from the village's own records, no AI spend, and each member can turn theirs off.
           </Trans></p>
           <div className="flex items-end gap-3 flex-wrap">
-            <label className="flex items-center gap-2 text-sm text-gray-700">
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
               <input type="checkbox" checked={brief.enabled}
                 onChange={(e) => saveBrief({ ...brief, enabled: e.target.checked })} disabled={briefBusy} />
               Send the weekly brief
             </label>
             <div>
-              <label className="block text-[11px] font-medium text-muted-foreground mb-0.5" htmlFor="brief-day"><Trans context="EventsAdminPanel, label">Evening</Trans></label>
+              <label className="block text-xs font-medium text-muted-foreground mb-0.5" htmlFor="brief-day"><Trans context="EventsAdminPanel, label">Evening</Trans></label>
               <select id="brief-day" value={String(brief.day)} disabled={briefBusy}
                 onChange={(e) => saveBrief({ ...brief, day: Number(e.target.value) })}
-                className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white">
+                className="text-xs border border-border rounded-lg px-2 py-1.5 bg-card">
                 {WEEKDAY_CHOICES.map((w, i) => <option key={w} value={i}>{w}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-muted-foreground mb-0.5" htmlFor="brief-hour"><Trans context="EventsAdminPanel, label">From (village time)</Trans></label>
+              <label className="block text-xs font-medium text-muted-foreground mb-0.5" htmlFor="brief-hour"><Trans context="EventsAdminPanel, label">From (village time)</Trans></label>
               <select id="brief-hour" value={String(brief.hour)} disabled={briefBusy}
                 onChange={(e) => saveBrief({ ...brief, hour: Number(e.target.value) })}
-                className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white">
+                className="text-xs border border-border rounded-lg px-2 py-1.5 bg-card">
                 {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}
               </select>
             </div>
             <button onClick={previewBrief} disabled={briefBusy}
-              className="px-3 py-1.5 text-xs border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-50">
+              className="px-3 py-1.5 text-xs border border-border rounded-lg hover:bg-muted disabled:opacity-50">
               {briefBusy ? "Working..." : "Preview for me"}
             </button>
           </div>
-          <p className="text-[11px] text-muted-foreground mt-2"><Trans context="EventsAdminPanel, p">The preview renders this week's brief for you and sends nothing.</Trans></p>
+          <p className="text-xs text-muted-foreground mt-2"><Trans context="EventsAdminPanel, p">The preview renders this week's brief for you and sends nothing.</Trans></p>
           {briefPreview && (
-            <div className="mt-4 border border-gray-200 rounded-lg p-4">
-              <div className="font-medium text-gray-900 mb-2">{briefPreview.subject}</div>
-              <div className="text-sm text-gray-700 [&_h3]:font-semibold [&_h3]:mt-3 [&_h3]:mb-1 [&_ul]:pl-4 [&_li]:my-0.5"
+            <div className="mt-4 border border-border rounded-lg p-4">
+              <div className="font-medium text-foreground mb-2">{briefPreview.subject}</div>
+              <div className="text-sm text-muted-foreground [&_h3]:font-semibold [&_h3]:mt-3 [&_h3]:mb-1 [&_ul]:pl-4 [&_li]:my-0.5"
                 dangerouslySetInnerHTML={{ __html: briefPreview.html }} />
             </div>
           )}
@@ -822,8 +857,8 @@ export default function EventsAdminPanel({ password }: { password: string }) {
       )}
 
       {monthNames && (
-        <div className="border border-gray-200 rounded-xl p-5 mt-8">
-          <h3 className="font-semibold text-gray-900 mb-1"><Trans context="EventsAdminPanel, h3">The thirteen moons of the year, by name</Trans></h3>
+        <div className="border border-border rounded-xl p-5 mt-8">
+          <h3 className="font-semibold text-foreground mb-1"><Trans context="EventsAdminPanel, h3">The thirteen moons of the year, by name</Trans></h3>
           {/*
             THESE THIRTEEN ARE POSITIONS IN THE LUNAR YEAR, and they are the
             one place a number 1 to 13 still belongs. A name comes round every
@@ -852,11 +887,11 @@ export default function EventsAdminPanel({ password }: { password: string }) {
                   maxLength={80}
                 />
                 {m.isExample && nameDrafts[m.index] === undefined && (
-                  <span className="text-[10px] uppercase tracking-wide text-amber-800 bg-amber-50 border border-amber-100 rounded px-1.5 py-0.5 shrink-0 max-w-full"><Trans context="EventsAdminPanel, span">example</Trans></span>
+                  <span className="text-xs uppercase tracking-wide text-foreground bg-notice/10 border border-notice/40 rounded px-1.5 py-0.5 shrink-0 max-w-full"><Trans context="EventsAdminPanel, span">example</Trans></span>
                 )}
                 {nameDrafts[m.index] !== undefined && (
                   <button onClick={() => saveName(m.index)}
-                    className="px-2.5 py-1 text-xs bg-teal-deep text-white rounded-lg shrink-0"><Trans context="EventsAdminPanel, button">Save</Trans></button>
+                    className="inline-flex min-h-11 items-center px-3 text-xs bg-notice text-background font-semibold rounded-lg shrink-0"><Trans context="EventsAdminPanel, button">Save</Trans></button>
                 )}
               </li>
             ))}
@@ -865,8 +900,8 @@ export default function EventsAdminPanel({ password }: { password: string }) {
       )}
 
       {calendars && (
-        <div className="border border-gray-200 rounded-xl p-5 mt-8">
-          <h3 className="font-semibold text-gray-900 mb-1"><Trans context="EventsAdminPanel, h3">Calendars from elsewhere</Trans></h3>
+        <div className="border border-border rounded-xl p-5 mt-8">
+          <h3 className="font-semibold text-foreground mb-1"><Trans context="EventsAdminPanel, h3">Calendars from elsewhere</Trans></h3>
           <p className="text-sm text-muted-foreground mb-4">
             <Trans context="EventsAdminPanel, p">Paste a calendar's iCal address (Google Calendar's "secret address in iCal format", an Apple or Outlook
             published calendar, Luma, Meetup, any .ics) and its events join the village calendar as read-only items,
@@ -884,8 +919,8 @@ export default function EventsAdminPanel({ password }: { password: string }) {
             </div>
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1" htmlFor="xc-layer"><Trans context="EventsAdminPanel, label">Who sees it</Trans></label>
-              <select id="xc-layer" value={calForm.layer} onChange={(e) => setCalForm({ ...calForm, layer: e.target.value })} className={`${input} bg-white`}>
-                {CALENDAR_LAYERS.map((l) => <option key={l} value={l}>{l}</option>)}
+              <select id="xc-layer" value={calForm.layer} onChange={(e) => setCalForm({ ...calForm, layer: e.target.value })} className={input}>
+                {CALENDAR_LAYERS.map((l) => <option key={l} value={l}>{layerWords[l]}</option>)}
               </select>
             </div>
             <div>
@@ -894,18 +929,18 @@ export default function EventsAdminPanel({ password }: { password: string }) {
             </div>
           </div>
           <button onClick={addCalendar} disabled={calBusy === "add" || !calForm.name.trim() || !calForm.url.trim()}
-            className="px-4 py-2 bg-teal-deep text-white rounded-lg text-sm font-medium disabled:opacity-50">
+            className={BTN_PRIMARY}>
             {calBusy === "add" ? "Attaching..." : "Attach calendar"}
           </button>
 
           {calendars.length > 0 && (
             <ul className="mt-5 space-y-2">
               {calendars.map((c) => (
-                <li key={c.id} className="border border-gray-200 rounded-lg p-3 flex items-start justify-between gap-3 flex-wrap">
+                <li key={c.id} className="border border-border rounded-lg p-3 flex items-start justify-between gap-3 flex-wrap">
                   <div className="min-w-0 text-sm">
-                    <div className="font-medium text-gray-900">
+                    <div className="font-medium text-foreground">
                       {c.name}
-                      <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded border align-middle text-gray-600 bg-gray-50 border-gray-200">{c.layer}</span>
+                      <span className="ml-2 text-xs px-1.5 py-0.5 rounded border align-middle text-muted-foreground bg-muted border-border">{c.layer}</span>
                       {c.colour && <span className="ml-2 inline-block h-3 w-3 rounded-full align-middle" style={{ background: c.colour }} aria-hidden="true" />}
                     </div>
                     <div className="text-xs text-muted-foreground mt-0.5">
@@ -918,7 +953,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button onClick={() => pollCalendar(c)} disabled={calBusy === c.id}
-                      className="px-2.5 py-1 text-xs border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-50">
+                      className="px-2.5 py-1 text-xs border border-border rounded-lg hover:bg-muted disabled:opacity-50">
                       {calBusy === c.id ? "Fetching..." : "Fetch now"}
                     </button>
                     <button onClick={() => removeCalendar(c)}

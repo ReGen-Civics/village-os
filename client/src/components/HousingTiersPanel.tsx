@@ -13,6 +13,8 @@ import {
   type HomeTypePatchBody,
 } from "@/lib/housingForm";
 import { Trans } from "@lingui/react/macro";
+import { ChevronDown } from "lucide-react";
+import { usePhoneWidth } from "@/components/calendar/CalendarNotes";
 
 /**
  * The homes this village offers (0131): the other half of the housing tab.
@@ -58,7 +60,7 @@ import { Trans } from "@lingui/react/macro";
  * stale box cannot become a stale write.
  */
 
-const FIELD_CLASS = "w-full px-3 py-2 border border-stone-200 rounded-lg text-sm";
+const FIELD_CLASS = "min-h-11 w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg text-sm";
 
 /**
  * What each box is called, what it is for, and what it must never imply.
@@ -70,7 +72,7 @@ const FIELD_CLASS = "w-full px-3 py-2 border border-stone-200 rounded-lg text-sm
  */
 const LABELS: Record<HomeField, { label: string; hint: string; long?: boolean }> = {
   name: { label: "What you call it", hint: "the name residents will see" },
-  size: { label: "How big", hint: "your own words and your own units" },
+  size: { label: "How big", hint: "your own words and your own measure" },
   price: { label: "What it costs", hint: "your own words and your own currency" },
   description: { label: "Description", hint: "a sentence or two about this home", long: true },
   features: { label: "Features, one per line", hint: "one per line", long: true },
@@ -84,10 +86,18 @@ const LABELS: Record<HomeField, { label: string; hint: string; long?: boolean }>
  */
 const FIELDS = HOME_FIELDS.map((key) => ({ key, ...LABELS[key] }));
 
-/** A key with no name yet still needs a heading a founder can recognise. */
-const heading = (row: HomeTypeFounderRow): string => row.name || row.homeType;
+/**
+ * A key with no name yet still needs a heading a founder can recognise, in words: "tiny-home" reads "Tiny home"
+ * (admin phone pass, 7 Dec 2026: the card printed the raw key twice, as its title and again beside it).
+ */
+export function plainKey(key: string): string {
+  const words = key.replace(/[-_]+/g, " ").trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : key;
+}
+const heading = (row: HomeTypeFounderRow): string => row.name || plainKey(row.homeType);
 
 export default function HousingTiersPanel({ password }: { password: string }) {
+  const phone = usePhoneWidth();
   const [rows, setRows] = useState<HomeTypeFounderRow[]>([]);
   const [phase, setPhase] = useState(INITIAL_PHASE);
   const [busy, setBusy] = useState("");
@@ -163,43 +173,44 @@ export default function HousingTiersPanel({ password }: { password: string }) {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-xl font-semibold text-stone-800"><Trans context="HousingTiersPanel, h2">The homes you offer</Trans></h2>
-        <p className="text-sm text-stone-500 mt-1">
+        <h2 className="text-xl font-semibold text-foreground"><Trans context="HousingTiersPanel, h2">The homes you offer</Trans></h2>
+        <p className="text-sm text-muted-foreground mt-1">
           <Trans context="HousingTiersPanel, p">What you call each home, how big it is and what it costs. Every box is your own
-          words: write the units and the currency you use, and the site prints them exactly
+          words: write the measure and the currency you use, and the site prints them exactly
           as you typed them. A home appears on the housing page once it has a name and
           either a size or a price. Empty a box to clear it.
         </Trans></p>
       </div>
 
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
       {showsPlaceholder(phase) ? (
-        <p className="text-sm text-stone-500"><Trans context="HousingTiersPanel, p">Loading.</Trans></p>
+        <p className="text-sm text-muted-foreground"><Trans context="HousingTiersPanel, p">Loading.</Trans></p>
       ) : (
         <div className="space-y-3">
           {rows.map((r) => (
-            <div key={r.homeType} className="p-4 border border-stone-200 rounded-xl">
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                <div>
-                  <span className="font-medium text-stone-800">{heading(r)}</span>
-                  <span className="ml-2 text-xs text-muted-foreground">{r.homeType}</span>
-                </div>
+            <details key={`${r.homeType}:${phone ? "phone" : "wide"}`} open={!phone} className="group p-4 border border-border bg-card rounded-xl" data-home-type={r.homeType}>
+              {/* Each home folds: shut on a phone, open on a wide screen (admin phone pass, 7 Dec 2026). */}
+              <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                <span className="flex min-w-0 items-center gap-2">
+                  <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+                  <span className="font-medium text-foreground">{heading(r)}</span>
+                </span>
                 {/* The server decides what published means, once, in
                     publicHomeTypes, and carries the answer on the row. Read
                     it. The hamlet list beside this one records what
                     re-deriving cost: a founder was shown a green badge on a
                     row every visitor was being told was an example. */}
                 <span
-                  className={`text-xs px-2 py-1 rounded shrink-0 max-w-full ${r.isPublished ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}
+                  className={`text-xs px-2.5 py-0.5 rounded-full border shrink-0 max-w-full font-semibold ${r.isPublished ? "border-open/40 bg-open/10 text-open" : "border-notice/40 bg-notice/10 text-notice"}`}
                 >
                   {r.isPublished ? "On the housing page" : "Not shown yet"}
                 </span>
-              </div>
-              <div className="grid sm:grid-cols-3 gap-3">
+              </summary>
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {FIELDS.map((f) => (
                   <label key={f.key} className={`block ${f.long ? "sm:col-span-3" : ""}`}>
-                    <span className="block text-xs text-stone-500 mb-1">{f.label}</span>
+                    <span className="block text-xs text-muted-foreground mb-1">{f.label}</span>
                     {f.long ? (
                       <textarea
                         defaultValue={homeFieldValue(r, f.key)}
@@ -219,11 +230,11 @@ export default function HousingTiersPanel({ password }: { password: string }) {
                   </label>
                 ))}
               </div>
-              <div className="mt-2 h-4 text-xs text-stone-500">
+              <div className="mt-2 min-h-4 text-xs text-muted-foreground">
                 {busy === r.homeType ? <span><Trans context="HousingTiersPanel, span">Saving.</Trans></span> : null}
                 {busy !== r.homeType && saved === r.homeType ? <span><Trans context="HousingTiersPanel, span">Saved.</Trans></span> : null}
               </div>
-            </div>
+            </details>
           ))}
         </div>
       )}

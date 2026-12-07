@@ -11,8 +11,9 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { STORE_TILES, tileOf, type TileWords } from "./vitalTiles";
-import { ROOMS, payoutCards } from "./CommandCentre";
+import { STORE_TILES, TILE_MODULE, tileOf, tileOffModule, type TileWords } from "./vitalTiles";
+import { ROOMS, offModulesOf, payoutCards } from "./CommandCentre";
+import { MOON_REVIEW_MODULE } from "@shared/moonRecap";
 import { VITAL_OF } from "@shared/gardenVitals";
 
 vi.mock("@/components/admin/gardenMount/useLanterns", () => ({ useLanterns: () => ({ phase: "loading" }) }));
@@ -22,6 +23,8 @@ const W: TileWords = {
   token: (n, s) => `${n} ${s}`,
   notKnown: "Not known",
   closed: "Closed to you",
+  moduleOff: "Off",
+  opensWhenOn: (m) => `This opens when ${m} is on.`,
   reading: "Reading",
   readAt: () => "Read at 14:05",
   purseLine: (p, q) => `of ${p} planned. ${q} promised.`,
@@ -74,6 +77,29 @@ describe("each tile, worked out", () => {
   });
 });
 
+describe("a tile whose module is off", () => {
+  it("says Off and where it opens, with no Try again; the same failed read with its module on stays not known", () => {
+    const off = tileOf("store.invoices", { state: "unknown", at: null }, W, "moon-review");
+    expect(off).toEqual({ state: "known", value: "Off", line: "This opens when moon-review is on.", off: "moon-review" });
+    // The control: no module named off, the failed read is still "Not known" with Try again.
+    expect(tileOf("store.invoices", { state: "unknown", at: null }, W, null)).toEqual({ state: "unknown", value: "Not known" });
+  });
+  it("a known answer is never overridden by a module said off", () => {
+    expect(tileOf("store.invoices", { state: "known", at: null, fact: { count: 2, atLeast: false } }, W, "moon-review").value).toBe("2");
+  });
+  it("only the moon review's tiles follow the moon review's switch", () => {
+    for (const m of Object.values(TILE_MODULE)) expect(m).toBe(MOON_REVIEW_MODULE);
+    const off = new Set(["moon-review"]);
+    expect(STORE_TILES.filter((id) => tileOffModule(id, off))).toEqual(["store.invoices", "store.outstanding"]);
+    expect(STORE_TILES.filter((id) => tileOffModule(id, new Set(["redemption"])))).toEqual([]);
+  });
+  it("the Store's own reads name the module that is off, each once, and nothing for another failure", () => {
+    const failed = (code: string | null, module: string | null) => ({ phase: "failed", status: 404, message: code, code, module, at: 1 });
+    expect(Array.from(offModulesOf({ board: failed("module_disabled", "moon-review"), cash: failed("module_disabled", "moon-review"), audit: failed("boom", null), grants: { phase: "loading" } }))).toEqual(["moon-review"]);
+    expect(Array.from(offModulesOf({ audit: failed("not_found", null) }))).toEqual([]);
+  });
+});
+
 describe("the payouts waiting", () => {
   it("one card per person, each currency apart, most lines first", () => {
     const cards = payoutCards(
@@ -95,8 +121,9 @@ describe("the doors", () => {
   it("every Store vital opens a room of the Store, never the command centre itself", () => {
     for (const id of STORE_TILES) expect(VITAL_OF[id].door.view).not.toBe("now");
   });
-  it("the rooms are in the order the work goes", () => {
-    expect(ROOMS.map((r) => r.key)).toEqual(["pay", "books", "mint", "record", "investors", "plans"]);
+  it("draws only the rooms the place's own row does not carry, in the order the work goes", () => {
+    // Held, owed, promised, The record, Investors and Capital plans are pills in the row: drawn here they were said twice.
+    expect(ROOMS.map((r) => r.key)).toEqual(["pay", "mint"]);
   });
 });
 
@@ -179,6 +206,27 @@ describe("the command centre, drawn", () => {
     const { onOpenView } = await draw();
     fireEvent.click(document.querySelector('[data-vital="store.purse"] [data-vital-door]')!);
     expect(onOpenView).toHaveBeenCalledWith("books", { panel: "holds" });
+  });
+  it("says neither the place's name nor Find a person twice, and draws no rooms the row already carries", async () => {
+    await draw();
+    expect(screen.queryByRole("heading", { name: "The Store" })).toBeNull();
+    expect(document.querySelectorAll("[data-store-find]").length).toBe(1);
+    expect(Array.from(document.querySelectorAll("[data-store-room]")).map((e) => e.getAttribute("data-store-room"))).toEqual(["pay", "mint"]);
+  });
+  it("with the moon review off: its two tiles say Off and open its leaf, with no Try again, and Lately says it once", async () => {
+    vitals["store.outstanding"] = { state: "unknown" };
+    const base = (globalThis.fetch as unknown as (u: string) => Promise<Response>);
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => (String(url).includes("/pay-board") ? new Response(JSON.stringify({ error: "module_disabled", module: "moon-review" }), { status: 404 }) : base(url))));
+    await draw();
+    await waitFor(() => expect(document.querySelector('[data-vital="store.invoices"]')?.getAttribute("data-state")).toBe("known"));
+    for (const id of ["store.invoices", "store.outstanding"]) {
+      const tile = document.querySelector(`[data-vital="${id}"]`)!;
+      expect(tile.querySelector("[data-vital-again]")).toBeNull();
+      expect(tile.querySelector("[data-vital-value]")!.textContent).toBe("Off");
+      expect(tile.querySelector("[data-vital-door]")!.getAttribute("href")).toBe("/admin?tab=modules&module=moon-review");
+    }
+    expect(document.querySelectorAll('[data-module-off="moon-review"]').length).toBe(1);
+    expect(document.body.textContent).not.toContain("module_disabled");
   });
   it("the picture draws the payout cards and says itself in words", async () => {
     const { onOpenTab } = await draw();

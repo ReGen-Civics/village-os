@@ -66,7 +66,7 @@ export function NeedTickRow({
         type="checkbox"
         checked={draft.on}
         onChange={(e) => onToggle(draft.key, e.target.checked)}
-        className="mt-0.5 h-4 w-4 accent-teal-deep shrink-0 focus:outline-none focus:ring-2 focus:ring-ring"
+        className="mt-0.5 size-5 accent-teal-deep shrink-0 focus:outline-none focus:ring-2 focus:ring-ring"
       />
       <span className="min-w-0">
         <span className="flex items-center gap-2 text-sm font-medium text-foreground">
@@ -103,7 +103,7 @@ export function DepthLadder({
             value={d}
             checked={draft.depth === d}
             onChange={() => onPick(draft.key, d)}
-            className="mt-1 h-4 w-4 accent-teal-deep shrink-0 focus:outline-none focus:ring-2 focus:ring-ring"
+            className="mt-0.5 size-5 accent-teal-deep shrink-0 focus:outline-none focus:ring-2 focus:ring-ring"
           />
           <span>
             <span className="font-medium text-foreground">{NEED_DEPTH_LABELS[d]}</span>

@@ -64,7 +64,7 @@ describe("a letter with nobody to send to", () => {
     expect(screen.getByText(/^Members say yes in their own settings, under Email from the village\./)).toBeTruthy();
     expect(screen.getByRole("link", { name: "See what members see" }).getAttribute("href")).toBe("/profile/settings");
     fireEvent.click(screen.getByRole("button", { name: "Choose another group" }));
-    expect(document.activeElement).toBe(screen.getByLabelText("Who it goes to"));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Change who it goes to/ }));
     noPress();
     expect(sends).toHaveLength(0);
   });

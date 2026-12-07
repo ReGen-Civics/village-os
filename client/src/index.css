@@ -2456,21 +2456,34 @@ html:has(#sera-changes [data-sera-strip-on]) {
 /* And a plain div, which as a flex or grid item otherwise keeps its content's width:
  * with text free to wrap, removing that floor hides nothing. An explicit width or
  * shrink-0 on the element still holds. */
-.admin-fit :where(input, select, textarea, label, div) {
-  min-width: 0;
-  max-width: 100%;
-}
-.admin-fit :where(code, pre, a, p, li, label, h1, h2, h3, h4, div, span, button, td, th, dt, dd, legend, summary) {
-  overflow-wrap: anywhere;
-}
-/* A grid item's floor is its content's min-content width, so one wide field
- * widened a whole card column; a <fieldset> defaults to min-inline-size:
- * min-content and did the same to the departure-steps list. */
-.admin-fit :where(.grid > *) {
-  min-width: 0;
-}
-.admin-fit :where(fieldset) {
-  min-inline-size: 0;
+/* IN @layer base (mobile pass, 7 Dec 2026). Unlayered, these rules beat EVERY Tailwind utility whatever its
+ * specificity, because Tailwind's utilities live in a layer and unlayered styles outrank all layers. So `min-w-[12rem]`
+ * lost to `min-width: 0` (the Players search fell to a 40 px box over its neighbour), a checkbox or radio in a flex
+ * row shrank to 4 px (Land's "who can see where this is", Power groups' "admin access", Pages' "show this section"),
+ * and `overflow-wrap: anywhere` on a button let its minimum width fall to one letter ("Cre/ate", "S/a/v/e"). In the
+ * base layer an explicit width on the element wins again, as this comment always meant. A checkbox and a radio keep
+ * their size, and a button keeps its words whole. */
+@layer base {
+  .admin-fit :where(input:not([type="checkbox"], [type="radio"]), select, textarea, label, div) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .admin-fit :where(code, pre, a, p, li, label, h1, h2, h3, h4, div, span, td, th, dt, dd, legend, summary) {
+    overflow-wrap: anywhere;
+  }
+  /* A grid item's floor is its content's min-content width, so one wide field
+   * widened a whole card column; a <fieldset> defaults to min-inline-size:
+   * min-content and did the same to the departure-steps list. */
+  .admin-fit :where(.grid > *) {
+    min-width: 0;
+  }
+  .admin-fit :where(fieldset) {
+    min-inline-size: 0;
+  }
+  /* A checkbox or radio never gives up its box to the words beside it. */
+  .admin-fit :where(input[type="checkbox"], input[type="radio"]) {
+    flex-shrink: 0;
+  }
 }
 
 /*

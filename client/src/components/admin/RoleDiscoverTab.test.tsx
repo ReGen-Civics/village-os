@@ -40,3 +40,36 @@ describe("the discover mapping in Admin", () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("You do not hold the power to do this."));
   });
 });
+
+function screenWidth(px: number) {
+  window.matchMedia = ((q: string) => {
+    const max = /max-width:\s*(\d+)px/.exec(q);
+    return { matches: max ? px <= Number(max[1]) : false, media: q, addEventListener: () => {}, removeEventListener: () => {} } as unknown as MediaQueryList;
+  }) as typeof window.matchMedia;
+}
+
+describe("each type and line folds (admin phone pass, 7 Dec 2026)", () => {
+  afterEach(() => {
+    // @ts-expect-error jsdom has no matchMedia; each test sets its own.
+    delete window.matchMedia;
+  });
+  it("starts every row shut on a phone, and a shut row names what is ticked under it", async () => {
+    screenWidth(390);
+    serve();
+    const { container } = render(<RoleDiscoverTab password="tok" />);
+    await screen.findAllByText("Projector");
+    const rows = Array.from(container.querySelectorAll("details[data-rd-row]")) as HTMLDetailsElement[];
+    expect(rows.length).toBe(11);
+    expect(rows.every((d) => !d.open)).toBe(true);
+    const projector = container.querySelector('details[data-rd-row="Projector"]') as HTMLElement;
+    fireEvent.click(projector.querySelector("input[type=checkbox]")!);
+    expect(projector.querySelector("summary")?.textContent).toContain("The Builder");
+  });
+  it("control: a wide screen opens every row", async () => {
+    screenWidth(1280);
+    serve();
+    const { container } = render(<RoleDiscoverTab password="tok" />);
+    await screen.findAllByText("Projector");
+    expect((Array.from(container.querySelectorAll("details[data-rd-row]")) as HTMLDetailsElement[]).every((d) => d.open)).toBe(true);
+  });
+});

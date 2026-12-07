@@ -68,6 +68,19 @@ export interface StageTimingFacts {
   toCircleAt?: number | null;
 }
 
+/**
+ * WHEN AN APPLICATION WENT TO THE ANCHOR CIRCLE, the one rule (the admin phone pass, 7 Dec 2026: the Gate's "Right now"
+ * counts and its chips read this through two copies that disagreed). Sent to the circle: the `to_circle` step's time
+ * (ruling 7). Not sent: the consent round the last write-up opened stands in, but only when there was a conversation to
+ * write up; with none, "every conversation written up" is true at confirmation and that round is no step at all (4b,
+ * 30 Nov 2026). Otherwise null. Both the role measures (server/repos/roleMeasures.ts) and a card's stage
+ * (server/repos/applicationReview.ts) call this, so a count and a chip can never place one proposal differently.
+ */
+export function toCircleAtOf(s: { sentAt: number | null; consentAt: number | null; scoresInAt: number | null; conversations: number }): number | null {
+  if (s.sentAt !== null) return s.sentAt;
+  return s.conversations > 0 && s.consentAt !== null && s.scoresInAt !== null && s.consentAt >= s.scoresInAt ? s.consentAt : null;
+}
+
 const HOUR = 3_600_000;
 const minOf = (...xs: Array<number | null>): number | null => {
   const v = xs.filter((x): x is number => x !== null);

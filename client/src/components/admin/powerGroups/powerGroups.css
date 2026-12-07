@@ -55,3 +55,13 @@
 @media (max-width: 600px) {
   .pg-ask-acts > button { flex: 1 1 100%; }
 }
+/* On a phone the people who hold a group come before its long list of powers (admin phone pass, 7 Dec 2026). */
+@container pg (max-width: 639px) {
+  .pg-columns > [data-pg-holders] { order: -1; }
+}
+/* A power family folds; its summary is the 44px row, with a chevron that turns. */
+.pg-family-summary { display: flex; min-height: 2.75rem; align-items: center; justify-content: space-between; gap: 0.5rem; cursor: pointer; list-style: none; }
+.pg-family-summary::-webkit-details-marker { display: none; }
+.pg-family-summary .pg-family-title { margin: 0; }
+.pg-family-chevron { flex-shrink: 0; transition: transform 150ms; color: var(--muted-foreground); }
+.pg-family[open] > .pg-family-summary .pg-family-chevron { transform: rotate(180deg); }

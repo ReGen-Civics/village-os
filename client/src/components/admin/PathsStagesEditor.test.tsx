@@ -53,7 +53,8 @@ describe("Admin, Paths & Stages", () => {
     const name = (await screen.findByLabelText("Name", { selector: "#ps-path-steward-label" })) as HTMLInputElement;
     expect(name.value).toBe("Village Steward");
     expect(screen.getByText(`15 / ${PATH_LIMITS.label}`)).toBeInTheDocument();
-    expect(screen.getAllByText(/Shows on the join form, on each member's profile, and in this path's emails\./)).toHaveLength(4);
+    // Said once above the paths (mobile pass, 7 Dec 2026), no longer under each of the four.
+    expect(screen.getAllByText(/Shows on the join form, on each member's profile, and in this path's emails\./)).toHaveLength(1);
     expect((screen.getByLabelText("Name of the ladder") as HTMLInputElement).value).toBe("Path of Growth");
     expect((document.getElementById("ps-stage-member-description") as HTMLInputElement).value).toBe(
       "Signed the {commitment} and joined the community.",

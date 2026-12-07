@@ -23,7 +23,9 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
-import { ExampleChip, forgetExamplesCache } from "@/components/ExamplesBanner";
+import { forgetExamplesCache } from "@/components/ExamplesBanner";
+import { ChevronDown } from "lucide-react";
+import { BTN_PRIMARY, BTN_SECONDARY, CHIP_SOFT, FIELD } from "@/components/journey/look";
 import WorkValueEditor, { draftFrom, draftToBody, usePayOptions, type WorkValueDraft } from "@/components/WorkValueEditor";
 import QuestEnginePrice, { type EngineUse } from "@/components/valuation/QuestEnginePrice";
 import { usePrefill } from "@/lib/profilePrefill";
@@ -54,7 +56,7 @@ export default function QuestsTab({ password }: { password: string }) {
   // A quest handed over from a ReGen Civics file (ProfileImport.tsx): in the form, unposted, until Post is pressed.
   const [fromProfile, setFromProfile] = useState<{ needLabel: string | null } | null>(null);
   usePrefill("quest", (q) => { setAdding((a) => ({ ...a, title: q.title })); setFromProfile({ needLabel: q.needLabel }); });
-  const inputCls = "border border-gray-200 rounded-lg px-2 py-1.5 text-sm";
+  const inputCls = `${FIELD} text-sm`;
   // Suggestions come from the board itself, so an admin reuses the circle
   // names already in play instead of coining a near-miss the chips ignore.
   const questCircles = useMemo(
@@ -101,30 +103,30 @@ export default function QuestsTab({ password }: { password: string }) {
   return (
     <div>
       <div className="mb-6">
-        <h2 className="text-xl font-bold text-gray-900"><Trans context="QuestsTab, h2">Quests</Trans></h2>
-        <p className="text-sm text-gray-500 mt-1">
+        <h2 className="text-xl font-bold text-foreground"><Trans context="QuestsTab, h2">Quests</Trans></h2>
+        <p className="text-sm text-muted-foreground mt-1">
           <Trans context="QuestsTab, p">The board members see. Edits are live immediately, no deploy. A quest with claims in
           flight cannot be deleted until those claims are consented or declined.
         </Trans></p>
         {/* The Treasurer prices quests beside the engine (quest re-price Q3). */}
-        <a href="/governance/treasury#prices" className="inline-block mt-2 text-sm font-semibold text-emerald-800 underline"><Trans context="admin quests">Price the quests on the pricing desk</Trans></a>
+        <a href="/governance/treasury#prices" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline"><Trans context="admin quests">Price the quests on the pricing desk</Trans></a>
       </div>
 
-      <div className="bg-white border border-gray-100 rounded-xl p-5 mb-6">
-        <h3 className="font-semibold text-gray-900 mb-3"><Trans context="QuestsTab, h3">Post a quest</Trans></h3>
-        {fromProfile && <p className="text-xs text-gray-600 mb-3"><Trans context="QuestsTab, p">From your ReGen Civics profile{fromProfile.needLabel ? `, a quest that grows ${fromProfile.needLabel}` : ""}. Nothing is posted until you press Post quest. Add what it asks for, and a reward if you want one.</Trans></p>}
+      <div className="bg-card border border-border rounded-xl p-5 mb-6">
+        <h3 className="font-semibold text-foreground mb-3"><Trans context="QuestsTab, h3">Post a quest</Trans></h3>
+        {fromProfile && <p className="text-xs text-muted-foreground mb-3"><Trans context="QuestsTab, p">From your ReGen Civics profile{fromProfile.needLabel ? `, a quest that grows ${fromProfile.needLabel}` : ""}. Nothing is posted until you press Post quest. Add what it asks for, and a reward if you want one.</Trans></p>}
         <div className="grid sm:grid-cols-4 gap-2 items-end">
-          <label className="text-xs text-gray-500">Title
+          <label className="text-xs text-muted-foreground">Title
             <input value={adding.title} onChange={(e) => setAdding({ ...adding, title: e.target.value })} className={`${inputCls} w-full mt-1`} />
           </label>
-          <label className="text-xs text-gray-500">What it asks for
+          <label className="text-xs text-muted-foreground">What it asks for
             <input value={adding.description} onChange={(e) => setAdding({ ...adding, description: e.target.value })} className={`${inputCls} w-full mt-1`} />
           </label>
           {/* The state carried a circle from the day this form shipped and no
               field was ever bound to it, so every admin-posted quest landed
               with an empty circle: filtered off every chip on the board, and
               unplaceable on the map. */}
-          <label className="text-xs text-gray-500">Circle
+          <label className="text-xs text-muted-foreground">Circle
             <input value={adding.circle} onChange={(e) => setAdding({ ...adding, circle: e.target.value })}
               list="quest-circles" placeholder={t({ message: "Which circle?", context: "QuestsTab, placeholder" })} className={`${inputCls} w-full mt-1`} />
             <datalist id="quest-circles">
@@ -154,7 +156,7 @@ export default function QuestsTab({ password }: { password: string }) {
                 load();
               }
             }}
-            className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"
+            className={BTN_PRIMARY}
           >
             <Trans context="QuestsTab, button">Post quest
           </Trans></button>
@@ -162,13 +164,13 @@ export default function QuestsTab({ password }: { password: string }) {
         <div className="mt-3">
           <QuestEnginePrice offered={offered} currency={currency} onUse={(next, use) => { setAddingPay(next); setEngineUse(use); }} />
         </div>
-        <div className="mt-3 text-gray-700">
+        <div className="mt-3 text-muted-foreground">
           <WorkValueEditor draft={addingPay} onChange={setAddingPay} offered={offered} currency={currency || null} cadence="once" inputClassName={inputCls} />
         </div>
       </div>
 
       {starters > 0 && (
-        <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div className="mb-6 rounded-xl border border-notice/50 bg-notice/10 px-4 py-3 text-sm text-foreground">
           <p className="font-medium"><Trans context="QuestsTab, p">{starters === 1 ? "1 starter quest is" : `${starters} starter quests are`} waiting for you</Trans></p>
           <p className="mt-1">
             <Trans context="QuestsTab, p">Nobody can claim a starter. Keep the ones that fit as real quests, then clear the rest.
@@ -185,7 +187,7 @@ export default function QuestsTab({ password }: { password: string }) {
                 load();
               }
             }}
-            className="mt-2 min-h-[44px] px-3 rounded-md border border-amber-400 bg-white font-medium"
+            className={`${BTN_SECONDARY} mt-2`}
           >
             <Trans context="QuestsTab, button">Clear the starters you have not kept
           </Trans></button>
@@ -221,7 +223,7 @@ export default function QuestsTab({ password }: { password: string }) {
                 load();
               }
             }}
-            className="mt-2 min-h-11 rounded-lg border border-border px-3 font-medium text-foreground hover:bg-muted"
+            className={`${BTN_SECONDARY} mt-2`}
           >
             <Trans context="admin quests: the mark-all button">Mark all current quests as examples</Trans>
           </button>
@@ -259,25 +261,30 @@ export default function QuestsTab({ password }: { password: string }) {
               proj(d, d.stepsText ?? "", d.tipsText ?? "") !==
               proj(base, base.stepsText, base.tipsText);
             return (
-              <div key={q.id} className="bg-white border border-gray-100 rounded-xl p-4">
-                {/* On a fresh fork the whole board is examples. Without the
-                    chip the admin found that out by editing one and reading
-                    the 409 the edit route answers. */}
-                {q.isExample && (
-                  <p className="mb-2"><ExampleChip /></p>
-                )}
-                <div className="grid sm:grid-cols-4 gap-2 items-end">
-                  <label className="text-xs text-gray-500">Title
+              <details key={q.id} open={!q.isExample} className="group rounded-xl border border-border bg-card p-4" data-quest-row={q.id}>
+                {/* A STARTER IS ONE LINE UNTIL TAPPED (admin phone pass, 7 Dec 2026): eleven starters drawn as full
+                    edit forms made this page 12,000px on a phone. The village's own quests open as before. On a fresh
+                    fork the whole board is examples, so the row says so: without it the admin found out by editing one
+                    and reading the 409 the edit route answers. */}
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+                  <span className="flex min-w-0 flex-wrap items-center gap-2">
+                    <span className="min-w-0 truncate font-medium text-foreground">{q.title}</span>
+                    {q.isExample && <span className={CHIP_SOFT}><Trans context="ExamplesBanner, span">example</Trans></span>}
+                  </span>
+                  <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <div className="mt-3 grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
+                  <label className="text-xs text-muted-foreground">Title
                     <input value={d.title ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, title: e.target.value } })} className={`${inputCls} w-full mt-1`} />
                   </label>
-                  <label className="text-xs text-gray-500">What it asks for
+                  <label className="text-xs text-muted-foreground">What it asks for
                     <input value={d.description ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, description: e.target.value } })} className={`${inputCls} w-full mt-1`} />
                   </label>
-                  <label className="text-xs text-gray-500">Circle
+                  <label className="text-xs text-muted-foreground">Circle
                     <input value={d.circle ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, circle: e.target.value } })}
                       list="quest-circles" className={`${inputCls} w-full mt-1`} />
                   </label>
-                  <label className="text-xs text-gray-500">Status
+                  <label className="text-xs text-muted-foreground">Status
                     <select value={d.status ?? "Open"} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, status: e.target.value } })} className={`${inputCls} w-full mt-1`}>
                       <option value="Open">Open</option>
                       <option value="Closed">Closed</option>
@@ -287,7 +294,7 @@ export default function QuestsTab({ password }: { password: string }) {
 
                 {/* What it is worth and pays (0265). A quest with no list of its
                     own opens on the standard amounts, which is what it is paid. */}
-                <div className="mt-3 text-gray-700">
+                <div className="mt-3 text-muted-foreground">
                   <WorkValueEditor
                     draft={d.payDraft}
                     onChange={(payDraft) => setDraft({ ...draft, [q.id]: { ...d, payDraft } })}
@@ -295,6 +302,7 @@ export default function QuestsTab({ password }: { password: string }) {
                     currency={currency || null}
                     cadence="once"
                     inputClassName={inputCls}
+                    hidePayLine
                   />
                 </div>
 
@@ -302,8 +310,8 @@ export default function QuestsTab({ password }: { password: string }) {
                     quest's own page. Collapsed by default so the board list
                     stays scannable; every field is optional and an empty one
                     simply does not render. */}
-                <details className="mt-3 rounded-lg border border-gray-100 bg-gray-50/50 px-3 py-2">
-                  <summary className="text-xs font-semibold text-gray-600 cursor-pointer select-none">
+                <details className="mt-3 rounded-lg border border-border bg-muted/40 px-3 py-2">
+                  <summary className="text-xs font-semibold text-muted-foreground cursor-pointer select-none min-h-11 flex items-center">
                     <Trans context="QuestsTab, summary">Story, effort, steps, and poster
                   </Trans></summary>
                   <div className="grid sm:grid-cols-2 gap-2 mt-3">
@@ -314,7 +322,7 @@ export default function QuestsTab({ password }: { password: string }) {
                         so every admin-posted quest kept whatever the seed left
                         behind. Difficulty is the load-bearing one: ringFor
                         reads it to place the quest on the board. */}
-                    <label className="text-xs text-gray-500">Difficulty
+                    <label className="text-xs text-muted-foreground">Difficulty
                       {/* A select, because the three words are a vocabulary
                           the board reads: QuestCard colours by them,
                           the Quests filter chips match on them exactly, and
@@ -337,45 +345,45 @@ export default function QuestsTab({ password }: { password: string }) {
                         )}
                       </select>
                     </label>
-                    <label className="text-xs text-gray-500">Time it takes
+                    <label className="text-xs text-muted-foreground">Time it takes
                       <input value={d.duration ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, duration: e.target.value } })} placeholder={t({ message: "90 minutes, Two mornings, Flexible", context: "QuestsTab, placeholder" })} className={`${inputCls} w-full mt-1`} />
                     </label>
                     {/* 0383: how much of a person it asks, 1 to 100. The Open work board sizes and orders by it. Nothing that pays reads it. */}
                     <label className="text-xs text-muted-foreground"><Trans context="admin quests: the percent of a person a quest asks">Commitment it asks (%)</Trans>
                       <input type="number" inputMode="numeric" min={1} max={100} step={5} value={d.commitmentText ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, commitmentText: e.target.value } })} placeholder={t({ message: "1 to 100", context: "admin quests: the commitment field placeholder" })} className={`${inputCls} w-full mt-1`} data-quest-commitment-pct={q.id} />
                     </label>
-                    <label className="text-xs text-gray-500">Subtitle
+                    <label className="text-xs text-muted-foreground">Subtitle
                       <input value={d.subtitle ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, subtitle: e.target.value } })} className={`${inputCls} w-full mt-1`} />
                     </label>
-                    <label className="text-xs text-gray-500">First step
+                    <label className="text-xs text-muted-foreground">First step
                       <input value={d.firstStep ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, firstStep: e.target.value } })} className={`${inputCls} w-full mt-1`} />
                     </label>
-                    <label className="text-xs text-gray-500 sm:col-span-2">Why it matters
+                    <label className="text-xs text-muted-foreground sm:col-span-2">Why it matters
                       <textarea value={d.story ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, story: e.target.value } })} rows={3} className={`${inputCls} w-full mt-1 resize-y`} />
                     </label>
                     {/* A textarea, because the quest page prints this as a
                         pull quote under Why it matters and the seeded ones run
                         to two full sentences. */}
-                    <label className="text-xs text-gray-500 sm:col-span-2">What changes because of it
+                    <label className="text-xs text-muted-foreground sm:col-span-2">What changes because of it
                       <textarea value={d.impact ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, impact: e.target.value } })} rows={2} className={`${inputCls} w-full mt-1 resize-y`} />
                     </label>
-                    <label className="text-xs text-gray-500">Steps, one per line
+                    <label className="text-xs text-muted-foreground">Steps, one per line
                       <textarea value={d.stepsText ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, stepsText: e.target.value } })} rows={4} className={`${inputCls} w-full mt-1 resize-y`} />
                     </label>
-                    <label className="text-xs text-gray-500">Tips, one per line
+                    <label className="text-xs text-muted-foreground">Tips, one per line
                       <textarea value={d.tipsText ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, tipsText: e.target.value } })} rows={4} className={`${inputCls} w-full mt-1 resize-y`} />
                     </label>
-                    <label className="text-xs text-gray-500">What they'll share
+                    <label className="text-xs text-muted-foreground">What they'll share
                       <input value={d.deliverable ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, deliverable: e.target.value } })} className={`${inputCls} w-full mt-1`} />
                     </label>
-                    <label className="text-xs text-gray-500">Poster path
+                    <label className="text-xs text-muted-foreground">Poster path
                       <input value={d.imageUrl ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, imageUrl: e.target.value } })} placeholder={t({ message: "/api/uploads/quest-01.webp", context: "QuestsTab, placeholder" })} className={`${inputCls} w-full mt-1`} />
                     </label>
                   </div>
-                  <p className="mt-2 text-sm text-gray-700">
+                  <p className="mt-2 text-sm text-muted-foreground">
                     <Trans context="QuestsTab, p">Beginner places this quest in the board's Start here ring. Any other setting, and an empty one, place it under The village. A stage floor or a role requirement moves it to Further in whatever you pick.
                   </Trans></p>
-                  <p className="mt-2 text-sm text-gray-700">
+                  <p className="mt-2 text-sm text-muted-foreground">
                     <Trans context="QuestsTab, p">A poster comes through the village's own upload, so its path starts with /api/uploads/. Leave it empty and the card paints a scene from the quest's circle.
                   </Trans></p>
                 </details>
@@ -418,8 +426,8 @@ export default function QuestsTab({ password }: { password: string }) {
                 {/* What it asks of the body (build days S5): its own Save, so a
                     safety change never rides an unrelated edit. */}
                 {!q.isExample && (
-                  <details className="mt-3 rounded-lg border border-gray-100 bg-gray-50/50 px-3 py-2">
-                    <summary className="text-xs font-semibold text-gray-600 cursor-pointer select-none">
+                  <details className="mt-3 rounded-lg border border-border bg-muted/40 px-3 py-2">
+                    <summary className="text-xs font-semibold text-muted-foreground cursor-pointer select-none min-h-11 flex items-center">
                       <Trans context="admin quest safety">Safety on site: age, badges and note</Trans>
                     </summary>
                     <div className="mt-3">
@@ -451,14 +459,14 @@ export default function QuestsTab({ password }: { password: string }) {
                           load();
                         }
                       }}
-                      className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium"
+                      className={BTN_PRIMARY}
                     >
                       <Trans context="QuestsTab, button">Keep as a real quest
                     </Trans></button>
-                    <span className="text-xs text-gray-500"><Trans context="QuestsTab, span">Change anything above first, and set its value.</Trans></span>
+                    <span className="text-xs text-muted-foreground"><Trans context="QuestsTab, span">Change anything above first, and set its value.</Trans></span>
                   </div>
                 ) : (
-                <div className="flex items-center gap-3 mt-3">
+                <div className="flex flex-wrap items-center gap-3 mt-3">
                   <button
                     disabled={!dirty}
                     onClick={async () => {
@@ -475,7 +483,7 @@ export default function QuestsTab({ password }: { password: string }) {
                       }, "PUT");
                       if (r) { toast.success("Saved"); setDraft({ ...draft, [q.id]: undefined }); load(); }
                     }}
-                    className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium disabled:opacity-40"
+                    className={BTN_PRIMARY}
                   >
                     <Trans context="QuestsTab, button">Save
                   </Trans></button>
@@ -486,7 +494,7 @@ export default function QuestsTab({ password }: { password: string }) {
                       const r = await call(`/admin/quests/${encodeURIComponent(q.id)}`, { isExample: true }, "PUT");
                       if (r) { toast.success(t({ message: "Marked as an example", context: "admin quests: one quest marked as an example" })); setDraft({ ...draft, [q.id]: undefined }); load(); }
                     }}
-                    className="min-h-11 rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-muted"
+                    className={BTN_SECONDARY}
                   >
                     <Trans context="admin quests: the per-quest example switch">Mark as example</Trans>
                   </button>
@@ -496,13 +504,13 @@ export default function QuestsTab({ password }: { password: string }) {
                       const r = await call(`/admin/quests/${q.id}`, undefined, "DELETE");
                       if (r) { toast.success("Deleted"); load(); }
                     }}
-                    className="text-sm text-red-500 hover:text-red-600"
+                    className="inline-flex min-h-11 items-center px-2 text-sm text-destructive hover:underline"
                   >
                     <Trans context="QuestsTab, button">Delete
                   </Trans></button>
                 </div>
                 )}
-              </div>
+              </details>
             );
           })}
         </div>

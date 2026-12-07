@@ -57,6 +57,7 @@ import { fetchHelperStatus } from "@/components/admin/adminHelperApi";
 import { KitPage } from "@/components/kit/KitPage";
 import { SidePanel } from "@/components/kit/SidePanel";
 import { DOOR_NEVER_OPENS, GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
+import "./gardenMount.css";
 
 /** The road to launch, the band's one door while the village has not launched. */
 const ROAD = "/journey-to-launch";
@@ -312,20 +313,34 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   // ON A SHORT WIDE WINDOW the band folds into the header's own row, so the map keeps its painted size (under about 860
   // tall the map needs the band's height back: 47 px at 1280 by 800). Its words are whole there, never cut.
   const folded = useShortWide();
+  // ON A PHONE the band keeps to one line as well (mobile audit, 7 Dec 2026): its sentence wrapped to three lines above
+  // every page, and with the band's two doors the page began some 190 px down. The sentence is read aloud, as folded.
+  const phone = useMatch(PHONE);
   const band = (
     <StatusBand
       label={launch ? launch.short : villageName || t({ message: "Admin", context: "admin garden, the band when the village has no name" })}
       sentence={launch ? launch.full : undefined}
       // Folded into the header's row, the band keeps to one line: the short words show, the sentence is read aloud and on hover.
-      short={folded && launch ? launch.short : undefined}
+      short={(folded || phone) && launch ? launch.short : undefined}
       action={launch ? { label: t({ message: "See the road to launch", context: "admin garden, the band's door" }), href: ROAD } : undefined}
       // The band's switch: the Grounds or the Desk. Where the guide stands is moved from her own dock.
       // "Open the next" (FIRE.md: it belongs to the band): the first thing waiting, from the same brief as the guide's
       // first words, so the band and her greeting can never name two different things.
       switches={<>{switches ?? <GardenSwitches />}{brief?.first?.door ? <OpenTheNext door={brief.first.door} onOpenTab={onOpenTab} /> : null}</>}
-      exit={<SeeOldAdmin onPress={onSeeOldAdmin} />}
+      // On a phone the short line is the road's door and the exit says "Old admin", so the band is one row beside it.
+      compact={phone}
+      exit={<SeeOldAdmin onPress={onSeeOldAdmin} short={phone} />}
     />
   );
+
+  // ON A PHONE a place's rows are one line that scrolls sideways (gardenMount.css, "a place's rows on a phone"): the open page
+  // is brought into view in its line, so the row says where you are without a swipe.
+  const navHere = `${ground ?? ""}|${tab ?? ""}|${openView?.view ?? ""}`;
+  // "More rooms" is a button in the row's one line; its rooms open UNDER the line, outside its sideways scroll, so they
+  // are never clipped and never open sideways (the kit's rooms row does the same, KitRooms.tsx). A new page closes it.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreId = useId();
+  useEffect(() => setMoreOpen(false), [navHere]);
 
   const placeName = ground ? names.nameOf(ground) : "";
   const rows = ground ? rowsOnGround(tabs, ground, groups) : [];
@@ -342,6 +357,27 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const parts = usePlaceParts(ground);
   const Rail = parts?.Rail ?? null;
   const PlaceDock = parts?.Dock ?? null;
+  // A place's rail and its head draw a moment after the address changes (the place's panel loads lazily), and the
+  // audit caught the open page left off-screen when the line was measured before then. So it is centred on the next
+  // frame and once more after the place has settled.
+  useEffect(() => {
+    if (!phone || typeof document === "undefined" || typeof window === "undefined") return;
+    const centre = () => {
+      for (const here of Array.from(document.querySelectorAll<HTMLElement>(":is([data-garden-place], [data-garden-place-head]) > nav [aria-current='page']"))) {
+        const line = here.closest("nav");
+        if (!line || line.scrollWidth <= line.clientWidth) continue;
+        const a = here.getBoundingClientRect();
+        const b = line.getBoundingClientRect();
+        line.scrollLeft += a.left - b.left - (b.width - a.width) / 2;
+      }
+    };
+    const frame = window.requestAnimationFrame(centre);
+    const later = window.setTimeout(centre, 350);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(later);
+    };
+  }, [navHere, phone, parts]);
   // THE WAY BACK holds the top-left corner of every place (the lead, 1 Dec 2026): one row above the place, outside the
   // rail and the work, so a place's rail (the Store's, which a phone draws under the work) can never move it. It is the
   // place's first stop for the keyboard.
@@ -358,29 +394,14 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
       ? { name: t({ message: "The Desk", context: "admin header, the Desk lens on the garden's home" }), help: t({ message: "Every place as a list. Open one to work there.", context: "admin header, the Desk lens on the garden's home" }) }
       : null;
 
-  // What the person works on: the map on the grounds, or the place with its row and its page.
-  const work = (
+  // THE PLACE'S HEAD: its name and its row of rooms. In the kit it is KitPage's `head`, so on a phone it stands ABOVE the
+  // place's rail (Find in the place, its filters), then the work; beside the rail from 1024 it heads the reading column as
+  // before. The designs all ask for it ("Find first under the name", "the filter behind one button"); the phone used to
+  // draw the rail first, so the work began up to 1,274 px down the page. Outside the kit it stays at the top of the section.
+  // On a phone the header already names the place and its line, so the name here is kept for a screen reader only.
+  const placeHead = ground ? (
     <>
-        {ground === null ? (
-          // A plain block, never a flex column: the map binds itself to one screen with auto side margins, and an
-          // item with auto margins in a flex column is not stretched, so the land had no width and every building
-          // drew 0 wide. `w-full` gives it the width to fill. `--gd-grounds-above` is what stands above the map
-          // (Admin's header, the band and this section's padding), so the land ends above the fold.
-          <section
-            aria-label={t({ message: "The grounds", context: "admin garden, home" })}
-            className="block p-4 sm:p-6"
-            data-garden-home={lens}
-          >
-            {lens === "grounds" ? (
-              // The frame lane's two-thirds grounds: the map, and under it the first things waiting on this person.
-              <GroundsHome grounds={{ places }} needs={{ items: needsItems, seeAll: { onOpen: () => onOpenTab("home") }, ...(needsQuiet ? { quiet: needsQuiet } : {}) }} />
-            ) : (
-              <Desk className="w-full" places={places} />
-            )}
-          </section>
-        ) : (
-          <section aria-labelledby={`${rowLabel}-name`} className="flex flex-col gap-4 p-4 sm:p-6" data-garden-place={ground}>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${placeTitle ? "max-md:sr-only" : ""}`} data-garden-place-name="">
               <div className="min-w-0">
                 {/* Admin's header holds the page's first heading (the open page's name), so the place is the second. */}
                 <h2 id={`${rowLabel}-name`} className="font-display text-2xl leading-tight text-foreground">{placeName}</h2>
@@ -408,22 +429,14 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
                   </button>
                 ))}
                 {roomRows.length > 0 && !(!openView && tab !== null) && (
-                  <details className="relative" data-more-rooms="">
-                    <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground">
-                      <Trans context="admin garden, a place's old pages behind its own views">More rooms</Trans>
-                    </summary>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {roomRows.map(({ key, label }) => (
-                        <button key={key} type="button" data-admin-tab={key} aria-current={!openView && key === tab ? "page" : undefined} onClick={() => onOpenTab(key)}
-                          className={`inline-flex min-h-[44px] items-center rounded-lg border px-3 text-sm font-medium ${!openView && key === tab ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}>
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                    {/* The pages beside Admin that open from this place: in "More rooms" too, so the place keeps one row. */}
-                    {afterRow?.(ground!) ?? null}
-                  </details>
-
+                  <button type="button" data-more-rooms="" aria-expanded={moreOpen} aria-controls={moreId} onClick={() => setMoreOpen((was) => !was)}
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground">
+                    <Trans context="admin garden, a place's old pages behind its own views">More rooms</Trans>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+                      className={moreOpen ? "rotate-180" : undefined}>
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
                 )}
               </nav>
             ) : rows.length > 0 && (
@@ -447,7 +460,49 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
                 })}
               </nav>
             ))}
-            {ground && (views.length === 0 || (!openView && tab !== null)) ? afterRow?.(ground) ?? null : null}
+            {/* The rooms behind "More rooms", and the pages beside Admin that open from this place, so the place keeps one row. */}
+            {!ownRow && views.length > 0 && moreOpen && roomRows.length > 0 && !(!openView && tab !== null) ? (
+              <div id={moreId} className="flex flex-wrap gap-2" data-more-rooms-list="">
+                {roomRows.map(({ key, label }) => (
+                  <button key={key} type="button" data-admin-tab={key} onClick={() => onOpenTab(key)}
+                    className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground">
+                    {label}
+                  </button>
+                ))}
+                {afterRow?.(ground!) ?? null}
+              </div>
+            ) : null}
+            {/* The pages beside Admin and the rooms that moved: on a phone they share ONE sideways line under the rooms
+                (gardenMount.css), so the work starts near the top. Empty, the box takes no gap. */}
+            {ground && afterRow && (views.length === 0 || (!openView && tab !== null)) ? (
+              <div className="flex flex-col gap-4 empty:hidden" data-garden-beside="">{afterRow(ground)}</div>
+            ) : null}
+    </>
+  ) : null;
+
+  // What the person works on: the map on the grounds, or the place with its row and its page.
+  const work = (
+    <>
+        {ground === null ? (
+          // A plain block, never a flex column: the map binds itself to one screen with auto side margins, and an
+          // item with auto margins in a flex column is not stretched, so the land had no width and every building
+          // drew 0 wide. `w-full` gives it the width to fill. `--gd-grounds-above` is what stands above the map
+          // (Admin's header, the band and this section's padding), so the land ends above the fold.
+          <section
+            aria-label={t({ message: "The grounds", context: "admin garden, home" })}
+            className="block p-4 sm:p-6"
+            data-garden-home={lens}
+          >
+            {lens === "grounds" ? (
+              // The frame lane's two-thirds grounds: the map, and under it the first things waiting on this person.
+              <GroundsHome grounds={{ places }} needs={{ items: needsItems, seeAll: { onOpen: () => onOpenTab("home") }, ...(needsQuiet ? { quiet: needsQuiet } : {}) }} />
+            ) : (
+              <Desk className="w-full" places={places} />
+            )}
+          </section>
+        ) : (
+          <section aria-labelledby={`${rowLabel}-name`} className={`flex flex-col gap-4 ${find ? "px-4 pb-4 sm:px-6 sm:pb-6" : "p-4 sm:p-6"}`} data-garden-place={ground}>
+            {find ? null : placeHead}
             {openView && View ? (
               // The place's own view, on the garden's night surface: no sheet, and none of Admin's chrome above it.
               <div data-place-page={`${openView.place}:${openView.view}`}>
@@ -473,9 +528,11 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
         {find ? (
         <div style={{ ["--kit-sticky-top" as string]: "10rem", ["--kit-panel-top" as string]: "10rem" }} data-garden-kit="">
         <KitPage
-          // The rail column takes the work's own gutter (24 px from sm up), whoever draws the rail: the shell's, or a
-          // place's own rail that the kit portals into this slot.
-          className="[&_.kit-rail]:pl-4 [&_.kit-rail]:pt-4 sm:[&_.kit-rail]:pl-6 sm:[&_.kit-rail]:pt-6"
+          // The rail takes the work's own gutter (16 px, 24 px from sm up), whoever draws it: the shell's, or a place's own
+          // rail that the kit portals into this slot. Under 1024 it stands full width between the place's head and the work,
+          // with the gutter on both sides and the head's gap above it; from 1024 it sits beside the work, level with the head.
+          className="[&_.kit-rail]:px-4 sm:[&_.kit-rail]:px-6 lg:[&_.kit-rail]:pr-0 lg:[&_.kit-rail]:pt-6"
+          head={ground ? <div className="flex flex-col gap-4 px-4 pt-4 sm:px-6 sm:pt-6" data-garden-place-head={ground}>{placeHead}</div> : undefined}
           panel={<SidePanel find={find} guide={dock ?? (guideOn ? <GuideSlot /> : null)} guideOff={guideOff} findLabel={t({ message: "Find anything", context: "admin garden, the side panel's search" })} guideLabel={t({ message: "Your village guide", context: "admin garden, the side panel's guide" })} />}
           panelName={t({ message: "Find and the guide", context: "admin garden, the side panel's name" })}
           panelWidth={panelSize.width}
@@ -510,18 +567,24 @@ export function ReturnRow({ personKey, onReturn }: { personKey: string; onReturn
 
 /** A window at least 1024 wide and at most 860 tall: the band folds into the header's row. */
 export const SHORT_WIDE = "(min-width: 64rem) and (max-height: 53.75rem)";
+/** A phone: under 768 wide, where the members' tab bar would stand (index.css `--tabbar-h`). gardenMount.css uses the same width. */
+export const PHONE = "(max-width: 47.99rem)";
 
 function useShortWide(): boolean {
-  const query = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(SHORT_WIDE).matches;
+  return useMatch(SHORT_WIDE);
+}
+
+function useMatch(queryText: string): boolean {
+  const query = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(queryText).matches;
   const [on, setOn] = useState(query);
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const m = window.matchMedia(SHORT_WIDE);
+    const m = window.matchMedia(queryText);
     const sync = () => setOn(m.matches);
     sync();
     m.addEventListener?.("change", sync);
     return () => m.removeEventListener?.("change", sync);
-  }, []);
+  }, [queryText]);
   return on;
 }
 

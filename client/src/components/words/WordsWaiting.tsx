@@ -267,6 +267,9 @@ export function WordsWaitingList({
 
   return (
     <div className="flex flex-col gap-4">
+      {/* When the waiting changes go live, and the founder's Publish now, only while something waits (mobile pass,
+          7 Dec 2026: "These go live today" stood over an empty list). */}
+      {desk.waiting.length > 0 ? (
       <div className="flex flex-col gap-2">
         <p className={NOTE} data-words-golive={day}>
           {day === "today"
@@ -314,6 +317,7 @@ export function WordsWaitingList({
           </button>
         ) : null}
       </div>
+      ) : null}
 
       <div
         role="tablist"
@@ -645,7 +649,7 @@ function WordsSheet({
     context: "edit words: the title of the list",
   });
   return (
-    <div className="fixed inset-0 z-[71]" data-words-ui="" data-words-sheet="">
+    <div className="pointer-events-auto fixed inset-0 z-[111]" data-words-ui="" data-words-sheet="">
       <div
         aria-hidden="true"
         tabIndex={-1}

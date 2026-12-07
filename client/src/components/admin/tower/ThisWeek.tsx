@@ -13,7 +13,7 @@
  */
 import { useState } from "react";
 import { ReadLine, type GardenRead } from "@/components/admin/gardenMount/gardenRead";
-import { BTN_SECONDARY, CARD, EYEBROW, FIELD, H2, HINT, LABEL, LEDE, TILE } from "@/components/journey/look";
+import { BTN_SECONDARY, CARD, FIELD, H2, HINT, LABEL, LEDE, TILE } from "@/components/journey/look";
 import { refusal } from "@/components/admin/adminApi";
 import { commsCall, whenOf, type OverviewPayload } from "@/components/admin/comms/commsSettingsApi";
 import { cancelLetter, localToIso, momentLabel, rescheduleLetter } from "@/components/admin/comms/lettersApi";
@@ -157,9 +157,12 @@ export default function ThisWeek({ password, words, onOpenTab, onChangeLetter }:
   const commsOff = overview.phase === "failed" && overview.status === 404;
   const refused = refusedRead(overview);
   const rows = weekRows(overview.phase === "ready" ? overview.body : null, brief, Date.now());
+  // The brief is the Events module's: with it off its read answers 404 (requireModule), a state of the village and never a
+  // failure, so the week has no brief in it and says nothing about one (phone pass, 7 Dec 2026). Same test as commsOff.
+  const briefOff = briefRead.phase === "failed" && briefRead.status === 404;
   // "Nothing is waiting to go" is said only when both reads came back: a read that failed is said as failed (QA P4-B2).
-  const bothRead = overview.phase === "ready" && briefRead.phase === "ready";
-  const briefLine: GardenRead<unknown> = briefRead.phase === "failed" ? { phase: refusedRead(briefRead) ? "refused" : "failed" } : { phase: "ready", data: null };
+  const bothRead = overview.phase === "ready" && (briefRead.phase === "ready" || briefOff);
+  const briefLine: GardenRead<unknown> = briefRead.phase === "failed" && !briefOff ? { phase: refusedRead(briefRead) ? "refused" : "failed" } : { phase: "ready", data: null };
   const done = (said: string) => {
     setLine(said);
     reload();
@@ -167,7 +170,6 @@ export default function ThisWeek({ password, words, onOpenTab, onChangeLetter }:
   return (
     <section aria-labelledby="tower-week" className={`${CARD} space-y-4`} data-tower-week="">
       <div className="space-y-1">
-        <p className={EYEBROW}>{words.viewWeek}</p>
         <h2 id="tower-week" className={H2}>{words.weekHeading}</h2>
         <p className={LEDE}>{words.weekLede}</p>
       </div>

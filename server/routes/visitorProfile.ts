@@ -58,6 +58,7 @@ import { recordVouch } from "../repos/vouches";
 import { resumePath } from "../../shared/applicationDrafts";
 import { welcomeMailWords } from "../../shared/welcomeMailWords";
 import { languageForAddress } from "../lib/mailLanguage";
+import { forgetVisitorAddress } from "../lib/forgetVisitorAddress";
 
 /** The cookie that holds a sign-in waiting on its code: the entry the code was sent for, signed, short. */
 export const SIGN_IN_COOKIE = "vos_visitor_signin";
@@ -264,6 +265,8 @@ export function registerVisitor(app: Express, ctx: VisitorContext): void {
     // as it does for every withdrawn or decided application (server/routes/openProposals.ts).
     const withdrawn = await withdrawAllWaiting(db, v.emailKey, new Date(ctx.now()));
     await removeFromBrevo(ctx.brevo, await portalEmailsFor(db, v.emailKey)).catch(() => null);
+    // Saved drafts, the investor key and the address book go too (server/lib/forgetVisitorAddress.ts).
+    await forgetVisitorAddress(db, v.emailKey);
     await deletePortalCodesFor(db, v.emailKey);
     await deleteVisitorAt(db, v.emailKey);
     const removed = await deletePortalEntriesFor(db, v.emailKey);
