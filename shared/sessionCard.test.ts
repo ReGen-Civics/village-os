@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import { chartAt, moonVoidUntil, skyAt, zonedToUtc } from "./geneKeysSky";
 import * as Astronomy from "astronomy-engine";
 import { voiceLint } from "./comms/voiceLint";
+import { oppositeGate } from "./geneKeys";
 import {
   SIGNS, callNames, dayMeaning, moodOf, moonPhaseName, parseSky, plainReading, readRoom, skyLines, suggestionsFor, type CardPerson, type CardSky,
 } from "./sessionCard";
@@ -123,6 +124,20 @@ describe("the plain reading", () => {
     expect(lead).toBe(dayMeaning(AUG).lead);
     expect(lead).toMatch(/^Today is about .+\. What it asks of us: /);
     expect(dayMeaning(AUG).theme).not.toMatch(/\d/);
+  });
+
+  it("says the day in plain words for every centre the Sun can stand in: no centre name, no gate, no number (call intake, 7 Dec 2026)", () => {
+    const names = /\b(Head|Ajna|Throat|Heart|Spleen|Solar|Plexus|Sacral|Root|gate|line|channel|centre|center)\b|\bG\b|\d/i;
+    const seen = new Set<string>();
+    for (let gate = 1; gate <= 64; gate++) {
+      const m = dayMeaning({ gates: { Sun: { gate, line: 1 }, Earth: { gate: oppositeGate(gate), line: 1 } } });
+      expect(m.lead, `gate ${gate}`).not.toMatch(names);
+      expect(m.theme, `gate ${gate}`).not.toMatch(names);
+      expect(voiceLint(m.lead, "body"), m.lead).toEqual([]);
+      seen.add(m.theme);
+    }
+    // Every one of the nine centres gives its own theme.
+    expect(seen.size).toBe(9);
   });
 
   it("writes no gate, line or channel number anywhere in the reading or anyone's own line", () => {
