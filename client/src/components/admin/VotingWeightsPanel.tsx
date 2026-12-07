@@ -38,7 +38,8 @@ import { toast } from "sonner";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import InfoTip from "@/components/InfoTip";
 import { sortMembersByName } from "@shared/memberOrder";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { BTN_PRIMARY, BTN_SECONDARY, FIELD } from "@/components/journey/look";
 
 type WeightMode = "equal" | "token" | "custom";
 
@@ -90,10 +91,7 @@ function modeLine(mode: WeightMode, token: string | null): string {
   return "Every eligible member weighs one. This table is kept, and it takes effect the day the village moves to custom.";
 }
 
-const inputCls =
-  "border border-gray-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-deep";
-const buttonCls =
-  "text-sm rounded-lg px-3 py-2 min-h-[44px] font-medium disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-teal-deep";
+const inputCls = `${FIELD} text-sm`;
 
 export default function VotingWeightsPanel({
   password,
@@ -224,8 +222,8 @@ export default function VotingWeightsPanel({
   if (moduleOff) {
     return (
       <div>
-        <h2 className="text-xl font-bold text-gray-900"><Trans context="VotingWeightsPanel, h2">Voting Weights</Trans></h2>
-        <p className="text-sm text-gray-500 mt-1">
+        <h2 className="text-xl font-bold text-foreground"><Trans context="VotingWeightsPanel, h2">Voting Weights</Trans></h2>
+        <p className="text-sm text-muted-foreground mt-1">
           <Trans context="VotingWeightsPanel, p">Governance is off in this village, so there is nothing to allocate. Turn it on in Module Library and this
           table comes back with whatever it held.
         </Trans></p>
@@ -236,8 +234,8 @@ export default function VotingWeightsPanel({
   if (!data) {
     return (
       <div>
-        <h2 className="text-xl font-bold text-gray-900"><Trans context="VotingWeightsPanel, h2">Voting Weights</Trans></h2>
-        <p className="text-sm text-gray-500 mt-1"><Trans context="VotingWeightsPanel, p">The allocation table could not be read. Reload and try again.</Trans></p>
+        <h2 className="text-xl font-bold text-foreground"><Trans context="VotingWeightsPanel, h2">Voting Weights</Trans></h2>
+        <p className="text-sm text-muted-foreground mt-1"><Trans context="VotingWeightsPanel, p">The allocation table could not be read. Reload and try again.</Trans></p>
       </div>
     );
   }
@@ -257,6 +255,8 @@ export default function VotingWeightsPanel({
    */
   const members = sortMembersByName(data.members);
   const total = members.reduce((s, m) => s + m.weight, 0);
+  const noWeight = data.membersWithNoWeight;
+  const everyone = members.length;
   const allPicked = picked.size > 0 && picked.size === members.length;
   const bulkNumber = Number(bulkWeight);
   const bulkReady =
@@ -270,8 +270,8 @@ export default function VotingWeightsPanel({
   return (
     <div>
       <div className="mb-6">
-        <h2 className="text-xl font-bold text-gray-900"><Trans context="VotingWeightsPanel, h2">Voting Weights</Trans></h2>
-        <p className="text-sm text-gray-500 mt-1">
+        <h2 className="text-xl font-bold text-foreground"><Trans context="VotingWeightsPanel, h2">Voting Weights</Trans></h2>
+        <p className="text-sm text-muted-foreground mt-1">
           <Trans context="VotingWeightsPanel, p">What one member's vote counts for on a village ballot. Every change here carries a reason, and every change
           lands on a permanent record any member can read.
         </Trans></p>
@@ -283,18 +283,18 @@ export default function VotingWeightsPanel({
           the Governance module's card now (Rye, 2026-09-15): a dial a module
           owns is set up on that module's card, and `governance.weight_mode` is
           owned by Governance, with Exchange reading it too. */}
-      <div className="bg-white border border-gray-100 rounded-xl p-5 mb-4">
-        <h3 className="flex items-center gap-2 font-semibold text-gray-900">
-          <Scale className="w-4 h-4 text-teal-deep" aria-hidden="true" />
+      <div className="bg-card border border-border rounded-xl p-5 mb-4">
+        <h3 className="flex items-center gap-2 font-semibold text-foreground">
+          <Scale className="w-4 h-4 text-notice" aria-hidden="true" />
           <InfoTip tip="How voting weight is assigned is one setting for the whole village. Equal gives everyone the same vote, token reads a balance, custom uses the table below.">
             {MODE_LABEL[data.mode]}
           </InfoTip>
         </h3>
-        <p className="text-sm text-gray-600 mt-1.5 leading-relaxed">{modeLine(data.mode, data.token)}</p>
-        {data.capLine && <p className="text-sm text-gray-600 mt-1.5 leading-relaxed">{data.capLine}</p>}
+        <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{modeLine(data.mode, data.token)}</p>
+        {data.capLine && <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{data.capLine}</p>}
         <a
           href="/modules/governance"
-          className="mt-2 inline-flex items-center min-h-[44px] text-sm font-semibold text-teal-deep hover:underline focus:outline-none focus:ring-2 focus:ring-teal-deep rounded-lg"
+          className="mt-2 inline-flex items-center min-h-[44px] text-sm font-semibold text-notice hover:underline focus:outline-none focus:ring-2 focus:ring-ring rounded-lg"
         >
           <Trans context="VotingWeightsPanel, a">Change how weight is assigned
         </Trans></a>
@@ -303,11 +303,16 @@ export default function VotingWeightsPanel({
       {/* THE STANDING COUNT. Plain information about the current allocation.
           It never blocks a save and it takes no position on whether a village
           should spread weight wide or narrow, which is the village's call. */}
-      <div className="bg-white border border-gray-100 rounded-xl p-5 mb-4">
-        <p className="text-sm text-gray-900 font-medium">
-          <Trans context="VotingWeightsPanel, p">{data.membersWithNoWeight} of {members.length} member{members.length === 1 ? "" : "s"} hold no weight.
-        </Trans></p>
-        <p className="text-sm text-gray-600 mt-1 leading-relaxed">
+      <div className="bg-card border border-border rounded-xl p-5 mb-4">
+        <p className="text-sm text-foreground font-medium">
+          <Plural
+            context="VotingWeightsPanel, how many members hold no weight, out of everyone"
+            value={noWeight}
+            one={`# member of ${everyone} holds no weight.`}
+            other={`# members of ${everyone} hold no weight.`}
+          />
+        </p>
+        <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
           The allocated weight across the village adds up to {weightText(total)}.
           {data.mode === "custom" && total === 0 && (
             <>
@@ -322,8 +327,8 @@ export default function VotingWeightsPanel({
       {/* THE FREEZE. A mechanical fact an admin plans around: `ballot_electorate`
           is written when a ballot opens and nothing rewrites it, so a change
           made today reaches the next vote and never the one in flight. */}
-      <div className="bg-white border border-gray-100 rounded-xl p-5 mb-6">
-        <p className="text-sm text-gray-600 leading-relaxed">
+      <div className="bg-card border border-border rounded-xl p-5 mb-6">
+        <p className="text-sm text-muted-foreground leading-relaxed">
           <Trans context="VotingWeightsPanel, p">A ballot copies who may vote and how much each of them weighs at the moment it opens, and keeps that copy for
           its whole life. Anything you change here applies to the next vote. A vote already running keeps the weights it
           started with.
@@ -333,14 +338,14 @@ export default function VotingWeightsPanel({
       {/* THE BULK PASS. One weight and one reason across everybody picked, and
           the route writes one trail row per member, so the record stays
           per-person even when the act was a sweep. */}
-      <div className="bg-white border border-gray-100 rounded-xl p-5 mb-6">
-        <h3 className="font-semibold text-gray-900"><Trans context="VotingWeightsPanel, h3">Set several at once</Trans></h3>
-        <p className="text-sm text-gray-500 mt-1 leading-relaxed">
+      <div className="bg-card border border-border rounded-xl p-5 mb-6">
+        <h3 className="font-semibold text-foreground"><Trans context="VotingWeightsPanel, h3">Set several at once</Trans></h3>
+        <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
           <Trans context="VotingWeightsPanel, p">Tick the members below, then give one weight and one reason for the whole pass. Each member still gets their
           own line on the record.
         </Trans></p>
-        <div className="flex flex-wrap gap-2 items-end mt-3">
-          <label className="text-xs text-gray-500">
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
+          <label className="w-full text-xs text-muted-foreground sm:w-auto">
             Weight for everyone picked
             <input
               type="number"
@@ -348,24 +353,24 @@ export default function VotingWeightsPanel({
               step="any"
               value={bulkWeight}
               onChange={(e) => setBulkWeight(e.target.value)}
-              className={`${inputCls} w-36 mt-1 min-h-[44px] block`}
+              className={`${inputCls} mt-1 block sm:w-36`}
             />
           </label>
-          <label className="text-xs text-gray-500 flex-1 min-w-[220px]">
+          <label className="w-full text-xs text-muted-foreground sm:w-auto sm:min-w-[220px] sm:flex-1">
             Why the whole pass
             <input
               value={bulkReason}
               onChange={(e) => setBulkReason(e.target.value)}
               maxLength={500}
               placeholder={t({ message: "Founding members carry two, everyone else one", context: "VotingWeightsPanel, placeholder" })}
-              className={`${inputCls} w-full mt-1 min-h-[44px] block`}
+              className={`${inputCls} mt-1 block`}
             />
           </label>
           <button
             type="button"
             disabled={!bulkReady}
             onClick={() => void saveBulk()}
-            className={`${buttonCls} bg-teal-deep text-white`}
+            className={BTN_PRIMARY}
           >
             {bulkSaving ? "Saving..." : `Set ${picked.size} member(s)`}
           </button>
@@ -381,20 +386,20 @@ export default function VotingWeightsPanel({
 
       {/* THE TABLE. A row is a member, their weight now, and the number you
           are proposing. The reason opens as soon as those two differ. */}
-      <div className="bg-white border border-gray-100 rounded-xl p-5 mb-6">
+      <div className="bg-card border border-border rounded-xl p-5 mb-6">
         <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
-          <h3 className="font-semibold text-gray-900"><Trans context="VotingWeightsPanel, h3">Every member</Trans></h3>
+          <h3 className="font-semibold text-foreground"><Trans context="VotingWeightsPanel, h3">Every member</Trans></h3>
           <button
             type="button"
             onClick={() => setPicked(allPicked ? new Set() : new Set(members.map((m) => m.id)))}
-            className="text-sm border border-gray-200 rounded-lg px-3 py-2 min-h-[44px] focus:outline-none focus:ring-2 focus:ring-teal-deep"
+            className={BTN_SECONDARY}
           >
             {allPicked ? "Clear the ticks" : "Tick everyone"}
           </button>
         </div>
 
         {members.length === 0 && (
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted-foreground">
             <Trans context="VotingWeightsPanel, p">No members hold an account here yet. Weights become allocatable as people join.
           </Trans></p>
         )}
@@ -409,7 +414,7 @@ export default function VotingWeightsPanel({
             const note = (reason[m.id] ?? "").trim();
             const ready = changed && !negative && note.length > 0 && saving !== m.id;
             return (
-              <div key={m.id} className="border border-gray-100 rounded-lg p-3">
+              <div key={m.id} className="border border-border rounded-lg p-3">
                 {/*
                   A GRID, so the four columns line up down the page. Flexed,
                   every row sized itself to its own name and the numbers walked
@@ -417,7 +422,7 @@ export default function VotingWeightsPanel({
                   It stacks under `sm`, where four columns is one column.
                 */}
                 <div className="grid gap-3 items-end sm:grid-cols-[minmax(0,1fr)_100px_140px_auto]">
-                  <label className="flex items-center gap-2 text-sm text-gray-700 min-h-[44px]">
+                  <label className="flex items-center gap-2 text-sm text-muted-foreground min-h-[44px]">
                     <input
                       type="checkbox"
                       checked={picked.has(m.id)}
@@ -430,19 +435,19 @@ export default function VotingWeightsPanel({
                           return next;
                         })
                       }
-                      className="w-5 h-5 accent-teal-deep focus:outline-none focus:ring-2 focus:ring-teal-deep"
+                      className="size-5 shrink-0 accent-notice focus:outline-none focus:ring-2 focus:ring-ring"
                     />
-                    <span className="font-medium text-gray-900">{m.name}</span>
+                    <span className="font-medium text-foreground">{m.name}</span>
                   </label>
 
-                  <p className="text-xs text-gray-500 pb-2">
+                  <p className="text-xs text-muted-foreground pb-2">
                     Weight now
                     <br />
-                    <span className="text-sm font-medium text-gray-900 tabular-nums">{weightText(m.weight)}</span>
-                    {m.weight === 0 && <span className="text-gray-500"> <Trans context="VotingWeightsPanel, span">(none)</Trans></span>}
+                    <span className="text-sm font-medium text-foreground tabular-nums">{weightText(m.weight)}</span>
+                    {m.weight === 0 && <span className="text-muted-foreground"> <Trans context="VotingWeightsPanel, span">(none)</Trans></span>}
                   </p>
 
-                  <label className="text-xs text-gray-500">
+                  <label className="text-xs text-muted-foreground">
                     New weight
                     <input
                       type="number"
@@ -451,7 +456,7 @@ export default function VotingWeightsPanel({
                       value={proposed}
                       aria-label={`New weight for ${m.name}`}
                       onChange={(e) => setDraft({ ...draft, [m.id]: e.target.value })}
-                      className={`${inputCls} w-full mt-1 min-h-[44px] block`}
+                      className={`${inputCls} mt-1 block`}
                     />
                   </label>
 
@@ -460,7 +465,7 @@ export default function VotingWeightsPanel({
                     disabled={!ready}
                     aria-label={`Save the new weight for ${m.name}`}
                     onClick={() => void saveOne(m)}
-                    className={`${buttonCls} border border-gray-200 justify-self-start`}
+                    className={`${BTN_SECONDARY} justify-self-start`}
                   >
                     {saving === m.id ? "Saving..." : "Save"}
                   </button>
@@ -472,7 +477,7 @@ export default function VotingWeightsPanel({
                   number is the difference between a rule and an error message.
                 */}
                 {changed && (
-                  <label className="text-xs text-gray-500 block mt-2">
+                  <label className="text-xs text-muted-foreground block mt-2">
                     Why {m.name} moves from {weightText(m.weight)} to {weightText(asNumber)}
                     {/*
                       An explicit aria-label, because a wrapping <label> takes
@@ -489,15 +494,15 @@ export default function VotingWeightsPanel({
                       aria-describedby={`${m.id}-reason-hint`}
                       placeholder={t({ message: "Elected to the finance role this season", context: "VotingWeightsPanel, placeholder" })}
                       onChange={(e) => setReason({ ...reason, [m.id]: e.target.value })}
-                      className={`${inputCls} w-full mt-1 min-h-[44px] block`}
+                      className={`${inputCls} mt-1 block`}
                     />
-                    <span id={`${m.id}-reason-hint`} className="block text-[11px] text-muted-foreground mt-0.5">
+                    <span id={`${m.id}-reason-hint`} className="block text-xs text-muted-foreground mt-0.5">
                       <Trans context="VotingWeightsPanel, span">{m.name} reads this sentence on their own page, with your name beside it.
                     </Trans></span>
                   </label>
                 )}
                 {negative && (
-                  <p className="text-xs text-gray-700 mt-2"><Trans context="VotingWeightsPanel, p">A weight is zero or a positive number.</Trans></p>
+                  <p className="text-xs text-muted-foreground mt-2"><Trans context="VotingWeightsPanel, p">A weight is zero or a positive number.</Trans></p>
                 )}
               </div>
             );
@@ -508,23 +513,23 @@ export default function VotingWeightsPanel({
       {/* THE RECORD. Append-only, and the same rows every member can read at
           /decisions. Saying that here keeps the two surfaces honest with each
           other. */}
-      <div className="bg-white border border-gray-100 rounded-xl p-5">
-        <h3 className="flex items-center gap-2 font-semibold text-gray-900">
-          <Trans context="VotingWeightsPanel, h3"><History className="w-4 h-4 text-gray-500" aria-hidden="true" />
+      <div className="bg-card border border-border rounded-xl p-5">
+        <h3 className="flex items-center gap-2 font-semibold text-foreground">
+          <Trans context="VotingWeightsPanel, h3"><History className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
           Every change ever made
         </Trans></h3>
-        <p className="text-sm text-gray-500 mt-1 leading-relaxed">
+        <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
           <Trans context="VotingWeightsPanel, p">Append-only. Nothing here can be edited or removed, by anyone, and every signed-in member reads the same list
           on the decisions page.
         </Trans></p>
         {history.length === 0 ? (
-          <p className="text-sm text-gray-500 mt-3"><Trans context="VotingWeightsPanel, p">Nobody's weight has been changed yet.</Trans></p>
+          <p className="text-sm text-muted-foreground mt-3"><Trans context="VotingWeightsPanel, p">Nobody's weight has been changed yet.</Trans></p>
         ) : (
           <ul className="mt-3 space-y-2.5">
             {history.map((h) => (
               <li key={h.id} className="text-sm border-b border-gray-50 pb-2.5 last:border-0 last:pb-0">
-                <span className="font-medium text-gray-900">{nameOf(h.userId)}</span>
-                <span className="text-gray-700 tabular-nums">
+                <span className="font-medium text-foreground">{nameOf(h.userId)}</span>
+                <span className="text-muted-foreground tabular-nums">
                   {h.oldWeight === null ? " set to " : ` ${weightText(h.oldWeight)} to `}
                   {weightText(h.newWeight)}
                 </span>
@@ -532,7 +537,7 @@ export default function VotingWeightsPanel({
                   <Trans context="VotingWeightsPanel, span">{" by "}
                   {nameOf(h.actorUserId)} on {new Date(h.at).toLocaleDateString()}</Trans>
                 </span>
-                <p className="text-gray-600 leading-relaxed">{h.note}</p>
+                <p className="text-muted-foreground leading-relaxed">{h.note}</p>
               </li>
             ))}
           </ul>

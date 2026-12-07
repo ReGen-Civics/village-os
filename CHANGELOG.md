@@ -42,14 +42,66 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.58 (2026-12-07)
+
+### What changed for your village
+
+- **Typing in the Edit words box no longer redraws the page more than it must.** The page is now told to draw again only when a word really changed, and a page that rewrites its own address is no longer drawn again for it. If a page still keeps drawing itself while an unsaved change is shown, the change comes off the page for a moment and the page settles; nothing typed is lost, it stays in the box and saves as usual.
+- **Marks in the middle of a sentence read as square brackets.** `Take a <0>Quest</0>, do the work` now reads `Take a [Quest], do the work` in the box, with a line saying the words in brackets have their own look. The marks go back exactly on Save.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.57 is safe.
+
+---
+
+## 1.4.57 (2026-12-07)
+
+### What changed for your village
+
+- **Delete my data clears everything left at that address.** A visitor who asks for their data to be deleted now also loses their saved, unsent proposal drafts, any investor key held for that address, and their entry in the address book. A member who leaves the village has their saved, unsent applications deleted with the rest.
+- **The Gate counts and chips agree.** One rule now decides when a proposal went to the anchor circle, so the number on the board and the chip on each card say the same thing.
+- **Edit words reaches words inside dialogs.** Words in a pop-up, such as the Fixes & features panel or a confirm box, can now be changed like the words on a page. The editor opens on top of the dialog and closing it leaves the dialog open. Words that appear in several places are named by where they appear.
+- **The Outside page sits properly in the Admin garden.** Its title block gives way to the garden's own header, and the Treasury desks fit beside the guide.
+- **Updated tools underneath.** The build actions, the development tools, the icon set, the image library and a style helper are on their newer versions. The database connector stays on its current version until a choice about encrypted database connections is made.
+- **The applicant walk test is steadier in Firefox.** A test-only change: a finished page closes only after the next one has loaded.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.56 is safe.
+
+---
+
+## 1.4.56 (2026-12-07)
+
+### What changed for your village
+
+- **The resume link starts a new visit.** Opening a link to finish a saved proposal now lets the person past the entrance as a new, unverified visitor, so they can finish their proposal. To see their visit page and profile they enter the code sent to their address. A returning visitor on a new device enters that code once.
+
+### What you must do
+
+Update to this release.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.55 is possible, but this release is the one to run.
+
+---
+
 ## 1.4.55 (2026-12-07)
 
 ### What changed for your village
 
-- **Edit words reaches words inside dialogs and sheets.** The Fixes & features panel, confirms and other pop-up windows used to be left alone, so none of their words could be changed. Now plain words in them open the editor, and a button or link whose words can be changed offers "Change these words" or "Go there", so the dialog still works with Edit words on. The editor sits above every dialog; pressing, typing, scrolling or Esc in the editor leaves the dialog under it open.
-- **Typing in the Edit words box can no longer freeze the page.** On the live village, typing a change froze the page, and every open tab of the village with it. The page is now told to draw again only when a word really changed, a page that rewrites its own address is no longer drawn again for it, and if a page still keeps drawing itself while an unsaved change is shown, the change comes off the page for a moment and the page settles. Nothing typed is lost: it stays in the box and saves as usual.
-- **Marks in the middle of a sentence read as square brackets.** `Take a <0>Quest</0>, do the work` now reads `Take a [Quest], do the work` in the box, with a line saying the words in brackets have their own look. The marks go back exactly on Save.
-- **The same words in several places are named.** When the same words appear more than once on a page, each choice reads "Only place 2:" followed by the note that says where it shows, where before they were only numbered.
+- **Admin works on a phone.** Every admin page fits a 390 px phone with no sideways scrolling. The Find and guide bar sits on the bottom edge, the guide stays in her sheet, the Gate's board fits, a place's name and rooms come before its side list, each place's rooms sit on one line with "More rooms" for the rest, the status band is one row, and tap targets are at least 44 px. A module or Events switched off reads as a state of the village, never as an error.
+- **Choosing who a letter goes to.** The Tower's desk shows who a letter goes to in one line with Change. Change opens a chooser beside the desk on a wide screen and from the bottom on a phone: a search, short sections, gatherings newest first, and the people who proposed for a role chosen in place. Each choice shows the size of its group. Letters still go only to people who said yes to them, and the count comes before any send.
 
 ### What you must do
 

@@ -12,6 +12,9 @@
  */
 import { useEffect, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
+import { ChevronDown } from "lucide-react";
+import { BTN_PRIMARY, TICK } from "@/components/journey/look";
+import { usePhoneWidth } from "@/components/calendar/CalendarNotes";
 import { toast } from "sonner";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 import { HD_TYPES } from "@shared/geneKeys";
@@ -24,6 +27,7 @@ type Group = "humanDesign" | "lines";
 
 export default function RoleDiscoverTab({ password }: { password: string }) {
   const { t } = useLingui();
+  const phone = usePhoneWidth();
   const [cast, setCast] = useState<Array<{ key: string; name: string }>>([]);
   const [mapping, setMapping] = useState<DiscoverMapping>(EMPTY_MAPPING);
   const [loaded, setLoaded] = useState(false);
@@ -77,20 +81,38 @@ export default function RoleDiscoverTab({ password }: { password: string }) {
     }
   };
 
+  /*
+   * Each type or line folds (admin phone pass, 7 Dec 2026): eleven rows of ticks open at once made a long, ragged
+   * page. Shut on a phone and open on a wide screen; a shut row still names the characters ticked under it. Inside,
+   * the label runs full width and the ticks sit two to a row.
+   */
   const table = (group: Group, rows: readonly string[], label: (r: string) => string) => (
     <div className="mt-3 divide-y divide-border rounded-xl border border-border bg-card">
-      {rows.map((row) => (
-        <fieldset key={row} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3">
-          <legend className="sr-only">{label(row)}</legend>
-          <span className="w-44 text-sm font-semibold text-foreground" aria-hidden="true">{label(row)}</span>
-          {cast.map((c) => (
-            <label key={c.key} className="flex min-h-11 items-center gap-2 text-sm text-foreground">
-              <input type="checkbox" className="size-4" checked={(mapping[group][row] ?? []).includes(c.key)} onChange={() => toggle(group, row, c.key)} />
-              {c.name}
-            </label>
-          ))}
-        </fieldset>
-      ))}
+      {rows.map((row) => {
+        const ticked = cast.filter((c) => (mapping[group][row] ?? []).includes(c.key)).map((c) => c.name);
+        return (
+          <fieldset key={row} className="min-w-0 p-0">
+            <legend className="sr-only">{label(row)}</legend>
+            <details key={phone ? "phone" : "wide"} open={!phone} className="group" data-rd-row={row}>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-foreground">{label(row)}</span>
+                  {ticked.length > 0 && <span className="block truncate text-xs text-muted-foreground">{ticked.join(", ")}</span>}
+                </span>
+                <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="grid grid-cols-2 gap-x-4 px-3 pb-2">
+                {cast.map((c) => (
+                  <label key={c.key} className="flex min-h-11 min-w-0 items-center gap-2 text-sm text-foreground">
+                    <input type="checkbox" className={TICK} checked={(mapping[group][row] ?? []).includes(c.key)} onChange={() => toggle(group, row, c.key)} />
+                    <span className="min-w-0 break-words">{c.name}</span>
+                  </label>
+                ))}
+              </div>
+            </details>
+          </fieldset>
+        );
+      })}
     </div>
   );
 
@@ -120,7 +142,7 @@ export default function RoleDiscoverTab({ password }: { password: string }) {
             type="button"
             disabled={saving}
             onClick={save}
-            className="min-h-11 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className={BTN_PRIMARY}
           >
             {saving ? "Saving…" : "Save"}
           </button>

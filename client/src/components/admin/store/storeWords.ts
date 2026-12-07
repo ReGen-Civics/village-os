@@ -76,7 +76,8 @@ export function useStoreWords() {
     readFrom: (from: ReadName | MoreReadName | "audit", at: number) => t({ message: `Read from ${where[from]} at ${timeOf(at, locale)}.`, context: "the Store, Now: where and when a figure was read" }),
     loading: t({ message: "Reading…", context: "the Store, Now: a read still out" }),
     unknown: (from: ReadName | MoreReadName | "audit", why: string | null) =>
-      why
+      // A bare machine code (`module_disabled`, `not_found`) is never shown to a person: the plain sentence is said instead.
+      why && !/^[a-z0-9_.-]+$/.test(why.trim())
         ? t({ message: `Could not be read from ${where[from]}: ${why}`, context: "the Store, Now: a read that failed, with the server's words" })
         : t({ message: `Could not be read from ${where[from]}, so it is not shown.`, context: "the Store, Now: a read that failed" }),
     refusedAdmin: (from: ReadName | MoreReadName) => t({ message: `Only an admin reads ${where[from]}.`, context: "the Store, Now: a read only an admin makes" }),
@@ -159,6 +160,8 @@ export function useStoreWords() {
     personRefused: t({ message: "Only the holder of the cash pay power reads one member's money.", context: "the Store, one person: refused" }),
     personUnknown: t({ message: "No such person on the roster.", context: "the Store, one person: an id that is not a member" }),
     thisMoon: t({ message: "This moon", context: "the Store, the rail: a heading" }),
+    moonMembersOnly: t({ message: "Open to members of the village.", context: "the Store, the rail: This moon, when the budget is read by members only and this person is not one yet" }),
+    moonSign: t({ message: "Sign to open it", context: "the Store, the rail: This moon, the door to where the membership agreement is signed" }),
     roads: t({ message: "Pay roads with a move left", context: "the Store, Now: a heading" }),
     openRoad: (name: string) => t({ message: `Open ${name}'s pay road`, context: "the Store, Now: a door to one recap's road" }),
     moonDays: (from: string, to: string) => t({ message: `${from} to ${to}`, context: "the Store, the rail: the moon's first and last day" }),

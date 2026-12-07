@@ -82,6 +82,8 @@
   line-height: 1.55;
   min-height: 100vh;
 }
+/* The forest drawn as a block inside another page (the road's stones): as tall as what it holds, never a screen. */
+.sg-world.sg-inline { min-height: 0; }
 .sg-world *,
 .sg-world *::before,
 .sg-world *::after { box-sizing: border-box; }

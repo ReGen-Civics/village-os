@@ -16,7 +16,7 @@
  * anywhere, which is why a prompt is the only thing that can surface them.
  *
  * IT ASKS AND NEVER BLOCKS, and it disappears for good once both are
- * answered. Light-only, like the rest of `client/src/components/admin`.
+ * answered. Drawn in the semantic tokens, so it reads on the night garden and the old light admin alike.
  */
 import { useEffect, useState } from "react";
 import { readLaunchStatus } from "@/lib/launchReads";
@@ -58,17 +58,17 @@ export default function VillageAnswers({ password }: { password: string }) {
   if (!missing.length) return null;
 
   return (
-    <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3" role="status">
-      <p className="text-sm font-semibold text-amber-900"><Trans context="VillageAnswers, p">Only this village can answer this</Trans></p>
+    <div className="mb-4 rounded-xl border border-notice bg-notice/10 px-4 py-3" role="status">
+      <p className="text-sm font-semibold text-foreground"><Trans context="VillageAnswers, p">Only this village can answer this</Trans></p>
       <ul className="mt-1.5 space-y-1.5">
         {missing.map((m) => (
-          <li key={m.id} className="text-xs text-amber-800">
+          <li key={m.id} className="text-sm text-foreground">
             {m.detail}.{" "}
-            <a href={m.fixAt} className="underline font-medium">{m.title}</a>
+            <a href={m.fixAt} className="font-medium text-notice underline underline-offset-2 hover:text-foreground">{m.title}</a>
           </li>
         ))}
       </ul>
-      <p className="text-[11px] text-amber-700 mt-1.5">
+      <p className="mt-1.5 text-xs text-muted-foreground">
         <Trans context="VillageAnswers, p">Nothing is blocked. Answering takes one click each, and this goes for good once it is said.
       </Trans></p>
     </div>

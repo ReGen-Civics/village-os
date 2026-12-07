@@ -24,6 +24,19 @@ const page = (extra: Partial<Parameters<typeof KitPage>[0]> = {}) => (
 );
 
 describe("KitPage", () => {
+  it("writes the phone stack's height on the root while drawn, for the corner button, and takes it back (mobile audit, 7 Dec 2026)", () => {
+    const { unmount } = render(page());
+    expect(document.documentElement.style.getPropertyValue("--kit-stack-h")).toMatch(/^\d+px$/);
+    unmount();
+    expect(document.documentElement.style.getPropertyValue("--kit-stack-h")).toBe("");
+  });
+
+  it("below 1280 lifts the corner button over the foot and draws only the sheet's own close inside it (mobile audit, 7 Dec 2026)", () => {
+    const below = css.slice(css.indexOf("@media (width < 80rem)"));
+    expect(below).toMatch(/:root:has\(\.kit-foot > \.kit-bar\) \[data-mobile-fab\] \{ bottom: calc\(var\(--kit-stack-h/);
+    expect(below).toMatch(/\.kit-panel :is\(\[data-guide-close\], \[data-testid="guide-dock-shape"\]\) \{ display: none; \}/);
+  });
+
   it("lays the work at two thirds and the panel at one third from 1280, one column below", () => {
     const { container } = render(page());
     expect(container.querySelector("[data-kit-page]")!.classList.contains("kit-page")).toBe(true);
@@ -92,6 +105,24 @@ describe("KitPage", () => {
     const { container } = render(page({ rail: <nav aria-label="Ways in">Ways in</nav> }));
     expect(container.querySelector("[data-kit-rail]")).not.toBeNull();
     expect(container.querySelector("[data-kit-work]")!.hasAttribute("data-rail")).toBe(true);
+  });
+
+  it("draws the place's head first, then the rail, then the work, so a phone reads the name before the rail (mobile pass, 7 Dec 2026)", () => {
+    const { container } = render(page({ head: <h2>The Store</h2>, rail: <nav aria-label="Ways in">Ways in</nav> }));
+    const work = container.querySelector("[data-kit-work]")!;
+    expect(work.hasAttribute("data-head")).toBe(true);
+    expect(Array.from(work.children).map((c) => c.className)).toEqual(["kit-head", "kit-rail", "kit-reading"]);
+    // CONTROL: no head, no head box and no head layout.
+    cleanup();
+    const bare = render(page({ rail: <nav aria-label="Ways in">Ways in</nav> })).container.querySelector("[data-kit-work]")!;
+    expect(bare.hasAttribute("data-head")).toBe(false);
+    expect(bare.querySelector("[data-kit-head]")).toBeNull();
+  });
+
+  it("from 1024 runs the rail beside both the head and the reading column, and keeps one column below", () => {
+    expect(css).toMatch(/\.kit-work\[data-head\] \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/);
+    const wide = css.slice(css.indexOf("@media (min-width: 64rem) {\n  .kit-work[data-rail][data-head]"));
+    expect(wide).toMatch(/grid-template-areas: "rail head" "rail reading";/);
   });
 });
 

@@ -270,7 +270,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: ${{ steps.version.outputs.fast != 'true' }}
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ steps.version.outputs.fast != 'true' }}
         with:
           node-version: 22
@@ -422,7 +422,7 @@ jobs:
         if: ${{ env.VERSION_ONLY != 'true' }}
         # version comes from package.json "packageManager" — one source of truth
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ env.VERSION_ONLY != 'true' }}
         with:
           node-version: 22
@@ -1705,7 +1705,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: ${{ env.VERSION_ONLY != 'true' }}
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ env.VERSION_ONLY != 'true' }}
         with:
           node-version: 22
@@ -1817,7 +1817,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: ${{ env.VERSION_ONLY != 'true' }}
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ env.VERSION_ONLY != 'true' }}
         with:
           node-version: 22
@@ -1895,7 +1895,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: ${{ env.VERSION_ONLY != 'true' }}
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ env.VERSION_ONLY != 'true' }}
         with:
           node-version: 22
@@ -1913,7 +1913,7 @@ jobs:
       - name: Restore the Playwright browsers and their system packages
         if: ${{ env.VERSION_ONLY != 'true' }}
         id: pwcache
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/ms-playwright
@@ -1937,7 +1937,7 @@ jobs:
       - name: Keep the Playwright browsers and their system packages
         # Saved here, not at the job's end, so a red smoke still leaves the next run a warm cache.
         if: ${{ env.VERSION_ONLY != 'true' && steps.pwcache.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/ms-playwright

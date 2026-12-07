@@ -19,8 +19,8 @@
  *   - the village's own words (brochure pages, journey pages, role cards,
  *     FAQs, festivals), which live in the database and are translated per
  *     village in `content_translations`. Admin, Translations shows those;
- *   - English kept in a constant and rendered elsewhere (a nav table's
- *     `label: "About"`), which the ratchet cannot see either;
+ *   - English that starts in lower case or with a variable (the ratchet's `constant`
+ *     kind reads prose-shaped literals only);
  *   - server-sent text: API errors, emails, notifications;
  *   - whether a translation is GOOD. Entries marked `needs-native-review`
  *     are counted as translated and listed in the review column.

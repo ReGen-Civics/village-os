@@ -28,6 +28,11 @@ export interface KitPageProps {
   children: ReactNode;
   /** A narrow rail on the work's left (Find within the place, ways in, filters), where the place has one. */
   rail?: ReactNode;
+  /**
+   * The place's head: its name and its row of rooms. Beside a rail it heads the reading column; on a phone, where the work
+   * is one column, it stands above the rail, so a place reads name, then its Find and filters, then the work.
+   */
+  head?: ReactNode;
   /** The side panel's contents (the shell's: Find anything, then Scarlet). Null draws no panel and no bar: the work takes the whole width. */
   panel: ReactNode;
   /** The side panel's name, read aloud and on its fold control ("Scarlet and Find anything"). */
@@ -267,7 +272,7 @@ function PanelEdge({ label, width, windowPx, pagePx, onLive, onDone }: { label: 
   );
 }
 
-function OuterKitPage({ children, rail: ownRail, panel, panelName, barLabel, dock: ownDock, saveBar: ownSaveBar, folded = false, onFoldChange, panelWidth = null, onPanelWidthChange, panelFull = false, className = "" }: KitPageProps) {
+function OuterKitPage({ children, head, rail: ownRail, panel, panelName, barLabel, dock: ownDock, saveBar: ownSaveBar, folded = false, onFoldChange, panelWidth = null, onPanelWidthChange, panelFull = false, className = "" }: KitPageProps) {
   const { t } = useLingui();
   // How many inner pages hold each slot. A held slot is drawn empty here, and the inner page portals into it.
   const [held, setHeld] = useState<Record<KitSlot, number>>({ rail: 0, save: 0, dock: 0 });
@@ -303,6 +308,17 @@ function OuterKitPage({ children, rail: ownRail, panel, panelName, barLabel, doc
   const stack = { "--kit-foot-h": `${footH}px`, "--kit-save-h": `${saveH}px`, ...(sized === null ? {} : { "--kit-panel-w": `${sized}px` }) } as CSSProperties;
   const nested = useMemo<KitPageContextValue>(() => ({ claim, slots: { rail: railEl, save: saveEl, dock: dockEl } }), [claim, railEl, saveEl, dockEl]);
 
+  // The foot's and the save bar's height on the root, for the phone's corner button, which is drawn outside the page and
+  // stands above them (kit.css, "below 1280"). Taken back when the page goes.
+  useLayoutEffect(() => {
+    const root = typeof document === "undefined" ? null : document.documentElement;
+    if (!root) return;
+    root.style.setProperty("--kit-stack-h", `${footH + saveH}px`);
+    return () => {
+      root.style.removeProperty("--kit-stack-h");
+    };
+  }, [footH, saveH]);
+
   // The sheet open: Escape closes it and the bar takes focus back.
   useEffect(() => {
     if (!open) return;
@@ -333,7 +349,8 @@ function OuterKitPage({ children, rail: ownRail, panel, panelName, barLabel, doc
     <KitPageContext.Provider value={nested}>
     <DockContext.Provider value={dockEl}>
       <div ref={setPageEl} data-kit-page="" data-folded={isFolded ? "" : undefined} data-no-panel={hasPanel ? undefined : ""} data-panel-w={sized === null ? undefined : ""} data-panel-full={full ? "" : undefined} className={`kit-page ${className}`} style={stack}>
-        <div data-kit-work="" data-rail={hasRail ? "" : undefined} className="kit-work">
+        <div data-kit-work="" data-rail={hasRail ? "" : undefined} data-head={present(head) ? "" : undefined} className="kit-work">
+          {present(head) ? <div data-kit-head="" className="kit-head">{head}</div> : null}
           {hasRail ? (
             <aside ref={setRailEl} data-kit-rail="" className="kit-rail">
               {innerRail ? null : ownRail}

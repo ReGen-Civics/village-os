@@ -194,3 +194,29 @@ describe("the reads and the place", () => {
     expect(storeView("fix-thanks")).toBe("fix-thanks");
   });
 });
+
+describe("on a phone: the work first, the settings folded after it", () => {
+  it("draws the accounts before the settings, and folds the settings once a token is chosen", async () => {
+    const { container } = render(<FixThanksView token="tok" />);
+    await waitFor(() => expect(container.querySelector("[data-store-thanks-account]")).not.toBeNull());
+    const settings = container.querySelector("[data-store-thanks-settings]") as HTMLDetailsElement;
+    expect(settings.tagName).toBe("DETAILS");
+    expect(settings.open).toBe(false);
+    const account = container.querySelector("[data-store-thanks-account]")!;
+    expect(account.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it("opens the settings when nothing can be sent until a token is chosen", async () => {
+    view = VIEW({ settings: { small: 1, medium: 5, large: 10, token: "", gratitudeMoonCap: 200 }, tokenName: null });
+    const { container } = render(<FixThanksView token="tok" />);
+    await screen.findByText("Nothing can be sent until you choose how thanks are paid.");
+    expect((container.querySelector("[data-store-thanks-settings]") as HTMLDetailsElement).open).toBe(true);
+  });
+  it("says why nothing can be sent yet in the notice colour, never the alarm's", async () => {
+    view = VIEW({ blocked: "The Game has not started. Nothing can be sent until then." });
+    const { container } = render(<FixThanksView token="tok" />);
+    await screen.findByText("The Game has not started. Nothing can be sent until then.");
+    const line = container.querySelector("[data-store-thanks-blocked]")!;
+    expect(line.className).toContain("text-notice");
+    expect(line.className).not.toContain("text-destructive");
+  });
+});

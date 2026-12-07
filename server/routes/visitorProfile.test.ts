@@ -24,6 +24,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { portalGoogleVisitor, portalVisitorKnown, register } from "./entrance";
 import { draftFromApplication } from "./visitorProfile";
+import nodeCrypto from "node:crypto";
+import { insertDraft } from "../repos/applicationDrafts";
+import { grantAccess, hasAccess } from "../repos/investorAccess";
+import { ensureContact } from "../lib/comms/contacts";
 
 const configured = testDbConfigured();
 const SECRET = "test-secret-for-the-visitor-routes-only"; // module-review-ok: a test fixture key for the HMAC, never a real credential
@@ -145,6 +149,23 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
     expect(accounts.size).toBe(0);
   });
 
+  it("a saved application's resume link starts a new unverified entry, and the visitor profile asks for its code (7 Dec 2026)", async () => {
+    const verified = await enterAndVerify("Sage Visitor", "sage@example.org");
+    expect((await me(verified)).profile.email).toBe("sage@example.org");
+    const token = nodeCrypto.randomBytes(32).toString("base64url");
+    await insertDraft(pool, { id: "ad-0000000000000000000a", tokenHash: nodeCrypto.createHash("sha256").update(token).digest("hex"), roleId: "r-gate", link: null, email: "SAGE@example.org", body: { name: "Sage Visitor" }, files: [], step: 1, at: new Date() });
+    const res = await send("/api/entrance/resume-pass", "POST", { token });
+    expect(res.status).toBe(200);
+    const resumed = cookiesOf(res).find((c) => c.startsWith("vos_portal="))!;
+    expect(resumed).toBeTruthy();
+    // Past the entrance, to carry on with the application.
+    expect(((await (await call("/api/entrance", { headers: { Cookie: resumed } })).json()) as { entered: boolean; verifiedVisitor?: boolean })).toMatchObject({ entered: true, verifiedVisitor: false });
+    // The profile at that address stays behind its code.
+    expect((await call("/api/visitor/me", { headers: { Cookie: resumed } })).status).toBe(401);
+    expect((await send("/api/visitor/me", "PATCH", { name: "Sage Renamed" }, resumed)).status).toBe(401);
+    expect((await me(verified)).profile.name).toBe("Sage Visitor");
+  });
+
   it("signs a visitor back in on another device with their email and a fresh code, and tells a stranger nothing", async () => {
     letters.length = 0;
     const stranger = await send("/api/visitor/sign-in", "POST", { email: "nobody@example.org" });
@@ -258,11 +279,18 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
     const gone = await enterAndVerify("Moss Visitor", "moss@example.org");
     await pool.query("INSERT INTO open_role_proposals (id, name, email, email_key, status, body_json, confirm_hash, created_at) VALUES ('opp-moss', 'Moss', 'moss@example.org', 'moss@example.org', 'confirmed', '{}', 'h', NOW())"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
     await send("/api/visitor/me/invitation", "POST", {}, gone);
+    // What else the address left: a saved draft, a key to the investor page, the address book (7 Dec 2026).
+    await pool.query("INSERT INTO application_drafts (id, token_hash, role_id, email, body, files, step, created_at, updated_at) VALUES ('ad-b0000000000000000001', 'h-moss', 'r-gate', 'Moss@example.org', '{}', '[]', 1, NOW(), NOW())"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    await grantAccess(pool, { kind: "visitor", emailKey: "moss@example.org" }, null, null, new Date());
+    await ensureContact({ getPool: () => pool }, { email: "moss@example.org", name: "Moss", source: "portal" });
     expect((await send("/api/visitor/me", "DELETE", { confirm: "delete" }, gone)).status).toBe(400);
     const res = await send("/api/visitor/me", "DELETE", { confirm: "DELETE" }, gone);
     expect(await res.json()).toMatchObject({ ok: true, withdrawn: 1 });
     expect(await read("SELECT id FROM portal_entries WHERE email_key = 'moss@example.org'")).toEqual([]);
     expect(await read("SELECT id FROM portal_visitors WHERE email_key = 'moss@example.org'")).toEqual([]);
+    expect(await read("SELECT id FROM application_drafts WHERE id = 'ad-b0000000000000000001'")).toEqual([]);
+    expect(await hasAccess(pool, [{ kind: "visitor", emailKey: "moss@example.org" }])).toBe(false);
+    expect(await read("SELECT id FROM comms_contacts WHERE email_key = 'moss@example.org'")).toEqual([]);
     const [app] = await read("SELECT status, decided_at FROM open_role_proposals WHERE id = 'opp-moss'");
     expect(app.status).toBe("withdrawn");
     expect(app.decided_at).not.toBeNull();

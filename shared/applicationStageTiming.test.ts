@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stageAt, stageEntries, stageHours, stageNow, type StageTimingFacts } from "./applicationStageTiming";
+import { stageAt, stageEntries, stageHours, stageNow, toCircleAtOf, type StageTimingFacts } from "./applicationStageTiming";
 import { memberTrackOf, trackStates } from "./applicantOnboarding";
 
 const H = 3_600_000;
@@ -199,5 +199,20 @@ describe("stageAt: the step an application stood at at one instant (4b, 30 Nov 2
   });
   it("a member's application begins at References", () => {
     expect(stageAt({ ...facts, door: "member", refsAllFollowedUpAt: null }, 1 * H)).toBe("references");
+  });
+});
+
+describe("when an application went to the anchor circle: the one rule (toCircleAtOf)", () => {
+  it("is the send when the proposal was sent, whatever else happened", () => {
+    expect(toCircleAtOf({ sentAt: 500, consentAt: 900, scoresInAt: 100, conversations: 0 })).toBe(500);
+  });
+  it("is the consent round the last write-up opened, in flight before the send, only after a conversation", () => {
+    expect(toCircleAtOf({ sentAt: null, consentAt: 300, scoresInAt: 200, conversations: 1 })).toBe(300);
+    // No conversation to write up: that round is no step at all (4b, 30 Nov 2026), so not at the circle.
+    expect(toCircleAtOf({ sentAt: null, consentAt: 300, scoresInAt: 200, conversations: 0 })).toBeNull();
+  });
+  it("is nothing before the round, or for a round opened before the last write-up", () => {
+    expect(toCircleAtOf({ sentAt: null, consentAt: null, scoresInAt: 200, conversations: 2 })).toBeNull();
+    expect(toCircleAtOf({ sentAt: null, consentAt: 100, scoresInAt: 200, conversations: 2 })).toBeNull();
   });
 });

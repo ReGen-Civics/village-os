@@ -21,9 +21,9 @@ function Chip({
       type="button"
       aria-pressed={on}
       onClick={onToggle}
-      className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${
+      className={`inline-flex min-h-11 items-center text-xs px-3 py-1 rounded-full border transition-colors ${
         on
-          ? "bg-teal-deep text-white border-teal-deep"
+          ? "bg-notice text-background border-notice"
           : "bg-card text-muted-foreground border-border hover:text-foreground"
       }`}
     >
@@ -57,7 +57,7 @@ export default function FilterChips({
         <select
           value={filters.circle ?? ""}
           onChange={(e) => onChange({ ...filters, circle: e.target.value || null })}
-          className={`text-xs border rounded-full px-2 py-1 bg-card max-w-40 ${filters.circle ? "border-teal-deep text-teal-deep font-medium" : "border-border text-muted-foreground"}`}
+          className={`min-h-11 text-xs border rounded-full px-3 py-1 bg-background max-w-40 ${filters.circle ? "border-notice text-notice font-medium" : "border-border text-foreground"}`}
         >
           <option value="">Any circle</option>
           {circles.map((c) => (

@@ -154,7 +154,12 @@ function Row({ row, open }: { row: FireRow; open: (a: string) => void }) {
   );
 }
 
-function Sentence({ lit, unknown }: { lit: GardenPlaceKey[]; unknown: GardenPlaceKey[] }) {
+/**
+ * The sentence. `listedApart` says whether proposals are listed below (never counted, and never how many): under the
+ * all clear they wait on others (one that waits on this person lights its place), and the clear says so, so it never
+ * reads as an empty Fire above a list of proposals.
+ */
+function Sentence({ lit, unknown, listedApart = false }: { lit: GardenPlaceKey[]; unknown: GardenPlaceKey[]; listedApart?: boolean }) {
   const name = usePlaceName();
   if (unknown.length > 0) {
     const places = unknown.map(name).join(", ");
@@ -179,6 +184,11 @@ function Sentence({ lit, unknown }: { lit: GardenPlaceKey[]; unknown: GardenPlac
       <>
         <p className={STATEMENT} data-fire-sentence="clear">
           <Trans context="the Fire, the all clear">The village is quiet. Nothing needs you.</Trans>
+          {listedApart ? (
+            <span className="block text-base font-normal text-muted-foreground" data-fire-apart="">
+              <Trans context="the Fire, under the all clear: the proposals listed below wait on other people (no number, never counted)">The proposals listed below wait on others.</Trans>
+            </span>
+          ) : null}
         </p>
       </>
     );
@@ -350,7 +360,7 @@ export default function TodayView({ onOpenTab, onOpenView }: { onOpenTab: (tab: 
     <div className="fire-today space-y-6" data-fire-today="ready" data-fire-agree={list.agrees ? "true" : "false"} data-fire-lit={list.lit.join(" ")}>
       <header className="space-y-2">
         <DayPart />
-        <Sentence lit={list.lit} unknown={list.unknownPlaces} />
+        <Sentence lit={list.lit} unknown={list.unknownPlaces} listedApart={list.applications.length > 0} />
         <p className="text-base text-foreground" data-fire-count="">
           <DecisionsLine counts={list.counts} listsApplications={false} />
         </p>

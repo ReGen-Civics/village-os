@@ -5,15 +5,18 @@
  *   1. Vitals      six tiles from the garden's one vitals read, each a door to the room behind it
  *   2. Needs you   the Store's slice of what waits on this person, each with its door
  *   3. The picture money in, the village's purse, money out, and the payouts waiting as cards, with the same in words
- *   4. Rooms       in the order the work goes, each with one line
+ *   4. Two rooms   Pay and the mint, the rooms the place's own row of pages does not carry (the rest are that row)
  *   5. Lately      the record's newest rows
+ *
+ * The place's name and its row of pages are the shell's, so the page says neither again, and it has no rail: Find a
+ * person and Needs you are here once.
  *
  * It moves nothing. A card's press opens the desk where the act is said before it is pressed. Figures are exact, with
  * their currency; two currencies are never added. A vital this person may not read says so and never shows a number.
  */
 import { useCallback } from "react";
 import { KitTile, KitTiles } from "@/components/kit/KitTile";
-import { BTN_SECONDARY, CARD, EYEBROW, FIELD, H2, HINT, TILE } from "@/components/journey/look";
+import { BTN_SECONDARY, CARD, EYEBROW, FIELD, HINT, LABEL, TILE } from "@/components/journey/look";
 import { gardenNeeds } from "@/components/admin/gardenMount/needs";
 import { useLanterns } from "@/components/admin/gardenMount/useLanterns";
 import { useGardenVitals } from "@/components/admin/vitals/useGardenVitals";
@@ -24,7 +27,9 @@ import { peopleToFind, RecordRows, useRecordReads } from "./RecordView";
 import { openAddress } from "./openAddress";
 import { useStoreWords } from "./storeWords";
 import { useCommandWords, type CommandWords } from "./commandWords";
-import { STORE_TILES, tileOf, type StoreTileId } from "./vitalTiles";
+import { STORE_TILES, tileOf, tileOffModule, type StoreTileId } from "./vitalTiles";
+import { moduleLeafHref, moduleOffOf } from "@/lib/moduleOff";
+import { ModuleOff } from "./ModuleOffNote";
 import type { CashOwedRow } from "./picture";
 
 type Open = (view: string, params?: Readonly<Record<string, string>>) => void;
@@ -60,6 +65,17 @@ const initials = (name: string) =>
     .map((p) => p[0]!.toUpperCase())
     .join("");
 
+/** The modules the Store's own reads say are off, each once. PURE. */
+export function offModulesOf(reads: Readonly<Record<string, { phase: string; message?: string | null; code?: string | null; module?: string | null }>>): Set<string> {
+  const out = new Set<string>();
+  for (const r of Object.values(reads)) {
+    if (r.phase !== "failed") continue;
+    const m = moduleOffOf(r.code ?? r.message, r.module);
+    if (m !== null) out.add(m);
+  }
+  return out;
+}
+
 /** The address a vital's door opens, from its declaration. */
 function doorOf(id: StoreTileId): { href: string; view: string; params: Record<string, string>; place: string } {
   const d = VITAL_OF[id].door;
@@ -76,6 +92,7 @@ export default function CommandCentre({ token, onOpenView, onOpenTab }: { token:
   const lanterns = useLanterns(true);
   const open = useCallback((address: string) => openAddress(address), []);
 
+  const off = offModulesOf(record.reads);
   const openDoor = (id: StoreTileId) => {
     const d = doorOf(id);
     if (d.place === "store") onOpenView(d.view, d.params);
@@ -84,27 +101,26 @@ export default function CommandCentre({ token, onOpenView, onOpenTab }: { token:
 
   return (
     <div className="space-y-6" data-store-view="now">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 className={H2}>{w.heading}</h2>
-        {record.roster.phase === "ready" && peopleToFind(record.roster.body).length ? (
-          <label className="flex flex-wrap items-center gap-2 text-sm text-foreground" data-store-find="">
-            {storeWords.findPerson}
-            <select className={FIELD} value="" onChange={(e) => e.target.value && onOpenView("person", { id: e.target.value })}>
-              <option value="">{storeWords.pickPerson}</option>
-              {peopleToFind(record.roster.body).map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-      </div>
+      {record.roster.phase === "ready" && peopleToFind(record.roster.body).length ? (
+        <label className="block max-w-sm space-y-1" data-store-find="">
+          <span className={LABEL}>{storeWords.findPerson}</span>
+          <select className={FIELD} value="" onChange={(e) => e.target.value && onOpenView("person", { id: e.target.value })}>
+            <option value="">{storeWords.pickPerson}</option>
+            {peopleToFind(record.roster.body).map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
 
       <KitTiles label={w.vitals} id="store-vitals">
         {STORE_TILES.map((id) => {
-          const out = tileOf(id, vitals.of(id), w.tiles);
+          const out = tileOf(id, vitals.of(id), w.tiles, tileOffModule(id, off));
           const d = doorOf(id);
+          // A tile whose module is off opens that module's leaf, where it is switched on.
+          const href = out.off !== undefined ? moduleLeafHref(out.off) : d.href;
           return (
             <KitTile
               key={id}
@@ -115,9 +131,9 @@ export default function CommandCentre({ token, onOpenView, onOpenTab }: { token:
               state={out.state}
               fresh={out.fresh}
               meter={out.meter}
-              href={d.href}
-              onOpen={() => openDoor(id)}
-              where={w.where[id]}
+              href={href}
+              onOpen={() => (out.off !== undefined ? openAddress(href) : openDoor(id))}
+              where={out.off !== undefined ? w.turnOn : w.where[id]}
               again={{ label: w.again, onAgain: () => vitals.again(id) }}
             />
           );
@@ -130,19 +146,16 @@ export default function CommandCentre({ token, onOpenView, onOpenTab }: { token:
 
       <FlowPicture w={w} vitals={vitals} cash={record.cash} names={record.names} onOpenTab={onOpenTab} />
 
-      <section className="space-y-3" aria-labelledby="store-rooms">
-        <h3 id="store-rooms" className="font-display text-xl text-card-foreground">{w.rooms}</h3>
-        <ul className="store-doors" data-store-rooms="">
-          {ROOMS.map((r) => (
-            <li key={r.key}>
-              <button type="button" className={`${TILE} store-door`} onClick={() => (r.tab ? onOpenTab(r.tab) : onOpenView(r.view!))} data-store-room={r.key}>
-                <span className="font-display font-semibold text-foreground">{w.roomName[r.key]}</span>
-                <span className={HINT}>{w.roomLine[r.key]}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <ul className="store-doors" data-store-rooms="">
+        {ROOMS.map((r) => (
+          <li key={r.key}>
+            <button type="button" className={`${TILE} store-door`} onClick={() => onOpenTab(r.tab)} data-store-room={r.key}>
+              <span className="font-display font-semibold text-foreground">{w.roomName[r.key]}</span>
+              <span className={HINT}>{w.roomLine[r.key]}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
 
       <section className={`${CARD} space-y-3`} aria-labelledby="store-lately">
         <h3 id="store-lately" className="font-display text-xl text-card-foreground">{w.lately}</h3>
@@ -150,8 +163,9 @@ export default function CommandCentre({ token, onOpenView, onOpenTab }: { token:
           <p className={HINT} role="status">{storeWords.loading}</p>
         ) : (
           <>
+            {Array.from(off).map((m) => <ModuleOff key={m} module={m} />)}
             {Object.entries(record.reads)
-              .filter(([, r]) => r.phase === "failed")
+              .filter(([, r]) => r.phase === "failed" && moduleOffOf(r.code ?? r.message, r.module) === null)
               .map(([name, r]) => (
                 <p key={name} className="text-sm text-destructive">{r.phase === "failed" ? storeWords.unknown(name as "audit" | "grants" | "cash" | "board", r.message) : null}</p>
               ))}
@@ -166,14 +180,10 @@ export default function CommandCentre({ token, onOpenView, onOpenTab }: { token:
   );
 }
 
-/** The rooms, in the order the work goes: pay, then what is held and owed, the mint, the record, investors, and the capital plans. */
-export const ROOMS: ReadonlyArray<{ key: "pay" | "books" | "mint" | "record" | "investors" | "plans"; view?: string; tab?: string }> = [
+/** The rooms the place's row of pages does not carry (both old tabs behind More rooms), in the order the work goes. */
+export const ROOMS: ReadonlyArray<{ key: "pay" | "mint"; tab: string }> = [
   { key: "pay", tab: "cash-payouts" },
-  { key: "books", view: "books" },
   { key: "mint", tab: "tokens" },
-  { key: "record", view: "record" },
-  { key: "investors", view: "investors" },
-  { key: "plans", view: "plans" },
 ];
 
 function FlowPicture({

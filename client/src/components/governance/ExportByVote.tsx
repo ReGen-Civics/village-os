@@ -63,7 +63,7 @@ export function AskForExport() {
   }
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="text-sm text-muted-foreground underline">
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline">
         <Trans>Ask the village for one copy of its database</Trans>
       </button>
     );
