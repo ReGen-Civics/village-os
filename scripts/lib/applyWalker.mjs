@@ -189,51 +189,53 @@ export async function tapMissed(control, e) {
 export async function pressNext(page) {
   // Whether the press reached the button, counted in the page (signature (d): Firefox pressed an enabled Continue on
   // Terms and the step stayed, with nothing listed). A click the button never received, and one it did, read differently.
+  //
+  // And, for a press that missed, what the page saw of it (signature (d) again, train 194, 7 Dec 2026: on the second
+  // pass through Your first moon Playwright's click resolved and no click reached Continue, which ~280 local presses
+  // and a standalone copy of the pattern never reproduced). Each pointer and mouse event of the press is kept with
+  // where it landed, which node it hit, whether that node was the Continue the press began on, and the page's scroll
+  // at that moment; so is any Continue taken out of the page mid-press. Nothing is printed on a hit. On a miss it goes
+  // on the trail, so the held line names what happened rather than leaving it to a guess.
   const before = await page.evaluate(() => {
     const w = /** @type {any} */ (window);
-    if (!w.__stoneNextClicks) {
+    if (!w.__stoneNextWatch) {
+      w.__stoneNextWatch = true;
       w.__stoneNextClicks = 0;
+      w.__stoneNextSeen = [];
+      const ids = new WeakMap();
+      let n = 0;
+      const id = (el) => (el ? (ids.has(el) ? ids.get(el) : (ids.set(el, ++n), n)) : 0);
+      const name = (el) => (el instanceof Element ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${[...el.attributes].filter((a) => a.name.startsWith("data-")).map((a) => `[${a.name}]`).join("")}` : String(el?.nodeName ?? "nothing"));
+      w.__stoneNextId = () => id(document.querySelector("[data-stone-next]"));
       document.addEventListener("click", (e) => { if (e.target instanceof Element && e.target.closest("[data-stone-next]")) w.__stoneNextClicks++; }, true);
+      for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) {
+        document.addEventListener(type, (e) => {
+          const on = e.target instanceof Element ? e.target.closest("[data-stone-next]") : null;
+          w.__stoneNextSeen.push(`${type} at ${Math.round(e.clientX)},${Math.round(e.clientY)} scroll ${Math.round(scrollY)} on ${name(e.target)}${on ? ` (Continue ${id(on)})` : ""}`);
+        }, true);
+      }
+      new MutationObserver((records) => {
+        for (const r of records) for (const gone of r.removedNodes) {
+          const btn = gone instanceof Element ? (gone.matches("[data-stone-next]") ? gone : gone.querySelector("[data-stone-next]")) : null;
+          if (btn) w.__stoneNextSeen.push(`Continue ${id(btn)} left the page`);
+        }
+      }).observe(document.body, { childList: true, subtree: true });
     }
+    w.__stoneNextSeen = [`pressing Continue ${w.__stoneNextId()} at scroll ${Math.round(scrollY)}`];
     return w.__stoneNextClicks;
   }).catch(() => null);
   trail(page, "Continue");
   const next = page.locator("[data-stone-next]").first();
-  // PROBE (temporary): where the click landed, against where the button was.
-  const probeBefore = await page.evaluate(() => {
-    const w = /** @type {any} */ (window);
-    if (!w.__probeClicks) {
-      w.__probeClicks = [];
-      const nm = (el) => (el ? `${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}${[...el.attributes].filter((a) => a.name.startsWith("data-")).map((a) => "[" + a.name + "]").join("")}` : "nothing");
-      w.__probeIds = new WeakMap();
-      w.__probeN = 0;
-      const id = (el) => { if (!el) return "-"; if (!w.__probeIds.has(el)) w.__probeIds.set(el, ++w.__probeN); return w.__probeIds.get(el); };
-      w.__probeId = id;
-      for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) document.addEventListener(type, (e) => {
-        const inBtn = e.target instanceof Element ? e.target.closest("[data-stone-next]") : null;
-        w.__probeClicks.push(`${type}@${Math.round(e.clientX)},${Math.round(e.clientY)} t=${nm(e.target)} inBtn#${id(inBtn)} docBtn#${id(document.querySelector("[data-stone-next]"))}`);
-      }, true);
-      new MutationObserver((ms) => {
-        for (const m of ms) for (const n of m.removedNodes) if (n instanceof Element && (n.matches("[data-stone-next]") || n.querySelector("[data-stone-next]"))) w.__probeClicks.push(`REMOVED ${nm(n)} holding btn#${id(n.matches("[data-stone-next]") ? n : n.querySelector("[data-stone-next]"))}`);
-      }).observe(document.body, { childList: true, subtree: true });
-    }
-    w.__probeClicks.length = 0;
-    w.__probeClicks.push(`start docBtn#${w.__probeId(document.querySelector("[data-stone-next]"))}`);
-    const b = document.querySelector("[data-stone-next]");
-    const r = b?.getBoundingClientRect();
-    return `sy=${Math.round(scrollY)} btn=${r ? `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}` : "none"} t=${Math.round(performance.now())}`;
-  }).catch((e) => `probe failed ${e}`);
   try {
     await next.click({ timeout: 15000 });
     const after = await page.evaluate(() => /** @type {any} */ (window).__stoneNextClicks).catch(() => null);
-    const probeAfter = await page.evaluate(() => {
-      const w = /** @type {any} */ (window);
-      const b = document.querySelector("[data-stone-next]");
-      const r = b?.getBoundingClientRect();
-      return `sy=${Math.round(scrollY)} btn=${r ? `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}` : "none"} t=${Math.round(performance.now())} events=[${w.__probeClicks.join(" | ")}]`;
-    }).catch((e) => `probe failed ${e}`);
-    console.log(`PROBE ${await stepNow(page).catch(() => "?")} ${after > before ? "HIT" : "MISS"} before{${probeBefore}} after{${probeAfter}}`);
-    if (before !== null && after !== null) trail(page, after > before ? "the button took the click" : "the click never reached the button");
+    if (before !== null && after !== null) {
+      if (after > before) trail(page, "the button took the click");
+      else {
+        const seen = await page.evaluate(() => /** @type {any} */ (window).__stoneNextSeen ?? []).catch(() => ["the page could not be read"]);
+        trail(page, `the click never reached the button (the page saw: ${seen.join("; ") || "no pointer or mouse event at all"})`);
+      }
+    }
   } catch (e) {
     const where = (await onTopOf(next)) ?? `nowhere: there is no Continue on the page, at ${new URL(page.url()).pathname}, on step ${await stepNow(page).catch(() => "unknown")}, which says: ${(await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300)}`;
     throw new Error(`Continue could not be pressed: the button ${where}. The walk, last first: ${trail(page).slice().reverse().join(" < ")}. Playwright: ${callLog(e)}`);
