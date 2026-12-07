@@ -14,6 +14,7 @@
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import type { ApplicationFact, CircleLeadSeat, HolderFact, Outcome, StartFact } from "../../shared/roleMeasures";
 import { counterOfferOf } from "../../shared/counterOffer";
+import { toCircleAtOf } from "../../shared/applicationStageTiming";
 
 async function rows(pool: Pool, sql: string, params: unknown[] = []): Promise<RowDataPacket[]> {
   try {
@@ -136,8 +137,8 @@ export async function applicationFacts(pool: Pool): Promise<ApplicationFact[]> {
       shortlistYesAt: d?.shortlist?.answer === "yes" ? (t.shortlist ?? null) : null,
       refsAskedAt: t.refs_asked ?? null,
       refsAllFollowedUpAt: followed.get(ref) ?? null,
-      // Sent to the anchor circle (ruling 7), or, in flight before it, the consent round the last write-up opened.
-      toCircleAt: t.to_circle ?? (t.consent != null && t.scores_in != null && t.consent >= t.scores_in ? t.consent : null),
+      // Sent to the anchor circle, or the consent round in flight before it: the one rule a card's chip reads too.
+      toCircleAt: toCircleAtOf({ sentAt: t.to_circle ?? null, consentAt: t.consent ?? null, scoresInAt: t.scores_in ?? null, conversations: (talks.get(ref) ?? []).length }),
       interviews: talks.get(ref) ?? [],
       countered: p?.countered ?? false,
     });
