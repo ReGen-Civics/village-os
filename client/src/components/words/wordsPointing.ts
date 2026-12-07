@@ -6,9 +6,15 @@ import { findWords } from "./wordsApi";
 
 type WordsFound = NonNullable<ReturnType<typeof findWords>>;
 
-/** Things Edit words draws, and every dialog or sheet: a tap in them is never read as a tap on the page's words. */
-const OWN =
-  "[data-words-ui], [role='dialog'], [role='alertdialog'], [aria-modal='true'], [data-radix-popper-content-wrapper], [data-fix-desk]";
+/**
+ * A DIALOG OR SHEET the page opened (Fixes & features, the Hatchery, a confirm). Its words are words a person reads, so
+ * they can be changed (Rye, 7 Dec 2026: "Any other fixes on those limits"; before that every dialog was left alone and
+ * none of its words could be told). It is treated like the navigation (`tapKind`): plain words open the editor, and a
+ * button or link whose words can be changed offers the small choice, so the dialog still works with the switch on.
+ */
+const DIALOG = "[role='dialog'], [role='alertdialog'], [aria-modal='true'], [data-fix-desk]";
+/** A pop-up laid over the page by a library (a tooltip, a dropdown). */
+const POPPER = "[data-radix-popper-content-wrapper]";
 /** A form field: a tap in one is for typing. */
 const FIELD =
   "input, textarea, select, [contenteditable=''], [contenteditable='true'], [role='textbox'], [role='combobox']";
@@ -25,21 +31,21 @@ const ACTS =
 const CHROME =
   "header, nav, [role='navigation'], [role='menu'], [data-mobile-tabbar], [data-more-sheet], [data-radix-popper-content-wrapper]";
 
-/** The phone's More sheet is a dialog, but it is a menu: its links are navigation, not a dialog to leave alone. */
-const MENU_DIALOG = "[data-more-sheet]";
-
+/**
+ * Left alone: a form field, anything Edit words draws, and a library pop-up that is not a menu of links (a tooltip
+ * vanishes as the pointer leaves it). A dropdown of links is navigation, handled like the bars.
+ */
 export function isLeftAlone(el: Element): boolean {
   if (el.closest(FIELD) || el.closest("[data-words-ui]")) return true;
-  const own = el.closest(OWN);
-  if (!own) return false;
-  // The phone's More sheet and an open dropdown of links are menus: moving around them is navigation.
-  if (own.closest(MENU_DIALOG)) return false;
-  if (own.matches("[data-radix-popper-content-wrapper]") && own.querySelector("a[href], [role='menuitem']")) return false;
-  return true;
+  const popper = el.closest(POPPER);
+  return !!popper && !popper.querySelector("a[href], [role='menuitem']");
 }
 
 /** Is this element part of the app's navigation (the bars and the menus)? */
 export const inChrome = (el: Element): boolean => !!el.closest(CHROME);
+
+/** Is this element inside a dialog or sheet the page opened? */
+export const inDialog = (el: Element): boolean => !!el.closest(DIALOG);
 
 /** A control that opens a menu or a sheet: pressing it always does what it does. */
 export function opensAMenu(el: Element): boolean {
@@ -167,7 +173,8 @@ export function tapKind(
   const pointed = pointAt(target, at);
   // A control with no words of its own (an icon, a picture) always behaves normally.
   if (!pointed) return { kind: "normal" };
-  if (inChrome(target)) {
+  // The navigation and an open dialog: the person has to be able to move around and use the dialog with the switch on.
+  if (inChrome(target) || inDialog(target)) {
     const known = !!pointed.found && pointed.found.matches.length > 0;
     if (!known) return { kind: "normal" };
     return pointed.act || whatItDoes(pointed.el)
