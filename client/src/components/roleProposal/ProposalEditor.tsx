@@ -47,7 +47,7 @@ import {
 } from "./proposalApi";
 import BeyondTheRoleFields from "@/components/beyond/BeyondTheRoleFields";
 import { beyondOf } from "@shared/beyondTheRole";
-import { STEP_TITLES, STEPS, type StepKey } from "./proposalWords";
+import { stepTitle, STEPS, type StepKey } from "./proposalWords";
 import { resumeAt } from "@shared/roleProposalProgress";
 import { changedSections, newWordsToSave, roleProblems, shownText, stateFrom, wordsToSave } from "./roleWords";
 import { FOCUS, H2, LEDE, PRIMARY, SaveLine, SECONDARY } from "./parts";
@@ -461,7 +461,7 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
                 type="button"
                 onClick={() => void go(s)}
                 aria-current={s === step ? "step" : undefined}
-                aria-label={RW.goToStep(i + 1, STEP_TITLES[s])}
+                aria-label={RW.goToStep(i + 1, stepTitle(s))}
                 className={`inline-flex size-11 items-center justify-center rounded-full border text-sm font-semibold ${FOCUS} ${
                   s === step
                     ? "border-dash-gold bg-dash-gold text-dash-gold-ink"
@@ -481,7 +481,7 @@ export default function ProposalEditor({ initial, me }: { initial: ProposalOut; 
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-dash-gold-lit">{RW.stepOf(index + 1, STEPS.length)}</p>
           <h2 id="rp-step-title" tabIndex={-1} className={`${H2} outline-none`}>
-            {STEP_TITLES[step]}
+            {stepTitle(step)}
           </h2>
         </div>
 

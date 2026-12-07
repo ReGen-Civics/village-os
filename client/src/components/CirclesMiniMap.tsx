@@ -26,6 +26,8 @@ import { Link } from "wouter";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { ArrowRight } from "lucide-react";
+import { useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 import { layoutNestedMap, type NestedInput } from "@shared/mapLayout";
 import { cssColourForCircle, MAP_CHROME } from "@shared/circleView";
 
@@ -78,6 +80,7 @@ export default function CirclesMiniMap({
   seats: MiniSeat[];
   door?: MiniMapDoor;
 }) {
+  const { t } = useLingui();
   const { layout, byId, openSeats } = useMemo(() => {
     const seatsByCircle = new Map<string, MiniSeat[]>();
     for (const s of seats) {
@@ -127,7 +130,7 @@ export default function CirclesMiniMap({
       <Link
         href={door.href ?? "/map/circles"}
         className="group block rounded-2xl overflow-hidden border border-border no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-sage focus-visible:ring-offset-2"
-        aria-label={door.ariaLabel ?? `Open the living map of the circles. ${circles.length} circles, ${openSeats} opening${openSeats === 1 ? "" : "s"}.`}
+        aria-label={door.ariaLabel ?? t({ message: `Open the living map of the circles. ${circles.length} circles, ${plural(openSeats, { one: "# opening", other: "# openings" })}.`, context: "circles mini map, screen reader label of the link to the living map" })}
       >
         {children}
       </Link>
@@ -194,13 +197,14 @@ export default function CirclesMiniMap({
         >
           <div>
             <div className="font-semibold text-[15px]" style={{ color: INK }}>
-              {door.title ?? "Walk the circles on the living map"}
+              {door.title ?? t({ message: "Walk the circles on the living map", context: "circles mini map, title over the picture" })}
             </div>
             <div className="text-[13px]" style={{ color: INK_DIM }}>
               {door.detail ?? (
                 <>
-                  {circles.length} circle{circles.length === 1 ? "" : "s"}
-                  {openSeats > 0 ? `, ${openSeats} role${openSeats === 1 ? "" : "s"} open` : ""}. Step inside any one of them.
+                  {openSeats > 0
+                    ? t({ message: `${plural(circles.length, { one: "# circle", other: "# circles" })}, ${plural(openSeats, { one: "# role open", other: "# roles open" })}. Step inside any one of them.`, context: "circles mini map, line under the title when roles are open" })
+                    : t({ message: `${plural(circles.length, { one: "# circle", other: "# circles" })}. Step inside any one of them.`, context: "circles mini map, line under the title when no role is open" })}
                 </>
               )}
             </div>

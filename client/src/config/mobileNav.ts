@@ -46,7 +46,7 @@ export type TabSlot = {
  * the stepping stones (the lead, 25 Nov 2026), the path's own mark in every
  * menu too. Circles is in the menu behind More.
  */
-export const PATH_SLOT: TabSlot = { path: "/path", label: "Your path", Icon: SteppingStones, personal: "path" };
+export const PATH_SLOT: TabSlot = { path: "/path", label: "Your path", Icon: SteppingStones, personal: "path" }; // i18n-ok: the English fallback, translated at draw time in components/mobile/MobileTabBar.tsx
 
 /** One glyph per path, so the slot shows WHICH path it is without a second icon. A path this map does not know takes the stepping stones. */
 export const PATH_GLYPHS: Readonly<Record<string, LucideIcon>> = {
@@ -75,11 +75,11 @@ export const CHOOSE_PATH_HREF = { signedIn: "/profile#sheet-paths", visitor: "/p
 // data. The reader's own path sits next to Home; Home is the earthship dome. The gratitude wall is in the
 // menu, and a village that wants it on the bar chooses it (villageSlots), where it still wears its token's word.
 export const TAB_SLOTS: TabSlot[] = [
-  { path: "/", label: "Home", Icon: EarthshipDome },
+  { path: "/", label: "Home", Icon: EarthshipDome }, // i18n-ok: the English fallback, translated at draw time in components/mobile/MobileTabBar.tsx
   PATH_SLOT,
-  { path: "/roles", label: "Roles", Icon: Cell },
-  { path: "/quests", label: "Quests", Icon: LeafCompass },
-  { event: "open-mobile-menu", label: "More", Icon: Tripoint },
+  { path: "/roles", label: "Roles", Icon: Cell }, // i18n-ok: the English fallback, translated at draw time in components/mobile/MobileTabBar.tsx
+  { path: "/quests", label: "Quests", Icon: LeafCompass }, // i18n-ok: the English fallback, translated at draw time in components/mobile/MobileTabBar.tsx
+  { event: "open-mobile-menu", label: "More", Icon: Tripoint }, // i18n-ok: the English fallback, translated at draw time in components/mobile/MobileTabBar.tsx
 ];
 
 /**
@@ -88,7 +88,7 @@ export const TAB_SLOTS: TabSlot[] = [
  * bar offers the roles, the way in, where a member's offers Gratitude.
  */
 // A role is a cell: a living unit of the village with its own purpose (the lead, 24 Nov 2026: not a shield).
-export const NEWCOMER_SLOT: TabSlot = { path: "/roles", label: "Roles", Icon: Cell };
+export const NEWCOMER_SLOT: TabSlot = { path: "/roles", label: "Roles", Icon: Cell }; // i18n-ok: the English fallback, translated at draw time in components/mobile/MobileTabBar.tsx
 
 /**
  * Tabs a newcomer's bar gives to the roles even though their page is open to a

@@ -31,7 +31,7 @@ import { Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { authToken } from "@/lib/gameApi";
 import { readStoredJson, writeStoredJson } from "@/lib/safeStorage";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 interface Unclaimed {
   assignmentId: string;
@@ -55,6 +55,7 @@ function remember(id: string): void {
 }
 
 export default function SeatClaimCard() {
+  const { t } = useLingui();
   const [seats, setSeats] = useState<Unclaimed[]>([]);
   const [busy, setBusy] = useState("");
 
@@ -83,10 +84,11 @@ export default function SeatClaimCard() {
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(d?.error ?? "That role could not be confirmed");
+        toast.error(d?.error ?? t({ message: "That role could not be confirmed", context: "role claim card, when a claim is refused" }));
         return;
       }
-      toast.success(`Asked. A steward confirms ${s.roleName}.`);
+      const roleName = s.roleName;
+      toast.success(t({ message: `Asked. A steward confirms ${roleName}.`, context: "role claim card, after asking for a role to be confirmed" }));
       setSeats((prev) => prev.filter((x) => x.assignmentId !== s.assignmentId));
     } finally {
       setBusy("");
@@ -96,7 +98,7 @@ export default function SeatClaimCard() {
   return (
     <div className="rounded-xl border border-sage/40 bg-sage/5 p-4 mb-6">
       <p className="text-sm font-medium text-foreground mb-1">
-        {seats.length === 1 ? "A role is recorded under your name" : "Some roles are recorded under your name"}
+        {seats.length === 1 ? t({ message: "A role is recorded under your name", context: "role claim card, heading when one role is waiting" }) : t({ message: "Some roles are recorded under your name", context: "role claim card, heading when several roles are waiting" })}
       </p>
       <p className="text-xs text-muted-foreground mb-3">
         <Trans context="SeatClaimCard, p">The village wrote these down before you had an account here. Say which

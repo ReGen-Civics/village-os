@@ -6,6 +6,8 @@
 import GuideDataSection from "@/components/guide/GuideDataSection";
 import { useEffect, useRef, useState } from "react";
 import { useLingui, Trans } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 import { Link } from "wouter";
 import { Bell, Download, ShieldOff } from "lucide-react";
 import { formatMoney } from "@shared/money";
@@ -24,41 +26,23 @@ import { TASK_EMAIL_PREFS, isTaskEmailPref } from "@shared/sessionTasks";
 import { failureWords } from "@/lib/failureWords";
 import { useTaskWords } from "@/components/tasks/taskWords";
 
-const CADENCES: Record<string, Array<{ v: string; label: string }>> = {
-  questsEmail: [
-    { v: "immediate", label: "Right away" },
-    { v: "daily", label: "Daily digest" },
-    { v: "off", label: "In-app only" },
-  ],
-  rolesEmail: [
-    { v: "immediate", label: "Right away" },
-    { v: "daily", label: "Daily digest" },
-    { v: "off", label: "In-app only" },
-  ],
-  gratitudeEmail: [
-    { v: "daily", label: "Daily digest" },
-    { v: "off", label: "In-app only" },
-  ],
-  mentionsEmail: [
-    { v: "immediate", label: "Right away" },
-    { v: "daily", label: "Daily digest" },
-    { v: "off", label: "In-app only" },
-  ],
-  repliesEmail: [
-    { v: "immediate", label: "Right away" },
-    { v: "daily", label: "Daily digest" },
-    { v: "off", label: "In-app only" },
-  ],
-  messagesEmail: [
-    { v: "immediate", label: "Right away" },
-    { v: "daily", label: "Daily digest" },
-    { v: "off", label: "In-app only" },
-  ],
-  governanceEmail: [
-    { v: "immediate", label: "Right away" },
-    { v: "daily", label: "Daily digest" },
-    { v: "off", label: "In-app only" },
-  ],
+/** The three ways an email can arrive, drawn where the choices are. */
+const CADENCE_WORDS = {
+  immediate: msg({ message: "Right away", context: "notification settings, email cadence choice" }),
+  daily: msg({ message: "Daily digest", context: "notification settings, email cadence choice" }),
+  off: msg({ message: "In-app only", context: "notification settings, email cadence choice" }),
+};
+const IMMEDIATE = { v: "immediate", label: CADENCE_WORDS.immediate };
+const DAILY = { v: "daily", label: CADENCE_WORDS.daily };
+const OFF = { v: "off", label: CADENCE_WORDS.off };
+const CADENCES: Record<string, Array<{ v: string; label: MessageDescriptor }>> = {
+  questsEmail: [IMMEDIATE, DAILY, OFF],
+  rolesEmail: [IMMEDIATE, DAILY, OFF],
+  gratitudeEmail: [DAILY, OFF],
+  mentionsEmail: [IMMEDIATE, DAILY, OFF],
+  repliesEmail: [IMMEDIATE, DAILY, OFF],
+  messagesEmail: [IMMEDIATE, DAILY, OFF],
+  governanceEmail: [IMMEDIATE, DAILY, OFF],
 };
 
 /**
@@ -72,19 +56,19 @@ export interface OwnHoldings {
   cash: Array<{ currency: string; amountMinor: number }>;
 }
 
-const LABELS: Record<string, string> = {
-  questsEmail: "Quest decisions",
-  rolesEmail: "Role appointments",
-  gratitudeEmail: "Appreciation received",
-  mentionsEmail: "Someone mentions you",
-  repliesEmail: "Replies to your threads",
-  messagesEmail: "New messages",
-  governanceEmail: "Votes and proposals",
+const LABELS: Record<string, MessageDescriptor> = {
+  questsEmail: msg({ message: "Quest decisions", context: "notification settings, name of an email kind" }),
+  rolesEmail: msg({ message: "Role appointments", context: "notification settings, name of an email kind" }),
+  gratitudeEmail: msg({ message: "Appreciation received", context: "notification settings, name of an email kind" }),
+  mentionsEmail: msg({ message: "Someone mentions you", context: "notification settings, name of an email kind" }),
+  repliesEmail: msg({ message: "Replies to your threads", context: "notification settings, name of an email kind" }),
+  messagesEmail: msg({ message: "New messages", context: "notification settings, name of an email kind" }),
+  governanceEmail: msg({ message: "Votes and proposals", context: "notification settings, name of an email kind" }),
 };
 
 export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void }) {
   const TW = useTaskWords();
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [prefs, setPrefs] = useState<any>(null);
   const [contactable, setContactable] = useState<boolean | null>(null);
   /**
@@ -196,7 +180,7 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
     }).catch(() => null);
     const wrong = actionError({ ok: !!res?.ok, error: null });
     if (wrong) {
-      setContactNote(`${wrong} Your contact setting is unchanged.`);
+      setContactNote(t({ message: `${wrong} Your contact setting is unchanged.`, context: "notification settings, a refused change to the contact setting leaves it as it was" }));
       return;
     }
     setContactable(next);
@@ -211,13 +195,13 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
           // `r.json()` on a refusal hands back the ERROR body, and `d?.notify`
           // is then undefined, so the old code fell back to `prefs` and the
           // switch quietly returned to where it started.
-          setNotifyNote("That did not save. These settings are unchanged.");
+          setNotifyNote(t({ message: "That did not save. These settings are unchanged.", context: "notification settings, a refused change leaves the settings as they were" }));
           return;
         }
         const d = await r.json().catch(() => null);
         setPrefs(d?.notify ?? prefs);
       })
-      .catch(() => setNotifyNote("That did not reach the server. These settings are unchanged."))
+      .catch(() => setNotifyNote(t({ message: "That did not reach the server. These settings are unchanged.", context: "notification settings, a change that did not arrive leaves the settings as they were" })))
       .finally(() => setSaving(false));
   };
 
@@ -232,7 +216,7 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
         const d = await r.json();
         // A refused Google confirmation is spent or stale, so the button to
         // confirm again comes back.
-        if (!r.ok) { identity.reset(); throw new Error(d.message ?? d.error ?? "Could not delete"); }
+        if (!r.ok) { identity.reset(); throw new Error(d.message ?? d.error ?? t({ message: "Could not delete", context: "notification settings, account deletion was refused" })); }
         clearAuthToken();
         onDeleted?.();
         /*
@@ -244,7 +228,7 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
          * done. Where everything confirmed, nothing changes.
          */
         if (d?.external?.unconfirmed?.length) {
-          setFarewell([d.message || "Some connected services have not confirmed yet.", leftEndedWords(endingTerms)].filter(Boolean).join(" "));
+          setFarewell([d.message || t({ message: "Some connected services have not confirmed yet.", context: "notification settings, after deletion, when a connected service has not confirmed" }), leftEndedWords(endingTerms)].filter(Boolean).join(" "));
           return;
         }
         // Terms that ended with the leaving are named once more before the page goes.
@@ -277,14 +261,14 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
           disabled={saving}
           onChange={(e) => save({ emailsOff: !e.target.checked })}
         />
-        Email me about village activity
+        <Trans context="notification settings, switch for all email about village activity">Email me about village activity</Trans>
       </label>
 
       {!prefs.emailsOff && (
         <div className="space-y-2.5 mb-6">
           {Object.keys(LABELS).map((key) => (
             <div key={key} className="flex items-center justify-between gap-3">
-              <label htmlFor={`notify-${key}`} className="text-sm text-muted-foreground">{LABELS[key]}</label>
+              <label htmlFor={`notify-${key}`} className="text-sm text-muted-foreground">{i18n._(LABELS[key])}</label>
               <select
                 id={`notify-${key}`}
                 value={prefs[key]}
@@ -293,7 +277,7 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
                 className="text-xs border border-border rounded-lg px-2 py-1.5 bg-card"
               >
                 {CADENCES[key].map((c) => (
-                  <option key={c.v} value={c.v}>{c.label}</option>
+                  <option key={c.v} value={c.v}>{i18n._(c.label)}</option>
                 ))}
               </select>
             </div>
@@ -409,7 +393,7 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
             <input type="checkbox" className="h-4 w-4 shrink-0" checked={contactable} onChange={(e) => saveContactable(e.target.checked)}
               aria-label={t({ message: "Contactable through the Village Map", context: "NotifyPrefsPanel, aria-label" })}
               aria-describedby="contactable-hint" />
-            Contactable through the Village Map
+            <Trans context="notification settings, switch for being contactable through the map">Contactable through the Village Map</Trans>
             <span id="contactable-hint" className="text-xs text-muted-foreground"><Trans context="NotifyPrefsPanel, span">(role holders only; senders see a relay, never your email)</Trans></span>
           </label>
           {contactNote && <p role="alert" className="text-xs text-destructive mt-1">{contactNote}</p>}
@@ -446,7 +430,7 @@ export default function NotifyPrefsPanel({ onDeleted }: { onDeleted?: () => void
                 a.click();
                 URL.revokeObjectURL(url);
               })
-              .catch(() => setError("Could not build your export. Please sign in again and retry."));
+              .catch(() => setError(t({ message: "Could not build your export. Please sign in again and retry.", context: "notification settings, the data export could not be built" })));
           }}
         >
           <Trans context="NotifyPrefsPanel, a"><Download className="w-4 h-4" />

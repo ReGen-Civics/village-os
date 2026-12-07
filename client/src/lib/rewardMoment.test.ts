@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+// The words come through Lingui; an English locale is what the app boots with.
+import "@/i18n/i18n";
 import { joinAnd, rewardAnnouncement, rewardHeadline, rewardSentence } from "./rewardMoment";
 import type { RewardMomentView } from "@shared/rewardMoment";
 

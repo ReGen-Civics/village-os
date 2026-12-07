@@ -87,7 +87,7 @@ export default function ForgotPassword() {
                       autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
+                      placeholder={t({ message: "you@example.com", context: "forgot password, email field placeholder" })}
                       className={`${FIELD} w-full px-4 py-3`}
                       required
                     />

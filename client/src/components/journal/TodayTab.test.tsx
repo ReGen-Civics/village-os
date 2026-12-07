@@ -16,6 +16,7 @@ import { JOURNAL_PRACTICE_DEFS, PULSE_METRICS, questionsFor, type JournalEntryIn
 import { TOKEN_KEY } from "@/lib/gameApi";
 import { enqueue, flushOutbox, pendingFor } from "@/lib/journalOutbox";
 import TodayTab from "./TodayTab";
+import { i18n } from "@lingui/core";
 import { GUIDE_RESTING } from "./GuidePanel";
 import { readDraft } from "./sitting";
 
@@ -244,7 +245,7 @@ describe("the guide", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
 
-    expect(await screen.findByText(GUIDE_RESTING)).toBeInTheDocument();
+    expect(await screen.findByText(i18n._(GUIDE_RESTING))).toBeInTheDocument();
     // The request carried this sitting's words, and the typed question stays put.
     const [asked] = bodiesTo("/api/journal/guide");
     expect(asked.answers).toEqual([{ questionKey: q1.key, prompt: q1.prompt, text: "Tired." }]);

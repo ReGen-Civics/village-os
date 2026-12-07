@@ -43,8 +43,8 @@ export default function CalendarFeedCard({ signedIn }: { signedIn: boolean }) {
   useEffect(() => { if (open && eventsOn) load(); }, [open, eventsOn, load]);
 
   const copy = async (text: string) => {
-    try { await navigator.clipboard.writeText(text); setNote("Copied"); }
-    catch { setNote("Select the address and copy it"); }
+    try { await navigator.clipboard.writeText(text); setNote(t({ message: "Copied", context: "calendar feed card, after copying an address" })); }
+    catch { setNote(t({ message: "Select the address and copy it", context: "calendar feed card, the browser would not copy" })); }
     setTimeout(() => setNote(null), 2000);
   };
 
@@ -53,9 +53,9 @@ export default function CalendarFeedCard({ signedIn }: { signedIn: boolean }) {
     try {
       const res = await fetch("/api/events/feed/token", { method: "POST", headers: headers() });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) { setNote(d?.error ?? "That did not work"); }
+      if (!res.ok) { setNote(d?.error ?? t({ message: "That did not work", context: "calendar feed card, making an address failed" })); }
       else { setMinted(d.url); load(); }
-    } catch { setNote("That did not work"); }
+    } catch { setNote(t({ message: "That did not work", context: "calendar feed card, making an address failed" })); }
     setBusy(false);
   };
 
@@ -68,9 +68,9 @@ export default function CalendarFeedCard({ signedIn }: { signedIn: boolean }) {
     try {
       const res = await fetch("/api/events/feed/token", { method: "DELETE", headers: headers() });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) { setNote(d?.error ?? "That did not work, and the old address still works"); }
-      else { setMinted(null); load(); setNote("Your private address no longer works"); }
-    } catch { setNote("That did not work, and the old address still works"); }
+      if (!res.ok) { setNote(d?.error ?? t({ message: "That did not work, and the old address still works", context: "calendar feed card, revoking an address failed" })); }
+      else { setMinted(null); load(); setNote(t({ message: "Your private address no longer works", context: "calendar feed card, after revoking the private address" })); }
+    } catch { setNote(t({ message: "That did not work, and the old address still works", context: "calendar feed card, revoking an address failed" })); }
     setBusy(false);
   };
 
@@ -87,7 +87,7 @@ export default function CalendarFeedCard({ signedIn }: { signedIn: boolean }) {
           <Trans context="CalendarFeedCard, span"><CalendarPlus className="h-4 w-4" aria-hidden="true" />
           Subscribe from your own calendar
         </Trans></span>
-        <span className="text-xs text-muted-foreground">{open ? "Hide" : "Show"}</span>
+        <span className="text-xs text-muted-foreground">{open ? t({ message: "Hide", context: "calendar feed card, collapse the subscribe section" }) : t({ message: "Show", context: "calendar feed card, expand the subscribe section" })}</span>
       </button>
       {open && (
         <div className="px-4 pb-4 text-sm space-y-4">
@@ -99,7 +99,7 @@ export default function CalendarFeedCard({ signedIn }: { signedIn: boolean }) {
             <p className="font-medium text-foreground mb-1"><Trans context="CalendarFeedCard, p">Public feed</Trans></p>
             <p className="text-xs text-muted-foreground mb-1.5"><Trans context="CalendarFeedCard, p">What a visitor sees: gatherings, festivals, the sky and the village's marks.</Trans></p>
             <div className="flex items-center gap-2">
-              <code className="flex-1 min-w-0 truncate text-xs bg-muted rounded px-2 py-1.5">{state?.publicUrl ?? "Loading..."}</code>
+              <code className="flex-1 min-w-0 truncate text-xs bg-muted rounded px-2 py-1.5">{state?.publicUrl ?? t({ message: "Loading...", context: "calendar feed card, while the public address loads" })}</code>
               <button type="button" onClick={() => state && copy(state.publicUrl)} className="p-1.5 rounded-lg border border-border hover:bg-muted" aria-label={t({ message: "Copy the public feed address", context: "CalendarFeedCard, aria-label" })}>
                 <Copy className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -124,7 +124,7 @@ export default function CalendarFeedCard({ signedIn }: { signedIn: boolean }) {
                 <button type="button" onClick={mint} disabled={busy}
                   className="px-3 py-1.5 text-xs font-medium rounded-lg bg-notice text-background disabled:opacity-50 inline-flex items-center gap-1.5">
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  {state?.hasToken ? "Make a new address" : "Make my address"}
+                  {state?.hasToken ? t({ message: "Make a new address", context: "calendar feed card, button to replace the private address" }) : t({ message: "Make my address", context: "calendar feed card, button to make the private address" })}
                 </button>
                 {state?.hasToken && (
                   <button type="button" onClick={revoke} disabled={busy}

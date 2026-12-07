@@ -12,11 +12,13 @@
  * assistive tech; the heading carries the words.
  */
 import { m } from "framer-motion";
+import { useLingui } from "@lingui/react/macro";
 import type { GeneKeysView } from "@shared/geneKeys";
 import { useReducedMotion } from "@/components/natural/useReducedMotion";
 import { HINT } from "./ui";
 
 export default function GeneKeysReveal({ view, chosen, headingId }: { view: GeneKeysView; chosen: boolean; headingId: string }) {
+  const { t } = useLingui();
   const still = useReducedMotion();
   const [first, second] = view.lines;
   const lines = [1, 2, 3, 4, 5, 6];
@@ -57,7 +59,7 @@ export default function GeneKeysReveal({ view, chosen, headingId }: { view: Gene
         <h1 id={headingId} tabIndex={-1} className="font-display text-4xl focus:outline-none">
           {view.names}
         </h1>
-        <p className={HINT}>{chosen ? "Chosen by you" : "Your Gene Keys profile"}</p>
+        <p className={HINT}>{chosen ? t({ message: "Chosen by you", context: "gene keys reveal, caption when you picked the lines" }) : t({ message: "Your Gene Keys profile", context: "gene keys reveal, caption of the profile" })}</p>
       </m.div>
     </div>
   );

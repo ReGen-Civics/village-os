@@ -92,15 +92,15 @@ export default function CashOwedPanel() {
         // carry their sentence in `error` and keep it.
         const said = typeof out?.message === "string" ? out.message.trim() : "";
         setError(
-          res.status === 401 ? "Your sign-in has run out, so that did not go through. Sign in again and try once more."
-            : said || (res.status === 403 ? "That did not go through: this account does not hold the key for it." : out?.error) || "That did not go through.",
+          res.status === 401 ? t({ message: "Your sign-in has run out, so that did not go through. Sign in again and try once more.", context: "cash owed panel, error when the sign-in has expired" })
+            : said || (res.status === 403 ? t({ message: "That did not go through: this account does not hold the key for it.", context: "cash owed panel, error when the account lacks the permission" }) : out?.error) || t({ message: "That did not go through.", context: "cash owed panel, error when a request is refused" }),
         );
         return;
       }
       setNotice(done);
       load();
     } catch {
-      setError("That did not go through.");
+      setError(t({ message: "That did not go through.", context: "cash owed panel, error when a request is refused" }));
     } finally {
       setBusy(false);
     }
@@ -112,7 +112,7 @@ export default function CashOwedPanel() {
     try {
       const res = await fetch(`/api/me/cash-owed/export.csv?year=${year}`, { headers: headers() });
       if (!res.ok) {
-        setError("The file did not download. Try again in a moment.");
+        setError(t({ message: "The file did not download. Try again in a moment.", context: "cash owed panel, error when the yearly cash file fails to download" }));
         return;
       }
       const url = URL.createObjectURL(await res.blob());
@@ -122,7 +122,7 @@ export default function CashOwedPanel() {
       a.click();
       URL.revokeObjectURL(url);
     } catch {
-      setError("The file did not download. Try again in a moment.");
+      setError(t({ message: "The file did not download. Try again in a moment.", context: "cash owed panel, error when the yearly cash file fails to download" }));
     }
   };
 
@@ -175,7 +175,7 @@ export default function CashOwedPanel() {
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => act(`/api/me/cash-owed/${e.id}/claim`, {}, "Claimed. Whoever keeps the books can see it now.")}
+                    onClick={() => act(`/api/me/cash-owed/${e.id}/claim`, {}, t({ message: "Claimed. Whoever keeps the books can see it now.", context: "cash owed panel, notice after claiming an amount" }))}
                     className="mt-3 min-h-9 rounded-full border border-border px-4 py-1.5 text-sm font-medium text-foreground disabled:opacity-40"
                   >
                     <Trans context="CashOwedPanel, button">Claim
@@ -221,14 +221,14 @@ export default function CashOwedPanel() {
                       <Trans context="CashOwedPanel, p">{formatMoney(e.amountMinor, e.currency)} to {e.memberName}</Trans>
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {e.state === "claimed" ? `Claimed ${day(e.claimedAt)}` : `Owed since ${day(e.owedAt)}`}
+                      {e.state === "claimed" ? t({ message: `Claimed ${day(e.claimedAt)}`, context: "cash owed panel, treasurer list, date a member claimed an amount" }) : t({ message: `Owed since ${day(e.owedAt)}`, context: "cash owed panel, treasurer list, date an amount fell due" })}
                     </p>
                   </div>
                   <p className="text-sm text-muted-foreground">
                     {CASH_WORK_WORDS[e.workKind]}: {e.workTitle}
                   </p>
                   <label className="block text-xs font-medium text-muted-foreground">
-                    How it was paid
+                    <Trans context="cash owed panel, treasurer list, label above the note field">How it was paid</Trans>
                     <MicInput
                       value={notes[e.id] ?? ""}
                       maxLength={CASH_PAID_NOTE_MAX}
@@ -240,7 +240,7 @@ export default function CashOwedPanel() {
                   <button
                     type="button"
                     disabled={busy || !(notes[e.id] ?? "").trim()}
-                    onClick={() => act(`/api/cash-owed/${e.id}/paid`, { note: notes[e.id] ?? "" }, `Marked paid. ${e.memberName} has been told.`)}
+                    onClick={() => act(`/api/cash-owed/${e.id}/paid`, { note: notes[e.id] ?? "" }, t({ message: `Marked paid. ${e.memberName} has been told.`, context: "cash owed panel, notice after the treasurer marks an amount paid" }))}
                     className="min-h-9 rounded-full border border-border px-4 py-1.5 text-sm font-medium text-foreground disabled:opacity-40"
                   >
                     <Trans context="CashOwedPanel, button">Mark paid

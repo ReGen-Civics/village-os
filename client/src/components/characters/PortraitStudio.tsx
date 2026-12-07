@@ -42,6 +42,8 @@ import {
 } from "@shared/characterPortraits";
 import type { VillageMoon } from "@shared/villageMoon";
 import { Trans, useLingui } from "@lingui/react/macro";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 /** One row of `character_portraits`, as the studio payload carries it. */
 export interface StudioPortrait {
@@ -67,9 +69,9 @@ export interface StudioPayload {
  * span on somebody's card. `scripts/check-mirror-annotations.mjs` asks for
  * exactly this shape.
  */
-const SOURCE_LABEL: Record<PortraitSource, string> = {
-  forged: "Forged in the village",
-  uploaded: "Your own picture",
+const SOURCE_LABEL: Record<PortraitSource, MessageDescriptor> = {
+  forged: msg({ message: "Forged in the village", context: "portrait studio, what a forged portrait is called" }),
+  uploaded: msg({ message: "Your own picture", context: "portrait studio, what an uploaded portrait is called" }),
 };
 
 /** The longest edge sent to the server. See the note at the top of this file. */
@@ -103,7 +105,7 @@ export default function PortraitStudio({
   onChanged,
   authHeaders,
 }: Props) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -134,7 +136,7 @@ export default function PortraitStudio({
       const res = await fetch(path, init);
       const body = await res.json().catch(() => ({} as any));
       if (!res.ok) {
-        setError(String(body?.message ?? body?.error ?? "That did not save. Try again."));
+        setError(String(body?.message ?? body?.error ?? t({ message: "That did not save. Try again.", context: "portrait studio, a save was refused" })));
         // A refusal still carries the current studio, so the tokens correct
         // themselves even when the action failed.
         if (body?.budget) onChanged(body as StudioPayload);
@@ -143,7 +145,7 @@ export default function PortraitStudio({
       onChanged(body as StudioPayload);
       return body as StudioPayload;
     } catch {
-      setError("That did not reach the village. Try again.");
+      setError(t({ message: "That did not reach the village. Try again.", context: "portrait studio, network failure" }));
       return null;
     } finally {
       setBusy("");
@@ -176,7 +178,7 @@ export default function PortraitStudio({
       "upload",
     );
     if (done) {
-      setNotice("Saved. Only you can see it until you show it on your profile.");
+      setNotice(t({ message: "Saved. Only you can see it until you show it on your profile.", context: "portrait studio, after an upload is saved" }));
       if (preview) URL.revokeObjectURL(preview);
       setPreview(null);
       if (fileInput.current) fileInput.current.value = "";
@@ -236,10 +238,10 @@ export default function PortraitStudio({
         <div className="min-w-[16rem] flex-1">
           {mine?.url ? (
             <p className="text-sm text-sage">
-              {SOURCE_LABEL[mine.source]}.{" "}
+              {i18n._(SOURCE_LABEL[mine.source])}.{" "}
               {published
-                ? "It shows on your public sheet."
-                : "Only you can see it. It stays that way until you show it."}
+                ? t({ message: "It shows on your public sheet.", context: "portrait studio, line under the portrait when it is shown" })
+                : t({ message: "Only you can see it. It stays that way until you show it.", context: "portrait studio, line under the portrait when it is kept private" })}
             </p>
           ) : null}
           {/* Said before the choice, so showing a portrait is a yes to where it goes (the lead, 26 Nov 2026: faces
@@ -263,7 +265,7 @@ export default function PortraitStudio({
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-sage/40 bg-white px-4 py-2 text-sm font-medium text-teal-deep">
               <Upload className="h-4 w-4" aria-hidden="true" />
-              Choose a picture
+              <Trans context="portrait studio, the upload button">Choose a picture</Trans>
               <input
                 ref={fileInput}
                 type="file"
@@ -279,7 +281,7 @@ export default function PortraitStudio({
                 disabled={!!busy}
                 className="min-h-11 rounded-xl bg-teal-deep px-5 py-2 text-sm font-semibold text-white shadow disabled:opacity-50"
               >
-                {busy === "upload" ? "Saving." : "Save this picture"}
+                {busy === "upload" ? t({ message: "Saving.", context: "portrait studio, upload button while saving" }) : t({ message: "Save this picture", context: "portrait studio, upload button" })}
               </button>
             ) : null}
             {mine?.url ? (
@@ -290,7 +292,7 @@ export default function PortraitStudio({
                   disabled={!!busy}
                   className="min-h-11 rounded-xl border border-sage/40 px-4 py-2 text-sm font-medium text-teal-deep disabled:opacity-50"
                 >
-                  {published ? "Keep it to myself" : "Show it on my profile"}
+                  {published ? t({ message: "Keep it to myself", context: "portrait studio, button that hides the portrait from the profile" }) : t({ message: "Show it on my profile", context: "portrait studio, button that shows the portrait on the profile" })}
                 </button>
                 <button
                   type="button"
@@ -347,6 +349,7 @@ interface ForgeProps {
 }
 
 function ForgePanel(p: ForgeProps) {
+  const { t } = useLingui();
   return (
     <div className="mt-5 border-t border-sage/20 pt-4">
       <GrantTokens held={p.held} />
@@ -384,7 +387,7 @@ function ForgePanel(p: ForgeProps) {
               disabled={!!p.busy}
               className="min-h-11 rounded-xl bg-teal-deep px-5 py-2 text-sm font-semibold text-white shadow disabled:opacity-50"
             >
-              {p.busy === "keep" ? "Keeping." : "Keep this one"}
+              {p.busy === "keep" ? t({ message: "Keeping.", context: "portrait studio, forge, keep button while saving" }) : t({ message: "Keep this one", context: "portrait studio, forge, button that keeps the forged picture" })}
             </button>
             <button
               type="button"
@@ -392,7 +395,7 @@ function ForgePanel(p: ForgeProps) {
               disabled={!!p.busy}
               className="min-h-11 rounded-xl border border-sage/40 px-4 py-2 text-sm font-medium text-teal-deep disabled:opacity-50"
             >
-              {p.busy === "discard" ? "Letting go." : "Let it go"}
+              {p.busy === "discard" ? t({ message: "Letting go.", context: "portrait studio, forge, discard button while working" }) : t({ message: "Let it go", context: "portrait studio, forge, button that discards the forged picture" })}
             </button>
           </div>
           <p className="mt-2 text-sm text-sage">
@@ -417,7 +420,7 @@ function ForgePanel(p: ForgeProps) {
               disabled={!!p.busy}
               className="min-h-11 rounded-xl bg-teal-deep px-5 py-2 text-sm font-semibold text-white shadow disabled:opacity-50"
             >
-              {p.busy === "forge" ? "Forging." : "Spend one and forge"}
+              {p.busy === "forge" ? t({ message: "Forging.", context: "portrait studio, forge, confirm button while forging" }) : t({ message: "Spend one and forge", context: "portrait studio, forge, confirm button that spends a gift" })}
             </button>
             <button
               type="button"

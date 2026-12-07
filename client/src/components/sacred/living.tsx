@@ -27,7 +27,7 @@ import { asIcon, Dot, WASH } from "./livingCore";
 
 export { Cell, CellRing, EarthshipDome, LeafCompass, ScarletMacaw, SeedHand, SeedPodHome, SteppingStones, SunLeaf, TreeCrown } from "./livingCore";
 
-const PETAL = "M12 10.2c-1.6-2.6-1.4-5.6 0-6.7 1.4 1.1 1.6 4.1 0 6.7z";
+const PETAL = "M12 10.2c-1.6-2.6-1.4-5.6 0-6.7 1.4 1.1 1.6 4.1 0 6.7z"; // i18n-ok: SVG path data
 
 /** A pea pod, split along its seam with three seeds showing: value as seed that grows (tokens, contributions). */
 function SeedPodDrawing(props: GlyphProps) {
@@ -288,26 +288,26 @@ function SeedDrawing(props: GlyphProps) {
 /* The glyphs, each a drop-in for a lucide icon. */
 export const SeedPod = /* @__PURE__ */ asIcon("SeedPod", SeedPodDrawing);
 export const SeedPin = /* @__PURE__ */ asIcon("SeedPin", SeedPinDrawing);
-export const Bloom = /* @__PURE__ */ asIcon("Bloom", BloomDrawing);
-export const Firefly = /* @__PURE__ */ asIcon("Firefly", FireflyDrawing);
+export const Bloom = /* @__PURE__ */ asIcon("Bloom", BloomDrawing); // i18n-ok: the glyph's component name, not shown
+export const Firefly = /* @__PURE__ */ asIcon("Firefly", FireflyDrawing); // i18n-ok: the glyph's component name, not shown
 export const GrowthRings = /* @__PURE__ */ asIcon("GrowthRings", GrowthRingsDrawing);
 export const CouncilCircle = /* @__PURE__ */ asIcon("CouncilCircle", CouncilCircleDrawing);
-export const Songbird = /* @__PURE__ */ asIcon("Songbird", SongbirdDrawing);
+export const Songbird = /* @__PURE__ */ asIcon("Songbird", SongbirdDrawing); // i18n-ok: the glyph's component name, not shown
 export const WovenBasket = /* @__PURE__ */ asIcon("WovenBasket", WovenBasketDrawing);
-export const Taproot = /* @__PURE__ */ asIcon("Taproot", TaprootDrawing);
-export const Held = /* @__PURE__ */ asIcon("Held", HeldDrawing);
+export const Taproot = /* @__PURE__ */ asIcon("Taproot", TaprootDrawing); // i18n-ok: the glyph's component name, not shown
+export const Held = /* @__PURE__ */ asIcon("Held", HeldDrawing); // i18n-ok: the glyph's component name, not shown
 export const SeedGlint = /* @__PURE__ */ asIcon("SeedGlint", SeedGlintDrawing);
 export const TendingHands = /* @__PURE__ */ asIcon("TendingHands", TendingHandsDrawing);
-export const Gourd = /* @__PURE__ */ asIcon("Gourd", GourdDrawing);
-export const Canopy = /* @__PURE__ */ asIcon("Canopy", CanopyDrawing);
+export const Gourd = /* @__PURE__ */ asIcon("Gourd", GourdDrawing); // i18n-ok: the glyph's component name, not shown
+export const Canopy = /* @__PURE__ */ asIcon("Canopy", CanopyDrawing); // i18n-ok: the glyph's component name, not shown
 export const OfferingHands = /* @__PURE__ */ asIcon("OfferingHands", OfferingHandsDrawing);
-export const Splash = /* @__PURE__ */ asIcon("Splash", SplashDrawing);
+export const Splash = /* @__PURE__ */ asIcon("Splash", SplashDrawing); // i18n-ok: the glyph's component name, not shown
 export const SeedEye = /* @__PURE__ */ asIcon("SeedEye", SeedEyeDrawing);
-export const Feather = /* @__PURE__ */ asIcon("Feather", FeatherDrawing);
-export const Sprout = /* @__PURE__ */ asIcon("Sprout", SproutDrawing);
-export const Pines = /* @__PURE__ */ asIcon("Pines", PinesDrawing);
+export const Feather = /* @__PURE__ */ asIcon("Feather", FeatherDrawing); // i18n-ok: the glyph's component name, not shown
+export const Sprout = /* @__PURE__ */ asIcon("Sprout", SproutDrawing); // i18n-ok: the glyph's component name, not shown
+export const Pines = /* @__PURE__ */ asIcon("Pines", PinesDrawing); // i18n-ok: the glyph's component name, not shown
 export const MushroomNetwork = /* @__PURE__ */ asIcon("MushroomNetwork", MushroomNetworkDrawing);
-export const Gathering = /* @__PURE__ */ asIcon("Gathering", GatheringDrawing);
-export const Sunrise = /* @__PURE__ */ asIcon("Sunrise", SunriseDrawing);
+export const Gathering = /* @__PURE__ */ asIcon("Gathering", GatheringDrawing); // i18n-ok: the glyph's component name, not shown
+export const Sunrise = /* @__PURE__ */ asIcon("Sunrise", SunriseDrawing); // i18n-ok: the glyph's component name, not shown
 export const HeartLeaf = /* @__PURE__ */ asIcon("HeartLeaf", HeartLeafDrawing);
-export const Seed = /* @__PURE__ */ asIcon("Seed", SeedDrawing);
+export const Seed = /* @__PURE__ */ asIcon("Seed", SeedDrawing); // i18n-ok: the glyph's component name, not shown

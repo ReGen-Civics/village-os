@@ -22,18 +22,21 @@ import { useModuleOn } from "@/modules/ModuleProvider";
 import { readPeopleGeneKeys } from "@/lib/geneKeysApi";
 import { EYEBROW, HINT } from "./ui";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 export interface CircleHolder {
   id: string;
   name: string;
 }
 
-const TYPE_PLURAL: Record<string, string> = {
-  Generator: "Generators",
-  "Manifesting Generator": "Manifesting Generators",
-  Projector: "Projectors",
-  Manifestor: "Manifestors",
-  Reflector: "Reflectors",
+// Keyed by the type's name as the server sends it; the plural is what a count above one says.
+const TYPE_PLURAL: Record<string, MessageDescriptor> = {
+  Generator: msg({ message: "Generators", context: "circle lines, a Human Design type said in the plural" }),
+  "Manifesting Generator": msg({ message: "Manifesting Generators", context: "circle lines, a Human Design type said in the plural" }),
+  Projector: msg({ message: "Projectors", context: "circle lines, a Human Design type said in the plural" }),
+  Manifestor: msg({ message: "Manifestors", context: "circle lines, a Human Design type said in the plural" }),
+  Reflector: msg({ message: "Reflectors", context: "circle lines, a Human Design type said in the plural" }),
 };
 
 export default function CircleLines({ holders }: { holders: CircleHolder[] }) {
@@ -114,7 +117,7 @@ export default function CircleLines({ holders }: { holders: CircleHolder[] }) {
         <p className={EYEBROW}><Trans context="CircleLines, p">How this circle works best</Trans></p>
         <p className="text-foreground">
           {Array.from(types.entries())
-            .map(([t, c]) => `${c} ${c === 1 ? t : TYPE_PLURAL[t] ?? t}`)
+            .map(([type, c]) => `${c} ${c === 1 || !TYPE_PLURAL[type] ? type : i18n._(TYPE_PLURAL[type])}`)
             .join(" · ")}
         </p>
         {types.has("Generator") || types.has("Manifesting Generator") ? (

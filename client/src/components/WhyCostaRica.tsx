@@ -6,7 +6,7 @@ import {
 import { Canopy, CouncilCircle, Pines, SeedPin } from "@/components/sacred/living";
 import { useVillageContent } from "@/hooks/useVillageContent";
 import { CARD, EYEBROW, HINT, LEDE, RING } from "@/components/journey/look";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 /**
  * The village's own legal, tax and residency environment (S2 brochure lane,
@@ -59,6 +59,7 @@ interface LegalContent {
 }
 
 export default function WhyCostaRica() {
+  const { t } = useLingui();
   const { content, loading, isPlaceholder } = useVillageContent<LegalContent>("legal");
   const overview = content?.jurisdictionOverview;
   const points = overview?.points?.filter((p) => p?.title && p?.body) ?? [];
@@ -110,7 +111,7 @@ export default function WhyCostaRica() {
             <Trans context="WhyCostaRica, p">Location & Context
           </Trans></p>
           <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-3">
-            {overview?.heading || "Legal, Tax and Residency Context"}
+            {overview?.heading || t({ message: "Legal, Tax and Residency Context", context: "why Costa Rica, heading when the village has written none" })}
           </h2>
           {overview?.intro && (
             <p className={`${LEDE} mx-auto`}>{overview.intro}</p>

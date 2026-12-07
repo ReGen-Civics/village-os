@@ -8,12 +8,13 @@
  */
 import { useState } from "react";
 import { Copy } from "lucide-react";
+import { useLingui } from "@lingui/react/macro";
 import { useVillageName } from "@/hooks/useVillageName";
 import { roleCardPrompt } from "@shared/roleCardPrompt";
 import { write } from "@shared/roleCardText";
 import type { ProposalOut } from "./proposalApi";
 import type { OrgView } from "./StepRoles";
-import { RC_WORDS } from "./roleCardWords";
+import { useRoleCardWords } from "./roleCardWordsMirror";
 import { FOCUS, LEDE, PANEL, SECONDARY } from "./parts";
 
 /** The draft as a card, or null when it holds nothing to start from yet. */
@@ -40,26 +41,28 @@ export async function copyText(text: string): Promise<boolean> {
 }
 
 export default function OwnAiPrompt({ proposal, org }: { proposal: ProposalOut; org: OrgView | null | "failed" }) {
-  const village = useVillageName("This village");
+  const RCW = useRoleCardWords();
+  const { t } = useLingui();
+  const village = useVillageName(t({ message: "This village", context: "role proposal, design a role with one's own AI: the village's name before it is known" }));
   const [said, setSaid] = useState<string | null>(null);
   const prompt = promptFor(proposal, org, village);
-  const copy = async () => setSaid((await copyText(prompt)) ? RC_WORDS.copied : RC_WORDS.copyFailed);
+  const copy = async () => setSaid((await copyText(prompt)) ? RCW.copied : RCW.copyFailed);
   return (
     <details className={`${PANEL} grid gap-3`} data-own-ai="">
-      <summary className={`flex min-h-[44px] cursor-pointer items-center font-display text-lg font-bold text-foreground ${FOCUS}`}>{RC_WORDS.ownAi}</summary>
+      <summary className={`flex min-h-[44px] cursor-pointer items-center font-display text-lg font-bold text-foreground ${FOCUS}`}>{RCW.ownAi}</summary>
       <div className="mt-2 grid gap-3">
-        <p className={LEDE}>{RC_WORDS.ownAiLede}</p>
+        <p className={LEDE}>{RCW.ownAiLede}</p>
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={() => void copy()} className={SECONDARY} data-copy-prompt="">
             <Copy className="h-4 w-4" aria-hidden="true" />
-            {RC_WORDS.copyPrompt}
+            {RCW.copyPrompt}
           </button>
           <span role="status" aria-live="polite" className="text-sm text-muted-foreground">
             {said}
           </span>
         </div>
         <details>
-          <summary className={`inline-flex min-h-[44px] cursor-pointer items-center text-sm font-medium text-muted-foreground ${FOCUS}`}>{RC_WORDS.readPrompt}</summary>
+          <summary className={`inline-flex min-h-[44px] cursor-pointer items-center text-sm font-medium text-muted-foreground ${FOCUS}`}>{RCW.readPrompt}</summary>
           <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted p-3 text-xs text-foreground" data-prompt-text="">
             {prompt}
           </pre>

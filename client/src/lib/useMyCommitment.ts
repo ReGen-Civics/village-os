@@ -7,6 +7,8 @@
  * behaves as it did before: nothing hidden, nothing reordered.
  */
 import { useCallback, useEffect, useState } from "react";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { authToken } from "@/lib/gameApi";
 import type { CommitmentPeriod, MemberCommitment } from "@shared/commitment";
 
@@ -56,11 +58,11 @@ export function useMyCommitment(signedIn: boolean): {
     try {
       const r = await fetch("/api/me/commitment", { method: "POST", headers: headers(), body: JSON.stringify(next) });
       const d = await r.json().catch(() => null);
-      if (!r.ok) return { ok: false as const, error: String(d?.error ?? "That did not save. Try again.") };
+      if (!r.ok) return { ok: false as const, error: String(d?.error ?? i18n._(msg({ message: "That did not save. Try again.", context: "my commitment, a save was refused with no sentence" }))) };
       setAnswer(readAnswer(d));
       return { ok: true as const };
     } catch {
-      return { ok: false as const, error: "That did not save. Try again." };
+      return { ok: false as const, error: i18n._(msg({ message: "That did not save. Try again.", context: "my commitment, a save did not arrive" })) };
     }
   }, []);
   return { pct: answer.now?.pct ?? null, now: answer.now, history: answer.history, loaded, say };

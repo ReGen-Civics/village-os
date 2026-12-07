@@ -35,7 +35,7 @@ export function landingReading(
     ended: false,
     remainingMs: c.remainingMs,
     text: say._(msg({ message: `${left} until it takes effect`, context: "decision page, the countdown to a decision taking effect, under the clock, with the time left" })),
-    reading: c.reading.replace(/ left to vote$/, " until it takes effect"),
+    reading: c.span + " until it takes effect",
   };
 }
 

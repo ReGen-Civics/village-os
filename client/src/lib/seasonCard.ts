@@ -18,6 +18,8 @@
  *
  * No ranking and no percentages, here or anywhere on the card.
  */
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import { formatMoney } from "@shared/money";
 import { CONTRIBUTION_WORDS, type SeasonSummary, type ShareChoices, type SummaryTokenLine } from "@shared/seasonSummary";
 
@@ -46,19 +48,28 @@ const monthYear = (iso: string) => {
 
 /** The season's span in words, the turn day being the first day of the next. */
 export function seasonSpan(s: SeasonSummary["season"]): string {
-  if (!s.endedOn) return `Since ${monthYear(s.startsOn)}`;
+  if (!s.endedOn) {
+    const since = monthYear(s.startsOn);
+    return i18n._(msg({ message: `Since ${since}`, context: "season card, the span of a season still running" }));
+  }
   const from = monthYear(s.startsOn);
   const last = new Date(`${s.endedOn}T12:00:00Z`);
   last.setUTCDate(last.getUTCDate() - 1);
   const to = monthYear(last.toISOString().slice(0, 10));
-  return from === to ? from : `${from} to ${to}`;
+  return from === to ? from : i18n._(msg({ message: `${from} to ${to}`, context: "season card, the span of a season that ended" }));
 }
 
 /** A role's term in words. */
 export function termText(term: { from: string; to: string | null } | null | undefined): string {
   if (!term) return "";
   const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-  return term.to ? `${day(term.from)} to ${day(term.to)}` : `since ${day(term.from)}`;
+  if (term.to) {
+    const from = day(term.from);
+    const to = day(term.to);
+    return i18n._(msg({ message: `${from} to ${to}`, context: "season card, a role term with an end" }));
+  }
+  const from = day(term.from);
+  return i18n._(msg({ message: `since ${from}`, context: "season card, a role term still running" }));
 }
 
 /** `thanksName` is the village's own name for its recognition token (`useTokenName`). */
@@ -66,28 +77,32 @@ export function seasonCardModel(s: SeasonSummary, choices: ShareChoices, thanksN
   const who = firstName(s.member.name);
   const stats: SeasonCardModel["stats"] = [];
   if (choices.earnings) {
-    if (s.tokens.length) stats.push({ label: "Earned", value: tokenText(s.tokens) });
-    if (s.voice.length) stats.push({ label: "Voice", value: tokenText(s.voice) });
+    if (s.tokens.length) stats.push({ label: i18n._(msg({ message: "Earned", context: "season card, stat label for tokens earned" })), value: tokenText(s.tokens) });
+    if (s.voice.length) stats.push({ label: i18n._(msg({ message: "Voice", context: "season card, stat label for voice earned" })), value: tokenText(s.voice) });
   }
   if (choices.cash && s.cash.length) {
-    stats.push({ label: "Cash", value: s.cash.map((c) => formatMoney(c.earnedMinor, c.currency)).join(", ") });
+    stats.push({ label: i18n._(msg({ message: "Cash", context: "season card, stat label for cash earned" })), value: s.cash.map((c) => formatMoney(c.earnedMinor, c.currency)).join(", ") });
   }
   if (choices.gratitude && (s.gratitude.sentNotes || s.gratitude.receivedNotes)) {
+    const sent = s.gratitude.sentNotes;
+    const received = s.gratitude.receivedNotes;
     stats.push({
       label: thanksName,
-      value: `${s.gratitude.sentNotes} sent, ${s.gratitude.receivedNotes} received`,
+      value: i18n._(msg({ message: `${sent} sent, ${received} received`, context: "season card, notes sent and received" })),
     });
   }
   const work = [
-    s.counts.quests ? `${s.counts.quests} ${s.counts.quests === 1 ? "quest" : "quests"}` : "",
-    s.counts.roles ? `${s.counts.roles} ${s.counts.roles === 1 ? "role" : "roles"}` : "",
-    s.counts.proposals ? `${s.counts.proposals} ${s.counts.proposals === 1 ? "proposal adopted" : "proposals adopted"}` : "",
+    s.counts.quests ? i18n._(msg({ message: plural(s.counts.quests, { one: "# quest", other: "# quests" }), context: "season card, work done, quests" })) : "",
+    s.counts.roles ? i18n._(msg({ message: plural(s.counts.roles, { one: "# role", other: "# roles" }), context: "season card, work done, roles" })) : "",
+    s.counts.proposals ? i18n._(msg({ message: plural(s.counts.proposals, { one: "# proposal adopted", other: "# proposals adopted" }), context: "season card, work done, proposals" })) : "",
   ].filter(Boolean);
-  if (work.length) stats.push({ label: "Work", value: work.join(", ") });
+  if (work.length) stats.push({ label: i18n._(msg({ message: "Work", context: "season card, stat label for work done" })), value: work.join(", ") });
 
   return {
     eyebrow: `${s.season.name} · ${seasonSpan(s.season)}`,
-    title: who ? `${who}'s season` : "My season",
+    title: who
+      ? i18n._(msg({ message: `${who}'s season`, context: "season card, title with the member's first name" }))
+      : i18n._(msg({ message: "My season", context: "season card, title with no name" })),
     stats,
     top: s.top.map((c) => ({
       kind: CONTRIBUTION_WORDS[c.kind],
@@ -96,7 +111,7 @@ export function seasonCardModel(s: SeasonSummary, choices: ShareChoices, thanksN
     })),
     // A badge that grew is a fuller flower, never "x3" (the prune, C15): the card names it once.
     badges: s.badges.map((b) => b.name),
-    footer: "Thank you for the season",
+    footer: i18n._(msg({ message: "Thank you for the season", context: "season card, footer line" })),
   };
 }
 
@@ -128,7 +143,7 @@ export function paletteFrom(el: Element | null): CardPalette {
     gold: v("--sheet-notice", "#dfab4d"),
     goldLit: v("--sheet-earned-lit", "#f2ce85"),
     edge: v("--border", "#6d8175"),
-    display: v("--card-display", "Georgia, serif"),
+    display: v("--card-display", "Georgia, serif"), // i18n-ok: a CSS font stack, not words
     body: v("--card-body", "system-ui, sans-serif"),
   };
 }

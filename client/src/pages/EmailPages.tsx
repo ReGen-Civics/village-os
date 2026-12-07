@@ -36,7 +36,7 @@ import {
 } from "@shared/comms/preferences";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
-import type { MessageDescriptor } from "@lingui/core";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import type { PermissionKind, SuppressionReason } from "@shared/comms/kinds";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput from "@/components/form/MicInput";
@@ -44,8 +44,8 @@ import MicInput from "@/components/form/MicInput";
 /** The signed link from the address bar, or "". */
 const tokenFromUrl = (): string => new URLSearchParams(window.location.search).get("t") ?? "";
 
-const NO_LINK = "This page needs the link from an email the village sent you. Open that email and press the link again.";
-const UNREACHABLE = "That did not reach the village. Check your connection and try again.";
+const NO_LINK = msg({ message: "This page needs the link from an email the village sent you. Open that email and press the link again.", context: "email pages, the page was opened without its link" });
+const UNREACHABLE = msg({ message: "That did not reach the village. Check your connection and try again.", context: "email pages, a request did not arrive" });
 
 interface Answer {
   ok: boolean;
@@ -63,11 +63,14 @@ async function call(path: string, token: string, init?: { method: string; body?:
     });
     return { ok: res.ok, status: res.status, body: await res.json().catch(() => null) };
   } catch {
-    return { ok: false, status: 0, body: { error: UNREACHABLE } };
+    return { ok: false, status: 0, body: { error: i18n._(UNREACHABLE) } };
   }
 }
 
 const errorOf = (a: Answer, fallback: string): string => String(a.body?.error ?? a.body?.message ?? "").trim() || fallback;
+
+/** The reason a change was refused, then the one fact that stays true: nothing moved. */
+const unchanged = (reason: string): string => i18n._(msg({ message: `${reason} Nothing changed.`, context: "email pages, a change was refused and nothing moved" }));
 
 const dateWords = (iso: string): string =>
   new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
@@ -192,7 +195,7 @@ export function PreferencesPanel({ token, onVillage }: { token: string; onVillag
       if (a.ok && a.body?.view) {
         setView(a.body.view);
         onVillage?.(a.body.view.village);
-      } else setError(errorOf(a, NO_LINK));
+      } else setError(errorOf(a, i18n._(NO_LINK)));
     });
   }, [token, onVillage]);
 
@@ -205,7 +208,7 @@ export function PreferencesPanel({ token, onVillage }: { token: string; onVillag
       setBusy(false);
       if (!a.ok) {
         // The switch never moved: the page shows what the server holds.
-        setError(`${errorOf(a, UNREACHABLE)} Nothing changed.`);
+        setError(unchanged(errorOf(a, i18n._(UNREACHABLE))));
         return;
       }
       setView(a.body.view);
@@ -215,7 +218,7 @@ export function PreferencesPanel({ token, onVillage }: { token: string; onVillag
     [token],
   );
 
-  if (!token) return <p className="text-sm text-muted-foreground">{NO_LINK}</p>;
+  if (!token) return <p className="text-sm text-muted-foreground">{i18n._(NO_LINK)}</p>;
   if (!view) return error ? <Problem text={error} /> : <p className="text-sm text-muted-foreground"><Trans context="EmailPages, p">Loading your choices...</Trans></p>;
 
   const paused = view.pausedUntil && Date.parse(view.pausedUntil) > Date.now();
@@ -256,7 +259,7 @@ export function PreferencesPanel({ token, onVillage }: { token: string; onVillag
               themselves.
             </Trans></p>
             <button type="button" className={quietButton} disabled={busy} onClick={() => void change({ pause: !paused })}>
-              {paused ? "Start again now" : `Pause for ${PAUSE_DAYS} days`}
+              {paused ? t({ message: "Start again now", context: "email preferences, the pause button when paused" }) : t({ message: `Pause for ${PAUSE_DAYS} days`, context: "email preferences, the pause button" })}
             </button>
           </div>
 
@@ -324,7 +327,7 @@ export function EmailUnsubscribe() {
     if (!token) return;
     void call("/api/comms/unsubscribe", token).then((a) => {
       if (a.ok && a.body?.view) setView(a.body.view);
-      else setError(errorOf(a, NO_LINK));
+      else setError(errorOf(a, i18n._(NO_LINK)));
     });
   }, [token]);
 
@@ -333,16 +336,16 @@ export function EmailUnsubscribe() {
     setError("");
     const a = await call("/api/comms/unsubscribe", token, { method: "POST" });
     setBusy(false);
-    if (!a.ok) return setError(`${errorOf(a, UNREACHABLE)} Nothing changed.`);
-    setDone(String(a.body?.sentence ?? "Done."));
+    if (!a.ok) return setError(unchanged(errorOf(a, i18n._(UNREACHABLE))));
+    setDone(String(a.body?.sentence ?? t({ message: "Done.", context: "email unsubscribe, confirmation when the server sent no sentence" })));
   };
 
-  const what = view ? (view.kind === "all" ? "every email" : view.label.toLowerCase()) : "";
+  const what = view ? (view.kind === "all" ? t({ message: "every email", context: "email unsubscribe, what will stop, inside a sentence" }) : view.label.toLowerCase()) : "";
   const choices = view?.preferencesToken ? `/email/preferences?t=${encodeURIComponent(view.preferencesToken)}` : null;
   return (
     <Shell title={view ? (view.kind === "all" ? t({ message: "Stop every email?", context: "EmailPages, title" }) : t({ message: `Stop ${what}?`, context: "EmailPages, title" })) : t({ message: "Unsubscribe", context: "EmailPages, title" })}>
       {!token ? (
-        <p className="text-sm text-muted-foreground">{NO_LINK}</p>
+        <p className="text-sm text-muted-foreground">{i18n._(NO_LINK)}</p>
       ) : !view ? (
         error ? <Problem text={error} /> : <p className="text-sm text-muted-foreground"><Trans context="EmailPages, p">Loading...</Trans></p>
       ) : (
@@ -356,11 +359,11 @@ export function EmailUnsubscribe() {
             <>
               <p className="text-sm text-card-foreground">
                 {view.kind === "all"
-                  ? `You will stop getting email from ${view.village}, except the kind you ask for, like a password link.`
-                  : `You will stop getting ${what} from ${view.village}. Everything else stays as it is.`}
+                  ? t({ message: `You will stop getting email from ${view.village}, except the kind you ask for, like a password link.`, context: "email unsubscribe, what will stop, every email" })
+                  : t({ message: `You will stop getting ${what} from ${view.village}. Everything else stays as it is.`, context: "email unsubscribe, what will stop, one kind" })}
               </p>
               <button type="button" className={primaryButton} disabled={busy} onClick={() => void confirm()}>
-                {view.kind === "all" ? "Stop every email" : `Stop ${what}`}
+                {view.kind === "all" ? t({ message: "Stop every email", context: "email unsubscribe, the confirm button, every email" }) : t({ message: `Stop ${what}`, context: "email unsubscribe, the confirm button, one kind" })}
               </button>
             </>
           )}
@@ -393,7 +396,7 @@ function ActionPanel({ token, description, onAnswered }: {
     setError("");
     const a = await call("/api/comms/action", token, { method: "POST", body: { choice, text: input ? text : null } });
     setBusy(false);
-    if (!a.ok) return setError(`${errorOf(a, UNREACHABLE)} Nothing changed.`);
+    if (!a.ok) return setError(unchanged(errorOf(a, i18n._(UNREACHABLE))));
     onAnswered(a.body.outcome);
   };
 
@@ -468,7 +471,7 @@ export function EmailAction() {
       if (a.ok && a.body?.description) {
         setPurpose(String(a.body.purpose ?? ""));
         setDescription(a.body.description);
-      } else setError(errorOf(a, NO_LINK));
+      } else setError(errorOf(a, i18n._(NO_LINK)));
     });
   }, [token]);
 
@@ -483,7 +486,7 @@ export function EmailAction() {
   return (
     <Shell title={result?.title ?? description?.title ?? t({ message: "Your answer", context: "EmailPages, title" })}>
       {!token ? (
-        <p className="text-sm text-muted-foreground">{NO_LINK}</p>
+        <p className="text-sm text-muted-foreground">{i18n._(NO_LINK)}</p>
       ) : !shown ? (
         error ? <Problem text={error} /> : <p className="text-sm text-muted-foreground"><Trans context="EmailPages, p">Loading...</Trans></p>
       ) : (
