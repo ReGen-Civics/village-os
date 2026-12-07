@@ -65543,6 +65543,11 @@ msgctxt "the Fire, fixes board: a press that never arrived"
 msgid "That did not reach the village. Check your connection and try again. Nothing changed."
 msgstr "That did not reach the village. Check your connection and try again. Nothing changed."
 
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: change just one of the places the words appear in; after the colon, the note that says where it shows"
+msgid "Only place {n}: {where}"
+msgstr "Only place {n}: {where}"
+
 #: client/src/pages/rites/RitesHub.tsx
 msgctxt "rites"
 msgid "Not now"

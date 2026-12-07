@@ -77284,6 +77284,12 @@ msgctxt "the Fire, fixes board: a press that never arrived"
 msgid "That did not reach the village. Check your connection and try again. Nothing changed."
 msgstr "Eso no llegó a la aldea. Revisa tu conexión e inténtalo de nuevo. No cambió nada."
 
+# needs-native-review: Edit words, each place named by its note, 2026-12-07
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: change just one of the places the words appear in; after the colon, the note that says where it shows"
+msgid "Only place {n}: {where}"
+msgstr "Solo el lugar {n}: {where}"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/rites/RitesHub.tsx
 msgctxt "rites"
