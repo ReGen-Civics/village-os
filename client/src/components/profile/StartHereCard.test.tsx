@@ -10,6 +10,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import { i18n } from "@lingui/core";
 
 const session = vi.hoisted(() => ({
   user: null as null | { id: string; name: string; handle?: string },
@@ -270,6 +271,7 @@ describe("the card's pure rules", () => {
       held: false,
       opens: { via: "stage", stage: "member" },
     })) as unknown as ProgressionCapability[];
+    i18n.loadAndActivate({ locale: "en", messages: {} });
     expect(opensAtMembership(rows)).toBe("Membership opens 4 powers for you here: a one, b two, c three, and more.");
     expect(opensAtMembership(null)).toBe("");
   });

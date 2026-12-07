@@ -93,6 +93,9 @@ import type { GameStagePublic, ProgressionCapability } from "@/lib/gameApi";
 import type { StageRule } from "@shared/gameConfig";
 import PowerHand from "./PowerHand";
 import { Trans, useLingui } from "@lingui/react/macro";
+// A value import of the runtime: the build compiles the English of a file that imports it.
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 
 /**
  * How each rung is reached, in the words a member would use.
@@ -106,14 +109,14 @@ import { Trans, useLingui } from "@lingui/react/macro";
  * membership covenant" here while the seed calls it something of its own, and
  * that village-specific name arrives on `description` where it belongs.
  */
-const REQUIREMENT: Record<Exclude<StageRule["type"], "quests">, string> = {
-  default: "Everyone starts here",
-  account: "Create an account",
-  "training-complete": "Finish community training",
-  membership: "Sign the membership covenant",
-  tokens: "Be paid for something you brought",
-  role: "Hold a role on the org chart",
-  granted: "The village grants this one",
+const REQUIREMENT: Record<Exclude<StageRule["type"], "quests">, MessageDescriptor> = {
+  default: msg({ message: "Everyone starts here", context: "powers climb, what a rung asks for" }),
+  account: msg({ message: "Create an account", context: "powers climb, what a rung asks for" }),
+  "training-complete": msg({ message: "Finish community training", context: "powers climb, what a rung asks for" }),
+  membership: msg({ message: "Sign the membership covenant", context: "powers climb, what a rung asks for" }),
+  tokens: msg({ message: "Be paid for something you brought", context: "powers climb, what a rung asks for" }),
+  role: msg({ message: "Hold a role on the org chart", context: "powers climb, what a rung asks for" }),
+  granted: msg({ message: "The village grants this one", context: "powers climb, what a rung asks for" }),
 };
 
 function requirementOf(
@@ -129,15 +132,17 @@ function requirementOf(
    * because only those gate the rung.
    */
   if (rule.type === "training-complete" && training && training.required > 0) {
-    const unit = training.required === 1 ? "required lesson" : "required lessons";
-    return `${Math.min(training.done, training.required)} of ${training.required} ${unit}`;
+    const lessonsDone = Math.min(training.done, training.required);
+    const lessonsRequired = training.required;
+    return i18n._(msg({ message: `${lessonsDone} of ${plural(lessonsRequired, { one: "# required lesson", other: "# required lessons" })}`, context: "powers climb, progress through the required lessons" }));
   }
-  if (rule.type !== "quests") return REQUIREMENT[rule.type];
-  const unit = rule.min === 1 ? "consented quest" : "consented quests";
+  if (rule.type !== "quests") return i18n._(REQUIREMENT[rule.type]);
+  const questsAsked = rule.min;
   // Progress, when the member's own count is known. A bare "3 consented
   // quests" tells somebody the price and never how much of it they have paid.
-  if (consented === null) return `${rule.min} ${unit}`;
-  return `${Math.min(consented, rule.min)} of ${rule.min} ${unit}`;
+  if (consented === null) return i18n._(msg({ message: plural(questsAsked, { one: "# consented quest", other: "# consented quests" }), context: "powers climb, quests a rung asks for" }));
+  const questsDone = Math.min(consented, questsAsked);
+  return i18n._(msg({ message: `${questsDone} of ${plural(questsAsked, { one: "# consented quest", other: "# consented quests" })}`, context: "powers climb, progress through the quests a rung asks for" }));
 }
 
 type RungState = "walked" | "here" | "ahead";
@@ -203,13 +208,15 @@ function namesOf(names: readonly string[]): string {
 const asYours = (name: string): string => name.replace(/^the\s+/i, "");
 
 function PowerRow({ row, reached }: { row: ProgressionCapability; reached: boolean }) {
+  const { t } = useLingui();
   // SILENCE WHERE THE STRUCTURE ALREADY SAID IT. A power under a rung nobody
   // has reached is visibly out of reach, and the entrusted block's own heading
   // says a role opens everything in it. Labelling all of those "Closed" put the
   // word on the page twenty times and turned a map into a wall. The label is
   // kept for the two states that ARE news: it is yours, or your standing
   // reaches it and it is shut anyway.
-  const standing = row.held ? "Open to you" : reached ? "Closed on your account" : "";
+  const standing = row.held ? t({ message: "Open to you", context: "powers map, a power the member holds" }) : reached ? t({ message: "Closed on your account", context: "powers map, a power the member reaches but is shut" }) : "";
+  const suitNames = namesOf((row.suits ?? []).map((s) => s.name));
   const suits = row.suits ?? [];
   const yours = suits.filter((s) => s.yours).map((s) => asYours(s.name));
   return (
@@ -235,7 +242,7 @@ function PowerRow({ row, reached }: { row: ProgressionCapability; reached: boole
           </span>
         </span>
       ) : suits.length ? (
-        <span className="basis-full text-xs text-muted-foreground">Suits {namesOf(suits.map((s) => s.name))}</span>
+        <span className="basis-full text-xs text-muted-foreground"><Trans context="PowersMap, span">Suits {suitNames}</Trans></span>
       ) : null}
       {/* A HAND, where the server put the power to this member or a hand of
           theirs is still up. PowerHand holds the button and the server's
@@ -325,7 +332,7 @@ export default function PowersMap({
           onClick={() => setShowClosed((v) => !v)}
           className="min-h-11 shrink-0 rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-muted"
         >
-          {showClosed ? "Hide what is closed" : "Show what is closed"}
+          {showClosed ? t({ message: "Hide what is closed", context: "powers map, button that hides closed powers" }) : t({ message: "Show what is closed", context: "powers map, button that shows closed powers" })}
         </button>
       </div>
 
@@ -334,8 +341,8 @@ export default function PowersMap({
           when the button above changes the two lists underneath it. */}
       <p aria-live="polite" className="sr-only">
         {showClosed
-          ? "Showing every power."
-          : "Showing the powers open to you."}
+          ? t({ message: "Showing every power.", context: "powers map, read aloud when every power is shown" })
+          : t({ message: "Showing the powers open to you.", context: "powers map, read aloud when only open powers are shown" })}
       </p>
 
       {/* THE CLIMB AND THE ENTRUSTED LIST, EACH FOLDED (profile overhaul, Direction D): the powers were one
@@ -433,9 +440,7 @@ export default function PowersMap({
           </Trans></p>
           {suitsYou > 0 ? (
             <p className="mt-1 text-sm font-medium text-notice">
-              {suitsYou === 1
-                ? "One of these suits a character you play."
-                : `${suitsYou} of these suit a character you play.`}
+              {t({ message: plural(suitsYou, { one: "One of these suits a character you play.", other: "# of these suit a character you play." }), context: "powers map, how many entrusted powers suit the member's characters" })}
             </p>
           ) : null}
           <ul className="mt-3 space-y-1.5">

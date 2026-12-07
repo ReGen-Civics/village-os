@@ -31,6 +31,7 @@ vi.mock("@/lib/gameApi", async (importOriginal) => {
 });
 
 import { cornerRows } from "@/components/mobile/MobileFab";
+import { i18n } from "@lingui/core";
 import MessageCountBadge, { MESSAGES_UNREAD_URL, readUnread, unreadWords } from "@/components/messages/MessageCountBadge";
 import { sharedByTwo } from "@/components/tasks/TaskCard";
 import { ACCOUNT_MENU } from "@/config/nav";
@@ -43,6 +44,7 @@ const reply = (status: number, body: unknown) =>
 
 const fetchMock = vi.fn();
 beforeEach(() => {
+  i18n.loadAndActivate({ locale: "en", messages: {} });
   session.token = "t";
   // A member: a newcomer is not offered Messages (the front door, 24 Nov 2026).
   session.user = { id: "u-wren", name: "Wren", membershipGranted: true };
