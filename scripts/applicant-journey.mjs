@@ -25,7 +25,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { enterPortal } from "./browser-smoke.mjs";
-import { fillStep, gapsShown, stepNow, walkAndSend, pressNext, tapMissed } from "./lib/applyWalker.mjs";
+import { fillStep, gapsShown, stepNow, walkAndSend, pressNext, tapMissed, trail } from "./lib/applyWalker.mjs";
 
 const STEP_MS = 30_000;
 
@@ -203,7 +203,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
     const args = p.engine === "chromium" && p.voice ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${p.voice}`] : [];
     let browser;
     try {
-      browser = await pw[p.engine].launch({ args });
+      browser = await pw[p.engine].launch({ args, ...(p.engine === "firefox" && process.env.OPEN_PREFS ? { firefoxUserPrefs: JSON.parse(process.env.OPEN_PREFS) } : {}) }); /* temporary */
     } catch (e) {
       record(p.label, "launch", p.optional ? "skipped" : "failed", `the browser would not start: ${String(e?.message ?? e).split("\n")[0].slice(0, 200)}`);
       continue;
@@ -230,6 +230,18 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
       const entered = await enterPortal(ctx, opts, `${p.engine}-${n}`);
       if (entered.status === "failed") record(p.label, "entrance", "failed", entered.detail);
 
+      // OPEN_LOOP (temporary): open the form in a fresh tab, many times; count navigations the browser loses.
+      if (process.env.OPEN_LOOP) {
+        let lost = 0;
+        for (let k = 0; k < Number(process.env.OPEN_LOOP); k++) {
+          const vp = await ctx.newPage();
+          try { await openPage(vp, `${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}&k=${k}`, p.label, "[data-open-proposal]"); }
+          catch (e) { lost++; log(`OLOOP LOST ${k}: ${String(e?.message ?? e).slice(0, 400)}`); }
+          await vp.close();
+        }
+        log(`OLOOP done: ${lost} lost in ${process.env.OPEN_LOOP}`);
+        return;
+      }
       // 1. Continue on an empty step names what is missing and takes the cursor there.
       {
         const page = await ctx.newPage();
