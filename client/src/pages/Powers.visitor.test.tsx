@@ -114,3 +114,77 @@ describe("a powers list that could not be read", () => {
     expect(screen.queryByTestId("powers-list")).toBeNull();
   });
 });
+
+/*
+ * THE ADMIN PHONE PASS (7 Dec 2026): on a phone a member's families start shut but the first, the usual holder and
+ * suggestion lines are said once above the list, and "How a power moves" comes first.
+ */
+const TWO = {
+  families: [{ id: "care", title: "Care of the commons" }, { id: "land", title: "Land and map" }],
+  guidance: { late: "Usually passed last." },
+  powers: [
+    { capability: "story.tell", title: "Tell the village's story", surface: "", consequence: "change the public pages", movable: true, family: "care", guidance: "late", heldBy: null, heldToday: [], stage: null, suggestionsGoTo: "vote" },
+    { capability: "story.keep", title: "Keep the village's story", surface: "", consequence: "keep the public pages", movable: true, family: "care", guidance: "late", heldBy: null, heldToday: [], stage: null, suggestionsGoTo: "vote" },
+    { capability: "map.draw", title: "Draw the map", surface: "", consequence: "draw the map", movable: false, family: "land", guidance: null, heldBy: null, heldToday: [], stage: null, suggestionsGoTo: "vote" },
+  ],
+};
+function serveTwo() {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => ({ ok: true, json: async () => (url === "/api/village/powers" ? TWO : { hands: [] }) }) as Response));
+}
+function screenWidth(px: number) {
+  window.matchMedia = ((q: string) => {
+    const max = /max-width:\s*(\d+)px/.exec(q);
+    return { matches: max ? px <= Number(max[1]) : false, media: q, addEventListener: () => {}, removeEventListener: () => {} } as unknown as MediaQueryList;
+  }) as typeof window.matchMedia;
+}
+
+describe("the powers page on a phone (admin phone pass, 7 Dec 2026)", () => {
+  afterEach(() => {
+    // @ts-expect-error jsdom has no matchMedia; each test sets its own.
+    delete window.matchMedia;
+  });
+
+  it("opens only the first family for a member on a phone", async () => {
+    auth.user = { id: "u1", name: "Wren Example" };
+    auth.token = "tok";
+    screenWidth(390);
+    serveTwo();
+    const { container } = render(<Powers />);
+    await screen.findByText("Tell the village's story");
+    expect(Array.from(container.querySelectorAll("details")).map((d) => d.open)).toEqual([true, false]);
+  });
+
+  it("control: on a wide screen a member's families all start open", async () => {
+    auth.user = { id: "u1", name: "Wren Example" };
+    auth.token = "tok";
+    screenWidth(1280);
+    serveTwo();
+    const { container } = render(<Powers />);
+    await screen.findByText("Tell the village's story");
+    expect(Array.from(container.querySelectorAll("details")).map((d) => d.open)).toEqual([true, true]);
+  });
+
+  it("control: a visitor's families stay shut on a phone too", async () => {
+    screenWidth(390);
+    serveTwo();
+    const { container } = render(<Powers />);
+    await screen.findByText("Tell the village's story");
+    expect(Array.from(container.querySelectorAll("details")).map((d) => d.open)).toEqual([false, false]);
+  });
+
+  it("says the usual holder, the vote and a family's shared guidance once, and How a power moves first", async () => {
+    auth.user = { id: "u1", name: "Wren Example" };
+    auth.token = "tok";
+    serveTwo();
+    render(<Powers />);
+    await screen.findByText("Tell the village's story");
+    expect(screen.queryByText(/The admin panel looks after this one/)).toBeNull();
+    expect(screen.queryByText(/A suggested change to this goes to/)).toBeNull();
+    expect(screen.getAllByText("Usually passed last.")).toHaveLength(1);
+    // A power that cannot move is not the usual, so its own card says so.
+    expect(screen.getByText("This one stays with the admin panel for now.")).toBeTruthy();
+    const moves = screen.getByTestId("how-a-power-moves");
+    const list = screen.getByTestId("powers-list");
+    expect(moves.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});

@@ -47,12 +47,12 @@ export default function Breadcrumb({
   ].filter(Boolean);
 
   return (
-    <nav aria-label={t({ message: "Where you are on the map", context: "Breadcrumb, aria-label" })} className="flex items-center gap-1 flex-wrap min-h-9 text-sm" data-power-crumb>
+    <nav aria-label={t({ message: "Where you are on the map", context: "Breadcrumb, aria-label" })} className="flex items-center gap-1 flex-wrap min-h-11 text-sm" data-power-crumb>
       <button
         type="button"
         onClick={() => onFocus(null)}
         aria-current={focusId === null ? "location" : undefined}
-        className={`px-2 py-1 rounded-lg hover:bg-muted ${focusId === null ? "font-semibold text-foreground" : "text-teal-deep"}`}
+        className={`inline-flex min-h-11 items-center px-2 py-1 rounded-lg hover:bg-muted ${focusId === null ? "font-semibold text-foreground" : "text-notice"}`}
       >
         {villageName}
       </button>
@@ -63,7 +63,7 @@ export default function Breadcrumb({
             type="button"
             onClick={() => onFocus(c.id)}
             aria-current={i === chain.length - 1 ? "location" : undefined}
-            className={`px-2 py-1 rounded-lg hover:bg-muted ${i === chain.length - 1 ? "font-semibold text-foreground" : "text-teal-deep"}`}
+            className={`inline-flex min-h-11 items-center px-2 py-1 rounded-lg hover:bg-muted ${i === chain.length - 1 ? "font-semibold text-foreground" : "text-notice"}`}
           >
             {c.name}
           </button>

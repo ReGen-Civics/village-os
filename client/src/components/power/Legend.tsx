@@ -172,7 +172,7 @@ export default function Legend({
           "all hold it", the village's marker on it. Drawn once for the whole
           village; that is the line from pyramid to circle made honest. */}
       <div>
-        <div className="flex justify-between text-[10px] text-muted-foreground mb-1">
+        <div className="flex justify-between text-xs text-muted-foreground mb-1">
           <span><Trans context="Legend, span">one holds it</Trans></span>
           <span><Trans context="Legend, span">all hold it</Trans></span>
         </div>
@@ -185,7 +185,7 @@ export default function Legend({
             />
           )}
         </div>
-        <p className="text-[11px] text-muted-foreground mt-1.5">
+        <p className="text-xs text-muted-foreground mt-1.5">
           {shape ? (
             <>
               <span className="font-semibold text-foreground">{shape.label}.</span>{" "}
@@ -203,11 +203,11 @@ export default function Legend({
             type="button"
             onClick={() => setGlossOpen((v) => !v)}
             aria-expanded={glossOpen}
-            className="text-xs bg-teal-deep/10 text-teal-deep px-2.5 py-1 rounded-full font-medium hover:bg-teal-deep/20"
+            className="inline-flex min-h-11 items-center text-xs bg-teal-deep/10 text-teal-deep px-3 py-1 rounded-full font-medium hover:bg-teal-deep/20"
           >
             <Trans context="Legend, button">Decides by {decides.label.toLowerCase()}</Trans>
           </button>
-          {glossOpen && decideGloss && <p className="text-[11px] text-muted-foreground mt-1.5">{decideGloss}</p>}
+          {glossOpen && decideGloss && <p className="text-xs text-muted-foreground mt-1.5">{decideGloss}</p>}
         </div>
       )}
 
@@ -219,7 +219,7 @@ export default function Legend({
     <div data-power-legend className="bg-card border border-border rounded-xl p-3 w-56 max-w-full text-left shadow-sm">
       <button
         type="button"
-        className="md:hidden w-full flex items-center justify-between text-xs font-semibold text-foreground"
+        className="md:hidden w-full min-h-11 flex items-center justify-between text-xs font-semibold text-foreground"
         onClick={() => setOpenOnMobile((v) => !v)}
         aria-expanded={openOnMobile}
       >

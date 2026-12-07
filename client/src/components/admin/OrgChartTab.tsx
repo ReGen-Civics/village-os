@@ -23,7 +23,7 @@
  */
 import CirclePicker from "@/components/circles/CirclePicker";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { msg, plural } from "@lingui/core/macro";
@@ -97,7 +97,7 @@ export function OrgChartTab({ password }: { password: string }) {
   // name. Answered on the seat itself, which is where a steward can see what
   // they are answering about.
   const [seatAsks, setSeatAsks] = useState<SeatClaimAsk[]>([]);
-  const inputCls = "border border-gray-200 rounded-lg px-2 py-1.5 text-sm";
+  const inputCls = "border border-border rounded-lg px-2 py-1.5 text-sm";
 
   const openJournal = async (id: string) => {
     if (journal[id]) { setJournal((p) => { const n = { ...p }; delete n[id]; return n; }); return; }
@@ -318,18 +318,18 @@ export function OrgChartTab({ password }: { password: string }) {
       */}
       {expiring.length > 0 && (
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
-          <p className="font-semibold text-gray-900 text-sm">
+          <p className="font-semibold text-foreground text-sm">
             {expiring.filter((e: any) => e.lapsed).length > 0
               ? `${expiring.filter((e: any) => e.lapsed).length} mandate(s) have run out`
               : "Mandates coming up"}
           </p>
-          <p className="text-xs text-gray-600 mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             <Trans context="OrgChartTab, p">Everyone here is still holding their role and still doing the work. What has run out is the
             agreement to keep doing it unasked.
           </Trans></p>
           <ul className="mt-2 space-y-1">
             {expiring.map((e: any) => (
-              <li key={e.assignmentId} className="text-xs text-gray-800">
+              <li key={e.assignmentId} className="text-xs text-foreground">
                 <span className="font-medium">{e.roleName}</span>
                 {e.holder ? <> held by {e.holder}</> : null}
                 {": "}
@@ -468,24 +468,24 @@ export function OrgChartTab({ password }: { password: string }) {
           return (
             <section aria-label={t({ message: "This circle", context: "org chart section label" })} className="mb-6 rounded-xl border border-border bg-card p-5 shadow-sm">
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2 items-end">
-                <label className="text-xs text-gray-500">Circle name
+                <label className="text-xs text-muted-foreground">Circle name
                   <input value={cd.name ?? ""} className={`${inputCls} w-full mt-1 min-h-[44px]`} disabled={!!c.isExample}
                     onChange={(e) => setCircle({ name: e.target.value })} />
                 </label>
-                <label className="text-xs text-gray-500">Status
+                <label className="text-xs text-muted-foreground">Status
                   <select value={cd.status ?? "active"} className={`${inputCls} w-full mt-1 min-h-[44px]`} disabled={!!c.isExample}
                     onChange={(e) => setCircle({ status: e.target.value })}>
                     {CIRCLE_STATUSES.map((s) => <option key={s} value={s}>{STATUS_WORDS[s]}</option>)}
                   </select>
                 </label>
-                <label className="text-xs text-gray-500 flex items-center gap-2 min-h-[44px] sm:self-end">
+                <label className="text-xs text-muted-foreground flex items-center gap-2 min-h-[44px] sm:self-end">
                   <input type="checkbox" checked={!!cd.isAnchor} disabled={!!c.isExample} onChange={(e) => setCircle({ isAnchor: e.target.checked })} />
                   <span><Trans context="OrgChartTab, span">Anchor circle (shown with an anchor before its name)</Trans></span>
                 </label>
                 {/* THE GOVERNANCE LAYER (0286). The circles map puts a link or
                     lead circle in the middle of the circle it sits inside, and
                     rings the rest by layer, then by the village's own order. */}
-                <label className="text-xs text-gray-500">Governance layer
+                <label className="text-xs text-muted-foreground">Governance layer
                   <select value={cd.layer ?? ""} className={`${inputCls} w-full mt-1 min-h-[44px]`} disabled={!!c.isExample}
                     onChange={(e) => setCircle({ layer: e.target.value || null })}>
                     <option value="">None set, drawn as operating</option>
@@ -497,7 +497,7 @@ export function OrgChartTab({ password }: { password: string }) {
                     list is a choice the save turns down: not the circle
                     itself, nothing already inside it, and no standing
                     example. Empty is the top of the village. */}
-                <label className="text-xs text-gray-500">Sits inside
+                <label className="text-xs text-muted-foreground">Sits inside
                   <select value={cd.parentCircleId ?? ""} className={`${inputCls} w-full mt-1 min-h-[44px]`} disabled={!!c.isExample}
                     onChange={(e) => setCircle({ parentCircleId: e.target.value || null })}>
                     <option value="">The village, at the top</option>
@@ -505,7 +505,7 @@ export function OrgChartTab({ password }: { password: string }) {
                   </select>
                 </label>
                 {/* The circle's lead (Rye, 16 Nov 2026): its coming-soon roles show on that lead's card as "Roles this lead will build". */}
-                <label className="text-xs text-gray-500">{t({ message: "Lead role", context: "admin org chart, the role that leads a circle" })}
+                <label className="text-xs text-muted-foreground">{t({ message: "Lead role", context: "admin org chart, the role that leads a circle" })}
                   <select value={cd.leadRoleId ?? ""} className={`${inputCls} w-full mt-1 min-h-[44px]`} disabled={!!c.isExample}
                     onChange={(e) => setCircle({ leadRoleId: e.target.value || null })} data-testid={`circle-lead-${c.id}`}>
                     <option value="">{t({ message: "No lead", context: "admin org chart, a circle with no lead role" })}</option>
@@ -519,10 +519,10 @@ export function OrgChartTab({ password }: { password: string }) {
               </div>
               {/* A CIRCLE'S PURPOSE CHANGES BY CONSENT (Rye, 2026-10-22): shown here, and
                   proposed on the circle's card, where it goes to the village as an org draft. */}
-              <div className="text-xs text-gray-500 mt-2">
+              <div className="text-xs text-muted-foreground mt-2">
                 <p><Trans context="OrgChartTab, p">Purpose</Trans></p>
-                <p className="text-sm text-gray-700 mt-1">{c.purpose || "No purpose written yet"}</p>
-                <p className="text-[11px] text-gray-500 mt-0.5">
+                <p className="text-sm text-muted-foreground mt-1">{c.purpose || "No purpose written yet"}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
                   <Trans context="OrgChartTab, p">Changes by consent.{" "}
                   <a href={`/circles/${encodeURIComponent(String(c.id))}`} className="inline-flex min-h-[44px] items-center underline">
                     Propose new words on the circle's card
@@ -567,13 +567,13 @@ export function OrgChartTab({ password }: { password: string }) {
                 never add one of its own.
               */}
               <div className="flex flex-wrap gap-2 items-end pt-2 border-t border-gray-50">
-                <label className="text-xs text-gray-500">Add a role to this circle
+                <label className="text-xs text-muted-foreground">Add a role to this circle
                   <input value={newSeat[c.id] ?? ""} placeholder={t({ message: "Welcome Host", context: "OrgChartTab, placeholder" })}
                     className={`${inputCls} mt-1 min-h-[44px]`}
                     onChange={(e) => setNewSeat({ ...newSeat, [c.id]: e.target.value })} />
                 </label>
                 <button
-                  className="text-sm border border-gray-200 rounded-lg px-3 py-2 min-h-[44px] disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-teal-deep"
+                  className="text-sm border border-border rounded-lg px-3 py-2 min-h-[44px] disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-teal-deep"
                   disabled={!String(newSeat[c.id] ?? "").trim()}
                   onClick={async () => {
                     const ok = await call("/admin/org/roles", { name: String(newSeat[c.id]).trim(), circleId: c.id, seats: 1 });
@@ -603,29 +603,29 @@ export function OrgChartTab({ password }: { password: string }) {
         ])}
         <section aria-label={t({ message: "This role", context: "org chart section label" })} className="rounded-xl border border-border bg-card p-5 shadow-sm">
           <div className="grid sm:grid-cols-4 gap-2 items-end">
-            <label className="text-xs text-gray-500">Role
+            <label className="text-xs text-muted-foreground">Role
               <input value={d.name ?? ""} className={`${inputCls} w-full mt-1`}
                 onChange={(e) => setDraft({ ...draft, [r.id]: { ...d, name: e.target.value } })} />
             </label>
-            <label className="text-xs text-gray-500">Circle
+            <label className="text-xs text-muted-foreground">Circle
               <CirclePicker value={d.circleId ?? ""} className={`${inputCls} w-full mt-1`} circles={circles} onChange={(id) => setDraft({ ...draft, [r.id]: { ...d, circleId: id } })} leading={<option value="">Unplaced</option>} />
             </label>
-            <label className="text-xs text-gray-500">Holds up to
+            <label className="text-xs text-muted-foreground">Holds up to
               <input type="number" min={1} value={d.seats ?? 1} className={`${inputCls} w-full mt-1`}
                 onChange={(e) => setDraft({ ...draft, [r.id]: { ...d, seats: Number(e.target.value) } })} />
             </label>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted-foreground">
               <Trans context="OrgChartTab, p">State<br />
-              <span className="font-medium text-gray-800">{STATE_LABEL[r.state] ?? r.state}</span>
+              <span className="font-medium text-foreground">{STATE_LABEL[r.state] ?? r.state}</span>
               <span className="text-muted-foreground"> · {r.holderCount} of {r.seats}</span></Trans>
             </p>
           </div>
           <div className="grid sm:grid-cols-2 gap-2 mt-2">
-            <label className="text-xs text-gray-500">Aim
+            <label className="text-xs text-muted-foreground">Aim
               <textarea rows={2} value={d.aim ?? ""} className={`${inputCls} w-full mt-1`}
                 onChange={(e) => setDraft({ ...draft, [r.id]: { ...d, aim: e.target.value } })} />
             </label>
-            <label className="text-xs text-gray-500">Domain (what it looks after)
+            <label className="text-xs text-muted-foreground">Domain (what it looks after)
               <textarea rows={2} value={d.domain ?? ""} className={`${inputCls} w-full mt-1`}
                 onChange={(e) => setDraft({ ...draft, [r.id]: { ...d, domain: e.target.value } })} />
             </label>
@@ -643,7 +643,7 @@ export function OrgChartTab({ password }: { password: string }) {
             {/* Both fields carry an explicit aria-label: a wrapping
                 <label> would otherwise name each control with its
                 field name AND the hint under it, run together. */}
-            <label className="text-xs text-gray-500">Key accountabilities, one per line
+            <label className="text-xs text-muted-foreground">Key accountabilities, one per line
               <textarea rows={4} value={(d.accountabilities ?? []).join("\n")} className={`${inputCls} w-full mt-1`}
                 aria-label={t({ message: "Key accountabilities, one per line", context: "OrgChartTab, aria-label" })}
                 aria-describedby={`${r.id}-accountabilities-hint`}
@@ -651,16 +651,16 @@ export function OrgChartTab({ password }: { password: string }) {
                   ...draft,
                   [r.id]: { ...d, accountabilities: e.target.value.split("\n").map((s) => s.trim()).filter(Boolean) },
                 })} />
-              <span id={`${r.id}-accountabilities-hint`} className="block text-[11px] text-muted-foreground mt-0.5">
+              <span id={`${r.id}-accountabilities-hint`} className="block text-xs text-muted-foreground mt-0.5">
                 <Trans context="OrgChartTab, span">The ongoing work the circle counts on this role to keep doing. Listed on /roles.
               </Trans></span>
             </label>
-            <label className="text-xs text-gray-500">Why this role matters
+            <label className="text-xs text-muted-foreground">Why this role matters
               <textarea rows={4} value={d.whyItMatters ?? ""} className={`${inputCls} w-full mt-1`}
                 aria-label={t({ message: "Why this role matters", context: "OrgChartTab, aria-label" })}
                 aria-describedby={`${r.id}-why-hint`}
                 onChange={(e) => setDraft({ ...draft, [r.id]: { ...d, whyItMatters: e.target.value } })} />
-              <span id={`${r.id}-why-hint`} className="block text-[11px] text-muted-foreground mt-0.5">
+              <span id={`${r.id}-why-hint`} className="block text-xs text-muted-foreground mt-0.5">
                 <Trans context="OrgChartTab, span">Shown on /roles under Why This Role Matters.
               </Trans></span>
             </label>
@@ -686,9 +686,9 @@ export function OrgChartTab({ password }: { password: string }) {
           */}
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {(r.holders ?? []).map((h: any) => (
-              <span key={h.assignmentId ?? h.userId ?? h.name} className={`text-xs rounded-full pl-3 pr-1 py-1 inline-flex items-center gap-1 ${h.lapsed ? "bg-amber-50 border border-amber-200" : "bg-gray-100"}`}>
+              <span key={h.assignmentId ?? h.userId ?? h.name} className={`text-xs rounded-full pl-3 pr-1 py-1 inline-flex items-center gap-1 ${h.lapsed ? "bg-amber-50 border border-amber-200" : "bg-muted"}`}>
                 {h.name}
-                {h.focus && <span className="text-gray-600"> · {h.focus}</span>}
+                {h.focus && <span className="text-muted-foreground"> · {h.focus}</span>}
                 {h.kind === "documented" && <span className="text-amber-700"> <Trans context="OrgChartTab, span">· no account yet</Trans></span>}
                 {h.lapsed && (
                   <span className="text-amber-700">
@@ -699,7 +699,7 @@ export function OrgChartTab({ password }: { password: string }) {
                   <button
                     type="button"
                     aria-label={`End ${h.name}'s holding of ${r.name}`}
-                    className="ml-1 min-h-[44px] min-w-[44px] px-2 rounded-full text-gray-600 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-teal-deep"
+                    className="ml-1 min-h-[44px] min-w-[44px] px-2 rounded-full text-muted-foreground hover:bg-muted focus:outline-none focus:ring-2 focus:ring-teal-deep"
                     onClick={async () => {
                       const reason = window.prompt(`End ${h.name}'s holding of "${r.name}"? They stay in the record and can be seated again. Reason for the journal (optional):`);
                       if (reason === null) return;
@@ -752,7 +752,7 @@ export function OrgChartTab({ password }: { password: string }) {
             />
             <button
               onClick={() => void openJournal(r.id)}
-              className="text-sm text-gray-500 hover:text-gray-800 px-2 py-2"
+              className="text-sm text-muted-foreground hover:text-foreground px-2 py-2"
             >{journal[r.id] ? "Hide history" : "History"}</button>
           </div>
           {/* What the seat offers whoever holds it, through a draft (PR3). */}
@@ -774,14 +774,14 @@ export function OrgChartTab({ password }: { password: string }) {
             <p className="text-xs text-muted-foreground mt-2"><Trans context="OrgChartTab, p">Reading the history…</Trans></p>
           )}
           {Array.isArray(journal[r.id]) && (
-            <div className="mt-2 border-t border-gray-100 pt-2 space-y-1">
+            <div className="mt-2 border-t border-border pt-2 space-y-1">
               {(journal[r.id] as any[]).length === 0 && (
                 <p className="text-xs text-muted-foreground">
                   <Trans context="OrgChartTab, p">Nothing recorded against this role yet. Changes from here on will show up.
                 </Trans></p>
               )}
               {(journal[r.id] as any[]).map((e) => (
-                <p key={e.id} className="text-xs text-gray-600">
+                <p key={e.id} className="text-xs text-muted-foreground">
                   <span className="text-muted-foreground">{new Date(e.at).toLocaleDateString()}</span>{" "}
                   {e.text}
                   {e.by && <span className="text-muted-foreground"> · {e.by}</span>}
@@ -818,8 +818,9 @@ export function OrgChartTab({ password }: { password: string }) {
           <Suspense fallback={null}>
             <SharedOrgChart frame="embed" source="/api/org/chart" authHeaders={() => authHeaders(password)} roleHref={(id) => `${window.location.pathname}${orgPathSearch(window.location.search, { circle: null, role: id })}`} />
           </Suspense>
-          <details data-org-chart-list className="mt-6">
-            <summary className="cursor-pointer min-h-11 inline-flex items-center text-sm font-semibold text-foreground">
+          <details data-org-chart-list className="group mt-6">
+            <summary className="cursor-pointer min-h-11 inline-flex items-center gap-2 text-sm font-semibold text-foreground list-none [&::-webkit-details-marker]:hidden">
+              <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
               <Trans context="OrgChartTab, the old circle list under the shared chart">The list view: circles, listed roles and links</Trans>
             </summary>
             <div className="mt-3">{circlesLevel}</div>

@@ -13,7 +13,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import SetupNeeded from "./SetupNeeded";
+import SetupNeeded, { asSentence } from "./SetupNeeded";
 
 const dial = {
   ready: false,
@@ -58,12 +58,26 @@ describe("SetupNeeded", () => {
     expect(screen.queryByText(/Turn it on in preview first/)).toBeNull();
   });
 
-  it("sends content to the module page while the module is off, and says why", () => {
-    render(<SetupNeeded moduleId="stays" setup="required" ready={content} lifecycle="off" />);
-    expect(screen.getByRole("link", { name: "Open its settings" }).getAttribute("href")).toBe(
-      "/modules/stays",
-    );
-    expect(screen.getByText(/Turn it on in preview first/)).toBeInTheDocument();
+  it("while the module is off, says the step as one sentence and offers one door to turn it on (admin phone pass, 7 Dec 2026)", () => {
+    const { container } = render(<SetupNeeded moduleId="stays" setup="required" ready={content} lifecycle="off" />);
+    // The module's leaf in the Greenhouse, where its switch is.
+    expect(screen.getByRole("link", { name: "Turn it on" }).getAttribute("href")).toBe("/admin?tab=modules&module=stays");
+    expect(container.textContent).toMatch(/^Post one room and a price first\. Turn it on$/);
+    expect(screen.queryByText(/Turn it on in preview first/)).toBeNull();
+  });
+
+  it("control: with the module's card on this page, the door opens it in place", () => {
+    let opened = "";
+    render(<SetupNeeded moduleId="stays" setup="required" ready={content} lifecycle="off" onOpen={({ moduleId }) => { opened = moduleId; }} />);
+    const door = screen.getByRole("link", { name: "Turn it on" });
+    expect(door.getAttribute("href")).toBe("/modules/stays");
+    door.click();
+    expect(opened).toBe("stays");
+  });
+
+  it("makes the hint one sentence, and leaves a hint that already ends alone", () => {
+    expect(asSentence("Add one tool card first")).toBe("Add one tool card first.");
+    expect(asSentence("Add one tool card first.")).toBe("Add one tool card first.");
   });
 
   it("says out loud that an optional module can go live anyway", () => {

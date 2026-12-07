@@ -17,6 +17,7 @@ import { useState } from "react";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { Trans, useLingui } from "@lingui/react/macro";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { LINK_DOOR } from "@/components/journey/look";
 
 /** The column's width (varchar 600). The server judges it again. */
 const MAX = 600;
@@ -74,13 +75,13 @@ export default function TokenMeaningField({
           autoFocus
           aria-label={t({ message: `What ${name} means`, context: "TokenMeaningField, aria-label" })}
           placeholder={t({ message: "Say in your own words what this token means here", context: "TokenMeaningField, placeholder" })}
-          className="w-full text-sm border border-border rounded-lg px-2 py-1.5"
+          className="w-full text-sm border border-border bg-background text-foreground rounded-lg px-3 py-2"
         />
         <div className="mt-1 flex items-center gap-2">
-          <button type="button" onClick={() => setDraft(null)} className="text-xs text-muted-foreground">
+          <button type="button" onClick={() => setDraft(null)} className="inline-flex min-h-11 items-center text-xs text-muted-foreground">
             <Trans context="TokenMeaningField, button">Cancel
           </Trans></button>
-          <span className={`ml-auto text-[11px] ${length > MAX ? "text-red-600" : "text-muted-foreground"}`}>
+          <span className={`ml-auto text-xs ${length > MAX ? "text-destructive" : "text-muted-foreground"}`}>
             {length}/{MAX}
           </span>
         </div>
@@ -102,7 +103,7 @@ export default function TokenMeaningField({
         <p className="text-xs text-muted-foreground italic"><Trans context="TokenMeaningField, p">Nothing written yet about what this token means here.</Trans></p>
       )}
       {!token.isExample && (
-        <button type="button" onClick={() => setDraft(stored)} className="text-xs text-teal-deep underline">
+        <button type="button" onClick={() => setDraft(stored)} className={`${LINK_DOOR} text-xs`}>
           {stored ? "edit what it means" : "write what it means"}
         </button>
       )}
