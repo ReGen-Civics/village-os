@@ -542,6 +542,7 @@ describe.skipIf(!configured)("an erasure that stops part way", () => {
       "circle-consent-after-tombstone",
       "joining-words-after-tombstone",
       "open-proposals-after-tombstone",
+      "application-drafts-after-tombstone",
       "seat-journal-after-tombstone",
       "seat-claims-after-tombstone",
       "org-seatings-after-tombstone",
