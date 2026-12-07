@@ -43,7 +43,6 @@ import { i18n } from "@lingui/core";
 import { BALLOT_METHODS, VOTE_CHOICES } from "@shared/governanceEngine";
 import { DECISION_OUTCOME_COPY } from "./DecisionOutcome";
 import { VOTER_ROLL_CHOICES, choiceMark } from "./VoterRoll";
-import { i18n } from "@lingui/core";
 import { DECISION_METHOD_TIPS, DECISION_WEIGHT_TIPS } from "@/pages/Decision";
 
 const ROOT = path.resolve(__dirname, "../../../..");
