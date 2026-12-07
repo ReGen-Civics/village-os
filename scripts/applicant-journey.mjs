@@ -109,7 +109,7 @@ async function whatIsDrawn(page) {
  * for, briefly, and when it does not come the requests still in flight are returned by address, type and age, so the
  * line names what held it. A document that never arrives at all is still a failure, with the same list.
  */
-export async function openLink(page, url, { timeout = 30_000, loadMs = 10_000, base = "", expect = null, quiet = null } = {}) {
+export async function openLink(page, url, { timeout = 30_000, loadMs = 10_000, base = "", expect = null } = {}) {
   const inFlight = new Map();
   const started = (r) => inFlight.set(r, Date.now());
   const ended = (r) => inFlight.delete(r);
@@ -141,11 +141,7 @@ export async function openLink(page, url, { timeout = 30_000, loadMs = 10_000, b
     // A new tab starts on about:blank. In Firefox, a navigation sent before that blank page has settled can have its
     // own lifecycle lost: the document arrives whole and the browser never reports it (traced 2 Dec 2026, run 6 of a
     // local loop: "domcontentloaded" at +0.0s, before the request, then 200 at +0.1s and nothing more).
-    if (page.url() === "about:blank") {
-      await page.waitForLoadState("load", { timeout: 5000 }).catch(() => {});
-      // And not while another tab is still loading: wait until no request is in flight anywhere in the browser.
-      if (quiet) await quiet();
-    }
+    if (page.url() === "about:blank") await page.waitForLoadState("load", { timeout: 5000 }).catch(() => {});
     try {
       response = await page.goto(url, { waitUntil: "domcontentloaded", timeout });
     } catch (e) {
@@ -181,54 +177,20 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
   /** openLink, and a line when "load" did not come: what was still loading, so a hang names its cause. */
   /*
    * A page or a context the journey is done with is closed only once the NEXT page has loaded (closeRetired, below).
-   * In Firefox, a fresh tab that navigates while the browser is still busy with a tab that was just closed can lose its
-   * navigation: the server answers at once, the page draws whole, and Playwright never sees it commit, so page.goto
-   * times out and no locator ever matches (train 192, run 47615957265, on the confirm link). Measured on 7 Dec 2026,
-   * the form opened in 300 fresh tabs under CPU load: 15, 16 and 18 lost when each tab was closed and the next opened
-   * at once, and 3 when the next one loaded before the last was closed.
+   * In Firefox, a fresh tab that navigates while the browser is still busy with a tab it has just closed can lose its
+   * navigation: the server answers at once and the page draws whole, but Playwright never sees it commit, so page.goto
+   * times out and no locator ever matches (train 192, run 47615957265, on the confirm link). Measured on 7 Dec 2026, the
+   * form opened in 300 fresh tabs under CPU load: 15, 16 and 18 lost when each tab was closed and the next opened at
+   * once; 3 when the next one loaded before the last was closed. Not zero, and the rest is not a request in flight
+   * either (waiting until none was left still lost 1 in 150): see the pull request for the whole account.
    */
-  /** Every request still in flight in this browser, by context (a stream that never ends is not counted). */
-  const inFlight = new Map();
-  const watchInFlight = (ctx) => {
-    const streaming = (r) => r.resourceType() === "eventsource" || r.resourceType() === "websocket";
-    const pageOf = (r) => { try { return r.frame().page(); } catch { return null; } };
-    ctx.on("request", (r) => streaming(r) || inFlight.set(r, { at: Date.now(), ctx, page: pageOf(r) }));
-    const settled = () => {
-      if (!inFlight.size) for (const wake of quietWaiters.splice(0)) wake();
-    };
-    const done = (r) => {
-      inFlight.delete(r);
-      settled();
-    };
-    ctx.on("requestfinished", done);
-    ctx.on("requestfailed", done);
-    // A closed page, or a closed context, reports nothing more about what it had in flight.
-    ctx.on("page", (pg) => pg.on("close", () => {
-      for (const [r, v] of [...inFlight]) if (v.page === pg) inFlight.delete(r);
-      settled();
-    }));
-    ctx.on("close", () => {
-      for (const [r, v] of [...inFlight]) if (v.ctx === ctx) inFlight.delete(r);
-      settled();
-    });
-  };
-  const quietWaiters = [];
-  /** Wait until nothing is in flight in the browser; bounded, and says what held it when the bound is reached. */
-  const quiet = async (label) => {
-    if (inFlight.size) {
-      let bound;
-      await Promise.race([new Promise((wake) => quietWaiters.push(wake)), new Promise((r) => (bound = setTimeout(r, 15_000)))]);
-      clearTimeout(bound);
-    }
-    if (inFlight.size) record(label, "busy browser", "info", `a fresh tab navigated with ${inFlight.size} request(s) still in flight after 15s: ${[...inFlight.entries()].slice(0, 4).map(([r, v]) => `${r.resourceType()} ${r.url().replace(baseUrl, "").slice(0, 80)} (${((Date.now() - v.at) / 1000).toFixed(1)}s)`).join(" | ")}`);
-  };
   const retiring = [];
   const retire = (x) => retiring.push(x);
   const closeRetired = async () => {
     while (retiring.length) await retiring.shift().close().catch(() => {});
   };
   const openPage = async (pg, url, label, expect = null) => {
-    const r = await openLink(pg, url, { timeout: STEP_MS, base: baseUrl, expect, quiet: process.env.OPEN_QUIET === "0" ? null : () => quiet(label) });
+    const r = await openLink(pg, url, { timeout: STEP_MS, base: baseUrl, expect });
     await closeRetired();
     if (r.unreported) record(label, "navigation unreported", "info", `${url.replace(baseUrl, "").replace(/token=[^&]+/, "token=…").slice(0, 100)}: the page arrived whole, and the browser never reported the navigation`);
     if (r.held.length) record(label, "load held", "info", `${url.replace(baseUrl, "").replace(/token=[^&]+/, "token=…").slice(0, 100)}: the page was drawn after ${(r.documentMs / 1000).toFixed(1)}s, and "load" had not fired 10s later; still loading: ${r.held.join(" | ")}`);
@@ -263,7 +225,6 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
     }
     const contextFor = async (locale = "en-US") => {
       const ctx = await browser.newContext({ ...p.context, extraHTTPHeaders: { "x-forwarded-for": p.ip }, locale });
-      watchInFlight(ctx);
       if (p.engine === "chromium") await ctx.grantPermissions(["microphone"], { origin: baseUrl }).catch(() => {});
       return ctx;
     };
@@ -285,19 +246,6 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
       const entered = await enterPortal(ctx, opts, `${p.engine}-${n}`);
       if (entered.status === "failed") record(p.label, "entrance", "failed", entered.detail);
 
-      // OPEN_LOOP (temporary, not committed): the form in fresh tabs, as the journey now opens and retires them.
-      if (process.env.OPEN_LOOP) {
-        let lost = 0; const T0 = Date.now();
-        for (let k = 0; k < Number(process.env.OPEN_LOOP); k++) {
-          const tk = Date.now() - T0;
-          const vp = await ctx.newPage();
-          try { await openPage(vp, `${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}&k=${k}`, p.label, "[data-open-proposal]"); }
-          catch (e) { lost++; log(`OLOOP LOST ${k} at ${(tk / 1000).toFixed(1)}s: ${String(e?.message ?? e).slice(0, 300)}`); }
-          retire(vp);
-        }
-        log(`OLOOP done: ${lost} lost in ${process.env.OPEN_LOOP}`);
-        return;
-      }
       // 1. Continue on an empty step names what is missing and takes the cursor there.
       {
         const page = await ctx.newPage();
