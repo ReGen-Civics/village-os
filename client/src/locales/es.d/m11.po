@@ -490,12 +490,6 @@ msgid "Hi! Do you remember roughly what time I was born? Morning, afternoon, eve
 msgstr "¡Hola! ¿Recuerda más o menos a qué hora nací? Basta con saber si fue de mañana, tarde, atardecer o noche. Estoy descubriendo mis Gene Keys y la hora cambia el resultado."
 
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
-#: client/src/pages/GratitudeWall.tsx
-msgctxt "gratitude wall, name of the token while the village's own name loads"
-msgid "Recognition"
-msgstr "Reconocimiento"
-
-# needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #: client/src/pages/Housing.tsx
 msgctxt "housing page, the Transferable card when the village states a transfer note"
 msgid "Pass your land share to your children {transferNote}, keeping it in the family."
@@ -1871,12 +1865,6 @@ msgstr "Aún no hay una línea sobre usted."
 
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #: client/src/pages/Profile.tsx
-msgctxt "profile, name of the token while the village's own name loads"
-msgid "Recognition"
-msgstr "Reconocimiento"
-
-# needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
-#: client/src/pages/Profile.tsx
 msgctxt "profile, quick links"
 msgid "Circles"
 msgstr "Círculos"
@@ -2024,12 +2012,6 @@ msgstr "{0}. Su hoja está abierta."
 msgctxt "public profile, announced to screen readers while loading"
 msgid "Looking for that member."
 msgstr "Buscando a esa persona."
-
-# needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
-#: client/src/pages/PublicProfile.tsx
-msgctxt "public profile, name of the token while the village's own name loads"
-msgid "Recognition"
-msgstr "Reconocimiento"
 
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #: client/src/pages/PublicProfile.tsx

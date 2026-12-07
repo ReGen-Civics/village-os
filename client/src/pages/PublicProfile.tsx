@@ -86,7 +86,8 @@ export default function PublicProfile() {
    */
   const [archetypesServed, setArchetypes] = useState<Archetype[]>([]);
   const archetypes = useArchetypesInLanguage(archetypesServed); // the village's class words in the reader's language
-  const tokenName = useTokenName(t({ message: "Recognition", context: "public profile, name of the token while the village's own name loads" }));
+  // i18n-ok: the token kind key; the village's own name for it comes from the config
+  const tokenName = useTokenName("Recognition");
   /**
    * Their badges, for the flower round the portrait. The public card shows only
    * the ones they chose to feature; the roster behind it shows every one the

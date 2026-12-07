@@ -145,7 +145,8 @@ export default function Profile() {
   const { t } = useLingui();
   const storyShown = useStoryPageShown();
   const [, navigate] = useLocation();
-  const tokenName = useTokenName(t({ message: "Recognition", context: "profile, name of the token while the village's own name loads" }));
+  // i18n-ok: the token kind key; the village's own name for it comes from the config
+  const tokenName = useTokenName("Recognition");
   const { user, loading, updateProfile } = useAuth();
   const redemptionModule = useModule("redemption");
   const sessionsOn = useModuleOn("sessions");
