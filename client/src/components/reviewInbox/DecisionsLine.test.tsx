@@ -9,6 +9,7 @@ import { I18nProvider } from "@lingui/react";
 import { i18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 import DecisionsLine from "./DecisionsLine";
+import type { InboxCounts } from "./useReviewInbox";
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
 const line = (applications: number, applicationsYours: number) =>
@@ -25,5 +26,18 @@ describe("the one count's line, for the proposals it lists", () => {
   });
   it("some wait on the reader: it says how many", () => {
     expect(line(8, 2)).toContain("8 proposals are listed, and are not counted. 2 of them wait on you.");
+  });
+});
+
+describe("the line split for a tile (the Sun Watchtower)", () => {
+  const part = (p: "all" | "count" | "rest", unknown: InboxCounts["unknown"] = []) =>
+    render(<I18nProvider i18n={i18n}><p><DecisionsLine part={p} counts={{ decisions: 0, applications: 5, applicationsYours: 0, blocked: 1, unknown, waiting: 0 }} /></p></I18nProvider>).container.textContent;
+  it("the count with what stands beside it, and the rest, together say the whole line", () => {
+    expect(part("count")).toBe("0 decisions waiting on you. 1 blocked.");
+    expect(part("rest")).toBe("5 proposals are listed for you to read; none waits on you.");
+    expect(part("all")).toBe(`${part("count")} ${part("rest")}`);
+  });
+  it("a queue that did not load goes with the rest, with one space between", () => {
+    expect(part("rest", ["application"])).toBe("5 proposals are listed for you to read; none waits on you. 1 queue did not load, so its number is unknown.");
   });
 });

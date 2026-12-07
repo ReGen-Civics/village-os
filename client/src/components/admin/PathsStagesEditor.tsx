@@ -30,6 +30,24 @@ import {
   type StageField,
 } from "@shared/villagePaths";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { KitTextBox } from "@/components/kit/textBox";
+
+/**
+ * Where each kind of box shows, said ONCE above its group (mobile pass, 7 Dec 2026): the same five lines stood under
+ * every path's boxes and every stage's, eight times and twelve, and pushed the boxes a screen apart on a phone.
+ */
+function WhereEachShows({ boxes }: { boxes: ReadonlyArray<{ label: string; shows: string }> }) {
+  return (
+    <dl className="mb-3 grid gap-1 text-xs text-muted-foreground" data-ps-where="">
+      {boxes.map((b) => (
+        <div key={b.label}>
+          <dt className="inline font-semibold text-foreground">{b.label}: </dt>
+          <dd className="inline">{b.shows}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 type Doc = Record<string, any>;
 type Group = "paths" | "stages" | "ladder";
@@ -64,7 +82,8 @@ function Box({
 }: {
   id: string;
   label: string;
-  shows: string;
+  /** Where the words show. Left out for a box whose group says it once above its boxes. */
+  shows?: string;
   max: number;
   value: string;
   isDefault: boolean;
@@ -73,24 +92,24 @@ function Box({
   onReset: () => void;
 }) {
   const n = charCount(value);
-  const cls = "w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-deep/40";
+  const cls = "min-h-11 w-full px-3 py-2 text-sm border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-deep/40";
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2 mb-1">
         <label htmlFor={id} className="text-xs font-medium text-foreground">{label}</label>
-        <span className={`text-[11px] tabular-nums ${n >= max ? "text-amber-800 font-semibold" : "text-muted-foreground"}`} aria-live="polite">
+        <span className={`text-xs tabular-nums ${n >= max ? "text-amber-800 font-semibold" : "text-muted-foreground"}`} aria-live="polite">
           {n} / {max}
         </span>
       </div>
       {long ? (
-        <textarea id={id} value={value} rows={2} onChange={(e) => onChange(clip(e.target.value, max))} className={`${cls} resize-y`} />
+        <KitTextBox id={id} value={value} rows={2} onChange={(e) => onChange(clip(e.target.value, max))} className={cls} />
       ) : (
         <input id={id} type="text" value={value} onChange={(e) => onChange(clip(e.target.value, max))} className={cls} />
       )}
       <div className="flex items-start justify-between gap-2 mt-0.5">
-        <p className="text-[11px] text-muted-foreground">{shows}</p>
+        {shows ? <p className="text-xs text-muted-foreground">{shows}</p> : <span />}
         {!isDefault && (
-          <button type="button" onClick={onReset} className="shrink-0 inline-flex items-center gap-1 text-[11px] text-teal-deep hover:underline">
+          <button type="button" onClick={onReset} className="shrink-0 inline-flex min-h-11 items-center gap-1 text-xs text-teal-deep hover:underline">
             <Trans context="PathsStagesEditor, button"><RotateCcw className="w-3 h-3" aria-hidden="true" /> Reset to default
           </Trans></button>
         )}
@@ -212,7 +231,7 @@ export default function PathsStagesEditor({ password }: { password: string }) {
         </ul>
       )}
 
-      <p className="mb-4 text-[11px] text-muted-foreground">
+      <p className="mb-4 text-xs text-muted-foreground">
         You can type <code className="text-foreground">{"{village}"}</code> for your village's name and{" "}
         <code className="text-foreground">{"{commitment}"}</code> for what a member signs. The Home page's path cards, the menu and the
         membership letter's path choices keep their own words, in Pages.
@@ -222,11 +241,12 @@ export default function PathsStagesEditor({ password }: { password: string }) {
         <p className="text-sm text-muted-foreground"><Trans context="PathsStagesEditor, p">Loading...</Trans></p>
       ) : (
         <div className="space-y-6">
-          <section aria-labelledby="ps-paths-h" className="bg-card border border-gray-200 rounded-xl p-4">
+          <section aria-labelledby="ps-paths-h" className="bg-card border border-border rounded-xl p-4">
             <h3 id="ps-paths-h" className="text-sm font-bold text-foreground"><Trans context="PathsStagesEditor, h3">Paths</Trans></h3>
-            <p className="text-[11px] text-muted-foreground mb-3">
+            <p className="text-xs text-muted-foreground mb-3">
               <Trans context="PathsStagesEditor, p">The choices on the join form. Each path keeps its journey page and its emails, and you choose the words.
             </Trans></p>
+            <WhereEachShows boxes={PATH_BOXES} />
             <div className="grid gap-3 lg:grid-cols-2">
               {GAME_CONFIG.paths.map((path) => {
                 const shown = typed("paths", path.id, "label") ?? DEFAULTS.paths[path.id].label;
@@ -243,7 +263,6 @@ export default function PathsStagesEditor({ password }: { password: string }) {
                           key={box.field}
                           id={`ps-path-${path.id}-${box.field}`}
                           label={box.label}
-                          shows={box.shows}
                           max={PATH_LIMITS[box.field]}
                           long={box.long}
                           value={own ?? DEFAULTS.paths[path.id][box.field]}
@@ -259,9 +278,9 @@ export default function PathsStagesEditor({ password }: { password: string }) {
             </div>
           </section>
 
-          <section aria-labelledby="ps-stages-h" className="bg-card border border-gray-200 rounded-xl p-4">
+          <section aria-labelledby="ps-stages-h" className="bg-card border border-border rounded-xl p-4">
             <h3 id="ps-stages-h" className="text-sm font-bold text-foreground"><Trans context="PathsStagesEditor, h3">Stages</Trans></h3>
-            <p className="text-[11px] text-muted-foreground mb-3">
+            <p className="text-xs text-muted-foreground mb-3">
               <Trans context="PathsStagesEditor, p">The ladder members climb, in order. You can rename and re-describe every stage. Their order, how each one is earned and
               what each one opens stay as they are, because quests, roles, the library, the exchange and Game Mechanics are tied to them.
             </Trans></p>
@@ -277,6 +296,7 @@ export default function PathsStagesEditor({ password }: { password: string }) {
                 onReset={() => write("ladder", null, "title", undefined)}
               />
             </div>
+            <WhereEachShows boxes={STAGE_BOXES} />
             <ol className="grid gap-3 lg:grid-cols-2">
               {GAME_CONFIG.stages.map((stage, index) => {
                 const shown = typed("stages", stage.id, "name") ?? DEFAULTS.stages[stage.id].name;
@@ -292,7 +312,6 @@ export default function PathsStagesEditor({ password }: { password: string }) {
                           key={box.field}
                           id={`ps-stage-${stage.id}-${box.field}`}
                           label={box.label}
-                          shows={box.shows}
                           max={STAGE_LIMITS[box.field]}
                           value={own ?? DEFAULTS.stages[stage.id][box.field]}
                           isDefault={own === undefined}

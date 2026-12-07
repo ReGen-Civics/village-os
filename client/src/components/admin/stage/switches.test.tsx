@@ -84,6 +84,12 @@ describe("showing the story pages", () => {
     expect(writes()).toHaveLength(0);
   });
 
+  it("control: with the story pages on, the list of pages stays open", async () => {
+    config = { brochurePages: true, brochureHidden: [], brochureOpen: [] };
+    const { container } = draw();
+    expect((container.querySelector("[data-stage-pages-fold]") as HTMLDetailsElement).open).toBe(true);
+  });
+
   it("a page's own switch while the story pages are off asks nothing, and says nothing changes for visitors", async () => {
     answer = { status: 200, body: { enabled: false, hidden: [] } };
     const { container } = draw();
@@ -96,6 +102,8 @@ describe("showing the story pages", () => {
     expect(within(team).queryByRole("button", { name: "Hide this page" })).toBeNull();
     // What the states mean is said once, above the list, never on every row.
     expect(container.querySelectorAll("[data-stage-list-meaning]")).toHaveLength(1);
+    // With the story pages off the rows fold away (admin phone pass, 7 Dec 2026); their switches still work inside.
+    expect((container.querySelector("[data-stage-pages-fold]") as HTMLDetailsElement).open).toBe(false);
     // True to what a press does (end test on built11): a page shown to visitors on its own opens at once, while the rest stay off.
     expect(container.textContent?.match(/A page you show to visitors on its own opens to them at once\./g)).toHaveLength(1);
     expect(container.textContent).not.toContain("changes nothing for visitors");

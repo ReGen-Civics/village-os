@@ -64,7 +64,9 @@ describe("HandoverTab", () => {
     renderTab();
     expect(await screen.findByText("The handover")).toBeInTheDocument();
     expect(await screen.findByText("Who joins the village")).toBeInTheDocument();
-    expect(await screen.findByText("membership.admit")).toBeInTheDocument();
+    // The raw capability key is not shown to a person (admin phone pass, 7 Dec 2026); the card still carries it.
+    expect(screen.queryByText("membership.admit")).toBeNull();
+    expect(document.querySelector('[data-capability="membership.admit"]')).not.toBeNull();
   });
 
   it("asks the holding route for this village's powers, carrying the admin token", async () => {
@@ -476,5 +478,54 @@ describe("HandoverTab: the last power moves the pen (0219)", () => {
     fakeServer();
     const dialog = await openDialogue();
     expect(within(dialog).queryByText(/This is the last of/)).not.toBeInTheDocument();
+  });
+});
+
+/** A screen this many pixels wide, for usePhoneWidth (max-width: 639px). */
+function screenWidth(px: number) {
+  window.matchMedia = ((q: string) => {
+    const max = /max-width:\s*(\d+)px/.exec(q);
+    return { matches: max ? px <= Number(max[1]) : false, media: q, addEventListener: () => {}, removeEventListener: () => {} } as unknown as MediaQueryList;
+  }) as typeof window.matchMedia;
+}
+
+describe("the powers fold into families (admin phone pass, 7 Dec 2026)", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({
+      roles: [],
+      powers: [
+        { capability: "intake.moderate", title: "The forms people send", surface: "The forms", consequence: "read the forms", heldBy: null, movable: true },
+        { capability: "membership.admit", title: "Who joins the village", surface: "The queue", consequence: "let somebody in", heldBy: null, movable: true },
+      ],
+    }) })));
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    // @ts-expect-error jsdom has no matchMedia; each test sets its own.
+    delete window.matchMedia;
+  });
+
+  it("puts each power in its family, a power no family names under Other powers, and says the panel's line once", async () => {
+    renderTab();
+    await screen.findByText("Who joins the village");
+    const families = Array.from(document.querySelectorAll("details[data-handover-family]"));
+    expect(families.map((d) => d.getAttribute("data-handover-family"))).toEqual(["membership", "other"]);
+    expect(within(families[1] as HTMLElement).getByText("Other powers")).toBeInTheDocument();
+    expect(screen.getAllByText(/the admin panel looks after/i)).toHaveLength(1);
+  });
+
+  it("starts every family shut on a phone", async () => {
+    screenWidth(390);
+    renderTab();
+    await screen.findByText("Who joins the village");
+    expect(Array.from(document.querySelectorAll("details[data-handover-family]")).map((d) => (d as HTMLDetailsElement).open)).toEqual([false, false]);
+  });
+
+  it("control: a wide screen opens every family", async () => {
+    screenWidth(1280);
+    renderTab();
+    await screen.findByText("Who joins the village");
+    expect(Array.from(document.querySelectorAll("details[data-handover-family]")).map((d) => (d as HTMLDetailsElement).open)).toEqual([true, true]);
   });
 });

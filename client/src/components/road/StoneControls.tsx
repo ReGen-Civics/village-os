@@ -74,14 +74,22 @@ function Block({ title, children, testId }: { title: string; children: ReactNode
   );
 }
 
-/** The keys waiting for a second person. Drawn on the road itself and on the stones whose keys they are. */
+/**
+ * The keys waiting for a second person. Drawn on the road itself and on the stones whose keys they are. The forest's
+ * frame comes with the card and only with it: when nothing waits, nothing is drawn (an empty frame stood a screen tall
+ * at the foot of the Host stone, mobile pass, 7 Dec 2026).
+ */
+const waitingFrame = (card: ReactNode) => (
+  <div className="sg-world sg-inline rounded-2xl" data-road-control="waiting-keys">
+    {card}
+  </div>
+);
+
 export function WaitingKeysHere() {
   return (
-    <Holding>
-      <div className="sg-world rounded-2xl" data-road-control="waiting-keys">
-        <WaitingKeys />
-      </div>
-    </Holding>
+    <Suspense fallback={null}>
+      <WaitingKeys frame={waitingFrame} />
+    </Suspense>
   );
 }
 
@@ -133,9 +141,15 @@ export default function StoneControls({ stone, token, view, isFounder, onChanged
     : t({ message: "Make this yours", context: "road to launch, the Setup Wizard's steps on a stone" });
   const wizard = steps ? (
     <Block title={wizardTitle} testId="wizard">
-      {/* The wizard draws on Admin's own light sheet, as it does on the Setup tab. */}
-      <div className="admin-root sheet-night rounded-2xl p-4" data-road-wizard={steps.join(" ")}>
-        <SetupWizard password={token} onOpenTab={openTab} only={steps} wordsOn={stone} />
+      {/* The wizard paints with Admin's light grey classes. `admin-root sheet-night` is the scope
+          where Admin's night look (adminNight.css) moves them onto the tokens; the garden's scope inside holds those
+          tokens at the night whatever the visitor's mode, with its own ground under them, as the Stage's board does.
+          Without it, light mode turned the tokens to the day's dark ink on no ground of its own, over the garden's
+          night: the Go live steps read dark on dark (mobile pass, 7 Dec 2026). */}
+      <div className="admin-root sheet-night min-w-0" data-road-wizard={steps.join(" ")}>
+        <div className="garden min-w-0 rounded-2xl p-4">
+          <SetupWizard password={token} onOpenTab={openTab} only={steps} wordsOn={stone} />
+        </div>
       </div>
     </Block>
   ) : null;

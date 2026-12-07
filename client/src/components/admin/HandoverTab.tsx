@@ -14,10 +14,10 @@
  * the empty-role warning (`nobodyHolds`), the confirmation before a power
  * crosses (`HandOverDialog`), and the escalation question in `grant`.
  *
- * NEW COLOUR HERE IS FIXED LIGHT, by ruling. The admin panel is a light-only
- * workspace, so the warning and the dialog pair fixed text with fixed
- * surfaces (`bg-white`, `text-gray-*`, amber). The older cards above them
- * still carry semantic tokens and were left as they were.
+ * COLOUR IS THE SEMANTIC TOKENS (admin phone pass, 7 Dec 2026). The panel
+ * was once light-only and the warning and the dialog carried fixed light
+ * colours; they now draw in the same tokens as the cards, so the night look
+ * reads them too.
  */
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
@@ -32,6 +32,26 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ChevronDown } from "lucide-react";
+import { POWER_FAMILIES, POWER_FAMILY } from "@shared/powerBoard";
+import { usePhoneWidth } from "@/components/calendar/CalendarNotes";
+import { FIELD } from "@/components/journey/look";
+
+/**
+ * THE POWERS IN THEIR FAMILIES (admin phone pass, 7 Dec 2026): forty cards in
+ * one column made this page 16,000px on a phone. Each family folds, shut on a
+ * phone and open on a wide screen. A power the families do not name goes
+ * under `otherTitle`, last, so nothing the server sends is left out.
+ */
+export function handoverFamilies<T extends { capability: string }>(
+  powers: readonly T[],
+  otherTitle: string,
+): Array<{ id: string; title: string; powers: T[] }> {
+  const familyOf = POWER_FAMILY as Record<string, string | undefined>;
+  const known = POWER_FAMILIES.map((f) => ({ id: f.id as string, title: f.title, powers: powers.filter((p) => familyOf[p.capability] === f.id) }));
+  const rest = powers.filter((p) => !familyOf[p.capability]);
+  return [...known, { id: "other", title: otherTitle, powers: rest }].filter((f) => f.powers.length > 0);
+}
 
 /**
  * NOBODY HOLDS THIS ROLE YET.
@@ -73,6 +93,7 @@ const emptyRoleWarning = (roleName: string) =>
  */
 export default function HandoverTab({ password }: { password: string }) {
   const { t } = useLingui();
+  const phone = usePhoneWidth();
   const [data, setData] = useState<any>(null);
   const [picking, setPicking] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState("");
@@ -215,22 +236,31 @@ export default function HandoverTab({ password }: { password: string }) {
           <Trans context="HandoverTab, p">Members read the same list, in their own words, at{" "}
           <Link href="/powers" className="underline">What this village looks after</Link>.
         </Trans></p>
+        <p className="text-sm text-muted-foreground mt-2">
+          <Trans context="HandoverTab, said once above the powers: a power offering a choice of group is the admin panel's today">
+            A power below that offers a choice of group is one the admin panel looks after today.
+          </Trans>
+        </p>
       </div>
 
-      {(data?.powers ?? []).map((p: any) => {
+      {handoverFamilies<any>(data?.powers ?? [], t({ message: "Other powers", context: "HandoverTab, the family for a power no family names" })).map((f) => (
+        <details key={`${f.id}:${phone ? "phone" : "wide"}`} open={!phone} className="group rounded-xl border border-border bg-card" data-handover-family={f.id}>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden">
+            <h3 className="font-display text-lg font-semibold">{f.title}</h3>
+            <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div className="space-y-3 px-3 pb-3 sm:px-5 sm:pb-5">
+      {f.powers.map((p: any) => {
         const holdingRole = p.heldBy ? roles.find((r) => r.id === p.heldBy.roleId) : null;
         const canHold = roles.filter((r) => !r.isExample && (r.capabilities ?? []).includes(p.capability));
         const chosen = picking[p.capability] ?? "";
         const chosenRole = chosen ? roles.find((r) => r.id === chosen) : null;
         return (
-          <div key={p.capability} className="rounded-xl border border-border bg-card p-5">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h3 className="font-semibold">{p.title}</h3>
-                <p className="text-sm text-muted-foreground mt-1">{p.surface}.</p>
-                <p className="text-sm mt-2"><Trans context="HandoverTab, p">Whoever holds this can {p.consequence}.</Trans></p>
-              </div>
-              <code className="text-xs text-muted-foreground shrink-0">{p.capability}</code>
+          <div key={p.capability} className="rounded-xl border border-border bg-muted p-4" data-capability={p.capability}>
+            <div className="min-w-0">
+              <h4 className="font-semibold">{p.title}</h4>
+              <p className="text-sm text-muted-foreground mt-1">{p.surface}.</p>
+              <p className="text-sm mt-2"><Trans context="HandoverTab, p">Whoever holds this can {p.consequence}.</Trans></p>
             </div>
 
             {p.heldBy ? (
@@ -240,7 +270,7 @@ export default function HandoverTab({ password }: { password: string }) {
                   {p.heldBy.byBallot ? "The village voted it across." : "An admin handed it over."}</Trans>
                 </p>
                 <button
-                  className="text-sm underline text-muted-foreground"
+                  className="inline-flex min-h-11 items-center text-sm underline text-muted-foreground"
                   disabled={busy === p.capability}
                   onClick={() => takeBack(p.capability, glassFor === p.capability)}
                 >
@@ -255,12 +285,10 @@ export default function HandoverTab({ password }: { password: string }) {
               </Trans></p>
             ) : (
               <div className="mt-3 space-y-2">
-                <p className="text-sm text-muted-foreground">
-                  <Trans context="HandoverTab, p">The admin panel looks after this one.
-                </Trans></p>
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                   <select
-                    className="border border-border rounded px-2 py-1 text-sm bg-background"
+                    aria-label={t({ message: `Power group for ${p.title}`, context: "HandoverTab, the group picker on one power" })}
+                    className={`${FIELD} text-sm sm:w-auto`}
                     value={chosen}
                     onChange={(e) => setPicking((prev) => ({ ...prev, [p.capability]: e.target.value }))}
                   >
@@ -271,7 +299,7 @@ export default function HandoverTab({ password }: { password: string }) {
                   </select>
                   {chosen && !canHold.some((r) => r.id === chosen) && (
                     <button
-                      className="text-sm px-3 py-1 rounded border border-border"
+                      className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-4 text-sm hover:bg-background"
                       disabled={busy === p.capability}
                       onClick={() => grant(chosen, p.capability)}
                     >
@@ -280,7 +308,7 @@ export default function HandoverTab({ password }: { password: string }) {
                   )}
                   {chosen && canHold.some((r) => r.id === chosen) && (
                     <button
-                      className="text-sm px-3 py-1 rounded bg-primary text-primary-foreground"
+                      className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm text-primary-foreground"
                       disabled={busy === p.capability}
                       onClick={() => setConfirming({ capability: p.capability, roleId: chosen })}
                     >
@@ -289,7 +317,7 @@ export default function HandoverTab({ password }: { password: string }) {
                   )}
                 </div>
                 {chosenRole && nobodyHolds(chosenRole) && (
-                  <p className="text-sm rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+                  <p className="text-sm rounded-lg border border-notice/40 bg-notice/10 px-3 py-2 text-foreground">
                     {emptyRoleWarning(chosenRole.name)}
                   </p>
                 )}
@@ -298,6 +326,9 @@ export default function HandoverTab({ password }: { password: string }) {
           </div>
         );
       })}
+          </div>
+        </details>
+      ))}
 
       <HandOverDialog
         handover={data?.handover ?? null}
@@ -373,14 +404,14 @@ function HandOverDialog({
     !!remaining && remaining.length === 1 && !!power?.capability && remaining[0] === power.capability;
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onCancel(); }}>
-      <DialogContent className="max-w-lg bg-white text-gray-900 border-gray-200">
+      <DialogContent className="max-w-lg bg-card text-foreground border-border">
         <DialogHeader>
-          <DialogTitle className="text-gray-900"><Trans context="HandoverTab, DialogTitle">Is the village ready to hold this power?</Trans></DialogTitle>
-          <DialogDescription className="text-gray-600">
+          <DialogTitle className="text-foreground"><Trans context="HandoverTab, DialogTitle">Is the village ready to hold this power?</Trans></DialogTitle>
+          <DialogDescription className="text-muted-foreground">
             <Trans context="HandoverTab, DialogDescription">{power?.title}. Whoever holds it can {power?.consequence}.
           </Trans></DialogDescription>
         </DialogHeader>
-        <div className="space-y-3 text-sm text-gray-700">
+        <div className="space-y-3 text-sm text-muted-foreground">
           <p>
             <Trans context="HandoverTab, p">{roleName} will hold it. From then on, being an admin no longer passes for
             this power. Whoever sits in {roleName} acts on their own account.
@@ -391,7 +422,7 @@ function HandOverDialog({
             is told.
           </Trans></p>
           {isLastPower && (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+            <p className="rounded-lg border border-notice/40 bg-notice/10 px-3 py-2 text-foreground">
               <Trans context="HandoverTab, p">This is the last of the {handover?.total} powers. Once it crosses, this village
               looks after all of them, and the governing purpose statement becomes the
               village's to change by a vote. You will not be able to rewrite it from here
@@ -399,12 +430,12 @@ function HandOverDialog({
             </Trans></p>
           )}
           {nobodyHolds(role) && (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+            <p className="rounded-lg border border-notice/40 bg-notice/10 px-3 py-2 text-foreground">
               <Trans context="HandoverTab, p">Nobody holds {roleName} yet. Until someone is appointed, the only way
               anyone can use this power is a break-glass.
             </Trans></p>
           )}
-          <p className="text-gray-500">
+          <p className="text-muted-foreground">
             <Trans context="HandoverTab, p">You can bring it back to the admin panel from this tab later, and the
             village sees that on its feed too.
           </Trans></p>
@@ -413,7 +444,7 @@ function HandOverDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="text-sm rounded-lg px-4 py-2 border border-gray-300 text-gray-700"
+            className="text-sm rounded-lg px-4 py-2 border border-border text-muted-foreground"
           >
             <Trans context="HandoverTab, button">Cancel
           </Trans></button>
@@ -421,7 +452,7 @@ function HandOverDialog({
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className="text-sm rounded-lg px-4 py-2 font-medium bg-teal-deep text-white disabled:opacity-40"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-notice px-4 py-2 text-sm font-medium text-background disabled:opacity-40"
           >
             <Trans context="HandoverTab, button">Yes, hand it over
           </Trans></button>

@@ -38,6 +38,7 @@ import {
   seedFrame,
 } from "@shared/land";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { BTN_DANGER, BTN_PRIMARY, TICK } from "@/components/journey/look";
 
 /*
  * THE MAP'S OWN FRAME, and why this screen offers it.
@@ -238,7 +239,7 @@ export default function LandTab({ password }: { password: string }) {
     const s = parcelSlug(newLabel);
     if (!s) return toast.error(t({ message: "Give the piece of land a name with a letter or a number in it.", context: "LandTab, toast" }));
     if (parcels.some((p) => p.slug === s)) {
-      return toast.error(t({ message: "This project already has a parcel by that name.", context: "LandTab, toast" }));
+      return toast.error(t({ message: "This village already has a piece of land by that name.", context: "LandTab, toast" }));
     }
     /*
      * A parcel exists once it has a location. The new one starts selected and
@@ -295,7 +296,7 @@ export default function LandTab({ password }: { password: string }) {
     }
     setParcels((prev) => prev.filter((p) => p.slug !== slug));
     setSlug(DEFAULT_PARCEL_SLUG);
-    toast.success(`${name} is off the project.`);
+    toast.success(t({ message: `${name} is off the map.`, context: "LandTab, toast after a piece of land is removed" }));
     await load();
   };
 
@@ -304,9 +305,9 @@ export default function LandTab({ password }: { password: string }) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-gray-900"><Trans context="LandTab, h2">Where The Land Is</Trans></h2>
-        <p className="text-sm text-gray-500 mt-1">
-          <Trans context="LandTab, p">Put this project on the real map. Paste the coordinates of your land and the village map
+        <h2 className="text-xl font-bold text-foreground"><Trans context="LandTab, h2">Where The Land Is</Trans></h2>
+        <p className="text-sm text-muted-foreground mt-1">
+          <Trans context="LandTab, p">Put this village on the real map. Paste the coordinates of your land and the village map
           draws a photograph of that actual ground underneath it.
         </Trans></p>
       </div>
@@ -317,10 +318,10 @@ export default function LandTab({ password }: { password: string }) {
             <button
               key={p.slug}
               onClick={() => setSlug(p.slug)}
-              className={`text-xs rounded-full px-3 py-1.5 border ${
+              className={`inline-flex min-h-11 items-center text-xs rounded-full px-3 py-1.5 border ${
                 p.slug === slug
-                  ? "bg-teal-deep text-white border-teal-deep"
-                  : "bg-white text-gray-600 border-gray-200"
+                  ? "bg-notice text-background border-notice"
+                  : "bg-card text-muted-foreground border-border"
               }`}
             >
               {p.label || "The land"}
@@ -330,24 +331,24 @@ export default function LandTab({ password }: { password: string }) {
         </div>
       )}
 
-      <div className="border border-gray-200 rounded-xl p-4 space-y-4">
+      <div className="border border-border rounded-xl p-4 space-y-4">
         {parcels.length > 1 && (
           <div>
-            <label className="block text-sm font-medium text-gray-900">
+            <label className="block text-sm font-medium text-foreground">
               <Trans context="LandTab, label">What this piece of land is called
             </Trans></label>
             <input
               value={label}
               onChange={(e) => setLabel(e.target.value)}
               placeholder={t({ message: "North field", context: "LandTab, placeholder" })}
-              className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-2"
+              className="mt-1 w-full text-sm border border-border rounded-lg px-3 py-2"
             />
           </div>
         )}
 
         <div>
-          <label className="block text-sm font-medium text-gray-900"><Trans context="LandTab, label">Location</Trans></label>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <label className="block text-sm font-medium text-foreground"><Trans context="LandTab, label">Location</Trans></label>
+          <p className="text-xs text-muted-foreground mt-0.5">
             <Trans context="LandTab, p">In Google Maps, long-press your land and copy the pair of numbers at the top. A map link
             works too.
           </Trans></p>
@@ -355,10 +356,10 @@ export default function LandTab({ password }: { password: string }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="12.3456, -45.6789"
-            className="mt-1 w-full text-sm border border-gray-200 rounded-lg px-3 py-2 font-mono"
+            className="mt-1 w-full text-sm border border-border rounded-lg px-3 py-2 font-mono"
           />
           {parsed && parsed.ok && (
-            <div className={`mt-1.5 text-xs ${parsed.swap === "none" ? "text-gray-500" : "text-amber-700"}`}>
+            <div className={`mt-1.5 text-xs ${parsed.swap === "none" ? "text-muted-foreground" : "text-notice"}`}>
               Read as {formatName(parsed.format)}:{" "}
               <span className="font-mono">
                 {parsed.lat}, {parsed.lon}
@@ -377,7 +378,7 @@ export default function LandTab({ password }: { password: string }) {
             </div>
           )}
           {parsed && !parsed.ok && (
-            <div className="mt-1.5 text-xs text-red-600">
+            <div className="mt-1.5 text-xs text-destructive">
               {/* Verbatim. This copy is written for the founder and says what to do. */}
               {parsed.message}
               {parsed.suggestion && (
@@ -396,8 +397,8 @@ export default function LandTab({ password }: { password: string }) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-900"><Trans context="LandTab, label">How wide across, in metres</Trans></label>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <label className="block text-sm font-medium text-foreground"><Trans context="LandTab, label">How wide across, in metres</Trans></label>
+          <p className="text-xs text-muted-foreground mt-0.5">
             <Trans context="LandTab, p">How much ground to photograph - not the shape of your parcel, which you draw on the map
             itself.
           </Trans></p>
@@ -405,10 +406,10 @@ export default function LandTab({ password }: { password: string }) {
             value={span}
             onChange={(e) => setSpan(e.target.value)}
             inputMode="numeric"
-            className="mt-1 w-40 text-sm border border-gray-200 rounded-lg px-3 py-2"
+            className="mt-1 w-40 text-sm border border-border rounded-lg px-3 py-2"
           />
           {nearSeedMismatch && (
-            <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            <div className="mt-2 rounded-lg border border-notice/40 bg-notice/10 px-3 py-2 text-xs text-foreground">
               This map's buildings were placed on a frame centred at{" "}
               <span className="font-mono">
                 {SEED.centre.lat.toFixed(5)}, {SEED.centre.lon.toFixed(5)}
@@ -421,13 +422,13 @@ export default function LandTab({ password }: { password: string }) {
             </div>
           )}
           {spanBad && (
-            <div className="mt-1.5 text-xs text-red-600">
-              <Trans context="LandTab, div">Pick a number of metres between {MIN_SPAN_M} and {MAX_SPAN_M}. Most projects sit near{" "}
+            <div className="mt-1.5 text-xs text-destructive">
+              <Trans context="LandTab, div">Pick a number of metres between {MIN_SPAN_M} and {MAX_SPAN_M}. Most villages sit near{" "}
               {DEFAULT_SPAN_M}.
             </Trans></div>
           )}
           {!spanBad && frameDetail && (
-            <p className="mt-1.5 text-xs text-gray-500">
+            <p className="mt-1.5 text-xs text-muted-foreground">
               <Trans context="LandTab, p">About {frameDetail.mpp.toFixed(2)} m per pixel, in a picture {frameDetail.pixels} pixels
               wide.
               {provider?.detailVariesByPlace
@@ -438,18 +439,19 @@ export default function LandTab({ password }: { password: string }) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-900"><Trans context="LandTab, label">Who can see where this is</Trans></label>
+          <label className="block text-sm font-medium text-foreground"><Trans context="LandTab, label">Who can see where this is</Trans></label>
           <div className="mt-1.5 space-y-1.5">
             {VISIBILITY.map((v) => (
-              <label key={v.id} className="flex items-start gap-2 cursor-pointer">
+              <label key={v.id} className="flex min-h-11 cursor-pointer items-start gap-3 py-1">
                 <input
                   type="radio"
+                  name="land-visibility"
                   checked={visibility === v.id}
                   onChange={() => setVisibility(v.id)}
-                  className="mt-0.5"
+                  className={`mt-0.5 ${TICK}`}
                 />
-                <span className="text-sm text-gray-700">
-                  <span className="font-medium text-gray-900">{v.title}</span> - {v.detail}
+                <span className="min-w-0 text-sm text-muted-foreground">
+                  <span className="font-medium text-foreground">{v.title}</span> - {v.detail}
                 </span>
               </label>
             ))}
@@ -459,7 +461,7 @@ export default function LandTab({ password }: { password: string }) {
             setting is named in a way that invites a founder to assume it covers
             the photograph too, and it does not.
           */}
-          <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          <div className="mt-2 rounded-lg border border-notice/40 bg-notice/10 px-3 py-2 text-xs text-foreground">
             <Trans context="LandTab, div">These three settings cover the <strong>coordinates only</strong>. Your aerial picture is
             shown to visitors at every setting, including "Nobody". Use "Remove the picture" below if you
             would rather it were not.
@@ -470,14 +472,14 @@ export default function LandTab({ password }: { password: string }) {
           <button
             onClick={() => save(parsed?.ok === true && parsed.swap !== "none")}
             disabled={busy !== "" || !parsed?.ok || spanBad}
-            className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium disabled:opacity-40"
+            className={BTN_PRIMARY}
           >
             {busy === "saving" ? "Saving..." : "Save this location"}
           </button>
           <button
             onClick={fetchPicture}
             disabled={busy !== "" || !active?.centre || !provider?.ready}
-            className="text-sm border border-gray-300 text-gray-700 rounded-lg px-4 py-2 font-medium disabled:opacity-40"
+            className="text-sm border border-border text-muted-foreground rounded-lg px-4 py-2 font-medium disabled:opacity-40"
           >
             {busy === "fetching" ? "Fetching..." : "Fetch the picture"}
           </button>
@@ -485,7 +487,7 @@ export default function LandTab({ password }: { password: string }) {
             <button
               onClick={removePicture}
               disabled={busy !== ""}
-              className="text-sm border border-red-200 text-red-700 rounded-lg px-4 py-2 font-medium disabled:opacity-40"
+              className={BTN_DANGER}
             >
               <Trans context="LandTab, button">Remove the picture
             </Trans></button>
@@ -499,7 +501,7 @@ export default function LandTab({ password }: { password: string }) {
             <button
               onClick={removeParcel}
               disabled={busy !== ""}
-              className="text-sm border border-red-200 text-red-700 rounded-lg px-4 py-2 font-medium disabled:opacity-40"
+              className={BTN_DANGER}
             >
               {busy === "removing" ? "Removing..." : "Remove this piece of land"}
             </button>
@@ -507,32 +509,32 @@ export default function LandTab({ password }: { password: string }) {
         </div>
 
         {!provider?.providerId && (
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-muted-foreground">
             <Trans context="LandTab, p">No imagery provider is set up for this deployment, so there is nothing to fetch from yet.
             Choose one in Game Mechanics, under Village. Until one is, the map draws its own ground.
           </Trans></p>
         )}
         {provider?.providerId && !provider?.ready && (
-          <p className="text-xs text-amber-700">
+          <p className="text-xs text-notice">
             <Trans context="LandTab, p">{provider.providerLabel} is selected and its key is not set, in Admin, Integrations or as{" "}
             {provider.missingEnv} on the host, so there is no key to call it with.
           </Trans></p>
         )}
         {active?.imagery?.error && (
-          <p className="text-xs text-red-600"><Trans context="LandTab, p">Last attempt: {active.imagery.error}</Trans></p>
+          <p className="text-xs text-destructive"><Trans context="LandTab, p">Last attempt: {active.imagery.error}</Trans></p>
         )}
       </div>
 
       {active?.imagery?.url && (
-        <div className="border border-gray-200 rounded-xl p-4">
-          <h3 className="font-semibold text-gray-900 text-sm mb-2"><Trans context="LandTab, h3">The picture the map is drawing</Trans></h3>
+        <div className="border border-border rounded-xl p-4">
+          <h3 className="font-semibold text-foreground text-sm mb-2"><Trans context="LandTab, h3">The picture the map is drawing</Trans></h3>
           <img
             src={active.imagery.url}
             alt={t({ message: "Aerial photograph of this parcel", context: "LandTab, alt" })}
             className="w-full max-w-lg rounded-lg"
           />
-          <p className="text-[11px] text-gray-500 mt-1.5">{active.imagery.attribution}</p>
-          <p className="text-xs text-gray-600 mt-2">
+          <p className="text-xs text-muted-foreground mt-1.5">{active.imagery.attribution}</p>
+          <p className="text-xs text-muted-foreground mt-2">
             {active.seedFrame
               ? "This picture matches the map's own frame, so the map keeps its coastline and place names."
               : "This picture sets its own frame. The map measures and places everything against it, and shows none of another place's names."}
@@ -540,10 +542,10 @@ export default function LandTab({ password }: { password: string }) {
         </div>
       )}
 
-      <div className="border border-dashed border-gray-300 rounded-xl p-4">
-        <h3 className="font-semibold text-gray-900 text-sm"><Trans context="LandTab, h3">Another piece of land</Trans></h3>
-        <p className="text-xs text-gray-500 mt-0.5 mb-2">
-          <Trans context="LandTab, p">Projects often hold several parcels in different places. Each one gets its own map, because
+      <div className="border border-dashed border-border rounded-xl p-4">
+        <h3 className="font-semibold text-foreground text-sm"><Trans context="LandTab, h3">Another piece of land</Trans></h3>
+        <p className="text-xs text-muted-foreground mt-0.5 mb-2">
+          <Trans context="LandTab, p">A village often holds several pieces of land in different places. Each one gets its own map, because
           two pieces of ground far apart share no single honest picture - the map gives you a way to
           jump between them.
         </Trans></p>
@@ -552,17 +554,17 @@ export default function LandTab({ password }: { password: string }) {
             value={newLabel}
             onChange={(e) => setNewLabel(e.target.value)}
             placeholder={t({ message: "North field", context: "LandTab, placeholder" })}
-            className="text-sm border border-gray-200 rounded-lg px-3 py-1.5"
+            className="min-h-11 text-sm border border-border bg-background text-foreground rounded-lg px-3 py-2"
           />
           <button
             onClick={addParcel}
             disabled={!newLabel.trim()}
-            className="text-sm bg-teal-deep text-white rounded-lg px-3 py-1.5 font-medium disabled:opacity-40"
+            className={BTN_PRIMARY}
           >
             <Trans context="LandTab, button">Add
           </Trans></button>
           {newLabel.trim() && parcelSlug(newLabel) && (
-            <span className="text-[11px] text-muted-foreground font-mono">/{parcelSlug(newLabel)}</span>
+            <span className="text-xs text-muted-foreground font-mono">/{parcelSlug(newLabel)}</span>
           )}
         </div>
       </div>

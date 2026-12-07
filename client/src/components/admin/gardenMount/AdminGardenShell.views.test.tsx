@@ -107,9 +107,18 @@ describe("a place's own views", () => {
     const { onOpenTab } = show({ view: { place: "store", view: "now", params: {} } });
     const row = document.querySelector("[data-place-views]")!;
     expect(row.querySelector('[data-place-view="now"]')?.getAttribute("aria-current")).toBe("page");
-    const more = row.querySelector("[data-more-rooms]") as HTMLDetailsElement;
+    const more = row.querySelector("[data-more-rooms]") as HTMLButtonElement;
     expect(more.textContent).toContain("More rooms");
-    fireEvent.click(more.querySelector('[data-admin-tab="ledger"]')!);
+    // Closed, the old rooms are not drawn at all; the button sits in the row's one line.
+    expect(more.tagName).toBe("BUTTON");
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    expect(document.querySelector('[data-admin-tab="ledger"]')).toBeNull();
+    fireEvent.click(more);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    // Open, they stand UNDER the row, outside its sideways scroll, so a phone never clips them.
+    const list = document.getElementById(more.getAttribute("aria-controls")!)!;
+    expect(row.contains(list)).toBe(false);
+    fireEvent.click(list.querySelector('[data-admin-tab="ledger"]')!);
     expect(onOpenTab).toHaveBeenCalledWith("ledger");
   });
 

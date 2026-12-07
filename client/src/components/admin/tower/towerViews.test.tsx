@@ -73,7 +73,9 @@ describe("the connection line", () => {
   it("on Connection holds the test and Pause all, whose full panel and confirm open only on the press", async () => {
     server();
     render(<TowerPlace password="pw" view="connection" onOpenTab={() => {}} onOpenView={() => {}} />);
-    const line = (await screen.findByText(/^Mail goes out, and 3 setup steps are left: The sending domain, Delivery reports, Send yourself a test\./)).closest("[data-tower-line]") as HTMLElement;
+    // The line counts the steps; the checklist below names them, so the names are said once.
+    const line = (await screen.findByText(/^Mail goes out, and 3 setup steps are left\./)).closest("[data-tower-line]") as HTMLElement;
+    expect(line.textContent).not.toContain("The sending domain, Delivery reports");
     expect(within(line).getByRole("button", { name: "Send me a test" })).toBeTruthy();
     expect(within(line).queryByText("What this does")).toBeNull();
     fireEvent.click(within(line).getByRole("button", { name: "Pause all automated email" }));
@@ -112,8 +114,21 @@ describe("Connection", () => {
   it("opens each dial kept elsewhere by its own address", async () => {
     server();
     render(<TowerPlace password="pw" view="connection" onOpenTab={() => {}} onOpenView={() => {}} />);
-    const door = await screen.findByRole("link", { name: "notify.daily_email_cap" });
+    // Each door says the dial's name, never its key.
+    const door = await screen.findByRole("link", { name: "Most emails one member receives per day" });
     expect(door.getAttribute("href")).toBe("/admin?tab=variables&variable=notify.daily_email_cap");
+    for (const a of Array.from(document.querySelectorAll("[data-tower-dial-elsewhere]"))) expect(a.textContent).not.toMatch(/^[a-z_]+\.[a-z_.]+$/);
+  });
+  it("folds the dials, and keeps each step's press beside its title", async () => {
+    server();
+    render(<TowerPlace password="pw" view="connection" onOpenTab={() => {}} onOpenView={() => {}} />);
+    await screen.findByRole("heading", { name: "Connection" });
+    const dials = document.querySelector("[data-tower-dials]") as HTMLDetailsElement;
+    expect(dials.tagName).toBe("DETAILS");
+    expect(dials.open).toBe(false);
+    const press = document.querySelector("[data-tower-step] button[aria-expanded]")!;
+    expect(press.className).toContain("shrink-0");
+    expect(press.parentElement!.className).not.toContain("flex-wrap");
   });
 });
 

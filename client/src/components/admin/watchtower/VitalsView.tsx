@@ -20,8 +20,18 @@ import { useSpringWords } from "@/components/admin/spring/springWords";
 import { KitTile, KitTiles, type KitTileState } from "@/components/kit/KitTile";
 import type { ClientVital, GardenVitals } from "@/components/admin/vitals/useGardenVitals";
 import { GARDEN_SPRITE_HEIGHT, GARDEN_SPRITE_WIDTHS, gardenSpriteUrl, type GardenPlaceKey } from "@shared/gardenArt";
-import { VITAL_OF, type CountFact, type MailKind, type ServerVitalId, type VitalId } from "@shared/gardenVitals";
+import { VITAL_OF, type CountFact, type MailKind, type ServerVitalId, type VitalId, type VitalRoute } from "@shared/gardenVitals";
+import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
+import { useModuleOffLine } from "@/components/admin/store/ModuleOffNote";
 import { AGENT_ACTS_READ_LIMIT, byBuilding, daysUntil, todayHere, type HealthVital } from "./vitals";
+
+/**
+ * The reads that belong to a module a village may leave off. The one vitals read says "unknown" for a module that is
+ * off (its route answers `module_disabled`), and the page knows from the village's own module list that it is off: such
+ * a tile says so calmly, with no Try again, since trying again cannot change it (admin phone pass, 7 Dec 2026: the
+ * Store's Invoices waiting and Outstanding said "Not known, try again" in a village with Moon review off).
+ */
+const MODULE_OF_READ: Partial<Record<VitalRoute, string>> = { moonQueue: "moon-review", payBoard: "moon-review" };
 
 /** Open another building's view: inside Admin, through its own back-and-forward handling (the Spring's way). */
 export function openAddress(address: string): void {
@@ -39,6 +49,17 @@ export default function VitalsView({ vitals, health, againHealth }: { vitals: Ga
   const names = usePlaceNames();
   const spring = useSpringWords();
   const locale = i18n.locale;
+  const modules = useModules();
+  const offLine = useModuleOffLine();
+  /** The module a vital reads that this village has switched off, once the module list has loaded; else null. */
+  const offModule = (id: VitalId): string | null => {
+    if (!modules.loaded || modules.failed) return null;
+    for (const r of VITAL_OF[id].reads) {
+      const m = MODULE_OF_READ[r];
+      if (m && !moduleIsOn(modules, m)) return m;
+    }
+    return null;
+  };
 
   const notKnown = <Trans context="the Sun Watchtower, a vital whose read failed">Not known</Trans>;
   const notKnownLine = <Trans context="the Sun Watchtower, a vital whose read failed, its line">It could not be read just now.</Trans>;
@@ -97,7 +118,11 @@ export default function VitalsView({ vitals, health, againHealth }: { vitals: Ga
     switch (id) {
       case "fire.needs": {
         const f = (v as ClientVital<"fire.needs"> & { state: "known" }).fact;
-        return { value: <DecisionsLine counts={f as unknown as InboxCounts} /> };
+        // The count is the tile's value; the listed proposals are its line. As one value the whole sentence filled a
+        // half-width tile eight lines deep on a phone (phone pass, 7 Dec 2026).
+        const counts = f as unknown as InboxCounts;
+        const more = counts.applications > 0 || counts.unknown.length > 0;
+        return { value: <DecisionsLine counts={counts} part="count" />, line: more ? <DecisionsLine counts={counts} part="rest" /> : undefined };
       }
       case "fire.waiting":
       case "hall.waiting":
@@ -248,13 +273,25 @@ export default function VitalsView({ vitals, health, againHealth }: { vitals: Ga
     }
   }
 
-  const time = (iso: string | null): ReactNode => {
+  /** The clock time a read was made, as the page says it; null for no time or one out of shape. */
+  const clock = (iso: string | null): string | null => {
     if (!iso) return null;
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return null;
-    const at = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(d);
-    return <Trans context="the Sun Watchtower, a tile: when its number was read">Read at {at}</Trans>;
+    return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(d);
   };
+  const readAt = (at: string): ReactNode => <Trans context="the Sun Watchtower, a tile: when its number was read">Read at {at}</Trans>;
+
+  // SAID ONCE (admin phone pass, 7 Dec 2026: "Read at 02:07 AM" stood on all 22 tiles). The time most tiles were read
+  // at is said under the lede; a tile says its own time only when it differs (a tile read again on its own).
+  const shownIds: VitalId[] = [...vitals.ids, "spring.health"];
+  const times = new Map<string, number>();
+  for (const id of vitals.ids) {
+    const v = vitals.of(id);
+    const c = v.state === "loading" ? null : clock(v.at);
+    if (c) times.set(c, (times.get(c) ?? 0) + 1);
+  }
+  const pageTime = Array.from(times.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 
   const painting = (place: GardenPlaceKey) => <img src={gardenSpriteUrl(place)} alt="" width={Math.round((GARDEN_SPRITE_WIDTHS[place].built * PAINT_H) / GARDEN_SPRITE_HEIGHT)} height={PAINT_H} loading="lazy" decoding="async" />;
 
@@ -272,9 +309,14 @@ export default function VitalsView({ vitals, health, againHealth }: { vitals: Ga
       again = againHealth;
     } else {
       const v = vitals.of(id);
-      state = v.state;
-      told = plain(state) ?? known(id, v);
-      fresh = v.state === "loading" ? null : time(v.at);
+      const off = v.state === "unknown" ? offModule(id) : null;
+      // A module this village left off: said as a state of the village, never as a read that failed.
+      state = off ? "known" : v.state;
+      told = off
+        ? { value: <Trans context="the Sun Watchtower, a vital whose module this village has switched off">Off in this village</Trans>, line: offLine(off) }
+        : plain(state) ?? known(id, v);
+      const own = v.state === "loading" || off ? null : clock(v.at);
+      fresh = own && own !== pageTime ? readAt(own) : null;
       again = () => vitals.again(id);
     }
     return (
@@ -296,7 +338,7 @@ export default function VitalsView({ vitals, health, againHealth }: { vitals: Ga
     );
   };
 
-  const shown: VitalId[] = [...vitals.ids, "spring.health"];
+  const shown = shownIds;
   return (
     <section className="wt-vitals" aria-labelledby="wt-vitals-title" data-watchtower-view="vitals">
       <header className="wt-head">
@@ -306,6 +348,11 @@ export default function VitalsView({ vitals, health, againHealth }: { vitals: Ga
         <p className="wt-lede">
           <Trans context="the Sun Watchtower, the page's lede, now with every total">Every total the garden keeps, by building. Each is read fresh from its own building. Press one to go there and act on it.</Trans>
         </p>
+        {pageTime ? (
+          <p className="wt-lede" data-vitals-read-at="">
+            {readAt(pageTime)}
+          </p>
+        ) : null}
       </header>
       <div className="wt-buildings">
         {byBuilding(shown).map((g) => (

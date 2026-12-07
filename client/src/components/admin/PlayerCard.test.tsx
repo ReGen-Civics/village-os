@@ -268,7 +268,7 @@ describe("PlayersKey", () => {
 
   it("outlines only the stages an admin grants, so Role Holder is no longer one", () => {
     render(<PlayersKey players={[PLAYER]} stages={STAGES} gameStarted={false} />);
-    expect(screen.getByText("Co-Creator").className).toContain("border-amber-300");
-    expect(screen.getByText("Role Holder").className).not.toContain("border-amber-300");
+    expect(screen.getByText("Co-Creator").className).toContain("border-notice/60");
+    expect(screen.getByText("Role Holder").className).not.toContain("border-notice/60");
   });
 });

@@ -109,15 +109,17 @@ export default function ChangesView({ token, onOpenView }: { token: string; onOp
       ) : (
         <ol className="flex flex-col gap-2">
           {rows.map((r, i) => (
-            <li key={`${r.kind}-${r.at}-${i}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl border border-border bg-card px-4 py-3" data-greenhouse-change={r.kind}>
-              <span className={EYEBROW}>{day(r.at)}</span>
-              <span className="min-w-0 flex-1 text-sm text-foreground">
+            <li key={`${r.kind}-${r.at}-${i}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border bg-card px-4 py-3" data-greenhouse-change={r.kind}>
+              {/* On a phone the sentence has the row to itself and the day and the door share the line under it; from
+                  640 wide the three sit on one line (mobile pass, 7 Dec 2026: the sentence went one word a line). */}
+              <span className={`${EYEBROW} shrink-0`}>{day(r.at)}</span>
+              <span className="order-first min-w-0 basis-full text-sm text-foreground sm:order-none sm:flex-1 sm:basis-auto">
                 {r.kind === "dial" ? sayDial(r) : `${r.name}: ${r.event.kind === "lifecycle" && r.event.to ? historySentence({ from: r.event.from ?? "off", to: r.event.to, at: r.at, by: r.event.by, ballot: null }) : r.event.by ? t({ message: `Its settings changed, by ${r.event.by}`, context: "greenhouse leaf history, a config change" }) : t({ message: "Its settings changed", context: "greenhouse leaf history, a config change" })}`}
               </span>
               <button
                 type="button"
                 onClick={() => (r.kind === "dial" ? goView(onOpenView, "dials", { variable: r.key }) : goView(onOpenView, "module", { module: r.id }))}
-                className={BTN_SECONDARY}
+                className={`${BTN_SECONDARY} ml-auto shrink-0 sm:ml-0`}
               >
                 {r.kind === "dial" ? t({ message: "Open the dial", context: "greenhouse changes, a row's door" }) : t({ message: "Open the module", context: "greenhouse changes, a row's door" })}
               </button>

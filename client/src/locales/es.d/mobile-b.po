@@ -1,0 +1,100 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: admin phone pass, Store and Tower, 7 Dec 2026
+#: client/src/components/admin/store/ModuleOffNote.tsx
+msgctxt "admin, a part of a page whose module is off; the module's name"
+msgid "This opens when {name} is on."
+msgstr "Esto se abre cuando {name} está activado."
+
+# needs-native-review: admin phone pass, Store and Tower, 7 Dec 2026
+#: client/src/components/admin/store/ModuleOffNote.tsx
+msgctxt "admin, a part of a page whose module is off, the module not named"
+msgid "This opens when its module is on."
+msgstr "Esto se abre cuando su módulo está activado."
+
+# needs-native-review: admin phone pass, Store and Tower, 7 Dec 2026
+#: client/src/components/admin/store/ModuleOffNote.tsx
+msgctxt "admin, the door to a module's leaf in the Greenhouse, where it is switched on; the module's name"
+msgid "Turn on {name}"
+msgstr "Activar {name}"
+
+# needs-native-review: admin phone pass, Store and Tower, 7 Dec 2026
+#: client/src/components/admin/store/ModuleOffNote.tsx
+msgctxt "admin, the door to the module shelf, where a module is switched on"
+msgid "Open the Module library"
+msgstr "Abrir la biblioteca de módulos"
+
+# needs-native-review: admin phone pass, Store and Tower, 7 Dec 2026
+#: client/src/components/admin/store/PhoneFilter.tsx
+msgctxt "admin, a record's filters folded behind one button on a phone: how many are chosen"
+msgid "Filter, {chosen} chosen"
+msgstr "Filtrar, {chosen} elegidos"
+
+# needs-native-review: admin phone pass, Store and Tower, 7 Dec 2026
+#: client/src/components/admin/store/PhoneFilter.tsx
+msgctxt "admin, a record's filters folded behind one button on a phone"
+msgid "Filter"
+msgstr "Filtrar"
+
+# needs-native-review: admin phone pass, Store and Tower, 7 Dec 2026
+#: client/src/components/admin/store/commandWords.ts
+msgctxt "the Store, a vital: the module its figure comes from is switched off"
+msgid "Off"
+msgstr "Desactivado"
+
+# needs-native-review: admin phone pass, Store and Tower, 7 Dec 2026
+#: client/src/components/admin/store/commandWords.ts
+msgctxt "the Store, a vital whose module is off: where its door goes, the module's leaf"
+msgid "Turn it on"
+msgstr "Activarlo"
+
+# needs-native-review: admin phone pass, Store and Tower, 7 Dec 2026
+#: client/src/components/admin/store/storeWords.ts
+msgctxt "the Store, the rail: This moon, when the budget is read by members only and this person is not one yet"
+msgid "Open to members of the village."
+msgstr "Abierto a los miembros de la aldea."
+
+# needs-native-review: admin phone pass, Store and Tower, 7 Dec 2026
+#: client/src/components/admin/store/storeWords.ts
+msgctxt "the Store, the rail: This moon, the door to where the membership agreement is signed"
+msgid "Sign to open it"
+msgstr "Firmar para abrirlo"
+
+# needs-native-review: admin phone pass, Store and Tower, 7 Dec 2026
+#: client/src/components/admin/comms/CommsOverview.tsx
+msgctxt "CommsOverview, the fold that holds the setup steps still open"
+msgid "Show the steps left"
+msgstr "Mostrar los pasos que faltan"
+
+# needs-native-review: admin phone pass, Store and Tower, 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "CommsPeople, a label before the value on a phone"
+msgid "First met:"
+msgstr "Primer contacto:"
+
+# needs-native-review: admin phone pass, Store and Tower, 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "CommsPeople, a label before the value on a phone"
+msgid "Emails:"
+msgstr "Correos:"
+
+# needs-native-review: admin phone pass, Store and Tower, 7 Dec 2026
+#: client/src/components/admin/comms/CommsPeople.tsx
+msgctxt "CommsPeople, a label before the value on a phone"
+msgid "Stopped:"
+msgstr "Detenido:"
+
+# needs-native-review: admin phone pass, Store and Tower, 7 Dec 2026
+#: client/src/components/admin/tower/ConnectionPage.tsx
+msgctxt "the Tower, Connection: opens the folded dials"
+msgid "Show"
+msgstr "Mostrar"
+
+# needs-native-review: admin phone pass, Store and Tower, 7 Dec 2026
+#: client/src/components/admin/tower/ConnectionPage.tsx
+msgctxt "the Tower, Connection: folds the dials again"
+msgid "Hide"
+msgstr "Ocultar"

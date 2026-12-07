@@ -48,11 +48,31 @@ describe("every admin tab fits a phone", () => {
   });
 
   it("the scope lets form fields shrink and long strings wrap", () => {
-    const fields = /\.admin-fit :where\(input, select, textarea[^)]*\)\s*\{([^}]*)\}/.exec(css);
+    const fields = /\.admin-fit :where\(input:not\(\[type="checkbox"\], \[type="radio"\]\), select, textarea[^{]*\)\s*\{([^}]*)\}/.exec(css);
     expect(fields, "the .admin-fit rule for form fields is missing from client/src/index.css").not.toBeNull();
     expect(fields![1]).toMatch(/min-width:\s*0/);
     expect(fields![1]).toMatch(/max-width:\s*100%/);
     expect(css).toMatch(/\.admin-fit :where\([^)]*\bcode\b[^)]*\)\s*\{[^}]*overflow-wrap:\s*anywhere/);
+  });
+
+  it("sits in the base layer, so a Tailwind width on the element still wins (mobile pass, 7 Dec 2026)", () => {
+    // Unlayered, the rule outranked every utility: min-w-[12rem] lost to min-width: 0.
+    const layer = css.indexOf("@layer base {\n  .admin-fit");
+    expect(layer, "the .admin-fit rules must open inside @layer base").toBeGreaterThan(-1);
+    const end = css.indexOf("\n}\n", layer);
+    const inside = css.slice(layer, end);
+    for (const rule of [".admin-fit :where(input:not(", ".admin-fit :where(code,", ".admin-fit :where(.grid > *)", ".admin-fit :where(fieldset)"]) {
+      expect(inside, `${rule} must be inside the base layer`).toContain(rule);
+    }
+    // CONTROL: no .admin-fit rule is left outside the layer.
+    const outside = css.slice(0, layer) + css.slice(end);
+    expect(outside).not.toMatch(/\.admin-fit :where\(/);
+  });
+
+  it("keeps a checkbox's and a radio's box, and a button's words whole", () => {
+    expect(css).toMatch(/\.admin-fit :where\(input\[type="checkbox"\], input\[type="radio"\]\) \{\s*flex-shrink: 0;/);
+    const wrap = /\.admin-fit :where\(([^)]*\bcode\b[^)]*)\)\s*\{[^}]*overflow-wrap:\s*anywhere/.exec(css)!;
+    expect(wrap[1].split(/,\s*/)).not.toContain("button");
   });
 
   it("every rail button names its tab, so the browser sweep can find all of them", () => {
