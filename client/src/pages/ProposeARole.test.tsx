@@ -1386,3 +1386,48 @@ describe("a form that would not load (performance QA sweep, resilience P2-6)", (
     expect(screen.getByText("Closed until spring.")).toBeTruthy();
   });
 });
+
+describe("the journey's end names the profile (ops, 7 Dec 2026)", () => {
+  it("the sent threshold links a visitor to their applications on their visitor profile", async () => {
+    await applyFor("r-gate", FORM, { status: 200, body: { sent: true, message: OPEN_WORDS.sent("rowan@gmail.com") } });
+    await completeAll();
+    fireEvent.change(screen.getByLabelText(OPEN_WORDS.emailLabel), { target: { value: "rowan@gmail.com" } });
+    sendNow();
+    await screen.findByRole("heading", { name: "Check your email" });
+    const line = document.querySelector("[data-follow-in-profile]") as HTMLElement;
+    expect(line.textContent).toMatch(/check where your proposal is any time in your profile/);
+    expect(within(line).getByRole("link", { name: /Open your profile/ }).getAttribute("href")).toBe("/visitor#applications");
+  });
+
+  it("the confirmed threshold links a member to their own profile", async () => {
+    auth.user = { name: "Rowan", email: "rowan@example.test" };
+    window.history.pushState({}, "", "/propose-a-role/confirm?token=abc");
+    serve({}, { status: 200, body: { confirmed: true, message: OPEN_WORDS.confirmed, statusPath: "/application-status/op-1?token=s3cret" } });
+    render(<ConfirmProposal />);
+    await screen.findByRole("heading", { name: "Confirmed" });
+    expect(within(document.querySelector("[data-follow-in-profile]") as HTMLElement).getByRole("link", { name: /Open your profile/ }).getAttribute("href")).toBe("/profile");
+  });
+});
+
+describe("a visitor who came in through the portal (7 Dec 2026)", () => {
+  it("finds the name and the address they confirmed there already filled in, and can change them", async () => {
+    const { forgetEntranceStatusRead } = await import("@/lib/entranceStatus");
+    forgetEntranceStatusRead();
+    window.history.pushState({}, "", "/propose-a-role?role=r-gate");
+    serve(FORM);
+    const base = (globalThis.fetch as unknown as (u: string, i?: RequestInit) => Promise<Response>);
+    const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "content-type": "application/json" } });
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url) === "/api/entrance") return json({ required: true, entered: true, verifiedVisitor: true });
+      if (String(url) === "/api/visitor/me") return json({ profile: { name: "Rowan Field", email: "rowan@gmail.com" } });
+      return base(url, init);
+    }));
+    render(<ProposeARole />);
+    await screen.findByRole("heading", { level: 1, name: /^Make a proposal: / });
+    await waitFor(() => expect((screen.getByLabelText(OPEN_WORDS.nameLabel) as HTMLInputElement).value).toBe("Rowan Field"));
+    expect((screen.getByLabelText(OPEN_WORDS.emailLabel) as HTMLInputElement).value).toBe("rowan@gmail.com");
+    fireEvent.change(screen.getByLabelText(OPEN_WORDS.emailLabel), { target: { value: "rowan@example.test" } });
+    expect((screen.getByLabelText(OPEN_WORDS.emailLabel) as HTMLInputElement).value).toBe("rowan@example.test");
+    forgetEntranceStatusRead();
+  });
+});

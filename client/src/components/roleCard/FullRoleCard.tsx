@@ -36,7 +36,8 @@ import { Link } from "wouter";
 import { ArrowRight, Bird, Cat, Dog, Feather, Fish, PawPrint, Rabbit, Snail, Squirrel, Turtle } from "lucide-react";
 import { companionArtUrl } from "@/lib/natureArt";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { HeldByAgentLine, StateNote } from "@/components/ComingSoon";
+import { StateNote } from "@/components/ComingSoon";
+import ClosedRoleNote, { OpenRolesDoor } from "./ClosedRoleNote";
 import { useCardHeadings } from "@/components/playerCard/cardHeadings";
 import { cardPay, NO_VILLAGE_PAY, SECTION_WORDS, type PayShare, type RoleCardSections, type VillagePay } from "@shared/roleCardSections";
 import { roleCardView } from "@shared/roleCardView";
@@ -318,10 +319,22 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
         {t({ message: "Start a conversation", context: "full role card: the short way in" })}
       </Link>
     </>
-  ) : !noAct ? (
-    // Held by an agent alone: said, with no Apply and no name (Rye, 16 Nov 2026).
-    <HeldByAgentLine role={seat} />
+  ) : !noAct && !seat?.isExample ? (
+    // Held by an agent alone: said, with no Apply and no name (Rye, 16 Nov 2026). Held by a person, or a card still being
+    // written: said too, with the door to the open roles (7 Dec 2026), never an empty slot (ClosedRoleNote.tsx).
+    <ClosedRoleNote seat={seat} />
   ) : null;
+  // The way on at the end of the last tab (7 Dec 2026). On a desk the act sits at the top of the card, out of sight by the
+  // last tab, so the last tab carries it again: the application, or the door to the open roles where none is taken. A
+  // phone draws the act again along the card's foot (its bar, or the closed note), so its last tab gets none.
+  const finish = soon || noAct || !wide || seat?.isExample ? null : apply ? (
+    <Link href={applyHrefForRole(id, choiceLink)} className={BTN_PRIMARY} data-finish-apply={id}>
+      {seat?.futureVenture === true ? t({ message: "Bring your venture", context: "full role card: the one act, on a venture" }) : <Trans context="full role card: the one act, make a proposal">Make a proposal for this role</Trans>}
+      <ArrowRight className="size-4" aria-hidden="true" />
+    </Link>
+  ) : (
+    <OpenRolesDoor />
+  );
 
   // THE POINT OF PAY, drawn once: in the founding card it is the "How rewards work" piece, whose
   // heading is the piece's own, so the block carries none. Only what the card holds is drawn: no
@@ -542,6 +555,8 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
           shared={shared}
           oneMinute={oneMinute}
           phoneAct={phoneAct}
+          applyOpen={apply || soon}
+          finish={finish}
         />
         {footer}
         {phoneBar}
