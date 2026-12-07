@@ -24,6 +24,19 @@ const page = (extra: Partial<Parameters<typeof KitPage>[0]> = {}) => (
 );
 
 describe("KitPage", () => {
+  it("writes the phone stack's height on the root while drawn, for the corner button, and takes it back (mobile audit, 7 Dec 2026)", () => {
+    const { unmount } = render(page());
+    expect(document.documentElement.style.getPropertyValue("--kit-stack-h")).toMatch(/^\d+px$/);
+    unmount();
+    expect(document.documentElement.style.getPropertyValue("--kit-stack-h")).toBe("");
+  });
+
+  it("below 1280 lifts the corner button over the foot and draws only the sheet's own close inside it (mobile audit, 7 Dec 2026)", () => {
+    const below = css.slice(css.indexOf("@media (width < 80rem)"));
+    expect(below).toMatch(/:root:has\(\.kit-foot > \.kit-bar\) \[data-mobile-fab\] \{ bottom: calc\(var\(--kit-stack-h/);
+    expect(below).toMatch(/\.kit-panel :is\(\[data-guide-close\], \[data-testid="guide-dock-shape"\]\) \{ display: none; \}/);
+  });
+
   it("lays the work at two thirds and the panel at one third from 1280, one column below", () => {
     const { container } = render(page());
     expect(container.querySelector("[data-kit-page]")!.classList.contains("kit-page")).toBe(true);

@@ -7458,7 +7458,7 @@ export default function Admin() {
 
   // The header, the helper and the pages are named once, so today's shell and the garden's draw the very same
   // elements (gardenMount/AdminGardenShell.tsx). No page is rewritten for the garden.
-  const adminFind = <AdminSearch password={password} groups={shownGroups} onHelper={() => setHelperOpen(true)} />;
+  const adminFind = <AdminSearch password={password} groups={shownGroups} onHelper={() => setHelperOpen(true)} field={garden} />;
   const headerFor = (title: { name: string; help: string } | null = null, inline?: ReactNode) => (
     <AdminHeader
       inline={inline}

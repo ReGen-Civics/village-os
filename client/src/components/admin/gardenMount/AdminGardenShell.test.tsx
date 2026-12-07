@@ -27,7 +27,7 @@ vi.mock("./useLanterns", () => ({
 }));
 
 import type { ReactNode } from "react";
-import AdminGardenShell, { SHORT_WIDE, type AdminGardenShellProps } from "./AdminGardenShell";
+import AdminGardenShell, { PHONE, SHORT_WIDE, type AdminGardenShellProps } from "./AdminGardenShell";
 import { navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
 import { GARDEN_LENS_KEY } from "@/components/admin/garden";
 import { forgetPageCopy } from "@/components/admin/garden/gardenMemory";
@@ -38,9 +38,10 @@ const rowsOnGround = (ground: Parameters<typeof rowsOf>[1], groups: Parameters<t
 
 const MENU = navGroups(true);
 
-// `short`: the window is also short (under about 860 tall), so the band folds into the header's row.
+// `short`: the window is also short (under about 860 tall), so the band folds into the header's row. A wide window is
+// not a phone: PHONE is a max-width query, so it matches exactly when the window is narrow.
 function wide(on: boolean, short = false) {
-  vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: q === SHORT_WIDE ? on && short : on, media: q, addEventListener: () => {}, removeEventListener: () => {} })));
+  vi.stubGlobal("matchMedia", vi.fn((q: string) => ({ matches: q === SHORT_WIDE ? on && short : q === PHONE ? !on : on, media: q, addEventListener: () => {}, removeEventListener: () => {} })));
   window.matchMedia = globalThis.matchMedia as typeof window.matchMedia;
 }
 
@@ -238,6 +239,22 @@ describe("the band", () => {
     expect(screen.getByText("Launch · 2 open")).toBeTruthy();
     expect(screen.getByText("Journey to Launch: 2 blocking items open")).toBeTruthy();
     expect(screen.getByRole("link", { name: "See the road to launch" }).getAttribute("href")).toBe("/journey-to-launch");
+  });
+
+  it("on a phone, keeps to one line in its own place: the short words show, the sentence is read aloud (mobile audit, 7 Dec 2026)", () => {
+    wide(false);
+    launch = { short: "Launch · 2 open", full: "Journey to Launch: 2 blocking items open" };
+    show();
+    const band = screen.getByRole("region", { name: "Where the village stands" });
+    expect(band.querySelector(".gd-band-short")?.textContent).toContain("Launch · 2 open");
+    expect(band.querySelector(".sr-only")?.textContent).toContain("Journey to Launch: 2 blocking items open");
+    // Its one door stays.
+    expect(within(band).getByRole("link", { name: "See the road to launch" }).getAttribute("href")).toBe("/journey-to-launch");
+    // CONTROL: on a wide window that is not short, the sentence shows in full.
+    cleanup();
+    wide(true);
+    show();
+    expect(screen.getByRole("region", { name: "Where the village stands" }).querySelector(".gd-band-short")).toBeNull();
   });
 
   it("on a short wide window, folds into the header's row on one line: the short words show, the sentence is read aloud", () => {

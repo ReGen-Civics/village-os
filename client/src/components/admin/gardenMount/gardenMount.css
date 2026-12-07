@@ -1,0 +1,34 @@
+/*
+ * THE GARDEN ON /admin, ON A PHONE (mobile audit, 7 Dec 2026). The shell's own rules (AdminGardenShell.tsx imports
+ * this file, so it ships only in the garden's chunk). garden.css keeps to container rules and its one @media, the
+ * reduced-motion guard (gardenTokens.test.ts holds it there), so what the window's width decides lives here.
+ */
+/*
+ * NO TAB BAR IN THE ADMIN GARDEN (mobile audit, 7 Dec 2026). `--tabbar-h` is the members' phone tab bar (index.css),
+ * 65 px and the safe area below 768 px, and everything fixed at a phone's foot stands on it. Admin draws no tab bar, so
+ * the kit's foot ("Find and the guide") floated 65 px above the bottom with the page showing under it. In the garden the
+ * bar's height is nothing, on the root too, so scroll padding and the corner button agree.
+ */
+[data-admin-garden],
+:root:has([data-admin-garden]) {
+  --tabbar-h: 0px;
+}
+
+/*
+ * A PLACE'S ROWS ON A PHONE (mobile audit, 7 Dec 2026). The row of pages, the rooms that moved to another place and the
+ * pages beside Admin each wrapped to their own stack of buttons, and in the Hall the page itself began below sixteen of
+ * them. Under 768 px each is one line that scrolls sideways, edge to edge, and the shell brings the open page into it.
+ * A row holding "More rooms" keeps wrapping: that fold opens in place, and in a line that scrolls it would open sideways.
+ */
+@media (max-width: 47.99rem) {
+  [data-garden-place] > nav:not(:has(> details)) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+  }
+  [data-garden-place] > nav:not(:has(> details))::-webkit-scrollbar { display: none; }
+  [data-garden-place] > nav:not(:has(> details)) > * { flex: none; white-space: nowrap; }
+}

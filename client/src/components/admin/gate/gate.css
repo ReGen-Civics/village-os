@@ -4,7 +4,9 @@
  * file into the one stylesheet every member page loads (RELEASE-1, rule 5). No new colours: the garden's own tokens,
  * then the app's semantic ones.
  */
-.gate-coming { display: grid; gap: 1.5rem; min-width: 0; color: var(--garden-ink, var(--color-foreground)); }
+/* One column held to the box (mobile audit, 7 Dec 2026): a grid's own column is as wide as its widest child, and the Role
+   filter's select is as wide as its longest role name, so a long name drew the whole board 477 px wide on a 390 px phone. */
+.gate-coming { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; min-width: 0; color: var(--garden-ink, var(--color-foreground)); }
 .gate-title { margin: 0; font-family: var(--font-display, inherit); font-size: 1.5rem; line-height: 1.2; }
 .gate-lede { margin: 0.25rem 0 0; max-width: 40rem; font-size: 1rem; line-height: 1.6; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
 .gate-band { display: grid; gap: 0.75rem; padding: 1rem; border-radius: 1rem; border: 1px solid var(--garden-line, var(--color-border)); background-color: var(--garden-surface, var(--color-card)); }
@@ -31,7 +33,8 @@
    one under another, so each is read whole. A column a card may drop on is edged in gold while it is dragged over. */
 .gate-total { font-family: inherit; font-size: 1rem; font-weight: 500; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
 .gate-filter { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.875rem; }
-.gate-filter select { min-height: 2.75rem; padding: 0 0.75rem; border-radius: 0.5rem; border: 1px solid var(--garden-line, var(--color-border)); background-color: var(--garden-surface, var(--color-card)); color: inherit; font: inherit; }
+.gate-filter { max-width: 100%; min-width: 0; }
+.gate-filter select { min-height: 2.75rem; max-width: 100%; min-width: 0; text-overflow: ellipsis; padding: 0 0.75rem; border-radius: 0.5rem; border: 1px solid var(--garden-line, var(--color-border)); background-color: var(--garden-surface, var(--color-card)); color: inherit; font: inherit; }
 .gate-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
 @media (min-width: 48rem) {
   .gate-board { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(13rem, 1fr); overflow-x: auto; padding-bottom: 0.5rem; }
@@ -106,7 +109,7 @@
 }
 
 /* The reviewer's own filters (the lead, 30 Nov 2026), folded under one line: off until chosen, each one only hides. */
-.gate-filter-block { display: grid; gap: 0.5rem; }
+.gate-filter-block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .gate-filters > summary { cursor: pointer; list-style: none; }
 .gate-filters > summary::-webkit-details-marker { display: none; }
 .gate-filters[open] { display: grid; gap: 0.5rem; }
@@ -130,9 +133,12 @@
 }
 /* The chip row (the lead, 30 Nov 2026): the four most used filters; a chip that is on is gold. */
 .gate-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.gate-chip { padding: 0 0 0 0.75rem; border-radius: 999px; border: 1px solid var(--garden-line, var(--color-border)); }
-.gate-chip select { border-color: transparent; border-radius: 999px; }
-.gate-chip[data-on] { border-color: var(--garden-gold, var(--color-notice)); font-weight: 600; }
+/* Held to the chip row: `.gate-chip` is also the card face's small chip above, and these rules once reached it too, which
+   took its right padding away ("not asked)" touched its edge). On one line, the select taking what the label leaves. */
+.gate-chips > .gate-chip { flex-wrap: nowrap; padding: 0 0 0 0.75rem; border-radius: 999px; border: 1px solid var(--garden-line, var(--color-border)); }
+.gate-chips > .gate-chip select { flex: 1 1 auto; border-color: transparent; border-radius: 999px; }
+.gate-chips > .gate-chip[data-on] { border-color: var(--garden-gold, var(--color-notice)); font-weight: 600; }
+.gate-chips > .gate-chip > span { flex: none; white-space: nowrap; }
 /* One kanban column at a time on a phone (the lead, 30 Nov 2026): the step chips choose it; a wider screen shows them all. */
 .gate-step-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .gate-step-chips > button[aria-pressed="true"] { border-color: var(--garden-gold, var(--color-notice)); font-weight: 600; }

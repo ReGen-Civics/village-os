@@ -303,6 +303,17 @@ function OuterKitPage({ children, rail: ownRail, panel, panelName, barLabel, doc
   const stack = { "--kit-foot-h": `${footH}px`, "--kit-save-h": `${saveH}px`, ...(sized === null ? {} : { "--kit-panel-w": `${sized}px` }) } as CSSProperties;
   const nested = useMemo<KitPageContextValue>(() => ({ claim, slots: { rail: railEl, save: saveEl, dock: dockEl } }), [claim, railEl, saveEl, dockEl]);
 
+  // The foot's and the save bar's height on the root, for the phone's corner button, which is drawn outside the page and
+  // stands above them (kit.css, "below 1280"). Taken back when the page goes.
+  useLayoutEffect(() => {
+    const root = typeof document === "undefined" ? null : document.documentElement;
+    if (!root) return;
+    root.style.setProperty("--kit-stack-h", `${footH + saveH}px`);
+    return () => {
+      root.style.removeProperty("--kit-stack-h");
+    };
+  }, [footH, saveH]);
+
   // The sheet open: Escape closes it and the bar takes focus back.
   useEffect(() => {
     if (!open) return;

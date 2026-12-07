@@ -57,6 +57,7 @@ import { fetchHelperStatus } from "@/components/admin/adminHelperApi";
 import { KitPage } from "@/components/kit/KitPage";
 import { SidePanel } from "@/components/kit/SidePanel";
 import { DOOR_NEVER_OPENS, GROUND_LEADS, firstOnGround, groundOfTab, rowsOnGround, tabOfDoor, type TabTable } from "./groundTabs";
+import "./gardenMount.css";
 
 /** The road to launch, the band's one door while the village has not launched. */
 const ROAD = "/journey-to-launch";
@@ -312,12 +313,15 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   // ON A SHORT WIDE WINDOW the band folds into the header's own row, so the map keeps its painted size (under about 860
   // tall the map needs the band's height back: 47 px at 1280 by 800). Its words are whole there, never cut.
   const folded = useShortWide();
+  // ON A PHONE the band keeps to one line as well (mobile audit, 7 Dec 2026): its sentence wrapped to three lines above
+  // every page, and with the band's two doors the page began some 190 px down. The sentence is read aloud, as folded.
+  const phone = useMatch(PHONE);
   const band = (
     <StatusBand
       label={launch ? launch.short : villageName || t({ message: "Admin", context: "admin garden, the band when the village has no name" })}
       sentence={launch ? launch.full : undefined}
       // Folded into the header's row, the band keeps to one line: the short words show, the sentence is read aloud and on hover.
-      short={folded && launch ? launch.short : undefined}
+      short={(folded || phone) && launch ? launch.short : undefined}
       action={launch ? { label: t({ message: "See the road to launch", context: "admin garden, the band's door" }), href: ROAD } : undefined}
       // The band's switch: the Grounds or the Desk. Where the guide stands is moved from her own dock.
       // "Open the next" (FIRE.md: it belongs to the band): the first thing waiting, from the same brief as the guide's
@@ -326,6 +330,20 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
       exit={<SeeOldAdmin onPress={onSeeOldAdmin} />}
     />
   );
+
+  // ON A PHONE a place's rows are one line that scrolls sideways (gardenMount.css, "a place's rows on a phone"): the open page
+  // is brought into view in its line, so the row says where you are without a swipe.
+  const navHere = `${ground ?? ""}|${tab ?? ""}|${openView?.view ?? ""}`;
+  useEffect(() => {
+    if (!phone || typeof document === "undefined") return;
+    for (const here of Array.from(document.querySelectorAll<HTMLElement>("[data-garden-place] > nav [aria-current='page']"))) {
+      const line = here.closest("nav");
+      if (!line || line.scrollWidth <= line.clientWidth) continue;
+      const a = here.getBoundingClientRect();
+      const b = line.getBoundingClientRect();
+      line.scrollLeft += a.left - b.left - (b.width - a.width) / 2;
+    }
+  }, [navHere, phone]);
 
   const placeName = ground ? names.nameOf(ground) : "";
   const rows = ground ? rowsOnGround(tabs, ground, groups) : [];
@@ -474,8 +492,10 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
         <div style={{ ["--kit-sticky-top" as string]: "10rem", ["--kit-panel-top" as string]: "10rem" }} data-garden-kit="">
         <KitPage
           // The rail column takes the work's own gutter (24 px from sm up), whoever draws the rail: the shell's, or a
-          // place's own rail that the kit portals into this slot.
-          className="[&_.kit-rail]:pl-4 [&_.kit-rail]:pt-4 sm:[&_.kit-rail]:pl-6 sm:[&_.kit-rail]:pt-6"
+          // place's own rail that the kit portals into this slot. Below lg the rail stacks full width above the work, so
+          // it takes the gutter on the right too; at 360 px a rail's search field otherwise ran to the screen's edge and
+          // its voice button sat past it.
+          className="[&_.kit-rail]:pl-4 [&_.kit-rail]:pt-4 [&_.kit-rail]:pr-4 sm:[&_.kit-rail]:pl-6 sm:[&_.kit-rail]:pt-6 sm:[&_.kit-rail]:pr-6 lg:[&_.kit-rail]:pr-0"
           panel={<SidePanel find={find} guide={dock ?? (guideOn ? <GuideSlot /> : null)} guideOff={guideOff} findLabel={t({ message: "Find anything", context: "admin garden, the side panel's search" })} guideLabel={t({ message: "Your village guide", context: "admin garden, the side panel's guide" })} />}
           panelName={t({ message: "Find and the guide", context: "admin garden, the side panel's name" })}
           panelWidth={panelSize.width}
@@ -510,18 +530,24 @@ export function ReturnRow({ personKey, onReturn }: { personKey: string; onReturn
 
 /** A window at least 1024 wide and at most 860 tall: the band folds into the header's row. */
 export const SHORT_WIDE = "(min-width: 64rem) and (max-height: 53.75rem)";
+/** A phone: under 768 wide, where the members' tab bar would stand (index.css `--tabbar-h`). gardenMount.css uses the same width. */
+export const PHONE = "(max-width: 47.99rem)";
 
 function useShortWide(): boolean {
-  const query = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(SHORT_WIDE).matches;
+  return useMatch(SHORT_WIDE);
+}
+
+function useMatch(queryText: string): boolean {
+  const query = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(queryText).matches;
   const [on, setOn] = useState(query);
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const m = window.matchMedia(SHORT_WIDE);
+    const m = window.matchMedia(queryText);
     const sync = () => setOn(m.matches);
     sync();
     m.addEventListener?.("change", sync);
     return () => m.removeEventListener?.("change", sync);
-  }, []);
+  }, [queryText]);
   return on;
 }
 
