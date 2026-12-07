@@ -15,10 +15,11 @@ import { newClientId, saveEntry } from "@/lib/journalOutbox";
 import { useGuideName } from "@/hooks/useGuideName";
 import { useMyGeneKeys } from "./useMyGeneKeys";
 import {
-  FREQUENCIES, FREQUENCY_PROMPT, contemplationEntry, ladderFrom, moonLabel, moonNow, promptFor, type Frequency, type Rung,
+  FREQUENCIES, FREQUENCY_NAMES, FREQUENCY_PROMPT, contemplationEntry, ladderFrom, moonLabel, moonNow, promptFor, type Frequency, type Rung,
 } from "./moon";
 import { BTN_GOLD, BTN_LINK, EYEBROW, HINT, INPUT, NIGHT_CARD } from "./ui";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
 import GrowingTextField from "@/components/form/GrowingTextField";
 
 const ROW: Record<Frequency, number> = { siddhi: 0, gift: 1, shadow: 2 };
@@ -39,7 +40,7 @@ export function MoonLadder({ rungs }: { rungs: readonly Rung[] }) {
           {rungs.map((r) => (
             <li key={r.cycle} className="flex min-w-7 flex-col items-center gap-1">
               <span className="sr-only">
-                Moon of {moonLabel(r.cycle)}: {FREQUENCIES.find((f) => f.id === r.frequency)?.label}
+                <Trans context="gene keys moon, ladder, spoken label of one moon's mark">Moon of {moonLabel(r.cycle)}: {i18n._(FREQUENCY_NAMES[r.frequency])}</Trans>
               </span>
               <span aria-hidden="true" className="flex h-16 flex-col justify-between">
                 {[0, 1, 2].map((row) => (
@@ -62,6 +63,7 @@ export function MoonLadder({ rungs }: { rungs: readonly Rung[] }) {
  * `bare`: drawn inside another card (the profile's), as a section under a rule rather than a card of its own.
  */
 export default function GeneKeysMoon({ owner, bare = false, className = "" }: { owner: string | null | undefined; bare?: boolean; className?: string }) {
+  const { t } = useLingui();
   const journalOn = useModuleOn("journal");
   const { on, mine } = useMyGeneKeys();
   // The village's own name for its guide (shared/guideName.ts), never a borrowed one.
@@ -88,6 +90,7 @@ export default function GeneKeysMoon({ owner, bare = false, className = "" }: { 
   const cycle = moonNow();
   const rungs = ladderFrom(entries);
   const done = rungs.find((r) => r.cycle === cycle);
+  const metFrom = done ? i18n._(FREQUENCY_NAMES[done.frequency]).toLowerCase() : "";
 
   const save = async () => {
     if (!frequency || !text.trim() || !owner) return;
@@ -96,7 +99,7 @@ export default function GeneKeysMoon({ owner, bare = false, className = "" }: { 
     const result = await saveEntry(owner, entry);
     setBusy(false);
     if (result.outcome === "refused" || result.outcome === "failed") {
-      setSaid(result.why ?? "It did not save. Your words are still here, so try again.");
+      setSaid(result.why ?? t({ message: "It did not save. Your words are still here, so try again.", context: "gene keys moon contemplation, a save was refused" }));
       return;
     }
     // The page reads as written at once; the outbox carries it if the connection is slow.
@@ -104,18 +107,18 @@ export default function GeneKeysMoon({ owner, bare = false, className = "" }: { 
       { id: entry.clientId, ...entry, scores: null, localHour: entry.localHour ?? null, privacy: "private", meta: null, reflection: null, confirmed: false, createdAt: entry.writtenAt, updatedAt: entry.writtenAt },
       ...(e ?? []),
     ] as JournalEntry[]);
-    setSaid("Kept in your Journal, private to you.");
+    setSaid(t({ message: "Kept in your Journal, private to you.", context: "gene keys moon contemplation, after the entry is kept" }));
   };
 
   return (
     <section aria-labelledby="gk-moon-h" className={`${bare ? "border-t border-border pt-4" : NIGHT_CARD} ${className}`}>
       <p className={EYEBROW}><Trans context="GeneKeysMoon, p">From {guide.name} · this moon</Trans></p>
       <h2 id="gk-moon-h" className={`font-display text-card-foreground ${bare ? "text-xl" : "text-2xl"}`}>
-        {done ? "This moon's contemplation is written" : "A contemplation for this moon"}
+        {done ? t({ message: "This moon's contemplation is written", context: "gene keys moon contemplation, heading once it is written" }) : t({ message: "A contemplation for this moon", context: "gene keys moon contemplation, heading before it is written" })}
       </h2>
       {done ? (
         <p className="mt-1 text-sm text-foreground">
-          You met your Life's Work key from its {FREQUENCIES.find((f) => f.id === done.frequency)?.label.toLowerCase()} this moon. The next one opens at the new moon.
+          <Trans context="gene keys moon contemplation, once written, which frequency you met the key from">You met your Life's Work key from its {metFrom} this moon. The next one opens at the new moon.</Trans>
         </p>
       ) : (
         <div className="mt-2 flex flex-col gap-3">
@@ -124,7 +127,7 @@ export default function GeneKeysMoon({ owner, bare = false, className = "" }: { 
             <GrowingTextField className={`${INPUT} min-h-24 py-2`} value={text} onChange={(e) => setText(e.target.value)} />
           </label>
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm text-foreground">{FREQUENCY_PROMPT}</legend>
+            <legend className="mb-1 text-sm text-foreground">{i18n._(FREQUENCY_PROMPT)}</legend>
             <div className="flex flex-wrap gap-2">
               {FREQUENCIES.map((f) => (
                 <label
@@ -134,15 +137,15 @@ export default function GeneKeysMoon({ owner, bare = false, className = "" }: { 
                   }`}
                 >
                   <input type="radio" name="gk-frequency" className="sr-only" checked={frequency === f.id} onChange={() => setFrequency(f.id)} />
-                  <span className="font-medium">{f.label}</span>
-                  <span className="text-xs text-muted-foreground">{f.hint}</span>
+                  <span className="font-medium">{i18n._(FREQUENCY_NAMES[f.id])}</span>
+                  <span className="text-xs text-muted-foreground">{i18n._(f.hint)}</span>
                 </label>
               ))}
             </div>
           </fieldset>
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" className={BTN_GOLD} disabled={busy || !frequency || !text.trim()} onClick={save}>
-              {busy ? "Keeping it" : "Keep it in my Journal"}
+              {busy ? t({ message: "Keeping it", context: "gene keys moon contemplation, keep button while saving" }) : t({ message: "Keep it in my Journal", context: "gene keys moon contemplation, keep button" })}
             </button>
             <a className={BTN_LINK} href={GENE_KEYS_SITE} target="_blank" rel="noopener noreferrer">
               <Trans context="GeneKeysMoon, a">Read this key on genekeys.com

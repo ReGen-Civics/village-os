@@ -22,7 +22,7 @@ import { useMyGeneKeys } from "./useMyGeneKeys";
 import { useGuideName } from "@/hooks/useGuideName";
 import { guideNameAtSentenceStart } from "@shared/guideName";
 import { BTN_GOLD, BTN_PLAIN, HINT, NIGHT_CARD } from "./ui";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 const SEEN_KEY = "gene-keys-prompt-seen";
 
@@ -60,6 +60,7 @@ export interface GeneKeysPromptProps {
 }
 
 export default function GeneKeysPrompt({ picked, characterName }: GeneKeysPromptProps) {
+  const { t } = useLingui();
   const { on, mine } = useMyGeneKeys();
   const [open, setOpen] = useState(false);
 
@@ -91,7 +92,7 @@ export default function GeneKeysPrompt({ picked, characterName }: GeneKeysPrompt
           <DialogContent className="sheet-night max-w-md rounded-2xl border-border bg-card p-6 text-card-foreground">
             <p className="text-sm text-notice"><GuideLabel /></p>
             <DialogTitle className="font-display text-3xl font-normal text-foreground">
-              {characterName ? `${characterName} is yours.` : "Your character is chosen."}
+              {characterName ? t({ message: `${characterName} is yours.`, context: "gene keys prompt, dialog title after a character is picked" }) : t({ message: "Your character is chosen.", context: "gene keys prompt, dialog title when the character has no name" })}
             </DialogTitle>
             <DialogDescription className="text-base text-foreground">
               <Trans context="GeneKeysPrompt, DialogDescription">Want to see the lines you carry too? Your Gene Keys show how you work best, and which roles and teams might fit you.

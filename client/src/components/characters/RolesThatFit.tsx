@@ -46,26 +46,51 @@ import { lineWord, type GeneKeysView } from "@shared/geneKeys";
 import { readPeopleGeneKeys } from "@/lib/geneKeysApi";
 import { useMyGeneKeys } from "@/components/geneKeys/useMyGeneKeys";
 import { Trans } from "@lingui/react/macro";
+import { useLingui } from "@/i18n/runtime";
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 
+// Each plain word is a getter so it reads in the language active when it is drawn.
 export const ROLES_FIT_WORDS = {
-  heading: "Roles that fit this character",
-  line: (name: string) => `Open roles on the chart that suit ${name}. Add the ones you want, then propose them in one proposal.`,
-  loading: "Finding the roles.",
-  failed: "The roles did not load.",
-  retry: "Retry",
-  none: "No open role on the chart fits this character yet.",
-  add: (seat: string) => `Add ${seat}`,
-  picked: (n: number) => `${n} of at most ${MAX_SEATS} picked.`,
-  propose: "Propose these",
-  pickFirst: "Pick a role to propose it.",
-  membersOnly: "Proposing for a role opens at the member rung. Once you reach it, you can make a proposal here.",
-  every: "See every role",
-  places: (n: number) => (n === 1 ? "1 place open" : `${n} places open`),
+  get heading() {
+    return i18n._(msg({ message: "Roles that fit this character", context: "roles that fit a character, section heading" }));
+  },
+  line: (name: string) => i18n._(msg({ message: `Open roles on the chart that suit ${name}. Add the ones you want, then propose them in one proposal.`, context: "roles that fit a character, line under the heading" })),
+  get loading() {
+    return i18n._(msg({ message: "Finding the roles.", context: "roles that fit a character, while loading" }));
+  },
+  get failed() {
+    return i18n._(msg({ message: "The roles did not load.", context: "roles that fit a character, when the read failed" }));
+  },
+  get retry() {
+    return i18n._(msg({ message: "Retry", context: "roles that fit a character, button that reads the roles again" }));
+  },
+  get none() {
+    return i18n._(msg({ message: "No open role on the chart fits this character yet.", context: "roles that fit a character, when no role fits" }));
+  },
+  add: (seat: string) => i18n._(msg({ message: `Add ${seat}`, context: "roles that fit a character, checkbox that picks a role" })),
+  picked: (n: number) => i18n._(msg({ message: `${n} of at most ${MAX_SEATS} picked.`, context: "roles that fit a character, how many roles are picked" })),
+  get propose() {
+    return i18n._(msg({ message: "Propose these", context: "roles that fit a character, link that starts the proposal" }));
+  },
+  get pickFirst() {
+    return i18n._(msg({ message: "Pick a role to propose it.", context: "roles that fit a character, line while no role is picked" }));
+  },
+  get membersOnly() {
+    return i18n._(msg({ message: "Proposing for a role opens at the member rung. Once you reach it, you can make a proposal here.", context: "roles that fit a character, line for a reader below the member rung" }));
+  },
+  get every() {
+    return i18n._(msg({ message: "See every role", context: "roles that fit a character, link to the Roles page" }));
+  },
+  places: (n: number) => i18n._(msg({ message: plural(n, { one: "# place open", other: "# places open" }), context: "roles that fit a character, how many places a role has open" })),
   /** Every suggestion says why (Rye, 2026-10-23): the character always, and a line the circle lacks when the member carries one. */
-  why: (character: string, circle: string | null, line: number | null) =>
-    line && circle
-      ? `Why you: it suits ${character}, and nobody in ${circle} holds line ${line} (${lineWord(line)}) yet.`
-      : `Why you: it suits ${character}.`,
+  why: (character: string, circle: string | null, line: number | null) => {
+    if (line && circle) {
+      const word = lineWord(line);
+      return i18n._(msg({ message: `Why you: it suits ${character}, and nobody in ${circle} holds line ${line} (${word}) yet.`, context: "roles that fit a character, why this role is suggested, with a line the circle lacks" }));
+    }
+    return i18n._(msg({ message: `Why you: it suits ${character}.`, context: "roles that fit a character, why this role is suggested" }));
+  },
 } as const;
 
 /** One seat as this section draws it. */
@@ -148,6 +173,7 @@ export function readsTerms(org: { roles?: any[] } | null): boolean {
 }
 
 export default function RolesThatFit({ archetypeName, fits }: { archetypeName: string; fits: readonly string[] | null }) {
+  useLingui(); // redraws the words below when the language changes
   const [org, setOrg] = useState<{ roles?: any[]; circles?: any[] } | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [picked, setPicked] = useState<string[]>([]);
@@ -247,7 +273,7 @@ export default function RolesThatFit({ archetypeName, fits }: { archetypeName: s
                           aria-label={ROLES_FIT_WORDS.add(s.name)}
                           className="size-4 accent-teal-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-deep"
                         />
-                        Add
+                        <Trans context="roles that fit a character, label of the checkbox that picks a role">Add</Trans>
                       </label>
                     )}
                     <Link href={`/roles?seat=${encodeURIComponent(s.id)}`} className="min-h-11 py-3 text-sm font-medium text-teal-deep underline">

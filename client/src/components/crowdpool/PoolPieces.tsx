@@ -21,7 +21,9 @@ import { BookOpen, Mountain, Package, Repeat, UserRound, type LucideIcon } from 
 import { SeedGlint, SeedPod, TendingHands } from "@/components/sacred/living";
 import Celebration from "@/components/natural/Celebration";
 import { useArrival, useMomentWindow } from "@/components/natural/moments";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 /**
  * The kit's water tokens, repainted in the board's gold. Recolouring through
@@ -77,14 +79,14 @@ export const kindGlyph = (kind: string): LucideIcon => KIND_GLYPHS[kind] ?? Seed
  * Legacy rows keep `kind: "loan"` (hub migration 0257 sets the flags and never
  * touches the kind), so this entry stays and is not history.
  */
-export const KIND_LABELS: Record<string, string> = {
-  loan: "a loan",
-  role: "a role",
-  shift: "a work day",
-  knowledge: "know-how",
-  item: "goods",
-  crypto: "crypto",
-  land: "land",
+export const KIND_LABELS: Record<string, MessageDescriptor> = {
+  loan: msg({ message: "a loan", context: "crowdpool need card, what a loan need is called" }),
+  role: msg({ message: "a role", context: "crowdpool need card, what a role need is called" }),
+  shift: msg({ message: "a work day", context: "crowdpool need card, what a shift need is called" }),
+  knowledge: msg({ message: "know-how", context: "crowdpool need card, what a knowledge need is called" }),
+  item: msg({ message: "goods", context: "crowdpool need card, what an item need is called" }),
+  crypto: msg({ message: "crypto", context: "crowdpool need card, what a crypto need is called" }),
+  land: msg({ message: "land", context: "crowdpool need card, what a land need is called" }),
 };
 
 /**
@@ -100,8 +102,9 @@ export const KIND_LABELS: Record<string, string> = {
  */
 export function needLabel(need: { kind: string; acceptsLoan?: unknown; acceptsGift?: unknown }): string {
   const lendable = need.acceptsLoan === 1 || need.acceptsLoan === true;
-  if (lendable && need.kind !== "loan") return `${KIND_LABELS[need.kind] ?? need.kind}, on loan`;
-  return KIND_LABELS[need.kind] ?? need.kind;
+  const kindWord = KIND_LABELS[need.kind] ? i18n._(KIND_LABELS[need.kind]) : need.kind;
+  if (lendable && need.kind !== "loan") return i18n._(msg({ message: `${kindWord}, on loan`, context: "crowdpool need card, a need that accepts a loan" }));
+  return kindWord;
 }
 
 /**
@@ -115,9 +118,19 @@ export function loanWindow(need: { neededFrom?: string | null; neededUntil?: str
   const from = (need.neededFrom ?? "").trim();
   const until = (need.neededUntil ?? "").trim();
   const day = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long" });
-  if (from && until) return `Wanted ${day(from)} to ${day(until)}`;
-  if (from) return `Wanted from ${day(from)}`;
-  if (until) return `Wanted until ${day(until)}`;
+  if (from && until) {
+    const fromDay = day(from);
+    const untilDay = day(until);
+    return i18n._(msg({ message: `Wanted ${fromDay} to ${untilDay}`, context: "crowdpool need card, the window a lent thing is wanted for" }));
+  }
+  if (from) {
+    const fromDay = day(from);
+    return i18n._(msg({ message: `Wanted from ${fromDay}`, context: "crowdpool need card, a lent thing wanted from a day" }));
+  }
+  if (until) {
+    const untilDay = day(until);
+    return i18n._(msg({ message: `Wanted until ${untilDay}`, context: "crowdpool need card, a lent thing wanted until a day" }));
+  }
   return null;
 }
 
@@ -198,13 +211,14 @@ export function pledgedIsFloor(hubContract: { crowdpool?: unknown } | null | und
 /** The plain mechanics behind the word "pooled", on any surface. */
 export function pledgedFloorTip(floor: boolean): string {
   return floor
-    ? "The hub has not confirmed that this total keeps a pledge once it is delivered, and older hubs drop delivered pledges out of it. Read the figure as a floor: the real pool is this much or more."
-    : "This is everything pledged to the raising so far.";
+    ? i18n._(msg({ message: "The hub has not confirmed that this total keeps a pledge once it is delivered, and older hubs drop delivered pledges out of it. Read the figure as a floor: the real pool is this much or more.", context: "crowdpool, tooltip on the pledged total when it is a floor" }))
+    : i18n._(msg({ message: "This is everything pledged to the raising so far.", context: "crowdpool, tooltip on the pledged total" }));
 }
 
 /** The campaign page's plaque: what the two arcs mean, then the floor. */
 export function ringTip(floor: boolean): string {
-  return `The gold ring is what has been pledged so far and the quieter green arc inside it is what has actually arrived. ${pledgedFloorTip(floor)}`;
+  const floorTip = pledgedFloorTip(floor);
+  return i18n._(msg({ message: `The gold ring is what has been pledged so far and the quieter green arc inside it is what has actually arrived. ${floorTip}`, context: "crowdpool campaign page, plaque saying what the two arcs mean" }));
 }
 
 /**
@@ -214,7 +228,7 @@ export function ringTip(floor: boolean): string {
  */
 export function pledgedFloorParagraph(floor: boolean): string | null {
   return floor
-    ? "Every figure here is the hub's own, kept as it was given. The hub has not confirmed that its pooled total keeps a pledge once the delivery is confirmed, and older hubs drop it from the count, so what this page shows is a floor and the true pool is that much or more."
+    ? i18n._(msg({ message: "Every figure here is the hub's own, kept as it was given. The hub has not confirmed that its pooled total keeps a pledge once the delivery is confirmed, and older hubs drop it from the count, so what this page shows is a floor and the true pool is that much or more.", context: "crowdpool campaign page, plaque paragraph about the floor" }))
     : null;
 }
 
@@ -224,7 +238,7 @@ export function pledgedFloorParagraph(floor: boolean): string | null {
  */
 export function pooledLine(pledged: number, total: number, currency: string, floor: boolean): string {
   const figures = `${money(pledged, currency)} of ${money(total, currency)}`;
-  return floor ? `at least ${figures}` : figures;
+  return floor ? i18n._(msg({ message: `at least ${figures}`, context: "crowdpool, the pooled money line when the total is a floor" })) : figures;
 }
 
 /**
@@ -253,9 +267,9 @@ export function isOverDelivered(n: { quantityWanted: number; quantityDelivered: 
  * and never overstates one that is not.
  */
 export function phaseLabel(status: string, percentPledged: number): string {
-  if (status === "draft" || status === "pending_review") return "Waiting to open";
-  if (status === "funded") return "The pool is full";
-  if (status === "completed") return "Built into the village";
+  if (status === "draft" || status === "pending_review") return i18n._(msg({ message: "Waiting to open", context: "crowdpool, phase label of a campaign not yet open" }));
+  if (status === "funded") return i18n._(msg({ message: "The pool is full", context: "crowdpool, phase label of a funded campaign" }));
+  if (status === "completed") return i18n._(msg({ message: "Built into the village", context: "crowdpool, phase label of a completed campaign" }));
   /*
    * `closed` is hub contract 5: the close date passed and the campaign did not
    * complete. It takes no offers. It MUST be listed here, because the last line
@@ -263,8 +277,10 @@ export function phaseLabel(status: string, percentPledged: number): string {
    * campaign would otherwise read "Gathering the pool" and invite offers it
    * will refuse.
    */
-  if (status === "cancelled" || status === "rejected" || status === "closed") return "Closed";
-  return percentPledged < 50 ? "Gathering the pool" : "Under construction";
+  if (status === "cancelled" || status === "rejected" || status === "closed") return i18n._(msg({ message: "Closed", context: "crowdpool, phase label of a campaign that is closed" }));
+  return percentPledged < 50
+    ? i18n._(msg({ message: "Gathering the pool", context: "crowdpool, phase label of a live campaign under half pledged" }))
+    : i18n._(msg({ message: "Under construction", context: "crowdpool, phase label of a live campaign over half pledged" }));
 }
 
 // ── Shared formatting ────────────────────────────────────────────────────────
@@ -282,17 +298,17 @@ export function money(amount: number, currency: string): string {
 }
 
 export function timeAgo(iso: string | null): string {
-  if (!iso) return "some time ago";
+  if (!iso) return i18n._(msg({ message: "some time ago", context: "crowdpool, how long ago something happened, no date known" }));
   const ms = Date.now() - new Date(iso).getTime();
   const min = Math.floor(ms / 60_000);
-  if (min < 2) return "moments ago";
-  if (min < 60) return `${min} minutes ago`;
+  if (min < 2) return i18n._(msg({ message: "moments ago", context: "crowdpool, how long ago something happened, under two minutes" }));
+  if (min < 60) return i18n._(msg({ message: `${min} minutes ago`, context: "crowdpool, how long ago something happened, in minutes" }));
   const hours = Math.floor(min / 60);
-  if (hours < 2) return "an hour ago";
-  if (hours < 24) return `${hours} hours ago`;
+  if (hours < 2) return i18n._(msg({ message: "an hour ago", context: "crowdpool, how long ago something happened, one hour" }));
+  if (hours < 24) return i18n._(msg({ message: `${hours} hours ago`, context: "crowdpool, how long ago something happened, in hours" }));
   const days = Math.floor(hours / 24);
-  if (days < 2) return "yesterday";
-  return `${days} days ago`;
+  if (days < 2) return i18n._(msg({ message: "yesterday", context: "crowdpool, how long ago something happened, one day" }));
+  return i18n._(msg({ message: `${days} days ago`, context: "crowdpool, how long ago something happened, in days" }));
 }
 
 // ── The gold ring ────────────────────────────────────────────────────────────
@@ -331,6 +347,7 @@ export function GoldRing({
   /** `pledgedIsFloor(campaign.hubContract)`. Required, so no caller can forget to ask. */
   floor: boolean;
 }) {
+  const { t } = useLingui();
   const r = 84;
   const rIn = 70;
   const c = 2 * Math.PI * r;
@@ -339,8 +356,8 @@ export function GoldRing({
   const delivered = Math.min(100, Math.max(0, percentDelivered));
   const landing = useMomentWindow(ripple, 3200);
   const spoken = floor
-    ? `at least ${pledged} percent pledged, ${delivered} percent delivered`
-    : `${pledged} percent pledged, ${delivered} percent delivered`;
+    ? t({ message: `at least ${pledged} percent pledged, ${delivered} percent delivered`, context: "crowdpool, spoken label of the gold ring when the total is a floor" })
+    : t({ message: `${pledged} percent pledged, ${delivered} percent delivered`, context: "crowdpool, spoken label of the gold ring" });
   return (
     <div className="cp-ring-wrap" style={{ width: size, height: size }}>
       <svg viewBox="0 0 200 200" width={size} height={size} role="img" aria-label={spoken}>
@@ -372,7 +389,7 @@ export function GoldRing({
         <text x="100" y="97" textAnchor="middle" className="cp-ring-pct">{pledged}%</text>
         {/* The sub-label is where the floor is said inside the ring itself, so
             the numeral is never read alone. See pledgedIsFloor. */}
-        <text x="100" y="117" textAnchor="middle" className="cp-ring-sub">{floor ? "pooled or more" : "pooled"}</text>
+        <text x="100" y="117" textAnchor="middle" className="cp-ring-sub">{floor ? t({ message: "pooled or more", context: "crowdpool, word under the percent in the gold ring when the total is a floor" }) : t({ message: "pooled", context: "crowdpool, word under the percent in the gold ring" })}</text>
       </svg>
       {landing && (
         <span className="cp-ring-land" style={GOLD_WATER}>
@@ -381,7 +398,7 @@ export function GoldRing({
             intensity="moment"
             size={size}
             seed={ripple}
-            message="A promise landed on the ring."
+            message={t({ message: "A promise landed on the ring.", context: "crowdpool, spoken line when a new promise lands on the gold ring" })}
           />
         </span>
       )}
@@ -396,10 +413,11 @@ export function GoldRing({
  * only the spoken label has room for it.
  */
 export function MiniRing({ percent, size = 64, floor }: { percent: number; size?: number; floor: boolean }) {
+  const { t } = useLingui();
   const r = 26;
   const c = 2 * Math.PI * r;
   const p = Math.min(100, Math.max(0, percent));
-  const spoken = floor ? `at least ${p} percent pooled` : `${p} percent pooled`;
+  const spoken = floor ? t({ message: `at least ${p} percent pooled`, context: "crowdpool, spoken label of the small ring when the total is a floor" }) : t({ message: `${p} percent pooled`, context: "crowdpool, spoken label of the small ring" });
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} role="img" aria-label={spoken}>
       <circle cx="32" cy="32" r={r} fill="none" stroke="rgba(201,162,94,.25)" strokeWidth="5" />
@@ -470,6 +488,7 @@ export function daysUntilClosing(iso: string | null | undefined, timeZone: strin
 }
 
 export function StarLantern({ daysRemaining: served, endsAt }: { daysRemaining: number | null; endsAt: string | null }) {
+  const { t } = useLingui();
   const zone = useGameConfig()?.season?.timezone ?? null;
   const closes = closingDay(endsAt, zone);
   // Counted in the village's days when the end is known, so it agrees with the closing day beside it.
@@ -478,14 +497,14 @@ export function StarLantern({ daysRemaining: served, endsAt }: { daysRemaining: 
   const glow = daysRemaining === null ? 0.35 : Math.max(0.25, Math.min(1, 1 - daysRemaining / 60));
   const line =
     daysRemaining === null
-      ? "No close is set"
+      ? t({ message: "No close is set", context: "crowdpool, lantern line when the pool has no close date" })
       : closed
-        ? "The pool has closed"
+        ? t({ message: "The pool has closed", context: "crowdpool, lantern line when the pool has closed" })
         : daysRemaining === 0
-          ? "Closes today"
+          ? t({ message: "Closes today", context: "crowdpool, lantern line on the closing day" })
           : daysRemaining === 1
-            ? "One day until the pool closes"
-            : `${daysRemaining} days until the pool closes`;
+            ? t({ message: "One day until the pool closes", context: "crowdpool, lantern line one day before the close" })
+            : t({ message: `${daysRemaining} days until the pool closes`, context: "crowdpool, lantern line with days left" });
   return (
     <div className="cp-lantern">
       <svg viewBox="0 0 48 64" width="44" height="58" aria-hidden="true">
@@ -502,7 +521,7 @@ export function StarLantern({ daysRemaining: served, endsAt }: { daysRemaining: 
       {/* The closing date on the line's own words, where a phone can open it (a title reached only a mouse), said in the
           village's day words and zone, "Closes 20 Dec 2026": the browser's own format read 12/19/2026 for a 20 Dec end
           (QA round 2, 27 Nov 2026). */}
-      <div className="cp-lantern-line">{closes ? <InfoTip tip={`Closes ${closes}`}>{line}</InfoTip> : line}</div>
+      <div className="cp-lantern-line">{closes ? <InfoTip tip={t({ message: `Closes ${closes}`, context: "crowdpool, tooltip on the lantern line naming the closing day" })}>{line}</InfoTip> : line}</div>
     </div>
   );
 }
@@ -560,15 +579,19 @@ export function SlotMeter({
   /** 'hours_per_week' only at hub contract 3 or later (the stored value stays; it is shown as commitment %); anything else counts people. */
   unit?: string;
 }) {
+  const { t } = useLingui();
   const hours = unit === "hours_per_week";
-  const noun = (n: number) => (hours ? `${n}% of energy and attention` : String(n));
+  const noun = (n: number) => (hours ? t({ message: `${n}% of energy and attention`, context: "crowdpool, spoken count of a commitment need" }) : String(n));
   const track = wanted > 0 ? wanted : Math.max(claimed, delivered, 1);
   const dPct = Math.min(100, Math.max(0, (delivered / track) * 100));
   const cPct = Math.min(100, Math.max(0, (Math.max(claimed, delivered) / track) * 100));
   const over = isOverDelivered({ quantityWanted: wanted, quantityDelivered: delivered });
+  const deliveredWord = noun(delivered);
+  const claimedWord = noun(claimed);
+  const wantedWord = noun(wanted);
   const spoken = over
-    ? `${noun(delivered)} delivered, ${noun(claimed)} claimed, ${noun(wanted)} wanted, which is more delivered than wanted`
-    : `${noun(delivered)} delivered, ${noun(claimed)} claimed, ${noun(wanted)} wanted`;
+    ? t({ message: `${deliveredWord} delivered, ${claimedWord} claimed, ${wantedWord} wanted, which is more delivered than wanted`, context: "crowdpool, spoken label of the slot meter when more arrived than wanted" })
+    : t({ message: `${deliveredWord} delivered, ${claimedWord} claimed, ${wantedWord} wanted`, context: "crowdpool, spoken label of the slot meter" });
   return (
     <div className="cp-slots" role="img" aria-label={spoken}>
       <div className="cp-slots-track">
@@ -617,12 +640,14 @@ export function SlotMeter({
  * motion answers the person, it does not arrive unasked.
  */
 export function GrowthStrip({ percentDelivered, percentPledged }: { percentDelivered: number; percentPledged: number }) {
+  const { t } = useLingui();
   const stage = percentDelivered >= 70 ? 2 : percentDelivered >= 15 ? 1 : 0;
   const stages: Array<{ name: string; at: string }> = [
-    { name: "Blueprint", at: "the dream, drawn" },
-    { name: "Raising", at: "frames and scaffold" },
-    { name: "Painted", at: "walls, roof, door" },
+    { name: t({ message: "Blueprint", context: "crowdpool, growth strip, first stage name" }), at: t({ message: "the dream, drawn", context: "crowdpool, growth strip, first stage caption" }) },
+    { name: t({ message: "Raising", context: "crowdpool, growth strip, second stage name" }), at: t({ message: "frames and scaffold", context: "crowdpool, growth strip, second stage caption" }) },
+    { name: t({ message: "Painted", context: "crowdpool, growth strip, third stage name" }), at: t({ message: "walls, roof, door", context: "crowdpool, growth strip, third stage caption" }) },
   ];
+  const reachedName = stages[stage].name;
   const crossing = useMomentWindow(useArrival(String(stage)), 3600);
   return (
     <div className="cp-growth">
@@ -641,7 +666,7 @@ export function GrowthStrip({ percentDelivered, percentPledged }: { percentDeliv
       {/* The news in words, because a border that brightened is not a readout
           and a screen reader has nothing to read in a class name. */}
       <p className="cp-growth-crossed" role="status" aria-live="polite">
-        {crossing ? `The walls reached ${stages[stage].name}.` : ""}
+        {crossing ? t({ message: `The walls reached ${reachedName}.`, context: "crowdpool, growth strip, spoken line when a stage is reached" }) : ""}
       </p>
       {/*
         * THE THIRD BRANCH IS THE ONE THAT MATTERS.

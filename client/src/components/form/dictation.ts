@@ -51,15 +51,15 @@ export const DICTATION_MAX_SECONDS = 300;
  * the reader's language.
  */
 export const SERVER_SAYS = {
-  closed: "Applications are closed just now, so recordings can't be written down.",
-  off: "Writing recordings down isn't switched on here. Type what you said instead.",
-  tooMany: "That's a lot of recordings written down for one connection. Type what you said, or try again in an hour.",
-  tooManyPerson: "You've had a lot of recordings written down for now. Type what you said, or try again later.",
-  unavailable: "We couldn't write this recording down just now. Your recording is still kept. Try again in a moment, or type what you said.",
-  busy: "A few recordings are being written down already. Try again in a moment.",
-  heardNothing: "The service heard no words in this recording. Type what you said, or record again.",
-  noSound: "We heard no sound in this recording. Check that your microphone is on and is the one your browser uses, then record again.",
-  signIn: "Sign in to have your words written down.",
+  closed: "Applications are closed just now, so recordings can't be written down.", // i18n-ok: key matched against the server's sentence, translated at draw time in ServerDictation.tsx
+  off: "Writing recordings down isn't switched on here. Type what you said instead.", // i18n-ok: key matched against the server's sentence, translated at draw time in ServerDictation.tsx
+  tooMany: "That's a lot of recordings written down for one connection. Type what you said, or try again in an hour.", // i18n-ok: key matched against the server's sentence, translated at draw time in ServerDictation.tsx
+  tooManyPerson: "You've had a lot of recordings written down for now. Type what you said, or try again later.", // i18n-ok: key matched against the server's sentence, translated at draw time in ServerDictation.tsx
+  unavailable: "We couldn't write this recording down just now. Your recording is still kept. Try again in a moment, or type what you said.", // i18n-ok: key matched against the server's sentence, translated at draw time in ServerDictation.tsx
+  busy: "A few recordings are being written down already. Try again in a moment.", // i18n-ok: key matched against the server's sentence, translated at draw time in ServerDictation.tsx
+  heardNothing: "The service heard no words in this recording. Type what you said, or record again.", // i18n-ok: key matched against the server's sentence, translated at draw time in ServerDictation.tsx
+  noSound: "We heard no sound in this recording. Check that your microphone is on and is the one your browser uses, then record again.", // i18n-ok: key matched against the server's sentence, translated at draw time in ServerDictation.tsx
+  signIn: "Sign in to have your words written down.", // i18n-ok: key matched against the server's sentence, translated at draw time in ServerDictation.tsx
 } as const;
 export type ServerSaid = keyof typeof SERVER_SAYS | "other";
 export function serverSaidOf(sentence: string): ServerSaid {

@@ -21,7 +21,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { GeneKeysLines, GeneKeysOwnerControls } from "./GeneKeysLines";
 import { EYEBROW } from "./ui";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 /**
  * ONE TIER ABOVE A MODAL SHEET, overlay included (live 2026-10-30, 9ba19a2).
@@ -47,9 +47,13 @@ export interface SealProps {
 }
 
 export default function GeneKeysSeal({ view, whose, mine = null, className = "absolute -right-1 top-1" }: SealProps) {
+  const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const [wide, setWide] = useState(wideScreen);
-  const label = `Gene Keys lines ${view.lines[0]} and ${view.lines[1]}, ${view.names.replace(" · ", " and ")}. Open the lines card.`;
+  const firstLine = view.lines[0];
+  const secondLine = view.lines[1];
+  const names = view.names.includes(" · ") ? view.names.split(" · ").reduce((all, one) => t({ message: `${all} and ${one}`, context: "gene keys seal, two key names joined" })) : view.names;
+  const label = t({ message: `Gene Keys lines ${firstLine} and ${secondLine}, ${names}. Open the lines card.`, context: "gene keys seal, spoken label of the seal button" });
 
   // `shrink-0`: the dialog and the sheet are scrolling flex columns, and without it they
   // squeeze this body below its own height on a phone, so text spilled out of its boxes.

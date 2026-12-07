@@ -24,7 +24,7 @@ import {
   type GuestSetting,
   type ReminderSetting,
 } from "@shared/comms/gatheringSettings";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 /** The token to send: the admin's when the panel hands one in, else the signed-in member's. */
 const authHeaders = (token?: string): Record<string, string> => {
@@ -46,6 +46,7 @@ function mayManage(): Promise<boolean> {
 type Mode = ReminderSetting["mode"];
 
 export default function GatheringEmailSettings({ eventId, token, manages }: { eventId: string; token?: string; manages?: boolean }) {
+  const { t } = useLingui();
   const [allowed, setAllowed] = useState<boolean>(manages === true);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<GatheringEmailSettingsView | null>(null);
@@ -78,9 +79,9 @@ export default function GatheringEmailSettings({ eventId, token, manages }: { ev
         const d = await r.json().catch(() => ({}));
         if (!live) return;
         if (r.ok && d?.settings) take(d.settings);
-        else setNote({ ok: false, text: d?.error ?? "These settings didn't load. Close and open them to try again." });
+        else setNote({ ok: false, text: d?.error ?? t({ message: "These settings didn't load. Close and open them to try again.", context: "gathering email settings, shown when the read failed" }) });
       })
-      .catch(() => { if (live) setNote({ ok: false, text: "These settings didn't load. Close and open them to try again." }); });
+      .catch(() => { if (live) setNote({ ok: false, text: t({ message: "These settings didn't load. Close and open them to try again.", context: "gathering email settings, shown when the read failed" }) }); });
     return () => { live = false; };
   }, [open, view, eventId, token]);
 
@@ -103,7 +104,7 @@ export default function GatheringEmailSettings({ eventId, token, manages }: { ev
 
   const save = async (): Promise<SaveResult> => {
     setNote(null);
-    if (mode === "custom" && minutes.length === 0) return { ok: false, reason: "Pick at least one reminder time, or choose another option." };
+    if (mode === "custom" && minutes.length === 0) return { ok: false, reason: t({ message: "Pick at least one reminder time, or choose another option.", context: "gathering email settings, own times with none picked" }) };
     const reminders: ReminderSetting = mode === "custom" ? { mode, minutes } : { mode };
     try {
       const r = await fetch(`/api/events/${encodeURIComponent(eventId)}/comms`, {
@@ -116,13 +117,13 @@ export default function GatheringEmailSettings({ eventId, token, manages }: { ev
         take(d.settings);
         return { ok: true };
       }
-      return { ok: false, reason: d?.error ?? "That didn't save. Try again." };
+      return { ok: false, reason: d?.error ?? t({ message: "That didn't save. Try again.", context: "gathering email settings, a save was refused" }) };
     } catch {
-      return { ok: false, reason: "That didn't save. Try again." };
+      return { ok: false, reason: t({ message: "That didn't save. Try again.", context: "gathering email settings, a save was refused" }) };
     }
   };
 
-  const villageTimes = view?.village.reminderMinutes.length ? view.village.reminderMinutes.map(reminderLabel).join(", ") : "none";
+  const villageTimes = view?.village.reminderMinutes.length ? view.village.reminderMinutes.map(reminderLabel).join(", ") : t({ message: "none", context: "gathering email settings, village reminder times when the village sets none" });
   // A time saved before (or from the village dial) stays on the list even when the picker would not offer it.
   const choices = sortedReminders([...REMINDER_CHOICES, ...minutes]);
 
@@ -134,7 +135,7 @@ export default function GatheringEmailSettings({ eventId, token, manages }: { ev
         aria-expanded={open}
         className="px-2.5 py-1 text-xs font-medium rounded-lg border border-border bg-card text-foreground hover:bg-muted"
       >
-        {open ? "Hide email settings" : "Email settings"}
+        {open ? t({ message: "Hide email settings", context: "gathering email settings, toggle button when open" }) : t({ message: "Email settings", context: "gathering email settings, toggle button when closed" })}
       </button>
       {open && (
         <div className="mt-2 rounded-xl border border-border bg-card p-3 space-y-4 text-sm text-foreground">
@@ -176,9 +177,9 @@ export default function GatheringEmailSettings({ eventId, token, manages }: { ev
                   onChange={(e) => setGuests(e.target.value as GuestSetting)}
                   className="mt-1 rounded-lg border border-border bg-background px-2 py-1.5"
                 >
-                  <option value="default">Village setting ({view.village.guests ? "on" : "off"})</option>
-                  <option value="on">On</option>
-                  <option value="off">Off</option>
+                  <option value="default">{view.village.guests ? t({ message: "Village setting (on)", context: "gathering email settings, guests choice that follows the village when it is on" }) : t({ message: "Village setting (off)", context: "gathering email settings, guests choice that follows the village when it is off" })}</option>
+                  <option value="on">{t({ message: "On", context: "gathering email settings, guests choice that turns guests on" })}</option>
+                  <option value="off">{t({ message: "Off", context: "gathering email settings, guests choice that turns guests off" })}</option>
                 </select>
                 <p className="mt-0.5 text-xs text-muted-foreground"><Trans context="GatheringEmailSettings, p">Guests can say yes to a free public gathering and confirm by email.</Trans></p>
               </div>
@@ -190,7 +191,7 @@ export default function GatheringEmailSettings({ eventId, token, manages }: { ev
                   onChange={(e) => setHost(e.target.value)}
                   className="mt-1 rounded-lg border border-border bg-background px-2 py-1.5"
                 >
-                  <option value="">Whoever made it</option>
+                  <option value="">{t({ message: "Whoever made it", context: "gathering email settings, host choice that leaves the maker as host" })}</option>
                   {view.hostChoices.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}

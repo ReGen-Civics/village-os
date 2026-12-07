@@ -16,7 +16,7 @@
  * set in this platform's words, one page away from the first.
  */
 import { useState } from "react";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   CANVAS_LEVELS,
   CANVAS_MOMENTS,
@@ -45,6 +45,7 @@ export function RecordReadingForm({
   onSave: (reading: CanvasReadingInput) => Promise<string | null>;
   onCancel: () => void;
 }) {
+  const { t } = useLingui();
   const [level, setLevel] = useState<CanvasLevel | null>(null);
   const [sentence, setSentence] = useState("");
   const [moment, setMoment] = useState<CanvasMoment>(firstReading ? "baseline" : "canvas-moon");
@@ -139,7 +140,7 @@ export function RecordReadingForm({
           disabled={busy}
           className="text-sm font-medium rounded-lg px-3 py-1.5 text-white bg-teal-deep border border-teal-deep disabled:opacity-60"
         >
-          {busy ? "Saving" : "Save this reading"}
+          {busy ? t({ message: "Saving", context: "canvas reading form, submit button while saving" }) : t({ message: "Save this reading", context: "canvas reading form, submit button" })}
         </button>
         <button
           type="button"
