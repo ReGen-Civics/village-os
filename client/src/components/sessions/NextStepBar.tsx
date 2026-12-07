@@ -153,18 +153,19 @@ export default function NextStepBar({
     <section
       aria-label={RC.nextStepLabel}
       data-next-step=""
-      className={`sticky bottom-[calc(var(--tabbar-h)+0.75rem)] z-30 flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3 shadow-lg backdrop-blur ${
+      className={`sticky bottom-[calc(var(--tabbar-h)+0.75rem)] z-30 flex items-center gap-3 rounded-2xl border px-3 py-2 shadow-lg backdrop-blur sm:flex-wrap sm:px-4 sm:py-3 ${
         step.over ? "border-destructive/60 bg-muted/95" : "border-notice/60 bg-card/95"
       }`}
     >
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{RC.nextStepLabel}</p>
-        <p role="status" aria-live="polite" aria-atomic="true" className="mt-0.5 font-semibold text-foreground">
+        {/* On a phone the bar stays two lines at most, so it covers as little of the stage as it can (7 Dec 2026). */}
+        <p className="hidden text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:block">{RC.nextStepLabel}</p>
+        <p role="status" aria-live="polite" aria-atomic="true" className="line-clamp-2 text-sm font-semibold text-foreground sm:mt-0.5 sm:line-clamp-none sm:text-base">
           {step.line}
           {step.over && <span className="sr-only"> {SC.overChoices}</span>}
         </p>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex shrink-0 flex-wrap justify-end gap-2">
         {step.secondary && (
           <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void run(step.secondary!.move)}>
             {step.secondary.label}
