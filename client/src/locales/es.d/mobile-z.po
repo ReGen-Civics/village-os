@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the uploaded files room when the volume holds nothing yet, admin phone pass, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, uploaded files, an empty volume"
+msgid "Nothing has been uploaded yet. A picture or file someone uploads shows here."
+msgstr "Todavía no se ha subido nada. Aquí aparece cualquier imagen o archivo que alguien suba."

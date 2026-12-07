@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense, type ReactNode } from "react";
+﻿import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense, type ReactNode } from "react";
 // Nineteen icons left this list when navGroups and CONTENT_SECTIONS moved to
 // client/src/components/admin/: they were the nav's icons, not this file's.
 import CirclePicker from "@/components/circles/CirclePicker";
@@ -38,7 +38,8 @@ import { refreshGameConfig, useGameConfig } from "@/lib/gameApi";
 import { currencySymbol, figureWithCurrency } from "@shared/money";
 import { holdCancelled, swipeIntent } from "@/lib/gestures";
 import { Link, Redirect, useLocation, useSearch } from "wouter";
-import { legacyModulesTabTarget } from "@shared/moduleSetupLink";
+import { legacyModulesTabTarget, moduleCardHref } from "@shared/moduleSetupLink";
+import { BTN_PRIMARY, BTN_SECONDARY, FIELD, LABEL, LINK_DOOR, TICK } from "@/components/journey/look";
 import AdminHeader from "@/components/admin/AdminHeader";
 import AdminHelperHost from "@/components/admin/AdminHelperHost";
 import ProposedChangesLink from "@/components/admin/ProposedChangesLink";
@@ -130,7 +131,7 @@ import { StepListEditor, stalePolicyTerms } from "@/components/admin/exitPolicyE
 import { ConflictDoorFields } from "@/components/admin/ConflictDoorFields";
 import { RestorativeInAgreement } from "@/components/admin/RestorativeInAgreement";
 import ClosingPolicyEditor from "@/components/admin/ClosingPolicyEditor";
-import { CONNECTIONS_GROUP_TITLE, MODULES_GROUP_TITLE, navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
+import { CONNECTIONS_GROUP_TITLE, navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
 import { IDENTITY_WIZARD_FIELDS, SETUP_CONTENT_EDITORS, SETUP_STEPS, contentEditorHint, measureSetup, setupIsComplete, useWizardFacts } from "@/components/admin/setupProgress";
 import TokenNamingLink from "@/components/admin/TokenNamingLink";
 import TokensTab from "@/components/admin/TokensTab";
@@ -154,6 +155,8 @@ import HousingAdminPanel from "@/components/HousingAdminPanel";
 import { CommsJourneys, CommsLetters, CommsOverview, CommsPeople, CommsSentMail, CommsSettings, CommsWords, EmailField } from "@/components/admin/comms";
 import { ExampleChip, ExamplesBanner, forgetExamplesCache } from "@/components/ExamplesBanner";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 
 /**
  * THE SERVER'S OWN SENTENCE, WHEN IT HAS ONE.
@@ -754,7 +757,8 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
       ) : problem ? (
         <AdminQueueState kind="error" message={problem} onRetry={load} />
       ) : visible.length === 0 ? (
-        <AdminQueueState kind="empty" />
+        // The role applications above may hold rows, so "nothing is waiting" under them was false (phone pass, 7 Dec 2026).
+        <p className="py-6 text-center text-base text-muted-foreground" data-forms-empty=""><Trans context="Admin, submissions: no forms in the list, under the role applications panel">No other forms yet.</Trans></p>
       ) : (
         <div className="space-y-3">
           {visible.map((s) => (
@@ -969,12 +973,12 @@ export function IntegrationsTab({ password }: { password: string }) {
                 <div className="flex items-center justify-between gap-3 flex-wrap mb-1">
                   <p className="font-semibold text-gray-900">
                     {c.title}
-                    {c.tier === "connected" && <span className="ml-2 text-[10px] bg-sky-50 text-sky-700 border border-sky-200 px-1.5 py-0.5 rounded-full">{TIER_PILL.connected}</span>}
-                    {c.tier === "managed" && <span className="ml-2 text-[10px] bg-violet-50 text-violet-700 border border-violet-200 px-1.5 py-0.5 rounded-full">{TIER_PILL.managed}</span>}
+                    {c.tier === "connected" && <span className="ml-2 text-xs bg-sky-50 text-sky-700 border border-sky-200 px-1.5 py-0.5 rounded-full">{TIER_PILL.connected}</span>}
+                    {c.tier === "managed" && <span className="ml-2 text-xs bg-violet-50 text-violet-700 border border-violet-200 px-1.5 py-0.5 rounded-full">{TIER_PILL.managed}</span>}
                     {/* The licence pill, on the one card whose field IS the
                         entitlement. Every other key opens an account; this one
                         is what the village bought. */}
-                    {c.isLicence && <span className="ml-2 text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded-full"><Trans context="Admin, span">licence</Trans></span>}
+                    {c.isLicence && <span className="ml-2 text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded-full"><Trans context="Admin, span">licence</Trans></span>}
                   </p>
                   {/* A managed listing has no key of the village's to report, so
                       it reports the entitlement instead. Everything else
@@ -1188,9 +1192,9 @@ function InvestorInboxCard({ password }: { password: string }) { const { t } = u
   const nobodyHome = !loading && !loadFailed && !investor.trim() && !business.trim();
 
   return (
-    <div className="bg-white border border-gray-200 rounded-xl p-5 mb-6">
-      <div className="flex items-start justify-between gap-4 mb-1">
-        <div>
+    <div className="bg-card border border-border rounded-xl p-5 mb-6">
+      <div className="mb-1 flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1 basis-64">
           <h3 className="text-sm font-semibold text-foreground"><Trans context="Admin, h3">Who receives investor requests</Trans></h3>
           <p className="text-xs text-muted-foreground mt-1">
             <Trans context="Admin, p">When somebody asks for the packet below, the documents go to them and
@@ -1202,7 +1206,7 @@ function InvestorInboxCard({ password }: { password: string }) { const { t } = u
         <button
           onClick={save}
           disabled={saving || loading || loadFailed}
-          className="shrink-0 flex items-center gap-2 px-3 py-1.5 bg-teal-deep text-white rounded-lg text-xs font-medium hover:bg-teal-deep-dark disabled:opacity-50 transition-colors"
+          className={`${BTN_PRIMARY} shrink-0 whitespace-nowrap text-sm`}
         >
           <Save className="w-3.5 h-3.5" /> {saving ? "Saving..." : "Save"}
         </button>
@@ -1218,7 +1222,7 @@ function InvestorInboxCard({ password }: { password: string }) { const { t } = u
       ) : (
         <div className="space-y-4 mt-4">
           {nobodyHome && (
-            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            <p className="text-sm text-foreground bg-notice/10 border border-notice rounded-lg px-3 py-2">
               <Trans context="Admin, p">No address is set. A visitor can still request the packet and still
               receives it, and nobody here is told the request happened.
             </Trans></p>
@@ -1379,16 +1383,21 @@ function InvestorVaultTab({ password }: { password: string }) { const { t } = us
       */}
       <InvestorInboxCard password={password} />
 
-      <form onSubmit={upload} className="bg-gray-50 border border-gray-200 rounded-xl p-5 mb-6 space-y-3">
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="text-xs font-medium text-gray-500 block mb-1"><Trans context="Admin, label">File</Trans></label>
+      <form onSubmit={upload} className="bg-muted border border-border rounded-xl p-5 mb-6 space-y-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="min-w-0">
+            <span className="text-xs font-medium text-muted-foreground block mb-1"><Trans context="Admin, label">File</Trans></span>
+            {/* The browser's own picker is unstyled and tiny on a phone; it stays in the page for the keyboard and the form, and this label is the 44px button. */}
             <input
               id="vault-file"
               type="file"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              className="w-full text-sm"
+              className="peer sr-only"
             />
+            <label htmlFor="vault-file" className={`${BTN_SECONDARY} w-full cursor-pointer justify-start peer-focus-visible:ring-2 peer-focus-visible:ring-ring`}>
+              <Upload className="w-4 h-4 shrink-0" />
+              <span className="min-w-0 truncate">{file ? file.name : t({ message: "Choose a file", context: "Admin, investor vault: the button that opens the file picker" })}</span>
+            </label>
           </div>
           <div>
             <label className="text-xs font-medium text-gray-500 block mb-1"><Trans context="Admin, label">Display Name (optional)</Trans></label>
@@ -1414,7 +1423,7 @@ function InvestorVaultTab({ password }: { password: string }) { const { t } = us
         <button
           type="submit"
           disabled={uploading || !file}
-          className="flex items-center gap-2 px-4 py-2 bg-teal-deep text-white rounded-lg text-sm font-medium hover:bg-teal-deep-dark disabled:opacity-50 transition-colors"
+          className={`${BTN_PRIMARY} text-sm`}
         >
           <Upload className="w-4 h-4" /> {uploading ? "Uploading..." : "Upload"}
         </button>
@@ -1430,9 +1439,9 @@ function InvestorVaultTab({ password }: { password: string }) { const { t } = us
       ) : (
         <div className="space-y-2">
           {docs.map((d) => (
-            <div key={d.id} className="flex items-center justify-between border border-gray-200 rounded-xl px-5 py-3">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-3">
+            <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 border border-border rounded-xl px-4 py-3 sm:px-5">
+              <div className="flex-1 min-w-0 basis-48">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <a
                     href={d.url}
                     target="_blank"
@@ -1457,12 +1466,12 @@ function InvestorVaultTab({ password }: { password: string }) { const { t } = us
                   {d.uploadedAt ? ` · ${new Date(d.uploadedAt).toLocaleDateString()}` : ""}
                 </div>
               </div>
-              <label className="flex items-center gap-2 mr-3 shrink-0 cursor-pointer">
+              <label className="flex min-h-11 items-center gap-2 mr-1 shrink-0 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={d.inPacket}
                   onChange={(e) => setInPacket(d.id, e.target.checked)}
-                  className="w-4 h-4 accent-teal-deep cursor-pointer"
+                  className={TICK}
                 />
                 <span className={`text-xs font-medium ${d.inPacket ? "text-teal-deep" : "text-muted-foreground"}`}>
                   {d.inPacket ? "In the packet" : "Private"}
@@ -1470,7 +1479,7 @@ function InvestorVaultTab({ password }: { password: string }) { const { t } = us
               </label>
               <button
                 aria-label={t({ message: "Delete this document", context: "Admin, aria-label" })} onClick={() => remove(d.id)}
-                className="p-2 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                className="inline-flex size-11 shrink-0 items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -1582,6 +1591,7 @@ function UploadedFilesTab({ password }: { password: string }) { const { t } = us
 
       {loading || !report ? (
         <div className="text-center py-12 text-muted-foreground"><Trans context="Admin, div">Looking...</Trans></div>
+      ) : report.volume.files === 0 ? (<p className="text-sm text-muted-foreground" data-uploads-empty=""><Trans context="Admin, uploaded files, an empty volume">Nothing has been uploaded yet. A picture or file someone uploads shows here.</Trans></p>
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
@@ -1813,8 +1823,8 @@ function TrainingModulesTab({ password }: { password: string }) { const { t } = 
   };
 
   const renderForm = () => (
-    <div className="bg-gray-50 border border-gray-200 rounded-xl p-5 space-y-3">
-      <div className="grid grid-cols-2 gap-3">
+    <div className="bg-muted border border-border rounded-xl p-5 space-y-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label className="text-xs font-medium text-gray-500 block mb-1"><Trans context="Admin, label">Title</Trans></label>
           <input
@@ -1844,7 +1854,7 @@ function TrainingModulesTab({ password }: { password: string }) { const { t } = 
           className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-deep/40 resize-none"
         />
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label className="text-xs font-medium text-gray-500 block mb-1"><Trans context="Admin, label">URL</Trans></label>
           <input
@@ -1875,7 +1885,7 @@ function TrainingModulesTab({ password }: { password: string }) { const { t } = 
               type="checkbox"
               checked={draft.mandatory !== false}
               onChange={(e) => setDraft({ ...draft, mandatory: e.target.checked })}
-              className="h-4 w-4 rounded border-gray-300"
+              className={TICK}
             />
             Finishing this one is required
           </label>
@@ -1884,13 +1894,13 @@ function TrainingModulesTab({ password }: { password: string }) { const { t } = 
       <div className="flex gap-2">
         <button
           onClick={save}
-          className="flex items-center gap-2 px-4 py-2 bg-teal-deep text-white rounded-lg text-sm font-medium hover:bg-teal-deep-dark transition-colors"
+          className={`${BTN_PRIMARY} text-sm`}
         >
           <Trans context="Admin, button"><Save className="w-4 h-4" /> Save
         </Trans></button>
         <button
           onClick={cancelEdit}
-          className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+          className={BTN_SECONDARY}
         >
           <Trans context="Admin, button">Cancel
         </Trans></button>
@@ -1900,9 +1910,9 @@ function TrainingModulesTab({ password }: { password: string }) { const { t } = 
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h2 className="text-xl font-bold text-gray-900"><Trans context="Admin, h2">Training Modules</Trans></h2>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 flex-1 basis-64">
+          <h2 className="text-xl font-bold text-foreground"><Trans context="Admin, h2">Training Modules</Trans></h2>
           <p className="text-sm text-gray-500 mt-1">
             <Trans context="Admin, p">The lessons both training pages show, on{" "}
             <a href="/training/steward" target="_blank" rel="noopener noreferrer" className="text-teal-deep underline">/training/steward</a> and{" "}
@@ -1913,7 +1923,7 @@ function TrainingModulesTab({ password }: { password: string }) { const { t } = 
         {editingId === null && (
           <button
             onClick={startNew}
-            className="px-4 py-2 bg-teal-deep text-white rounded-lg text-sm font-medium hover:bg-teal-deep-dark transition-colors"
+            className={`${BTN_PRIMARY} shrink-0 whitespace-nowrap text-sm`}
           >
             <Trans context="Admin, button">Add Module
           </Trans></button>
@@ -1929,27 +1939,27 @@ function TrainingModulesTab({ password }: { password: string }) { const { t } = 
           {mods.map((m) => editingId === m.id ? (
             <div key={m.id}>{renderForm()}</div>
           ) : (
-            <div key={m.id} className="flex items-center justify-between border border-gray-200 rounded-xl px-5 py-3">
+            <div key={m.id} className="flex items-center justify-between gap-2 border border-border rounded-xl px-4 py-3 sm:px-5">
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-3">
-                  <span className="text-xs font-bold text-muted-foreground w-6">#{m.order}</span>
-                  <span className="font-medium text-gray-900 truncate">{m.title}</span>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-teal-deep/10 text-teal-deep">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="text-xs font-bold text-muted-foreground w-6 shrink-0">#{m.order}</span>
+                  <span className="min-w-0 font-medium text-foreground truncate">{m.title}</span>
+                  <span className="inline-flex shrink-0 items-center whitespace-nowrap px-2 py-0.5 rounded-full text-xs font-medium bg-notice/10 text-notice">
                     {m.type}
                   </span>
                 </div>
                 {m.url && <div className="text-xs text-muted-foreground mt-0.5 truncate">{m.url}</div>}
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1">
                 <button
                   onClick={() => startEdit(m)}
-                  className="px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                  className={BTN_SECONDARY}
                 >
                   <Trans context="Admin, button">Edit
                 </Trans></button>
                 <button
                   aria-label={t({ message: "Delete this module", context: "Admin, aria-label" })} onClick={() => remove(m.id)}
-                  className="p-2 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                  className="inline-flex size-11 items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -2057,15 +2067,15 @@ function FaqAdminTab({ password }: { password: string }) { const { t } = useLing
         <p className="text-sm text-gray-500"><Trans context="Admin, p">Manage the Common Questions section shown on each journey page.</Trans></p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-2 mb-6 border-b border-gray-200">
+      <div className="admin-chip-row mb-6 flex flex-nowrap items-center gap-x-1 overflow-x-auto border-b border-border">
         {FAQ_PATHWAYS.map((p) => (
           <button
             key={p.id}
             onClick={() => { if (p.id !== pathway && confirmLeave()) setPathway(p.id); }}
-            className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+            className={`min-h-11 shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium border-b-2 transition-colors sm:px-4 ${
               pathway === p.id
-                ? "border-teal-deep text-teal-deep"
-                : "border-transparent text-gray-500 hover:text-gray-700"
+                ? "border-notice text-notice"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
             {p.label}
@@ -2162,7 +2172,7 @@ function daysSinceUpdate(m: Milestone): number | null {
  *  goes stale — surface it rather than waiting for someone to notice. */
 const STALE_AFTER_DAYS = 21;
 
-function MilestonesAdminTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
+export function MilestonesAdminTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [items, setItems] = useState<Milestone[]>([]);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
@@ -2242,28 +2252,29 @@ function MilestonesAdminTab({ password }: { password: string }) { const { t } = 
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h2 className="text-xl font-bold text-gray-900"><Trans context="Admin, h2">Milestones</Trans></h2>
-          <p className="text-sm text-gray-500 mt-1"><Trans context="Admin, p">Edit the Build Progress tracker shown on the homepage.</Trans></p>
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-xl font-bold text-foreground"><Trans context="Admin, h2">Milestones</Trans></h2>
+          <p className="text-sm text-muted-foreground mt-1"><Trans context="Admin, p">Edit the Build Progress tracker shown on the homepage.</Trans></p>
         </div>
-        {!adding && (
-          <button onClick={() => setAdding(true)} className="px-4 py-2 bg-teal-deep text-white rounded-lg text-sm font-medium hover:bg-teal-deep-dark">
+        {/* With none yet the empty sentence below carries the door, so it is said once. */}
+        {!adding && (loading || items.length > 0) && (
+          <button onClick={() => setAdding(true)} className={`${BTN_PRIMARY} shrink-0 self-start whitespace-nowrap text-sm sm:self-auto`}>
             <Trans context="Admin, button">Add Milestone
           </Trans></button>
         )}
       </div>
 
       {stale.length > 0 && (
-        <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="mb-5 rounded-xl border border-notice bg-notice/10 px-4 py-3 text-sm text-foreground">
           <strong><Trans context="Admin, strong">{stale.length} milestone{stale.length === 1 ? "" : "s"} not updated in over {STALE_AFTER_DAYS} days:</Trans></strong>{" "}
           {stale.map((m) => m.title).join(", ")}. A quick note keeps the public tracker honest.
         </div>
       )}
 
       {adding && (
-        <div className="bg-gray-50 border border-gray-200 rounded-xl p-5 mb-6 space-y-3">
-          <div className="grid grid-cols-2 gap-3">
+        <div className="bg-muted border border-border rounded-xl p-5 mb-6 space-y-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <input
               type="text"
               value={draft.phase ?? ""}
@@ -2297,14 +2308,21 @@ function MilestonesAdminTab({ password }: { password: string }) { const { t } = 
             <option value="future">Future</option>
           </select>
           <div className="flex gap-2">
-            <button onClick={add} className="px-4 py-2 bg-teal-deep text-white rounded-lg text-sm"><Trans context="Admin, button">Add</Trans></button>
-            <button onClick={() => setAdding(false)} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg"><Trans context="Admin, button">Cancel</Trans></button>
+            <button onClick={add} className={`${BTN_PRIMARY} text-sm`}><Trans context="Admin, button">Add</Trans></button>
+            <button onClick={() => setAdding(false)} className={BTN_SECONDARY}><Trans context="Admin, button">Cancel</Trans></button>
           </div>
         </div>
       )}
 
       {loading ? (
         <div className="text-center py-12 text-muted-foreground"><Trans context="Admin, div">Loading...</Trans></div>
+      ) : items.length === 0 ? (
+        !adding && (
+          <div className="flex flex-col items-start gap-3">
+            <p className="text-sm text-muted-foreground"><Trans context="Admin, milestones: none yet, the empty state's one sentence">The homepage tracker has no milestones yet.</Trans></p>
+            <button onClick={() => setAdding(true)} className={`${BTN_PRIMARY} whitespace-nowrap text-sm`}><Trans context="Admin, milestones: none yet, the door that opens the form">Add the first milestone</Trans></button>
+          </div>
+        )
       ) : (
         <div className="space-y-6">
           {Object.entries(grouped).map(([phase, mils]) => (
@@ -2312,7 +2330,7 @@ function MilestonesAdminTab({ password }: { password: string }) { const { t } = 
               <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">{phase}</h3>
               <div className="space-y-2">
                 {mils.map((m) => (
-                  <div key={m.id} className="border border-gray-200 rounded-xl p-4 space-y-2">
+                  <div key={m.id} className="border border-border rounded-xl p-4 space-y-2">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
                         <input
@@ -2338,7 +2356,7 @@ function MilestonesAdminTab({ password }: { password: string }) { const { t } = 
                       <select
                         value={m.status}
                         onChange={(e) => update(m.id, { status: e.target.value as Milestone["status"] })}
-                        className="min-h-11 w-full rounded border border-gray-200 bg-white px-2 py-1 text-sm"
+                        className="min-h-11 w-full rounded-lg border border-border bg-background px-2 py-1 text-sm"
                       >
                         <option value="complete">Complete</option>
                         <option value="in-progress">In Progress</option>
@@ -2351,7 +2369,7 @@ function MilestonesAdminTab({ password }: { password: string }) { const { t } = 
                         onChange={(e) => setItems((prev) => prev.map((x) => x.id === m.id ? { ...x, completedDate: e.target.value || null } : x))}
                         onBlur={(e) => update(m.id, { completedDate: e.target.value || null })}
                         placeholder={t({ message: "YYYY-MM (if complete)", context: "Admin, placeholder" })}
-                        className="min-h-11 w-full rounded border border-gray-200 px-2 py-1 text-sm"
+                        className="min-h-11 w-full rounded-lg border border-border bg-background px-2 py-1 text-sm"
                       />
                       <input
                         type="text"
@@ -2359,7 +2377,7 @@ function MilestonesAdminTab({ password }: { password: string }) { const { t } = 
                         onChange={(e) => setItems((prev) => prev.map((x) => x.id === m.id ? { ...x, phase: e.target.value } : x))}
                         onBlur={(e) => update(m.id, { phase: e.target.value })}
                         placeholder={t({ message: "Phase", context: "Admin, placeholder" })}
-                        className="min-h-11 w-full rounded border border-gray-200 px-2 py-1 text-sm"
+                        className="min-h-11 w-full rounded-lg border border-border bg-background px-2 py-1 text-sm"
                       />
                     </div>
                     <input
@@ -2368,14 +2386,14 @@ function MilestonesAdminTab({ password }: { password: string }) { const { t } = 
                       onChange={(e) => setItems((prev) => prev.map((x) => x.id === m.id ? { ...x, updateNote: e.target.value } : x))}
                       onBlur={(e) => update(m.id, { updateNote: e.target.value })}
                       placeholder={t({ message: "Status note (optional, shown on homepage)", context: "Admin, placeholder" })}
-                      className="min-h-11 w-full rounded border border-gray-200 px-2 py-1 text-sm"
+                      className="min-h-11 w-full rounded-lg border border-border bg-background px-2 py-1 text-sm"
                     />
                     {(() => {
                       const d = daysSinceUpdate(m);
                       if (d === null) return null;
                       const isStale = m.status === "in-progress" && d >= STALE_AFTER_DAYS;
                       return (
-                        <p className={`text-[11px] ${isStale ? "text-amber-600 font-medium" : "text-muted-foreground"}`}>
+                        <p className={`text-xs ${isStale ? "text-notice font-medium" : "text-muted-foreground"}`}>
                           {d === 0 ? "Updated today" : `Updated ${d} day${d === 1 ? "" : "s"} ago`}
                           {isStale && ", worth a fresh look"}
                         </p>
@@ -2411,7 +2429,21 @@ interface SummaryConfig {
   cta_url: string;
 }
 
-function InvestorSummaryAdminTab({ password }: { password: string }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
+/**
+ * A word for each summary item, by its id: the seed's ids (server/seeds/site-content-seed.json) are machinery, and
+ * "MIN-INVESTMENT" stood over each card as its eyebrow. An id not named here takes the item's own label, then its place.
+ */
+const SUMMARY_DETAIL_WORDS: Record<string, MessageDescriptor> = {
+  "min-investment": msg({ message: "Smallest investment", context: "Admin, investor summary: the item about the least a person can invest" }),
+  structure: msg({ message: "How investing works", context: "Admin, investor summary: the item about the investment's structure" }),
+  "projected-irr": msg({ message: "Expected return", context: "Admin, investor summary: the item about the projected return" }),
+  "interest-rate": msg({ message: "Interest rate", context: "Admin, investor summary: the item about the interest rate" }),
+  term: msg({ message: "How long it lasts", context: "Admin, investor summary: the item about the investment's term" }),
+  exit: msg({ message: "Leaving", context: "Admin, investor summary: the item about how an investor can leave" }),
+  governance: msg({ message: "Say in decisions", context: "Admin, investor summary: the item about investors' say in village decisions" }),
+};
+
+export function InvestorSummaryAdminTab({ password }: { password: string }) { const { t, i18n } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [cfg, setCfg] = useState<SummaryConfig | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -2453,12 +2485,12 @@ function InvestorSummaryAdminTab({ password }: { password: string }) { const { t
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h2 className="text-xl font-bold text-gray-900"><Trans context="Admin, h2">Investor Financial Summary</Trans></h2>
-          <p className="text-sm text-gray-500 mt-1"><Trans context="Admin, p">Plain-language summary shown on /investor.</Trans></p>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="text-xl font-bold text-foreground"><Trans context="Admin, h2">Investor Financial Summary</Trans></h2>
+          <p className="text-sm text-muted-foreground mt-1"><Trans context="Admin, p">Plain-language summary shown on /investor.</Trans></p>
         </div>
-        <button onClick={save} disabled={saving || loading} className="px-4 py-2 bg-teal-deep text-white rounded-lg text-sm font-medium hover:bg-teal-deep-dark disabled:opacity-50">
+        <button onClick={save} disabled={saving || loading} className={`${BTN_PRIMARY} shrink-0 whitespace-nowrap text-sm`}>
           {saving ? "Saving..." : "Save"}
         </button>
       </div>
@@ -2479,11 +2511,22 @@ function InvestorSummaryAdminTab({ password }: { password: string }) { const { t
             <h3 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-3"><Trans context="Admin, h3">Details</Trans></h3>
             <div className="space-y-3">
               {cfg.details.map((d, idx) => (
-                <div key={d.id} className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-2">
-                  <div className="text-xs uppercase tracking-widest text-muted-foreground">{d.id}</div>
-                  <input type="text" value={d.label} onChange={(e) => updateDetail(idx, { label: e.target.value })} placeholder={t({ message: "Label", context: "Admin, placeholder" })} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg" />
-                  <input type="text" value={d.value} onChange={(e) => updateDetail(idx, { value: e.target.value })} placeholder={t({ message: "Value (large text)", context: "Admin, placeholder" })} className="w-full px-3 py-2 text-sm font-semibold border border-gray-200 rounded-lg" />
-                  <textarea value={d.note} onChange={(e) => updateDetail(idx, { note: e.target.value })} placeholder={t({ message: "Explanation note", context: "Admin, placeholder" })} rows={2} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg resize-y" />
+                <div key={d.id} className="bg-muted border border-border rounded-xl p-4 space-y-2">
+                  <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                    {Object.hasOwn(SUMMARY_DETAIL_WORDS, d.id) ? i18n._(SUMMARY_DETAIL_WORDS[d.id]) : d.label.trim() || t({ message: `Item ${idx + 1}`, context: "Admin, investor summary: an item with no name yet, by its place in the list" })}
+                  </div>
+                  <label className="block">
+                    <span className={LABEL}><Trans context="Admin, investor summary: the label over an item's name field">Name</Trans></span>
+                    <input type="text" value={d.label} onChange={(e) => updateDetail(idx, { label: e.target.value })} placeholder={t({ message: "Label", context: "Admin, placeholder" })} className={`${FIELD} mt-1 text-sm`} />
+                  </label>
+                  <label className="block">
+                    <span className={LABEL}><Trans context="Admin, investor summary: the label over an item's figure, shown large">Figure, shown large</Trans></span>
+                    <input type="text" value={d.value} onChange={(e) => updateDetail(idx, { value: e.target.value })} placeholder={t({ message: "Value (large text)", context: "Admin, placeholder" })} className={`${FIELD} mt-1 text-sm font-semibold`} />
+                  </label>
+                  <label className="block">
+                    <span className={LABEL}><Trans context="Admin, investor summary: the label over an item's explanation">What it means</Trans></span>
+                    <textarea value={d.note} onChange={(e) => updateDetail(idx, { note: e.target.value })} placeholder={t({ message: "Explanation note", context: "Admin, placeholder" })} rows={2} className={`${FIELD} mt-1 resize-y text-sm`} />
+                  </label>
                 </div>
               ))}
             </div>
@@ -2493,7 +2536,7 @@ function InvestorSummaryAdminTab({ password }: { password: string }) { const { t
             <label className="text-sm font-medium text-gray-700 block mb-1"><Trans context="Admin, label">Disclaimer</Trans></label>
             <textarea value={cfg.disclaimer} onChange={(e) => setCfg({ ...cfg, disclaimer: e.target.value })} rows={3} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg resize-y" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="text-sm font-medium text-gray-700 block mb-1"><Trans context="Admin, label">CTA Label</Trans></label>
               <input type="text" value={cfg.cta_label} onChange={(e) => setCfg({ ...cfg, cta_label: e.target.value })} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg" />
@@ -2686,16 +2729,15 @@ export function VillageBrainTab({ password }: { password: string }) { const { t 
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h4 className="font-medium text-gray-900">{s.title}</h4>
-                  <span className="text-xs text-muted-foreground">{s.id}</span>
+                  <h4 className="font-medium text-foreground">{s.title}</h4>
                   {s.minimum && (
-                    <span className="text-xs bg-amber-50 text-amber-700 rounded px-1.5 py-0.5"><Trans context="Admin, span">essential</Trans></span>
+                    <span className="text-xs bg-notice/10 text-notice rounded-lg px-1.5 py-0.5"><Trans context="Admin, span">essential</Trans></span>
                   )}
                   {s.audience === "admin" && (
-                    <span className="text-xs bg-gray-100 text-gray-600 rounded px-1.5 py-0.5"><Trans context="Admin, span">admins only</Trans></span>
+                    <span className="text-xs bg-muted text-muted-foreground rounded-lg px-1.5 py-0.5"><Trans context="Admin, span">admins only</Trans></span>
                   )}
                   <span
-                    className={`text-xs rounded px-1.5 py-0.5 ${
+                    className={`text-xs rounded-lg px-1.5 py-0.5 ${
                       s.status === "confirmed"
                         ? "bg-green-50 text-green-700"
                         : s.status === "proposed"
@@ -2726,7 +2768,7 @@ export function VillageBrainTab({ password }: { password: string }) { const { t 
                 // button is live, promises an action, and posts a confirm
                 // against a row that does not exist yet.
                 disabled={busy === s.id || !body.trim() || (!dirty && s.status === "confirmed")}
-                className="text-xs bg-teal-deep text-white rounded-lg px-3 py-1.5 font-medium disabled:opacity-40"
+                className={`${BTN_PRIMARY} text-sm`}
               >
                 {busy === s.id ? "Saving" : s.status === "confirmed" ? "Save" : "Save and confirm"}
               </button>
@@ -2734,7 +2776,7 @@ export function VillageBrainTab({ password }: { password: string }) { const { t 
                 <button
                   onClick={() => save(s.id, false)}
                   disabled={busy === s.id}
-                  className="text-xs border border-gray-200 rounded-lg px-3 py-1.5 disabled:opacity-40"
+                  className={BTN_SECONDARY}
                 >
                   <Trans context="Admin, button">Save without confirming
                 </Trans></button>
@@ -3017,20 +3059,20 @@ function SeasonPatternsTab({ password }: { password: string }) { const { t } = u
         <div className="flex flex-wrap gap-2 mb-3">
           {(data.patterns ?? []).map((p: any) => (
             <span key={p.id} className={`text-sm rounded-full px-3 py-1 border ${
-              p.id === data.currentPatternId ? "bg-teal-deep text-white border-transparent" : "border-gray-200 text-gray-600"}`}>
+              p.id === data.currentPatternId ? "bg-notice text-background border-transparent" : "border-border text-muted-foreground"}`}>
               {p.name}{p.id === data.currentPatternId && " · running now"}
             </span>
           ))}
         </div>
-        <div className="flex gap-2 items-end">
-          <label className="text-xs text-gray-500">New shape
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="min-w-0 flex-1 basis-48 text-xs text-muted-foreground">New shape
             <input value={newName} onChange={(e) => setNewName(e.target.value)}
               placeholder={t({ message: "Festival Season", context: "Admin, placeholder" })}
-              className="border border-gray-200 rounded-lg px-2 py-1.5 text-sm w-full mt-1" />
+              className={`${FIELD} mt-1 text-sm`} />
           </label>
           <button disabled={!newName.trim() || busy}
             onClick={async () => { const made = await call("/admin/seasons/patterns", { name: newName }); if (made) setNewName(""); void load(); }}
-            className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium disabled:opacity-40"><Trans context="Admin, button">Create</Trans></button>
+            className={`${BTN_PRIMARY} shrink-0 whitespace-nowrap text-sm`}><Trans context="Admin, button">Create</Trans></button>
         </div>
         <p className="text-xs text-muted-foreground mt-2">
           <Trans context="Admin, p">A shape becomes a season's by setting its id on the season itself, in Admin, Season.
@@ -3050,7 +3092,7 @@ function SeasonPatternsTab({ password }: { password: string }) { const { t } = u
                 <input type="checkbox" checked={inCurrent(r.kind, r.id)}
                   onChange={(e) => void toggle(r.kind, r.id, e.target.checked)} />
                 <span className={governed(r.kind, r.id) ? "" : "text-gray-500"}>{r.name}</span>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {r.kind === "circle" ? "circle" : "role"}
                   {!governed(r.kind, r.id) && " · permanent"}
                 </span>
@@ -3125,7 +3167,7 @@ function SeasonPatternsTab({ password }: { password: string }) { const { t } = u
                 <p className="text-sm font-medium text-gray-900">{o.name}</p>
                 <p className="text-xs text-gray-600">{o.reading}</p>
                 <p className="text-xs text-muted-foreground mt-0.5">{o.meaning}</p>
-                <p className="text-[11px] text-teal-deep mt-1">{String(o.action).replace(/_/g, " ")}</p>
+                <p className="text-xs text-teal-deep mt-1">{String(o.action).replace(/_/g, " ")}</p>
               </div>
             ))}
             {retro.proposed?.drop?.length > 0 && (
@@ -3216,10 +3258,9 @@ function CirclesMapTab({ password }: { password: string }) { const { t } = useLi
 
   if (off) {
     return (
-      <div>
-        <h2 className="text-xl font-bold text-gray-900 mb-2"><Trans context="Admin, h2">Circles &amp; Map</Trans></h2>
-        <p className="text-sm text-gray-500"><Trans context="Admin, p">The How Power Is Held module is off. Turn it on in the Module Library (top of the {MODULES_GROUP_TITLE} group) first.</Trans></p>
-      </div>
+      <ModuleOff module="map" heading={<Trans context="Admin, h2">Circles &amp; Map</Trans>}>
+        <Trans context="Admin, a room whose module is off">The How Power Is Held module is off.</Trans>
+      </ModuleOff>
     );
   }
 
@@ -3250,19 +3291,19 @@ function CirclesMapTab({ password }: { password: string }) { const { t } = useLi
                     </h3>
                     <p className="text-xs text-gray-500">{c.purpose}</p>
                   </div>
-                  <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{c.status}</span>
+                  <span className="text-xs uppercase tracking-wide text-muted-foreground">{c.status}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 mt-2">
                   {(c.aliases ?? []).map((a: string) => (
-                    <span key={a} className="text-[10px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full">≈ {a}</span>
+                    <span key={a} className="text-xs bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full">≈ {a}</span>
                   ))}
                   <input
                     value={aliasDrafts[c.id] ?? ""}
                     onChange={(e) => setAliasDrafts((p) => ({ ...p, [c.id]: e.target.value }))}
                     placeholder={t({ message: "add alias…", context: "Admin, placeholder" })}
-                    className="text-[11px] border border-gray-200 rounded px-1.5 py-0.5 w-28"
+                    className="text-xs border border-border rounded-lg px-1.5 py-0.5 w-28"
                   />
-                  <button onClick={() => addAlias(c)} className="text-[11px] text-teal-deep font-medium"><Trans context="Admin, button">add</Trans></button>
+                  <button onClick={() => addAlias(c)} className="text-xs text-teal-deep font-medium"><Trans context="Admin, button">add</Trans></button>
                 </div>
               </div>
             ))}
@@ -3447,13 +3488,9 @@ export function ToolsAdminTab({ password }: { password: string }) { const { t } 
 
   if (off) {
     return (
-      <div>
-        <h2 className="text-xl font-bold text-gray-900 mb-2"><Trans context="Admin, h2">Tools</Trans></h2>
-        <p className="text-sm text-gray-500">
-          <Trans context="Admin, p">The Tools Hub module is off. Enable it (at least to Preview) in
-          Module Library (top of the {MODULES_GROUP_TITLE} group), then come back here to add tools.
-        </Trans></p>
-      </div>
+      <ModuleOff module="tools" heading={<Trans context="Admin, h2">Tools</Trans>}>
+        <Trans context="Admin, a room whose module is off">The Tools Hub module is off, and Preview is enough to add tools here.</Trans>
+      </ModuleOff>
     );
   }
 
@@ -3726,14 +3763,9 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
 
   if (off) {
     return (
-      <div>
-        <h2 className="text-xl font-bold text-gray-900 mb-2"><Trans context="Admin, h2">Stays & Payments</Trans></h2>
-        <p className="text-sm text-gray-500">
-          <Trans context="Admin, p">The Stays module is off. Turn it on in the Module Library (top of the {MODULES_GROUP_TITLE} group, it is
-          funds-bearing, and the legal card will walk you through the posture),
-          then come back here to post rooms and rates.
-        </Trans></p>
-      </div>
+      <ModuleOff module="stays" heading={<Trans context="Admin, h2">Stays & Payments</Trans>}>
+        <Trans context="Admin, a room whose module is off">The Stays module is off, and since it holds money its switch walks you through the legal card first.</Trans>
+      </ModuleOff>
     );
   }
   if (loading && !data) return <p className="text-sm text-gray-500"><Trans context="Admin, p">Loading…</Trans></p>;
@@ -4100,13 +4132,9 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
 
   if (off) {
     return (
-      <div>
-        <h2 className="text-xl font-bold text-gray-900 mb-2"><Trans context="Admin, h2">Exchange</Trans></h2>
-        <p className="text-sm text-gray-500">
-          <Trans context="Admin, p">The Exchange module is off. Turn it on in the Module Library (top of the
-          {MODULES_GROUP_TITLE} group; it is funds-bearing, so the legal card applies), then list tokens and post prices here.
-        </Trans></p>
-      </div>
+      <ModuleOff module="exchange" heading={<Trans context="Admin, h2">Exchange</Trans>}>
+        <Trans context="Admin, a room whose module is off">The Exchange module is off, and since it holds money its switch walks you through the legal card first.</Trans>
+      </ModuleOff>
     );
   }
   if (loading && !data) return <p className="text-sm text-gray-500"><Trans context="Admin, p">Loading…</Trans></p>;
@@ -4532,10 +4560,9 @@ function BadgesAdminTab({ password }: { password: string }) { const { t } = useL
 
   if (off) {
     return (
-      <div>
-        <h2 className="text-xl font-bold text-gray-900 mb-2"><Trans context="Admin, h2">Badges</Trans></h2>
-        <p className="text-sm text-gray-500"><Trans context="Admin, p">The Badges module is off. Turn it on in the Module Library (top of the {MODULES_GROUP_TITLE} group) first.</Trans></p>
-      </div>
+      <ModuleOff module="badges" heading={<Trans context="Admin, h2">Badges</Trans>}>
+        <Trans context="Admin, a room whose module is off">The Badges module is off.</Trans>
+      </ModuleOff>
     );
   }
   if (loading && !data) return <p className="text-sm text-gray-500"><Trans context="Admin, p">Loading…</Trans></p>;
@@ -4785,10 +4812,9 @@ export function LibraryAdminTab({ password, onOpenTab }: { password: string; onO
 
   if (off) {
     return (
-      <div>
-        <h2 className="text-xl font-bold text-gray-900 mb-2"><Trans context="Admin, h2">Material Library</Trans></h2>
-        <p className="text-sm text-gray-500"><Trans context="Admin, p">The Material Library module is off. Turn it on in the Module Library (top of the {MODULES_GROUP_TITLE} group) first.</Trans></p>
-      </div>
+      <ModuleOff module="library" heading={<Trans context="Admin, h2">Material Library</Trans>}>
+        <Trans context="Admin, a room whose module is off">The Material Library module is off.</Trans>
+      </ModuleOff>
     );
   }
   if (loading && !data) return <p className="text-sm text-gray-500"><Trans context="Admin, p">Loading…</Trans></p>;
@@ -5101,15 +5127,9 @@ function HealthAdminTab({ password }: { password: string }) { const { t } = useL
 
   if (off) {
     return (
-      <div>
-        <h2 className="text-xl font-bold text-gray-900 mb-2"><Trans context="Admin, h2">Village Health</Trans></h2>
-        <p className="text-sm text-gray-500">
-          <Trans context="Admin, p">The Village Health module is off. Snapshot collection runs anyway
-          (every cycle close freezes its numbers); enable the module in
-          Module Library (top of the {MODULES_GROUP_TITLE} group) when there is enough history
-          to show, and to record regeneration entries here.
-        </Trans></p>
-      </div>
+      <ModuleOff module="health" heading={<Trans context="Admin, h2">Village Health</Trans>}>
+        <Trans context="Admin, a room whose module is off">The Village Health module is off, and every cycle close still keeps its numbers for when you turn it on.</Trans>
+      </ModuleOff>
     );
   }
   if (loading && !data) return <p className="text-sm text-gray-500"><Trans context="Admin, p">Loading…</Trans></p>;
@@ -5381,7 +5401,7 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
         const setInv = (patch: any) => setPolicyDraft({ ...policyDraft, involuntary: { ...policyDraft.involuntary, ...patch } });
         const setRes = (patch: any) => setPolicyDraft({ ...policyDraft, restorative: { ...policyDraft.restorative, ...patch } });
         const mark = (isStale: boolean) => (
-          <span className={`ml-2 text-[11px] rounded px-1.5 py-0.5 border ${isStale ? "border-amber-300 bg-amber-50 text-amber-800" : "border-emerald-300 bg-emerald-50 text-emerald-800"}`}>
+          <span className={`ml-2 text-xs rounded-lg px-1.5 py-0.5 border ${isStale ? "border-amber-300 bg-amber-50 text-amber-800" : "border-emerald-300 bg-emerald-50 text-emerald-800"}`}>
             {isStale ? "Still the platform's words" : "The village's own words"}
           </span>
         );
@@ -5416,7 +5436,7 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
               aria-describedby="exit-valuation-hint"
               onChange={(e) => setVol({ valuationMethod: e.target.value })}
               className={`${inputCls} w-full mt-1`} />
-            <span id="exit-valuation-hint" className="block text-[11px] text-muted-foreground mt-1">
+            <span id="exit-valuation-hint" className="block text-xs text-muted-foreground mt-1">
               <Trans context="Admin, span">What a departing member is owed for what they built, and how it is worked out.
             </Trans></span>
           </label>
@@ -5427,7 +5447,7 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
             steps={Array.isArray(policyDraft.voluntary?.unwindSteps) ? policyDraft.voluntary.unwindSteps : []}
             onChange={(next) => setVol({ unwindSteps: next })}
           />
-          <p className="text-[11px] mb-4 -mt-2">{mark(stale.includes("The steps of a voluntary departure"))}</p>
+          <p className="text-xs mb-4 -mt-2">{mark(stale.includes("The steps of a voluntary departure"))}</p>
 
           <label className="text-xs text-gray-500 block mb-4">
             <span className="font-medium text-gray-700"><Trans context="Admin, span">If the village asks someone to leave</Trans></span>
@@ -5479,7 +5499,7 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
             steps={Array.isArray(policyDraft.restorative?.steps) ? policyDraft.restorative.steps : []}
             onChange={(next) => setRes({ steps: next })}
           />
-          <p className="text-[11px] mb-4 -mt-2">{mark(stale.includes("The restorative path"))}</p>
+          <p className="text-xs mb-4 -mt-2">{mark(stale.includes("The restorative path"))}</p>
           <ConflictDoorFields restorative={policyDraft.restorative} roles={roles} onChange={setRes} inputCls={inputCls} door={data?.conflictEvolution !== false} />
           </>)}
 
@@ -5497,7 +5517,7 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
               <span><Trans context="Admin, span">These terms were decided by the community, and the draft banner comes off /exit-policy.</Trans></span>
             </label>
             {stale.length > 0 && (
-              <p className="text-[11px] text-amber-900 mt-2 pl-7">
+              <p className="text-xs text-amber-900 mt-2 pl-7">
                 <Trans context="Admin, p">Not yet available. {stale.join(", ")} {stale.length === 1 ? "is" : "are"} still
                 word for word what the platform ships. Ticking this would publish the platform's
                 boilerplate as the village's settled exit terms. Write {stale.length === 1 ? "it" : "them"} in
@@ -5621,10 +5641,9 @@ function CallsAdminTab({ password }: { password: string }) { const { t } = useLi
 
   if (off) {
     return (
-      <div>
-        <h2 className="text-xl font-bold text-gray-900 mb-2"><Trans context="Admin, h2">Call Automation</Trans></h2>
-        <p className="text-sm text-gray-500"><Trans context="Admin, p">The Call Automation module is off. Turn it on in the Module Library (top of the {MODULES_GROUP_TITLE} group) first.</Trans></p>
-      </div>
+      <ModuleOff module="automation" heading={<Trans context="Admin, h2">Call Automation</Trans>}>
+        <Trans context="Admin, a room whose module is off">The Call Automation module is off.</Trans>
+      </ModuleOff>
     );
   }
   if (loading && !data) return <p className="text-sm text-gray-500"><Trans context="Admin, p">Loading…</Trans></p>;
@@ -5939,8 +5958,8 @@ function IntentsAdminTab({ password }: { password: string }) {
   if (loading) return <p className="text-sm text-gray-500"><Trans context="Admin, p">Loading…</Trans></p>;
   if (off) {
     return (
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <p className="text-sm text-gray-600"><Trans context="Admin, p">The Introductions module is off. Turn it on in the Module Library.</Trans></p>
+      <div className="rounded-xl border border-border bg-card p-6">
+        <ModuleOff module="introductions"><Trans context="Admin, a room whose module is off">The Introductions module is off.</Trans></ModuleOff>
       </div>
     );
   }
@@ -6153,8 +6172,8 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
 
   return (
     <div>
-      <div className="mb-6 flex items-start justify-between gap-4">
-        <div>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1 basis-64">
           <h2 className="text-xl font-bold text-gray-900"><Trans context="Admin, h2">Cycle Close</Trans></h2>
           <p className="text-sm text-gray-500 mt-1">
             <Trans context="Admin, p">Settling a lunation records what the village acknowledged and releases the
@@ -6164,7 +6183,7 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
         </div>
         <button
           onClick={() => void load()}
-          className="text-xs border border-gray-200 rounded-lg px-3 py-1.5 text-gray-600 hover:bg-gray-50 shrink-0"
+          className={`${BTN_SECONDARY} shrink-0 whitespace-nowrap`}
         >
           <Trans context="Admin, button">Re-read
         </Trans></button>
@@ -6232,8 +6251,7 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
                   </p>
                   <p className="text-sm text-gray-600 mt-1">
                     <Trans context="Admin, p">Split across everyone acknowledged that lunation, in proportion to what
-                    they received. Set by {"gratitude.pool_per_cycle"}, on its module card
-                    under Modules.
+                    they received. Its size is the dial named Value pool distributed at each cycle close.
                   </Trans></p>
                   {pending.pool.problem && (
                     <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mt-2">
@@ -6463,7 +6481,7 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
               </div>
             )}
             <p className="text-xs text-muted-foreground mt-3">
-              <Trans context="Admin, p">This is the report the founders carry to Hypha, where the project's real
+              <Trans context="Admin, p">This is the report the founders carry to Hypha, where the village's real
               value is governed. It is public, and it carries first names only.
             </Trans></p>
           </div>
@@ -6475,7 +6493,7 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
 
 // ── Ledger reconciliation (S9): the invariants, on demand ────────────────────
 
-function LedgerTab({ password }: { password: string }) {
+export function LedgerTab({ password }: { password: string }) {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -6489,6 +6507,7 @@ function LedgerTab({ password }: { password: string }) {
   }, [password]);
 
   useEffect(() => { load(); }, [load]);
+  const tokenName = (type: string): string => (data?.tokens ?? []).find((x: any) => x.tokenType === type)?.name ?? type;
 
   return (
     <div>
@@ -6511,8 +6530,8 @@ function LedgerTab({ password }: { password: string }) {
         <div className="space-y-6">
           {data.invariants?.ok ? (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-              <Trans context="Admin, div">All invariants hold: per-token conservation ≡ 0, the balance cache matches
-              the transfers, no Hypha token has ledger rows, and nothing but faucets is negative.
+              <Trans context="Admin, div">Every check holds. Every token adds up to zero across all accounts, the stored
+              balances match the transfers, no Hypha token has ledger rows, and only faucets run negative.
             </Trans></div>
           ) : (
             <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -6523,11 +6542,24 @@ function LedgerTab({ password }: { password: string }) {
             </div>
           )}
 
-          <div className="border border-gray-200 rounded-xl overflow-hidden">
-            <div className="px-4 py-2.5 bg-gray-50 text-xs text-gray-500 uppercase tracking-wide"><Trans context="Admin, div">Tokens in motion</Trans></div>
-            <table className="w-full text-sm">
-              <thead className="text-left text-xs text-gray-500">
-                <tr className="border-t border-gray-100">
+          {/* Under 640px each table is stacked rows, a label before each value; from there up, the table (phone pass, 7 Dec 2026). */}
+          <div className="border border-border rounded-xl overflow-hidden">
+            <div className="px-4 py-2.5 bg-muted text-xs text-muted-foreground uppercase tracking-wide"><Trans context="Admin, div">Tokens in motion</Trans></div>
+            <ul className="divide-y divide-border sm:hidden">
+              {(data.tokens ?? []).map((t: any) => (
+                <li key={t.tokenType} className="px-4 py-3 text-sm">
+                  <p className="font-medium text-foreground">{t.name}</p>
+                  <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-muted-foreground">
+                    <dt><Trans context="Admin, th">Transfers</Trans></dt><dd className="text-foreground">{t.transfers}</dd>
+                    <dt><Trans context="Admin, th">Volume</Trans></dt><dd className="text-foreground">{t.volume}</dd>
+                    <dt><Trans context="Admin, th">Held by members</Trans></dt><dd className="text-foreground">{t.heldByMembers}</dd>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+            <table className="hidden w-full text-sm sm:table">
+              <thead className="text-left text-xs text-muted-foreground">
+                <tr className="border-t border-border">
                   <th className="px-4 py-2"><Trans context="Admin, th">Token</Trans></th>
                   <th className="px-4 py-2"><Trans context="Admin, th">Transfers</Trans></th>
                   <th className="px-4 py-2"><Trans context="Admin, th">Volume</Trans></th>
@@ -6536,25 +6568,44 @@ function LedgerTab({ password }: { password: string }) {
               </thead>
               <tbody>
                 {(data.tokens ?? []).map((t: any) => (
-                  <tr key={t.tokenType} className="border-t border-gray-100">
-                    <td className="px-4 py-2 font-medium text-gray-900">{t.name} <span className="text-xs text-muted-foreground font-mono">{t.tokenType}</span></td>
-                    <td className="px-4 py-2 text-gray-600">{t.transfers}</td>
-                    <td className="px-4 py-2 text-gray-600">{t.volume}</td>
-                    <td className="px-4 py-2 text-gray-600">{t.heldByMembers}</td>
+                  <tr key={t.tokenType} className="border-t border-border">
+                    <td className="px-4 py-2 font-medium text-foreground">{t.name}</td>
+                    <td className="px-4 py-2 text-muted-foreground">{t.transfers}</td>
+                    <td className="px-4 py-2 text-muted-foreground">{t.volume}</td>
+                    <td className="px-4 py-2 text-muted-foreground">{t.heldByMembers}</td>
                   </tr>
                 ))}
-                {(data.tokens ?? []).length === 0 && (
-                  <tr><td colSpan={4} className="px-4 py-4 text-center text-muted-foreground text-xs"><Trans context="Admin, td">No transfers yet.</Trans></td></tr>
-                )}
               </tbody>
             </table>
+            {(data.tokens ?? []).length === 0 && (
+              <p className="border-t border-border px-4 py-4 text-center text-muted-foreground text-sm"><Trans context="Admin, td">No transfers yet.</Trans></p>
+            )}
           </div>
 
-          <div className="border border-gray-200 rounded-xl overflow-hidden">
-            <div className="px-4 py-2.5 bg-gray-50 text-xs text-gray-500 uppercase tracking-wide"><Trans context="Admin, div">System accounts</Trans></div>
-            <table className="w-full text-sm">
-              <thead className="text-left text-xs text-gray-500">
-                <tr className="border-t border-gray-100">
+          {/* Folded: the system accounts are the proof behind the line above, and a long list of them is for checking, not for reading. */}
+          <details className="group border border-border rounded-xl overflow-hidden" data-system-accounts="">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 bg-muted text-xs text-muted-foreground uppercase tracking-wide">
+              <span><Trans context="Admin, div">System accounts</Trans> ({(data.systemAccounts ?? []).length})</span>
+              <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <ul className="divide-y divide-border sm:hidden">
+              {(data.systemAccounts ?? []).map((s: any, i: number) => (
+                <li key={`${s.id}-${s.tokenType ?? i}`} className="px-4 py-3 text-sm">
+                  <p className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium text-foreground">{s.label || s.id}</span>
+                    {s.faucet && <span className="text-xs bg-notice/10 text-notice border border-notice px-1.5 py-0.5 rounded-full"><Trans context="Admin, span">faucet</Trans></span>}
+                  </p>
+                  <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-muted-foreground">
+                    <dt><Trans context="Admin, th">Token</Trans></dt><dd className="text-foreground">{s.tokenType == null ? "-" : tokenName(s.tokenType)}</dd>
+                    <dt><Trans context="Admin, th">Balance (ledger units)</Trans></dt><dd className="text-foreground">{s.balance ?? "-"}</dd>
+                    <dt><Trans context="Admin, th">Issued to date</Trans></dt><dd className="text-foreground">{s.issuedToDate ?? "-"}</dd>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+            <table className="hidden w-full text-sm sm:table">
+              <thead className="text-left text-xs text-muted-foreground">
+                <tr className="border-t border-border">
                   <th className="px-4 py-2"><Trans context="Admin, th">Account</Trans></th>
                   <th className="px-4 py-2"><Trans context="Admin, th">Token</Trans></th>
                   <th className="px-4 py-2"><Trans context="Admin, th">Balance (ledger units)</Trans></th>{/* on purpose: this table is the conservation proof and the proof is over the INT column, so a Voice row reads 10000 for ten. Every MEMBER-facing surface divides, through client/src/lib/tokenAmount.ts */}
@@ -6563,20 +6614,19 @@ function LedgerTab({ password }: { password: string }) {
               </thead>
               <tbody>
                 {(data.systemAccounts ?? []).map((s: any, i: number) => (
-                  <tr key={`${s.id}-${s.tokenType ?? i}`} className="border-t border-gray-100">
+                  <tr key={`${s.id}-${s.tokenType ?? i}`} className="border-t border-border">
                     <td className="px-4 py-2">
-                      <span className="font-mono text-xs text-gray-700">{s.id}</span>
-                      {s.faucet && <span className="ml-2 text-[10px] bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded-full"><Trans context="Admin, span">faucet</Trans></span>}
-                      <div className="text-xs text-muted-foreground">{s.label}</div>
+                      <span className="font-medium text-foreground">{s.label || s.id}</span>
+                      {s.faucet && <span className="ml-2 text-xs bg-notice/10 text-notice border border-notice px-1.5 py-0.5 rounded-full"><Trans context="Admin, span">faucet</Trans></span>}
                     </td>
-                    <td className="px-4 py-2 text-gray-600 font-mono text-xs">{s.tokenType ?? "-"}</td>
-                    <td className="px-4 py-2 text-gray-600">{s.balance ?? "-"}</td>
-                    <td className="px-4 py-2 text-gray-600">{s.issuedToDate ?? "-"}</td>
+                    <td className="px-4 py-2 text-muted-foreground">{s.tokenType == null ? "-" : tokenName(s.tokenType)}</td>
+                    <td className="px-4 py-2 text-muted-foreground">{s.balance ?? "-"}</td>
+                    <td className="px-4 py-2 text-muted-foreground">{s.issuedToDate ?? "-"}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </details>
         </div>
       )}
     </div>
@@ -6678,7 +6728,7 @@ export function SeasonTab({ password }: { password: string }) { const { t } = us
           >
             {CADENCES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
-          <p className="text-[11px] text-muted-foreground mt-1"><Trans context="Admin, p">Used to suggest dates for the next season.</Trans></p>
+          <p className="text-xs text-muted-foreground mt-1"><Trans context="Admin, p">Used to suggest dates for the next season.</Trans></p>
         </div>
         <SeasonTimezoneField
           value={cfg.timezone ?? ""}
@@ -6820,8 +6870,8 @@ function SettingsTab({ password }: { password: string }) { const { t } = useLing
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
           <h2 className="text-xl font-bold text-gray-900"><Trans context="Admin, h2">Settings</Trans></h2>
           <p className="text-sm text-gray-500 mt-1"><Trans context="Admin, p">The plain numbers on the site you can change any time, no code needed.</Trans></p>
         </div>
@@ -6833,7 +6883,7 @@ function SettingsTab({ password }: { password: string }) { const { t } = useLing
         <p className="text-sm text-gray-500 mb-4">
           <Trans context="Admin, p">Shown on the Resident page. Leave the amount blank while it's still to be confirmed and no figure appears on the site.
         </Trans></p>
-        <div className="grid grid-cols-[1fr_90px_90px] gap-3 mb-3">
+        <div className="grid grid-cols-1 gap-3 mb-3 sm:grid-cols-[1fr_90px_90px]">
           <div>
             <label className="text-xs font-medium text-gray-500 block mb-1"><Trans context="Admin, label">Amount</Trans></label>
             <input
@@ -6885,7 +6935,7 @@ function SettingsTab({ password }: { password: string }) { const { t } = useLing
         </Trans></p>
         <div className="space-y-3">
           {landFields.map((f) => (
-            <div key={f.key} className="grid grid-cols-[1fr_1fr] gap-3 items-end">
+            <div key={f.key} className="grid grid-cols-1 gap-3 items-end sm:grid-cols-[1fr_1fr]">
               <div>
                 <label className="text-xs font-medium text-gray-500 block mb-1">
                   {f.label} <span className="text-muted-foreground">({f.where})</span>
@@ -7142,13 +7192,13 @@ export function FeedbackAdminTab({ password }: { password: string }) { const { t
               <div className="flex items-start justify-between gap-3 flex-wrap">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-gray-900">
-                    <span className={`inline-block text-[10px] font-semibold uppercase tracking-wide rounded-full border px-2 py-0.5 mr-2 ${f.kind === "bug" ? "bg-red-50 text-red-700 border-red-200" : "bg-violet-50 text-violet-700 border-violet-200"}`}>
+                    <span className={`inline-block text-xs font-semibold uppercase tracking-wide rounded-full border px-2 py-0.5 mr-2 ${f.kind === "bug" ? "bg-red-50 text-red-700 border-red-200" : "bg-violet-50 text-violet-700 border-violet-200"}`}>
                       {f.kind}
                     </span>
                     {f.title}
                   </p>
                   <p className="text-xs text-gray-500 mt-1 whitespace-pre-wrap">{f.detail}</p>{f.screenshot_file ? <FeedbackShot id={String(f.id)} password={password} /> : null}
-                  <p className="text-[11px] text-muted-foreground mt-1.5">
+                  <p className="text-xs text-muted-foreground mt-1.5">
                     {new Date(f.created_at).toLocaleString()}
                     {f.submitter_name && ` · from ${f.submitter_name}`}
                     {f.page_url && ` · at ${f.page_url}`}
@@ -7201,6 +7251,38 @@ function LaunchBanner({ password }: { password: string }) {
       </span>
       <span className="shrink-0" aria-hidden="true">→</span>
     </a>
+  );
+}
+
+/**
+ * WHAT STANDS ABOVE AN OLD ROOM'S OWN WORK (phone pass, 7 Dec 2026). Outside the garden: the connections strip, the
+ * help block and the two questions only this village can answer, on every tab, exactly as before. In the garden the
+ * three stood above every room and pushed its own work 600 to 1000px down a phone, saying the same thing in each, so
+ * the strip and the questions are drawn at the Fire's home and at setup only, and the help is one quiet line (none on
+ * a page beside Admin, which has its own words).
+ */
+export function aboveRoom(garden: boolean, tab: string, outside = false): { health: boolean; answers: boolean; help: "block" | "line" | null } {
+  if (!garden) return { health: true, answers: true, help: "block" };
+  const home = tab === "home" || tab === "setup";
+  return { health: home, answers: home, help: outside ? null : "line" };
+}
+
+/** Whether the pages are drawn inside the garden, for the few words that point somewhere different there. */
+export const InGarden = createContext(false);
+
+/**
+ * A room whose module is off: one sentence and the door to its switch. In the garden the door opens the module's leaf
+ * in the Greenhouse; outside it, the module's own card in the library.
+ */
+export function ModuleOff({ module, heading, children }: { module: string; heading?: ReactNode; children: ReactNode }) {
+  const garden = useContext(InGarden);
+  const href = garden ? viewAddress("greenhouse", "module", { module }) : moduleCardHref(module);
+  return (
+    <div>
+      {heading && <h2 className="mb-2 text-xl font-bold text-foreground">{heading}</h2>}
+      <p className="text-sm text-muted-foreground">{children}</p>
+      <a href={href} className={LINK_DOOR}><Trans context="Admin, a room whose module is off: the door to the module's switch">Turn it on</Trans></a>
+    </div>
   );
 }
 
@@ -7495,8 +7577,9 @@ export default function Admin() {
   // table inside sets the floor and the page scrolls sideways. The
   // padding steps down on small screens, where 32px a side was a
   // tenth of the width.
+  const above = aboveRoom(garden, activeTab, !!outside);
   const pages = (
-    <main className="admin-fit min-w-0 w-full max-w-5xl flex-1 p-4 sm:p-6 lg:p-8">
+    <main className="admin-fit min-w-0 w-full max-w-5xl flex-1 p-4 sm:p-6 lg:p-8"><InGarden.Provider value={garden}>
       {/* No AI connected yet: asked first, at the very top of Home and Make This Yours (Rye, 2026-11-09). */}
       {(activeTab === "home" || activeTab === "setup") && (
         <AiSetupBanner password={password} onOpenTab={setActiveTab} onOpenHelper={() => setHelperOpen(true)} />
@@ -7507,14 +7590,14 @@ export default function Admin() {
       {/* In the garden the old tour speaks only at the Fire (Home): its steps name Today, so on any other page it talks about the wrong place. */}
       {(!garden || activeTab === "home") && <TourCard wait={activeTab === "home"} />}
       <ProposedChangesLink password={password} always={activeTab === "home"} />
-      <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />
-      <AdminHelp tab={activeTab} />
+      {above.health && <HealthStrip password={password} full={activeTab === "home" || activeTab === "integrations"} onOpen={setActiveTab} />}
+      {above.help && <AdminHelp tab={activeTab} quiet={above.help === "line"} />}
       {activeTab === "home" && <Suspense fallback={null}><HomeBase password={password} onOpenTab={setActiveTab} groups={shownGroups} role={user?.role} /></Suspense>}
       {activeTab === "modules" && <SeraAdminHome />}
       <AdminGoLive token={password} moduleIds={tabModules(activeTab)}
         onLifecycles={(m) => setModuleLifecycles(m as Record<string, ModuleLifecycle>)} />
       {/* The two facts only this village can state. VillageAnswers.tsx says why it outlives the checklist. */}
-      <VillageAnswers password={password} />
+      {above.answers && <VillageAnswers password={password} />}
       {activeTab === "setup" && <SetupWizard password={password} onOpenTab={setActiveTab} onOpenHelper={() => setHelperOpen(true)} />}
       {activeTab === "events-admin" && <EventsAdminPanel password={password} />}
       {outside && <Suspense fallback={null}><OutsideInGarden open={outside} /></Suspense>}
@@ -7575,7 +7658,7 @@ export default function Admin() {
       {activeTab === "faqs" && <FaqAdminTab password={password} />}
       {activeTab === "milestones" && <MilestonesAdminTab password={password} />}
       {activeTab === "investor-summary" && <InvestorSummaryAdminTab password={password} />}
-    </main>
+    </InGarden.Provider></main>
   );
 
   if (garden) {
