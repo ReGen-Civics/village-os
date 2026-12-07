@@ -25,7 +25,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { m } from "framer-motion";
 import { Link } from "wouter";
-import { SYSTEM_LABELS, SIGNS, andList, moonPhaseName, type CardView, type CardsAnswer, type CardSystem } from "@shared/sessionCard";
+import { SYSTEM_LABELS, SIGNS, andList, dayMeaning, moonPhaseName, type CardView, type CardsAnswer, type CardSystem } from "@shared/sessionCard";
 import type { SessionView } from "@shared/sessions";
 import { useModuleOn } from "@/modules/ModuleProvider";
 import { useReducedMotion } from "@/components/natural/useReducedMotion";
@@ -81,7 +81,7 @@ function SystemTag({ system }: { system: CardSystem }) {
 /** The Sun's line, in the bars the daily card draws too (LineBars.tsx). */
 function SunLine({ line }: { line: number }) {
   const { t } = useLingui();
-  return <LineBars line={line} label={t({ message: `Line ${line} of 6`, context: "PullACard, aria-label" })} />;
+  return <LineBars line={line} className="h-7 w-6" label={t({ message: `Line ${line} of 6`, context: "PullACard, aria-label" })} />;
 }
 
 function timeWords(iso: string): string {
@@ -92,30 +92,42 @@ function timeWords(iso: string): string {
   }
 }
 
+/**
+ * The sky's numbers, folded away (the lead, 7 Dec 2026: "We just need the meaning"). Closed until somebody
+ * opens it; the reading above never needs it.
+ */
 function Sky({ card }: { card: CardView }) {
   const s = card.sky;
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <div className={SOFT}>
-        <SystemTag system="human-design" />
-        <ul className="mt-1.5 space-y-0.5 text-sm text-foreground">
-          <li><Trans context="PullACard, li">Sun in gate {s.gates.Sun.gate}, line {s.gates.Sun.line}</Trans></li>
-          <li><Trans context="PullACard, li">Earth in gate {s.gates.Earth.gate}, line {s.gates.Earth.line}</Trans></li>
-          <li><Trans context="PullACard, li">Moon in gate {s.gates.Moon.gate}</Trans></li>
-        </ul>
+    <details className="group">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+        <Trans context="PullACard: the fold that holds the day's gate, line and sign numbers">Details: today's sky, in numbers</Trans>
+      </summary>
+      <div className="mt-2 grid gap-3 sm:grid-cols-2">
+        <div className={SOFT}>
+          <div className="flex items-center justify-between gap-2">
+            <SystemTag system="human-design" />
+            <SunLine line={s.gates.Sun.line} />
+          </div>
+          <ul className="mt-1.5 space-y-0.5 text-sm text-foreground">
+            <li><Trans context="PullACard, li">Sun in gate {s.gates.Sun.gate}, line {s.gates.Sun.line}</Trans></li>
+            <li><Trans context="PullACard, li">Earth in gate {s.gates.Earth.gate}, line {s.gates.Earth.line}</Trans></li>
+            <li><Trans context="PullACard, li">Moon in gate {s.gates.Moon.gate}</Trans></li>
+          </ul>
+        </div>
+        <div className={SOFT}>
+          <SystemTag system="western" />
+          <ul className="mt-1.5 space-y-0.5 text-sm text-foreground">
+            <li><Trans context="PullACard, li">Sun in {SIGNS[s.signs.Sun]}</Trans></li>
+            <li>
+              <Trans context="PullACard, li">{moonPhaseName(s.moonPhase)} in {SIGNS[s.signs.Moon]}</Trans>
+            </li>
+            {s.retro.length ? <li><Trans context="PullACard, li">Retrograde: {andList(s.retro)}</Trans></li> : null}
+            {s.moonVoidUntil ? <li><Trans context="PullACard, li">Moon void of course until {timeWords(s.moonVoidUntil)}</Trans></li> : null}
+          </ul>
+        </div>
       </div>
-      <div className={SOFT}>
-        <SystemTag system="western" />
-        <ul className="mt-1.5 space-y-0.5 text-sm text-foreground">
-          <li><Trans context="PullACard, li">Sun in {SIGNS[s.signs.Sun]}</Trans></li>
-          <li>
-            <Trans context="PullACard, li">{moonPhaseName(s.moonPhase)} in {SIGNS[s.signs.Moon]}</Trans>
-          </li>
-          {s.retro.length ? <li><Trans context="PullACard, li">Retrograde: {andList(s.retro)}</Trans></li> : null}
-          {s.moonVoidUntil ? <li><Trans context="PullACard, li">Moon void of course until {timeWords(s.moonVoidUntil)}</Trans></li> : null}
-        </ul>
-      </div>
-    </div>
+    </details>
   );
 }
 
@@ -162,23 +174,16 @@ function CardFace({
   const guide = useGuideName().name;
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-4">
-        <SunLine line={card.sky.gates.Sun.line} />
-        <div className="min-w-0">
-          <p className={EYEBROW}>
-            <Trans context="PullACard, p">Card {card.n} · pulled by {card.pulledByName}</Trans>
-          </p>
-          <p className="font-display text-3xl leading-tight lining-nums text-foreground">
-            <Trans context="PullACard, p">Gate {card.sky.gates.Sun.gate}.{card.sky.gates.Sun.line}</Trans>
-          </p>
-          <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-            <Trans context="PullACard, p"><MoonGlyph phase={card.sky.moonPhase} size={16} />
-            {moonPhaseName(card.sky.moonPhase)} in {SIGNS[card.sky.signs.Moon]}</Trans>
-          </p>
-        </div>
+      <div className="min-w-0">
+        <p className={EYEBROW}>
+          <Trans context="PullACard, p">Card {card.n} · pulled by {card.pulledByName}</Trans>
+        </p>
+        <p className="font-display text-3xl leading-tight text-foreground">{dayMeaning(card.sky).theme}</p>
+        <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+          <Trans context="PullACard, p"><MoonGlyph phase={card.sky.moonPhase} size={16} />
+          {moonPhaseName(card.sky.moonPhase)} in {SIGNS[card.sky.signs.Moon]}</Trans>
+        </p>
       </div>
-
-      <Sky card={card} />
 
       <div className="space-y-3">
         {card.collective.map((c, i) => (
@@ -243,6 +248,8 @@ function CardFace({
           </ul>
         </section>
       ) : null}
+
+      <Sky card={card} />
 
       <p className={HINT}>{card.source === "maia" ? fillGuideName(CARD_WORDS.maia, guide) : CARD_WORDS.plain}</p>
     </div>

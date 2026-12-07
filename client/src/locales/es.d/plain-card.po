@@ -1,0 +1,9 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the session card's numbers fold, 2026-12-07
+msgctxt "PullACard: the fold that holds the day's gate, line and sign numbers"
+msgid "Details: today's sky, in numbers"
+msgstr "Detalles: el cielo de hoy, en números"
