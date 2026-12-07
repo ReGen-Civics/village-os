@@ -29,6 +29,8 @@ import { pctText, weightText } from "./voteBars";
 import type { Ballot } from "./governanceApi";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import GrowingTextField from "@/components/form/GrowingTextField";
 
 /**
@@ -48,40 +50,40 @@ import GrowingTextField from "@/components/form/GrowingTextField";
  */
 // Keyed by the union `evaluateBallot` returns, so an outcome added to the engine
 // cannot reach this dialog without words to say.
-const OUTCOME_WORDS: Record<BallotOutcome, { heading: string; blurb: string }> = {
+const OUTCOME_WORDS: Record<BallotOutcome, { heading: MessageDescriptor; blurb: MessageDescriptor }> = {
   passed: {
-    heading: "This carries",
-    blurb: "Closing it makes it the village's decision and does whatever the decision says to do.",
+    heading: msg({ message: "This carries", context: "close dialog for a binding vote that carries, heading" }),
+    blurb: msg({ message: "Closing it makes it the village's decision and does whatever the decision says to do.", context: "close dialog for a binding vote that carries, explanation" }),
   },
   failed: {
-    heading: "This does not carry",
-    blurb: "The village looked at it and did not agree. Closing records that, and the subject can be amended and brought back.",
+    heading: msg({ message: "This does not carry", context: "close dialog for a binding vote that fails, heading" }),
+    blurb: msg({ message: "The village looked at it and did not agree. Closing records that, and the subject can be amended and brought back.", context: "close dialog for a binding vote that fails, explanation" }),
   },
   no_quorum: {
-    heading: "Not enough of the village spoke",
-    blurb: "Too little of the electorate voted for this to be an answer either way. Closing records that, and it is not the same thing as a rejection.",
+    heading: msg({ message: "Not enough of the village spoke", context: "close dialog for a binding vote with too little turnout, heading" }),
+    blurb: msg({ message: "Too little of the electorate voted for this to be an answer either way. Closing records that, and it is not the same thing as a rejection.", context: "close dialog for a binding vote with too little turnout, explanation" }),
   },
 };
 
-const ADVISORY_WORDS: Record<BallotOutcome, { heading: string; blurb: string }> = {
+const ADVISORY_WORDS: Record<BallotOutcome, { heading: MessageDescriptor; blurb: MessageDescriptor }> = {
   passed: {
-    heading: "The village would say yes",
-    blurb: "This vote was advisory, so nothing changes by itself. Closing it records what the village thinks, and somebody still has to decide what to do about it.",
+    heading: msg({ message: "The village would say yes", context: "close dialog for an advisory vote that carries, heading" }),
+    blurb: msg({ message: "This vote was advisory, so nothing changes by itself. Closing it records what the village thinks, and somebody still has to decide what to do about it.", context: "close dialog for an advisory vote that carries, explanation" }),
   },
   failed: {
-    heading: "The village would say no",
-    blurb: "This vote was advisory, so nothing changes by itself. Closing it records that the village did not agree, which is worth knowing before anyone builds on it.",
+    heading: msg({ message: "The village would say no", context: "close dialog for an advisory vote that fails, heading" }),
+    blurb: msg({ message: "This vote was advisory, so nothing changes by itself. Closing it records that the village did not agree, which is worth knowing before anyone builds on it.", context: "close dialog for an advisory vote that fails, explanation" }),
   },
   no_quorum: {
-    heading: "Not enough of the village spoke",
-    blurb: "Too few voted for this to be an answer either way. Nothing changes by itself here, and a quiet advisory vote is its own useful fact about what the village is ready to weigh in on.",
+    heading: msg({ message: "Not enough of the village spoke", context: "close dialog for an advisory vote with too little turnout, heading" }),
+    blurb: msg({ message: "Too few voted for this to be an answer either way. Nothing changes by itself here, and a quiet advisory vote is its own useful fact about what the village is ready to weigh in on.", context: "close dialog for an advisory vote with too little turnout, explanation" }),
   },
 };
 
 // The quorum fallback (shared/quorumFallback.ts): nothing is decided by this close.
-const RERUN_WORDS = {
-  heading: "Too few spoke, so it is asked again",
-  blurb: "Closing this opens the same question once more, for as long as before, and half as many voices are enough. Nothing is decided by this close.",
+const RERUN_WORDS: { heading: MessageDescriptor; blurb: MessageDescriptor } = {
+  heading: msg({ message: "Too few spoke, so it is asked again", context: "close dialog when the quorum fallback asks the question again, heading" }),
+  blurb: msg({ message: "Closing this opens the same question once more, for as long as before, and half as many voices are enough. Nothing is decided by this close.", context: "close dialog when the quorum fallback asks the question again, explanation" }),
 };
 
 export default function CloseBeat({
@@ -129,7 +131,7 @@ export default function CloseBeat({
       return;
     }
     if (note.trim().length < 10) {
-      setProblem("Write the sentence somebody will read in a year. A few words is not a record.");
+      setProblem(t({ message: "Write the sentence somebody will read in a year. A few words is not a record.", context: "close dialog, shown when the note is too short" }));
       return;
     }
     setProblem(null);
@@ -140,15 +142,15 @@ export default function CloseBeat({
     <section className="rounded-xl border-2 border-notice bg-card p-5">
       <h3 className="flex items-center gap-2 text-lg font-bold text-foreground">
         <Scale className="w-5 h-5 text-notice" aria-hidden="true" />
-        {ballot.binding ? "Close this decision" : "Close this advisory vote"}
+        {ballot.binding ? t({ message: "Close this decision", context: "close dialog, heading for a binding vote" }) : t({ message: "Close this advisory vote", context: "close dialog, heading for an advisory vote" })}
       </h3>
       <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
         <Trans context="CloseBeat, p">You are the person doing this. Nothing closed it while you were away, and nothing will.
       </Trans></p>
 
       <div className="mt-4 rounded-lg bg-muted p-4">
-        <p className="text-base font-bold text-foreground">{words.heading}</p>
-        <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{words.blurb}</p>
+        <p className="text-base font-bold text-foreground">{i18n._(words.heading)}</p>
+        <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{i18n._(words.blurb)}</p>
         <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm sm:grid-cols-4">
           <div>
             <dt className="text-xs text-muted-foreground"><Trans context="CloseBeat, dt">Yes</Trans></dt>
@@ -170,7 +172,7 @@ export default function CloseBeat({
         <p className="mt-2 text-xs text-muted-foreground">
           <Trans context="CloseBeat, p">Agreement {pctText(ballot.unity)} against {pctText(ballot.unityPct)} needed · participation{" "}
           {pctText(ballot.quorum)} against {pctText(ballot.quorumPct)} needed.
-          {standingObjections > 0 && ` ${standingObjections} objection${standingObjections === 1 ? "" : "s"} still standing.`}</Trans>
+          {standingObjections > 0 && ` ${t({ message: plural(standingObjections, { one: "# objection still standing.", other: "# objections still standing." }), context: "close dialog, count of objections still standing" })}`}</Trans>
         </p>
       </div>
 
@@ -182,12 +184,12 @@ export default function CloseBeat({
       ) : (
       <div className="mt-4">
         <label htmlFor="outcome-note" className="block text-sm font-semibold text-foreground">
-          {ballot.binding ? "What did the village decide?" : "What did the village say?"}
+          {ballot.binding ? t({ message: "What did the village decide?", context: "close dialog, label of the outcome note for a binding vote" }) : t({ message: "What did the village say?", context: "close dialog, label of the outcome note for an advisory vote" })}
         </label>
         <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
           {ballot.binding
-            ? "One or two sentences, in plain words, saying what was decided and what happens next. This is what the record keeps. The numbers are already kept."
-            : "One or two sentences, in plain words, saying what the village said and what you make of it. Nothing here changes anything on its own, and that is what makes it safe to be plain."}
+            ? t({ message: "One or two sentences, in plain words, saying what was decided and what happens next. This is what the record keeps. The numbers are already kept.", context: "close dialog, help under the outcome note for a binding vote" })
+            : t({ message: "One or two sentences, in plain words, saying what the village said and what you make of it. Nothing here changes anything on its own, and that is what makes it safe to be plain.", context: "close dialog, help under the outcome note for an advisory vote" })}
         </p>
         <GrowingTextField
           id="outcome-note"
@@ -219,7 +221,7 @@ export default function CloseBeat({
           className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-teal-deep px-5 text-sm font-semibold text-white hover:bg-teal-deep-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
         >
           {busy && <BreathingLoader decorative size={16} />}
-          Close it and record this
+          <Trans context="close dialog, the button that closes the vote">Close it and record this</Trans>
         </button>
         <button
           type="button"

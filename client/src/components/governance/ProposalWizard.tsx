@@ -602,7 +602,7 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
                   const v = answers[field.key];
                   const shown =
                     field.kind === "changeSet"
-                      ? (Array.isArray(v) ? v : []).map((c: any) => `${c.key} becomes ${c.to}`).join(", ")
+                      ? (Array.isArray(v) ? v : []).map((c: any) => t({ message: `${c.key} becomes ${c.to}`, context: "proposal review, one rule change: the dial and its new value" })).join(", ")
                       : field.kind === "aboutYou"
                         ? aboutYouReview(v)
                         : field.kind === "beyondTheRole"
@@ -620,8 +620,8 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
                         : field.kind === "seatTerm"
                         ? // A blank end date is an answer: the seat ends with the season.
                           String(v ?? "").trim()
-                          ? `Until ${String(v).trim()}`
-                          : "Until the season ends"
+                          ? t({ message: `Until ${String(v).trim()}`, context: "proposal review, the end date of a role term" })
+                          : t({ message: "Until the season ends", context: "proposal review, a role term with no end date" })
                         : field.kind === "pick" && field.source && pickLists[field.source] && v
                           ? labelFor(pickLists[field.source], v)
                           : field.kind === "seatPicks"
@@ -725,7 +725,7 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
               className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-notice px-5 text-sm font-semibold text-background hover:bg-notice/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
             >
               {busy ? <BreathingLoader decorative size={16} /> : <Send className="w-4 h-4" aria-hidden="true" />}
-              {ww(cfg?.publishLabel) ?? "Put it in front of the village"}
+              {ww(cfg?.publishLabel) ?? t({ message: "Put it in front of the village", context: "proposal wizard, the publish button" })}
             </button>
           ) : (
             nextStep(type, step, answers) && (
