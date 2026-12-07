@@ -24,6 +24,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { portalGoogleVisitor, portalVisitorKnown, register } from "./entrance";
 import { draftFromApplication } from "./visitorProfile";
+import nodeCrypto from "node:crypto";
+import { insertDraft } from "../repos/applicationDrafts";
 
 const configured = testDbConfigured();
 const SECRET = "test-secret-for-the-visitor-routes-only"; // module-review-ok: a test fixture key for the HMAC, never a real credential
@@ -143,6 +145,23 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
     const { profile } = await me(cookie);
     expect(profile).toMatchObject({ name: "Rowan Visitor", email: "rowan@example.org", applications: [], invite: null, viaGoogle: false });
     expect(accounts.size).toBe(0);
+  });
+
+  it("a saved application's resume link starts a new unverified entry, and the visitor profile asks for its code (7 Dec 2026)", async () => {
+    const verified = await enterAndVerify("Sage Visitor", "sage@example.org");
+    expect((await me(verified)).profile.email).toBe("sage@example.org");
+    const token = nodeCrypto.randomBytes(32).toString("base64url");
+    await insertDraft(pool, { id: "ad-0000000000000000000a", tokenHash: nodeCrypto.createHash("sha256").update(token).digest("hex"), roleId: "r-gate", link: null, email: "SAGE@example.org", body: { name: "Sage Visitor" }, files: [], step: 1, at: new Date() });
+    const res = await send("/api/entrance/resume-pass", "POST", { token });
+    expect(res.status).toBe(200);
+    const resumed = cookiesOf(res).find((c) => c.startsWith("vos_portal="))!;
+    expect(resumed).toBeTruthy();
+    // Past the entrance, to carry on with the application.
+    expect(((await (await call("/api/entrance", { headers: { Cookie: resumed } })).json()) as { entered: boolean; verifiedVisitor?: boolean })).toMatchObject({ entered: true, verifiedVisitor: false });
+    // The profile at that address stays behind its code.
+    expect((await call("/api/visitor/me", { headers: { Cookie: resumed } })).status).toBe(401);
+    expect((await send("/api/visitor/me", "PATCH", { name: "Sage Renamed" }, resumed)).status).toBe(401);
+    expect((await me(verified)).profile.name).toBe("Sage Visitor");
   });
 
   it("signs a visitor back in on another device with their email and a fresh code, and tells a stranger nothing", async () => {
