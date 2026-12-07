@@ -56,6 +56,7 @@ const arg = (name) => {
 };
 const ROOT = path.resolve(arg("--root") ?? path.join(path.dirname(fileURLToPath(import.meta.url)), ".."));
 const BASELINE_PATH = path.join(ROOT, "scripts", "i18n-ratchet-baseline.json");
+const CONSTANTS_BASELINE_PATH = path.join(ROOT, "scripts", "i18n-constants-baseline.json");
 const SCAN = ["client/src"];
 
 const LINGUI_MODULES = new Set(["@lingui/react/macro", "@lingui/core/macro", "@lingui/macro", "@lingui/react"]);
@@ -278,32 +279,60 @@ export function measure(root = ROOT) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { counts, details } = measure();
-  const baseline = fs.existsSync(BASELINE_PATH) ? JSON.parse(fs.readFileSync(BASELINE_PATH, "utf8")) : {};
-  const total = Object.values(counts).reduce((a, b) => a + b, 0);
-  const rises = Object.keys(counts).filter((f) => counts[f] > (baseline[f] ?? 0)).sort();
+  const { details } = measure();
+  // Two baselines, one per plane: the sentences in markup and calls, and the constants. They are
+  // separate files so the constants' count is born as a NEW file and never raises the old one
+  // (scripts/check-ratchet-baselines.mjs: a baseline only falls).
+  const planes = [
+    { name: "copy", path: BASELINE_PATH, keep: (h) => h.kind !== "constant" },
+    { name: "constants", path: CONSTANTS_BASELINE_PATH, keep: (h) => h.kind === "constant" },
+  ].map((pl) => {
+    const counts = {};
+    const hits = {};
+    for (const [f, hs] of Object.entries(details)) {
+      const mine = hs.filter(pl.keep);
+      if (mine.length) {
+        counts[f] = mine.length;
+        hits[f] = mine;
+      }
+    }
+    const baseline = fs.existsSync(pl.path) ? JSON.parse(fs.readFileSync(pl.path, "utf8")) : {};
+    const total = Object.values(counts).reduce((a, c) => a + c, 0);
+    const rises = Object.keys(counts).filter((f) => counts[f] > (baseline[f] ?? 0)).sort();
+    return { ...pl, counts, hits, baseline, total, rises };
+  });
 
   if (process.argv.includes("--update-baseline")) {
-    if (rises.length && !process.argv.includes("--force")) {
+    const rose = planes.filter((pl) => pl.rises.length);
+    if (rose.length && !process.argv.includes("--force")) {
       console.error("::error::--update-baseline only lowers. These files rose; wrap the new strings in Lingui, or rerun with --force if a raise is deliberate:");
-      for (const f of rises) console.error(`  ${f}: ${baseline[f] ?? 0} -> ${counts[f]}`);
+      for (const pl of rose) for (const f of pl.rises) console.error(`  ${f}: ${pl.baseline[f] ?? 0} -> ${pl.counts[f]}  (${pl.name})`);
       process.exit(1);
     }
-    const sorted = Object.fromEntries(Object.keys(counts).sort().map((k) => [k, counts[k]]));
-    fs.writeFileSync(BASELINE_PATH, JSON.stringify(sorted, null, 2) + "\n");
-    console.log(`i18n ratchet baseline written: ${Object.keys(sorted).length} file(s), ${total} untranslated string(s).`);
+    for (const pl of planes) {
+      const sorted = Object.fromEntries(Object.keys(pl.counts).sort().map((k) => [k, pl.counts[k]]));
+      // An empty plane with no file on disk stays absent, so the last PR can delete the constants baseline.
+      if (Object.keys(sorted).length || fs.existsSync(pl.path)) fs.writeFileSync(pl.path, JSON.stringify(sorted, null, 2) + "\n");
+      console.log(`i18n ratchet ${pl.name} baseline written: ${Object.keys(sorted).length} file(s), ${pl.total} untranslated string(s).`);
+    }
     process.exit(0);
   }
 
-  if (rises.length) {
-    console.error(`::error::New hardcoded English in ${rises.length} file(s). Wrap it with <Trans>, t or msg from @lingui/react/macro (spec i18n US6.1):`);
-    for (const f of rises) {
-      console.error(`  ${f}: ${baseline[f] ?? 0} -> ${counts[f]}`);
-      for (const h of details[f]) console.error(`    ${f}:${h.line}  ${h.kind}  ${h.text}`);
+  const rose = planes.filter((pl) => pl.rises.length);
+  if (rose.length) {
+    const files = new Set(rose.flatMap((pl) => pl.rises));
+    console.error(`::error::New hardcoded English in ${files.size} file(s). Wrap it with <Trans>, t or msg from @lingui/react/macro (spec i18n US6.1):`);
+    for (const pl of rose) {
+      for (const f of pl.rises) {
+        console.error(`  ${f}: ${pl.baseline[f] ?? 0} -> ${pl.counts[f]}  (${pl.name})`);
+        for (const h of pl.hits[f]) console.error(`    ${f}:${h.line}  ${h.kind}  ${h.text}`);
+      }
     }
     process.exit(1);
   }
-  const falls = Object.keys(baseline).filter((f) => (counts[f] ?? 0) < baseline[f]);
-  console.log(`i18n ratchet passed. ${total} untranslated string(s) in ${Object.keys(counts).length} file(s), none above baseline.`);
+  const total = planes.reduce((a, pl) => a + pl.total, 0);
+  const fileCount = new Set(planes.flatMap((pl) => Object.keys(pl.counts))).size;
+  const falls = planes.flatMap((pl) => Object.keys(pl.baseline).filter((f) => (pl.counts[f] ?? 0) < pl.baseline[f]));
+  console.log(`i18n ratchet passed. ${total} untranslated string(s) in ${fileCount} file(s), none above baseline (${planes.map((pl) => `${pl.name} ${pl.total}`).join(", ")}).`);
   if (falls.length) console.log(`  ${falls.length} file(s) fell below their baseline; lower it with --update-baseline.`);
 }
