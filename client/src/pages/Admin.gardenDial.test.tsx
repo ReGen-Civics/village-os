@@ -87,7 +87,8 @@ afterEach(() => {
  * tree), the shell's header names the place, never an old tab (AdminGardenShell.tsx, `placeTitle`).
  */
 const tabDrawn = (key: string): boolean =>
-  document.querySelector(`[data-garden-place] [data-admin-tab="${key}"]`)?.getAttribute("aria-current") === "page" &&
+  // The place's row is the kit page's head (beside the section, above the rail on a phone), or in the section without the kit.
+  document.querySelector(`:is([data-garden-place], [data-garden-place-head]) [data-admin-tab="${key}"]`)?.getAttribute("aria-current") === "page" &&
   !!document.querySelector("[data-garden-pages] main");
 
 describe("Admin(): the dial is off, so the page is today's", () => {
@@ -240,7 +241,7 @@ describe("Admin(): the dial is on, so the page is the garden", () => {
     window.history.replaceState({}, "", "/admin?place=fire&view=today&id=7");
     render(<Admin />);
     const room = await waitFor(() => {
-      const r = document.querySelector<HTMLElement>('[data-garden-place="fire"] [data-admin-tab]');
+      const r = document.querySelector<HTMLElement>(':is([data-garden-place="fire"], [data-garden-place-head="fire"]) [data-admin-tab]');
       expect(r).toBeTruthy();
       return r!;
     });
