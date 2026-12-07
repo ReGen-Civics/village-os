@@ -102,7 +102,7 @@ export default function WriteDesk({ password, words, letters, onSent, readBlock 
   const dock = useKitDock();
   const wide = useWide();
   const toDock = (node: ReactNode) => (dock && !wide ? createPortal(node, dock) : node);
-  const audienceRef = useRef<HTMLSelectElement>(null);
+  const audienceRef = useRef<HTMLButtonElement>(null);
   const pressRef = useRef<HTMLDivElement>(null);
   const atRef = useRef<HTMLInputElement>(null);
   /** Held across one press, so a second press before the screen redraws does nothing. */
