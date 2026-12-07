@@ -101,10 +101,10 @@ export function bootIntrudersMessage(found: readonly BootIntruders[], root: stri
     ...(f.modules.length > SHOWN ? [`    ... and ${f.modules.length - SHOWN} more`] : []),
   ]);
   return [
-    `The first page now carries ${found.reduce((n, f) => n + f.modules.length, 0)} module(s) that only lazy pages import:`,
+    `The first page now carries ${found.reduce((n, f) => n + f.modules.length, 0)} module(s) that only lazy pages import:`, // i18n-ok: build-time failure text printed by the build for contributors (vite.config.ts), never drawn in the app
     ...lines,
-    "If one of these is meant to ride the first page, it belongs in scripts/boot-set-baseline.json; otherwise:",
-    "A static import in the boot graph (a component the layout, the header or an eager page draws) changed how rollup groups chunks:",
+    "If one of these is meant to ride the first page, it belongs in scripts/boot-set-baseline.json; otherwise:", // i18n-ok: build-time failure text printed by the build for contributors (vite.config.ts), never drawn in the app
+    "A static import in the boot graph (a component the layout, the header or an eager page draws) changed how rollup groups chunks:", // i18n-ok: build-time failure text printed by the build for contributors (vite.config.ts), never drawn in the app
     "either experimentalMinChunkSize merged these into a chunk the entry loads, or the import reaches a merged group (smalls, smallui,",
     "natural) that is now one of the entry's static imports. Find what the boot graph newly imports and make that import lazy, or move",
     "the shared piece it pulled in somewhere the boot graph does not import. Raising a budget is not the fix.",
@@ -221,19 +221,19 @@ export function routeVerdictMessage(v: RouteVerdict, root: string): string | nul
   const SHOWN = 12;
   const lines: string[] = [];
   if (over) {
-    lines.push(`The first view of ${v.route} is ${kb(v.gzipBytes)} KB of JS gzipped, over its budget of ${v.maxGzipKB} KB (scripts/route-first-view.json).`);
+    lines.push(`The first view of ${v.route} is ${kb(v.gzipBytes)} KB of JS gzipped, over its budget of ${v.maxGzipKB} KB (scripts/route-first-view.json).`); // i18n-ok: build-time failure text printed by the build for contributors (vite.config.ts), never drawn in the app
   }
   if (v.intruders.length) {
-    lines.push(`The first view of ${v.route} carries ${v.intruders.reduce((n, f) => n + f.modules.length, 0)} module(s) that neither the entry nor the page imports statically:`);
+    lines.push(`The first view of ${v.route} carries ${v.intruders.reduce((n, f) => n + f.modules.length, 0)} module(s) that neither the entry nor the page imports statically:`); // i18n-ok: build-time failure text printed by the build for contributors (vite.config.ts), never drawn in the app
     for (const f of v.intruders) {
       lines.push(`  ${f.chunk}:`);
       for (const m of f.modules.slice(0, SHOWN)) lines.push(`    ${shortId(m, root)}`);
       if (f.modules.length > SHOWN) lines.push(`    ... and ${f.modules.length - SHOWN} more`);
     }
-    lines.push("They belong to another page and rode in on a merged chunk (smalls, smallui, natural) the page imports statically.");
-    lines.push("Keep that module out of the merged groups (SMALL_GROUP_NEVER in vite.config.ts) or load the module that reaches it lazily.");
+    lines.push("They belong to another page and rode in on a merged chunk (smalls, smallui, natural) the page imports statically."); // i18n-ok: build-time failure text printed by the build for contributors (vite.config.ts), never drawn in the app
+    lines.push("Keep that module out of the merged groups (SMALL_GROUP_NEVER in vite.config.ts) or load the module that reaches it lazily."); // i18n-ok: build-time failure text printed by the build for contributors (vite.config.ts), never drawn in the app
   }
-  lines.push(`Chunks in the first view: ${v.chunks.join(", ")}`);
-  lines.push("Raising a budget or adding to a known list is not the fix.");
+  lines.push(`Chunks in the first view: ${v.chunks.join(", ")}`); // i18n-ok: build-time failure text printed by the build for contributors (vite.config.ts), never drawn in the app
+  lines.push("Raising a budget or adding to a known list is not the fix."); // i18n-ok: build-time failure text printed by the build for contributors (vite.config.ts), never drawn in the app
   return lines.join("\n");
 }

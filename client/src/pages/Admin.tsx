@@ -14,7 +14,7 @@ import {
 import { settlementRefusalWarning } from "@shared/moonSettlement";
 import PathArtFocusField from "@/components/admin/PathArtFocusField";
 import {
-  canAct, DISCLOSURE_NOTE, emptyQueueLine, reportedLine, reportPlace,
+  canAct, DISCLOSURE_NOTE as DISCLOSURE_WORDS, emptyQueueLine, reportedLine, reportPlace,
   type MessageReport, type ReportStatus,
 } from "@/lib/messageReports";
 import { resolutionLine } from "@/lib/reportFeedback";
@@ -376,7 +376,7 @@ function MessageReportCard({ r, busy, act }: { r: MessageReport; busy: boolean; 
 export function ReportsTab({ password, forum = true, messages = true }: { password: string; forum?: boolean; messages?: boolean }) {
   const [status, setStatus] = useState<ReportStatus>("open");
   const [reports, setReports] = useState<QueuedReport[] | null>(null);
-  const [busy, setBusy] = useState<string>("");
+  const [busy, setBusy] = useState<string>(""); const { i18n } = useLingui(); const DISCLOSURE_NOTE = i18n._(DISCLOSURE_WORDS);
 
   const load = useCallback(() => {
     setReports(null);

@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { TOKEN_KEY, authToken, clearAuthToken } from "@/lib/gameApi";
 import { forgetExamplesCache } from "@/components/ExamplesBanner";
 import { forgetChatDrafts } from "@/components/chat/draftStore";
@@ -113,7 +115,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     if (!res.ok) {
       const err = await res.json();
-      throw new Error(err.error || "Login failed");
+      throw new Error(err.error || i18n._(msg({ message: "Login failed", context: "sign-in, error when the server gave no reason" })));
     }
     const data = await res.json();
     // Checked again, because a store can fill between the question and the
@@ -145,7 +147,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     if (!res.ok) {
       const err = await res.json();
-      throw new Error(err.error || "Registration failed");
+      throw new Error(err.error || i18n._(msg({ message: "Registration failed", context: "sign-up, error when the server gave no reason" })));
     }
     const data = await res.json();
     if (sessionWriteRefused(writeStored("local", TOKEN_KEY, data.token))) {
@@ -187,7 +189,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function updateProfile(updates: Partial<Omit<User, "id" | "email" | "joinedAt">>) {
-    if (!token) throw new Error("Not authenticated");
+    if (!token) throw new Error(i18n._(msg({ message: "Not authenticated", context: "profile save, error when no one is signed in" })));
     const res = await fetch("/api/profile", {
       method: "PUT",
       headers: {
@@ -198,7 +200,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     if (!res.ok) {
       const err = await res.json();
-      throw new Error(err.error || "Update failed");
+      throw new Error(err.error || i18n._(msg({ message: "Update failed", context: "profile save, error when the server gave no reason" })));
     }
     const updated = await res.json();
     setUser(updated);

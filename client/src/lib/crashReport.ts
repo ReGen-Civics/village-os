@@ -95,18 +95,18 @@ export function topFrames(stack: string | undefined, message: string): string[] 
 
 /** The browser's family, major version and platform, from the user agent: nothing finer. */
 export function browserFamily(ua: string): string {
-  const platform = /iPhone|iPad|iPod/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "other";
+  const platform = /iPhone|iPad|iPod/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "other"; // i18n-ok: browser and platform names sent to the fix desk in the report, the same in every language
   const pick: Array<[string, RegExp]> = [
-    ["Edge", /Edg(?:e|A|iOS)?\/(\d+)/],
-    ["Firefox", /(?:Firefox|FxiOS)\/(\d+)/],
-    ["Chrome", /(?:Chrome|CriOS)\/(\d+)/],
-    ["Safari", /Version\/(\d+).*Safari/],
+    ["Edge", /Edg(?:e|A|iOS)?\/(\d+)/], // i18n-ok: browser and platform names sent to the fix desk in the report, the same in every language
+    ["Firefox", /(?:Firefox|FxiOS)\/(\d+)/], // i18n-ok: browser and platform names sent to the fix desk in the report, the same in every language
+    ["Chrome", /(?:Chrome|CriOS)\/(\d+)/], // i18n-ok: browser and platform names sent to the fix desk in the report, the same in every language
+    ["Safari", /Version\/(\d+).*Safari/], // i18n-ok: browser and platform names sent to the fix desk in the report, the same in every language
   ];
   for (const [name, re] of pick) {
     const m = re.exec(ua);
     if (m) return `${name} ${m[1]} ${platform}`;
   }
-  if (/AppleWebKit/.test(ua) && platform === "iOS") return "WebKit iOS";
+  if (/AppleWebKit/.test(ua) && platform === "iOS") return "WebKit iOS"; // i18n-ok: browser and platform names sent to the fix desk in the report, the same in every language
   return `other ${platform}`;
 }
 

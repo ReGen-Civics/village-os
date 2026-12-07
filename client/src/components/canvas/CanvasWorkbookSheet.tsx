@@ -28,6 +28,7 @@
  * `wb-card` for the screen-only card chrome that print takes off. One block
  * per printed page, so the writing space is real on A4 and on US Letter.
  */
+import { i18n } from "@lingui/core";
 import type { ReactNode } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { CANVAS_FOUNDATIONS, CANVAS_LEVELS, CANVAS_ORDER, type CanvasBlock } from "@shared/governanceCanvas";
@@ -57,8 +58,8 @@ import {
  * with our prompts, under a heading that carries the village's name.
  */
 function Credit({ testId }: { testId: string }) {
-  const quoted = WORKBOOK_WHAT_IS_QUOTED;
-  const ours = WORKBOOK_WHAT_IS_OURS;
+  const quoted = i18n._(WORKBOOK_WHAT_IS_QUOTED);
+  const ours = i18n._(WORKBOOK_WHAT_IS_OURS);
   const url = CANVAS_CREDIT.url;
   const creditText = CANVAS_CREDIT.text;
   return (
@@ -203,11 +204,11 @@ export function CanvasWorkbookSheet({ villageName }: { villageName: string }) {
           <Blank label={t({ message: "On", context: "workbook cover, a line for the date" })} />
         </div>
         <p className="text-sm text-stone-700">{workbookHowTo("circle")}</p>
-        <p className="text-sm text-stone-700">{WORKBOOK_AFTER}</p>
+        <p className="text-sm text-stone-700">{i18n._(WORKBOOK_AFTER)}</p>
       </header>
 
       <Section title={t({ message: "The five levels", context: "workbook section heading" })} className="wb-keep">
-        <p className="text-sm text-stone-700">{WORKBOOK_LEVELS_NOTE}</p>
+        <p className="text-sm text-stone-700">{i18n._(WORKBOOK_LEVELS_NOTE)}</p>
         <dl className="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr]" data-testid="workbook-levels">
           {CANVAS_LEVELS.map((level) => (
             <div key={level} className="contents">
@@ -241,7 +242,7 @@ export function CanvasWorkbookSheet({ villageName }: { villageName: string }) {
       </div>
 
       <Section title={t({ message: "Decision Matrix", context: "workbook section heading" })} className="wb-keep wb-break">
-        <p className="text-sm text-stone-700">{WORKBOOK_MATRIX_NOTE}</p>
+        <p className="text-sm text-stone-700">{i18n._(WORKBOOK_MATRIX_NOTE)}</p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[36rem] border-collapse text-sm" data-testid="workbook-matrix">
             <thead>
@@ -267,7 +268,7 @@ export function CanvasWorkbookSheet({ villageName }: { villageName: string }) {
       </Section>
 
       <Section title={t({ message: "Key moments", context: "workbook section heading" })} className="wb-keep">
-        <p className="text-sm text-stone-700">{WORKBOOK_MOMENTS_NOTE}</p>
+        <p className="text-sm text-stone-700">{i18n._(WORKBOOK_MOMENTS_NOTE)}</p>
         <ul className="list-disc pl-5 space-y-1 text-sm text-stone-800" data-testid="workbook-moments">
           {CANVAS_KEY_MOMENTS.map((m) => (
             <li key={m}>{m}</li>

@@ -16,6 +16,9 @@
  *     checking.
  */
 
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+
 export interface ActionResponse {
   ok: boolean;
   /** Whatever the server said went wrong, when it said anything. */
@@ -23,7 +26,7 @@ export interface ActionResponse {
 }
 
 /** The fallback when the server said nothing a person can read. */
-export const ACTION_FAILED = "That did not go through. Try again in a moment.";
+export const ACTION_FAILED = msg({ message: "That did not go through. Try again in a moment.", context: "an action got no readable answer from the server" });
 
 /**
  * What to say once an action has answered. Null on success, so a call site
@@ -33,5 +36,5 @@ export const ACTION_FAILED = "That did not go through. Try again in a moment.";
 export function actionError(res: ActionResponse): string | null {
   if (res.ok) return null;
   const said = (res.error ?? "").trim();
-  return said || ACTION_FAILED;
+  return said || i18n._(ACTION_FAILED);
 }
