@@ -409,9 +409,9 @@ export default function Roles() {
         setRoles(
           (data.roles as any[]).map((r: any, i: number) => ({
             id: String(r.id ?? `role-${i}`),
-            name: String(r.name ?? "Untitled role"),
+            name: String(r.name ?? t({ message: "Untitled role", context: "team sheet, name shown for a role with no name" })),
             circleId: r.circleId ?? null,
-            group: String(circleById.get(r.circleId)?.name ?? "Unplaced roles"),
+            group: String(circleById.get(r.circleId)?.name ?? t({ message: "Unplaced roles", context: "team sheet, group heading for roles with no circle" })),
             status: normalizeStatus(r.state),
             // An agent's member row carries a vendor's name; the header says
             // "An agent", as the card under it and the public tier do.

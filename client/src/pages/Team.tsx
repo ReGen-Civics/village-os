@@ -15,7 +15,7 @@ import { usePageContent, usePageLang } from "@/hooks/usePageContent";
 import { Emphasized } from "@/components/PageText";
 import { TEAM_PAGE } from "@shared/pageContent/team";
 import { orgRowIsAgent, seatHistoryShown } from "@shared/roleSheetInputs";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 interface TeamMember {
   name: string;
@@ -54,6 +54,7 @@ const columnLines = (column: Readonly<Record<string, string>>) =>
   [column.first, column.second, column.third, column.fourth].filter((line) => (line ?? "").trim() !== "");
 
 export default function Team() {
+  const { t } = useLingui();
   const { locale } = useLocale(); // circle names come in the reader's language (lib/readerLanguage.ts)
   const config = useGameConfig();
   // Every word on this page that is not a person's is the village's own, from
@@ -181,7 +182,7 @@ export default function Team() {
                 The name comes from the live config now, and the sentence says
                 only what is true of any village reading it. */}
             <h1 className="font-display text-4xl md:text-5xl font-bold text-foreground mb-4">
-              {config?.project?.name ? `The ${config.project.name} Team` : "The Team"}
+              {config?.project?.name ? t({ message: `The ${config.project.name} Team`, context: "team page, heading with the village name" }) : t({ message: "The Team", context: "team page, heading" })}
             </h1>
             <p className={`text-xl text-muted-foreground max-w-2xl mx-auto break-words${page ? "" : " invisible"}`}>
               <Emphasized text={page?.header.fields.intro || "\u00a0"} />

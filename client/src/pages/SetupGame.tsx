@@ -62,7 +62,7 @@ export default function SetupGame() {
   const load = useCallback(async () => {
     const [m, l, c, d] = await Promise.all([readMap(), readLaunch(), readComms(), readDomain()]);
     if (!m.ok) {
-      setProblem(said(m.data, "The forest could not be read. Sign in as a founder and try again."));
+      setProblem(said(m.data, t({ message: "The forest could not be read. Sign in as a founder and try again.", context: "setup game, error when the forest map would not load" })));
       return;
     }
     setProblem("");
@@ -122,7 +122,7 @@ export default function SetupGame() {
             </div>
             <div className="sg-card">
               <p style={{ margin: 0 }}>
-                {user ? "This is where a village's founders plant its keys and accounts. It opens for a founder's or an admin's account." : "Sign in with a founder's account to play."}
+                {user ? t({ message: "This is where a village's founders plant its keys and accounts. It opens for a founder's or an admin's account.", context: "setup game, intro line for a signed-in reader without access" }) : t({ message: "Sign in with a founder's account to play.", context: "setup game, intro line for a visitor" })}
               </p>
               {!user ? (
                 <p style={{ margin: "10px 0 0" }}>
@@ -171,12 +171,12 @@ export default function SetupGame() {
           </div>
 
           <div className="sg-title">
-            <h1>{view === "spring" ? "The Spring" : "Your Village's Journey"}</h1>
-            <span className="sg-where">{view === "spring" ? "water layer · email guild" : "every layer · every guild · one game"}</span>
+            <h1>{view === "spring" ? t({ message: "The Spring", context: "setup game, title of the spring view" }) : t({ message: "Your Village's Journey", context: "setup game, title of the whole-village view" })}</h1>
+            <span className="sg-where">{view === "spring" ? t({ message: "water layer · email guild", context: "setup game, subtitle of the spring view" }) : t({ message: "every layer · every guild · one game", context: "setup game, subtitle of the whole-village view" })}</span>
             <span className="sg-note">
               {map?.phase === "after-launch"
-                ? "Your village has launched. Keystones now need a second founder's yes."
-                : "Before launch, any founder can plant anything alone. Everything here is your village's real setup."}
+                ? t({ message: "Your village has launched. Keystones now need a second founder's yes.", context: "setup game, note after launch" })
+                : t({ message: "Before launch, any founder can plant anything alone. Everything here is your village's real setup.", context: "setup game, note before launch" })}
             </span>
           </div>
 

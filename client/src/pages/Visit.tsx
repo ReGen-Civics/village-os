@@ -67,8 +67,8 @@ export default function Visit() {
    * (and a program saved before the key existed); a blank the village saved
    * draws nothing.
    */
-  const subtitle = (cfg?.hero_subtitle ?? `Experience the land, meet the people, and decide if ${villageName} is where you belong.`).trim();
-  const contactNote = (cfg?.logistics?.contact_note ?? "Fill in the form below or email the team.").trim();
+  const subtitle = (cfg?.hero_subtitle ?? t({ message: `Experience the land, meet the people, and decide if ${villageName} is where you belong.`, context: "visit page, line under the heading when the village wrote none" })).trim();
+  const contactNote = (cfg?.logistics?.contact_note ?? t({ message: "Fill in the form below or email the team.", context: "visit page, note over the form when the village wrote none" })).trim();
 
   /*
    * A PROGRAMME WITH NOTHING IN IT DRAWS NO HEADING. The platform's starter
@@ -114,7 +114,7 @@ export default function Visit() {
       if (!res.ok) throw new Error();
       setSubmitted(true);
     } catch {
-      setError("That didn't go through. Try again, or email the team.");
+      setError(t({ message: "That didn't go through. Try again, or email the team.", context: "visit page, error under the form" }));
     }
     setSubmitting(false);
   };
@@ -186,7 +186,7 @@ export default function Visit() {
                       rel="noopener noreferrer"
                       className="inline-flex items-center justify-center gap-2 bg-teal-deep text-white font-medium px-4 py-2.5 rounded-xl hover:bg-teal-deep-dark transition-colors"
                     >
-                      {v.cta_label || "Learn more"} <ArrowRight className="w-4 h-4" />
+                      {v.cta_label || t({ message: "Learn more", context: "visit page, button on a visit card with a link and no label" })} <ArrowRight className="w-4 h-4" />
                     </a>
                   ) : (
                     /* No link of its own: the button leads to the form below,
@@ -198,7 +198,7 @@ export default function Visit() {
                       href="#visit-form"
                       className="inline-flex items-center justify-center gap-2 bg-stone-100 text-teal-deep font-medium px-4 py-2.5 rounded-xl hover:bg-stone-200 transition-colors"
                     >
-                      {v.cta_label?.trim() || "Contact the team"} <ArrowRight className="w-4 h-4" />
+                      {v.cta_label?.trim() || t({ message: "Contact the team", context: "visit page, button on a visit card with no link and no label" })} <ArrowRight className="w-4 h-4" />
                     </a>
                   )}
                 </div>
@@ -285,7 +285,7 @@ export default function Visit() {
                   onChange={(e) => setForm({ ...form, visitType: e.target.value })}
                   className="min-h-11 w-full px-3 py-2 border border-stone-200 rounded-lg outline-none focus:border-teal-deep bg-white"
                 >
-                  <option value="">Choose one</option>
+                  <option value="">{t({ message: "Choose one", context: "visit page, form, first choice in the visit type list" })}</option>
                   {visitTypes.map((v) => (
                     <option key={v.id} value={v.id}>{v.title}</option>
                   ))}
@@ -310,7 +310,7 @@ export default function Visit() {
                 disabled={submitting}
                 className="w-full bg-teal-deep text-white font-semibold py-3 rounded-xl hover:bg-teal-deep-dark disabled:opacity-50 transition-colors"
               >
-                {submitting ? "Sending…" : "Send request"}
+                {submitting ? t({ message: "Sending…", context: "visit page, form button while sending" }) : t({ message: "Send request", context: "visit page, form button" })}
               </button>
             </form>
           )}

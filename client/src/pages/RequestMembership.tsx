@@ -86,16 +86,16 @@ export default function RequestMembership() {
         }),
       });
       if (res.status === 429) {
-        setError("Too many requests from this connection. Wait a few minutes and try again.");
+        setError(t({ message: "Too many requests from this connection. Wait a few minutes and try again.", context: "request to join form, error when rate limited" }));
         return;
       }
       if (!res.ok) {
-        setError("That did not send. Try again in a moment.");
+        setError(t({ message: "That did not send. Try again in a moment.", context: "request to join form, error when the send failed" }));
         return;
       }
       setSent(true);
     } catch {
-      setError("That did not send. Check your connection and try again.");
+      setError(t({ message: "That did not send. Check your connection and try again.", context: "request to join form, error when offline" }));
     } finally {
       setSending(false);
     }
@@ -226,7 +226,7 @@ export default function RequestMembership() {
                   disabled={sending}
                   className={`${BTN_PRIMARY} w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
                 >
-                  {sending ? "Sending..." : "Send my request"}
+                  {sending ? t({ message: "Sending...", context: "request to join form, submit button while sending" }) : t({ message: "Send my request", context: "request to join form, submit button" })}
                   {!sending && <ArrowRight className="h-5 w-5" aria-hidden="true" />}
                 </button>
               </form>

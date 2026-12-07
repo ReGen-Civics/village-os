@@ -29,6 +29,7 @@ import { ExampleChip, ExamplesBanner } from "@/components/ExamplesBanner";
 import { BrowserCrashesCard } from "@/components/health/BrowserCrashesCard";
 import { localizeHealth, metricLabel } from "@/components/health/healthWords";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -46,21 +47,23 @@ const SNAPSHOT_LABELS: Record<string, string> = Object.fromEntries(
   SNAPSHOT_METRICS.map((m) => [m.key, m.label]),
 );
 
-/**
- * "1 seat" / "12 seats". This page is read by members, and "0 decision(s)
- * opened by 0 member(s)" is a form field talking, not a village. The count
- * is already known when the sentence is built, so there is nothing to hedge.
- */
-const count = (n: number, one: string, many: string = `${one}s`): string =>
-  `${n} ${n === 1 ? one : many}`;
-
 export default function VillageHealth() {
   const modules = useModules();
   const healthModule = useModule("health");
   const [raw, setData] = useState<any>(null);
   // The server's metric words are English; the platform's own are drawn in the reader's language (healthWords.ts).
-  const { i18n } = useLingui();
+  const { t, i18n } = useLingui();
   const data = useMemo(() => localizeHealth(raw, i18n), [raw, i18n, i18n.locale]);
+  // The numbers the governance and structure sentences below say, named so each sentence is one message.
+  const decisionsAllTime = data?.governance?.decisionsAllTime ?? 0;
+  const distinctAuthors = data?.governance?.distinctAuthors ?? 0;
+  const concentrationPct = data?.governance?.authorshipConcentration != null ? Math.round(data.governance.authorshipConcentration * 100) : 0;
+  const soleHeldSeats = data?.structure?.soleHeldSeats ?? 0;
+  const seatingsLive = data?.structure?.seatingsLive ?? 0;
+  const soleHeldCritical = data?.structure?.soleHeldCritical ?? 0;
+  const soleHeldWithCover = data?.structure?.soleHeldWithCover ?? 0;
+  const unheldSeats = data?.structure?.unheldSeats ?? 0;
+  const duplicateNames = (data?.structure?.possibleDuplicates ?? []).map((d: any) => d.name).join(", ");
   // A failed read is said as one (whole-app QA, 25 Nov 2026): it used to leave this page empty, blank or loading.
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -129,7 +132,7 @@ export default function VillageHealth() {
                   green, not by a gate.
                 */}
                 {season.daysLeft != null && (
-                  <span className="text-xs text-muted-foreground"><Trans context="VillageHealth, span">{count(season.daysLeft, "day")} left</Trans></span>
+                  <span className="text-xs text-muted-foreground">{t({ message: plural(season.daysLeft, { one: "# day left", other: "# days left" }), context: "village health, how long the season has left" })}</span>
                 )}
               </div>
               {goals.length > 0 ? (
@@ -207,7 +210,7 @@ export default function VillageHealth() {
               <p className="font-semibold text-foreground text-sm"><Trans context="VillageHealth, p">Lunation snapshots</Trans></p>
             </div>
             <p className="text-xs text-muted-foreground mb-3">
-              Frozen at each cycle close, never recomputed.{" "}
+              <Trans context="village health, note over the lunation snapshots">Frozen at each cycle close, never recomputed.</Trans>{" "}
               {data && !data.trendsUnlocked && (
                 <span className="text-amber-600">
                   <Trans context="VillageHealth, span">{data.lunationsCollected} of {data.trendMinLunations} lunations collected, trends unlock at {data.trendMinLunations}.
@@ -228,7 +231,7 @@ export default function VillageHealth() {
                       <p className="text-xs text-muted-foreground">{snapshotTileLabel(key, metricLabel(key, label, i18n), latest.meta)}</p>
                       {data.trendsUnlocked && points.length >= 2 && (
                         <p className="text-[10px] text-muted-foreground mt-0.5">
-                          {points.slice(-data.trendMinLunations).map((p: any) => p.value).join(" → ")} over recent cycles
+                          <Trans context="village health, a tile's recent values">{points.slice(-data.trendMinLunations).map((p: any) => p.value).join(" → ")} over recent cycles</Trans>
                         </p>
                       )}
                     </div>
@@ -245,12 +248,9 @@ export default function VillageHealth() {
               <p className="font-semibold text-foreground text-sm"><Trans context="VillageHealth, p">Governance health</Trans></p>
             </div>
             <p className="text-sm text-foreground">
-              {count(data?.governance?.decisionsAllTime ?? 0, "decision")} opened by{" "}
-              {count(data?.governance?.distinctAuthors ?? 0, "member")}
-              {data?.governance?.authorshipConcentration != null && (
-                <>, and the most frequent author opened {Math.round(data.governance.authorshipConcentration * 100)}%</>
-              )}
-              .
+              {data?.governance?.authorshipConcentration != null
+                ? t({ message: `${plural(decisionsAllTime, { one: "# decision", other: "# decisions" })} opened by ${plural(distinctAuthors, { one: "# member", other: "# members" })}, and the most frequent author opened ${concentrationPct}%.`, context: "village health, governance health sentence" })
+                : t({ message: `${plural(decisionsAllTime, { one: "# decision", other: "# decisions" })} opened by ${plural(distinctAuthors, { one: "# member", other: "# members" })}.`, context: "village health, governance health sentence" })}
             </p>
             <p className="text-xs text-muted-foreground mt-1">{data?.governance?.note}</p>
           </div>
@@ -270,21 +270,10 @@ export default function VillageHealth() {
                 <p className="font-semibold text-foreground text-sm"><Trans context="VillageHealth, p">What the village depends on</Trans></p>
               </div>
               <p className="text-sm text-foreground">
-                {data.structure.soleHeldSeats} of {count(data.structure.seatingsLive, "filled role")}{" "}
-                {data.structure.soleHeldSeats === 1 ? "has" : "have"} no second holder
-                {data.structure.soleHeldCritical > 0 && (
-                  <>, {data.structure.soleHeldCritical} of them marked critical</>
-                )}
-                {data.structure.soleHeldWithCover > 0 && (
-                  <>, and {data.structure.soleHeldWithCover} of them have somebody named to carry it</>
-                )}
-                {data.structure.unheldSeats > 0 && (
-                  <>
-                    , and {count(data.structure.unheldSeats, "role")}{" "}
-                    {data.structure.unheldSeats === 1 ? "has" : "have"} nobody in{" "}
-                    {data.structure.unheldSeats === 1 ? "it" : "them"} at all
-                  </>
-                )}
+                {t({ message: `${soleHeldSeats} of ${plural(seatingsLive, { one: "# filled role", other: "# filled roles" })} ${plural(soleHeldSeats, { one: "has", other: "have" })} no second holder`, context: "village health, what the village depends on: the main clause" })}
+                {soleHeldCritical > 0 && t({ message: `, ${soleHeldCritical} of them marked critical`, context: "village health, what the village depends on: a clause that follows" })}
+                {soleHeldWithCover > 0 && t({ message: `, and ${soleHeldWithCover} of them have somebody named to carry it`, context: "village health, what the village depends on: a clause that follows" })}
+                {unheldSeats > 0 && t({ message: plural(unheldSeats, { one: ", and # role has nobody in it at all", other: ", and # roles have nobody in them at all" }), context: "village health, what the village depends on: a clause that follows" })}
                 .
               </p>
               {data.structure.holders?.some((h: any) => h.soleHeld > 0) && (
@@ -301,9 +290,9 @@ export default function VillageHealth() {
               )}
               {data.structure.possibleDuplicates?.length > 0 && (
                 <p className="text-xs text-muted-foreground mt-2">
-                  {data.structure.possibleDuplicates.map((d: any) => d.name).join(", ")} appears both as a
+                  <Trans context="village health, what the village depends on: a name that appears twice">{duplicateNames} appears both as a
                   member and as a name written on a card, so the load above is split across two entries and
-                  reads lighter than it is. Claiming the role joins them.
+                  reads lighter than it is. Claiming the role joins them.</Trans>
                 </p>
               )}
               <p className="text-xs text-muted-foreground mt-1">{data.structure.note}</p>
@@ -418,7 +407,9 @@ function DoughnutCard({ doughnut }: { doughnut: any }) {
           const track = ring(C, C, F_OUT - F_DEPTH, F_OUT, a0, a1);
           const share = w.share == null ? 0 : w.share;
           const reach = ring(C, C, F_OUT - share * F_DEPTH, F_OUT, a0, a1);
-          const label = w.share == null ? "no reading yet" : `${Math.round(w.share * 100)}% of the village, floor ${Math.round(w.floor * 100)}%`;
+          const sharePct = Math.round((w.share ?? 0) * 100);
+          const floorPct = Math.round(w.floor * 100);
+          const label = w.share == null ? t({ message: "no reading yet", context: "village health, the doughnut's hover text for a wedge with no reading" }) : t({ message: `${sharePct}% of the village, floor ${floorPct}%`, context: "village health, the doughnut's hover text for a foundation wedge" });
           return (
             <g key={w.key}>
               <path d={track} style={{ fill: "var(--color-sage)", fillOpacity: 0.06 }} />
@@ -432,7 +423,7 @@ function DoughnutCard({ doughnut }: { doughnut: any }) {
                   d={ring(C, C, F_OUT - w.floor * F_DEPTH, F_OUT - share * F_DEPTH, a0, a1)}
                   style={{ fill: "var(--color-destructive)", fillOpacity: 0.55 }}
                 >
-                  <title>{`${w.label}: under the ${Math.round(w.floor * 100)}% floor`}</title>
+                  <title>{`${w.label}: ${t({ message: `under the ${floorPct}% floor`, context: "village health, the doughnut's hover text for a wedge under its floor" })}`}</title>
                 </path>
               )}
               <text
@@ -468,6 +459,8 @@ function DoughnutCard({ doughnut }: { doughnut: any }) {
           const [a0, a1] = rSeg(i);
           const track = ring(C, C, RING_R[1], RING_R[1] + R_GROW, a0, a1);
           const grow = ring(C, C, RING_R[1], RING_R[1] + Math.max(0.02, w.fill) * R_GROW, a0, a1);
+          const thisLunation = w.thisLunation.toLocaleString();
+          const bestLunation = w.bestLunation.toLocaleString();
           // One source for where a label sits, shared with the check that
           // proves it lands inside the viewBox.
           const place = outerLabelPlacement(regen.length, i);
@@ -477,7 +470,7 @@ function DoughnutCard({ doughnut }: { doughnut: any }) {
             <g key={w.key}>
               <path d={track} style={{ fill: "var(--color-teal)", fillOpacity: 0.06 }} />
               <path d={grow} style={{ fill: "var(--color-teal)", fillOpacity: 0.55 }}>
-                <title>{`${w.label}: ${w.thisLunation.toLocaleString()} ${w.unit} this lunation, best lunation ${w.bestLunation.toLocaleString()}`}</title>
+                <title>{`${w.label}: ${t({ message: `${thisLunation} ${w.unit} this lunation, best lunation ${bestLunation}`, context: "village health, the doughnut's hover text for a regeneration wedge" })}`}</title>
               </path>
               <text
                 x={lx} y={ly}
@@ -511,15 +504,21 @@ function DoughnutCard({ doughnut }: { doughnut: any }) {
       <details className="mt-2">
         <summary className="text-xs text-muted-foreground cursor-pointer"><Trans context="VillageHealth, summary">The numbers behind the rings</Trans></summary>
         <div className="mt-2 grid sm:grid-cols-2 gap-x-6 gap-y-1">
-          {foundation.map((w) => (
+          {foundation.map((w) => {
+            const valueText = w.value?.toLocaleString?.() ?? w.value;
+            const denomText = w.denomValue?.toLocaleString?.() ?? w.denomValue;
+            const sharePct = Math.round((w.share ?? 0) * 100);
+            const floorPct = Math.round(w.floor * 100);
+            return (
             <p key={w.key} className="text-xs text-muted-foreground">
               <span className="text-foreground font-medium">{w.label}:</span>{" "}
               {w.share == null
-                ? "no reading yet"
-                : `${w.value?.toLocaleString?.() ?? w.value} of ${w.denomValue?.toLocaleString?.() ?? w.denomValue} (${Math.round(w.share * 100)}%, floor ${Math.round(w.floor * 100)}%)`}
+                ? t({ message: "no reading yet", context: "village health, the list under the doughnut, a wedge with no reading" })
+                : t({ message: `${valueText} of ${denomText} (${sharePct}%, floor ${floorPct}%)`, context: "village health, the list under the doughnut, a foundation wedge" })}
               {w.shortfall && <span className="text-red-600"> <Trans context="VillageHealth, span">· under the floor</Trans></span>}
             </p>
-          ))}
+            );
+          })}
           {regen.map((w) => (
             <p key={w.key} className="text-xs text-muted-foreground">
               <Trans context="VillageHealth, p"><span className="text-foreground font-medium">{w.label}:</span>{" "}

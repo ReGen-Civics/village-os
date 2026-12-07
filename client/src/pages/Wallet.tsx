@@ -38,7 +38,7 @@ import { ExampleRefusal, readRefusal } from "@/components/ExampleRefusal";
 import InfoTip from "@/components/InfoTip";
 import { decimalsOf, formatTokenAmount } from "@/lib/tokenAmount";
 import { failureWords } from "@/lib/failureWords";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 /**
  * The one truth every token shares, behind a balance row: the ledger.
@@ -50,7 +50,6 @@ import { Trans } from "@lingui/react/macro";
  * ruling is that no shipped sentence says what a token does (readiness R084),
  * so the row names the token and this says only where its movements live.
  */
-const tokenTip = (): string => "A village token. Every movement it makes is written on the shared ledger.";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -61,8 +60,9 @@ const headers = (): Record<string, string> => {
 const usd = (minor: number) => formatMoney(Number(minor || 0), "USD");
 
 export default function Wallet() {
+  const { t } = useLingui();
   const shareNames = useShareNames();
-  const tokenName = useTokenName("Recognition");
+  const tokenName = useTokenName(t({ message: "Recognition", context: "quests page, name of the recognition token while the village config loads" }));
   const tokensWord = useTokensWord();
   // Every registry name by slug (R084), for a token an order names that the
   // member no longer holds, which `mine.tokenNames` cannot carry.
@@ -130,8 +130,8 @@ export default function Wallet() {
   useEffect(() => {
     if (exchangeModule) load();
     const q = new URLSearchParams(window.location.search).get("purchase");
-    if (q === "success") setNotice("Payment received. Your tokens usually arrive within seconds.");
-    if (q === "cancelled") setNotice("Checkout cancelled. Nothing was charged.");
+    if (q === "success") setNotice(t({ message: "Payment received. Your tokens usually arrive within seconds.", context: "wallet, notice after paying for tokens" }));
+    if (q === "cancelled") setNotice(t({ message: "Checkout cancelled. Nothing was charged.", context: "wallet, notice after cancelling checkout" }));
   }, [exchangeModule?.id]);
 
   if (modules.loaded && !exchangeModule) return <ModuleGate moduleId="exchange" name="Wallet" />;
@@ -146,7 +146,7 @@ export default function Wallet() {
       .then(async (r) => {
         const { ok, data: d, refusal } = await readRefusal(r);
         if (refusal) { setRefusedSlug({ slug, message: refusal }); return; }
-        if (!ok) throw new Error(d?.error || "Checkout didn't start. Try again.");
+        if (!ok) throw new Error(d?.error || t({ message: "Checkout didn't start. Try again.", context: "wallet, error when checkout would not start" }));
         window.location.href = d.url;
       })
       .catch((e) => setError(failureWords(e)));
@@ -183,10 +183,10 @@ export default function Wallet() {
   const buyRung = rules?.exchange?.buyOpensAt ?? null;
   const buyOpensCaption =
     buyRung === null
-      ? "Buying is not open to you yet"
+      ? t({ message: "Buying is not open to you yet", context: "wallet, caption by the buy button" })
       : buyRung === "none"
-        ? "Buying opens by role here, never by stage"
-        : `Buying opens at ${(cfg?.stages ?? []).find((s) => s.id === buyRung)?.name ?? buyRung}`;
+        ? t({ message: "Buying opens by role here, never by stage", context: "wallet, caption by the buy button" })
+        : t({ message: `Buying opens at ${(cfg?.stages ?? []).find((s) => s.id === buyRung)?.name ?? buyRung}`, context: "wallet, caption by the buy button: the stage that opens buying" });
 
   /**
    * ONE QUANTITY ON A RECEIPT, in the village's own word for the token.
@@ -264,7 +264,7 @@ export default function Wallet() {
                 <p className="text-sm text-muted-foreground"><Trans context="Wallet, p">Loading your balances…</Trans></p>
               ) : status === "failed" ? (
                 <p className="text-sm text-muted-foreground">
-                  Your balances didn't load.{" "}
+                  <Trans context="wallet, when balances would not load">Your balances didn't load.</Trans>{" "}
                   <button type="button" onClick={load} className="text-teal-deep font-medium hover:underline">
                     <Trans context="Wallet, button">Retry
                   </Trans></button>
@@ -280,7 +280,7 @@ export default function Wallet() {
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {/* The contribution token's name already carries its own tip (ContributionWord.tsx), and a tip never holds another. */}
-                        {contributionSlug(slug) ? <ContributionWord short /> : <InfoTip tip={tokenTip()}>{tokenNames[slug] ?? slug}</InfoTip>}
+                        {contributionSlug(slug) ? <ContributionWord short /> : <InfoTip tip={t({ message: "A village token. Every movement it makes is written on the shared ledger.", context: "wallet, hover tip on a token name" })}>{tokenNames[slug] ?? slug}</InfoTip>}
                       </p>
                     </div>
                   ))}
@@ -392,7 +392,7 @@ export default function Wallet() {
 
           {user && data?.swap?.enabled && (data.swap.halted ?? []).length > 0 && (
             <p className="text-sm text-amber-800 bg-amber-50 rounded-lg px-4 py-2.5">
-              Swapping is paused for{" "}
+              <Trans context="wallet, swap notice, followed by the tokens that are halted">Swapping is paused for</Trans>{" "}
               {data.swap.halted.map((h: any) => h.slug).join(", ")}
               {data.swap.halted[0]?.reason ? `: ${data.swap.halted[0].reason}` : ""}.
             </p>
@@ -431,8 +431,8 @@ export default function Wallet() {
               <p className="text-xs text-muted-foreground mb-3">
                 {/* The lead's ruling, 19 Nov 2026: the Hypha token is the village's contribution token itself, so it is
                     named as one token; the rest of the wording stands. */}
-                Governance tokens and <ContributionWord /> live on your Hypha DHO. This platform
-                shows the door, never moves what's behind it.
+                <Trans context="wallet, Hypha card">Governance tokens and <ContributionWord /> live on your Hypha DHO. This platform
+                shows the door, never moves what's behind it.</Trans>
               </p>
               <a href={hypha.links?.treasury} target="_blank" rel="noreferrer"
                 className="inline-flex items-center gap-1.5 text-sm text-teal-deep font-medium hover:underline">

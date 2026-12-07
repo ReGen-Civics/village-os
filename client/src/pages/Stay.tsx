@@ -64,8 +64,8 @@ export default function Stay() {
   useEffect(() => {
     if (staysModule) load();
     const q = new URLSearchParams(window.location.search).get("purchase");
-    if (q === "success") setNotice("Payment received. Your tokens arrive as soon as Stripe confirms (usually seconds).");
-    if (q === "cancelled") setNotice("Checkout cancelled. Nothing was charged.");
+    if (q === "success") setNotice(t({ message: "Payment received. Your tokens arrive as soon as Stripe confirms (usually seconds).", context: "stay page, notice after paying for tokens" }));
+    if (q === "cancelled") setNotice(t({ message: "Checkout cancelled. Nothing was charged.", context: "stay page, notice after cancelling checkout" }));
   }, [staysModule?.id]);
 
   if (modules.loaded && !staysModule) return <ModuleGate moduleId="stays" name="Stays" />;
@@ -80,10 +80,10 @@ export default function Stay() {
       .then(async (r) => {
         const { ok, data: d, refusal } = await readRefusal(r);
         if (refusal) { setRefusedRoom({ id: accommodationId, message: refusal }); return; }
-        if (!ok) throw new Error(d?.error || "Could not request");
+        if (!ok) throw new Error(d?.error || t({ message: "Could not request", context: "stay page, error when the stay request failed" }));
         setRequesting("");
         setNotes("");
-        setNotice("Request sent. The stewards will be in touch.");
+        setNotice(t({ message: "Request sent. The stewards will be in touch.", context: "stay page, notice after requesting a stay" }));
         load();
       })
       .catch((e) => setError(failureWords(e)));
@@ -99,7 +99,7 @@ export default function Stay() {
       .then(async (r) => {
         const { ok, data: d, refusal } = await readRefusal(r);
         if (refusal) { setRefusedRoom({ id: accommodationId, message: refusal }); return; }
-        if (!ok) throw new Error(d?.error || "Could not start checkout");
+        if (!ok) throw new Error(d?.error || t({ message: "Could not start checkout", context: "stay page, error when checkout would not start" }));
         window.location.href = d.url;
       })
       .catch((e) => setError(failureWords(e)));
@@ -192,14 +192,14 @@ export default function Stay() {
                       2026-09-04 scale ruling they carry two decimals and this
                       number MUST be divided. Through the shared formatter for
                       the reason in client/src/lib/tokenAmount.ts. */}
-                  Your balance: <span className="font-bold">{formatTokenAmount(Number(data.mine.balance ?? 0), Number(data.mine.balanceDecimals ?? 0))}</span> {stayName}
+                  <Trans context="stay page, balance line">Your balance: <span className="font-bold">{formatTokenAmount(Number(data.mine.balance ?? 0), Number(data.mine.balanceDecimals ?? 0))}</span> {stayName}</Trans>
                   {data.mine.balance < 0 && <span className="text-red-600"><Trans context="Stay, span">, please settle up with the stewards</Trans></span>}
                 </p>
               </div>
               {data.mine.stays.filter((s: any) => s.status === "requested" || s.status === "active").map((s: any) => (
                 <div key={s.id} className="mt-3 text-sm text-muted-foreground border-t border-border pt-3">
                   {s.status === "requested" ? (
-                    <>Your stay request is with the stewards.</>
+                    <Trans context="stay page, a stay that was requested">Your stay request is with the stewards.</Trans>
                   ) : (
                     <>
                       {/* The snapshot is MINOR units of the token the stay was
@@ -209,8 +209,11 @@ export default function Stay() {
                           room still posts, so a stay activated in a token no
                           room prices any more read 850 for 8.5. The fallback
                           is for a payload without the field. */}
-                      Your stay is active at <b>{formatTokenAmount(Number(s.rateSnapshotCredits ?? 0), Number(s.rateSnapshotDecimals ?? tokenScale(s.rateSnapshotToken ?? "stay-credit")))}</b> {tokenName(s.rateSnapshotToken ?? "stay-credit")} a night
-                      {s.nightsRemaining != null && <>, about <b>{Math.max(0, s.nightsRemaining)}</b> night(s) covered</>}.
+                      {s.nightsRemaining != null ? (
+                        <Trans context="stay page, an active stay, with the nights still covered">Your stay is active at <b>{formatTokenAmount(Number(s.rateSnapshotCredits ?? 0), Number(s.rateSnapshotDecimals ?? tokenScale(s.rateSnapshotToken ?? "stay-credit")))}</b> {tokenName(s.rateSnapshotToken ?? "stay-credit")} a night, about <b>{Math.max(0, s.nightsRemaining)}</b> night(s) covered.</Trans>
+                      ) : (
+                        <Trans context="stay page, an active stay">Your stay is active at <b>{formatTokenAmount(Number(s.rateSnapshotCredits ?? 0), Number(s.rateSnapshotDecimals ?? tokenScale(s.rateSnapshotToken ?? "stay-credit")))}</b> {tokenName(s.rateSnapshotToken ?? "stay-credit")} a night.</Trans>
+                      )}
                     </>
                   )}
                 </div>
@@ -253,7 +256,7 @@ export default function Stay() {
                             arrives MINOR and is divided, so the two a member
                             compares land on one scale. Dividing the rate as
                             well printed a ten-credit night as 0.1. */}
-                        {credit ? <><b>{formatHumanAmount(credit, stayScale)}</b> {stayName} a night</> : <span className="text-muted-foreground"><Trans context="Stay, span">rate coming soon</Trans></span>}
+                        {credit ? <Trans context="stay page, a room's nightly rate"><b>{formatHumanAmount(credit, stayScale)}</b> {stayName} a night</Trans> : <span className="text-muted-foreground"><Trans context="Stay, span">rate coming soon</Trans></span>}
                         {money ? <span className="text-muted-foreground"> <Trans context="Stay, span">· {formatMoney(money, "USD")} a night</Trans></span> : null}
                         {/* 0092: a room can also post a nightly rate in the
                             village's own credits, which is where the cycle
@@ -270,8 +273,8 @@ export default function Stay() {
                       {tiered && (
                         <p className="text-xs text-muted-foreground">
                           {audience === "member"
-                            ? <>Visitors pay {formatHumanAmount(guestCredit, stayScale)} {stayName} a night.</>
-                            : <>Members pay {formatHumanAmount(memberCredit, stayScale)} {stayName} a night.</>}
+                            ? <Trans context="stay page, what visitors pay">Visitors pay {formatHumanAmount(guestCredit, stayScale)} {stayName} a night.</Trans>
+                            : <Trans context="stay page, what members pay">Members pay {formatHumanAmount(memberCredit, stayScale)} {stayName} a night.</Trans>}
                         </p>
                       )}
                       {user ? (
@@ -349,7 +352,7 @@ export default function Stay() {
                         <WorkPayBlock pay={q.pay} />
                       </span>
                     ) : (
-                      q.stayCreditReward > 0 && <>: {formatHumanAmount(q.stayCreditReward, stayScale)} {stayName} on consent</>
+                      q.stayCreditReward > 0 && <Trans context="stay page, what a quest pays in nights">: {formatHumanAmount(q.stayCreditReward, stayScale)} {stayName} on consent</Trans>
                     )}
                   </Link>
                 ))}

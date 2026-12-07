@@ -13,7 +13,8 @@ import { useVillageName } from "@/hooks/useVillageName";
 import { useVillagePaths } from "@/hooks/useVillagePaths";
 import { ACCOUNT_WORDS, NAME_MAX, PASSWORD_MAX, PASSWORD_MIN } from "@shared/accountRules";
 import { andList } from "@shared/openProposals";
-import { useLingui } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 import { useAppWords } from "@/hooks/useAppWords";
 import { useModuleOn } from "@/modules/ModuleProvider";
 import MicInput from "@/components/form/MicInput";
@@ -158,6 +159,8 @@ export default function Register() {
 
   /** The roles an adopted application's link places the person on, as one phrase. */
   const forRoles = andList(check?.forRoles ?? []);
+  const invitedBy = check?.invitedBy;
+  const daysLeft = check?.daysLeft ?? 0;
 
   /** Still asking, so the page draws neither the form nor the invitation panel. */
   const deciding = inviteOnly === null || (invite !== "" && check === null);
@@ -194,12 +197,12 @@ export default function Register() {
       return;
     }
     if (password !== confirmPassword) {
-      setError("Passwords don't match.");
+      setError(t({ message: "Passwords don't match.", context: "register form, error under the form" }));
       return;
     }
     const chosenPaths = skipPicker ? ["steward"] : selectedPaths;
     if (chosenPaths.length === 0) {
-      setError("Choose a path to continue.");
+      setError(t({ message: "Choose a path to continue.", context: "register form, error when no path is picked" }));
       return;
     }
 
@@ -213,7 +216,7 @@ export default function Register() {
       // worst. `first` only changes the copy and adds the way out.
       navigate(landing);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "We couldn't create your account. Try again.");
+      setError(err instanceof Error ? err.message : t({ message: "We couldn't create your account. Try again.", context: "register form, error when the account could not be made" }));
     } finally {
       setLoading(false);
     }
@@ -239,7 +242,7 @@ export default function Register() {
               {/* R47: only the reader who can act on it sees it. Somebody held
                   at the door needs an invitation first, and the card says so. */}
               {!deciding && !heldAtTheDoor && (
-                <p className={LEDE + " mx-auto"}>{skipPicker ? "Create your account. Your first steps are waiting on your profile." : "Create your account and choose your path."}</p>
+                <p className={LEDE + " mx-auto"}>{skipPicker ? t({ message: "Create your account. Your first steps are waiting on your profile.", context: "register page, line under the heading" }) : t({ message: "Create your account and choose your path.", context: "register page, line under the heading" })}</p>
               )}
             </div>
 
@@ -253,22 +256,22 @@ export default function Register() {
             <form onSubmit={handleSubmit} className={`${CARD} space-y-8`}>
               {goodLink && (
                 <p className={TILE + " text-sm text-foreground"}>
-                  {check?.invitedBy ? `${check.invitedBy} invited you. ` : "You were invited. "}
+                  {invitedBy ? t({ message: `${invitedBy} invited you.`, context: "register form, invitation card: who invited you" }) : t({ message: "You were invited.", context: "register form, invitation card" })}{" "}
                   {check?.forRoles?.length ? (
                     <span data-invite-roles="">
                       {t`The village said yes to your application for ${forRoles}. Make your account to take them up.`}
                     </span>
                   ) : (
-                    "Create your account to step inside."
+                    t({ message: "Create your account to step inside.", context: "register form, invitation card" })
                   )}
                   {/* R47: the expiry is only news when it is close. */}
-                  {(check?.daysLeft ?? 0) <= 3 &&
-                    ` This invitation ends in ${check?.daysLeft ?? 0} ${check?.daysLeft === 1 ? "day" : "days"}.`}
+                  {daysLeft <= 3 &&
+                    <>{" "}{t({ message: plural(daysLeft, { one: "This invitation ends in # day.", other: "This invitation ends in # days." }), context: "register form, invitation card: days left" })}</>}
                 </p>
               )}
               {invite !== "" && check?.valid === false && check.error && (
                 <p className="rounded-xl border border-notice/60 bg-muted p-4 text-sm text-foreground">
-                  {check.error} This village is open, so you can still make an account here.
+                  {check.error} <Trans context="register form, after an invitation problem">This village is open, so you can still make an account here.</Trans>
                 </p>
               )}
               {/*
@@ -302,7 +305,7 @@ export default function Register() {
                       announced four controls with no names, and iOS offered no
                       Keychain suggestion on the one form where a saved
                       password matters most. */}
-                  <label htmlFor="register-name" className={`block ${LABEL} mb-2`}>Name</label>
+                  <label htmlFor="register-name" className={`block ${LABEL} mb-2`}><Trans context="register form, field label">Name</Trans></label>
                   <div className="relative">
                     <User className="absolute left-4 top-3.5 size-5 text-muted-foreground" aria-hidden="true" />
                     <MicInput
@@ -312,7 +315,7 @@ export default function Register() {
                       autoComplete="name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="Your name"
+                      placeholder={t({ message: "Your name", context: "register form, name field placeholder" })}
                       maxLength={NAME_MAX}
                       className={`${FIELD} min-h-11 pl-12 pr-4 py-3`}
                       required
@@ -321,7 +324,7 @@ export default function Register() {
                 </div>
 
                 <div>
-                  <label htmlFor="register-email" className={`block ${LABEL} mb-2`}>Email</label>
+                  <label htmlFor="register-email" className={`block ${LABEL} mb-2`}><Trans context="register form, field label">Email</Trans></label>
                   <div className="relative">
                     <Mail className="absolute left-4 top-3.5 size-5 text-muted-foreground" aria-hidden="true" />
                     <input
@@ -331,7 +334,7 @@ export default function Register() {
                       autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
+                      placeholder="you@example.com" // i18n-ok: an example address, no words
                       className={`${FIELD} min-h-11 pl-12 pr-4 py-3`}
                       required
                     />
@@ -339,7 +342,7 @@ export default function Register() {
                 </div>
 
                 <div>
-                  <label htmlFor="register-password" className={`block ${LABEL} mb-2`}>Password</label>
+                  <label htmlFor="register-password" className={`block ${LABEL} mb-2`}><Trans context="register form, field label">Password</Trans></label>
                   <div className="relative">
                     <Lock className="absolute left-4 top-3.5 size-5 text-muted-foreground" aria-hidden="true" />
                     <input
@@ -359,13 +362,13 @@ export default function Register() {
                     <ShowPasswordButton shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />
                   </div>
                   <p id="register-password-rule" className={`${HINT} mt-1`}>
-                    At least {PASSWORD_MIN} characters.
+                    <Trans context="register form, password rule">At least {PASSWORD_MIN} characters.</Trans>
                   </p>
                 </div>
 
                 <div>
                   <label htmlFor="register-confirm" className={`block ${LABEL} mb-2`}>
-                    Confirm Password
+                    <Trans context="register form, field label">Confirm Password</Trans>
                   </label>
                   <div className="relative">
                     <Lock className="absolute left-4 top-3.5 size-5 text-muted-foreground" aria-hidden="true" />
@@ -388,7 +391,7 @@ export default function Register() {
               {!skipPicker && (
               <div>
                 <label className={`block ${LABEL} mb-4`}>
-                  Choose your path. Pick more than one if you like.
+                  <Trans context="register form, path picker label">Choose your path. Pick more than one if you like.</Trans>
                 </label>
                 <div className="grid gap-3" aria-busy={PATHS === null}>
                   {(PATHS ?? []).map((path) => (
@@ -427,7 +430,7 @@ export default function Register() {
               */}
               <div className="sticky bottom-3 z-10 sm:static">
                 <button disabled={loading} type="submit" className={`${BTN_PRIMARY} w-full shadow-sm sm:shadow-none`}>
-                  {loading ? "Creating your account…" : "Create account"}
+                  {loading ? t({ message: "Creating your account…", context: "register form, submit button while sending" }) : t({ message: "Create account", context: "register form, submit button" })}
                   {!loading && <ArrowRight className="size-5" aria-hidden="true" />}
                 </button>
               </div>
@@ -456,7 +459,7 @@ export default function Register() {
                 made by Google carries the same vouch as one made by the form.
               */}
               <GoogleSignInButton
-                label="Continue with Google"
+                label={t({ message: "Continue with Google", context: "register form, Google sign-in button" })}
                 next={landing}
                 invite={goodLink ? invite : undefined}
               />

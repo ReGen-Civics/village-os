@@ -19,7 +19,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import { CouncilCircle, MushroomNetwork, SeedPod, TendingHands } from "@/components/sacred/living";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 const TOOL_ICONS: Record<string, React.ElementType> = {
   Landmark: CouncilCircle, MessageCircle, FileText, Wrench: TendingHands, Users: MushroomNetwork, Calendar, Globe, BookOpen, Vote: CouncilCircle, Coins: SeedPod,
@@ -41,6 +41,7 @@ interface Tool {
 }
 
 export default function ToolsHub() {
+  const { t } = useLingui();
   const modules = useModules();
   const toolsModule = useModule("tools");
   const [data, setData] = useState<{ categories: any[]; hyphaCard: any; tools: Tool[] } | null>(null);
@@ -102,10 +103,10 @@ export default function ToolsHub() {
               </Trans></p>
               <div className="flex flex-wrap gap-2">
                 {[
-                  ["governance", "Open the DHO"],
-                  ["proposals", "Create Agreement"],
-                  ["treasury", "Treasury"],
-                  ["members", "Members"],
+                  ["governance", t({ message: "Open the DHO", context: "tools page, Hypha card, link button" })],
+                  ["proposals", t({ message: "Create Agreement", context: "tools page, Hypha card, link button" })],
+                  ["treasury", t({ message: "Treasury", context: "tools page, Hypha card, link button" })],
+                  ["members", t({ message: "Members", context: "tools page, Hypha card, link button" })],
                 ].map(([name, label]) => (
                   <a
                     key={name}
@@ -167,7 +168,7 @@ export default function ToolsHub() {
                               aria-expanded={expanded === tool.id}
                               className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center min-h-[44px] min-w-[44px] px-2 -ml-2"
                             >
-                              {expanded === tool.id ? "Less" : "More"}
+                              {expanded === tool.id ? t({ message: "Less", context: "tools page, a tool card, collapses its details" }) : t({ message: "More", context: "tools page, a tool card, expands its details" })}
                             </button>
                           )}
                           <a

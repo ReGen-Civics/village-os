@@ -103,8 +103,8 @@ function NeutralWelcome() {
   const tagline = String(taglineWords || ownTagline || "").trim();
   const { user } = useAuth();
   const claimOpen = useClaimOpen();
-  const tokenName = useTokenName("Recognition");
   const { t } = useLingui();
+  const tokenName = useTokenName(t({ message: "Recognition", context: "quests page, name of the recognition token while the village config loads" }));
 
   return (
     <Layout>

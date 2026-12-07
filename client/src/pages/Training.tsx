@@ -147,9 +147,9 @@ function TrainingChooser() {
       <div className={`${WORLD} py-10 sm:py-16`}>
         <div className="mx-auto max-w-5xl space-y-8 px-4">
           <Hero
-            eyebrow="Community training"
-            headline="Choose your training"
-            intro="Each path has its own training. Open the one for the path you are walking."
+            eyebrow={t({ message: "Community training", context: "training chooser, small heading" })}
+            headline={t({ message: "Choose your training", context: "training chooser, heading" })}
+            intro={t({ message: "Each path has its own training. Open the one for the path you are walking.", context: "training chooser, line under the heading" })}
             waiting={false}
           />
           {ready ? (
@@ -197,7 +197,7 @@ function TrainingChooser() {
                       </span>
                       <span className="min-w-0 space-y-1">
                         <span className="block break-words font-display text-lg text-card-foreground">{m.title}</span>
-                        <span className={CHIP_SOFT}>{m.mandatory === false ? "Optional" : "Required"}</span>
+                        <span className={CHIP_SOFT}>{m.mandatory === false ? t({ message: "Optional", context: "training chooser, tag on a lesson" }) : t({ message: "Required", context: "training chooser, tag on a lesson" })}</span>
                       </span>
                     </li>
                   );
@@ -269,15 +269,15 @@ function TrackTraining({ track }: { track: TrainingTrack }) {
         method: had ? "DELETE" : "POST",
       });
       if (!res.ok) {
-        setSaid("That didn't save. Try again.");
+        setSaid(t({ message: "That didn't save. Try again.", context: "training track, line when marking a lesson failed" }));
         return;
       }
       const data = await res.json();
       // The server's own list, never the one this page guessed at.
       if (Array.isArray(data?.completed)) setCompleted(data.completed.map(String));
-      setSaid(had ? "No longer marked done." : "Marked done.");
+      setSaid(had ? t({ message: "No longer marked done.", context: "training track, line after un-marking a lesson" }) : t({ message: "Marked done.", context: "training track, line after marking a lesson" }));
     } catch {
-      setSaid("That didn't save. Try again.");
+      setSaid(t({ message: "That didn't save. Try again.", context: "training track, line when marking a lesson failed" }));
     } finally {
       setBusy(null);
     }
@@ -324,8 +324,8 @@ function TrackTraining({ track }: { track: TrainingTrack }) {
           {required.length > 0 ? (
             <p className={HINT}>
               {requiredDone === required.length
-                ? "Required training complete."
-                : `${requiredDone} of ${required.length} required lessons done. Finish the rest to complete your training.`}
+                ? t({ message: "Required training complete.", context: "training track, progress line" })
+                : t({ message: `${requiredDone} of ${required.length} required lessons done. Finish the rest to complete your training.`, context: "training track, progress line" })}
             </p>
           ) : null}
         </div>
@@ -396,7 +396,7 @@ function TrackTraining({ track }: { track: TrainingTrack }) {
                                 {m.title}
                               </h3>
                               <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                                <span className={CHIP_SOFT}>{m.mandatory === false ? "Optional" : "Required"}</span>
+                                <span className={CHIP_SOFT}>{m.mandatory === false ? t({ message: "Optional", context: "training track, tag on a lesson" }) : t({ message: "Required", context: "training track, tag on a lesson" })}</span>
                                 <span className={CHIP_SOFT}>
                                   <Icon className="size-3.5" aria-hidden="true" />
                                   {m.type}
@@ -425,11 +425,11 @@ function TrackTraining({ track }: { track: TrainingTrack }) {
                               >
                                 {isDone ? (
                                   <>
-                                    <CheckCircle2 className="size-4 text-open" aria-hidden="true" /> I have done this
+                                    <CheckCircle2 className="size-4 text-open" aria-hidden="true" /> <Trans context="training track, button on a lesson that is marked done">I have done this</Trans>
                                   </>
                                 ) : (
                                   <>
-                                    <Circle className="size-4" aria-hidden="true" /> Mark as done
+                                    <Circle className="size-4" aria-hidden="true" /> <Trans context="training track, button on a lesson not yet done">Mark as done</Trans>
                                   </>
                                 )}
                               </button>

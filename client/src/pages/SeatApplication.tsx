@@ -80,6 +80,8 @@ import { consentWords } from "@/components/roleProposal/consentWords";
 import YourTurn from "@/components/governance/YourTurn";
 import ConsentSeal from "@/components/governance/ConsentSeal";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 
 /*
  * REFERENCES FOR A FIRST LONG-TERM ROLE (the lead, 19 Nov 2026; shared/applicantOnboarding.ts `asksReferences`): the
@@ -90,42 +92,42 @@ const OwnReferences = lazy(() => import("@/components/openProposal/OwnReferences
 const Walkthrough = lazy(() => import("@/components/openProposal/Walkthrough"));
 
 export const APPLICATION_WORDS = {
-  membersOnly: "Members read role proposals.",
-  membersOnlyLine: "A proposal carries its terms, money included, so it opens at the member rung.",
-  signIn: "Sign in to read this proposal",
-  wordsHeading: "In their words",
-  deliverables: "Aim and terms",
-  goals: "Goals for the first moon",
-  doneWhen: (w: string) => `Done when ${w}`,
-  moves: (w: string) => `Moves: ${w}`,
-  serves: (w: string) => `Serves the season goal: ${w}`,
-  by: (d: string) => `By ${d}`,
-  why: "Why them",
-  wordsRemoved: "These words were removed at the member's request.",
-  holderHeading: "For the village",
-  holderLine: "You hold the power to place people in roles. Adopt it for the village, or send it to the village to decide.",
+  membersOnly: msg({ message: "Members read role proposals.", context: "role application page, heading when a visitor opens a proposal" }),
+  membersOnlyLine: msg({ message: "A proposal carries its terms, money included, so it opens at the member rung.", context: "role application page, line under the heading when a visitor opens a proposal" }),
+  signIn: msg({ message: "Sign in to read this proposal", context: "role application page, sign-in button for a visitor" }),
+  wordsHeading: msg({ message: "In their words", context: "role application page, heading over the member's own words" }),
+  deliverables: msg({ message: "Aim and terms", context: "role application page, label over the aim and terms" }),
+  goals: msg({ message: "Goals for the first moon", context: "role application page, label over the first moon goals" }),
+  doneWhen: (w: string) => msg({ message: `Done when ${w}`, context: "role application page, goal line: when it is done" }),
+  moves: (w: string) => msg({ message: `Moves: ${w}`, context: "role application page, goal line: the moves" }),
+  serves: (w: string) => msg({ message: `Serves the season goal: ${w}`, context: "role application page, goal line: the season goal it serves" }),
+  by: (d: string) => msg({ message: `By ${d}`, context: "role application page, goal line: the date" }),
+  why: msg({ message: "Why them", context: "role application page, label over why this member" }),
+  wordsRemoved: msg({ message: "These words were removed at the member's request.", context: "role application page, note when the member asked for their words to be removed" }),
+  holderHeading: msg({ message: "For the village", context: "role application page, heading of the card for the one who may adopt" }),
+  holderLine: msg({ message: "You hold the power to place people in roles. Adopt it for the village, or send it to the village to decide.", context: "role application page, line for the one who may adopt" }),
   /** A role proposal that changes roles never goes to a village vote (role proposals PR B). */
-  powerLine: "You hold the power to place people in roles. Adopt it for the village.",
-  ownTerms: "Your own terms go to the village to adopt.",
-  align: "Align for the village",
-  putToVillage: "Put it to the village",
-  withdraw: "Withdraw my proposal",
-  withdrawAsk: "Withdraw it? Votes already cast are set aside, and the village is told nothing more about it.",
-  withdrawYes: "Yes, withdraw it",
-  withdrawNo: "Keep it",
-  votingLine: "The village is voting on this proposal.",
-  amends: "These terms amend earlier ones. The earlier terms stay in force until these are.",
-  readEarlier: "Read the earlier terms",
-  readTheVote: "Read the vote",
-  laterLine: "Adopted. The roles are taken up on the first day it names.",
-  packageTerms: "One set of terms covers every role above.",
+  powerLine: msg({ message: "You hold the power to place people in roles. Adopt it for the village.", context: "role application page, line for the one who may adopt a role proposal that changes roles" }),
+  ownTerms: msg({ message: "Your own terms go to the village to adopt.", context: "role application page, line when the reader holds the proposal" }),
+  align: msg({ message: "Align for the village", context: "role application page, button to align for the village" }),
+  putToVillage: msg({ message: "Put it to the village", context: "role application page, button to put it to a village vote" }),
+  withdraw: msg({ message: "Withdraw my proposal", context: "role application page, button to withdraw the proposal" }),
+  withdrawAsk: msg({ message: "Withdraw it? Votes already cast are set aside, and the village is told nothing more about it.", context: "role application page, question before withdrawing" }),
+  withdrawYes: msg({ message: "Yes, withdraw it", context: "role application page, button to confirm withdrawing" }),
+  withdrawNo: msg({ message: "Keep it", context: "role application page, button to keep the proposal" }),
+  votingLine: msg({ message: "The village is voting on this proposal.", context: "role application page, line while the village votes" }),
+  amends: msg({ message: "These terms amend earlier ones. The earlier terms stay in force until these are.", context: "role application page, line when the terms amend earlier ones" }),
+  readEarlier: msg({ message: "Read the earlier terms", context: "role application page, link to the earlier terms" }),
+  readTheVote: msg({ message: "Read the vote", context: "role application page, link to the vote" }),
+  laterLine: msg({ message: "Adopted. The roles are taken up on the first day it names.", context: "role application page, line for an adopted proposal that starts later" }),
+  packageTerms: msg({ message: "One set of terms covers every role above.", context: "role application page, line when one set of terms covers several roles" }),
   /** Decider calm: the side that holds the round, and the one door lit when it is the reader's turn. */
-  roundLabel: "The circle's answer",
-  turnConsent: "Go to the circle's answer",
-  turnConsentLine: "The circle asked you, and your answer is still open.",
-  turnAdopt: "Go to the village's card",
-  turnAdoptLine: "You hold the power to adopt this for the village.",
-} as const;
+  roundLabel: msg({ message: "The circle's answer", context: "role application page, label of the circle's answer side panel" }),
+  turnConsent: msg({ message: "Go to the circle's answer", context: "role application page, button to go to the circle's answer" }),
+  turnConsentLine: msg({ message: "The circle asked you, and your answer is still open.", context: "role application page, line when the circle asked the reader" }),
+  turnAdopt: msg({ message: "Go to the village's card", context: "role application page, button to go to the village's card" }),
+  turnAdoptLine: msg({ message: "You hold the power to adopt this for the village.", context: "role application page, line when the reader may adopt" }),
+} as const satisfies Record<string, MessageDescriptor | ((w: string) => MessageDescriptor)>;
 
 /**
  * The application's terms in the Settings drawer, open. The card prints pay in
@@ -166,9 +168,10 @@ function TermsDrawer({ app, namePartner = true }: { app: ServedApplication; name
 
 /** The card the application asks for, then its terms. */
 function ApplicationCard({ app }: { app: ServedApplication }) {
+  const { t, i18n } = useLingui();
   return (
     <>
-    <ApplicantGeneKeys userId={app.candidate.id} firstName={(app.candidate.name ?? "The candidate").split(" ")[0]} />
+    <ApplicantGeneKeys userId={app.candidate.id} firstName={(app.candidate.name ?? t({ message: "The candidate", context: "role application page, name shown when the candidate has none" })).split(" ")[0]} />
     <PlayerRoleCard
       applicationId={app.id}
       // Once adopted the card reads as hers: the model fills it from the adopted application (verify item 7).
@@ -176,7 +179,7 @@ function ApplicationCard({ app }: { app: ServedApplication }) {
       fallback={<SeatCards app={app} />}
       footer={
         <div data-package-terms="" className="sheet-night mt-6 rounded-xl bg-card p-4 text-foreground">
-          {app.seats.length > 1 && <p className="mb-3 text-sm text-muted-foreground">{APPLICATION_WORDS.packageTerms}</p>}
+          {app.seats.length > 1 && <p className="mb-3 text-sm text-muted-foreground">{i18n._(APPLICATION_WORDS.packageTerms)}</p>}
           {/* The card above names who fills an open row, so the drawer under it does not name them again (verify B4). */}
           <TermsDrawer app={app} namePartner={false} />
         </div>
@@ -187,6 +190,7 @@ function ApplicationCard({ app }: { app: ServedApplication }) {
 }
 
 function SeatCards({ app }: { app: ServedApplication }) {
+  const { i18n } = useLingui(); // the translating runtime of this page, so the terms line redraws when the language changes
   const [org, setOrg] = useState<any | null>(null);
   const season = useSeason();
   useEffect(() => {
@@ -239,7 +243,7 @@ function SeatCards({ app }: { app: ServedApplication }) {
       </ul>
       {!single && (
         <div data-package-terms="" className="sheet-night rounded-xl bg-card p-4 text-foreground">
-          <p className="text-sm text-muted-foreground">{APPLICATION_WORDS.packageTerms}</p>
+          <p className="text-sm text-muted-foreground">{i18n._(APPLICATION_WORDS.packageTerms)}</p>
           <div className="mt-3">{drawer}</div>
         </div>
       )}
@@ -314,9 +318,9 @@ function SeatApplication() {
   const waitsOnHolder = app?.status === "awaiting-holder";
   const askedToConsent = !!(waitsOnHolder && !app?.proposal?.decided && app?.proposal?.consent?.you.mayAnswer);
   const turn: { to: string; label: string; line: string } | null = askedToConsent
-    ? { to: "#the-round", label: APPLICATION_WORDS.turnConsent, line: APPLICATION_WORDS.turnConsentLine }
+    ? { to: "#the-round", label: i18n._(APPLICATION_WORDS.turnConsent), line: i18n._(APPLICATION_WORDS.turnConsentLine) }
     : waitsOnHolder && app?.you?.holdsThePower && app.you.mayAdopt && !app.you.isCandidate
-      ? { to: "#sa-holder-card", label: APPLICATION_WORDS.turnAdopt, line: APPLICATION_WORDS.turnAdoptLine }
+      ? { to: "#sa-holder-card", label: i18n._(APPLICATION_WORDS.turnAdopt), line: i18n._(APPLICATION_WORDS.turnAdoptLine) }
       : null;
 
   const back = (
@@ -336,8 +340,8 @@ function SeatApplication() {
         <div className="container max-w-3xl px-4 py-8">
           {back}
           <div className={`${CARD} mt-6 text-center`}>
-            <h1 className={H2}>{APPLICATION_WORDS.membersOnly}</h1>
-            <p className="mx-auto mt-2 max-w-md text-muted-foreground leading-relaxed">{APPLICATION_WORDS.membersOnlyLine}</p>
+            <h1 className={H2}>{i18n._(APPLICATION_WORDS.membersOnly)}</h1>
+            <p className="mx-auto mt-2 max-w-md text-muted-foreground leading-relaxed">{i18n._(APPLICATION_WORDS.membersOnlyLine)}</p>
             {!user && (
               <div className="mt-5">
                 <SignInDoors next={`/role-applications/${encodeURIComponent(id)}`} />
@@ -375,7 +379,7 @@ function SeatApplication() {
             <header>
               <p className={EYEBROW}>{app.statusWords}</p>
               <h1 className={`${H1} mt-1`}>
-                {app.candidate.name ?? "A former member"} proposes to hold {seatList(app.seats.map((s) => s.name))}
+                {t({ message: `${app.candidate.name ?? t({ message: "A former member", context: "role application page, name shown when the candidate has none" })} proposes to hold ${seatList(app.seats.map((s) => s.name))}`, context: "role application page, heading" })}
               </h1>
               {/* Guide v2: whose move it is, first. */}
               <p className="mt-2 text-foreground" data-whose-move="">
@@ -384,9 +388,9 @@ function SeatApplication() {
               </p>
               <p className="mt-2 text-muted-foreground leading-relaxed">
                 {app.term.followsSeason
-                  ? `Until the season ends on ${civilDayWords(app.term.endsOn)}.`
-                  : `Until ${civilDayWords(app.term.endsOn)}.`}
-                {app.startsOn ? ` From ${civilDayWords(app.startsOn)} at the earliest.` : ""}
+                  ? t({ message: `Until the season ends on ${civilDayWords(app.term.endsOn)}.`, context: "role application page, how long the terms run" })
+                  : t({ message: `Until ${civilDayWords(app.term.endsOn)}.`, context: "role application page, how long the terms run" })}
+                {app.startsOn ? <>{" "}{t({ message: `From ${civilDayWords(app.startsOn)} at the earliest.`, context: "role application page, when the terms start" })}</> : ""}
               </p>
             </header>
 
@@ -396,37 +400,37 @@ function SeatApplication() {
             {app.alignment && <AlignmentCard alignment={app.alignment} applicationId={app.id} onChanged={() => void load()} />}
             {app.supersedesId && (
               <p className="text-sm text-foreground">
-                {APPLICATION_WORDS.amends}{" "}
+                {i18n._(APPLICATION_WORDS.amends)}{" "}
                 <a href={applicationHref(app.supersedesId)} className="inline-flex min-h-11 items-center font-semibold text-notice underline underline-offset-2">
-                  {APPLICATION_WORDS.readEarlier}
+                  {i18n._(APPLICATION_WORDS.readEarlier)}
                 </a>
               </p>
             )}
 
             <section aria-labelledby="sa-words" className={CARD}>
               <h2 id="sa-words" className={H2}>
-                {APPLICATION_WORDS.wordsHeading}
+                {i18n._(APPLICATION_WORDS.wordsHeading)}
               </h2>
               {app.deliverables || app.note || app.goals?.length ? (
                 <dl className="mt-3 space-y-4">
                   {app.deliverables && (
                     <div>
-                      <dt className="text-sm font-semibold text-foreground">{APPLICATION_WORDS.deliverables}</dt>
+                      <dt className="text-sm font-semibold text-foreground">{i18n._(APPLICATION_WORDS.deliverables)}</dt>
                       <dd className="mt-1 whitespace-pre-wrap text-foreground">{app.deliverables}</dd>
                     </div>
                   )}
                   {!!app.goals?.length && (
                     <div data-application-goals="">
-                      <dt className="text-sm font-semibold text-muted-foreground">{APPLICATION_WORDS.goals}</dt>
+                      <dt className="text-sm font-semibold text-muted-foreground">{i18n._(APPLICATION_WORDS.goals)}</dt>
                       <dd className="mt-1">
                         <ol className="space-y-3">
                           {app.goals.map((g, i) => (
                             <li key={i} className="rounded-lg border border-border bg-card p-3 text-foreground" data-goal={i + 1}>
                               <p className="whitespace-pre-wrap font-medium">{g.title}</p>
-                              {g.doneWhen && <p className="mt-1 text-sm text-muted-foreground">{APPLICATION_WORDS.doneWhen(g.doneWhen)}</p>}
-                              {g.moves && <p className="mt-1 text-sm text-muted-foreground">{APPLICATION_WORDS.moves(g.moves)}</p>}
-                              {g.serves && <p className="mt-1 text-sm text-muted-foreground">{APPLICATION_WORDS.serves(g.serves)}</p>}
-                              {g.date && <p className="mt-1 text-sm text-muted-foreground">{APPLICATION_WORDS.by(g.date)}</p>}
+                              {g.doneWhen && <p className="mt-1 text-sm text-muted-foreground">{i18n._(APPLICATION_WORDS.doneWhen(g.doneWhen))}</p>}
+                              {g.moves && <p className="mt-1 text-sm text-muted-foreground">{i18n._(APPLICATION_WORDS.moves(g.moves))}</p>}
+                              {g.serves && <p className="mt-1 text-sm text-muted-foreground">{i18n._(APPLICATION_WORDS.serves(g.serves))}</p>}
+                              {g.date && <p className="mt-1 text-sm text-muted-foreground">{i18n._(APPLICATION_WORDS.by(g.date))}</p>}
                             </li>
                           ))}
                         </ol>
@@ -435,13 +439,13 @@ function SeatApplication() {
                   )}
                   {app.note && (
                     <div>
-                      <dt className="text-sm font-semibold text-foreground">{APPLICATION_WORDS.why}</dt>
+                      <dt className="text-sm font-semibold text-foreground">{i18n._(APPLICATION_WORDS.why)}</dt>
                       <dd className="mt-1 whitespace-pre-wrap text-foreground">{app.note}</dd>
                     </div>
                   )}
                 </dl>
               ) : (
-                <p className="mt-2 text-muted-foreground">{APPLICATION_WORDS.wordsRemoved}</p>
+                <p className="mt-2 text-muted-foreground">{i18n._(APPLICATION_WORDS.wordsRemoved)}</p>
               )}
             </section>
 
@@ -458,7 +462,7 @@ function SeatApplication() {
 
             </div>
 
-            <aside className="space-y-6 lg:sticky lg:top-24" aria-label={APPLICATION_WORDS.roundLabel} data-the-round-side="">
+            <aside className="space-y-6 lg:sticky lg:top-24" aria-label={i18n._(APPLICATION_WORDS.roundLabel)} data-the-round-side="">
             {turn && <YourTurn shape="sticky" to={turn.to} label={turn.label} line={turn.line} />}
 
             {/* Beyond the role, folded, BEFORE the consent: read before answering, never answered on (circle consent
@@ -489,16 +493,16 @@ function SeatApplication() {
 
             {app.status === "voting" && app.ballotId && (
               <section className="rounded-xl border border-border bg-muted p-4">
-                <p className="text-foreground">{app.carried ? `${app.statusWords}.` : APPLICATION_WORDS.votingLine}</p>
+                <p className="text-foreground">{app.carried ? `${app.statusWords}.` : i18n._(APPLICATION_WORDS.votingLine)}</p>
                 <Link
                   href={`/governance/decisions/${app.ballotId}`}
                   className="mt-2 inline-flex min-h-[44px] items-center font-semibold text-notice hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {APPLICATION_WORDS.readTheVote}
+                  {i18n._(APPLICATION_WORDS.readTheVote)}
                 </Link>
               </section>
             )}
-            {app.status === "adopted" && app.startsOn && <p className="text-foreground">{APPLICATION_WORDS.laterLine}</p>}
+            {app.status === "adopted" && app.startsOn && <p className="text-foreground">{i18n._(APPLICATION_WORDS.laterLine)}</p>}
 
             <Suspense fallback={null}>
               {app.you?.isCandidate ? <OwnReferences applicationRef={app.id} /> : app.you ? <Walkthrough applicationRef={app.id} decideHref="#sa-holder-card" onChanged={() => void load()} /> : null}
@@ -507,13 +511,13 @@ function SeatApplication() {
             {app.you && app.status === "awaiting-holder" && app.you.holdsThePower && (
               <section id="sa-holder-card" aria-labelledby="sa-holder" className={`${CARD_FEATURED} scroll-mt-24 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring`}>
                 <h2 id="sa-holder" className="text-lg font-bold text-foreground">
-                  {APPLICATION_WORDS.holderHeading}
+                  {i18n._(APPLICATION_WORDS.holderHeading)}
                 </h2>
                 {app.you.isCandidate ? (
-                  <p className="mt-1 text-foreground">{APPLICATION_WORDS.ownTerms}</p>
+                  <p className="mt-1 text-foreground">{i18n._(APPLICATION_WORDS.ownTerms)}</p>
                 ) : (
                   <p className="mt-1 text-foreground">
-                    {record ? consentWords().recordLine : app.proposal?.changesRoles ? APPLICATION_WORDS.powerLine : APPLICATION_WORDS.holderLine}
+                    {record ? consentWords().recordLine : app.proposal?.changesRoles ? i18n._(APPLICATION_WORDS.powerLine) : i18n._(APPLICATION_WORDS.holderLine)}
                   </p>
                 )}
                 {app.you.mayAdopt && app.offer && <div className="mt-3"><OpenTalksWarning settings={app.offer.openTalks} confirmed={knowsOpenTalks} onConfirm={setKnowsOpenTalks} /></div>}
@@ -529,7 +533,7 @@ function SeatApplication() {
                       onAlign={() => alignCall<any>(`/api/governance/role-applications/${encodeURIComponent(app.id)}/adopt`, "POST", knowsOpenTalks || aboveLimit ? { ...(knowsOpenTalks ? { confirmOpenTalks: true } : {}), ...(aboveLimit ? { confirmOverLimit: true } : {}) } : undefined)}
                       onDone={(data) => {
                         // A role proposal answers with its decision record, which names a role, never a person.
-                        const text = typeof data?.decided === "string" ? data.decided : typeof data?.message === "string" ? data.message : "Adopted for the village.";
+                        const text = typeof data?.decided === "string" ? data.decided : typeof data?.message === "string" ? data.message : t({ message: "Adopted for the village.", context: "role application page, confirmation after adopting" });
                         setSaid({ ok: true, text });
                         void load();
                       }}
@@ -539,11 +543,11 @@ function SeatApplication() {
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => void act(() => putApplicationToVillage(app.id), "The village is voting on it now.")}
+                      onClick={() => void act(() => putApplicationToVillage(app.id), t({ message: "The village is voting on it now.", context: "role application page, confirmation after putting it to the village" }))}
                       className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border px-5 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <Send className="w-4 h-4" aria-hidden="true" />
-                      {APPLICATION_WORDS.putToVillage}
+                      {i18n._(APPLICATION_WORDS.putToVillage)}
                     </button>
                   )}
                 </div>
@@ -558,12 +562,12 @@ function SeatApplication() {
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-lg px-4 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
               >
                 <Undo2 className="w-4 h-4" aria-hidden="true" />
-                {APPLICATION_WORDS.withdraw}
+                {i18n._(APPLICATION_WORDS.withdraw)}
               </button>
             )}
             {app.you?.mayWithdraw && asking && (
-              <div role="group" aria-label={APPLICATION_WORDS.withdraw} className="rounded-xl border border-border bg-card p-4">
-                <p className="text-foreground">{APPLICATION_WORDS.withdrawAsk}</p>
+              <div role="group" aria-label={i18n._(APPLICATION_WORDS.withdraw)} className="rounded-xl border border-border bg-card p-4">
+                <p className="text-foreground">{i18n._(APPLICATION_WORDS.withdrawAsk)}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -574,14 +578,14 @@ function SeatApplication() {
                     }}
                     className="inline-flex min-h-[44px] items-center rounded-lg bg-destructive px-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                   >
-                    {APPLICATION_WORDS.withdrawYes}
+                    {i18n._(APPLICATION_WORDS.withdrawYes)}
                   </button>
                   <button
                     type="button"
                     onClick={() => setAsking(false)}
                     className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-4 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    {APPLICATION_WORDS.withdrawNo}
+                    {i18n._(APPLICATION_WORDS.withdrawNo)}
                   </button>
                 </div>
               </div>

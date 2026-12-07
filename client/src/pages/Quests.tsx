@@ -74,11 +74,11 @@ export default function Quests() {
   // The recognition and value tokens' live names (Admin → Tokens) — a fork's
   // rename reaches every line below without a code change.
   const cfg = useGameConfig();
-  const currencyName = useTokenName("Recognition");
+  const currencyName = useTokenName(t({ message: "Recognition", context: "quests page, name of the recognition token while the village config loads" }));
   const valueName = useValueTokenName();
   // The umbrella word heads the section that names every token (Rye,
   // 2026-11-01: Gratitude is the recognition token's name and nothing else's).
-  const tokensWord = useTokensWord("Tokens");
+  const tokensWord = useTokensWord(t({ message: "Tokens", context: "quests page, word for all the village tokens while the village config loads" }));
   // Same rule for the village's own name and its events page: this page is
   // platform code, so it asks the config rather than naming anybody.
   const villageName = cfg?.project?.name ?? "the village";
@@ -87,17 +87,17 @@ export default function Quests() {
   // The ladder's name in this village's words (Admin, Paths & Stages), for the
   // one line that says some work opens further along it.
   const ladder = useLadderTitle();
-  const [activeCircle, setActiveCircle] = useState<string>("All");
+  const [activeCircle, setActiveCircle] = useState<string>("All"); // i18n-ok: filter key, drawn through a message below
   const [activeDifficulty, setActiveDifficulty] = useState<Difficulty | "All">(
-    "All"
+    "All" // i18n-ok: filter key, drawn through a message below
   );
   // Goal threads (decision 5): `/quests?goal=<id>` opens the board on one
   // season goal's open work. The commons links each goal here.
   const search = useSearch();
-  const [activeGoal, setActiveGoal] = useState<string>(() => new URLSearchParams(search).get("goal") || "All");
-  const [activePlace, setActivePlace] = useState<string>("All");
+  const [activeGoal, setActiveGoal] = useState<string>(() => new URLSearchParams(search).get("goal") || "All"); // i18n-ok: filter key, drawn through a message below
+  const [activePlace, setActivePlace] = useState<string>("All"); // i18n-ok: filter key, drawn through a message
   // Size (0383): easier to harder, by the percent of a person each quest asks.
-  const [activeSize, setActiveSize] = useState<QuestSize | "All">("All");
+  const [activeSize, setActiveSize] = useState<QuestSize | "All">("All"); // i18n-ok: filter key, drawn through a message
   const goals = useQuestGoals();
   const placeWords = usePlaceWords();
   const { user } = useAuth();
@@ -167,7 +167,7 @@ export default function Quests() {
       const c = String(q.circle ?? "").trim();
       if (c && !seen.includes(c)) seen.push(c);
     }
-    return ["All", ...seen];
+    return ["All", ...seen]; // i18n-ok: filter key, drawn through a message below
   }, [quests]);
 
   // "Show only what matches my roots": on by default once the member has
@@ -197,6 +197,11 @@ export default function Quests() {
     [filtered, memberPct],
   );
   const sizesUsed = QUEST_SIZES.filter((z) => quests.some((q) => questSizeOf(q.commitmentPct) === z));
+  const difficultyWords: Record<Difficulty, string> = {
+    Beginner: t({ message: "Beginner", context: "quest board, difficulty filter chip" }),
+    Intermediate: t({ message: "Intermediate", context: "quest board, difficulty filter chip" }),
+    Advanced: t({ message: "Advanced", context: "quest board, difficulty filter chip" }),
+  };
   const sizeWords: Record<QuestSize, string> = {
     light: t({ message: "Light, up to 25%", context: "open work filter: quests that ask a quarter of a person or less" }),
     medium: t({ message: "Medium, 26 to 60%", context: "open work filter: quests that ask between a quarter and most of a person" }),
@@ -303,8 +308,8 @@ export default function Quests() {
                           </span>
                           <span className="block text-xs text-muted-foreground">
                             {c.status === "claimed"
-                              ? "In progress. Turn in your work when it's done."
-                              : "Turned in! Waiting on the circle's yes."}
+                              ? t({ message: "In progress. Turn in your work when it's done.", context: "quest board, a claimed quest in your list" })
+                              : t({ message: "Turned in! Waiting on the circle's yes.", context: "quest board, a submitted quest in your list" })}
                           </span>
                         </span>
                         <ArrowRight className="w-4 h-4 text-notice shrink-0" />
@@ -362,13 +367,13 @@ export default function Quests() {
                     : "bg-muted text-muted-foreground hover:bg-muted/80"
                 }`}
               >
-                {c}
+                {c === "All" ? t({ message: "All", context: "quest board, filter chip: every circle" }) : c}
               </button>
             ))}
           </div>
           <div className="flex gap-2 items-center overflow-x-auto flex-nowrap" data-scroll-contain>
             <span className="text-sm text-muted-foreground ml-5 flex-shrink-0"><Trans context="Quests, span">Difficulty:</Trans></span>
-            {(["All", "Beginner", "Intermediate", "Advanced"] as const).map(
+            {(["All", "Beginner", "Intermediate", "Advanced"] as const).map( // i18n-ok: filter keys, drawn through messages (difficultyWords)
               (d) => (
                 <button
                   key={d}
@@ -379,7 +384,7 @@ export default function Quests() {
                       : "bg-muted text-muted-foreground hover:bg-muted/80"
                   }`}
                 >
-                  {d}
+                  {d === "All" ? t({ message: "All", context: "quest board, filter chip: every difficulty" }) : difficultyWords[d]}
                 </button>
               )
             )}
@@ -418,6 +423,7 @@ export default function Quests() {
             {placesUsed.length > 0 && (
               <div className="flex gap-2 items-center overflow-x-auto flex-nowrap" data-scroll-contain role="group" aria-label={t({ message: "Where it happens", context: "open work filter row" })}>
                 <span className="w-4 flex-shrink-0" aria-hidden="true" />
+                {/* i18n-ok: filter key, drawn through a message */}
                 {(["All", ...placesUsed] as const).map((p) => (
                   <button
                     key={p}
@@ -437,6 +443,7 @@ export default function Quests() {
             {sizesUsed.length > 0 && (
               <div className="flex gap-2 items-center overflow-x-auto flex-nowrap" data-scroll-contain role="group" aria-label={t({ message: "Size, easier to harder", context: "open work filter row" })}>
                 <Gourd className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
+                {/* i18n-ok: filter key, drawn through a message */}
                 {(["All", ...sizesUsed] as const).map((z) => (
                   <button
                     key={z}
@@ -546,7 +553,7 @@ export default function Quests() {
               )}
               <button
                 type="button"
-                onClick={() => setActiveGoal("All")}
+                onClick={() => setActiveGoal("All")} // i18n-ok: filter key
                 className="min-h-11 text-sm font-medium text-notice underline underline-offset-2 hover:text-foreground"
               >
                 {t({ message: "Show every goal", context: "open work: clear the season goal filter" })}
@@ -627,11 +634,11 @@ export default function Quests() {
                 door={{
                   label: t({ message: "Show every Quest", context: "empty quest board: clears the circle and difficulty filters" }),
                   onClick: () => {
-                    setActiveCircle("All");
-                    setActiveDifficulty("All");
-                    setActiveGoal("All");
-                    setActivePlace("All");
-                    setActiveSize("All");
+                    setActiveCircle("All"); // i18n-ok: filter key
+                    setActiveDifficulty("All"); // i18n-ok: filter key
+                    setActiveGoal("All"); // i18n-ok: filter key
+                    setActivePlace("All"); // i18n-ok: filter key
+                    setActiveSize("All"); // i18n-ok: filter key
                   },
                 }}
                 className="max-w-3xl mx-auto mb-16 justify-center"
@@ -734,8 +741,9 @@ export default function Quests() {
 
 /** "Quests pay in Village Credits and Village Voice.", each name wearing its own tip, drawn only while one is explained. */
 function RewardWords() {
+  const { t } = useLingui();
   const credits = useValueTokenName("credits");
-  const voice = useGameConfig()?.currency?.names?.["village-voice"] ?? "Voice";
+  const voice = useGameConfig()?.currency?.names?.["village-voice"] ?? t({ message: "Voice", context: "quests board, name of the voice token while the village config loads" });
   const glossary = useGlossary();
   if (!glossary?.credits && !glossary?.voice) return null;
   return (
