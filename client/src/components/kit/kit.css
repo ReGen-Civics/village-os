@@ -36,6 +36,19 @@
 .kit-work[data-rail] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .kit-reading, .kit-rail { min-width: 0; }
 @media (min-width: 64rem) { .kit-work[data-rail] { grid-template-columns: 14rem minmax(0, 1fr); gap: 1.5rem; } }
+/* The place's head (KitPage's `head`): first in the one column under 1024, so a phone reads the place's name and rooms,
+   then its rail, then the work. From 1024 it heads the reading column and the rail runs beside both. */
+.kit-head { min-width: 0; }
+.kit-work[data-head] { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 1rem; }
+@media (min-width: 64rem) {
+  .kit-work[data-rail][data-head] {
+    grid-template-columns: 14rem minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 1.5rem;
+    grid-template-areas: "rail head" "rail reading";
+  }
+  .kit-work[data-rail][data-head] > .kit-head { grid-area: head; }
+  .kit-work[data-rail][data-head] > .kit-rail { grid-area: rail; }
+  .kit-work[data-rail][data-head] > .kit-reading { grid-area: reading; }
+}
 
 /* The side panel: a sheet rising from the foot below 1280, beside the work from 1280. */
 .kit-panel {

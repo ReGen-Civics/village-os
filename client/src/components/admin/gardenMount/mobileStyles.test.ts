@@ -19,7 +19,7 @@ describe("the garden on /admin, on a phone", () => {
 
   it("draws a place's rows as one line that scrolls sideways under 768 px, and keeps a row with a fold wrapping", () => {
     const phone = mount.slice(mount.indexOf("@media (max-width: 47.99rem)"));
-    expect(phone).toMatch(/\[data-garden-place\] > nav:not\(:has\(> details\)\) \{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto;/);
+    expect(phone).toMatch(/:is\(\[data-garden-place\], \[data-garden-place-head\]\) > nav:not\(:has\(> details\)\) \{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto;/);
   });
 
   it("leaves garden.css to its container rules: none of this went there", () => {
@@ -50,6 +50,6 @@ describe("a place's rail, stacked above the work under 1024 px", () => {
   const shell = readFileSync(path.resolve(__dirname, "AdminGardenShell.tsx"), "utf8");
   it("takes the gutter on its right as well as its left, and drops the right one once it sits beside the work", () => {
     // Measured at 360 px in Chromium: the Greenhouse rail's search field ran to the screen's edge, its voice button 8 px past it.
-    expect(shell).toMatch(/\[&_\.kit-rail\]:pl-4 [^"]*\[&_\.kit-rail\]:pr-4 [^"]*sm:\[&_\.kit-rail\]:pr-6 [^"]*lg:\[&_\.kit-rail\]:pr-0/);
+    expect(shell).toMatch(/className="\[&_\.kit-rail\]:px-4 sm:\[&_\.kit-rail\]:px-6 lg:\[&_\.kit-rail\]:pr-0 lg:\[&_\.kit-rail\]:pt-6"/);
   });
 });

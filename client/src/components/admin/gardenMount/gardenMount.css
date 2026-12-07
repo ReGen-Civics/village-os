@@ -21,7 +21,7 @@
  * A row holding "More rooms" keeps wrapping: that fold opens in place, and in a line that scrolls it would open sideways.
  */
 @media (max-width: 47.99rem) {
-  [data-garden-place] > nav:not(:has(> details)) {
+  :is([data-garden-place], [data-garden-place-head]) > nav:not(:has(> details)) {
     flex-wrap: nowrap;
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -29,6 +29,10 @@
     margin-inline: -1rem;
     padding-inline: 1rem;
   }
-  [data-garden-place] > nav:not(:has(> details))::-webkit-scrollbar { display: none; }
-  [data-garden-place] > nav:not(:has(> details)) > * { flex: none; white-space: nowrap; }
+  :is([data-garden-place], [data-garden-place-head]) > nav:not(:has(> details))::-webkit-scrollbar { display: none; }
+  :is([data-garden-place], [data-garden-place-head]) > nav:not(:has(> details)) > * { flex: none; white-space: nowrap; }
+}
+/* From 640 the place's gutter is 24 px (sm:px-6), so the line reaches the edge by that much. */
+@media (min-width: 40rem) and (max-width: 47.99rem) {
+  :is([data-garden-place], [data-garden-place-head]) > nav:not(:has(> details)) { margin-inline: -1.5rem; padding-inline: 1.5rem; }
 }

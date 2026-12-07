@@ -106,6 +106,24 @@ describe("KitPage", () => {
     expect(container.querySelector("[data-kit-rail]")).not.toBeNull();
     expect(container.querySelector("[data-kit-work]")!.hasAttribute("data-rail")).toBe(true);
   });
+
+  it("draws the place's head first, then the rail, then the work, so a phone reads the name before the rail (mobile pass, 7 Dec 2026)", () => {
+    const { container } = render(page({ head: <h2>The Store</h2>, rail: <nav aria-label="Ways in">Ways in</nav> }));
+    const work = container.querySelector("[data-kit-work]")!;
+    expect(work.hasAttribute("data-head")).toBe(true);
+    expect(Array.from(work.children).map((c) => c.className)).toEqual(["kit-head", "kit-rail", "kit-reading"]);
+    // CONTROL: no head, no head box and no head layout.
+    cleanup();
+    const bare = render(page({ rail: <nav aria-label="Ways in">Ways in</nav> })).container.querySelector("[data-kit-work]")!;
+    expect(bare.hasAttribute("data-head")).toBe(false);
+    expect(bare.querySelector("[data-kit-head]")).toBeNull();
+  });
+
+  it("from 1024 runs the rail beside both the head and the reading column, and keeps one column below", () => {
+    expect(css).toMatch(/\.kit-work\[data-head\] \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/);
+    const wide = css.slice(css.indexOf("@media (min-width: 64rem) {\n  .kit-work[data-rail][data-head]"));
+    expect(wide).toMatch(/grid-template-areas: "rail head" "rail reading";/);
+  });
 });
 
 describe("KitPage inside the shell", () => {

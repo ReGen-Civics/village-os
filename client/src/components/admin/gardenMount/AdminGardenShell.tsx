@@ -336,7 +336,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const navHere = `${ground ?? ""}|${tab ?? ""}|${openView?.view ?? ""}`;
   useEffect(() => {
     if (!phone || typeof document === "undefined") return;
-    for (const here of Array.from(document.querySelectorAll<HTMLElement>("[data-garden-place] > nav [aria-current='page']"))) {
+    for (const here of Array.from(document.querySelectorAll<HTMLElement>(":is([data-garden-place], [data-garden-place-head]) > nav [aria-current='page']"))) {
       const line = here.closest("nav");
       if (!line || line.scrollWidth <= line.clientWidth) continue;
       const a = here.getBoundingClientRect();
@@ -376,29 +376,14 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
       ? { name: t({ message: "The Desk", context: "admin header, the Desk lens on the garden's home" }), help: t({ message: "Every place as a list. Open one to work there.", context: "admin header, the Desk lens on the garden's home" }) }
       : null;
 
-  // What the person works on: the map on the grounds, or the place with its row and its page.
-  const work = (
+  // THE PLACE'S HEAD: its name and its row of rooms. In the kit it is KitPage's `head`, so on a phone it stands ABOVE the
+  // place's rail (Find in the place, its filters), then the work; beside the rail from 1024 it heads the reading column as
+  // before. The designs all ask for it ("Find first under the name", "the filter behind one button"); the phone used to
+  // draw the rail first, so the work began up to 1,274 px down the page. Outside the kit it stays at the top of the section.
+  // On a phone the header already names the place and its line, so the name here is kept for a screen reader only.
+  const placeHead = ground ? (
     <>
-        {ground === null ? (
-          // A plain block, never a flex column: the map binds itself to one screen with auto side margins, and an
-          // item with auto margins in a flex column is not stretched, so the land had no width and every building
-          // drew 0 wide. `w-full` gives it the width to fill. `--gd-grounds-above` is what stands above the map
-          // (Admin's header, the band and this section's padding), so the land ends above the fold.
-          <section
-            aria-label={t({ message: "The grounds", context: "admin garden, home" })}
-            className="block p-4 sm:p-6"
-            data-garden-home={lens}
-          >
-            {lens === "grounds" ? (
-              // The frame lane's two-thirds grounds: the map, and under it the first things waiting on this person.
-              <GroundsHome grounds={{ places }} needs={{ items: needsItems, seeAll: { onOpen: () => onOpenTab("home") }, ...(needsQuiet ? { quiet: needsQuiet } : {}) }} />
-            ) : (
-              <Desk className="w-full" places={places} />
-            )}
-          </section>
-        ) : (
-          <section aria-labelledby={`${rowLabel}-name`} className="flex flex-col gap-4 p-4 sm:p-6" data-garden-place={ground}>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${placeTitle ? "max-md:sr-only" : ""}`} data-garden-place-name="">
               <div className="min-w-0">
                 {/* Admin's header holds the page's first heading (the open page's name), so the place is the second. */}
                 <h2 id={`${rowLabel}-name`} className="font-display text-2xl leading-tight text-foreground">{placeName}</h2>
@@ -466,6 +451,32 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
               </nav>
             ))}
             {ground && (views.length === 0 || (!openView && tab !== null)) ? afterRow?.(ground) ?? null : null}
+    </>
+  ) : null;
+
+  // What the person works on: the map on the grounds, or the place with its row and its page.
+  const work = (
+    <>
+        {ground === null ? (
+          // A plain block, never a flex column: the map binds itself to one screen with auto side margins, and an
+          // item with auto margins in a flex column is not stretched, so the land had no width and every building
+          // drew 0 wide. `w-full` gives it the width to fill. `--gd-grounds-above` is what stands above the map
+          // (Admin's header, the band and this section's padding), so the land ends above the fold.
+          <section
+            aria-label={t({ message: "The grounds", context: "admin garden, home" })}
+            className="block p-4 sm:p-6"
+            data-garden-home={lens}
+          >
+            {lens === "grounds" ? (
+              // The frame lane's two-thirds grounds: the map, and under it the first things waiting on this person.
+              <GroundsHome grounds={{ places }} needs={{ items: needsItems, seeAll: { onOpen: () => onOpenTab("home") }, ...(needsQuiet ? { quiet: needsQuiet } : {}) }} />
+            ) : (
+              <Desk className="w-full" places={places} />
+            )}
+          </section>
+        ) : (
+          <section aria-labelledby={`${rowLabel}-name`} className={`flex flex-col gap-4 ${find ? "px-4 pb-4 sm:px-6 sm:pb-6" : "p-4 sm:p-6"}`} data-garden-place={ground}>
+            {find ? null : placeHead}
             {openView && View ? (
               // The place's own view, on the garden's night surface: no sheet, and none of Admin's chrome above it.
               <div data-place-page={`${openView.place}:${openView.view}`}>
@@ -491,11 +502,11 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
         {find ? (
         <div style={{ ["--kit-sticky-top" as string]: "10rem", ["--kit-panel-top" as string]: "10rem" }} data-garden-kit="">
         <KitPage
-          // The rail column takes the work's own gutter (24 px from sm up), whoever draws the rail: the shell's, or a
-          // place's own rail that the kit portals into this slot. Below lg the rail stacks full width above the work, so
-          // it takes the gutter on the right too; at 360 px a rail's search field otherwise ran to the screen's edge and
-          // its voice button sat past it.
-          className="[&_.kit-rail]:pl-4 [&_.kit-rail]:pt-4 [&_.kit-rail]:pr-4 sm:[&_.kit-rail]:pl-6 sm:[&_.kit-rail]:pt-6 sm:[&_.kit-rail]:pr-6 lg:[&_.kit-rail]:pr-0"
+          // The rail takes the work's own gutter (16 px, 24 px from sm up), whoever draws it: the shell's, or a place's own
+          // rail that the kit portals into this slot. Under 1024 it stands full width between the place's head and the work,
+          // with the gutter on both sides and the head's gap above it; from 1024 it sits beside the work, level with the head.
+          className="[&_.kit-rail]:px-4 sm:[&_.kit-rail]:px-6 lg:[&_.kit-rail]:pr-0 lg:[&_.kit-rail]:pt-6"
+          head={ground ? <div className="flex flex-col gap-4 px-4 pt-4 sm:px-6 sm:pt-6" data-garden-place-head={ground}>{placeHead}</div> : undefined}
           panel={<SidePanel find={find} guide={dock ?? (guideOn ? <GuideSlot /> : null)} guideOff={guideOff} findLabel={t({ message: "Find anything", context: "admin garden, the side panel's search" })} guideLabel={t({ message: "Your village guide", context: "admin garden, the side panel's guide" })} />}
           panelName={t({ message: "Find and the guide", context: "admin garden, the side panel's name" })}
           panelWidth={panelSize.width}
