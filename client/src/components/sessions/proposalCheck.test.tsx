@@ -35,6 +35,7 @@ function doors(): RoomActions {
     close: ok,
     toolFeedback: ok,
     discard: ok,
+    leave: async () => undefined,
     library: async () => [],
     bringFromLibrary: ok,
     sendTension: ok,

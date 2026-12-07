@@ -137,6 +137,8 @@ export interface RoomActions {
   toolFeedback(text: string, opts?: WriteOptions): Promise<WriteResult>;
   /** DELETE the session: discard an open room, or delete a closed record. Never toasts; the confirm says a refusal itself. */
   discard(): Promise<WriteResult>;
+  /** "I have left": the person reads as away at once. Also said by the page itself when it closes or unmounts. */
+  leave(): Promise<void>;
   /**
    * What this viewer may bring into this open room from the agenda library
    * (shared/sessionLibrary.ts). A read, so it asks for nothing else after it;
@@ -185,6 +187,18 @@ export interface SessionRoom {
   /** Ask for the room now, ignoring the ETag. Resolves to whatever is on screen afterwards. */
   refresh(): Promise<SessionView | null>;
   actions: RoomActions;
+}
+
+/**
+ * "I have left" (POST /:id/leave), sent with keepalive so it still goes out while the page closes. Best effort: a
+ * miss leaves the person here until the presence window runs out, which is what happened before it existed.
+ */
+async function sayLeft(base: string): Promise<void> {
+  try {
+    await gameFetch(`${base}/leave`, { method: "POST", body: "{}", keepalive: true });
+  } catch {
+    /* the window runs out instead */
+  }
 }
 
 /** The tab is in front of somebody. jsdom and an old engine with no API count as yes. */
@@ -385,11 +399,20 @@ export function useSessionRoom(
     const onShow = () => {
       if (tabVisible()) void sayHere();
     };
+    // Closing the page, or the browser putting it away for good, says "I have left" so the room does not wait
+    // out the presence window for somebody who has gone. A locked phone fires no pagehide, so it stays here.
+    const onHide = (e: PageTransitionEvent) => {
+      if (!e.persisted) void sayLeft(base);
+    };
     document.addEventListener("visibilitychange", onShow);
+    window.addEventListener("pagehide", onHide);
     return () => {
       quiet = true;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onShow);
+      window.removeEventListener("pagehide", onHide);
+      // Leaving the room's page inside the app (another page, another room) is leaving too.
+      void sayLeft(base);
     };
   }, [base, enabled, joined, hereMs]);
 
@@ -457,6 +480,9 @@ export function useSessionRoom(
     },
     toolFeedback: (text, opts) => write("POST", "/tool-feedback", { text }, opts),
     discard: () => write("DELETE", "", undefined, { quiet: true }),
+    leave: async () => {
+      if (base) await sayLeft(base);
+    },
     library: async () => {
       if (!base) return null;
       try {

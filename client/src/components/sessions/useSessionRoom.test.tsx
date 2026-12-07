@@ -263,9 +263,29 @@ describe("presence", () => {
     expect(here()).toBe(4);
   });
 
+  // The lead, 7 Dec 2026: a 15 minute window, and leaving says so at once.
+  it("says it has left when the page closes, and when the room's page goes away inside the app", async () => {
+    answer = (c) => (c.method === "POST" ? json({ ok: true }) : json(makeView()));
+    const { unmount } = renderHook(() => useSessionRoom(7, { pollMs: 60_000, hereMs: HERE }));
+    await settle();
+    const left = () => calls.filter((c) => c.url === "/api/sessions/7/leave" && c.method === "POST").length;
+    expect(left()).toBe(0);
+    // A page put in the back-forward cache may come back, so it has not left.
+    window.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: true }));
+    await settle();
+    expect(left()).toBe(0);
+    window.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: false }));
+    await settle();
+    expect(left()).toBe(1);
+    unmount();
+    await settle();
+    expect(left()).toBe(2);
+  });
+
   it("a hidden tab's slowest beat still falls inside the presence window", () => {
     // A browser may hold a hidden tab's timers to one beat a minute.
     expect(PRESENT_WINDOW_MS).toBeGreaterThan(60_000 + HERE_EVERY_MS);
+    expect(PRESENT_WINDOW_MS).toBe(15 * 60_000);
   });
 
   it("says nothing for someone who has not joined", async () => {

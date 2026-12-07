@@ -314,12 +314,21 @@ export function isArrivalScore(v: unknown): v is number {
 /** How often an open room asks whether anything changed. A 304 costs almost nothing. */
 export const ROOM_POLL_MS = 2500;
 /**
- * Someone seen within this window is "here". A page in a hidden tab keeps
- * saying it is here, and a browser may hold a hidden tab's timers to one beat a
- * minute, so the window is wider than that: a tab behind the call never reads
- * as away between two beats (the lead, 7 Dec 2026).
+ * Someone seen within this window is "here" (the lead, 7 Dec 2026: "give it a
+ * 15 min window"). A page keeps saying it is here while it is open, a hidden
+ * tab included, but a locked phone or a backgrounded phone browser stops every
+ * timer, and somebody on the call with their phone in their pocket is still
+ * here. Leaving says so at once: closing the page, leaving the room's page, or
+ * "Leave the room" clears the person's last seen (`markLeft`), so the window
+ * only holds somebody whose page went quiet without leaving.
+ *
+ * What reads it: who is here on the room's page, the card reading, the
+ * template's talking stick and rounds, and the consent tallies, which wait for
+ * everybody here. A person who dropped off the call without closing the page
+ * can hold a round open for up to 15 minutes, unless the facilitator answers
+ * for them; the lead accepted that. The quiet-room close does not read it.
  */
-export const PRESENT_WINDOW_MS = 90_000;
+export const PRESENT_WINDOW_MS = 15 * 60_000;
 /** How often a page in the room says it is still here. */
 export const HERE_EVERY_MS = 20_000;
 
@@ -1421,6 +1430,7 @@ export const ROOM_COPY = {
   failed: "The room is not answering just now. It keeps trying.",
   signedOut: "Your sign-in ended. Sign in again to carry on in the room.",
   allSessions: "All sessions",
+  leaveRoom: "Leave the room",
   writeFailed: "That did not go through. Try again.",
   offline: "Could not reach the village. Try again.",
 
