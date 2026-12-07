@@ -8,6 +8,10 @@
  *   - mark an account as an agent's, or as a person's again
  *   - change which admin paths an agent may call, and who confirms each write
  *
+ * THE DOOR FROM THE NEST (client/src/components/admin/agentDoor.ts): a visit opened as `?tab=players&agent=<id>`
+ * lands on that agent account's row, or on the full-access seat, scrolled into view, focused and outlined. Nothing
+ * here changes for it: it is only where the page opens.
+ *
  * Light-only, like the rest of the admin tabs.
  */
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
@@ -22,6 +26,7 @@ import { PathTree } from "./AgentPathTree";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { mergePastedAgentPaths, type PastedPathsPlan } from "@shared/agentAdmin";
 import { APPROVALS_HREF } from "@shared/approvalInbox";
+import { agentNamedInAddress, agentRowId, FULL_ACCESS_DOOR } from "./agentDoor";
 
 /** The inbox is its own chunk: the tab's first page carries none of it. */
 const ApprovalInbox = lazy(() => import("@/components/approvals/ApprovalInbox"));
@@ -83,6 +88,29 @@ export default function AgentsPanel({ password, players }: { password: string; p
   useEffect(() => {
     void load();
   }, [load]);
+
+  // The door from the Nest: the agent this visit was opened for, read once from the address.
+  const [landed] = useState<string | null>(() => agentNamedInAddress());
+  const ready = agents !== null && paths !== null;
+  useEffect(() => {
+    if (!landed || !ready) return;
+    // The full-access box draws after its own read, so the row is looked for a few times before giving up quietly.
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const land = () => {
+      const el = document.getElementById(agentRowId(landed));
+      if (el) {
+        if (typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "center", behavior: "smooth" });
+        el.focus({ preventScroll: true });
+        return;
+      }
+      if (++tries < 12) timer = setTimeout(land, 150);
+    };
+    land();
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [landed, ready]);
 
   if (agents === null || paths === null) return null;
 
@@ -170,7 +198,14 @@ export default function AgentsPanel({ password, players }: { password: string; p
       <div className="space-y-2 rounded-xl border border-border bg-white p-4">
         {agents.length === 0 && <p className="text-sm text-muted-foreground"><Trans context="AgentsPanel, p">No account is marked as an agent's.</Trans></p>}
         {agents.map((id) => (
-          <div key={id} className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            key={id}
+            id={agentRowId(id)}
+            tabIndex={-1}
+            data-agent-row={id}
+            data-landed={landed === id ? "true" : undefined}
+            className={`-mx-2 flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-1 outline-none ${landed === id ? "ring-2 ring-teal-deep" : ""}`}
+          >
             <span className="text-sm text-foreground">
               {nameOf(id)} <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-foreground"><Trans context="AgentsPanel, span">Agent</Trans></span>
             </span>
@@ -189,7 +224,7 @@ export default function AgentsPanel({ password, players }: { password: string; p
         </div>
       </div>
 
-      <AgentFullAccessPanel password={password} />
+      <AgentFullAccessPanel password={password} landed={landed === FULL_ACCESS_DOOR} />
 
       <div className="space-y-3 rounded-xl border border-border bg-white p-4">
         <p className="text-sm font-semibold text-foreground"><Trans context="AgentsPanel, p">Admin paths an agent may call</Trans></p>

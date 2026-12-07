@@ -146,6 +146,19 @@ describe("Each agent", () => {
     expect(calls.every((c) => c.method === "GET" && (SECTION_READS as readonly string[]).includes(c.url))).toBe(true);
   });
 
+  it("opens each agent's place on Players, and the full-access seat's, by a link that reads and writes nothing", async () => {
+    const calls = server();
+    draw("agents");
+    const card = await screen.findByRole("article", { name: "Ops agent" });
+    const door = within(card).getByRole("link", { name: "Open it on Players" }) as HTMLAnchorElement;
+    expect(door.getAttribute("href")).toBe("/admin?tab=players&agent=ops");
+    expect(within(card).getByText(/^What it may do is changed on Players, by a person\./)).toBeTruthy();
+    const full = screen.getByRole("link", { name: "Open full access on Players" }) as HTMLAnchorElement;
+    expect(full.getAttribute("href")).toBe("/admin?tab=players&agent=full-access");
+    // A link only: every call the view made is still one of its own reads.
+    expect(calls.every((c) => c.method === "GET" && (SECTION_READS as readonly string[]).includes(c.url))).toBe(true);
+  });
+
   it("asks for a reason and once in the page before Stop it, and calls the held stop only on the yes", async () => {
     const calls = server();
     draw("agents");
