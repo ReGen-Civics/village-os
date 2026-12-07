@@ -29,6 +29,8 @@ import NeedsYouNow from "./NeedsYouNow";
 import { fetchWaitingRoleApplications, type RoleApplicationRow } from "./roleApplicationsWaiting";
 import { AllClear, FeelSettings, GentleQuests, WeekRecap } from "./AdminFeel";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg, plural } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
 
 interface Needs {
   /** Said only when the review list holds nothing for this person; otherwise the card says the one count. */
@@ -45,12 +47,11 @@ interface Needs {
  * of 27 Nov 2026, which replaces the ruling of 16 Nov that counted them).
  */
 function needsFrom(listed: number | null, blocking: number): Needs {
-  if (listed === null || listed > 0) return { sentence: "", shape: "dot", word: "Waiting" };
+  if (listed === null || listed > 0) return { sentence: "", shape: "dot", word: i18n._(msg({ message: "Waiting", context: "Home, the card's mark word when something waits" })) };
   if (blocking > 0) {
-    const noun = blocking === 1 ? "thing needs" : "things need";
-    return { sentence: `${blocking} ${noun} you before the village can open.`, shape: "cross", word: "Needs you" };
+    return { sentence: i18n._(msg({ message: plural(blocking, { one: "# thing needs you before the village can open.", other: "# things need you before the village can open." }), context: "Home, the card's sentence when something blocks the opening" })), shape: "cross", word: i18n._(msg({ message: "Needs you", context: "Home, the card's mark word when something blocks the opening" })) };
   }
-  return { sentence: "Nothing is waiting on you.", shape: "tick", word: "All clear" };
+  return { sentence: i18n._(msg({ message: "Nothing is waiting on you.", context: "Home, the card's sentence when nothing waits" })), shape: "tick", word: i18n._(msg({ message: "All clear", context: "Home, the card's mark word when nothing waits" })) };
 }
 
 const MARK = "inline-block h-3 w-3 border-2 border-current";
@@ -99,7 +100,7 @@ export default function HomeBase({
       setUpdated(new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
       window.dispatchEvent(new Event("admin:today-ready"));
     }).catch(() => {
-      setProblem("This did not load. Try again in a moment.");
+      setProblem(t({ message: "This did not load. Try again in a moment.", context: "Home, shown when the card did not load" }));
       window.dispatchEvent(new Event("admin:today-ready"));
     });
   };
@@ -160,7 +161,7 @@ export default function HomeBase({
       ) : (
         <p className="text-base text-gray-600"><Trans context="HomeBase, p">Reading what is waiting...</Trans></p>
       )}
-      {!problem && needs && <RoleApplicationsList rows={roleApps} heading="Role proposals waiting" />}
+      {!problem && needs && <RoleApplicationsList rows={roleApps} heading={t({ message: "Role proposals waiting", context: "Home, heading of the waiting role applications list" })} />}
       {/* How roles are going, its own page (the lead, 27 Nov 2026: "add this to admin here as a button to see this
           information"). Always offered, whether or not an application waits. */}
       <p>
@@ -216,7 +217,7 @@ export default function HomeBase({
             if (e.target.checked) onOpenTab("submissions");
           }}
         />
-        Start on the form list instead
+        <Trans context="Home, checkbox label for starting on the form list">Start on the form list instead</Trans>
       </label>
     </div>
   );

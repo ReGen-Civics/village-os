@@ -54,7 +54,7 @@ export default function AdminMobileNav({
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const current = groups.flatMap((g) => g.items).find((item) => item.key === activeTab)?.label ?? "Sections";
+  const current = groups.flatMap((g) => g.items).find((item) => item.key === activeTab)?.label ?? t({ message: "Sections", context: "admin bottom bar, fallback label for the menu button" });
 
   return (
     <div className="lg:hidden">
