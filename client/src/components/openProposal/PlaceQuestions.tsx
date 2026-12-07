@@ -110,7 +110,8 @@ export default function PlaceQuestions<V extends PlaceValue>({ value, onChange, 
             data-answered={years == null ? "false" : "true"}
           />
           <output htmlFor={`${idPrefix}-experience`} className="w-32 shrink-0 text-sm font-semibold text-foreground" data-place-years="">
-            {years == null ? t({ message: "Not yet", context: "proposal form, years of experience, before it is moved, beside the slider" }) : yearsSaid(years)}
+            {/* "Not yet" read as an answer (7 Dec 2026 walk): someone new to the work left it there and was told to answer. */}
+            {years == null ? t({ message: "Move the slider", context: "proposal form, years of experience, before it is moved, beside the slider" }) : yearsSaid(years)}
           </output>
         </div>
       </div>

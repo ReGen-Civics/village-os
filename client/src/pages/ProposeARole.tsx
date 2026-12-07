@@ -71,6 +71,7 @@ import { Beside, goToProblem, roleFromLink, showRoleInAddress, targetFor, type F
 import type { ExtraRole } from "@/components/fireflyPath/MoreRoles";
 import { LazyStateNote } from "@/components/ComingSoonLazy";
 import { useOptionalAuth } from "@/contexts/AuthContext";
+import { useIdentityPrefill } from "@/components/fireflyPath/useIdentityPrefill";
 import { readStoredJson, removeStored, writeStoredJson } from "@/lib/safeStorage";
 import { useFocusedFieldInView, useKeyboardInset } from "@/lib/keyboardInset";
 import { IKIGAI_KEY, ikigaiFromStored, whyFromIkigai } from "@shared/roleDiscover";
@@ -260,12 +261,8 @@ export default function ProposeARole() {
     if (words) setWhy((w) => w || words);
   }, []);
 
-  // A guest who is signed in: their own name and address, which they can still change.
-  useEffect(() => {
-    if (!me) return;
-    setName((n) => n || String(me.name ?? ""));
-    setEmail((e) => e || String(me.email ?? ""));
-  }, [me]);
+  // Who is applying, filled in once and theirs to change: a signed-in guest, or a visitor from the portal (7 Dec 2026).
+  useIdentityPrefill(me, setName, setEmail);
 
   // THE SAVED DRAFT, read back once the role is known: the words, the step they were on. Never references or files.
   useEffect(() => {

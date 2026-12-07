@@ -22,6 +22,10 @@
  * A LINK TO A PIECE OPENS ITS TAB: `#rewards` or `#piece-rewards` (a piece's key) and `#you` (a tab's key) open
  * the tab that holds it, on arrival and when the hash changes, and bring that piece's heading into view.
  *
+ * THE LAST PIECE NEVER ENDS IN NOTHING (an applicant on 7 Dec 2026: "I'm unsure where is the apply or next button"). On
+ * the last tab the slot Next held carries the host's `finish`, the card's own act, so a reader who walked every piece
+ * finds the way on where they stopped reading.
+ *
  * THE RAIL SAYS IT SCROLLS (screenshot check of 1.3.38): on a phone only two or three of the five tabs fit, so the
  * rail fades at whichever edge has more tabs past it, with a chevron, and the fade goes once the rail reaches that end.
  */
@@ -91,7 +95,7 @@ export function railEdges(scrollLeft: number, clientWidth: number, scrollWidth: 
   return { before: scrollLeft > 1, after: scrollLeft + clientWidth < scrollWidth - 1 };
 }
 
-export default function RolePieces({ pieces, tabs, level, after, marks, initial = 0, initialAll = false }: { pieces: RolePiece[]; tabs?: readonly PieceTab[]; level: Level; after?: (key: string) => ReactNode; marks?: (key: string) => number; initial?: number; initialAll?: boolean }) {
+export default function RolePieces({ pieces, tabs, level, after, marks, initial = 0, initialAll = false, finish }: { pieces: RolePiece[]; tabs?: readonly PieceTab[]; level: Level; after?: (key: string) => ReactNode; marks?: (key: string) => number; initial?: number; initialAll?: boolean; /** Drawn in Next's place on the last tab, and under every piece when all are open. */ finish?: ReactNode }) {
   const { t } = useLingui();
   const base = useId().replace(/[^a-zA-Z0-9]/g, "");
   // A host builds its pieces afresh on every render, so effects key on the tabs' shape, never on the array.
@@ -327,9 +331,18 @@ export default function RolePieces({ pieces, tabs, level, after, marks, initial 
               {t({ message: `Next: ${next.tab}`, context: "role card: the next piece, by its short name" })}
               <ChevronRight className="size-4" aria-hidden="true" />
             </button>
+          ) : finish ? (
+            <div className="min-w-0 justify-self-end" data-piece-finish="">
+              {finish}
+            </div>
           ) : (
             <span />
           )}
+        </div>
+      )}
+      {all && finish && (
+        <div className="flex justify-end border-t border-border pt-4" data-piece-finish="">
+          {finish}
         </div>
       )}
     </div>
