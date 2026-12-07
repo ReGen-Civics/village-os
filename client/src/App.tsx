@@ -320,6 +320,7 @@ const SessionSeason = lazyPage(() => import("./pages/SessionSeason"));
 // A fresh start for one device, by a link we hand to a stuck member (lib/deviceReset.ts).
 const Reset = lazyPage(() => import("./pages/Reset"));
 const VisitorProfile = lazyPage(() => import("./pages/VisitorProfile"));
+const VisitorCharacters = lazyPage(() => import("./pages/VisitorCharacters"));
 const VisitorSignIn = lazyPage(() => import("./pages/VisitorSignIn"));
 
 /**
@@ -527,6 +528,7 @@ function Router() {
       <Route path="/login" component={Login} />
       {/* A visitor's own profile and their way back in (shared/visitorProfile.ts). The sign-in is open; the profile stands behind the entrance. */}
       <Route path="/visitor/sign-in" component={VisitorSignIn} />
+      <Route path="/visitor/characters" component={VisitorCharacters} />
       <Route path="/visitor" component={VisitorProfile} />
       {/* A connector's sign-in (addendum v6, B4): the member allows or refuses. */}
       <Route path="/oauth/authorize" component={OAuthAuthorize} />

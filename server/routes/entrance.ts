@@ -69,6 +69,8 @@ export { pageBehindEntrance } from "../../shared/entrance";
 
 export interface EntranceRouteDeps {
   getPool(): Pool;
+  /** The uploads volume, for a verified visitor's photo (server/routes/visitorLook.ts). */
+  uploadsDir?: string;
   authedUser(req: Request): Promise<any | null>;
   boolVar(key: string): boolean;
   stringVar(key: string): string;
@@ -602,6 +604,7 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
     escapeHtml: deps.mail.escapeHtml,
     projectName: deps.mail.projectName,
     origin: () => (deps.mail.origin ? deps.mail.origin() : ""),
+    uploadsDir: deps.uploadsDir,
   });
 
   // Send everyone who asked for updates and has not reached the email list yet (a first setup, or a failed call).
