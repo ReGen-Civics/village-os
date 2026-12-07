@@ -72,11 +72,11 @@ export default function VoteHere({ token, isFounder, carried, onChanged }: { tok
     fetch(`${API_BASE}/admin/launch/propose`, { method: "POST", headers: authHeaders(token, { "Content-Type": "application/json" }), body: JSON.stringify({ slate }) })
       .then(async (r) => {
         const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(d.message ?? d.error ?? "Refused");
+        if (!r.ok) throw new Error(d.message ?? d.error ?? t({ message: "Refused", context: "road to launch, opening the launch vote: the server refused and gave no reason" }));
         load();
         onChanged();
       })
-      .catch((e) => setRefusal(String(e?.message ?? "The vote did not open.")))
+      .catch((e) => setRefusal(String(e?.message ?? t({ message: "The vote did not open.", context: "road to launch, opening the launch vote: it failed with no message" }))))
       .finally(() => setBusy(false));
   };
 
