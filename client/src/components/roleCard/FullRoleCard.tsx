@@ -211,7 +211,7 @@ export default function FullRoleCard({ seat: givenSeat, circleName = null, regis
     };
   }, [id, locale]);
 
-  const village = useVillageName("The village");
+  const village = useVillageName(t({ message: "The village", context: "role card, the village's name before it is known" }));
   // Mid-sentence, before the config lands: "What the village needs from you".
   const villageInSentence = useVillageName();
   // The card in the reader's language where it has been translated (Rye, 15 Nov 2026), English elsewhere.

@@ -1,0 +1,1054 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/dashModel.ts
+msgctxt "treasury panel, earned by moon: a row for an older moon, the count of moons back"
+msgid "{ago} moons ago"
+msgstr "hace {ago} lunas"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/dashModel.ts
+msgctxt "treasury panel, earned by moon: the current moon's row"
+msgid "This moon"
+msgstr "Esta luna"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/dashModel.ts
+msgctxt "treasury panel, earned by moon: the row for the moon before this one"
+msgid "Last moon"
+msgstr "La luna pasada"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/LevelUpMoment.tsx
+msgctxt "level-up moment, heading when no door opened: the member's first name, then a line"
+msgid "{first}, the village saw what you carried."
+msgstr "{first}, la aldea vio lo que usted llevó."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/PartiesCard.tsx
+msgctxt "profile parties card, screen reader: how many unread messages a party has"
+msgid "{0} unread"
+msgstr "{0} sin leer"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/PartiesCard.tsx
+msgctxt "profile parties card: a party member with no name on file"
+msgid "A member"
+msgstr "Un miembro"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/PartiesCard.tsx
+msgctxt "profile parties card: a party with no message yet"
+msgid "Nobody has written yet"
+msgstr "Todavía nadie ha escrito"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/PartiesCard.tsx
+msgctxt "profile parties card: a party's title when its chat has none"
+msgid "Shared work"
+msgstr "Trabajo compartido"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/PartiesCard.tsx
+msgctxt "profile parties card: the last line of a party was written by the viewer"
+msgid "You"
+msgstr "Usted"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, a task's due date: a day further off, the date"
+msgid "Due {date}"
+msgstr "Vence el {date}"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, a task's due date: due today"
+msgid "Due today"
+msgstr "Vence hoy"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, a task's due date: due tomorrow"
+msgid "Due tomorrow"
+msgstr "Vence mañana"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, a task's due date: the date has passed"
+msgid "Overdue"
+msgstr "Vencido"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, asks card: a blocking ask waits"
+msgid "Someone is stuck on you"
+msgstr "Alguien está detenido por usted"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, asks card: how many asks wait"
+msgid "{0, plural, one {One ask waiting on you} other {# asks waiting on you}}"
+msgstr "{0, plural, one {Una solicitud espera por usted} other {# solicitudes esperan por usted}}"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, asks card: kicker"
+msgid "Asked of you"
+msgstr "Se le pide a usted"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, asks card: link"
+msgid "Open your asks"
+msgstr "Abrir sus solicitudes"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, asks card: the count of blocking asks, then the link"
+msgid "{0} blocking · Open your asks"
+msgstr "{0} bloqueando · Abrir sus solicitudes"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, consent card: days left in the circle's window"
+msgid "{left, plural, one {# day left} other {# days left}}"
+msgstr "{left, plural, one {Queda # día} other {Quedan # días}}"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, consent card: kicker"
+msgid "Your consent"
+msgstr "Su consentimiento"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, consent card: link"
+msgid "Consent or object"
+msgstr "Consentir u objetar"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, consent card: link, and how many more consents wait"
+msgid "Consent or object · {more} more waiting"
+msgstr "Consentir u objetar · {more} más esperan"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, consent card: the circle's window closes today"
+msgid "closes today"
+msgstr "cierra hoy"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, count line: how many things wait"
+msgid "{waiting, plural, one {# thing waiting on you} other {# things waiting on you}}"
+msgstr "{waiting, plural, one {# cosa espera por usted} other {# cosas esperan por usted}}"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, count line: nothing waits"
+msgid "Nothing is waiting on you"
+msgstr "Nada espera por usted"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, empty state"
+msgid "Nothing waits on you today. Your tasks and roles are below."
+msgstr "Hoy nada espera por usted. Sus tareas y roles están más abajo."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, empty state while steps wait"
+msgid "Your steps before your role starts are in the card above."
+msgstr "Sus pasos antes de que empiece su rol están en la tarjeta de arriba."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, messages card: how many unread"
+msgid "{0} unread"
+msgstr "{0} sin leer"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, messages card: title when the conversation has none"
+msgid "Your messages"
+msgstr "Sus mensajes"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, quest work card: how many pieces of work wait"
+msgid "{0} quests turned in"
+msgstr "{0} misiones entregadas"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, quest work card: kicker"
+msgid "Work to check"
+msgstr "Trabajo por revisar"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, quest work card: link"
+msgid "Read it and consent · Open the review page"
+msgstr "Léalo y dé su consentimiento · Abrir la página de revisión"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, quest work card: one piece of work waits, no title"
+msgid "One quest turned in"
+msgstr "Una misión entregada"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, session card: kicker, then when it starts"
+msgid "Live session · {0}"
+msgstr "Sesión en vivo · {0}"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, session card: link"
+msgid "Add to the agenda"
+msgstr "Agregar a la agenda"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, tasks card: how many session tasks wait"
+msgid "{0, plural, one {One task from your sessions} other {# tasks from your sessions}}"
+msgstr "{0, plural, one {Una tarea de sus sesiones} other {# tareas de sus sesiones}}"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, tasks card: kicker when no task has a date"
+msgid "Waiting on you"
+msgstr "Espera por usted"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TodayStrip.tsx
+msgctxt "today strip, tasks card: link"
+msgid "Open your task board"
+msgstr "Abrir su tablero de tareas"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, a holding's heading"
+msgid "Investments"
+msgstr "Inversiones"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, a holding's heading"
+msgid "Reservations"
+msgstr "Reservaciones"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, a holding's heading"
+msgid "Ventures"
+msgstr "Emprendimientos"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, a purse: what it earned this moon"
+msgid "+{amount} this moon"
+msgstr "+{amount} esta luna"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, cash owed: all lines claimed"
+msgid "{done, plural, one {Claimed # line. The treasurer sees them now.} other {Claimed # lines. The treasurer sees them now.}}"
+msgstr "{done, plural, one {Reclamó # línea. La tesorería ya la ve.} other {Reclamó # líneas. La tesorería ya las ve.}}"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, cash owed: some lines did not claim"
+msgid "Claimed {done} of {asked}. Try the rest again."
+msgstr "Reclamó {done} de {asked}. Intente de nuevo con el resto."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, cash purse: button"
+msgid "Claim all"
+msgstr "Reclamar todo"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, cash purse: button while claiming"
+msgid "Claiming…"
+msgstr "Reclamando…"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, cash purse: heading"
+msgid "Cash owed to you"
+msgstr "Efectivo que se le debe"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, cash purse: how many lines wait"
+msgid "{0, plural, one {# line waiting} other {# lines waiting}}"
+msgstr "{0, plural, one {# línea esperando} other {# líneas esperando}}"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, cash purse: nothing owed"
+msgid "Nothing owed to you yet"
+msgstr "Todavía no se le debe nada"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, cash purse: the amount when nothing is owed"
+msgid "None"
+msgstr "Ninguno"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, cash purse: the amount when the currency is unknown, a count of lines"
+msgid "{0} lines"
+msgstr "{0} líneas"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, cash purse: what this money is"
+msgid "Real money the village pays you by bank transfer. The Treasurer marks it paid here when it is sent."
+msgstr "Dinero real que la aldea le paga por transferencia bancaria. La Tesorería lo marca como pagado aquí cuando se envía."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, cash status: lines claimed"
+msgid "Claimed"
+msgstr "Reclamado"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, cash status: lines owed"
+msgid "Owed"
+msgstr "Adeudado"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, cash status: lines paid"
+msgid "Paid"
+msgstr "Pagado"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, earned by moon: cash that came due and is still owed"
+msgid "{money} cash owed"
+msgstr "{money} en efectivo por pagar"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, earned by moon: cash that came due and was paid"
+msgid "{money} cash, paid"
+msgstr "{money} en efectivo, pagado"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, earned by moon: heading"
+msgid "By moon"
+msgstr "Por luna"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, earned by moon: no cash came due in the moon"
+msgid "No cash"
+msgstr "Sin efectivo"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, heading"
+msgid "What you hold"
+msgstr "Lo que usted tiene"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, heading above quests in hand"
+msgid "Coming when you finish"
+msgstr "Por llegar cuando termine"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, heading above the newest ledger lines"
+msgid "Latest in your ledger"
+msgstr "Lo último en su libro de cuentas"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, investments held: how many are on record"
+msgid "{0} on record"
+msgstr "{0} registradas"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, kicker above the heading"
+msgid "Your treasury"
+msgstr "Su tesorería"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, recognition purse: under the amount received"
+msgid "received this cycle"
+msgstr "recibido este ciclo"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/TreasuryPanel.tsx
+msgctxt "treasury panel, ventures: how many are open, then their names"
+msgid "{open} open: {names}"
+msgstr "{open} abiertos: {names}"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions army, small card: how many items wait for the member"
+msgid "{0} waiting"
+msgstr "{0} esperando"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions army, small card: nothing waits"
+msgid "all clear"
+msgstr "todo despejado"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions card, foot line: nothing was done this week"
+msgid "Nothing done with your yes this week yet."
+msgstr "Todavía no se ha hecho nada con su sí esta semana."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions card, foot line: what was done this week, as a list of counts"
+msgid "Done this week with your yes: {done}."
+msgstr "Hecho esta semana con su sí: {done}."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions card, heading over the drafts"
+msgid "Drafts waiting for your yes · {openDrafts}"
+msgstr "Borradores que esperan su sí · {openDrafts}"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions chat, screen reader: a line the member wrote"
+msgid "You"
+msgstr "Usted"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions chat: the member's agreement did not save"
+msgid "That did not save."
+msgstr "Eso no se guardó."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions chat: the message did not send"
+msgid "That did not send."
+msgstr "Eso no se envió."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions section: shown to someone who is not a member yet"
+msgid "Companions open when you become a member of the village."
+msgstr "Los acompañantes se abren cuando usted se hace miembro de la aldea."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions section: the read failed"
+msgid "Your companions could not be read just now."
+msgstr "Sus acompañantes no se pudieron leer en este momento."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a draft: any other state, named"
+msgid "This draft {0}."
+msgstr "Este borrador {0}."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a draft: the decline did not go through"
+msgid "That did not go through."
+msgstr "Eso no se completó."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a draft: the door the yes opens refused it"
+msgid "That door said no."
+msgstr "Esa puerta dijo que no."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a draft: the member declined it"
+msgid "Declined. Nothing happened, and {name} was told."
+msgstr "Rechazado. No pasó nada, y se le avisó a {name}."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a draft: the yes button when the draft names none"
+msgid "Yes"
+msgstr "Sí"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a draft: the yes went through"
+msgid "Done. It went through its own door, with this source."
+msgstr "Listo. Pasó por su propia puerta, con esta fuente."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a draft's editable field: a description"
+msgid "What it is"
+msgstr "Qué es"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a draft's editable field: a message body"
+msgid "Message"
+msgstr "Mensaje"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a draft's editable field: a note"
+msgid "Note"
+msgstr "Nota"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a draft's editable field: a title"
+msgid "Title"
+msgstr "Título"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a draft's editable field: an amount"
+msgid "Amount"
+msgstr "Monto"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a draft's editable field: an email subject"
+msgid "Subject"
+msgstr "Asunto"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a draft's editable field: an RSVP answer"
+msgid "Your answer (going, maybe or declined)"
+msgstr "Su respuesta (voy, quizás o no voy)"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a draft's editable field: free text"
+msgid "Text"
+msgstr "Texto"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a draft's editable field: the first step"
+msgid "First step"
+msgstr "Primer paso"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a draft's editable field: the member's words"
+msgid "Your words"
+msgstr "Sus palabras"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a draft's kicker when it has no kind"
+msgid "Draft"
+msgstr "Borrador"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a draft's kicker: when it is due"
+msgid "due {due}"
+msgstr "vence {due}"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a question: any other state, named"
+msgid "This question {0}."
+msgstr "Esta pregunta {0}."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a question: it was answered"
+msgid "Answered. {name} has it."
+msgstr "Respondida. {name} la tiene."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a question: the answer did not go through"
+msgid "That did not go through."
+msgstr "Eso no se completó."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a question: the member handed it back"
+msgid "Handed back. {name} was told."
+msgstr "Devuelta. Se le avisó a {name}."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, a question's kicker, when someone is waiting on it"
+msgid "Question {n} of {of} · someone is waiting on this"
+msgstr "Pregunta {n} de {of} · alguien está esperando esto"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, customize: how many questions a companion may ask in a day"
+msgid "Questions a day"
+msgstr "Preguntas al día"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, customize: move a companion down the list, screen reader"
+msgid "Move {0} later"
+msgstr "Mover a {0} más abajo"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, customize: move a companion up the list, screen reader"
+msgid "Move {0} earlier"
+msgstr "Mover a {0} más arriba"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, customize: the change did not save"
+msgid "That did not save."
+msgstr "Eso no se guardó."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, customize: tick to let a companion rest"
+msgid "Resting"
+msgstr "En reposo"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, customize: which engine a companion speaks through"
+msgid "Engine"
+msgstr "Motor"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, the look editor: a portrait button, screen reader"
+msgid "Your {portraitKey} portrait"
+msgstr "Su retrato {portraitKey}"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, the look editor: tab for a forged portrait"
+msgid "Forge"
+msgstr "Forjar"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, the look editor: tab for an uploaded portrait"
+msgid "Upload"
+msgstr "Subir"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, the look editor: tab for choosing a pet"
+msgid "Choose"
+msgstr "Elegir"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, the look editor: tab for painted nature art"
+msgid "Painted"
+msgstr "Pintado"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions, the look editor: the look did not save"
+msgid "That did not save."
+msgstr "Eso no se guardó."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions: an engine that is not connected yet, after a comma"
+msgid "{engine}, not connected yet"
+msgstr "{engine}, aún no conectado"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "companions: an engine's chip when it is not connected yet"
+msgid "{engine} · not connected yet"
+msgstr "{engine} · aún no conectado"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/profileDash/YourCompanions.tsx
+msgctxt "YourCompanions, p"
+msgid "Question {n} of {of}"
+msgstr "Pregunta {n} de {of}"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/road/SpringHere.tsx
+msgctxt "road to launch, the Spring plot: the keys could not be read"
+msgid "The village's keys could not be read. Sign in again and try once more."
+msgstr "No se pudieron leer las llaves de la aldea. Inicie sesión de nuevo e intente otra vez."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/road/VoteHere.tsx
+msgctxt "road to launch, opening the launch vote: it failed with no message"
+msgid "The vote did not open."
+msgstr "La votación no se abrió."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/road/VoteHere.tsx
+msgctxt "road to launch, opening the launch vote: the server refused and gave no reason"
+msgid "Refused"
+msgstr "Rechazado"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleCard/FullRoleCard.tsx
+msgctxt "role card, the village's name before it is known"
+msgid "The village"
+msgstr "La aldea"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleDraft/IkigaiDoor.tsx
+msgctxt "role draft, the guide could not answer"
+msgid "The guide can't answer right now. Everything here works without it."
+msgstr "La guía no puede responder en este momento. Todo lo de aquí funciona sin ella."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleEdit/roleEditApi.ts
+msgctxt "role editor, a call that failed with no sentence from the server"
+msgid "That did not work. Try again in a moment."
+msgstr "Eso no funcionó. Intente de nuevo en un momento."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/BringInRole.tsx
+msgctxt "role proposal, bring in a description: the village's name before it is known"
+msgid "This village"
+msgstr "Esta aldea"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/OwnAiPrompt.tsx
+msgctxt "role proposal, design a role with one's own AI: the village's name before it is known"
+msgid "This village"
+msgstr "Esta aldea"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/proposalApi.ts
+msgctxt "role proposals, a call that never reached the server"
+msgid "That did not reach the server. Try again."
+msgstr "Eso no llegó al servidor. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/proposalWords.ts
+msgctxt "role proposal, the title of step 1"
+msgid "Pick your roles"
+msgstr "Elija sus roles"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/proposalWords.ts
+msgctxt "role proposal, the title of the last step"
+msgid "Share and submit"
+msgstr "Compartir y enviar"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/proposalWords.ts
+msgctxt "role proposal, the title of the optional step after the roles"
+msgid "Beyond the role"
+msgstr "Más allá del rol"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/proposalWords.ts
+msgctxt "role proposal, the title of the preview step"
+msgid "Preview your card"
+msgstr "Vea su tarjeta"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/proposalWords.ts
+msgctxt "role proposal, the title of the season step"
+msgid "Your season"
+msgstr "Su temporada"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/proposalWords.ts
+msgctxt "role proposal, the title of the step for each role's words"
+msgid "Each role's words"
+msgstr "Las palabras de cada rol"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/proposalWords.ts
+msgctxt "role proposal, the title of the terms step"
+msgid "Terms and review dates"
+msgstr "Términos y fechas de revisión"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/QuickPath.tsx
+msgctxt "role proposal, the quick path or all the steps: the group of two buttons, screen reader"
+msgid "{quick} or {full}"
+msgstr "{quick} o {full}"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: addsRole"
+msgid "Adds this role to your proposal"
+msgstr "Agrega este rol a su propuesta"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: backToPosted"
+msgid "Back to the posted words"
+msgstr "Volver a las palabras publicadas"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: bringIn"
+msgid "Bring in a description of your role"
+msgstr "Traiga una descripción de su rol"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: bringInLede"
+msgid "A document about your role, its words pasted here, or a Google Doc link. A role card fills your draft directly."
+msgstr "Un documento sobre su rol, sus palabras pegadas aquí, o un enlace de Google Doc. Una tarjeta de rol llena su borrador directamente."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: checkFirst"
+msgid "Check these first"
+msgstr "Revise esto primero"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: chooseFile"
+msgid "Choose a file"
+msgstr "Elegir un archivo"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: copied"
+msgid "Copied"
+msgstr "Copiado"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: copyBoth"
+msgid "Copy the prompt with your words"
+msgstr "Copiar el mensaje con sus palabras"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: copyFailed"
+msgid "Copy did not work. Open the prompt below, select it and copy it."
+msgstr "No se pudo copiar. Abra el mensaje de abajo, selecciónelo y cópielo."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: copyPrompt"
+msgid "Copy the prompt"
+msgstr "Copiar el mensaje"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: download"
+msgid "Download my card as text"
+msgstr "Descargar mi tarjeta como texto"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: downloadFailed"
+msgid "The card did not download. Try again."
+msgstr "La tarjeta no se descargó. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: downloadLine"
+msgid "Your card in the role card format, to keep, edit, or take to your own AI."
+msgstr "Su tarjeta en el formato de tarjeta de rol, para guardarla, editarla o llevarla a su propia IA."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: fallback"
+msgid "{village} reads the role card format directly. Paste your description into your own AI with the prompt below, then bring back what it gives you."
+msgstr "{village} lee el formato de tarjeta de rol directamente. Pegue su descripción en su propia IA con el mensaje de abajo y luego traiga de vuelta lo que le dé."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: fetchLink"
+msgid "Bring it in"
+msgstr "Traerlo"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: fileHint"
+msgid ".docx, .pdf, .md or .txt, up to 5 MB."
+msgstr ".docx, .pdf, .md o .txt, hasta 5 MB."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: fill"
+msgid "Fill my draft"
+msgstr "Llenar mi borrador"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: filled"
+msgid "Your draft is filled. Changed words show in gold below."
+msgstr "Su borrador está lleno. Las palabras cambiadas se ven en dorado abajo."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: fillsLede"
+msgid "Untick anything you want to keep as it is. What you keep shows in gold, as every change does."
+msgstr "Desmarque lo que quiera dejar como está. Lo que deje se ve en dorado, como todo cambio."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: fix"
+msgid "Fix this in the card above, then read it again."
+msgstr "Corrija esto en la tarjeta de arriba y luego léala de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: fromFile"
+msgid "A file"
+msgstr "Un archivo"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: fromLink"
+msgid "Google Doc"
+msgstr "Google Doc"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: fromPaste"
+msgid "Paste"
+msgstr "Pegar"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: guideReads"
+msgid "{guide} will read it, and suggest what to fill."
+msgstr "{guide} lo leerá y sugerirá qué llenar."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: how"
+msgid "How to bring it in"
+msgstr "Cómo traerlo"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: keep"
+msgid "Keep: {label}"
+msgstr "Conservar: {label}"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: keepsNothing"
+msgid "{village} reads your document and does not keep it."
+msgstr "{village} lee su documento y no lo guarda."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: linkHint"
+msgid "Shared as \"anyone with the link\"."
+msgstr "Compartido como \"cualquier persona con el enlace\"."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: linkLabel"
+msgid "Google Doc link"
+msgstr "Enlace de Google Doc"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: nothingNew"
+msgid "This card says what your draft says already. There is nothing to fill."
+msgstr "Esta tarjeta dice lo mismo que ya dice su borrador. No hay nada que llenar."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: notNow"
+msgid "Not now"
+msgstr "Ahora no"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: notRead"
+msgid "Not read, since a role card has no place for it: {headings}."
+msgstr "No se leyó, porque una tarjeta de rol no tiene lugar para ello: {headings}."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: ownAi"
+msgid "Design my role with my own AI"
+msgstr "Diseñar mi rol con mi propia IA"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: ownAiLede"
+msgid "Copy this prompt into the AI you use. It asks about your role one question at a time, then gives you a role card. Paste that card into Bring in a description of your role, above."
+msgstr "Copie este mensaje en la IA que usted use. Le pregunta por su rol una pregunta a la vez y luego le da una tarjeta de rol. Pegue esa tarjeta en Traiga una descripción de su rol, arriba."
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: pasteLabel"
+msgid "Your role description, or a role card"
+msgstr "Su descripción del rol, o una tarjeta de rol"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: pickCircle"
+msgid "Pick its circle"
+msgstr "Elegir su círculo"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: read"
+msgid "Read it"
+msgstr "Leerlo"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: reading"
+msgid "Reading it"
+msgstr "Leyéndolo"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: readPrompt"
+msgid "Read the prompt"
+msgstr "Leer el mensaje"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: theGuide"
+msgid "The village's guide"
+msgstr "La guía de la aldea"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/roleCardWordsMirror.ts
+msgctxt "role card panels: whatFills"
+msgid "What this card fills"
+msgstr "Lo que llena esta tarjeta"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/RoleGuidePanel.tsx
+msgctxt "role guide panel, screen reader: the box where the member edits a suggestion, named by its field"
+msgid "Edit {0}"
+msgstr "Editar {0}"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/RoleGuidePanel.tsx
+msgctxt "role guide panel: the name of the aim field, when the role words do not name it"
+msgid "Aim"
+msgstr "Meta"
+
+# needs-native-review: hard-coded English made translatable (m07), 7 Dec 2026
+#: client/src/components/roleProposal/RoleGuidePanel.tsx
+msgctxt "role guide panel: the name of the season goals field, when the role words do not name it"
+msgid "Season goals"
+msgstr "Metas de la temporada"
