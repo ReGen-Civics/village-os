@@ -31,6 +31,8 @@ import { storedText } from "@/lib/safeStorage";
 import { isApplicantLanguage } from "@shared/applicantWords";
 import { OPEN_CONFIRM_HOURS, type StepAfterSubmit } from "@shared/openProposals";
 import { confirmBy, inboxFor, replyByMoons } from "./stones";
+import { ownStatusPath, stepsFrom } from "./sentNote";
+export { confirmedFrom } from "./sentNote";
 import { AnotherRoleDoor } from "./RestoredNote";
 import { applyWordT } from "./applyWordsT";
 import { useOptionalAuth } from "@/contexts/AuthContext";
@@ -47,8 +49,8 @@ export function FollowInProfile() {
   const { t } = useLingui();
   const member = !!useOptionalAuth()?.user;
   return (
-    <div className={`${TILE} flex flex-wrap items-center justify-between gap-3`} data-follow-in-profile="">
-      <p className="min-w-0 flex-1 text-sm text-foreground">
+    <div className={`${TILE} flex flex-col items-start gap-3 text-left sm:flex-row sm:items-center sm:justify-between`} data-follow-in-profile="">
+      <p className="min-w-0 text-sm text-foreground sm:flex-1">
         {t({ message: "You can check where your proposal is any time in your profile.", context: "after sending a proposal: where to follow it" })}
       </p>
       <a href={member ? "/profile" : VISITOR_APPLICATIONS_HREF} className={BTN_SECONDARY} data-profile-link="">
@@ -87,16 +89,6 @@ export interface SentNote {
    */
   confirmed?: boolean;
   steps?: StepAfterSubmit[];
-}
-
-/** A status page address of its own, or null. */
-const ownStatusPath = (v: unknown): string | null => (typeof v === "string" && v.startsWith("/application-status/") ? v : null);
-/** The dated steps after submit the server carried, checked. */
-const stepsFrom = (v: unknown): StepAfterSubmit[] => (Array.isArray(v) ? v.filter((x: any) => x && typeof x.name === "string" && typeof x.when === "string").slice(0, 8) : []);
-
-/** The confirmed-at-send part of a send's answer, for a SentNote: nothing unless the server says it confirmed. */
-export function confirmedFrom(data: any): Pick<SentNote, "confirmed" | "statusPath" | "steps"> {
-  return data?.confirmed === true ? { confirmed: true, statusPath: ownStatusPath(data.statusPath), steps: stepsFrom(data.steps) } : {};
 }
 
 export function prefersStill(): boolean {
@@ -415,7 +407,6 @@ export function SentThreshold({ sent, roles, onFixAddress, onAnother }: { sent: 
 
 /** Confirmed as it was sent: the confirmed page at once, with the steps for the roles picked and the door to another. */
 function SentConfirmedThreshold({ sent, roles, onAnother }: { sent: SentNote; roles: ComponentProps<typeof NextForRoles>["roles"]; onAnother?: () => void }) {
-  const { t } = useLingui();
   const [met, setMet] = useState(false);
   useEffect(() => {
     const id = window.setTimeout(() => setMet(true), prefersStill() ? 0 : 250);
@@ -424,7 +415,6 @@ function SentConfirmedThreshold({ sent, roles, onAnother }: { sent: SentNote; ro
   return (
     <ConfirmedBody met={met} replyMoons={sent.replyMoons} steps={sent.steps} statusPath={sent.statusPath ?? null}>
       <div className="grid gap-2 text-left">
-        <h2 className={EYEBROW}>{t({ message: "For the roles you picked", context: "open proposal confirmed at send" })}</h2>
         <NextForRoles roles={roles} />
         {onAnother && <AnotherRoleDoor onChoose={onAnother} />}
       </div>

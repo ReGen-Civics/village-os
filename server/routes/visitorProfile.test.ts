@@ -145,6 +145,9 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
     expect(await handle.verifiedAddress(asReq(cookie))).toBeNull();
     expect((await send("/api/entrance/code", "POST", { code: codeIn(letters[0].html) }, cookie)).status).toBe(200);
     expect(await handle.verifiedAddress(asReq(cookie))).toBe("fern.proving@example.org");
+    // A test entry proves nothing, verified or not.
+    await pool.query("UPDATE portal_entries SET is_test = 1 WHERE email_key = 'fern.proving@example.org'"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    expect(await handle.verifiedAddress(asReq(cookie))).toBeNull();
   });
 
   it("gives a verified visitor a profile, and an unverified one none", async () => {

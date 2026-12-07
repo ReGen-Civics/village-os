@@ -14,6 +14,7 @@ import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/
 import { escapeHtml } from "../lib/comms/mailer";
 import { createOrgRole } from "../lib/orgChart";
 import { usersRepo } from "../repos/users";
+import { SMOKE_DOMAIN, SMOKE_HEADER } from "../lib/smokeTest";
 import { register } from "./openProposals";
 
 const configured = testDbConfigured();
@@ -96,8 +97,8 @@ describe.skipIf(!configured)("an application from an address this device already
     aim: "The gate opens at dawn every day.",
     ...over,
   });
-  const post = async (path: string, body: unknown, proved?: string) => {
-    const res = await fetch(`${base}${path}`, { method: "POST", headers: { "content-type": "application/json", ...(proved ? { "x-proved": proved } : {}) }, body: JSON.stringify(body) }); // module-review-ok: a test calling its own local server
+  const post = async (path: string, body: unknown, proved?: string, extra: Record<string, string> = {}) => {
+    const res = await fetch(`${base}${path}`, { method: "POST", headers: { "content-type": "application/json", ...(proved ? { "x-proved": proved } : {}), ...extra }, body: JSON.stringify(body) }); // module-review-ok: a test calling its own local server
     return { status: res.status, body: (await res.json()) as any };
   };
   const rowsFor = (email: string) => q("SELECT id, status FROM open_role_proposals WHERE email = ? ORDER BY created_at, id", [email]);
@@ -136,5 +137,23 @@ describe.skipIf(!configured)("an application from an address this device already
     expect(c.status).toBe(200);
     expect(c.body).toEqual(expect.objectContaining({ confirmed: true, message: OPEN_WORDS.confirmed }));
     expect(String(c.body.statusPath)).toMatch(/^\/application-status\//);
+  });
+
+  it("leaves a release smoke test as it was: removed at once, never confirmed, even from a proved address", async () => {
+    const TOKEN = "smoke-token-0123456789abcdef"; // module-review-ok: a fixture token for a scratch-schema test server, never a real credential
+    const before = process.env.SMOKE_TEST_TOKEN;
+    process.env.SMOKE_TEST_TOKEN = TOKEN;
+    try {
+      const email = `run${SMOKE_DOMAIN}`;
+      const r = await post("/api/open-proposals", proposal(email, gate), email, { [SMOKE_HEADER]: TOKEN });
+      expect(r.status).toBe(200);
+      expect(r.body).toEqual(expect.objectContaining({ sent: true, test: true }));
+      expect(r.body.confirmed).toBeUndefined();
+      expect(await rowsFor(email)).toEqual([]);
+      expect(state.sent).toEqual([]);
+    } finally {
+      if (before === undefined) delete process.env.SMOKE_TEST_TOKEN;
+      else process.env.SMOKE_TEST_TOKEN = before;
+    }
   });
 });

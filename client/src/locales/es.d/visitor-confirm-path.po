@@ -1,4 +1,0 @@
-# needs-native-review: the heading over the roles' next steps when a proposal is confirmed as it is sent, 7 Dec 2026
-msgctxt "open proposal confirmed at send"
-msgid "For the roles you picked"
-msgstr "Para los roles que eligió"

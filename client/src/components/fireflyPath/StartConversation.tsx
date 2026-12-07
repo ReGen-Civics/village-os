@@ -18,7 +18,8 @@ import { BTN_PRIMARY, CARD, EYEBROW, FIELD, HINT, LABEL, LINK, TICK } from "@/co
 import { CONVERSATION_WHY_MAX, OPEN_ANONYMISE_DAYS, OPEN_APPLY_ROLES, OPEN_CONFIRM_HOURS, OPEN_WORDS } from "@shared/openProposals";
 import { addressProblem } from "@shared/comms/address";
 import { applyWordT, notSentWords } from "./applyWordsT";
-import { confirmedFrom, type SentNote } from "./Thresholds";
+import type { SentNote } from "./Thresholds";
+import { confirmedFrom } from "./sentNote";
 import MicInput from "@/components/form/MicInput";
 import LettersTick from "@/components/openProposal/LettersTick";
 
