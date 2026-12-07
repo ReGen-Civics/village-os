@@ -12,10 +12,18 @@
  * EACH VIEWER READS THEIR OWN LIST (`actions.library`, GET
  * /api/sessions/:id/library). Joining a room asks nothing about its circle, so
  * a circle's waiting items reach only the people with standing in it, the
- * person who brought each, and admins. The list is read when the stage shows
- * and again whenever the room's version moves, and a row already on this
- * agenda (an item whose `libraryId` it is) is left out at once, so a screen
- * that has not read the list again yet still offers nothing twice.
+ * person who brought each, and admins. The list is read when the stage shows,
+ * again whenever the room's version moves, and again every
+ * LIBRARY_REREAD_MS while the tab is in front: bringing an item to the library
+ * moves no room's version, so an item somebody's own assistant added during
+ * the call never reached a screen already on this stage (the lead, 7 Dec
+ * 2026: "It didn't show during the session when building the agenda, it
+ * should come up there."). A row already on this agenda (an item whose
+ * `libraryId` it is) is left out at once, so a screen that has not read the
+ * list again yet still offers nothing twice.
+ *
+ * NEWEST FIRST (the lead, 7 Dec 2026), so what was added just before or
+ * during the call is at the top of the card.
  *
  * Words come from shared/sessionLibrary.ts, the contract.
  */
@@ -25,6 +33,14 @@ import ClampedNote from "./ClampedNote";
 import { BTN_SECONDARY, CARD, CHIP, H3, HINT, type StageProps } from "./roomUi";
 import { useRoomWords } from "@/components/sessions/roomWords";
 import { AIM_DEFS, LIBRARY_COPY, broughtFor } from "./libraryCopy";
+
+/** How often a screen on the agenda stage reads the library again while its tab is in front. */
+export const LIBRARY_REREAD_MS = 15_000;
+
+/** Newest first, then the higher id, so two items brought in the same second keep one order. */
+export function newestFirst(a: Pick<LibraryCard, "broughtAt" | "id">, b: Pick<LibraryCard, "broughtAt" | "id">): number {
+  return (Date.parse(b.broughtAt) || 0) - (Date.parse(a.broughtAt) || 0) || b.id - a.id;
+}
 
 /** "14 October", in the reader's own locale. */
 function shortDay(iso: string): string {
@@ -89,16 +105,24 @@ export default function RoomBrought({ view, actions }: Omit<StageProps, "now">) 
   useEffect(() => {
     if (!open) return;
     let alive = true;
-    void doors.current.library().then((list) => {
-      if (alive && list) setCards(list);
-    });
+    const read = () => {
+      void doors.current.library().then((list) => {
+        if (alive && list) setCards(list);
+      });
+    };
+    read();
+    // Nothing a room can see moves when an item is brought to the library, so it is asked again on a beat.
+    const timer = window.setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState !== "hidden") read();
+    }, LIBRARY_REREAD_MS);
     return () => {
       alive = false;
+      window.clearInterval(timer);
     };
   }, [open, view.id, view.version, sentCount, carriedCount]);
 
   const onAgenda = useMemo(() => new Set(view.items.map((i) => i.libraryId).filter((id): id is number => typeof id === "number")), [view.items]);
-  const shown = (cards ?? []).filter((c) => c.status === "waiting" && !onAgenda.has(c.id));
+  const shown = (cards ?? []).filter((c) => c.status === "waiting" && !onAgenda.has(c.id)).sort(newestFirst);
   if (!open || !shown.length) return null;
 
   const canAdd = view.me.joined;
