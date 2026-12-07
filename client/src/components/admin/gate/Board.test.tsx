@@ -1334,3 +1334,118 @@ describe("the forms desk's acts on a form's card (the coordinator's audit, 2 Dec
     expect(container.querySelector("[data-gate-decide]")).toBeNull();
   });
 });
+
+describe("the desk's links and voice on the Gate's board (the coordinator's audit, 2 Dec 2026)", () => {
+  const WITH_TOOLS = (over: Record<string, unknown> = {}) => ({
+    ...DESK,
+    publicLink: true,
+    term: "season",
+    publicPath: "/propose-a-role",
+    links: [{ id: "l1", label: "For Ana", createdAt: "2026-11-01T10:00:00Z", on: true }, { id: "l2", label: "For Bo", createdAt: "2026-11-02T10:00:00Z", on: false }],
+    proposals: DESK.proposals.map((p) => (p.id === "op-p3" ? { ...p, voice: { notes: [{ id: "n1", seconds: 30, href: "/api/admin/open-proposals/op-p3/voice/n1" }], clips: [{ id: "c1", field: "why", label: "About why", seconds: 8, words: "", href: "/api/admin/open-proposals/op-p3/voice/c1" }], written: {} } } : p)),
+    transcribeOn: true,
+    ...over,
+  });
+  let sent: Array<{ method: string; url: string; body: unknown; auth: string | null }>;
+  let refuse: string | null;
+  beforeEach(() => {
+    sent = [];
+    refuse = null;
+    answers["/api/admin/open-proposals"] = () => json(WITH_TOOLS());
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url: string | URL | Request, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      const auth = (init?.headers as Record<string, string> | undefined)?.Authorization ?? null;
+      if (method !== "GET" || String(url).includes("/voice/")) {
+        sent.push({ method, url: String(url), body: init?.body ? JSON.parse(String(init.body)) : null, auth });
+        if (refuse) return json({ error: refuse }, 403);
+        if (String(url).endsWith("/links")) return json({ label: "For Cy", url: "https://example.test/propose-a-role?k=TEST" });
+        if (String(url).endsWith("/transcribe-waiting")) return json({ started: 2 });
+        return json({ success: true });
+      }
+      return base(url, init);
+    });
+  });
+  const opened = async () => {
+    const r = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    return r;
+  };
+  const shapes = () => sent.map((c) => `${c.method} ${c.url}`);
+
+  it("draws a closed Links panel on the Roles tab only, and opens it on a press", async () => {
+    const { container } = await opened();
+    const panel = container.querySelector("[data-gate-links]") as HTMLElement;
+    expect(panel.getAttribute("data-gate-links")).toBe("closed");
+    expect(panel.querySelector("[data-gate-links-body]")).toBeNull();
+    fireEvent.click(panel.querySelector("[data-gate-links-toggle]") as HTMLElement);
+    expect(panel.querySelector("[data-gate-links-public-url]")?.textContent).toBe(`${window.location.origin}/propose-a-role`);
+    expect((panel.querySelector("[data-gate-links-public]") as HTMLInputElement).checked).toBe(true);
+    expect((panel.querySelector('[data-gate-links-term="season"]') as HTMLInputElement).checked).toBe(true);
+    // A link already switched off says so and offers nothing.
+    expect(panel.querySelector('[data-gate-links-link="l2"]')?.textContent).toContain("(switched off)");
+    expect(panel.querySelector('[data-gate-links-revoke="l2"]')).toBeNull();
+    fireEvent.click(container.querySelector('[data-gate-tab="ventures"]') as HTMLElement);
+    expect(container.querySelector("[data-gate-links]")).toBeNull();
+  });
+
+  it("switches the public link and its term, makes a link for one person, and switches one off, through the desk's routes", async () => {
+    const { container } = await opened();
+    const panel = container.querySelector("[data-gate-links]") as HTMLElement;
+    fireEvent.click(panel.querySelector("[data-gate-links-toggle]") as HTMLElement);
+    fireEvent.click(panel.querySelector("[data-gate-links-public]") as HTMLElement);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    fireEvent.click(panel.querySelector('[data-gate-links-term="moon"]') as HTMLElement);
+    await waitFor(() => expect(sent).toHaveLength(2));
+    fireEvent.change(panel.querySelector("[data-gate-links-label]") as HTMLElement, { target: { value: "For Cy" } });
+    fireEvent.click(panel.querySelector("[data-gate-links-make]") as HTMLElement);
+    await waitFor(() => expect(panel.querySelector("[data-gate-links-made]")?.textContent).toContain("https://example.test/propose-a-role?k=TEST"));
+    fireEvent.click(panel.querySelector('[data-gate-links-revoke="l1"]') as HTMLElement);
+    await waitFor(() => expect(sent).toHaveLength(4));
+    expect(shapes()).toEqual(["PUT /api/admin/open-proposals/settings", "PUT /api/admin/open-proposals/settings", "POST /api/admin/open-proposals/links", "POST /api/admin/open-proposals/links/l1/revoke"]);
+    expect(sent.map((c) => c.body)).toEqual([{ publicLink: false }, { term: "moon" }, { label: "For Cy" }, null]);
+  });
+
+  it("says the server's own words when it refuses a reader", async () => {
+    refuse = "Only the welcoming role's people can change the links.";
+    const { container } = await opened();
+    const panel = container.querySelector("[data-gate-links]") as HTMLElement;
+    fireEvent.click(panel.querySelector("[data-gate-links-toggle]") as HTMLElement);
+    fireEvent.click(panel.querySelector("[data-gate-links-public]") as HTMLElement);
+    await waitFor(() => expect(panel.querySelector("[data-gate-links-said]")?.textContent).toBe("Only the welcoming role's people can change the links."));
+  });
+
+  it("draws no Links panel when the desk's answer carries no links", async () => {
+    answers["/api/admin/open-proposals"] = () => json(DESK);
+    const { container } = await opened();
+    expect(container.querySelector("[data-gate-links]")).toBeNull();
+    expect(container.querySelector("[data-gate-voice]")).toBeNull();
+  });
+
+  it("puts their voice on the card: every recording, played through the admin door with this reader's sign-in", async () => {
+    const { container } = await opened();
+    const card = container.querySelector('[data-gate-card="op-p3"]') as HTMLElement;
+    const box = card.querySelector('[data-gate-voice="op-p3"]') as HTMLDetailsElement;
+    expect(box.querySelector("summary")?.getAttribute("aria-label")).toBe("Hear Cy's voice");
+    expect(Array.from(box.querySelectorAll("[data-gate-voice-recording]")).map((r) => r.getAttribute("data-gate-voice-recording"))).toEqual(["n1", "c1"]);
+    expect(box.querySelector('[data-gate-voice-recording="c1"]')?.textContent).toContain("About why");
+    // Only the card that carries a recording has the box.
+    expect(container.querySelector('[data-gate-card="op-p1"] [data-gate-voice]')).toBeNull();
+    box.open = true;
+    fireEvent.click(box.querySelector('[data-gate-voice-recording="n1"] [data-play-voice] button') as HTMLElement);
+    await waitFor(() => expect(sent.find((c) => c.url === "/api/admin/open-proposals/op-p3/voice/n1")?.auth).toBe("Bearer t"));
+  });
+
+  it("offers Transcribe all waiting while recordings wait and an admin may write them down, never otherwise", async () => {
+    const { container } = await opened();
+    const line = container.querySelector("[data-gate-transcribe-waiting]") as HTMLElement;
+    expect(line.getAttribute("data-gate-transcribe-waiting")).toBe("2");
+    fireEvent.click(line.querySelector("[data-gate-transcribe-waiting-button]") as HTMLElement);
+    await waitFor(() => expect(shapes()).toEqual(["POST /api/admin/open-proposals/voice/transcribe-waiting"]));
+    await waitFor(() => expect(line.textContent).toContain("Writing down 2 recordings."));
+    cleanup();
+    answers["/api/admin/open-proposals"] = () => json(WITH_TOOLS({ transcribeOn: false }));
+    const again = await opened();
+    expect(again.container.querySelector("[data-gate-transcribe-waiting]")).toBeNull();
+  });
+});
