@@ -201,7 +201,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
     const args = p.engine === "chromium" && p.voice ? ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", `--use-file-for-fake-audio-capture=${p.voice}`] : [];
     let browser;
     try {
-      browser = await pw[p.engine].launch({ args });
+      browser = await pw[p.engine].launch({ args, ...(p.engine === "firefox" && process.env.PROBE_SPRING ? { firefoxUserPrefs: { "layout.css.scroll-behavior.spring-constant": Number(process.env.PROBE_SPRING) } } : {}) }); /* PROBE (temporary) */
     } catch (e) {
       record(p.label, "launch", p.optional ? "skipped" : "failed", `the browser would not start: ${String(e?.message ?? e).split("\n")[0].slice(0, 200)}`);
       continue;

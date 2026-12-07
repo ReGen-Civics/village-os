@@ -199,9 +199,40 @@ export async function pressNext(page) {
   }).catch(() => null);
   trail(page, "Continue");
   const next = page.locator("[data-stone-next]").first();
+  // PROBE (temporary): where the click landed, against where the button was.
+  const probeBefore = await page.evaluate(() => {
+    const w = /** @type {any} */ (window);
+    if (!w.__probeClicks) {
+      w.__probeClicks = [];
+      const nm = (el) => (el ? `${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}${[...el.attributes].filter((a) => a.name.startsWith("data-")).map((a) => "[" + a.name + "]").join("")}` : "nothing");
+      w.__probeIds = new WeakMap();
+      w.__probeN = 0;
+      const id = (el) => { if (!el) return "-"; if (!w.__probeIds.has(el)) w.__probeIds.set(el, ++w.__probeN); return w.__probeIds.get(el); };
+      w.__probeId = id;
+      for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) document.addEventListener(type, (e) => {
+        const inBtn = e.target instanceof Element ? e.target.closest("[data-stone-next]") : null;
+        w.__probeClicks.push(`${type}@${Math.round(e.clientX)},${Math.round(e.clientY)} t=${nm(e.target)} inBtn#${id(inBtn)} docBtn#${id(document.querySelector("[data-stone-next]"))}`);
+      }, true);
+      new MutationObserver((ms) => {
+        for (const m of ms) for (const n of m.removedNodes) if (n instanceof Element && (n.matches("[data-stone-next]") || n.querySelector("[data-stone-next]"))) w.__probeClicks.push(`REMOVED ${nm(n)} holding btn#${id(n.matches("[data-stone-next]") ? n : n.querySelector("[data-stone-next]"))}`);
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+    w.__probeClicks.length = 0;
+    w.__probeClicks.push(`start docBtn#${w.__probeId(document.querySelector("[data-stone-next]"))}`);
+    const b = document.querySelector("[data-stone-next]");
+    const r = b?.getBoundingClientRect();
+    return `sy=${Math.round(scrollY)} btn=${r ? `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}` : "none"} t=${Math.round(performance.now())}`;
+  }).catch((e) => `probe failed ${e}`);
   try {
     await next.click({ timeout: 15000 });
     const after = await page.evaluate(() => /** @type {any} */ (window).__stoneNextClicks).catch(() => null);
+    const probeAfter = await page.evaluate(() => {
+      const w = /** @type {any} */ (window);
+      const b = document.querySelector("[data-stone-next]");
+      const r = b?.getBoundingClientRect();
+      return `sy=${Math.round(scrollY)} btn=${r ? `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}` : "none"} t=${Math.round(performance.now())} events=[${w.__probeClicks.join(" | ")}]`;
+    }).catch((e) => `probe failed ${e}`);
+    console.log(`PROBE ${await stepNow(page).catch(() => "?")} ${after > before ? "HIT" : "MISS"} before{${probeBefore}} after{${probeAfter}}`);
     if (before !== null && after !== null) trail(page, after > before ? "the button took the click" : "the click never reached the button");
   } catch (e) {
     const where = (await onTopOf(next)) ?? `nowhere: there is no Continue on the page, at ${new URL(page.url()).pathname}, on step ${await stepNow(page).catch(() => "unknown")}, which says: ${(await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 300)}`;
