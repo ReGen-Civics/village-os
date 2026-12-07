@@ -122,6 +122,27 @@ export function useTowerWords() {
     whoApplicantsAll: t({ message: "Everyone who proposed for a role", context: "the Tower, the desk, an audience" }),
     whoApplicantsRoles: t({ message: "People who proposed for chosen roles", context: "the Tower, the desk, an audience" }),
     whoApplicantsPeople: t({ message: "People I choose from the proposals", context: "the Tower, the desk, an audience" }),
+    // The chooser (the lead's pick C, 7 Dec 2026): one line on the desk, and the choices in a sheet that opens.
+    whoChange: t({ message: "Change", context: "the Tower, the desk, open the audience chooser" }),
+    whoChangeLabel: (now: string) => t({ message: `Change who it goes to. Now: ${now}`, context: "the Tower, the desk, the audience chooser's button, for a screen reader" }),
+    whoSearch: t({ message: "Find a group", context: "the Tower, the audience chooser, the search field" }),
+    whoNoMatch: t({ message: "Nothing matches. Clear the search to see every group.", context: "the Tower, the audience chooser, a search that matches nothing" }),
+    whoDone: t({ message: "Done", context: "the Tower, the audience chooser, close it" }),
+    whoSizes: say(
+      t({ message: "The numbers are the size of each group. Check who it reaches counts who said yes to letters.", context: "the Tower, the audience chooser, what its numbers mean" }),
+      t({ message: "Group sizes. The check counts who it reaches.", context: "the Tower, the audience chooser, what its numbers mean, brief" }),
+    ),
+    sizeWalking: (n: number) => t({ message: `${n} walking`, context: "the Tower, the audience chooser, how many walk a path" }),
+    sizeCame: (n: number) => t({ message: `${n} came`, context: "the Tower, the audience chooser, how many came to a gathering" }),
+    sizeSaidYes: (n: number) => t({ message: `${n} said yes`, context: "the Tower, the audience chooser, how many said yes to a gathering nobody marked" }),
+    sizeProposed: (n: number) => t({ message: `${n} proposed`, context: "the Tower, the audience chooser, how many proposed for a role" }),
+    whoOnPath: (label: string) => t({ message: `People on ${label}`, context: "the Tower, the desk, the audience now: a path" }),
+    whoAtGathering: (gathering: string) => t({ message: `People at ${gathering}`, context: "the Tower, the desk, the audience now: a gathering" }),
+    whoForRoles: (roles: string) => t({ message: `People who proposed for ${roles}`, context: "the Tower, the desk, the audience now: chosen roles" }),
+    whoChosen: (n: number) =>
+      n === 1
+        ? t({ message: "1 person chosen from the proposals", context: "the Tower, the desk, the audience now: one chosen person" })
+        : t({ message: `${n} people chosen from the proposals`, context: "the Tower, the desk, the audience now: chosen people" }),
     needRole: t({ message: "Choose at least one role.", context: "the Tower, the desk, an applicant audience with no role chosen" }),
     needPerson: t({ message: "Choose at least one person from the proposals.", context: "the Tower, the desk, an applicant audience with nobody chosen" }),
     applicantsLocked: say(
