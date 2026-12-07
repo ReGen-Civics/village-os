@@ -264,7 +264,7 @@ export default function RolePayWithEngine({
   // Outside the band, her figure arrives with its reason written: one true sentence, the person's to edit.
   const herWords = herListing ? t({ message: `${agent} lists this role at ${usd} a month.`, context: "role pay" }) : "";
   const reasonWritten = chosen === "sera" && outside && !reasonTouched;
-  const reasonNow = reasonWritten ? "Other" : reason;
+  const reasonNow = reasonWritten ? "Other" : reason; // i18n-ok: the stored reason key the reason menu compares against
   const noteNow = noteTouched ? note : reasonWritten ? herWords : "";
 
   const lastKind = last ? model.bands.find((b) => b.key === last.band)?.label ?? "" : "";
@@ -288,7 +288,7 @@ export default function RolePayWithEngine({
   const save = async () => {
     if (!work || figure === null) return;
     if (outside && !reasonNow) return toast.error(t`This figure is outside the suggestion's band, so pick a reason.`);
-    const why = reasonNow === "Other" ? noteNow.trim() || "Other" : reasonNow || undefined;
+    const why = reasonNow === "Other" ? noteNow.trim() || "Other" : reasonNow || undefined; // i18n-ok: the stored reason key, kept in English
     const saved = wholeMoney(figure, currency);
     const before = current ? was : t({ message: "no pay set", context: "role pay" });
     // From her row, the record keeps what she listed, what it replaces and what was saved.

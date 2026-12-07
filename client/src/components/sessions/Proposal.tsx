@@ -228,7 +228,7 @@ export default function Proposal({ view, actions, entry, now }: Omit<StageProps,
             max={SESSION_LIMITS.text}
             mic
             warn={RC.rewordWarn}
-            draftKey={`${view.id}:edit:entry:${entry.id}`}
+            draftKey={`${view.id}:edit:entry:${entry.id}`} // i18n-ok: a storage key for a draft, not shown
             onSave={save}
             bare
             tools={
