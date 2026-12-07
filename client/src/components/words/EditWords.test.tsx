@@ -111,7 +111,9 @@ const MESSAGES: Record<string, WordsMessage> = {
     why: "binding",
   }),
   ddd444: message("ddd444", ["Back to your page"], "Back to your page"),
-  eee555: message("eee555", ["Back to your page"], "Back to your page"),
+  eee555: message("eee555", ["Back to your page"], "Back to your page", {
+    context: "profile page: the link back home",
+  }),
   fff666: message(
     "fff666",
     ["Hello ", ["name"], ", welcome"],
@@ -353,7 +355,7 @@ describe("a tap on words that can be changed", () => {
     ).toBeNull();
   });
 
-  it("leaves a tap on a form field, and a tap in a dialog, alone", async () => {
+  it("leaves a tap on a form field alone, and lets a dialog's button whose words are not a message work", async () => {
     render(
       <>
         <EditWords />
@@ -372,6 +374,56 @@ describe("a tap on words that can be changed", () => {
       screen.queryByRole("dialog", { name: /change these words/i })
     ).toBeNull();
     document.removeEventListener("click", stop);
+  });
+
+  it("changes words inside a dialog, and the dialog never hears the editor (found on the live village, 7 Dec 2026)", async () => {
+    const pressed = vi.fn();
+    render(
+      <>
+        <EditWords />
+        <div role="dialog" aria-modal="true" aria-label="Fixes and features">
+          <p data-testid="in-dialog">Pick up where you left off</p>
+          <button type="button" onClick={pressed}>
+            Send your idea
+          </button>
+        </div>
+      </>
+    );
+    await screen.findByText("1 waiting");
+    // What a dialog library listens for on `document`: a press outside it closes it, focus outside is pulled back,
+    // and Esc closes it (heard in the capture phase).
+    const outside = vi.fn();
+    const esc = vi.fn();
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", esc, true);
+    try {
+      const editor = await open("in-dialog");
+      const box = await within(editor).findByRole("textbox", { name: "Your words" });
+      fireEvent.pointerDown(box);
+      fireEvent.focusIn(box);
+      expect(outside).not.toHaveBeenCalled();
+      fireEvent.keyDown(box, { key: "Escape" });
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog", { name: /change these words/i })).toBeNull()
+      );
+      expect(esc).not.toHaveBeenCalled();
+      expect(screen.getByRole("dialog", { name: "Fixes and features" })).toBeInTheDocument();
+
+      // A button in the dialog whose words can be changed offers the small choice, and Go there presses it.
+      tap(screen.getByRole("button", { name: "Send your idea" }));
+      expect(pressed).not.toHaveBeenCalled();
+      fireEvent.click(await screen.findByRole("button", { name: "Go there" }));
+      await waitFor(() => expect(pressed).toHaveBeenCalledTimes(1));
+
+      // A press on the dialog away from any words still reaches the page's own listeners.
+      fireEvent.pointerDown(screen.getByRole("dialog", { name: "Fixes and features" }));
+      expect(outside).toHaveBeenCalledTimes(1);
+    } finally {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", esc, true);
+    }
   });
 
   it("leaves a tap in the bar alone", async () => {
@@ -706,8 +758,10 @@ describe("typing and saving", () => {
     const dialog = await screen.findByRole("dialog", {
       name: /change these words/i,
     });
+    // Each place is named by its message's note; one with no note keeps its number alone.
+    expect(await within(dialog).findByRole("radio", { name: "Only place 1" })).toBeInTheDocument();
     fireEvent.click(
-      await within(dialog).findByRole("radio", { name: "Only place 2" })
+      await within(dialog).findByRole("radio", { name: "Only place 2: profile page: the link back home" })
     );
     fireEvent.change(
       await within(dialog).findByRole("textbox", { name: "Your words" }),

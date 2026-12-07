@@ -468,7 +468,35 @@ async function walk(browser, width) {
   await editorOf(fp).getByRole("button", { name: "Ask for a change" }).click();
   await fp.locator("[data-guide-feedback]").waitFor();
   await settle(fp, 600);
+
+  // g2. Words inside a dialog (the Fixes & features panel, left alone before 1.4.55): the editor opens on top of it,
+  // the page changes as the founder types, and Esc closes the editor while the panel stays open.
+  const panel = fp.locator("[data-guide-feedback]");
+  const eyebrow = panel.getByText("Fixes & features", { exact: true }).first();
+  await tapWords(fp, eyebrow);
+  const onTop = await editorOf(fp).evaluate((ed) => {
+    const r = ed.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(40, r.height / 2));
+    return !!hit && ed.contains(hit);
+  });
+  check("g2: words inside the Fixes & features panel open the editor, drawn over the panel", onTop);
+  const panelBox = editorOf(fp).locator("textarea").first();
+  await panelBox.fill("Fixes and ideas");
+  await settle(fp, 400);
+  check("g2: the panel changes as the founder types", ((await panel.textContent()) ?? "").includes("Fixes and ideas"));
+  check("g2: typing in the editor leaves the panel open", await panel.isVisible());
+  await fp.keyboard.press("Escape");
+  await editorOf(fp).waitFor({ state: "detached" });
+  await settle(fp, 300);
+  check("g2: Esc closes the editor and leaves the panel open", await panel.isVisible());
+  check("g2: and the panel reads its own words again", ((await panel.textContent()) ?? "").includes("Fixes & features") && !((await panel.textContent()) ?? "").includes("Fixes and ideas"));
+  await shot(fp, "g2-words-in-a-dialog");
+
+  // A button in the panel whose words can be changed offers the small choice; Go there presses it.
   await fp.getByRole("button", { name: "Go on with no picture" }).click();
+  const panelChoice = fp.locator("[data-words-choice]");
+  check("g2: a button in the panel offers to change its words or go on", await panelChoice.waitFor({ timeout: 3000 }).then(() => true, () => false));
+  await panelChoice.getByRole("button", { name: "Go there" }).click();
   await fp.locator("#guide-feedback-detail").waitFor();
   const asked = await fp.locator("#guide-feedback-detail").inputValue().catch(() => "");
   check("g: Ask for a change opens Fixes & features with the words filled in", /Welcome someone new/.test(asked), asked.slice(0, 120));
@@ -660,7 +688,8 @@ async function openTheMenu(fp) {
   await fp.waitForTimeout(300);
   const chip = fp.locator("[data-words-choice]");
   if (!(await chip.count())) return;
-  check("h: a menu button whose words can be changed offers to change them or open the menu", (await chip.getByRole("button", { name: "Change these words" }).count()) === 1);
+  const said = await chip.evaluateAll((cs) => cs.map((c) => `${c.textContent} [${c.getAttribute("style")}]`).join(" | "));
+  check("h: a menu button whose words can be changed offers to change them or open the menu", (await chip.getByRole("button", { name: "Change these words" }).count()) === 1, said);
   await chip.getByRole("button", { name: "Open the menu" }).click();
   await fp.waitForTimeout(500);
 }

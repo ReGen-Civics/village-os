@@ -20,6 +20,7 @@ import {
   type PatchResult,
 } from "@/lib/housingForm";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { BTN_PRIMARY } from "@/components/journey/look";
 
 /**
  * Housing availability (0077): the Admin half of Rye's two founder surfaces.
@@ -101,7 +102,7 @@ const STATUS_OPTIONS = [
   { value: "withdrawn", label: "Withdrawn" },
 ];
 
-const FIELD_CLASS = "w-full px-3 py-2 border border-stone-200 rounded-lg text-sm";
+const FIELD_CLASS = "min-h-11 w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg text-sm";
 
 /** MySQL hands back a datetime string; an unparseable one shows nothing. */
 function askedOn(raw: string): string {
@@ -212,18 +213,18 @@ export default function HousingAdminPanel({ password }: { password: string }) {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-xl font-semibold text-stone-800"><Trans context="HousingAdminPanel, h2">Housing Availability</Trans></h2>
-        <p className="text-sm text-stone-500 mt-1">
+        <h2 className="text-xl font-semibold text-foreground"><Trans context="HousingAdminPanel, h2">Housing Availability</Trans></h2>
+        <p className="text-sm text-muted-foreground mt-1">
           <Trans context="HousingAdminPanel, p">How many homes each hamlet has, and how many are spoken for. Builder mode on the map
           writes the same numbers. Leave a box empty to mark it unset, and every surface showing
           that hamlet will call its numbers an example.
         </Trans></p>
       </div>
 
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-      {sent && <p role="status" className="text-sm text-emerald-700">{sent}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {sent && <p role="status" className="text-sm text-open">{sent}</p>}
 
-      <div className="flex gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row">
         <input
           value={newKey}
           onChange={(e) => setNewKey(e.target.value)}
@@ -241,16 +242,16 @@ export default function HousingAdminPanel({ password }: { password: string }) {
             setError("");
             void save(result.structureKey, result.patch);
           }}
-          className="px-4 py-2 bg-stone-800 text-white rounded-lg text-sm"
+          className={`${BTN_PRIMARY} shrink-0`}
         >
           <Trans context="HousingAdminPanel, button">Add hamlet
         </Trans></button>
       </div>
 
       {showsPlaceholder(phase) ? (
-        <p className="text-sm text-stone-500"><Trans context="HousingAdminPanel, p">Loading.</Trans></p>
+        <p className="text-sm text-muted-foreground"><Trans context="HousingAdminPanel, p">Loading.</Trans></p>
       ) : rows.length === 0 ? (
-        <p className="text-sm text-stone-500">
+        <p className="text-sm text-muted-foreground">
           <Trans context="HousingAdminPanel, p">No hamlets yet. Add one with its structure key from the map.
         </Trans></p>
       ) : (
@@ -276,21 +277,21 @@ export default function HousingAdminPanel({ password }: { password: string }) {
                */
             const isSet = r.isSet;
             return (
-              <div key={r.structureKey} className="p-4 border border-stone-200 rounded-xl">
+              <div key={r.structureKey} className="p-4 border border-border rounded-xl">
                 <div className="flex items-center justify-between mb-3">
                   <div>
-                    <span className="font-medium text-stone-800">{r.label || r.structureKey}</span>
+                    <span className="font-medium text-foreground">{r.label || r.structureKey}</span>
                     <span className="ml-2 text-xs text-muted-foreground">{r.structureKey}</span>
                   </div>
                   <span
-                    className={`text-xs px-2 py-1 rounded ${isSet ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}
+                    className={`text-xs px-2.5 py-0.5 rounded-full border font-semibold ${isSet ? "border-open/40 bg-open/10 text-open" : "border-notice/40 bg-notice/10 text-notice"}`}
                   >
                     {isSet ? `${r.open} open of ${r.total}` : "Unset, shows as an example"}
                   </span>
                 </div>
                 <div className="grid sm:grid-cols-4 gap-3 items-end">
                   <label className="block">
-                    <span className="block text-xs text-stone-500 mb-1"><Trans context="HousingAdminPanel, span">Name</Trans></span>
+                    <span className="block text-xs text-muted-foreground mb-1"><Trans context="HousingAdminPanel, span">Name</Trans></span>
                     <input
                       defaultValue={labelFieldValue(r)}
                       onBlur={(e) => edit(r, () => labelPatch(e.target.value))}
@@ -298,7 +299,7 @@ export default function HousingAdminPanel({ password }: { password: string }) {
                     />
                   </label>
                   <label className="block">
-                    <span className="block text-xs text-stone-500 mb-1"><Trans context="HousingAdminPanel, span">Homes total</Trans></span>
+                    <span className="block text-xs text-muted-foreground mb-1"><Trans context="HousingAdminPanel, span">Homes total</Trans></span>
                     <input
                       type="number"
                       min={0}
@@ -308,7 +309,7 @@ export default function HousingAdminPanel({ password }: { password: string }) {
                     />
                   </label>
                   <label className="block">
-                    <span className="block text-xs text-stone-500 mb-1">
+                    <span className="block text-xs text-muted-foreground mb-1">
                       <Trans context="HousingAdminPanel, span">Homes taken, the number you type
                     </Trans></span>
                     {/*
@@ -331,7 +332,7 @@ export default function HousingAdminPanel({ password }: { password: string }) {
                     />
                   </label>
                   <label className="block">
-                    <span className="block text-xs text-stone-500 mb-1"><Trans context="HousingAdminPanel, span">Taken counted by</Trans></span>
+                    <span className="block text-xs text-muted-foreground mb-1"><Trans context="HousingAdminPanel, span">Taken counted by</Trans></span>
                     <select
                       value={r.takenSource}
                       onChange={(e) => edit(r, () => sourcePatch(e.target.value))}
@@ -359,7 +360,7 @@ export default function HousingAdminPanel({ password }: { password: string }) {
                 {busy === r.structureKey ? (
                   <p className="text-xs text-muted-foreground mt-2"><Trans context="HousingAdminPanel, p">Saving.</Trans></p>
                 ) : saved === r.structureKey ? (
-                  <p className="text-xs text-emerald-600 mt-2"><Trans context="HousingAdminPanel, p">Saved.</Trans></p>
+                  <p className="text-xs text-open mt-2"><Trans context="HousingAdminPanel, p">Saved.</Trans></p>
                 ) : null}
               </div>
             );
@@ -368,22 +369,22 @@ export default function HousingAdminPanel({ password }: { password: string }) {
       )}
 
       <div>
-        <h3 className="text-lg font-semibold text-stone-800 mb-1"><Trans context="HousingAdminPanel, h3">Reservation requests</Trans></h3>
-        <p className="text-sm text-stone-500 mb-3">
+        <h3 className="text-lg font-semibold text-foreground mb-1"><Trans context="HousingAdminPanel, h3">Reservation requests</Trans></h3>
+        <p className="text-sm text-muted-foreground mb-3">
           <Trans context="HousingAdminPanel, p">People who asked for a home. Marking one Reserved counts it against its hamlet, and
           only for hamlets counted by reservations.
         </Trans></p>
         {showsPlaceholder(phase) ? (
-          <p className="text-sm text-stone-500"><Trans context="HousingAdminPanel, p">Loading.</Trans></p>
+          <p className="text-sm text-muted-foreground"><Trans context="HousingAdminPanel, p">Loading.</Trans></p>
         ) : reservations.length === 0 ? (
-          <p className="text-sm text-stone-500"><Trans context="HousingAdminPanel, p">Nothing yet.</Trans></p>
+          <p className="text-sm text-muted-foreground"><Trans context="HousingAdminPanel, p">Nothing yet.</Trans></p>
         ) : (
           <div className="space-y-2">
             {reservations.map((res) => (
-              <div key={res.id} className="p-3 border border-stone-200 rounded-lg text-sm">
+              <div key={res.id} className="p-3 border border-border rounded-lg text-sm">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <span className="font-medium text-stone-800">{res.name}</span>
+                    <span className="font-medium text-foreground">{res.name}</span>
                     {/*
                       Everything the form collects is shown here. The phone
                       number and the notes box were stored, carried over the
@@ -392,15 +393,15 @@ export default function HousingAdminPanel({ password }: { password: string }) {
                       into a field no founder could read, and hand over a
                       phone number for nothing.
                     */}
-                    <a href={`mailto:${res.email}`} className="text-stone-500 ml-2 underline">
+                    <a href={`mailto:${res.email}`} className="text-muted-foreground ml-2 underline">
                       {res.email}
                     </a>
                     {res.phone && (
-                      <a href={`tel:${res.phone}`} className="text-stone-500 ml-2 underline">
+                      <a href={`tel:${res.phone}`} className="text-muted-foreground ml-2 underline">
                         {res.phone}
                       </a>
                     )}
-                    <div className="text-xs text-stone-500 mt-0.5">
+                    <div className="text-xs text-muted-foreground mt-0.5">
                       {res.homeType}
                       {res.structureKey ? ` in ${res.structureKey}` : " with no hamlet chosen"}
                       {res.arrivedFrom === "map" ? ", from the map" : ""}
@@ -434,7 +435,7 @@ export default function HousingAdminPanel({ password }: { password: string }) {
                       }
                       void load();
                     }}
-                    className="px-2 py-1 border border-stone-200 rounded text-xs shrink-0"
+                    className="inline-flex min-h-11 items-center px-3 border border-border rounded-lg text-xs shrink-0"
                   >
                     {STATUS_OPTIONS.map((o) => (
                       <option key={o.value} value={o.value}>
@@ -444,7 +445,7 @@ export default function HousingAdminPanel({ password }: { password: string }) {
                   </select>
                 </div>
                 {res.notes && (
-                  <p className="text-xs text-stone-600 mt-2 whitespace-pre-wrap border-t border-stone-100 pt-2">
+                  <p className="text-xs text-muted-foreground mt-2 whitespace-pre-wrap border-t border-border pt-2">
                     {res.notes}
                   </p>
                 )}

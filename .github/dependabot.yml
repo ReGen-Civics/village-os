@@ -30,7 +30,7 @@
 # no upstream fix are documented in `docs/SECURITY_ADVISORIES.md`; nothing here
 # suppresses anything.
 #
-# THE ONE `ignore` ENTRY. Express 5 is held back, and the reason is a boot-time
+# TWO `ignore` ENTRIES, each one a boot-time failure. Express 5 is held back, and the reason is a boot-time
 # crash rather than taste. `path-to-regexp` v8, which Express 5 depends on,
 # REMOVED inline regular expressions in route parameters. Two routes here use
 # that syntax:
@@ -54,6 +54,24 @@
 # REMOVE THIS ENTRY when those two routes are rewritten as plain parameters with
 # the validation moved into the handler. Then Express 5 is an ordinary major
 # that gets read on its own, which is what the paragraph above wants.
+#
+# mysql2 3.26 AND LATER are held back, and that one arrived as a MINOR. From
+# 3.26.0 (30 Nov 2026) the driver refuses, by default, to fetch the server's RSA
+# public key over a connection that is neither TLS nor a socket. MySQL 8 and 9
+# authenticate with caching_sha2_password, which needs that key the first time a
+# user logs in after the server starts. A village's DATABASE_URL is a plain
+# connection (Railway's private MYSQL_URL, or the docker-compose database), and
+# `server/db/pool.ts` builds the pool from that URL alone, so on 3.26 a village
+# could not reach its database after MySQL restarted, and the pool fails at
+# boot. Dependabot pull request #2269 showed it: `verify` and all six test shards
+# failed on "Server requested authentication using caching_sha2_password ...
+# disabled by default" against CI's MySQL. The three other packages in that
+# group landed without it (#2273).
+#
+# REMOVE THIS ENTRY once the maintainers decide how the app reaches its
+# database: TLS on every connection, or `allowPublicKeyRetrieval: true` set
+# explicitly wherever a connection is made (the pool, the test harness and the
+# scripts that open their own), which keeps today's exposure and names it.
 version: 2
 
 updates:
@@ -75,6 +93,9 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@types/express"
         update-types: ["version-update:semver-major"]
+      # Held until the database connection decision above.
+      - dependency-name: "mysql2"
+        versions: [">=3.26.0"]
     groups:
       radix:
         patterns:

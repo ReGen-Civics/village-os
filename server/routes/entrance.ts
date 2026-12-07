@@ -44,6 +44,7 @@ import { CODE_TRIES, CODE_TTL_MS, KEEP_IN_TOUCH_PARAM, LOOK_GRACE_MS, RESEND_AFT
 import { EVENT_PASS_COOKIE, ENTRIES_PER_HOUR, isInterest, isUpdatesAnswer, LINK_MAX, MIN_FILL_MS, parseEntrance, roleSlugOf, safeNext, type EntranceStatus, type PortalEntry } from "../../shared/entrance";
 import { ipBucket } from "../../shared/openProposals";
 import { ensureContact } from "../lib/comms/contacts";
+import { forgetVisitorAddress } from "../lib/forgetVisitorAddress";
 import { carriesPass, cookieValue, entranceMiddleware, entrancePasses, entryChecker, entryCookieHeader, eventPassCookieHeader, fallbackHuman, readEntry, readEventPass, signEntry, useEventPassSecret, verifyTurnstile, type HumanVerdict } from "../lib/entrance";
 import { isSmokeSubmission, SMOKE_HEADER } from "../lib/smokeTest";
 import { registerJob } from "../lib/scheduler";
@@ -434,10 +435,13 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
   });
 
   // A saved application's private resume link, opened on another device (the lead, 30 Nov 2026): the link passes the
-  // entrance by its token, the way the confirm and status links do. Its holder already entered once to save, with the
-  // name and address the draft keeps, so the device is let in under that address: their newest verified entry when
-  // there is one, else one entry made now from the draft's own name and address. A token that is not a live draft's,
-  // or a draft with no address, opens nothing and says the same thing either way.
+  // entrance by its token, the way the confirm and status links do, with one entry made now from the draft's own name
+  // and address. A token that is not a live draft's, or a draft with no address, opens nothing and says the same thing
+  // either way.
+  //
+  // THE ENTRY IS A NEW, UNVERIFIED ONE (7 Dec 2026). It carries the device past the entrance to finish the
+  // application. The visitor's own profile is opened by the code sent to the address (server/routes/visitorProfile.ts),
+  // so a returning visitor on a new device confirms that code once there.
   app.post("/api/entrance/resume-pass", async (req, res) => {
     if (await deps.overLimit(`entrance-resume:${ipBucket(deps.clientIp(req))}`, 30, 60 * 60 * 1000)) {
       return res.status(429).json({ error: "slow_down", message: "Too many tries from this connection. Try again in an hour." });
@@ -447,29 +451,25 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
     if (!isDraftToken(token)) return gone();
     const draft = await draftByTokenHash(deps.getPool(), crypto.createHash("sha256").update(token).digest("hex"));
     if (!draft || !draft.email || now() - draft.updatedAt.getTime() > DRAFT_KEEP_MS) return gone();
-    const known = await latestVerifiedEntry(deps.getPool(), emailKeyOf(draft.email));
-    let id = known?.id ?? null;
-    if (!id) {
-      id = `pe-${crypto.randomBytes(10).toString("hex")}`;
-      const name = typeof draft.body?.name === "string" && draft.body.name.trim() ? draft.body.name.trim().slice(0, 120) : draft.email.split("@")[0].slice(0, 120);
-      await insertPortalEntry(deps.getPool(), {
-        id,
-        name,
-        email: draft.email,
-        emailKey: emailKeyOf(draft.email),
-        whatsapp: null,
-        link: null,
-        consentWords: "Came back by the private link to a saved application.",
-        nextPath: "/propose-a-role",
-        locale: null,
-        human: "resume_link",
-        isTest: false,
-        at: new Date(now()),
-        interest: null,
-        codeRequired: false,
-        verifiedAt: null,
-      });
-    }
+    const id = `pe-${crypto.randomBytes(10).toString("hex")}`;
+    const name = typeof draft.body?.name === "string" && draft.body.name.trim() ? draft.body.name.trim().slice(0, 120) : draft.email.split("@")[0].slice(0, 120);
+    await insertPortalEntry(deps.getPool(), {
+      id,
+      name,
+      email: draft.email,
+      emailKey: emailKeyOf(draft.email),
+      whatsapp: null,
+      link: null,
+      consentWords: "Came back by the private link to a saved application.",
+      nextPath: "/propose-a-role",
+      locale: null,
+      human: "resume_link",
+      isTest: false,
+      at: new Date(now()),
+      interest: null,
+      codeRequired: false,
+      verifiedAt: null,
+    });
     res.setHeader("Set-Cookie", entryCookieHeader(signEntry(deps.secret, id, now()), secureOf(req)));
     res.json({ ok: true });
   });
@@ -552,6 +552,8 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
     // Off the email list first, while the entry still says which address reached it.
     const listed = await portalEmailsFor(deps.getPool(), key);
     const listProblem = await removeFromBrevo(deps.brevo, listed);
+    // Saved drafts, the investor key and the address book go too (server/lib/forgetVisitorAddress.ts).
+    await forgetVisitorAddress(deps.getPool(), key);
     await deletePortalCodesFor(deps.getPool(), key);
     await deleteVisitorAt(deps.getPool(), key);
     const removed = await deletePortalEntriesFor(deps.getPool(), key);

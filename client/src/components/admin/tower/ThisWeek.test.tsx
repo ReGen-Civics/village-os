@@ -147,4 +147,17 @@ describe("a read that FAILED (QA P4-B2)", () => {
     expect(container.textContent).not.toContain("Nothing this week.");
     expect(container.querySelector("[data-read-failed] button")?.textContent).toBe("Try again");
   });
+
+  it("the brief's read answering 404 (the Events module is off) is a state, never a failure: no alert, and the week says it is empty", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+      if (url.endsWith("/admin/comms/overview")) return reply({ failures: [], upcoming: { days: 7, total: 0, letters: [], next: [] } });
+      if (url.endsWith("/admin/events/brief")) return reply({ error: "module_disabled", module: "events" }, 404);
+      return reply({ error: "no" }, 403);
+    }));
+    const { container } = render(<TowerPlace password="pw" view="week" onOpenTab={() => {}} onOpenView={() => {}} />);
+    await waitFor(() => expect(container.textContent).toContain("Nothing is waiting to go this week."));
+    expect(container.textContent).not.toContain("The weekly brief didn't load.");
+    expect(container.querySelector("[data-read-failed]")).toBeNull();
+  });
 });

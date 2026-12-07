@@ -65,6 +65,7 @@ const tab = (name: RegExp) => fireEvent.click(screen.getByRole("tab", { name }))
 describe("the list as a view", () => {
   it("says when the words go live, in the village's hour, and says today when the next publish is today", async () => {
     desk.timezone = "UTC";
+    desk.waiting = [row({})];
     desk.nextPublishAt = new Date().toISOString();
     await view();
     expect(await screen.findByText("These go live for everyone today at 04:00")).toBeInTheDocument();
@@ -72,15 +73,25 @@ describe("the list as a view", () => {
 
   it("says tomorrow when today's publish hour has passed, so a change made now waits a day and the sentence says so", async () => {
     desk.timezone = "UTC";
+    desk.waiting = [row({})];
     desk.nextPublishAt = new Date(Date.now() + 25 * 60 * 60 * 1000).toISOString();
     await view();
     expect(await screen.findByText("These go live for everyone tomorrow at 04:00")).toBeInTheDocument();
   });
 
   it("names no day when the server named no time, and never claims one", async () => {
+    desk.waiting = [row({})];
     desk.nextPublishAt = "" as unknown as string;
     await view();
     expect(await screen.findByText("These go live for everyone at 04:00")).toBeInTheDocument();
+  });
+
+  it("says nothing about going live, and offers no Publish now, while nothing waits", async () => {
+    desk = { ...desk, canPublishNow: true, timezone: "UTC", nextPublishAt: new Date().toISOString(), live: [row({ id: "uw-9", state: "live" })] };
+    await view();
+    await screen.findByRole("tab", { name: /^Live/ });
+    expect(screen.queryByText(/These go live for everyone/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Publish now" })).toBeNull();
   });
 
   it("shows each waiting change with its page, both wordings, who and when, and Undo withdraws it", async () => {
@@ -130,7 +141,7 @@ describe("the list as a view", () => {
   it("lists what is live with Put back the platform's words, sending the null change", async () => {
     desk.live = [row({ id: "uw-3-cccccccc", state: "live", liveAt: "2026-12-05T10:00:00.000Z" })];
     await view();
-    await screen.findByText("These go live for everyone today at 04:00");
+    await screen.findByRole("tab", { name: /^Waiting/ });
     tab(/^Live/);
     fireEvent.click(await screen.findByRole("button", { name: "Put back the platform's words" }));
     await waitFor(() => expect(posts[0]).toEqual({ path: "/api/words-desk/save", body: { id: "aaa111", locale: "en", words: null, pagePath: "/quests" } }));
@@ -139,7 +150,7 @@ describe("the list as a view", () => {
   it("lists what needs a look with the old sentence, the village's words and Dismiss", async () => {
     desk.lost = [row({ id: "uw-4-dddddddd", state: "lost", sourceText: "Old sentence", wordsText: "Village words" })];
     await view();
-    await screen.findByText("These go live for everyone today at 04:00");
+    await screen.findByRole("tab", { name: /^Waiting/ });
     tab(/^Needs a look/);
     expect(await screen.findByText("Old sentence")).toBeInTheDocument();
     expect(screen.getByText("Village words")).toBeInTheDocument();
@@ -150,7 +161,7 @@ describe("the list as a view", () => {
   it("lists the history newest first with what became of each change", async () => {
     desk.history = [row({ id: "h1", state: "live" }), row({ id: "h2", state: "withdrawn", wordsText: "Older words" })];
     await view();
-    await screen.findByText("These go live for everyone today at 04:00");
+    await screen.findByRole("tab", { name: /^Waiting/ });
     tab(/^History/);
     expect(await screen.findByText("Withdrawn")).toBeInTheDocument();
     expect(screen.getByText("Live", { selector: "p" })).toBeInTheDocument();

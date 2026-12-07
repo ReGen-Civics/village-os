@@ -42,6 +42,60 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.57 (2026-12-07)
+
+### What changed for your village
+
+- **Delete my data clears everything left at that address.** A visitor who asks for their data to be deleted now also loses their saved, unsent proposal drafts, any investor key held for that address, and their entry in the address book. A member who leaves the village has their saved, unsent applications deleted with the rest.
+- **The Gate counts and chips agree.** One rule now decides when a proposal went to the anchor circle, so the number on the board and the chip on each card say the same thing.
+- **Edit words reaches words inside dialogs.** Words in a pop-up, such as the Fixes & features panel or a confirm box, can now be changed like the words on a page. The editor opens on top of the dialog and closing it leaves the dialog open. Words that appear in several places are named by where they appear.
+- **The Outside page sits properly in the Admin garden.** Its title block gives way to the garden's own header, and the Treasury desks fit beside the guide.
+- **Updated tools underneath.** The build actions, the development tools, the icon set, the image library and a style helper are on their newer versions. The database connector stays on its current version until a choice about encrypted database connections is made.
+- **The applicant walk test is steadier in Firefox.** A test-only change: a finished page closes only after the next one has loaded.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.56 is safe.
+
+---
+
+## 1.4.56 (2026-12-07)
+
+### What changed for your village
+
+- **The resume link starts a new visit.** Opening a link to finish a saved proposal now lets the person past the entrance as a new, unverified visitor, so they can finish their proposal. To see their visit page and profile they enter the code sent to their address. A returning visitor on a new device enters that code once.
+
+### What you must do
+
+Update to this release.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.55 is possible, but this release is the one to run.
+
+---
+
+## 1.4.55 (2026-12-07)
+
+### What changed for your village
+
+- **Admin works on a phone.** Every admin page fits a 390 px phone with no sideways scrolling. The Find and guide bar sits on the bottom edge, the guide stays in her sheet, the Gate's board fits, a place's name and rooms come before its side list, each place's rooms sit on one line with "More rooms" for the rest, the status band is one row, and tap targets are at least 44 px. A module or Events switched off reads as a state of the village, never as an error.
+- **Choosing who a letter goes to.** The Tower's desk shows who a letter goes to in one line with Change. Change opens a chooser beside the desk on a wide screen and from the bottom on a phone: a search, short sections, gatherings newest first, and the people who proposed for a role chosen in place. Each choice shows the size of its group. Letters still go only to people who said yes to them, and the count comes before any send.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.54 is safe.
+
+---
+
 ## 1.4.54 (2026-12-07)
 
 ### What changed for your village

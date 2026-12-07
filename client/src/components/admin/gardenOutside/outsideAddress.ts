@@ -61,3 +61,13 @@ export function withOutsideTab(tabs: readonly AdminTabEntry[], open: ReturnType<
   if (!open?.found) return tabs;
   return [...tabs, { key: OUTSIDE_TAB, area: "inbox", place: open.found.place, name: open.found.page.label, help: "" }];
 }
+
+/**
+ * Whether the place's header already says the page's own title, so the page's title block may give way to it: true for
+ * a page at one fixed address (the Store's Treasury, named "Treasury" in the header), whose h1 is its row's label. A page
+ * whose address names one record (`/governance/decisions/changes/:id`, `/role-applications/:id`) keeps its title block:
+ * the header names the kind of page, and the block names the record, who started it and where it stands.
+ */
+export function titleRepeatsHeader(pattern: string): boolean {
+  return !pattern.split("/").some((part) => part.startsWith(":"));
+}

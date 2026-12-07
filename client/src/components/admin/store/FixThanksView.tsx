@@ -12,6 +12,7 @@
  * the total and the token before anything moves, and after the press it reads back exactly what the server answered.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, EYEBROW, FIELD, H2, HINT, LABEL, LEDE, TILE } from "@/components/journey/look";
 import { KitSlip, type SlipRecord } from "@/components/kit/KitSlip";
@@ -118,9 +119,8 @@ export default function FixThanksView({ token }: { token: string }) {
         </p>
       </header>
 
-      <Settings view={v} token={token} onSaved={reload} />
-
-      {v.blocked ? <p className="text-sm text-destructive" data-store-thanks-blocked="">{v.blocked}</p> : null}
+      {/* Why nothing can be sent yet (the Game not started, no token chosen): information, said in the notice colour. */}
+      {v.blocked ? <p className="text-sm text-notice" data-store-thanks-blocked="">{v.blocked}</p> : null}
       {!v.maySend ? <p className={HINT} data-store-thanks-readonly="">{v.whoMaySend}</p> : null}
       {said ? <p className="text-sm text-foreground" role="status" data-store-thanks-said="">{said}</p> : null}
 
@@ -240,6 +240,9 @@ export default function FixThanksView({ token }: { token: string }) {
         )}
         {!v.mayConfirm && v.waiting.length > 0 ? <p className={HINT}>{t({ message: "A founder confirms a fix works when nobody who reported it has answered.", context: "the Store, thanks for fixes: who confirms" })}</p> : null}
       </section>
+
+      {/* The amounts and the token come after the work, folded: set once, read rarely. Open when nothing can be sent. */}
+      <Settings view={v} token={token} onSaved={reload} />
     </div>
   );
 }
@@ -386,8 +389,11 @@ function Settings({ view, token, onSaved }: { view: ThanksView; token: string; o
       ? t({ message: "Given by Game Builder. The village mints it, up to its limit each moon.", context: "the Store, thanks for fixes: what paying in the recognition token means" })
       : t({ message: "The village mints it, as the Treasury's mint does, under the same limits.", context: "the Store, thanks for fixes: what paying in a minted token means" });
   return (
-    <section className={`${TILE} space-y-3`} aria-labelledby="store-thanks-settings" data-store-thanks-settings="">
-      <h3 id="store-thanks-settings" className={EYEBROW}>{t({ message: "Settings", context: "the Store, thanks for fixes: the settings' heading" })}</h3>
+    <details className={`${TILE} group space-y-3`} open={!chosen} data-store-thanks-settings="" data-store-thanks-settings-open={!chosen ? "" : undefined}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+        <h3 id="store-thanks-settings" className={EYEBROW}>{t({ message: "Settings", context: "the Store, thanks for fixes: the settings' heading" })}</h3>
+        <ChevronDown className="size-5 shrink-0 text-notice transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
       <div className="store-thanks-settings">
         {rows.map((r) => (
           <label key={r.key} className="space-y-1 block" data-store-thanks-dial={r.key}>
@@ -420,6 +426,6 @@ function Settings({ view, token, onSaved }: { view: ThanksView; token: string; o
       {view.gameBuilderLeft !== null ? (
         <p className={HINT}>{t({ message: `Game Builder can still give ${view.gameBuilderLeft} ${recognition} this moon.`, context: "the Store, thanks for fixes: the moon's room" })}</p>
       ) : null}
-    </section>
+    </details>
   );
 }

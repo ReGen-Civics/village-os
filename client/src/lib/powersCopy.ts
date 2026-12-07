@@ -77,6 +77,31 @@ export function holderSentence(power: PowerRow): string {
   return i18n._(msg({ message: "The admin panel looks after this one.", context: "powers, who holds a power, the panel holds it" }));
 }
 
+/**
+ * SAY THE USUAL ONCE (admin phone pass, 7 Dec 2026). Most cards on the page
+ * read the same two lines: the admin panel looks after it and the village can
+ * take it on, and a suggested change goes to a vote. Repeated on every card,
+ * they buried the line that differs. The page now says the usual once, above
+ * the list, and a card carries only what is not the usual. Every card reads
+ * the same way whoever holds what (R55): which line shows is the row's own
+ * fact, never a count off the list.
+ */
+export function heldTheUsualWay(power: PowerRow): boolean {
+  return !power.heldBy && !(power.heldToday ?? []).length && !power.stage;
+}
+
+/** The card's holder line, or null when the row is held the usual way the page says once at the top. */
+export function holderLine(power: PowerRow, visitor: boolean): string | null {
+  if (!heldTheUsualWay(power)) return visitor ? visitorHolderSentence(power) : holderSentence(power);
+  if (power.movable) return null;
+  return visitor ? "The village's administrators keep this one for now." : "This one stays with the admin panel for now.";
+}
+
+/** The card's suggestion line, or null when it goes to a vote, the usual the page says once. */
+export function suggestionLine(power: PowerRow): string | null {
+  return power.suggestionsGoTo === "holders" ? suggestionSentence(power) : null;
+}
+
 /** Where a suggested change to this power goes, in one sentence. */
 /**
  * The same fact for a visitor, in plain words (public launch, 24 Nov 2026).

@@ -13,9 +13,9 @@
  * is sent, and this is where that is provable rather than asserted.
  */
 import { describe, expect, it, vi, afterEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-import HousingTiersPanel from "./HousingTiersPanel";
+import HousingTiersPanel, { plainKey } from "./HousingTiersPanel";
 
 /** The four rows the founder read always returns, filled in or not. */
 const rows = (over: Record<string, unknown> = {}) =>
@@ -48,13 +48,12 @@ function stubFetch(initial: ReturnType<typeof rows>) {
 
 /**
  * The four rows are on screen. Waited for by the BOX COUNT rather than by a
- * name: an unnamed row shows its key as the heading and its key again as the
- * small label beside it, so `findByText("casita")` matches twice and throws.
+ * name, so the wait does not depend on how an unnamed row is headed.
  */
 const loaded = (container: HTMLElement) =>
   waitFor(() => expect(container.querySelectorAll("input, textarea")).toHaveLength(20));
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("the homes a founder describes", () => {
   it("gives a village with nothing written four empty rows to type into", async () => {
@@ -120,5 +119,41 @@ describe("the homes a founder describes", () => {
     fireEvent.blur(name, { target: { value: "Cabina" } });
     await new Promise((r) => setTimeout(r, 20));
     expect(writes).toHaveLength(0);
+  });
+});
+
+function screenWidth(px: number) {
+  window.matchMedia = ((q: string) => {
+    const max = /max-width:\s*(\d+)px/.exec(q);
+    return { matches: max ? px <= Number(max[1]) : false, media: q, addEventListener: () => {}, removeEventListener: () => {} } as unknown as MediaQueryList;
+  }) as typeof window.matchMedia;
+}
+
+describe("each home reads in words and folds (admin phone pass, 7 Dec 2026)", () => {
+  afterEach(() => {
+    // @ts-expect-error jsdom has no matchMedia; each test sets its own.
+    delete window.matchMedia;
+  });
+  it("names an unnamed home in words, once, never by its key", async () => {
+    stubFetch(rows());
+    const { container } = render(<HousingTiersPanel password="secret" />);
+    await loaded(container);
+    expect(screen.getAllByText("Tiny home")).toHaveLength(1);
+    expect(screen.queryByText("tiny-home")).toBeNull();
+    expect(plainKey("family-home")).toBe("Family home");
+  });
+  it("starts every home shut on a phone", async () => {
+    screenWidth(390);
+    stubFetch(rows());
+    const { container } = render(<HousingTiersPanel password="secret" />);
+    await loaded(container);
+    expect(Array.from(container.querySelectorAll("details[data-home-type]")).map((d) => (d as HTMLDetailsElement).open)).toEqual([false, false, false, false]);
+  });
+  it("control: a wide screen opens every home", async () => {
+    screenWidth(1280);
+    stubFetch(rows());
+    const { container } = render(<HousingTiersPanel password="secret" />);
+    await loaded(container);
+    expect(Array.from(container.querySelectorAll("details[data-home-type]")).map((d) => (d as HTMLDetailsElement).open)).toEqual([true, true, true, true]);
   });
 });

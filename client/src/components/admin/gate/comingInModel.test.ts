@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { TRACK, type TrackStage } from "@shared/applicantOnboarding";
 import { PLACING_POWER_WORDS } from "@shared/applicantOnboarding";
-import { arrivedOn, comingInOf, memberYoursOf, shortWho, waitingChipsOf, yoursOf, type DeskApplication, type DeskMember } from "./comingInModel";
+import { arrivedOn, comingInOf, memberYoursOf, shortWho, waitingChipsOf, whoOnCard, yoursOf, type DeskApplication, type DeskMember } from "./comingInModel";
 
 const stage = (key: TrackStage, who = "Ops", next = "Read it.") => ({ key, who, next });
 const app = (id: string, name: string | null, day: string | null, roles: Array<[string, string]>, st = stage("received"), more: Partial<DeskApplication> = {}): DeskApplication => ({
@@ -167,6 +167,16 @@ describe("whose move, in few words", () => {
     const long = shortWho("A circle with a very long name that would wrap to three lines on a phone");
     expect(long).toMatch(/…$/);
     expect(long.length).toBeLessThanOrEqual(31);
+  });
+
+  it("a card's own line says the first clause whole, never cut, so it wraps on a phone (the admin phone pass)", () => {
+    const long = "Founders Circle or Steward Circle members. They decide together.";
+    expect(whoOnCard(long)).toBe("Founders Circle or Steward Circle members");
+    // The control: the chip's short form cuts the same words.
+    expect(shortWho(long)).toMatch(/…$/);
+    expect(whoOnCard(PLACING_POWER_WORDS)).toBe("no role named yet");
+    expect(whoOnCard("Nobody. The decision is made.")).toBe("nobody");
+    expect(whoOnCard("")).toBe("");
   });
 
   it("keeps the walkthrough's whole phrase on the chip for the path to say", () => {

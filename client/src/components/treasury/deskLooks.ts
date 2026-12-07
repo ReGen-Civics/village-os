@@ -50,22 +50,23 @@ export interface CashDeskLook {
 }
 
 export const CASH_ADMIN: CashDeskLook = {
-  refusedBox: "rounded-xl border border-border bg-white p-6",
-  link: "inline-flex min-h-[44px] items-center font-medium text-teal-deep underline",
-  exportBtn: "min-h-9 rounded-lg border border-border bg-white px-3 py-1.5 text-sm font-medium text-foreground",
-  totals: "rounded-xl border border-border bg-white p-4",
-  tabs: "flex rounded-lg border border-border bg-white p-0.5",
-  tab: "min-h-9 rounded-md px-3 py-1.5 text-sm font-medium",
-  tabOn: "bg-teal-deep text-white",
-  tabOff: "text-foreground",
-  field: "mt-1 block rounded-lg border border-border bg-white px-2 py-1.5 text-sm text-foreground",
-  group: "rounded-xl border border-border bg-white p-4",
-  rowAct: "min-h-9 rounded-lg bg-teal-deep px-3 py-1.5 text-sm font-medium text-white",
-  payingBox: "space-y-3 rounded-lg bg-gray-50 p-3",
-  textBtn: "underline text-foreground",
-  primary: "min-h-9 rounded-lg bg-teal-deep px-3 py-1.5 text-sm font-medium text-white disabled:opacity-40",
-  secondary: "min-h-9 rounded-lg border border-border px-3 py-1.5 text-sm text-foreground",
-  tick: "mt-1",
+  refusedBox: "rounded-xl border border-border bg-card p-6",
+  link: "inline-flex min-h-11 items-center font-medium text-notice underline",
+  exportBtn: BTN_SECONDARY,
+  totals: "rounded-xl border border-border bg-card p-4",
+  /* The tabs wrap as a row and never break a word (admin phone pass, 7 Dec 2026: "Payers" read "Payer/s"). */
+  tabs: "flex max-w-full flex-wrap rounded-lg border border-border bg-card p-0.5",
+  tab: "min-h-11 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium",
+  tabOn: "bg-notice text-background",
+  tabOff: "text-foreground hover:bg-muted",
+  field: `${FIELD} mt-1 block text-sm`,
+  group: "rounded-xl border border-border bg-card p-4",
+  rowAct: BTN_PRIMARY,
+  payingBox: "space-y-3 rounded-lg bg-muted p-3",
+  textBtn: "inline-flex min-h-11 items-center underline text-foreground",
+  primary: BTN_PRIMARY,
+  secondary: BTN_SECONDARY,
+  tick: "mt-1 size-5 shrink-0 accent-notice",
 };
 
 export const CASH_SHEET: CashDeskLook = {
@@ -122,12 +123,12 @@ export const MINT_ADMIN: MintDeskLook = {
   formGrid: "flex flex-wrap items-end gap-2",
   label: "flex flex-col gap-1 text-xs font-medium text-muted-foreground",
   reasonLabel: "flex min-w-48 flex-1 flex-col gap-1 text-xs font-medium text-muted-foreground",
-  select: "text-sm border border-border rounded-lg px-2 py-2 bg-background text-foreground",
-  amount: "text-sm border border-border rounded-lg px-3 py-2 w-28 bg-background text-foreground",
-  reason: "text-sm border border-border rounded-lg px-3 py-2 w-full bg-background text-foreground",
-  primary: "min-h-11 text-sm bg-teal-deep text-white border border-border rounded-lg px-4 py-2 font-medium disabled:opacity-40",
+  select: "min-h-11 text-sm border border-border rounded-lg px-2 py-2 bg-background text-foreground",
+  amount: "min-h-11 text-sm border border-border rounded-lg px-3 py-2 w-28 bg-background text-foreground",
+  reason: "min-h-11 text-sm border border-border rounded-lg px-3 py-2 w-full bg-background text-foreground",
+  primary: BTN_PRIMARY,
   row: "flex flex-wrap items-center gap-3 border border-border rounded-lg px-3 py-2.5",
-  rowAct: "min-h-11 text-sm bg-teal-deep text-white border border-border rounded-lg px-3 py-2 font-medium",
+  rowAct: BTN_PRIMARY,
   secondary: "min-h-11 text-sm border border-border text-foreground rounded-lg px-3 py-2 font-medium",
 };
 
@@ -318,11 +319,11 @@ export interface SettingsKit {
 
 /** Admin's: the classes the editors drew before (`inputClass` and the rest in useSettingsDocument.ts). */
 export const ADMIN_KIT: SettingsKit = {
-  input: "mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-foreground",
+  input: `${FIELD} mt-1 text-sm`,
   label: "block text-sm font-medium text-foreground",
-  button: "min-h-9 rounded-lg border border-border bg-white px-3 py-1.5 text-sm font-medium text-foreground",
-  primary: "min-h-9 rounded-lg bg-teal-deep px-3 py-1.5 text-sm font-medium text-white disabled:opacity-40",
-  box: "rounded-xl border border-border bg-white p-4",
+  button: BTN_SECONDARY,
+  primary: BTN_PRIMARY,
+  box: "rounded-xl border border-border bg-card p-4",
 };
 
 /** The sheet's, which Governance's Treasury provides around the panel. */

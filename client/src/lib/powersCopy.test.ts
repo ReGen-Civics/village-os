@@ -20,7 +20,7 @@ import { describe, expect, it } from "vitest";
 import "@/i18n/i18n";
 import fs from "node:fs";
 import path from "node:path";
-import { holderSentence, inFamilies, namesSentence, suggestionSentence, visitorHolderSentence, type PowerRow } from "./powersCopy";
+import { holderLine, holderSentence, inFamilies, namesSentence, suggestionLine, suggestionSentence, visitorHolderSentence, type PowerRow } from "./powersCopy";
 
 const PAGE = fs.readFileSync(
   path.join(process.cwd(), "client", "src", "pages", "Powers.tsx"),
@@ -198,5 +198,23 @@ describe("the visitor's sentence (public launch, 24 Nov 2026)", () => {
   it("stays true to the row: a movable power says the village can take it on, a fixed one does not", () => {
     expect(visitorHolderSentence(power())).toContain("can take it on");
     expect(visitorHolderSentence(power({ movable: false }))).not.toContain("take it on");
+  });
+});
+
+describe("the usual said once (admin phone pass, 7 Dec 2026)", () => {
+  it("leaves the holder line off a movable power the panel holds, for members and visitors", () => {
+    expect(holderLine(power(), false)).toBeNull();
+    expect(holderLine(power(), true)).toBeNull();
+  });
+  it("control: a held power, a role power, a stage power and a fixed power keep their own line", () => {
+    expect(holderLine(power({ heldBy: { roleName: "Keeper", byBallot: false, people: ["Wren"] } }), false)).toBe("Keeper (Wren) holds this.");
+    expect(holderLine(power({ heldToday: ["Keeper (Wren)"] }), false)).toContain("today");
+    expect(holderLine(power({ stage: "Member" }), true)).toContain("Member");
+    expect(holderLine(power({ movable: false }), false)).toBe("This one stays with the admin panel for now.");
+    expect(holderLine(power({ movable: false }), true)).not.toMatch(/admin panel/i);
+  });
+  it("says where a suggestion goes only when its holders review it", () => {
+    expect(suggestionLine(power({ suggestionsGoTo: "vote" }))).toBeNull();
+    expect(suggestionLine(power({ suggestionsGoTo: "holders" }))).toBe("A suggested change to this goes to its holders to review.");
   });
 });

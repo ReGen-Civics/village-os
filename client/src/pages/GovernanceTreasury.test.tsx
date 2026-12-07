@@ -309,6 +309,13 @@ describe("a holder of a treasury power", () => {
     await waitFor(() => expect(board.querySelectorAll("[data-treasury-door]").length).toBe(5));
     expect(Array.from(board.querySelectorAll("[data-treasury-door]")).map((a) => a.getAttribute("href"))).toEqual(["#end-of-moon", "#cash", "#prices", "#mint", "#cash-budget"]);
     expect(board.querySelectorAll("li [data-treasury-door]")).toHaveLength(4);
+    // The desks' columns follow the board's width, never the screen's: beside the guide in an admin place the board is
+    // half the screen, and lg:grid-cols-4 stood the titles one letter to a line (mobile pass, 7 Dec 2026).
+    expect(board.classList.contains("@container")).toBe(true);
+    const desks = board.querySelector("[data-treasury-desks]")!.className;
+    expect(desks).toMatch(/@lg:grid-cols-2/);
+    expect(desks).toMatch(/@4xl:grid-cols-4/);
+    expect(desks).not.toMatch(/(^|\s)(sm|md|lg|xl|2xl):grid-cols-/);
     expect(screen.getByText("Your treasury desks")).toBeTruthy();
     await waitFor(() => expect(document.querySelector("[data-treasury-keys]")?.textContent).toBe("The village gave you the powers behind these 4 desks by its vote."));
     expect(document.querySelector("[data-treasury-locked]")).toBeNull();

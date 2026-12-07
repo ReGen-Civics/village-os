@@ -153,3 +153,15 @@ describe("marking quests as examples in Admin, Quests", () => {
     expect(screen.queryByRole("button", { name: "Mark as example" })).toBeNull();
   });
 });
+
+describe("a starter is one line until tapped (admin phone pass, 7 Dec 2026)", () => {
+  it("folds a starter shut, keeps the village's own quest open, and says who pays the cash once", async () => {
+    routes(board([STARTER, OWN]));
+    const { container } = render(<QuestsTab password="pw" />);
+    await screen.findByRole("button", { name: "Keep as a real quest" });
+    expect((container.querySelector(`details[data-quest-row="${STARTER.id}"]`) as HTMLDetailsElement).open).toBe(false);
+    // Control: the village's own quest opens as before.
+    expect((container.querySelector(`details[data-quest-row="${OWN.id}"]`) as HTMLDetailsElement).open).toBe(true);
+    expect(screen.getAllByText(/The village pays the cash itself/)).toHaveLength(1);
+  });
+});
