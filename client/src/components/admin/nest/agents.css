@@ -232,6 +232,34 @@
   color: var(--kit-ink);
   cursor: pointer;
 }
+/* A fold's marker (admin phone pass, 7 Dec 2026): `display: flex` on a summary hides WebKit's own triangle, so every
+   fold read as a lone heading. The same drawn chevron as the filters' `.agents-marker`, made by the stylesheet, so the
+   folds' markup stays as it is: right when closed, down when open. */
+.agents-fold > summary {
+  list-style: none;
+}
+.agents-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.agents-fold > summary::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline: 0.125rem 0.125rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+.agents-fold[open] > summary::before {
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .agents-fold > summary::before {
+    transition: none;
+  }
+}
 .agents-fold > summary:focus-visible,
 .agents-more > summary:focus-visible {
   outline: 2px solid var(--kit-ring);

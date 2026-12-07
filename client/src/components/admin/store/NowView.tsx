@@ -8,6 +8,14 @@ import { storePicture, type Figure, type Picture, type PowerRowLike, type Row, t
 import { morePicture, type MoreRow } from "./pictureMore";
 import { useMoreReads, useStoreReads, useVillagePowers } from "./storeReads";
 import { useStoreWords, type StoreWords } from "./storeWords";
+import { ModuleOff, ModuleOffLine } from "./ModuleOffNote";
+
+/** The modules the page's rows say are off, each once, in the order they first appear. PURE. */
+export function offModules(rows: ReadonlyArray<{ source: Source }>): string[] {
+  const out: string[] = [];
+  for (const r of rows) if (r.source.state === "off" && !out.includes(r.source.module)) out.push(r.source.module);
+  return out;
+}
 
 export default function NowView({ token, onOpenView }: { token: string; onOpenView?: (view: string, params?: Readonly<Record<string, string>>) => void }) {
   const words = useStoreWords();
@@ -17,12 +25,15 @@ export default function NowView({ token, onOpenView }: { token: string; onOpenVi
   const tokenName = (slug: string) => (reads.tokens.phase === "ready" ? reads.tokens.body.tokens?.find((t) => t.slug === slug)?.name : undefined) ?? slug;
   const more = morePicture(useMoreReads(token), tokenName);
   const powerRows: PowerRowLike[] = powers.phase === "ready" ? powers.body.powers ?? [] : [];
+  // A module that is off is said once, with its door, above the panels; each row it closes says the short line.
+  const off = offModules([...picture.holds, ...picture.owes, ...picture.promised, ...more.holds, ...more.owes, ...more.promised]);
   return (
     <div className="space-y-6" data-store-view="now">
       <header className="space-y-2">
         <h2 className={H2}>{words.heading}</h2>
         <p className={LEDE}>{words.lede}</p>
       </header>
+      {off.map((m) => <ModuleOff key={m} module={m} />)}
       <Panel title={words.holds} note={words.apart} id="holds">
         {picture.holds.map((r) => <RowBlock key={r.key} row={r} words={words} powers={powerRows} />)}
         {more.holds.map((r) => <MoreBlock key={r.key} row={r} words={words} powers={powerRows} />)}
@@ -79,6 +90,7 @@ function SourceLine({ row, words, powers }: { row: Pick<Row, "source"> & { read:
   const s: Source = row.source;
   if (s.state === "read") return <p className={HINT}>{words.readFrom(row.read, s.at)}</p>;
   if (s.state === "loading") return <p className={HINT} role="status">{words.loading}</p>;
+  if (s.state === "off") return <ModuleOffLine module={s.module} />;
   if (s.state === "unknown") return <p className="text-sm text-destructive">{words.unknown(row.read, s.message)}</p>;
   if (s.power === null) {
     // An admin read answers a bare code; the cash budget answers its own sentence (members only), which is said.

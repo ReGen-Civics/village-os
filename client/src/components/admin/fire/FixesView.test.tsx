@@ -117,6 +117,21 @@ describe("the Fire's board of Fixes & features", () => {
     expect(off.container.querySelector('[data-fixes-act="accept"]')).toBeNull();
   });
 
+  it("says one dial note at a time: the desk's while it is off, the green lane's once it is on (the admin phone pass)", async () => {
+    serve();
+    const off = render(<FixesView token="t" open={null} onOpen={() => {}} />);
+    await waitFor(() => expect(off.container.querySelector("[data-fixes-tally]")).not.toBeNull());
+    expect(off.container.querySelector("[data-fixes-desk-off] .fx-door")).not.toBeNull();
+    expect(off.container.querySelector("[data-fixes-green-dial]")).toBeNull();
+    cleanup();
+    // The control: with the desk on, the green lane's dial is the one note.
+    serve({}, { ...BODY, desk: { on: true, greenLane: "hold" } });
+    const on = render(<FixesView token="t" open={null} onOpen={() => {}} />);
+    await waitFor(() => expect(on.container.querySelector("[data-fixes-tally]")).not.toBeNull());
+    expect(on.container.querySelector("[data-fixes-desk-off]")).toBeNull();
+    expect(on.container.querySelector("[data-fixes-green-dial]")?.textContent).toBe("The dial is in the Greenhouse");
+  });
+
   it("a reader the list is closed to reads why, and whom to ask", async () => {
     serve({}, { error: "auth_required" }, 401);
     const { container } = render(<FixesView token="t" open={null} onOpen={() => {}} />);

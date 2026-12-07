@@ -164,13 +164,21 @@ const NO_NAME = "Someone";
  * made." is no name at all.
  */
 export function shortWho(who: string): string {
+  const first = whoOnCard(who);
+  return first.length > 32 ? `${first.slice(0, 30).trimEnd()}…` : first;
+}
+
+/**
+ * Whose move it is, as a card's own line says it: the same first clause as `shortWho`, never cut, so it wraps on a
+ * phone in place of "Waiting on Founders Circle or Steward Cir…" (admin phone pass, 7 Dec 2026).
+ */
+export function whoOnCard(who: string): string {
   const w = who.trim();
   if (!w) return "";
   // The server names the roles now (`placingRolesWords`); this phrase arrives only where no role carries the power.
   if (w === PLACING_POWER_WORDS) return "no role named yet";
   if (w.toLowerCase().startsWith("nobody")) return "nobody";
-  const first = w.split(/[.;]/)[0].trim();
-  return first.length > 32 ? `${first.slice(0, 30).trimEnd()}…` : first;
+  return w.split(/[.;]/)[0].trim();
 }
 
 export const emptyStages = (): Record<TrackStage, Chip[]> =>

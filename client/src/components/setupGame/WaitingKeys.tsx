@@ -6,9 +6,10 @@
  * one admin, for its cooling-off to pass while a steward or founder may decline
  * it (server/routes/plantingRequests.ts). The card shows what each request is,
  * who asked and its last four characters, and never a value. It draws nothing
- * when nothing waits.
+ * when nothing waits, and `frame`, the wrapper a page puts around the card,
+ * comes with it, so an empty wrapper is never drawn either.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { commsCall } from "@/components/admin/comms/commsSettingsApi";
 import { authToken } from "@/lib/gameApi";
 import { said } from "./setupGameApi";
@@ -27,7 +28,7 @@ interface Waiting {
 
 const when = (s: number) => new Date(s * 1000).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-export default function WaitingKeys() {
+export default function WaitingKeys({ frame }: { frame?: (card: ReactNode) => ReactNode } = {}) {
   const [waiting, setWaiting] = useState<Waiting[]>([]);
   const [me, setMe] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -51,7 +52,7 @@ export default function WaitingKeys() {
     setWaiting(r.data.waiting ?? []);
   }
   if (waiting.length === 0) return null;
-  return (
+  const card = (
     <div className="sg-card" aria-live="polite">
       <h3><Trans context="WaitingKeys, h3">Keys waiting for a second person</Trans></h3>
       <ul className="sg-cellar">
@@ -83,4 +84,5 @@ export default function WaitingKeys() {
       ) : null}
     </div>
   );
+  return frame ? <>{frame(card)}</> : card;
 }

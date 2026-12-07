@@ -162,7 +162,7 @@ export default function SigningKeyCard({ password }: { password: string }) {
         <button
           type="button"
           onClick={() => setAsking(true)}
-          className={`mt-3 text-xs rounded-lg px-3 py-1.5 border ${stranded ? "border-red-300 text-red-700" : "border-gray-300 text-gray-700"}`}
+          className={`mt-3 min-h-11 text-xs rounded-lg px-3 py-1.5 border ${stranded ? "border-red-300 text-red-700" : "border-gray-300 text-gray-700"}`}
         >
           {cosigning ? t({ message: "Co-sign the new key", context: "signing key" }) : t({ message: "Make a new key", context: "signing key" })}
         </button>

@@ -653,6 +653,7 @@ export default function GuideDock({
           <button
             type="button"
             onClick={close}
+            data-guide-close=""
             aria-label={t({ message: "Close the guide", context: "guide dock, closes the dock" })}
             className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >

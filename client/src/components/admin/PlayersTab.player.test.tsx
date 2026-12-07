@@ -49,3 +49,40 @@ describe("the Players page opened by search", () => {
     expect(screen.getByLabelText("Select Omar Okafor")).toBeTruthy();
   });
 });
+
+/** A screen this many pixels wide, for usePhoneWidth (max-width: 639px). */
+function screenWidth(px: number) {
+  window.matchMedia = ((q: string) => {
+    const max = /max-width:\s*(\d+)px/.exec(q);
+    return { matches: max ? px <= Number(max[1]) : false, media: q, addEventListener: () => {}, removeEventListener: () => {} } as unknown as MediaQueryList;
+  }) as typeof window.matchMedia;
+}
+
+describe("the roster comes first on a phone (admin phone pass, 7 Dec 2026)", () => {
+  afterEach(() => {
+    // @ts-expect-error jsdom has no matchMedia; each test sets its own.
+    delete window.matchMedia;
+  });
+
+  it("puts the filters and cards above the lists, the agents and the key, folded into More", async () => {
+    window.history.replaceState({}, "", "/admin?tab=players");
+    screenWidth(390);
+    render(<PlayersTab password="pw" />);
+    const card = await screen.findByLabelText("Select Wren Welcomer");
+    const key = screen.getByText("How to read this page");
+    expect(card.compareDocumentPosition(key) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const more = screen.getByTestId("players-more");
+    expect(more.contains(key)).toBe(true);
+    expect(more.hasAttribute("open")).toBe(false);
+  });
+
+  it("control: a wide screen keeps the key above the roster, with no More fold", async () => {
+    window.history.replaceState({}, "", "/admin?tab=players");
+    screenWidth(1280);
+    render(<PlayersTab password="pw" />);
+    const card = await screen.findByLabelText("Select Wren Welcomer");
+    const key = screen.getByText("How to read this page");
+    expect(card.compareDocumentPosition(key) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(screen.queryByTestId("players-more")).toBeNull();
+  });
+});

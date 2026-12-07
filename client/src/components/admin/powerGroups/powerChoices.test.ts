@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALL_CAPABILITIES } from "@shared/capabilities";
-import { groupedChoices, matches, powerChange, powerChoices } from "./powerChoices";
+import { groupedChoices, matches, powerChange, powerChoices, saysMore } from "./powerChoices";
 
 const all = powerChoices(() => true);
 
@@ -42,5 +42,15 @@ describe("powerChange", () => {
   it("says what a change adds and takes away", () => {
     expect(powerChange(["cash.pay"], ["cash.pay", "comms.manage", "intake.moderate"])).toEqual({ added: ["intake.moderate", "comms.manage"], removed: [] });
     expect(powerChange(["cash.pay"], [])).toEqual({ added: [], removed: ["cash.pay"] });
+  });
+});
+
+describe("saysMore (admin phone pass, 7 Dec 2026)", () => {
+  it("hides a does line that only repeats the name, whatever its case or full stop", () => {
+    expect(saysMore({ label: "Run the forum", does: "run the forum." })).toBe(false);
+    expect(saysMore({ label: "Run the forum", does: "" })).toBe(false);
+  });
+  it("control: keeps a does line that says something more", () => {
+    expect(saysMore({ label: "Run the forum", does: "Pin, close and move any thread." })).toBe(true);
   });
 });

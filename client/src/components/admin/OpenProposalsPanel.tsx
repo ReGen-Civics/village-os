@@ -188,11 +188,11 @@ export default function OpenProposalsPanel({ password }: { password: string }) {
             <legend className="sr-only">{t({ message: "Public proposals are for", context: "open proposals desk term" })}</legend>
             <span className="font-medium">{t({ message: "Proposals are for:", context: "open proposals desk term" })}</span>
             {(["season", "moon"] as const).map((m) => (
-              <label key={m} className="inline-flex min-h-10 items-center gap-2">
+              <label key={m} className="inline-flex min-h-11 items-center gap-2">
                 <input
                   type="radio"
                   name="open-proposals-term"
-                  className="size-4 accent-teal-deep"
+                  className="size-5 shrink-0 accent-teal-deep"
                   checked={(desk.term ?? "season") === m}
                   disabled={busy}
                   onChange={() => void act(() => call(`${API_BASE}/admin/open-proposals/settings`, "PUT", { term: m }))}

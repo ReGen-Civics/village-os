@@ -96,7 +96,7 @@ button.fire-tile:focus-visible,
   outline-offset: 2px;
 }
 .fire-tile-label {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -196,6 +196,20 @@ button.fire-tile:focus-visible,
 .fire-room-name {
   font-family: var(--font-display);
   font-weight: 700;
+}
+/* On a phone the vitals stand two across (the standard tile row, as the board of fixes does), and the foot's room cards
+   go: the rooms row at the top of the place already names every room. */
+@media (max-width: 47.99rem) {
+  .fire-vitals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .fire-tile-n {
+    font-size: 1.5rem;
+  }
+  .fire-rooms {
+    display: none;
+  }
 }
 .fire-room-line {
   font-size: 0.8rem;

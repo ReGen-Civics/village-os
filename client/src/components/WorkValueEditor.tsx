@@ -187,6 +187,7 @@ export default function WorkValueEditor({
   currency,
   cadence,
   inputClassName,
+  hidePayLine = false,
 }: {
   draft: WorkValueDraft;
   onChange: (next: WorkValueDraft) => void;
@@ -196,6 +197,11 @@ export default function WorkValueEditor({
   cadence: "once" | "cycle";
   /** The host's own input style, so the editor sits in Admin and on /review alike. */
   inputClassName: string;
+  /**
+   * Leave out the line on who pays the cash, where the host says it once for a whole list (admin phone pass,
+   * 7 Dec 2026: the quests board repeated it under every quest).
+   */
+  hidePayLine?: boolean;
 }) {
   return (
     <div className="space-y-2">
@@ -226,10 +232,10 @@ export default function WorkValueEditor({
           className={`w-full mt-1 ${inputClassName}`}
         />
       </label>
-      <p className="text-sm text-muted-foreground">
+      {!hidePayLine && <p className="text-sm text-muted-foreground">
         <Trans context="WorkValueEditor, p">The village pays the cash itself. The platform writes down what is owed when the work is paid, the member claims it, and
         whoever keeps the books marks it paid.
-      </Trans></p>
+      </Trans></p>}
       {draft.cashHeld && (
         <p className="text-sm text-muted-foreground">
           <Trans context="WorkValueEditor, p">Pays {heldWords(draft.cashHeld)} in cash, set before this village changed its currency. Left empty, that stays as it is.

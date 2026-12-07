@@ -1,0 +1,178 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the one quiet help line above a room in the garden, 7 Dec 2026
+#: client/src/components/admin/AdminHelp.tsx
+msgctxt "AdminHelp, the one quiet line above a room in the garden: opens what the room is for"
+msgid "What is this room?"
+msgstr "¿Qué es esta sala?"
+
+# needs-native-review: the door to a module's switch when its room is off, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, a room whose module is off: the door to the module's switch"
+msgid "Turn it on"
+msgstr "Encenderlo"
+
+# needs-native-review: a room whose module is off, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, a room whose module is off"
+msgid "The How Power Is Held module is off."
+msgstr "El módulo Cómo se sostiene el poder está apagado."
+
+# needs-native-review: a room whose module is off, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, a room whose module is off"
+msgid "The Tools Hub module is off, and Preview is enough to add tools here."
+msgstr "El módulo Centro de herramientas está apagado, y con Vista previa basta para añadir herramientas aquí."
+
+# needs-native-review: a room whose module is off, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, a room whose module is off"
+msgid "The Stays module is off, and since it holds money its switch walks you through the legal card first."
+msgstr "El módulo Estancias está apagado y, como maneja dinero, su interruptor te guía primero por la tarjeta legal."
+
+# needs-native-review: a room whose module is off, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, a room whose module is off"
+msgid "The Exchange module is off, and since it holds money its switch walks you through the legal card first."
+msgstr "El módulo Intercambio está apagado y, como maneja dinero, su interruptor te guía primero por la tarjeta legal."
+
+# needs-native-review: a room whose module is off, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, a room whose module is off"
+msgid "The Badges module is off."
+msgstr "El módulo Insignias está apagado."
+
+# needs-native-review: a room whose module is off, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, a room whose module is off"
+msgid "The Material Library module is off."
+msgstr "El módulo Biblioteca de materiales está apagado."
+
+# needs-native-review: a room whose module is off, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, a room whose module is off"
+msgid "The Village Health module is off, and every cycle close still keeps its numbers for when you turn it on."
+msgstr "El módulo Salud de la aldea está apagado, y cada cierre de ciclo sigue guardando sus números para cuando lo enciendas."
+
+# needs-native-review: a room whose module is off, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, a room whose module is off"
+msgid "The Call Automation module is off."
+msgstr "El módulo Automatización de llamadas está apagado."
+
+# needs-native-review: a room whose module is off, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, a room whose module is off"
+msgid "The Introductions module is off."
+msgstr "El módulo Presentaciones está apagado."
+
+# needs-native-review: milestones with none yet, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, milestones: none yet, the empty state's one sentence"
+msgid "The homepage tracker has no milestones yet."
+msgstr "El seguimiento de la página de inicio aún no tiene hitos."
+
+# needs-native-review: milestones with none yet, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, milestones: none yet, the door that opens the form"
+msgid "Add the first milestone"
+msgstr "Añadir el primer hito"
+
+# needs-native-review: the investor summary's item names, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor summary: the item about the least a person can invest"
+msgid "Smallest investment"
+msgstr "Inversión mínima"
+
+# needs-native-review: the investor summary's item names, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor summary: the item about the investment's structure"
+msgid "How investing works"
+msgstr "Cómo funciona la inversión"
+
+# needs-native-review: the investor summary's item names, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor summary: the item about the projected return"
+msgid "Expected return"
+msgstr "Rendimiento esperado"
+
+# needs-native-review: the investor summary's item names, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor summary: the item about the interest rate"
+msgid "Interest rate"
+msgstr "Tasa de interés"
+
+# needs-native-review: the investor summary's item names, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor summary: the item about the investment's term"
+msgid "How long it lasts"
+msgstr "Cuánto dura"
+
+# needs-native-review: the investor summary's item names, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor summary: the item about how an investor can leave"
+msgid "Leaving"
+msgstr "Salida"
+
+# needs-native-review: the investor summary's item names, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor summary: the item about investors' say in village decisions"
+msgid "Say in decisions"
+msgstr "Voz en las decisiones"
+
+# needs-native-review: the investor summary's item names, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor summary: an item with no name yet, by its place in the list"
+msgid "Item {0}"
+msgstr "Elemento {0}"
+
+# needs-native-review: the investor summary's field labels, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor summary: the label over an item's name field"
+msgid "Name"
+msgstr "Nombre"
+
+# needs-native-review: the investor summary's field labels, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor summary: the label over an item's figure, shown large"
+msgid "Figure, shown large"
+msgstr "Cifra, en grande"
+
+# needs-native-review: the investor summary's field labels, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor summary: the label over an item's explanation"
+msgid "What it means"
+msgstr "Qué significa"
+
+# needs-native-review: the investor vault's file picker, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor vault: the button that opens the file picker"
+msgid "Choose a file"
+msgstr "Elegir un archivo"
+
+# needs-native-review: the forms list when empty, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, submissions: no forms in the list, under the role applications panel"
+msgid "No other forms yet."
+msgstr "Aún no hay otros formularios."
+
+# needs-native-review: the ledger's checks in plain words, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, div"
+msgid "Every check holds. Every token adds up to zero across all accounts, the stored balances match the transfers, no Hypha token has ledger rows, and only faucets run negative."
+msgstr "Todas las comprobaciones se cumplen. Cada ficha suma cero entre todas las cuentas, los saldos guardados coinciden con las transferencias, ninguna ficha de Hypha tiene filas en el libro, y solo los grifos quedan en negativo."
+
+# needs-native-review: the cycle close's value pool, its dial named in words, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, p"
+msgid "Split across everyone acknowledged that lunation, in proportion to what they received. Its size is the dial named Value pool distributed at each cycle close."
+msgstr "Se reparte entre todas las personas reconocidas en esa lunación, en proporción a lo que recibieron. Su tamaño es el dial llamado Fondo de valor repartido en cada cierre de ciclo."
+
+# needs-native-review: the cycle close's public report, 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, p"
+msgid "This is the report the founders carry to Hypha, where the village's real value is governed. It is public, and it carries first names only."
+msgstr "Este es el informe que las fundadoras llevan a Hypha, donde se gobierna el valor real de la aldea. Es público y solo lleva nombres de pila."
