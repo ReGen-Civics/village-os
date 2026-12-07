@@ -26,7 +26,7 @@
  * vote on anyone, and no card is marked first, top or best.
  */
 import "./gate.css";
-import { useCallback, useEffect, useRef, useState, type DragEvent, type MouseEvent, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { TRACK, type PrimaryAction, type TrackStage } from "@shared/applicantOnboarding";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
@@ -35,10 +35,15 @@ import { gardenRead, readyData } from "@/components/admin/gardenMount/gardenRead
 import { KitTells } from "@/components/kit/KitAct";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { gameFetch, useGameConfig } from "@/lib/gameApi";
-import { boardOf, mayDropOn, nextStage, noCeilingOf, roleSectionsOf, tabOf, type DeskTab } from "./boardModel";
+import { boardOf, circleIdsOf, mayDropOn, nextStage, noCeilingOf, roleSectionsOf, tabOf, type DeskTab } from "./boardModel";
+import ProgressPanel from "./ProgressPanel";
+import LinksPanel from "./LinksPanel";
+import { CardVoice, TranscribeWaiting } from "./CardVoice";
+import { deskToolsOf, waitingRecordings, type DeskTools } from "./deskTools";
 import NoCeilingNote from "@/components/roleEdit/NoCeilingNote";
 import { inboundTabOf, type InboundCard, type InboundRead as InboundBody, type InboundTab } from "@shared/gateInbound";
 import InboundBoard from "./InboundBoard";
+import ApplicantsDownload from "./ApplicantsDownload";
 
 /*
  * The Questions, Joining and Investors tabs (InboundBoard.tsx) ride in the Gate's own chunk, which the garden already
@@ -65,7 +70,7 @@ import { readLetterAnswer, readMailReadiness, type MailReadiness } from "@shared
 import { actForPrimary, letterLine, mayPress, toldFor, type ActFacts, type ActPower, type GateAct } from "./gateActs";
 
 /** `votes` is people's votes on the cards (server/routes/gateCards.ts), or null when that read failed: the board still works, unranked. */
-type Read = { phase: "loading" } | { phase: "failed" } | { phase: "refused" } | { phase: "ready"; model: ComingIn; membersOk: boolean; votes: GateCardsRead | null; desk: ReadonlyMap<string, DeskFacts>; inbound: InboundRead | null; noCeiling: ReadonlyMap<string, string> };
+type Read = { phase: "loading" } | { phase: "failed" } | { phase: "refused" } | { phase: "ready"; model: ComingIn; membersOk: boolean; votes: GateCardsRead | null; desk: ReadonlyMap<string, DeskFacts>; inbound: InboundRead | null; noCeiling: ReadonlyMap<string, string>; circleIds: ReadonlyMap<string, string>; tools: DeskTools };
 
 /** What the desk says of one proposal for the filters (shared/gateFilters.ts). Anything it does not say stays null. */
 type DeskFacts = Omit<GateCardFacts, "stage" | "arrived" | "votedByMe" | "comments"> & { place: string };
@@ -137,7 +142,22 @@ export function actRequest(act: GateAct, ref: string): { path: string; body: Rec
 /** Whether an act may be a move on the board: only an act that sends a letter. One that lets someone in or cannot be undone stays on the path. */
 export const movableAct = (act: GateAct | null): act is GateAct => !!act && act.kind === "sends";
 
-export default function Board({ token, onOpenView, initialType }: { token: string; onOpenView?: (view: string, params?: Readonly<Record<string, string>>) => void; /** A form's kind named by the address (`type=`): the board opens on the tab that holds it. */ initialType?: string }) {
+export default function Board({
+  token,
+  onOpenView,
+  initialType,
+  initialCircle,
+  progressOpen = false,
+}: {
+  token: string;
+  onOpenView?: (view: string, params?: Readonly<Record<string, string>>) => void;
+  /** A form's kind named by the address (`type=`): the board opens on the tab that holds it. */
+  initialType?: string;
+  /** A circle's id named by the address (`circle=`, Role progress's old links): the Circle filter starts on it, the reader's own choice. */
+  initialCircle?: string;
+  /** The address asks for "How roles are going" open (`progress=open`). */
+  progressOpen?: boolean;
+}) {
   const { t, i18n } = useLingui();
   const stageWords = useTrackStageWords();
   const cfg = useGameConfig();
@@ -171,6 +191,15 @@ export default function Board({ token, onOpenView, initialType }: { token: strin
     else next[k] = v as GateFilters[K];
     return next;
   });
+  // Role progress's old address names a circle by its id (`circle=`): once the desk is read, the Circle filter starts on
+  // that circle's name, once. It is the reader's own choice, carried by the link they followed; nothing else turns it on.
+  const circleTaken = useRef(false);
+  useEffect(() => {
+    if (circleTaken.current || !initialCircle || read.phase !== "ready") return;
+    circleTaken.current = true;
+    const name = Array.from(read.circleIds).find(([, id]) => id === initialCircle)?.[0];
+    if (name) setFilters((f) => ({ ...f, circle: name }));
+  }, [initialCircle, read]);
   /** The waiting filter (U12): null shows every card; a number keeps the cards that wait on this reader for more than that many days. */
   const [waiting, setWaiting] = useState<number | null>(null);
   const dragged = useRef<Chip | null>(null);
@@ -190,9 +219,12 @@ export default function Board({ token, onOpenView, initialType }: { token: strin
     };
     // The open paid roles with no pay ceiling, sent to an admin only (`noCeilingOf`); empty for anyone else.
     let noCeiling: ReadonlyMap<string, string> = new Map();
+    let tools: DeskTools = { links: null, voices: new Map(), transcribeOn: false };
     const [desk, mine, members, votes, inbound] = await Promise.all([
       gardenRead(`${API_BASE}/admin/open-proposals`, h, (b) => {
         noCeiling = noCeilingOf(b);
+        // The desk's link and voice tools, from the same answer (deskTools.ts).
+        tools = deskToolsOf(b);
         return listOf("proposals")(b);
       }),
       gardenRead(`${API_BASE}/governance/waiting-on-me`, h, (b) => (b && typeof b === "object" && !Array.isArray(b) && Object.keys(b).length > 0 ? b : null)),
@@ -218,6 +250,8 @@ export default function Board({ token, onOpenView, initialType }: { token: strin
       desk: deskFactsOf((readyData(desk) ?? []) as unknown[]),
       inbound: inbound.phase === "ready" ? (inbound.data as InboundRead) : null,
       noCeiling,
+      tools,
+      circleIds: circleIdsOf((readyData(desk) ?? []) as unknown[]),
     });
   }, [token]);
   useEffect(() => {
@@ -387,6 +421,12 @@ export default function Board({ token, onOpenView, initialType }: { token: strin
     const d = read.desk.get(ref);
     return d ? { location: d.location, place: d.place, experienceYears: d.experienceYears, wouldLive: d.wouldLive } : null;
   };
+  // Their voice on a proposal's card, when the desk serves this reader a recording of it (CardVoice.tsx).
+  const voiceOf = (c: Chip) => {
+    const v = read.tools.voices.get(c.ref);
+    return v ? <CardVoice id={c.ref} first={c.firstName} voice={v} transcribeOn={read.tools.transcribeOn} token={token} /> : null;
+  };
+  const waitingVoice = read.tools.transcribeOn ? waitingRecordings(read.tools.voices) : 0;
   const votesOf = (ref: string) => ({ served: votes?.cards[ref], totals: !!votes?.totals, onVoted: () => void load(), calendarFlagged: !!votes?.calendarFlags?.[ref]?.length });
   // Every card once, outside and members' alike, ranked by people's votes; within a rank, the order they arrived (shared/gateCards.ts).
   const ranked: Array<Chip | MemberChip> = rankedByVotes<Chip | MemberChip>([...board.columns.flatMap((c) => c.cards), ...board.members], votes, byArrival);
@@ -397,7 +437,7 @@ export default function Board({ token, onOpenView, initialType }: { token: strin
   const memberCards = rankedByVotes(board.members, votes, byArrival);
   const cardOf = (c: Chip | MemberChip) =>
     c.kind === "outside" ? (
-      <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => undefined} onDragEnd={() => undefined} votes={votesOf(c.ref)} face={faceOf(c.ref)} still />
+      <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => undefined} onDragEnd={() => undefined} votes={votesOf(c.ref)} face={faceOf(c.ref)} voice={voiceOf(c)} still />
     ) : (
       <MemberCard key={c.ref} chip={c} door={door(c)} votes={votesOf(c.ref)} />
     );
@@ -431,6 +471,7 @@ export default function Board({ token, onOpenView, initialType }: { token: strin
         <p className="gate-lede"><Trans context="admin gate board, the lede: the order is people's votes, and no software scores anyone">Cards are ordered by people's votes: anyone who sees them can vote a card up or down, so the team knows which to look at first. A vote only sorts; it moves nobody and sends nothing. Cards with the same votes stand in the order they arrived. No software scores, ranks or votes on anyone.</Trans></p>
         <p className="gate-lede"><Trans context="admin gate board, the second lede: how to move a card">The kanban shows every card in the column of its step. Drag a card to the next step, or use its Move to menu. A move asks once before any letter goes.</Trans></p>
         </details>
+        <ApplicantsDownload token={token} />
       </div>
 
       {/* OPEN THE NEXT (the lead, 30 Nov 2026): the proposal that has waited longest on this reader, one press away.
@@ -455,7 +496,7 @@ export default function Board({ token, onOpenView, initialType }: { token: strin
       </div>
 
       {openInbound && !isDeskTab(current) ? (
-        <InboundBoard key={current} tab={current} cards={openInbound} votes={read.votes} mayMove={!!read.inbound?.mayMove} mayOpen={!!read.inbound?.mayOpen} onChanged={() => void load()} />
+        <InboundBoard key={current} tab={current} cards={openInbound} votes={read.votes} mayMove={!!read.inbound?.mayMove} mayOpen={!!read.inbound?.mayOpen} onChanged={() => void load()} token={token} />
       ) : (
       <>
 
@@ -471,6 +512,17 @@ export default function Board({ token, onOpenView, initialType }: { token: strin
         <p className="gate-note" role="alert" data-gate-votes-failed=""><Trans context="admin gate board, people's votes did not load">People's votes did not load, so the cards stand in the order they arrived.</Trans></p>
       ) : null}
 
+      {current === "roles" ? (
+        <ProgressPanel
+          defaultOpen={progressOpen}
+          circleName={filters.circle ?? null}
+          // The Circle filter's circle, by id; else the circle the address named, when no proposal stands in it yet.
+          circleId={filters.circle ? (read.circleIds.get(filters.circle) ?? null) : (initialCircle ?? null)}
+        />
+      ) : null}
+      {/* The desk's link tools and its one run that writes recordings down (LinksPanel.tsx, CardVoice.tsx). */}
+      {current === "roles" && read.tools.links ? <LinksPanel links={read.tools.links} token={token} onChanged={() => void load()} /> : null}
+      {current === "roles" && waitingVoice > 0 ? <TranscribeWaiting waiting={waitingVoice} token={token} onChanged={() => void load()} /> : null}
       <BoardFilters filters={filters} setFilter={setFilter} clear={() => setFilters(NO_FILTERS)} stageWords={stageWords} circles={circleChoices} languages={languageChoices} askedPlace={askedPlace} shown={filteredShown} total={total} roles={board.roles} role={role} setRole={setRole} waiting={waiting} setWaiting={setWaiting} />
       {shown !== null ? (
         <p className="gate-note" data-gate-waiting-shown={shown}>
@@ -537,7 +589,7 @@ export default function Board({ token, onOpenView, initialType }: { token: strin
                 </h4>
                 <ul className="gate-cards">
                   {cards.map((c) => (
-                    <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => (dragged.current = c)} onDragEnd={() => { dragged.current = null; setOver(null); }} votes={votesOf(c.ref)} face={faceOf(c.ref)} />
+                    <Card key={c.ref} chip={c} stageWords={stageWords} door={door(c)} onAsk={ask} onDragStart={() => (dragged.current = c)} onDragEnd={() => { dragged.current = null; setOver(null); }} votes={votesOf(c.ref)} face={faceOf(c.ref)} voice={voiceOf(c)} />
                   ))}
                 </ul>
               </li>
@@ -581,7 +633,7 @@ const decideDoor = (door: { href: string }) => ({ href: `${door.href}#op-decide-
 /** What a card needs for its votes: this reader's served row, whether totals are theirs, and a reread after a vote. */
 type VotesProps = { served: GateCardsRead["cards"][string] | undefined; totals: boolean; onVoted: () => void; /** A booking from the calendar was flagged (shared/calendarBooking.ts). */ calendarFlagged?: boolean };
 
-function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, face, still = false }: { chip: Chip; stageWords: Record<TrackStage, string>; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; onAsk: (c: Chip, to: TrackStage) => void; onDragStart: () => void; onDragEnd: () => void; votes: VotesProps; face: CardFaceFacts | null; still?: boolean }) {
+function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, face, still = false, voice = null }: { chip: Chip; stageWords: Record<TrackStage, string>; door: { href: string; onClick: (e: MouseEvent<HTMLAnchorElement>) => void }; onAsk: (c: Chip, to: TrackStage) => void; onDragStart: () => void; onDragEnd: () => void; votes: VotesProps; face: CardFaceFacts | null; still?: boolean; /** Their voice (CardVoice.tsx), when the desk serves this reader a recording. */ voice?: ReactNode }) {
   const { t } = useLingui();
   const next = nextStage(chip.stage);
   const movable = next !== null && mayDropOn(chip, next);
@@ -624,6 +676,7 @@ function Card({ chip, stageWords, door, onAsk, onDragStart, onDragEnd, votes, fa
         <CardVotes cardRef={chip.ref} first={first} tag={stageWords[chip.stage]} served={votes.served} totals={votes.totals} onVoted={votes.onVoted} />
         <WriteLetter cardRef={chip.ref} first={first} />
         <CardTimeline cardRef={chip.ref} first={first} waitingOn={who} yours={chip.yours} door={door} decide={decideDoor(door)} />
+        {voice}
         {movable ? (
           <details className="gate-move" data-gate-move="">
             <summary className="gate-open" aria-label={t({ message: `Move ${first} to another step`, context: "admin gate board, the card's move menu" })}><Trans context="admin gate board, the card's move menu, short">Move to</Trans></summary>

@@ -164,6 +164,7 @@ import { recentMintRequests } from "./repos/adminMintRequests";
 import { newMintRuleProblem } from "./lib/mintRuleCreate"; // a new minting rule by vote, checked at raise
 import { register as registerSeasonRoutes } from "./routes/seasons";
 import { register as registerCircleRoutes } from "./routes/circles";
+import { chartActs, register as registerOrgChartRoute, seatCandidates } from "./routes/orgChartRoute";
 import { register as registerReviewRoutes } from "./routes/review";
 import { register as registerHoldersRoutes } from "./routes/holders";
 import { register as registerSaberraRoutes } from "./routes/saberra";
@@ -277,6 +278,7 @@ import { register as registerApplicationCardRoutes, orgRoleExtras } from "./rout
 import { register as registerRoleProposalRoutes } from "./routes/roleProposals";
 import { register as registerCircleConsentRoutes, CONSENT_HUB_CARD } from "./routes/circleConsent";
 import { register as registerOpenProposalRoutes } from "./routes/openProposals";
+import { register as registerApplicantsExport } from "./routes/applicantsExport";
 import { adminDoorRefusal, register as registerStewardHandoverRoutes } from "./routes/stewardHandover";
 import { register as registerStewardTitleRoutes } from "./routes/stewardTitles";
 import { makeSteward } from "./lib/stewardTitle";
@@ -10044,14 +10046,11 @@ async function startServer() {
     };
   }
 
-  /**
-   * The one map payload. Tiers: anonymous visitors get STRUCTURE only —
-   * circles, role titles, seat counts, never names — and only while
-   * map.public_structure allows it; members with map.viewPeople see holders.
-   */
-  app.get("/api/map", async (req, res) => {
+  /** The one map payload, and the Hall's org chart (routes/orgChartRoute.ts). Visitors get STRUCTURE only, while map.public_structure allows; map.viewPeople sees holders. */
+  const powerChart = async (req: express.Request, res: express.Response) => {
     const viewer = await authedUser(req);
     const admin = await isAdmin(req);
+    const acts = await chartActs(req, { mayAct, isAdmin }); // what this reader may do on a role card: the one org chart (routes/orgChartRoute.ts)
     let viewPeople = admin;
     let viewerCapCtx: Awaited<ReturnType<typeof capabilityCtx>> | null = null;
     if (viewer) {
@@ -10061,7 +10060,7 @@ async function startServer() {
     if (!viewer && !boolVar("map.public_structure")) {
       return res.status(401).json({ error: "auth_required", message: "Sign in to see the village map" });
     }
-    const allMembers = viewPeople ? await members.all() : [];
+    const allMembers = viewPeople || acts.seesRoster ? await members.all() : [];
     const nameOf = (id: string) => firstName(allMembers.find((u: any) => u.id === id)?.name ?? "Member");
     const quests = boolVar("map.show_quests") ? await questsRepo.all() : [];
 
@@ -10109,7 +10108,7 @@ async function startServer() {
 
     // ONE seat object, shared with `/api/org` (server/lib/seatProjection.ts).
     const mapListing = listingViewerFor({ admin, capCtx: viewerCapCtx, userId: viewer?.id, assignments: orgAssignments });
-    const roles = projectSeats(orgRoles, orgAssignments, mapSeatTier(viewPeople, !!viewerCapCtx && hasCapability("terms.read", viewerCapCtx)), {
+    const roles = projectSeats(orgRoles, orgAssignments, mapSeatTier(viewPeople, !!viewerCapCtx && hasCapability("terms.read", viewerCapCtx), acts.seesRoster), {
       route: "map", listing: mapListing, cardGate: boolVar("org.apply_needs_complete_card"), cardWords: cardWordsFrom(orgRoles, circlesRepo.all() as Array<{ id: string; name: string }>, { firstConversationRole: stringVar("org.first_conversation_role"), paidConsentCircle: stringVar("org.paid_consent_circle"), defaultTrack: stringVar("org.default_track") }), now: new Date(), nameOf, firstName, avatarOf: (id) => avatarByUser.get(id) ?? null,
       heldTerms: viewerCapCtx && hasCapability("terms.read", viewerCapCtx) ? await heldTermsFor(getPool(), orgAssignments, { timezone: seatCalendar().timezone || "UTC", nameOf }) : undefined, payRules: viewerCapCtx && hasCapability("terms.read", viewerCapCtx) ? await rulesFor(getPool(), "role.cycle") : undefined, payBadges: viewerCapCtx && hasCapability("terms.read", viewerCapCtx) ? await payBadgeBoosts(getPool(), await dormantBadgeIds()).catch(() => []) : undefined,
     });
@@ -10145,6 +10144,7 @@ async function startServer() {
       viewer: {
         viewPeople,
         canContact: false, mayStyleMap: admin, mayEditWalk: admin, mayNameMapThings: admin, // the three map editors: admin today because their endpoints are, see power/types.ts
+        ...acts, seatCandidates: seatCandidates(acts, allMembers), // the role card's acts, each by the power its route asks
         ...(await arrangeViewer(getPool(), viewer, admin, liveHoldersOf)), // who may drag circles into place, and through which door: whoever may publish the org draft
         // Where this viewer may declare (P10): "village" and/or circle ids.
         // The pencil shows where this says; the server re-checks on write.
@@ -10168,7 +10168,9 @@ async function startServer() {
       vacantHighlight: boolVar("map.vacant_highlight"),
       conciergeEnabled: boolVar("map.concierge_enabled") && numberVar("map.contact_daily_cap") >= 0,
     });
-  });
+  };
+  app.get("/api/map", powerChart);
+  registerOrgChartRoute(app, { powerChart, isAdmin, mayAct });
 
   // The circle admin routes, and the rules for where a circle may sit, live in
   // server/routes/circles.ts.
@@ -24535,6 +24537,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   // A circle consents between meetings (docs/CIRCLE_CONSENT_DESIGN.md): /api/consent, outside /api/governance so a person's own assistant can answer with their yes.
   registerCircleConsentRoutes(app, { authedUser, isAdmin, hasMembership, getPool, overLimit, notify, members, lapse: lapseContext, timeZone: () => getSeasonConfig().timezone, boolVar, numberVar, hubKey: () => secretValue("consent_hub_read_key") });
   registerOpenProposalRoutes(app, { proposalFileDir: path.join(DATA_DIR, "private-proposal-files"), getPool, overLimit, clientIp, guardCapability, mayAct, authedUser, commsPostOffice, deploymentOrigin, projectName: notifyDeps.projectName, escapeHtml, seasonState, notify, notifyAdmins, members, stageOf, recordStageEvent, liveHoldersOf, rolesCarrying, loadRoleHolders, seatCalendar, lapse: lapseContext, boolVar, stringVar, letterSource: () => letterSourceFrom(mergedConfig(), contentRepo.get()), signings: submissionsRepo, mayStillSee, mayReadPay: async (req) => { const u = await authedUser(req); return !!u && ((await isAdmin(req)) || hasCapability("terms.read", await capabilityCtx(u))); } }); // a role proposal from somebody with no account (0305), and its decision
+  registerApplicantsExport(app, { getPool, authedUser, isAdmin }); // the applicants spreadsheet, admins and founders only (the lead, 2 Dec 2026)
   registerStewardHandoverRoutes(app, { getPool, overLimit, authedUser, liveHoldersOf }); // the launch selection, then every hand-over to the village (Rye, 2026-11-01)
   registerStewardTitleRoutes(app, { getPool, overLimit, authedUser, members }); // making a steward, scoped at that moment (docs/POWER_SOURCES.md 2.4)
   registerRoleGuideRoutes(app, { authedUser, mayAct, getPool, clientIp, overLimit, members, seasonState, lapse: lapseContext, villageGuideName: () => String(getWorkWithUs().assistantName ?? ""), villageName: () => mergedConfig().project.name || "the village" });

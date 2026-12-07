@@ -194,6 +194,18 @@ describe("the key set per route and tier: everything kept, only the named fields
     for (const k of PACK) expect(mapAsAdmin).not.toHaveProperty(k);
     for (const h of holdersOf(mapAsAdmin)) expect(h).not.toHaveProperty("assignmentId");
   });
+
+  it("the map carries the seating id only to a reader who may seat, with the holders that seating needs", () => {
+    // The one org chart (the lead, 2 Dec 2026): an action follows the power onto the Map. A reader of the map alone
+    // never gets a handle on a person's record.
+    for (const h of holdersOf(projectSeat(role(), HELD, mapSeatTier(true), ctx("map")))) expect(h).not.toHaveProperty("assignmentId");
+    expect(holdersOf(projectSeat(role(), HELD, mapSeatTier(false), ctx("map")))).toEqual([]);
+    // A seater: every seating id, and the holder rows even without map.viewPeople, since seating needs the names.
+    const seater = projectSeat(role(), HELD, mapSeatTier(false, false, true), ctx("map"));
+    expect(holdersOf(seater).map((h) => h.assignmentId)).toEqual(["seating-1", "seating-2", "seating-3"]);
+    // Nothing else of the editing tier rides with it.
+    for (const k of PACK) expect(seater).not.toHaveProperty(k);
+  });
 });
 
 describe("the holder rows on /api/org", () => {
@@ -464,6 +476,18 @@ const lib = fs.readFileSync(path.join(ROOT, "server/lib/seatProjection.ts"), "ut
 
 /** The body of one Express handler, from `app.METHOD("path"` to the closing `});` at its indentation. */
 function handler(method: string, route: string): string {
+  // A route mounted on a named handler (`app.get("/api/map", powerChart)`, the one org chart's shared function) is read
+  // from that function's own body.
+  const mount = `app.${method}("${route}", `;
+  const at = src.indexOf(mount);
+  const named = at < 0 ? undefined : /^(\w+)\);/.exec(src.slice(at + mount.length))?.[1];
+  if (named) {
+    const start = src.indexOf(`const ${named} = async`);
+    expect(start, `${named}, the handler of ${method.toUpperCase()} ${route}, exists in server/index.ts`).toBeGreaterThan(-1);
+    const stop = src.indexOf("\n  };", start);
+    expect(stop, `${named} has a findable end`).toBeGreaterThan(start);
+    return src.slice(start, stop);
+  }
   const open = src.indexOf(`app.${method}("${route}"`);
   expect(open, `${method.toUpperCase()} ${route} exists in server/index.ts`).toBeGreaterThan(-1);
   const end = src.indexOf("\n  });", open);
@@ -627,7 +651,8 @@ describe("the terms tier: no termsOffer below the member rung", () => {
 
   it("both handlers ask the one gate for terms.read, and nothing else decides it", () => {
     expect(handler("get", "/api/map")).toMatch(
-      /mapSeatTier\(viewPeople, !!viewerCapCtx && hasCapability\("terms\.read", viewerCapCtx\)\)/,
+      // The third argument is the seating tier (the one org chart, 2 Dec 2026), which the gate's own org.seat answer decides.
+      /mapSeatTier\(viewPeople, !!viewerCapCtx && hasCapability\("terms\.read", viewerCapCtx\), acts\.seesRoster\)/,
     );
     expect(handler("get", "/api/org")).toMatch(/terms: viewerCtx \? hasCapability\("terms\.read", viewerCtx\) : false/);
     // Never the guest-rung key standing in for it.

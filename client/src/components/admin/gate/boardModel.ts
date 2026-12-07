@@ -134,3 +134,19 @@ export function noCeilingOf(body: unknown): ReadonlyMap<string, string> {
   }
   return out;
 }
+
+/**
+ * Each circle the desk's roles stand in, by the name the board's Circle filter uses, to its id (the lead, 2 Dec 2026:
+ * Role progress folds into the board; its address names a circle by id, the filter by name). PURE.
+ */
+export function circleIdsOf(rows: readonly unknown[]): ReadonlyMap<string, string> {
+  const out = new Map<string, string>();
+  for (const r of rows) {
+    const roles = (r as { roles?: unknown } | null)?.roles;
+    if (!Array.isArray(roles)) continue;
+    for (const x of roles as Array<{ circle?: unknown; circleId?: unknown }>) {
+      if (x && typeof x.circle === "string" && x.circle && typeof x.circleId === "string" && x.circleId) out.set(x.circle, x.circleId);
+    }
+  }
+  return out;
+}

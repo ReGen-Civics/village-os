@@ -31,7 +31,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { BTN_SECONDARY, HINT, LABEL, LINK, TILE } from "@/components/journey/look";
 import { REHEARSAL_DOC_URL } from "@shared/roadDoors";
-import { ROAD_WIZARD_STEPS, WIZARD_STEP_STONES, type RoadStoneId } from "@shared/roadStones";
+import { CONTENT_STONES, ROAD_WIZARD_STEPS, WIZARD_STEP_STONES, type RoadStoneId } from "@shared/roadStones";
 import type { RoadView } from "@shared/roadView";
 
 const SetupWizard = lazy(() => import("@/components/admin/SetupWizard").then((m) => ({ default: m.SetupWizard })));
@@ -52,8 +52,10 @@ const SeedVaultHere = lazy(() => import("./SeedVaultHere"));
  */
 export const WIZARD_ON_STONE: Partial<Record<RoadStoneId, readonly string[]>> = ROAD_WIZARD_STEPS.reduce(
   (on, step) => {
-    const stone = WIZARD_STEP_STONES[step].stone;
-    return { ...on, [stone]: [...(on[stone] ?? []), step] };
+    // The Content step is the village's published words, and each set sits on the stone it describes (40b): the step
+    // is drawn on every stone that holds one of its editors, showing that stone's editors only.
+    const stones = step === "content" ? CONTENT_STONES : [WIZARD_STEP_STONES[step].stone];
+    return stones.reduce((acc, stone) => ({ ...acc, [stone]: [...(acc[stone] ?? []), step] }), on);
   },
   {} as Partial<Record<RoadStoneId, readonly string[]>>,
 );
@@ -122,11 +124,18 @@ export default function StoneControls({ stone, token, view, isFounder, onChanged
     window.location.assign(`/admin?tab=${encodeURIComponent(tab)}`);
   }, []);
 
+  // ONE PROGRESS (item 40): the road counts each Make this yours step on its stone by the wizard's own measure, so the
+  // block says how far this stone's steps are, from the very items the road holds.
+  const counted = (view.stones?.find((s) => s.id === stone)?.items ?? []).filter((it) => it.source === "wizard" && it.state !== "door");
+  const doneHere = counted.filter((it) => it.state === "done").length;
+  const wizardTitle = counted.length
+    ? t({ message: `Make this yours: ${doneHere} of ${counted.length} done here`, context: "road to launch, the Setup Wizard's steps on a stone, with how many are done" })
+    : t({ message: "Make this yours", context: "road to launch, the Setup Wizard's steps on a stone" });
   const wizard = steps ? (
-    <Block title={t({ message: "Make this yours", context: "road to launch, the Setup Wizard's steps on a stone" })} testId="wizard">
+    <Block title={wizardTitle} testId="wizard">
       {/* The wizard draws on Admin's own light sheet, as it does on the Setup tab. */}
       <div className="admin-root sheet-night rounded-2xl p-4" data-road-wizard={steps.join(" ")}>
-        <SetupWizard password={token} onOpenTab={openTab} only={steps} />
+        <SetupWizard password={token} onOpenTab={openTab} only={steps} wordsOn={stone} />
       </div>
     </Block>
   ) : null;
@@ -156,9 +165,12 @@ export default function StoneControls({ stone, token, view, isFounder, onChanged
       );
     case "people":
       return (
-        <Block title={t({ message: "Who the launch vote counts", context: "road to launch, the roll counter on its stone" })} testId="roll">
-          <RollHere token={token} />
-        </Block>
+        <>
+          {wizard}
+          <Block title={t({ message: "Who the launch vote counts", context: "road to launch, the roll counter on its stone" })} testId="roll">
+            <RollHere token={token} />
+          </Block>
+        </>
       );
     case "modules":
       return (

@@ -25,6 +25,7 @@ import RecordView from "./Record";
 import WriteDesk, { type WriteDeskProps } from "./WriteDesk";
 import { audienceValue, DEFAULT_AUDIENCE } from "./deskAudience";
 import { pickedOf } from "@shared/comms/letters";
+import DeskDrafts from "./DeskDrafts";
 
 export interface TowerPlaceProps {
   password: string;
@@ -117,6 +118,7 @@ export default function TowerPlace({ password, view, onOpenTab, onOpenView, para
               onOpenConnection={openConnection}
             />
             )}
+            {letters.phase === "ready" && <DeskDrafts letters={letters.body.letters} openId={changing?.id ?? null} words={words} onOpen={(id) => onOpenView("desk", { letter: id })} />}
           </>
         )}
       </div>

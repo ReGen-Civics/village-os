@@ -106,6 +106,12 @@ export interface SeatTier {
    */
   editing: boolean;
   /**
+   * The seating id on each holder row, for a reader who may seat and unseat (`org.seat`), on `/api/map` too. The one
+   * org chart (the lead, 2 Dec 2026): "an action follows the power onto the Map". A seating id is a handle on a
+   * person's record, so it rides only with the power that may end the seating, never with reading the map.
+   */
+  seating?: boolean;
+  /**
    * THE OPEN BOOK (seat settings PR3): the seat's terms on offer, money
    * included. Set only for a reader holding `terms.read`, which opens at the
    * member rung. Below it the key is ABSENT, never null, so a visitor's and a
@@ -191,8 +197,9 @@ export function mapShowsStructureTo(v: {
  * `/api/map`: structure always (the route has already decided to answer),
  * holders behind map.viewPeople, terms behind terms.read.
  */
-export function mapSeatTier(viewPeople: boolean, terms = false): SeatTier {
-  return { structure: true, people: viewPeople ? "member" : "none", editing: false, terms };
+export function mapSeatTier(viewPeople: boolean, terms = false, seating = false): SeatTier {
+  // Seating people needs their names: a reader who may seat sees the holder rows, as map.viewPeople does.
+  return { structure: true, people: viewPeople || seating ? "member" : "none", editing: false, terms, ...(seating ? { seating: true } : {}) };
 }
 
 /**
@@ -318,7 +325,7 @@ function memberHolder(h: OrgAssignment, tier: SeatTier, ctx: SeatProjectionCtx):
      * curl. It stops at the editing tier because a seating id is a handle on
      * a person's record.
      */
-    ...(ctx.route === "org" && tier.editing ? { assignmentId: h.id } : {}),
+    ...((ctx.route === "org" && tier.editing) || tier.seating ? { assignmentId: h.id } : {}),
     // A documented holder is a real person with no account yet, so there is
     // a name to show and no profile to link to.
     name: h.holderKind === "member" && h.userId ? ctx.nameOf(h.userId) : h.displayName,

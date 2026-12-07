@@ -8,7 +8,7 @@
  *
  * THE GUIDE'S SLOT is `RoadDock`: the one thing to do now, and the door to the guide's own conversation.
  */
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { GARDEN_EXIT, SeedOfLife } from "@/components/admin/garden";
 import { KitList, KitRow, type KitStone } from "@/components/kit/KitPieces";
@@ -24,6 +24,9 @@ import StonePage from "./StonePage";
 import { useRoad } from "./roadData";
 import { RoadNav, StoneLink, type RoadGo } from "./roadNav";
 import { useRoadWords, type RoadWords } from "./roadWords";
+import { cameThroughSetupDoor, doorStone, paramsPastDoor, rememberStone, rememberedStone } from "./roadDoor";
+import { viewAddress } from "@/components/admin/gardenMount/placeKit";
+import { subscribeUnsaved, unsavedCount } from "@/lib/unsavedChanges";
 
 export interface RoadFrameProps {
   /** This person's own token. They may read the launch page, or they would not be here. */
@@ -45,6 +48,24 @@ export default function RoadFrame({ token, stone, params, go, isFounder }: RoadF
   const villageName = village || t({ message: "The village", context: "road to launch, where the village has no name of its own yet" });
 
   const view = road.view;
+  // THE ONE DOOR (./roadDoor.ts): an address that came through the old Setup tab opens a stone once the road is read,
+  // in place, so Back never returns to the door and bounces forward again. Admin follows the address it is given.
+  const atDoor = !stone && cameThroughSetupDoor(params);
+  useEffect(() => {
+    if (!atDoor || !view) return;
+    const at = doorStone({ setting: params.setting ?? null, current: view.current, launched: view.vote.carried, remembered: rememberedStone() });
+    window.history.replaceState(window.history.state, "", viewAddress("ceiba", at ?? "road", paramsPastDoor(params)));
+  }, [atDoor, view, params]);
+  // The stone this person last worked on, for the door after launch: a change begun on a stone, or a row answered.
+  useEffect(() => {
+    if (!stone) return;
+    if (unsavedCount() > 0) rememberStone(stone);
+    return subscribeUnsaved(() => { if (unsavedCount() > 0) rememberStone(stone); });
+  }, [stone]);
+  const changed = useCallback(() => {
+    if (stone) rememberStone(stone);
+    road.reload();
+  }, [stone, road.reload]);
   // The trail of fourteen stones, on the kit page's rail on every page of the road.
   const trail: KitStone[] = view
     ? view.stones.map((s) => ({ key: s.id, label: words.name(s.id), state: s.state, note: words.detail(s, view) || undefined }))
@@ -58,12 +79,12 @@ export default function RoadFrame({ token, stone, params, go, isFounder }: RoadF
           <p role="alert" className="p-4 text-sm text-destructive sm:p-6">
             <Trans context="road to launch, the read failed">The road did not load. Reload to try again.</Trans>
           </p>
-        ) : !view ? (
+        ) : !view || atDoor ? (
           <p className={`p-4 sm:p-6 ${HINT}`} aria-busy="true">
             <Trans context="road to launch, while the road is being read">Reading the road.</Trans>
           </p>
         ) : stone ? (
-          <StonePage token={token} view={view} stone={stone} words={words} village={villageName} isFounder={isFounder} onChanged={road.reload} focus={params.item ?? null} />
+          <StonePage token={token} view={view} stone={stone} words={words} village={villageName} isFounder={isFounder} onChanged={changed} focus={params.item ?? null} />
         ) : (
           <RoadHome view={view} words={words} village={villageName} listed={params.show === ROAD_LIST_VIEW} go={go} />
         )}
