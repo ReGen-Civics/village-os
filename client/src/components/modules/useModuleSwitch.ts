@@ -20,7 +20,7 @@ import type { ModuleLifecycle } from "@shared/modules";
 export const LIFECYCLE_HINT: Record<ModuleLifecycle, string> = {
   off: "Nobody sees it. Its pages and menu items are gone.",
   preview: "Only the people who run this village see it.",
-  members: "Only signed-in members see it. Visitors do not.",
+  members: "Signed-in members see it. Visitors do not.",
   public: "Visitors and signed-in members see it.",
 };
 export const LIFECYCLE_LABEL: Record<ModuleLifecycle, string> = {

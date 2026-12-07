@@ -470,14 +470,22 @@ export function register(app: Express, deps: Deps): void {
       }));
   }
 
-  /** Whether the form opens for this request, and through which link. */
+  /**
+   * Whether the form opens for this request, and through which link (the lead, 7 Dec 2026, item 57).
+   *
+   * A plain visit follows the module rule: the form is a door for visitors, so it opens only while governance
+   * is public (and the village has not switched its public link off). A link an admin made for one person is a
+   * deliberate opening, so it still opens the form at any lifecycle but off.
+   */
   async function door(rawLink: unknown): Promise<{ open: false } | { open: true; linkId: string | null }> {
-    if (governance() === "off") return { open: false };
+    const lifecycle = governance();
+    if (lifecycle === "off") return { open: false };
     const token = typeof rawLink === "string" ? rawLink.trim() : "";
     if (token) {
       const link = token.length <= 100 ? await store.openLinkByHash(getPool(), hashOf(token)) : null;
       return link ? { open: true, linkId: link.id } : { open: false };
     }
+    if (lifecycle !== "public") return { open: false };
     return (await settings()).publicLink ? { open: true, linkId: null } : { open: false };
   }
 
