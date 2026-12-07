@@ -12,7 +12,7 @@
  *             an unknown method is an error
  */
 import { describe, expect, it } from "vitest";
-import { handleMcpMessage, MCP_TOOLS, redactToolResult, toolsFor, type RouteAnswer, type ToolContext } from "./agentMcp";
+import { handleMcpMessage, MCP_TOOLS, redactToolResult, matchCircle, toolsFor, type RouteAnswer, type ToolContext } from "./agentMcp";
 import { CONFIRM_REASON_SENTENCE, CONFIRM_TTL_MS, createConfirmSpendBook, mintConfirmToken, verifyConfirmToken, type AgentScope } from "./agentTokens";
 import { DEFAULT_AGENT_ADMIN_PATHS } from "../../shared/agentAdmin";
 
@@ -435,6 +435,7 @@ describe("add_agenda_item (sessions.write)", () => {
       dispatch: async (method, path, body) => {
         calls.push({ method, path, body });
         if (method === "POST" && path === "/api/sessions/library") return answer;
+        if (method === "GET" && path === "/api/sessions") return { status: 200, body: { circles: [{ id: "general", name: "General Circle" }, { id: "anchor", name: "Anchor Circle" }, { id: "water", name: "Water" }] } };
         return { status: 404, body: { error: "Not found" } };
       },
     };
@@ -462,12 +463,12 @@ describe("add_agenda_item (sessions.write)", () => {
     const asked = first.result.structuredContent;
     expect(asked.confirmRequired).toBe(true);
     expect(asked.echo).toEqual({ method: "POST", path: "/api/sessions/library", body: { title: args.title, aim: "decide", note: "Pay bands first.", circleId: "general" } });
-    expect(l.calls).toEqual([]);
+    expect(l.calls.filter((c) => c.method !== "GET")).toEqual([]);
 
     const second = await ask(callTool("add_agenda_item", { ...args, confirmToken: asked.confirmToken }), ["sessions.write"], l.ctx);
     expect(second.result.isError).toBe(false);
     expect(second.result.structuredContent.written).toBe(true);
-    expect(l.calls).toEqual([{ method: "POST", path: "/api/sessions/library", body: { title: args.title, aim: "decide", note: "Pay bands first.", circleId: "general" } }]);
+    expect(l.calls.filter((c) => c.method !== "GET")).toEqual([{ method: "POST", path: "/api/sessions/library", body: { title: args.title, aim: "decide", note: "Pay bands first.", circleId: "general" } }]);
   });
 
   it("refuses a token minted for a different item", async () => {
@@ -476,7 +477,7 @@ describe("add_agenda_item (sessions.write)", () => {
     const r = await ask(callTool("add_agenda_item", { ...args, title: "Something else", confirmToken: first.result.structuredContent.confirmToken }), ["sessions.write"], l.ctx);
     expect(r.result.isError).toBe(true);
     expect(r.result.structuredContent.detail.reason).toBe("echo_mismatch");
-    expect(l.calls).toEqual([]);
+    expect(l.calls.filter((c) => c.method !== "GET")).toEqual([]);
   });
 
   it("checks the title and the aim before anything is asked", async () => {
@@ -493,6 +494,39 @@ describe("add_agenda_item (sessions.write)", () => {
     expect((await ask(callTool("add_agenda_item", { title: "x", circleId: 7 }), ["sessions.write"], l.ctx)).result.isError).toBe(true);
     expect((await ask(callTool("add_agenda_item", { title: "x", circleId: "c".repeat(65) }), ["sessions.write"], l.ctx)).result.isError).toBe(true);
     expect(l.calls).toEqual([]);
+  });
+
+  // The coordinator, 7 Dec 2026: an assistant without roles.read guessed the circle's name and the library refused it.
+  it("takes a circle by its name, with case and the word circle set aside, and stores its id", async () => {
+    const l = library();
+    for (const name of ["Anchor Circle", "anchor circle", "  ANCHOR  ", "the Anchor circle", "anchor"]) {
+      const r = await ask(callTool("add_agenda_item", { title: "Ratify the new hire policies", circleId: name }), ["sessions.write"], l.ctx);
+      expect(r.result.structuredContent.echo?.body.circleId, name).toBe("anchor");
+    }
+    const water = await ask(callTool("add_agenda_item", { title: "x", circleId: "water circle" }), ["sessions.write"], l.ctx);
+    expect(water.result.structuredContent.echo.body.circleId).toBe("water");
+    expect(l.calls.filter((c) => c.method !== "GET")).toEqual([]);
+  });
+
+  it("refuses a circle it cannot find and lists the circles, so the assistant can ask the member", async () => {
+    const l = library();
+    const r = await ask(callTool("add_agenda_item", { title: "x", circleId: "Kitchen" }), ["sessions.write"], l.ctx);
+    expect(r.result.isError).toBe(true);
+    expect(r.result.structuredContent.error).toContain('No circle is called "Kitchen"');
+    expect(r.result.structuredContent.detail.circles).toEqual([
+      { id: "general", name: "General Circle" },
+      { id: "anchor", name: "Anchor Circle" },
+      { id: "water", name: "Water" },
+    ]);
+    expect(l.calls.filter((c) => c.method !== "GET")).toEqual([]);
+  });
+
+  it("matches an id before a name, and refuses a name two circles share", () => {
+    const circles = [{ id: "a", name: "Land" }, { id: "b", name: "land circle" }, { id: "land", name: "Something else" }];
+    expect(matchCircle("land", circles)?.id).toBe("land");
+    expect(matchCircle("Land", circles)?.id).toBe("a");
+    expect(matchCircle("Land Circle", [{ id: "a", name: "Land" }, { id: "b", name: "Land circle" }])?.id).toBe("b");
+    expect(matchCircle("the land", [{ id: "a", name: "Land" }, { id: "b", name: "Land circle" }])).toBeNull();
   });
 
   it("passes the route's refusal on in its words, and says when sessions is off", async () => {
