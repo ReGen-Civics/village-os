@@ -56,6 +56,11 @@ export interface StatusBandProps {
    * toggle it is drawn at every width: a person on a phone must be able to reach the old admin too.
    */
   exit?: ReactNode;
+  /**
+   * ON A PHONE (admin phone pass, 7 Dec 2026): the short line IS the band's door, so the band is one row of 44 px
+   * beside its exit. The door's own words are read aloud with it. Without `short` and `action` it changes nothing.
+   */
+  compact?: boolean;
   className?: string;
 }
 
@@ -65,12 +70,33 @@ export function useLaunchShortLine(): (open: number, recommended: number) => str
   return (open, recommended) => t({ message: `Launch: ${open} open, ${recommended} recommended`, context: "garden status band, the short launch line" });
 }
 
-export default function StatusBand({ label, sentence, short, action, season, moon, moonGlyph, switches, exit, className = "" }: StatusBandProps) {
+export default function StatusBand({ label, sentence, short, action, season, moon, moonGlyph, switches, exit, compact = false, className = "" }: StatusBandProps) {
   const cycle = [season, moon].filter((w): w is string => typeof w === "string" && w.trim() !== "");
   const { t } = useLingui();
+  // The short line as the door: what it says, an arrow, and everything else read aloud.
+  const asDoor = compact && !!short && !!action;
+  const doorWords = asDoor ? (
+    <>
+      <strong aria-hidden="true" className="font-display text-lg font-normal">
+        {short}
+        <span aria-hidden="true"> →</span>
+      </strong>
+      <span className="sr-only">
+        {label}
+        {sentence ? `. ${sentence}` : ""}. {action!.label}
+      </span>
+    </>
+  ) : null;
+  const doorClass = "gd-band-short inline-flex min-h-11 min-w-0 items-center text-notice underline-offset-4 hover:underline";
   return (
-    <section aria-label={t({ message: "Where the village stands", context: "garden status band" })} className={`gd-band flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6 ${className}`.trim()}>
-      {short ? (
+    <section aria-label={t({ message: "Where the village stands", context: "garden status band" })} className={`gd-band flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6 ${asDoor ? "justify-between" : ""} ${className}`.trim()}>
+      {asDoor ? (
+        action!.href ? (
+          <Link href={action!.href} className={doorClass} data-testid="garden-band-door">{doorWords}</Link>
+        ) : (
+          <button type="button" onClick={action!.onPress} className={doorClass} data-testid="garden-band-door">{doorWords}</button>
+        )
+      ) : short ? (
         // The short line shows; the whole of it is read aloud, and shown on hover.
         <p className="gd-band-short m-0 min-w-0 grow text-sm" title={[label, sentence].filter(Boolean).join(". ")}>
           <strong aria-hidden="true" className="font-display text-lg font-normal text-notice">
@@ -99,7 +125,7 @@ export default function StatusBand({ label, sentence, short, action, season, moo
           {switches}
         </div>
       ) : null}
-      {action ? (
+      {action && !asDoor ? (
         action.href ? (
           <Link href={action.href} className={BTN_NOTICE}>
             {action.label}

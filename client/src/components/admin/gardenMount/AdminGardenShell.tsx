@@ -327,23 +327,20 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
       // "Open the next" (FIRE.md: it belongs to the band): the first thing waiting, from the same brief as the guide's
       // first words, so the band and her greeting can never name two different things.
       switches={<>{switches ?? <GardenSwitches />}{brief?.first?.door ? <OpenTheNext door={brief.first.door} onOpenTab={onOpenTab} /> : null}</>}
-      exit={<SeeOldAdmin onPress={onSeeOldAdmin} />}
+      // On a phone the short line is the road's door and the exit says "Old admin", so the band is one row beside it.
+      compact={phone}
+      exit={<SeeOldAdmin onPress={onSeeOldAdmin} short={phone} />}
     />
   );
 
   // ON A PHONE a place's rows are one line that scrolls sideways (gardenMount.css, "a place's rows on a phone"): the open page
   // is brought into view in its line, so the row says where you are without a swipe.
   const navHere = `${ground ?? ""}|${tab ?? ""}|${openView?.view ?? ""}`;
-  useEffect(() => {
-    if (!phone || typeof document === "undefined") return;
-    for (const here of Array.from(document.querySelectorAll<HTMLElement>(":is([data-garden-place], [data-garden-place-head]) > nav [aria-current='page']"))) {
-      const line = here.closest("nav");
-      if (!line || line.scrollWidth <= line.clientWidth) continue;
-      const a = here.getBoundingClientRect();
-      const b = line.getBoundingClientRect();
-      line.scrollLeft += a.left - b.left - (b.width - a.width) / 2;
-    }
-  }, [navHere, phone]);
+  // "More rooms" is a button in the row's one line; its rooms open UNDER the line, outside its sideways scroll, so they
+  // are never clipped and never open sideways (the kit's rooms row does the same, KitRooms.tsx). A new page closes it.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreId = useId();
+  useEffect(() => setMoreOpen(false), [navHere]);
 
   const placeName = ground ? names.nameOf(ground) : "";
   const rows = ground ? rowsOnGround(tabs, ground, groups) : [];
@@ -360,6 +357,27 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const parts = usePlaceParts(ground);
   const Rail = parts?.Rail ?? null;
   const PlaceDock = parts?.Dock ?? null;
+  // A place's rail and its head draw a moment after the address changes (the place's panel loads lazily), and the
+  // audit caught the open page left off-screen when the line was measured before then. So it is centred on the next
+  // frame and once more after the place has settled.
+  useEffect(() => {
+    if (!phone || typeof document === "undefined" || typeof window === "undefined") return;
+    const centre = () => {
+      for (const here of Array.from(document.querySelectorAll<HTMLElement>(":is([data-garden-place], [data-garden-place-head]) > nav [aria-current='page']"))) {
+        const line = here.closest("nav");
+        if (!line || line.scrollWidth <= line.clientWidth) continue;
+        const a = here.getBoundingClientRect();
+        const b = line.getBoundingClientRect();
+        line.scrollLeft += a.left - b.left - (b.width - a.width) / 2;
+      }
+    };
+    const frame = window.requestAnimationFrame(centre);
+    const later = window.setTimeout(centre, 350);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(later);
+    };
+  }, [navHere, phone, parts]);
   // THE WAY BACK holds the top-left corner of every place (the lead, 1 Dec 2026): one row above the place, outside the
   // rail and the work, so a place's rail (the Store's, which a phone draws under the work) can never move it. It is the
   // place's first stop for the keyboard.
@@ -411,22 +429,14 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
                   </button>
                 ))}
                 {roomRows.length > 0 && !(!openView && tab !== null) && (
-                  <details className="relative" data-more-rooms="">
-                    <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground">
-                      <Trans context="admin garden, a place's old pages behind its own views">More rooms</Trans>
-                    </summary>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {roomRows.map(({ key, label }) => (
-                        <button key={key} type="button" data-admin-tab={key} aria-current={!openView && key === tab ? "page" : undefined} onClick={() => onOpenTab(key)}
-                          className={`inline-flex min-h-[44px] items-center rounded-lg border px-3 text-sm font-medium ${!openView && key === tab ? "border-notice bg-card text-foreground" : "border-border text-muted-foreground"}`}>
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                    {/* The pages beside Admin that open from this place: in "More rooms" too, so the place keeps one row. */}
-                    {afterRow?.(ground!) ?? null}
-                  </details>
-
+                  <button type="button" data-more-rooms="" aria-expanded={moreOpen} aria-controls={moreId} onClick={() => setMoreOpen((was) => !was)}
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground">
+                    <Trans context="admin garden, a place's old pages behind its own views">More rooms</Trans>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+                      className={moreOpen ? "rotate-180" : undefined}>
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
                 )}
               </nav>
             ) : rows.length > 0 && (
@@ -450,6 +460,18 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
                 })}
               </nav>
             ))}
+            {/* The rooms behind "More rooms", and the pages beside Admin that open from this place, so the place keeps one row. */}
+            {!ownRow && views.length > 0 && moreOpen && roomRows.length > 0 && !(!openView && tab !== null) ? (
+              <div id={moreId} className="flex flex-wrap gap-2" data-more-rooms-list="">
+                {roomRows.map(({ key, label }) => (
+                  <button key={key} type="button" data-admin-tab={key} onClick={() => onOpenTab(key)}
+                    className="inline-flex min-h-[44px] items-center rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground">
+                    {label}
+                  </button>
+                ))}
+                {afterRow?.(ground!) ?? null}
+              </div>
+            ) : null}
             {ground && (views.length === 0 || (!openView && tab !== null)) ? afterRow?.(ground) ?? null : null}
     </>
   ) : null;

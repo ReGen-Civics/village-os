@@ -248,13 +248,22 @@ describe("the band", () => {
     const band = screen.getByRole("region", { name: "Where the village stands" });
     expect(band.querySelector(".gd-band-short")?.textContent).toContain("Launch · 2 open");
     expect(band.querySelector(".sr-only")?.textContent).toContain("Journey to Launch: 2 blocking items open");
-    // Its one door stays.
-    expect(within(band).getByRole("link", { name: "See the road to launch" }).getAttribute("href")).toBe("/journey-to-launch");
-    // CONTROL: on a wide window that is not short, the sentence shows in full.
+    // Its one door stays: the short line itself, so the band is one row. It is read with the door's words.
+    const door = within(band).getByRole("link", { name: /See the road to launch$/ });
+    expect(door.getAttribute("href")).toBe("/journey-to-launch");
+    expect(door.textContent).toContain("Launch · 2 open");
+    expect(within(band).getAllByRole("link")).toHaveLength(1);
+    // The exit shows its brief words and is read by its whole name; it is never hidden.
+    const exit = within(band).getByRole("button", { name: "See the old admin dashboard" });
+    expect(exit.textContent).toBe("Old admin");
+    // CONTROL: on a wide window that is not short, the sentence shows in full, beside a door of its own and the whole exit.
     cleanup();
     wide(true);
     show();
-    expect(screen.getByRole("region", { name: "Where the village stands" }).querySelector(".gd-band-short")).toBeNull();
+    const wideBand = screen.getByRole("region", { name: "Where the village stands" });
+    expect(wideBand.querySelector(".gd-band-short")).toBeNull();
+    expect(within(wideBand).getByRole("link", { name: "See the road to launch" }).textContent).toBe("See the road to launch");
+    expect(within(wideBand).getByRole("button", { name: "See the old admin dashboard" }).textContent).toBe("See the old admin dashboard");
   });
 
   it("on a short wide window, folds into the header's row on one line: the short words show, the sentence is read aloud", () => {

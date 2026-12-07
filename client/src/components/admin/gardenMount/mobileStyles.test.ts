@@ -17,9 +17,11 @@ describe("the garden on /admin, on a phone", () => {
     expect(mount).toMatch(/\[data-admin-garden\],\s*:root:has\(\[data-admin-garden\]\)\s*\{\s*--tabbar-h:\s*0px;\s*\}/);
   });
 
-  it("draws a place's rows as one line that scrolls sideways under 768 px, and keeps a row with a fold wrapping", () => {
+  it("draws every place's rows as one line that scrolls sideways under 768 px, a row with More rooms included", () => {
     const phone = mount.slice(mount.indexOf("@media (max-width: 47.99rem)"));
-    expect(phone).toMatch(/:is\(\[data-garden-place\], \[data-garden-place-head\]\) > nav:not\(:has\(> details\)\) \{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto;/);
+    expect(phone).toMatch(/:is\(\[data-garden-place\], \[data-garden-place-head\]\) > nav \{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto;/);
+    // Control: no exception left for a row holding a fold, which kept the Fire, the Store and the Tower wrapping.
+    expect(mount).not.toContain(":has(> details)");
   });
 
   it("leaves garden.css to its container rules: none of this went there", () => {

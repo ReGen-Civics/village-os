@@ -240,6 +240,13 @@ describe("Admin(): the dial is on, so the page is the garden", () => {
     // of the place's old rooms, pressed in its row while the view is open, calls the shell's own setActiveTab.
     window.history.replaceState({}, "", "/admin?place=fire&view=today&id=7");
     render(<Admin />);
+    // With a view open, the old rooms fold behind "More rooms", a button in the row whose rooms open under it.
+    const more = await waitFor(() => {
+      const m = document.querySelector<HTMLElement>(':is([data-garden-place="fire"], [data-garden-place-head="fire"]) [data-more-rooms]');
+      expect(m).toBeTruthy();
+      return m!;
+    });
+    fireEvent.click(more);
     const room = await waitFor(() => {
       const r = document.querySelector<HTMLElement>(':is([data-garden-place="fire"], [data-garden-place-head="fire"]) [data-admin-tab]');
       expect(r).toBeTruthy();

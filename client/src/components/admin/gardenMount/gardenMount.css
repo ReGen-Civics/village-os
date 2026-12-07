@@ -18,21 +18,39 @@
  * A PLACE'S ROWS ON A PHONE (mobile audit, 7 Dec 2026). The row of pages, the rooms that moved to another place and the
  * pages beside Admin each wrapped to their own stack of buttons, and in the Hall the page itself began below sixteen of
  * them. Under 768 px each is one line that scrolls sideways, edge to edge, and the shell brings the open page into it.
- * A row holding "More rooms" keeps wrapping: that fold opens in place, and in a line that scrolls it would open sideways.
+ * Every row, "More rooms" included: it is a button in the line, and its rooms open under the line (AdminGardenShell.tsx).
  */
 @media (max-width: 47.99rem) {
-  :is([data-garden-place], [data-garden-place-head]) > nav:not(:has(> details)) {
+  :is([data-garden-place], [data-garden-place-head]) > nav {
     flex-wrap: nowrap;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
     margin-inline: -1rem;
     padding-inline: 1rem;
+    /* A pill that runs past the edge fades there, so the line reads as one that scrolls on. The fade sits inside the
+       line's own padding, so a pill at rest at either end is drawn whole. */
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
   }
-  :is([data-garden-place], [data-garden-place-head]) > nav:not(:has(> details))::-webkit-scrollbar { display: none; }
-  :is([data-garden-place], [data-garden-place-head]) > nav:not(:has(> details)) > * { flex: none; white-space: nowrap; }
+  :is([data-garden-place], [data-garden-place-head]) > nav::-webkit-scrollbar { display: none; }
+  :is([data-garden-place], [data-garden-place-head]) > nav > * { flex: none; white-space: nowrap; }
 }
 /* From 640 the place's gutter is 24 px (sm:px-6), so the line reaches the edge by that much. */
 @media (min-width: 40rem) and (max-width: 47.99rem) {
-  :is([data-garden-place], [data-garden-place-head]) > nav:not(:has(> details)) { margin-inline: -1.5rem; padding-inline: 1.5rem; }
+  :is([data-garden-place], [data-garden-place-head]) > nav { margin-inline: -1.5rem; padding-inline: 1.5rem; }
+}
+
+/*
+ * THE DESK'S STAMP ON A PHONE (admin phone pass, builder A, 7 Dec 2026). The "Under construction" stamp sits in the
+ * Desk's corner (garden.css, absolute at top right), and at 390 px it covered "The Fire", the list's first title. Under
+ * 768 px it stands in the flow above the list, on its right, still turned and still letting every click through.
+ */
+@media (max-width: 47.99rem) {
+  .gd-desk > .gd-desk-stamp {
+    position: static;
+    display: block;
+    width: fit-content;
+    margin: 0.25rem 0.25rem 0.5rem auto;
+  }
 }
