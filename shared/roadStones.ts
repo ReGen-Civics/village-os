@@ -146,7 +146,9 @@ export const LAUNCH_ROW_STONES: Readonly<Record<string, RoadStoneId>> = {
   "email-delivery-reports": "connect",
   "stripe-keys": "connect",
   "stripe-webhook": "connect",
-  "assistant-key": "connect",
+  // The Anthropic key is the guide's, and the guide sits on Say what it is for (40a), so the two are one item there
+  // (WIZARD_STEP_ROWS below). A village's own key for its own agent stays with the other connections.
+  "assistant-key": "purpose",
   "assistant-own-key": "connect",
   // Set the money: somewhere for the pool token to go, the issuance cap.
   "pool-token-spendable": "money",
@@ -305,6 +307,22 @@ export const WIZARD_STEP_STONES = {
 export type RoadWizardStep = keyof typeof WIZARD_STEP_STONES;
 
 /*
+ * NOTHING ASKED TWICE (the one setup road, item 40). Where a wizard step and a launch row ask the same thing, the road
+ * shows ONE item: the launch row, carrying the step's boxes and what is still blank in them. The row's own check
+ * decides a blocking or recommended row; an optional row is done when either the row or the step says done, because
+ * the step also counts a village that brought its own agent and the row only sees the Anthropic key.
+ *   - Identity and "Name your village": the name blocks launch, the other boxes are optional.
+ *   - What this village is for and "Write your governing purpose statement": the statement blocks, the needs do not.
+ *   - Bring your agent or guide and "Connect the AI guide".
+ * The test holds each pair on one stone.
+ */
+export const WIZARD_STEP_ROWS = {
+  identity: "brand-basics",
+  needs: "gps-written",
+  guide: "assistant-key",
+} as const satisfies Partial<Record<RoadWizardStep, string>>;
+
+/*
  * THE VILLAGE'S PUBLISHED WORDS, EACH ON THE STONE IT DESCRIBES (the lead, 2 Dec 2026, item 40b). Make this yours drew
  * every editor of published words in one Content step; on the road each sits where a founder is already thinking about
  * the thing it describes. Keyed by the editor's admin tab (client/src/components/admin/setupProgress.ts,
@@ -365,11 +383,13 @@ export const WIZARD_FIELD_STEPS: Readonly<Record<string, RoadWizardStep>> = {
   "images.logo": "images",
   "images.heartLogo": "images",
   "images.favicon": "images",
-  // Drawn inline by the wizard's Identity step.
+  // Drawn inline by the wizard's Identity step (currency: see below).
   "project.siteUrl": "identity",
   "project.eventsUrl": "identity",
   "project.contactEmail": "identity",
-  "project.fiatCurrency": "identity",
+  // Drawn on the road with the Numbers step, on Set the money, beside the currency's own launch row (item 40). The old
+  // Setup tab still draws it under Identity.
+  "project.fiatCurrency": "numbers",
 };
 
 export function stoneOfWizardField(field: string): Placed {

@@ -20,9 +20,9 @@
  */
 import type { Pool } from "mysql2/promise";
 import { fillEmpty, hasJoiningWords, wordsFromProposal, type JoiningWords } from "../../shared/joiningWords";
-import { adoptedApplicationsForJoining, keepJoiningWords, readJoiningWords } from "../repos/joiningWords";
+import { adoptedApplicationsForJoining, joiningCensus, keepJoiningWords, readJoiningWords } from "../repos/joiningWords";
 import { proposalsForApplications } from "../repos/roleProposals";
-import { adoptedDecidedBefore } from "../repos/openProposals";
+import { adoptedOpenProposals } from "../repos/openProposals";
 import { addressAccount, type AccountLookup } from "./applicantAccount";
 import { recordEvent } from "./events";
 
@@ -84,7 +84,7 @@ export async function backfillJoiningWords(pool: Pool, members: AccountLookup, o
     await keep(a.candidateUserId, wordsFromProposal({ about: ans.about, beyond: ans.beyond ?? proposals.get(a.id)?.body.season.beyond }), a.id);
   }
 
-  const open = await adoptedDecidedBefore(pool, new Date(Date.UTC(9999, 0, 1)));
+  const open = await adoptedOpenProposals(pool);
   report.openProposalsRead = open.length;
   for (const p of open) {
     const account = p.body.agent ? null : await addressAccount(members, p.email);
@@ -103,21 +103,29 @@ export async function backfillJoiningWords(pool: Pool, members: AccountLookup, o
 export const JOINING_WORDS_BACKFILL = "joining-words-backfill-2026-12-02";
 
 /** The one line of counts, for the deploy log and the audit trail alike. Counts only: never a name, an id or a word. */
-export function backfillCountsLine(r: BackfillReport): string {
+export function backfillCountsLine(r: BackfillReport, census?: { applications: Record<string, number>; openProposals: Record<string, number> }): string {
+  const totals = (o: Record<string, number>) =>
+    Object.keys(o)
+      .sort()
+      .map((k) => `${k} ${o[k]}`)
+      .join(", ") || "none";
   return (
     `Joining words kept for people accepted before this release: ${r.made} kept, ${r.filled} filled, ${r.unchanged} unchanged, for ${r.people} people ` +
-    `(${r.applicationsRead} applications and ${r.openProposalsRead} open proposals read, ${r.withoutWords} without words, ${r.openSkipped} open skipped). Every part private.`
+    `(${r.applicationsRead} applications and ${r.openProposalsRead} open proposals read, ${r.withoutWords} without words, ${r.openSkipped} open skipped). Every part private.` +
+    (census ? ` On file: applications by status: ${totals(census.applications)}; open proposals by status: ${totals(census.openProposals)}.` : "")
   );
 }
 
 /**
  * The boot run: the real run, then its counts twice, so a village can read them without the host's deploy log
  * (the coordinator, 2 Dec 2026): one log line, and one admin-only health event (kind `audit`, entity type
- * `joining_words_backfill`), which the admin audit trail (`GET /api/admin/audit`) lists newest first.
+ * `joining_words_backfill`), which the admin audit trail (`GET /api/admin/audit`) lists newest first. Both carry what
+ * the reads stand on, by status (the coordinator, 7 Dec 2026), so a run that reads nothing says why.
  */
 export async function keepJoiningWordsForEveryone(pool: Pool, members: AccountLookup, log: (line: string) => void = console.log): Promise<BackfillReport> {
   const r = await backfillJoiningWords(pool, members, { dryRun: false });
-  const line = backfillCountsLine(r);
+  const census = await joiningCensus(pool).catch(() => undefined);
+  const line = backfillCountsLine(r, census);
   log(`[startup] ${line}`);
   await recordEvent(pool, { kind: "audit", text: line, actorUserId: null, actorKind: "system", entityType: "joining_words_backfill", entityRef: JOINING_WORDS_BACKFILL, audience: "admin" });
   return r;

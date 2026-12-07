@@ -368,6 +368,14 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
      and remounted all six steps (and the focused input) on every keystroke.
      See client/src/components/admin/SetupSection.tsx for the full account. */
   const step = { rows, setup: brand.setup, onToggleStep: toggleStep };
+  const currencyField = (
+    <VillageCurrencyField
+      value={String(brand.project?.fiatCurrency ?? "")}
+      saved={savedCurrency}
+      platformDefault={defaults.project?.fiatCurrency ?? ""}
+      onChange={(c) => setField("project", "fiatCurrency", c)}
+    />
+  );
 
   return (
     <div>
@@ -416,13 +424,8 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
           {IDENTITY_WIZARD_FIELDS.map(([key, label]) => brandField("project", key, label, defaults.project[key] ?? ""))}
           {/* The village's own nouns (gap G4), saved on their own. */}
           <VocabularyPanel password={password} />
-          {/* Picked by name, so a founder never has to know the code (VillageCurrencyField.tsx). */}
-          <VillageCurrencyField
-            value={String(brand.project?.fiatCurrency ?? "")}
-            saved={savedCurrency}
-            platformDefault={defaults.project?.fiatCurrency ?? ""}
-            onChange={(c) => setField("project", "fiatCurrency", c)}
-          />
+          {/* Picked by name, so a founder never has to know the code (VillageCurrencyField.tsx). On the road it sits with the money (wordsOn). */}
+          {!wordsOn && currencyField}
           {/*
             THE TWO CURRENCY BOXES ARE GONE, and they were dead when they were
             here. `mergedConfig()` (server/index.ts) computes
@@ -497,6 +500,7 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
       </SetupSection>}
 
       {show("numbers") && <SetupSection {...step} id="numbers" title={t({ message: "Numbers", context: "Admin, title" })} subtitle="The editable figures on your site.">
+        {wordsOn && <div className="mb-4">{currencyField}</div>}
         <p className="text-sm text-gray-600 mb-3">
           <Trans context="Admin, p">Village dues live in the Settings tab, and so do the land and money figures the
           investor page and the master plan show. Every one of them ships blank. A blank figure

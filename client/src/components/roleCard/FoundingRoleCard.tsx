@@ -148,6 +148,10 @@ export interface FoundingRoleCardProps {
   oneMinute: Omit<OneMinuteProps, "act" | "as">;
   /** A phone's act in the flow, right after the title block (FullRoleCard); null on a desktop. */
   phoneAct?: ReactNode;
+  /** Whether the act is an application a visitor may send now: only then does "No account needed." follow it. */
+  applyOpen?: boolean;
+  /** The way on at the end of the last tab (RolePieces `finish`). */
+  finish?: ReactNode;
 }
 
 /** The five tabs (the lead, 20 Nov 2026; the roles lane's idea 2), each naming the pieces it opens. */
@@ -474,13 +478,14 @@ export default function FoundingRoleCard(p: FoundingRoleCardProps) {
             p.wide && p.act ? (
               <>
                 {p.act}
-                <p className={`mt-2 text-center ${HINT}`}>{t({ message: "No account needed.", context: "full role card, under the one act" })}</p>
+                {/* Said only under a real application (7 Dec 2026): under a held role's note it read as a missing button. */}
+                {p.applyOpen && <p className={`mt-2 text-center ${HINT}`}>{t({ message: "No account needed.", context: "full role card, under the one act" })}</p>}
               </>
             ) : null
           }
         />
         {!p.wide && factTiles}
-        <RolePieces pieces={pieces} tabs={tabs} level={lifted ? 3 : 4} after={p.after} initialAll={p.allPieces} marks={p.marks} />
+        <RolePieces pieces={pieces} tabs={tabs} level={lifted ? 3 : 4} after={p.after} initialAll={p.allPieces} marks={p.marks} finish={p.finish} />
       </div>
     </div>
     </div>

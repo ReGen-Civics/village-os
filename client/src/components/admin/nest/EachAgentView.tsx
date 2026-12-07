@@ -6,6 +6,10 @@
  * "Stop it" is a stop that holds (shared/agentStop.ts): it asks for a reason and once, in the page, ends everything
  * "Sign out everywhere" ends, and holds until a person lifts it. A stopped agent's card says who stopped it, when and
  * why, and offers "Lift the stop", which asks once too.
+ *
+ * THE DOOR TO PLAYERS (client/src/components/admin/agentDoor.ts): each agent card, and the full-access card, link to
+ * that agent's place on the Players tab, where a person changes what it may do. A link only: nothing here writes, and
+ * the panel it opens asks its own gate.
  */
 import { useState } from "react";
 import GrowingTextField from "@/components/form/GrowingTextField";
@@ -14,6 +18,7 @@ import { KitList, KitRow } from "@/components/kit/KitPieces";
 import { NestFrame } from "./frame";
 import { isRefused, liftStop, stopAgent, useActions, useAgentAccounts, useAudit, useFullAccess, useOwnConnectors, usePlayers, type AgentAction, type AgentStopRow, type AuditRow, type PlayerRow } from "./agentReads";
 import { useAgentWords, type AgentWords } from "./agentWords";
+import { FULL_ACCESS_DOOR, playersAgentHref } from "../agentDoor";
 
 export interface EachAgentViewProps {
   token: string;
@@ -139,6 +144,10 @@ function AgentCard({ id, w, token, player, playersOk, audit, auditOk, actions, n
           ) : null}
         </dd>
       </dl>
+      <p className="kit-quiet">
+        {w.changeWhere}{" "}
+        <a className="kit-more" href={playersAgentHref(id)} data-agents-door={id}>{w.changeOnPlayers}</a>
+      </p>
       {stop ? (
         <>
           <p className="kit-text" data-agents-stop={id}>{w.heldStop(names.get(stop.by ?? "") || w.notOnRoster, w.day(stop.at), stop.reason)}</p>
@@ -202,7 +211,10 @@ export default function EachAgentView({ token, onOpenView }: EachAgentViewProps)
               <p className="kit-text">{full.body.on && full.body.roleName ? w.fullOn(full.body.roleName) : w.fullOff}</p>
               {full.body.on && full.body.setBy ? <p className="kit-quiet">{w.fullSet(full.body.setBy, w.day(full.body.setAt))}</p> : null}
               {full.body.on ? <p className="kit-quiet">{full.body.readsOpen ? w.readsOpen : w.readsClosed}</p> : null}
-              <p className="kit-quiet">{w.fullWhere}</p>
+              <p className="kit-quiet">
+                {w.fullWhere}{" "}
+                <a className="kit-more" href={playersAgentHref(FULL_ACCESS_DOOR)} data-agents-door={FULL_ACCESS_DOOR}>{w.fullOnPlayers}</a>
+              </p>
             </>
           ) : full.phase === "failed" ? (
             <p className={isRefused(full) ? "agents-gap" : "agents-alert"}>{isRefused(full) ? w.refused : w.failed(w.fullTitle)}</p>

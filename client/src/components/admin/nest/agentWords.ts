@@ -155,6 +155,9 @@ export function useAgentWords() {
     lastAct: (on: string) => t({ message: `Its last recorded act was ${on}.`, context: "Agents section, an agent's last act" }),
     noAct: t({ message: "No admin or Sera act of its own is recorded.", context: "Agents section, an agent with no acts" }),
     allItDid: t({ message: "All it did", context: "Agents section, a button: the record filtered to this agent" }),
+    changeWhere: t({ message: "What it may do is changed on Players, by a person.", context: "Agents section, where an agent account's settings are changed" }),
+    changeOnPlayers: t({ message: "Open it on Players", context: "Agents section, a link to this agent account's row on the Players tab" }),
+    fullOnPlayers: t({ message: "Open full access on Players", context: "Agents section, a link to full access on the Players tab" }),
     stopDoes: (name: string) =>
       t({
         message: `Ends every session of ${name} and every agent key, inbox, own model key and calendar address it holds, and holds: until a person lifts the stop it gets no new key and cannot sign in. The account itself stays, and nothing it already did is undone.`,

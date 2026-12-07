@@ -828,6 +828,12 @@ msgstr "Pago que registrará el contrato de {role}"
 msgid "\"{0}\" uploaded and set as the {1} face"
 msgstr "\"{0}\" se subió y quedó como la fuente de {1}"
 
+# needs-native-review: role journey ease, 7 Dec 2026
+#: client/src/components/roleCard/ClosedRoleNote.tsx
+msgctxt "role card: a held role that takes no more applications"
+msgid "Someone holds this role now."
+msgstr "Alguien ocupa este rol ahora."
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/profileDash/StagePanel.tsx
 msgctxt "StagePanel, p"
@@ -8651,6 +8657,12 @@ msgstr "Haga una propuesta para {name}"
 msgctxt "future venture pitch, the list's lead-in"
 msgid "Your pitch covers:"
 msgstr "Su propuesta incluye:"
+
+# needs-native-review: first pass, the Nest's door to Players, 7 Dec 2026
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, where an agent account's settings are changed"
+msgid "What it may do is changed on Players, by a person."
+msgstr "Lo que puede hacer se cambia en Jugadores, y lo cambia una persona."
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/governance/ProposalWizard.tsx
@@ -27419,6 +27431,12 @@ msgstr "Cancelar"
 msgctxt "module sessions, promise"
 msgid "A circle's working call, held together live, from the first breath to the last action claimed."
 msgstr "La llamada de trabajo de un círculo, sostenida en vivo, desde la primera respiración hasta la última acción asumida."
+
+# needs-native-review: role journey ease, 7 Dec 2026
+#: client/src/components/roleCard/ClosedRoleNote.tsx
+msgctxt "role card: the way on from a role that takes no application"
+msgid "See the open roles"
+msgstr "Ver los roles abiertos"
 
 # needs-native-review: Pull a card, QA round 1, 27 Nov 2026
 #: client/src/pages/TodayCard.tsx
@@ -46938,6 +46956,12 @@ msgctxt "site header: under the mode switch, the mode the page is in"
 msgid "Light"
 msgstr "Claro"
 
+# needs-native-review: role journey ease, 7 Dec 2026
+#: client/src/pages/VisitorProfile.tsx
+msgctxt "visitor profile: where the detailed status of an application is"
+msgid "Each step, and what to do at it, is on the status page linked in the email we sent you."
+msgstr "Cada paso, y lo que hay que hacer en él, está en la página de estado enlazada en el correo que le enviamos."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/ClosingPolicyEditor.tsx
 msgid "Adopted. Members read it on the exit policy page, and the launch checklist counts it."
@@ -50032,6 +50056,12 @@ msgstr "Una propuesta de roles para la próxima temporada"
 msgctxt "role editor: the commitment range"
 msgid "What the role needs in all"
 msgstr "Lo que el rol necesita en total"
+
+# needs-native-review: role journey ease, 7 Dec 2026
+#: client/src/components/openProposal/PlaceQuestions.tsx
+msgctxt "proposal form, years of experience, before it is moved, beside the slider"
+msgid "Move the slider"
+msgstr "Mueva el control"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/hiddenMap/PinPanel.tsx
@@ -56409,6 +56439,12 @@ msgstr "Instantáneas de cada lunación"
 #~ msgid "It could be as little as {storedLow}."
 #~ msgstr "Podría ser tan poco como {storedLow}."
 
+# needs-native-review: first pass, the Nest's door to Players, 7 Dec 2026
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, a link to this agent account's row on the Players tab"
+msgid "Open it on Players"
+msgstr "Abrirlo en Jugadores"
+
 # needs-native-review: the Power groups page, 1 Dec 2026
 #: client/src/components/admin/powerGroups/powerGroupsWords.ts
 msgctxt "power groups, the person view's groups"
@@ -60511,9 +60547,9 @@ msgstr "Ninguna de estas crece de sus raíces todavía."
 
 # needs-native-review: the three questions on every proposal, 30 Nov 2026
 #: client/src/components/openProposal/PlaceQuestions.tsx
-msgctxt "proposal form, years of experience, before it is moved, beside the slider"
-msgid "Not yet"
-msgstr "Aún no"
+#~ msgctxt "proposal form, years of experience, before it is moved, beside the slider"
+#~ msgid "Not yet"
+#~ msgstr "Aún no"
 
 # needs-native-review: the rows of /admin/review, 25 Nov 2026
 #: client/src/components/reviewInbox/sourceWords.ts
@@ -62162,6 +62198,12 @@ msgstr "Active las que quiera su aldea."
 msgctxt "agent paths, open a path's editor"
 msgid "Change"
 msgstr "Cambiar"
+
+# needs-native-review: role journey ease, 7 Dec 2026
+#: client/src/components/fireflyPath/Thresholds.tsx
+msgctxt "after sending a proposal: the link to the profile"
+msgid "Open your profile"
+msgstr "Abrir su perfil"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -110042,6 +110084,12 @@ msgctxt "SaberraConfigPanel, p"
 msgid "A schedule saved now starts once the module is on."
 msgstr "Un horario guardado ahora empieza cuando el módulo esté activado."
 
+# needs-native-review: role journey ease, 7 Dec 2026
+#: client/src/components/fireflyPath/Thresholds.tsx
+msgctxt "after sending a proposal: where to follow it"
+msgid "You can check where your proposal is any time in your profile."
+msgstr "Puede ver en qué punto está su propuesta en cualquier momento desde su perfil."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/review/useSeraActs.ts
 msgctxt "sera answers"
@@ -113830,6 +113878,12 @@ msgstr "Su total está por encima del rango, en {0}% ({ends}). Igual puede propo
 msgctxt "SaberraBridgeBoard, p"
 msgid "The list tables are not in this database yet."
 msgstr "Las tablas de listas todavía no están en esta base de datos."
+
+# needs-native-review: first pass, the Nest's door to Players, 7 Dec 2026
+#: client/src/components/admin/nest/agentWords.ts
+msgctxt "Agents section, a link to full access on the Players tab"
+msgid "Open full access on Players"
+msgstr "Abrir el acceso total en Jugadores"
 
 # needs-native-review: how roles are going on the circles pages, 27 Nov 2026
 #: client/src/components/roleMeasures/RoleMeasuresPanel.tsx

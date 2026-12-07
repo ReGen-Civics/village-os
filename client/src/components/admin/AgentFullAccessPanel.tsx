@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 import { TICK } from "@/components/journey/look";
+import { agentRowId, FULL_ACCESS_DOOR } from "./agentDoor";
 
 interface FullAccessAnswer {
   on: boolean;
@@ -33,7 +34,8 @@ interface FullAccessAnswer {
 const field = "w-full rounded-md border border-border bg-white px-2 py-1 text-sm text-foreground";
 const primary = "min-h-9 rounded-md bg-teal-deep px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60";
 
-export default function AgentFullAccessPanel({ password }: { password: string }) {
+/** `landed`: the Nest's door opened Players at the full-access seat (client/src/components/admin/agentDoor.ts). */
+export default function AgentFullAccessPanel({ password, landed = false }: { password: string; landed?: boolean }) {
   const { t } = useLingui();
   const [state, setState] = useState<FullAccessAnswer | null>(null);
   const [pick, setPick] = useState("");
@@ -108,7 +110,13 @@ export default function AgentFullAccessPanel({ password }: { password: string })
   const readsBy = state.readsSetBy ?? t({ message: "a person", context: "reads open, who set it when the name is unknown" });
 
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-white p-4" aria-label={t`Full access for one role's agent`}>
+    <div
+      id={agentRowId(FULL_ACCESS_DOOR)}
+      tabIndex={-1}
+      data-landed={landed ? "true" : undefined}
+      className={`space-y-3 rounded-xl border border-border bg-white p-4 outline-none ${landed ? "ring-2 ring-teal-deep ring-offset-2" : ""}`}
+      aria-label={t`Full access for one role's agent`}
+    >
       <p className="text-sm font-semibold text-foreground"><Trans>Full access for one role's agent</Trans></p>
       <p role="note" className="rounded-md bg-amber-light px-3 py-2 text-sm text-notice">
         <Trans>Warning: with this on, the agent of whoever holds this role can make most admin changes, change settings, send email and accept proposals, each one waiting for that person's yes in Your work and recorded, and every email names who it goes to before the yes. Money, secrets, erasure, the veto and the agent accounts stay a person's act.</Trans>

@@ -63,6 +63,16 @@ export default function VisitorProfile() {
     };
   }, [take]);
 
+  // A link to a section (/visitor#applications) lands on it once the page is drawn: the page is empty while it loads,
+  // so the browser's own jump on arrival finds nothing.
+  useEffect(() => {
+    if (state !== "ready") return;
+    const id = window.location.hash.replace(/^#/, "");
+    if (!id) return;
+    const el = document.getElementById(id);
+    el?.scrollIntoView?.({ block: "start" });
+  }, [state]);
+
   /** One change sent, the profile read back from the answer. */
   const send = async (path: string, method: string, body?: unknown): Promise<Record<string, any> | null> => {
     if (busy) return null;
@@ -110,7 +120,7 @@ export default function VisitorProfile() {
           <main className="container flex max-w-2xl flex-col gap-6 py-12 sm:py-20" data-visitor-profile="signed-out">
             <h1 className={H1}>{t({ message: "Your visit", context: "visitor profile: heading when not signed in" })}</h1>
             <p className={LEDE}>{t({ message: "Sign in with the email you gave us when you entered. We send a 6-digit code to it.", context: "visitor profile: not signed in" })}</p>
-            <a href="/visitor/sign-in?next=%2Fvisitor" className={`${BTN_PRIMARY} self-start text-base`}>
+            <a href={`/visitor/sign-in?next=${encodeURIComponent(`/visitor${typeof window !== "undefined" ? window.location.hash : ""}`)}`} className={`${BTN_PRIMARY} self-start text-base`}>
               {t({ message: "Sign in with a code", context: "sign in: link to a visitor's code sign-in" })}
             </a>
           </main>
@@ -210,7 +220,8 @@ export default function VisitorProfile() {
             )}
           </section>
 
-          <section className={`${CARD} flex flex-col gap-4`} aria-labelledby={`${ids}-apps`}>
+          {/* A stable address (7 Dec 2026): every screen after Send links here, /visitor#applications. */}
+          <section id="applications" className={`${CARD} flex scroll-mt-28 flex-col gap-4`} aria-labelledby={`${ids}-apps`} data-visitor-applications="">
             <h2 id={`${ids}-apps`} className={H2}>
               {t({ message: "Your applications", context: "visitor profile: applications section" })}
             </h2>
@@ -229,6 +240,11 @@ export default function VisitorProfile() {
                     <p className={HINT}>
                       {statusWords[a.status]} · {t({ message: `Sent ${when(a.sentAt)}`, context: "visitor profile: when an application was sent" })}
                     </p>
+                    {a.status === "confirmed" && (
+                      <p className={HINT} data-visitor-status-hint="">
+                        {t({ message: "Each step, and what to do at it, is on the status page linked in the email we sent you.", context: "visitor profile: where the detailed status of an application is" })}
+                      </p>
+                    )}
                     {a.open && (
                       <div className="flex flex-wrap gap-2">
                         <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void edit(a)} data-visitor-edit="">
