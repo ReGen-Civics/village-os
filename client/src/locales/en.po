@@ -23618,6 +23618,12 @@ msgctxt "player card, load tasks"
 msgid "{n, plural, one {# open task} other {# open tasks}} this moon"
 msgstr "{n, plural, one {# open task} other {# open tasks}} this moon"
 
+#. placeholder {0}: counted.length
+#: client/src/components/road/StoneControls.tsx
+msgctxt "road to launch, the Setup Wizard's steps on a stone, with how many are done"
+msgid "Make this yours: {doneHere} of {0} done here"
+msgstr "Make this yours: {doneHere} of {0} done here"
+
 #: client/src/components/admin/QuestsTab.tsx
 msgctxt "QuestsTab, button"
 msgid "Save"
