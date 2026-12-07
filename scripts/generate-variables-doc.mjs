@@ -86,6 +86,8 @@ export const SOURCES = [
   "shared/changeRequestLimits.ts",
   // The conflict intro's key and default, said on /roles and /governance (lead, 2026-11-12).
   "shared/conflictIntro.ts",
+  // Which circle consents to a member's role proposal: the dial's key (lead's process, 7 Dec 2026).
+  "shared/proposalConsentCircle.ts",
   // Who hears about a crash: the dial checks its address list with the reader here (2026-11-24).
   "shared/crashAlerts.ts",
   "shared/gameConfig.ts",

@@ -9,7 +9,8 @@
  * one door every application uses.
  *
  *   circleAsksFor         who the circle asks: every live holder of a role in
- *                         the circles the proposed roles sit in, the candidate
+ *                         the circles the proposed roles sit in (or the anchor
+ *                         circle, by the village's dial), the candidate
  *                         excluded, each asked once
  *   consentView           where a proposal's consent stands, for one reader
  *   answerConsent         a holder consents or objects; an objection writes a
@@ -49,6 +50,7 @@ import {
   type NudgeReason,
 } from "../../shared/roleProposalConsent";
 import { changesRoles, wordFieldsOf, type ProposalBody, type WordFieldsContext } from "../../shared/roleProposals";
+import { circlesAsked, type ProposalConsentCircle } from "../../shared/proposalConsentCircle";
 import { applicationHref, seatList } from "../../shared/seatApplications";
 import type { WaitingConsent } from "../../shared/waitingOnYou";
 import { civilDateKey } from "../../shared/lunar";
@@ -90,11 +92,21 @@ export function circlesOf(body: ProposalBody, roleCircle: (roleId: string) => st
 }
 
 /**
- * Every live holder of a role in the proposal's circles, the candidate
- * excluded, once each, with the first of the proposal's circles they hold in.
+ * Every live holder of a role in the circles the proposal asks, the candidate
+ * excluded, once each, with the first of those circles they hold in.
+ *
+ * Which circles: the ones the proposed roles sit in, unless the village's dial
+ * names its anchor circle instead or as well (`circlesAsked`,
+ * shared/proposalConsentCircle.ts). Left out, `asking` keeps the roles' circles.
  */
-export async function circleAsksFor(db: Pool | PoolConnection, body: ProposalBody, candidateId: string, roleCircle: (roleId: string) => string | null): Promise<Array<{ userId: string; circleId: string }>> {
-  const circles = circlesOf(body, roleCircle);
+export async function circleAsksFor(
+  db: Pool | PoolConnection,
+  body: ProposalBody,
+  candidateId: string,
+  roleCircle: (roleId: string) => string | null,
+  asking: { mode: ProposalConsentCircle; anchor: string | null } = { mode: "role", anchor: null },
+): Promise<Array<{ userId: string; circleId: string }>> {
+  const circles = circlesAsked(asking.mode, circlesOf(body, roleCircle), asking.anchor);
   const holders = await store.holdersInCircles(db, circles);
   const out: Array<{ userId: string; circleId: string }> = [];
   for (const circleId of circles) {

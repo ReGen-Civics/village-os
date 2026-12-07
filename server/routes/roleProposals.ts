@@ -115,6 +115,9 @@ import {
   type AskRoles,
 } from "../lib/roleProposals";
 import { registerJob } from "../lib/scheduler";
+import { stringVar } from "../lib/variables";
+import { anchorCircleIdOf } from "../repos/applicationReview";
+import { proposalConsentCircle, ROLE_PROPOSAL_CONSENT_KEY } from "../../shared/proposalConsentCircle";
 import { villageClock } from "../lib/stewardship";
 import { buildPlayerCards, type CardLevel, type CardProposal } from "../lib/playerCardData";
 import { cardForReader } from "../lib/platformSpeech";
@@ -820,9 +823,12 @@ export function register(app: Express, deps: Deps): void {
 
     const words = applicationWordsOf(p.body.season);
     const at = now();
-    // The circle: every live holder of a role in the proposed roles' circles, the member excluded (PR B).
+    // The circle: every live holder of a role in the proposed roles' circles, the member excluded (PR B),
+    // or the anchor circle instead or as well, as the village's dial says (shared/proposalConsentCircle.ts).
     const k = await known(pool);
-    const asked = await circleAsksFor(pool, p.body, userId, (id) => k.posted.get(id)?.circleId ?? null);
+    const mode = proposalConsentCircle(stringVar(ROLE_PROPOSAL_CONSENT_KEY));
+    const anchor = mode === "role" ? null : await anchorCircleIdOf(pool);
+    const asked = await circleAsksFor(pool, p.body, userId, (id) => k.posted.get(id)?.circleId ?? null, { mode, anchor });
     const closesAt = consentClosesAt(at, tz());
     const out = await applyDoor(
       user,
