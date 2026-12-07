@@ -7,7 +7,7 @@ import { KeyRound, CheckCircle2 } from "lucide-react";
 import { TOKEN_KEY } from "@/lib/gameApi";
 import { writeStored } from "@/lib/safeStorage";
 import { PROFILE_TODAY } from "@/lib/internalPath";
-import { PASSWORD_SET_STORAGE_BLOCKED, sessionWriteRefused } from "@/lib/signInStorage";
+import { passwordSetStorageBlocked, sessionWriteRefused } from "@/lib/signInStorage";
 import { failureWords } from "@/lib/failureWords";
 import { Trans, useLingui } from "@lingui/react/macro";
 
@@ -52,7 +52,7 @@ export default function SetPassword() {
       // Its own sentence says the password is saved and then says what the
       // browser is doing (client/src/lib/signInStorage.ts).
       if (sessionWriteRefused(writeStored("local", TOKEN_KEY, data.token))) {
-        setError(PASSWORD_SET_STORAGE_BLOCKED);
+        setError(passwordSetStorageBlocked());
         setBusy(false);
         return;
       }

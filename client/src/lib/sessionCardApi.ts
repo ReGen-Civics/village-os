@@ -8,6 +8,8 @@
  * `skyAt`). The ephemeris is loaded only when somebody pulls, so a room that
  * never pulls a card never downloads it.
  */
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { SESSION_CARD_API, type CardsAnswer } from "@shared/sessionCard";
 import { gameFetch } from "./gameApi";
 
@@ -22,7 +24,7 @@ async function call(path: string, init?: RequestInit): Promise<CardsAnswer> {
   const res = await gameFetch(path, init);
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const sentence = typeof body?.error === "string" && /\s/.test(body.error) ? body.error : "That did not work. Try again.";
+    const sentence = typeof body?.error === "string" && /\s/.test(body.error) ? body.error : i18n._(msg({ message: "That did not work. Try again.", context: "session cards, a request was refused with no sentence" }));
     throw new CardRefusal(sentence, res.status);
   }
   return body as CardsAnswer;

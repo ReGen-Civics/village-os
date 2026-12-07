@@ -42,6 +42,8 @@
  *   q.subscribe(fn)         // re-read on any change, this tab or another
  *   flushWhenOnline(q, () => ownerId)   // flush on `online` and on return to the tab
  */
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { authToken, gameFetch } from "./gameApi";
 import { readStoredJson, writeStoredJson } from "./safeStorage";
 
@@ -173,7 +175,9 @@ async function sentenceOf(res: Response): Promise<string> {
   } catch {
     /* the status line is the whole answer */
   }
-  return res.status === 401 ? "Sign in again to send it." : `The server answered ${res.status}.`;
+  return res.status === 401
+    ? i18n._(msg({ message: "Sign in again to send it.", context: "offline queue, a queued send was refused for sign-in" }))
+    : i18n._(msg({ message: `The server answered ${res.status}.`, context: "offline queue, a queued send was refused with a status" }));
 }
 
 const queues = new Map<string, OfflineQueue>();
@@ -229,7 +233,7 @@ function createQueue(name: string, opts: QueueOptions): OfflineQueue {
         timeoutMs,
       );
     } catch {
-      return { ok: false, why: "No connection.", kind: "network" };
+      return { ok: false, why: i18n._(msg({ message: "No connection.", context: "offline queue, a queued send could not reach the server" })), kind: "network" };
     }
     if (res.ok) return { ok: true };
     return { ok: false, why: await sentenceOf(res), kind: kindOf(res.status) };

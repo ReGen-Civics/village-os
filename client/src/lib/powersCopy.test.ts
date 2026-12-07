@@ -16,6 +16,8 @@
  * percentage into a template.
  */
 import { describe, expect, it } from "vitest";
+// The words come through Lingui; an English locale is what the app boots with.
+import "@/i18n/i18n";
 import fs from "node:fs";
 import path from "node:path";
 import { holderSentence, inFamilies, namesSentence, suggestionSentence, visitorHolderSentence, type PowerRow } from "./powersCopy";

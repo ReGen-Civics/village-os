@@ -3,7 +3,7 @@ import { TOKEN_KEY, authToken, clearAuthToken } from "@/lib/gameApi";
 import { forgetExamplesCache } from "@/components/ExamplesBanner";
 import { forgetChatDrafts } from "@/components/chat/draftStore";
 import { writeStored } from "@/lib/safeStorage";
-import { SIGN_IN_STORAGE_BLOCKED, canKeepSignedIn, sessionWriteRefused } from "@/lib/signInStorage";
+import { signInStorageBlocked, canKeepSignedIn, sessionWriteRefused } from "@/lib/signInStorage";
 import { hasAdminAccess, holdsAdminRole } from "@/lib/adminAccess";
 
 export interface User {
@@ -105,7 +105,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Asked before the password is sent, so a blocked browser costs a member
     // a sentence and never a spent session. Rye's ruling, 2026-09-04: tell
     // them, and tell them how to fix it.
-    if (!canKeepSignedIn()) throw new Error(SIGN_IN_STORAGE_BLOCKED);
+    if (!canKeepSignedIn()) throw new Error(signInStorageBlocked());
     const res = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -120,7 +120,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // answer. Nothing below this line runs on a refusal, so no part of the
     // app is left believing the member is signed in.
     if (sessionWriteRefused(writeStored("local", TOKEN_KEY, data.token))) {
-      throw new Error(SIGN_IN_STORAGE_BLOCKED);
+      throw new Error(signInStorageBlocked());
     }
     setToken(data.token);
     setUser(data.user);
@@ -136,7 +136,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Ahead of the request for a sharper reason than login has: registering
     // behind a blocked store would create an account the member cannot reach,
     // and then refuse them at the door of their own village.
-    if (!canKeepSignedIn()) throw new Error(SIGN_IN_STORAGE_BLOCKED);
+    if (!canKeepSignedIn()) throw new Error(signInStorageBlocked());
     const res = await fetch("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -149,7 +149,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     const data = await res.json();
     if (sessionWriteRefused(writeStored("local", TOKEN_KEY, data.token))) {
-      throw new Error(SIGN_IN_STORAGE_BLOCKED);
+      throw new Error(signInStorageBlocked());
     }
     setToken(data.token);
     setUser(data.user);

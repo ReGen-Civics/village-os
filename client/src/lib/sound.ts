@@ -35,6 +35,8 @@
  *      three of the five sounds gets three sounds and no console noise.
  */
 import { useCallback, useEffect, useState } from "react";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { prefersReducedMotion } from "@/components/natural/useReducedMotion";
 import { haptic, setHapticsEnabled, type HapticIntensity } from "./haptics";
 import { storedText, writeStored } from "./safeStorage";
@@ -64,54 +66,86 @@ export interface SoundSpec {
  */
 export const SOUND_MANIFEST: Record<SoundMoment, SoundSpec> = {
   quest_complete: {
-    moment: "A quest was consented and the work is done",
-    wanted: "A short wooden wind chime settling, three or four notes falling",
+    get moment() {
+      return i18n._(msg({ message: "A quest was consented and the work is done", context: "sounds panel, the moment a sound belongs to" }));
+    },
+    get wanted() {
+      return i18n._(msg({ message: "A short wooden wind chime settling, three or four notes falling", context: "sounds panel, the sound wanted for a moment" }));
+    },
     seconds: [0.8, 1.6],
     maxKb: 120,
   },
   gratitude: {
     // village-ok: this manifest is a sourcing brief for whoever records the
-    // audio, and `moment` is never rendered anywhere (nothing in client/src or
-    // server reads it). It names the platform event, so it stays in the
-    // platform's own words rather than a village's configured token name.
-    moment: "Gratitude was sent, and the same sound when it arrives",
-    wanted: "One soft water drop into a still pool, with a little room tail",
+    // audio, and `moment` shows only on the admin Sounds panel. It names the
+    // platform event, so it stays in the platform's own words rather than a
+    // village's configured token name.
+    get moment() {
+      return i18n._(msg({ message: "Gratitude was sent, and the same sound when it arrives", context: "sounds panel, the moment a sound belongs to" }));
+    },
+    get wanted() {
+      return i18n._(msg({ message: "One soft water drop into a still pool, with a little room tail", context: "sounds panel, the sound wanted for a moment" }));
+    },
     seconds: [0.4, 0.9],
     maxKb: 80,
   },
   stage_advance: {
-    moment: "A member moved a stage along the Path of Growth",
-    wanted: "Dawn birdsong opening, two or three birds, no traffic underneath",
+    get moment() {
+      return i18n._(msg({ message: "A member moved a stage along the Path of Growth", context: "sounds panel, the moment a sound belongs to" }));
+    },
+    get wanted() {
+      return i18n._(msg({ message: "Dawn birdsong opening, two or three birds, no traffic underneath", context: "sounds panel, the sound wanted for a moment" }));
+    },
     seconds: [1.2, 2.5],
     maxKb: 150,
   },
   notification: {
-    moment: "Something arrived that was not asked for",
-    wanted: "A single low bamboo knock, dry and close",
+    get moment() {
+      return i18n._(msg({ message: "Something arrived that was not asked for", context: "sounds panel, the moment a sound belongs to" }));
+    },
+    get wanted() {
+      return i18n._(msg({ message: "A single low bamboo knock, dry and close", context: "sounds panel, the sound wanted for a moment" }));
+    },
     seconds: [0.2, 0.5],
     maxKb: 60,
   },
   ui_tick: {
-    moment: "A control took an input",
-    wanted: "A leaf brushing a leaf, almost under hearing",
+    get moment() {
+      return i18n._(msg({ message: "A control took an input", context: "sounds panel, the moment a sound belongs to" }));
+    },
+    get wanted() {
+      return i18n._(msg({ message: "A leaf brushing a leaf, almost under hearing", context: "sounds panel, the sound wanted for a moment" }));
+    },
     seconds: [0.05, 0.15],
     maxKb: 50,
   },
   stamp: {
-    moment: "A stamp landed on a member's record",
-    wanted: "A soft thud of a rubber stamp on paper",
+    get moment() {
+      return i18n._(msg({ message: "A stamp landed on a member's record", context: "sounds panel, the moment a sound belongs to" }));
+    },
+    get wanted() {
+      return i18n._(msg({ message: "A soft thud of a rubber stamp on paper", context: "sounds panel, the sound wanted for a moment" }));
+    },
     seconds: [0.15, 0.4],
     maxKb: 60,
   },
   seal: {
-    moment: "A sealed letter was opened",
-    wanted: "A small wax seal snapping",
+    get moment() {
+      return i18n._(msg({ message: "A sealed letter was opened", context: "sounds panel, the moment a sound belongs to" }));
+    },
+    get wanted() {
+      return i18n._(msg({ message: "A small wax seal snapping", context: "sounds panel, the sound wanted for a moment" }));
+    },
     seconds: [0.2, 0.5],
     maxKb: 60,
   },
   unlock: {
-    moment: "Something opened to a member",
-    wanted: "A short rising tone, two notes",
+    get moment() {
+      return i18n._(msg({ message: "Something opened to a member", context: "sounds panel, the moment a sound belongs to" }));
+    },
+    get wanted() {
+      return i18n._(msg({ message: "A short rising tone, two notes", context: "sounds panel, the sound wanted for a moment" }));
+    },
     seconds: [0.4, 1.0],
     maxKb: 80,
   },
