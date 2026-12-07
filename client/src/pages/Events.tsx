@@ -32,6 +32,8 @@ import { authToken } from "@/lib/gameApi";
 import { CalendarDays, ChevronLeft, ChevronRight, ExternalLink, Repeat, Video } from "lucide-react";
 import { MushroomNetwork, SeedPin } from "@/components/sacred/living";
 import { useLingui, Trans } from "@lingui/react/macro";
+import { msg, plural } from "@lingui/core/macro";
+import { i18n as appI18n, type MessageDescriptor } from "@lingui/core";
 import { BTN_SECONDARY, CARD_FEATURED, EYEBROW, H1, H2, HINT, WORLD } from "@/components/journey/look";
 import { describeRecurrence, type CalendarItem, type RsvpStatus } from "@shared/gatherings";
 import { civilDate, lunarYearOf, type YearAnchor } from "@shared/lunar";
@@ -78,8 +80,11 @@ import {
  * tip sits on "moons" inside the lede, which already says the two clocks, so it says only what the lede does not (QA
  * round 1, 27 Nov 2026); a phone hides the lede, so its tip says both.
  */
-const MOONS_MORE = "The wheel and the grid show the moons beside the civil calendar, and the village's cycles close when the moon does.";
-const MOONS_TIP = `The village keeps two clocks: the twelve months everyone shares, and the moons the land turns by. ${MOONS_MORE}`;
+const MOONS_MORE = msg({ message: "The wheel and the grid show the moons beside the civil calendar, and the village's cycles close when the moon does.", context: "calendar page: what the moons add, the tip on the word" });
+const MOONS_TIP = msg({
+  message: "The village keeps two clocks: the twelve months everyone shares, and the moons the land turns by. The wheel and the grid show the moons beside the civil calendar, and the village's cycles close when the moon does.",
+  context: "calendar page: tip about moons, phone",
+});
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -100,14 +105,28 @@ const remember = (key: string, value: string) => { writeStored("local", key, val
 
 /** "Today", "Tomorrow", "in 4 days", "3 days ago". */
 function whenLabel(days: number): string {
-  if (days === 0) return "Today";
-  if (days === 1) return "Tomorrow";
-  if (days > 1) return `in ${days} days`;
-  if (days === -1) return "Yesterday";
-  return `${Math.abs(days)} days ago`;
+  if (days === 0) return appI18n._(msg({ message: "Today", context: "calendar page, how far away a gathering is" }));
+  if (days === 1) return appI18n._(msg({ message: "Tomorrow", context: "calendar page, how far away a gathering is" }));
+  if (days > 1) return appI18n._(msg({ message: plural(days, { one: "in # day", other: "in # days" }), context: "calendar page, how far away a gathering is" }));
+  if (days === -1) return appI18n._(msg({ message: "Yesterday", context: "calendar page, how far away a gathering is" }));
+  const ago = Math.abs(days);
+  return appI18n._(msg({ message: plural(ago, { one: "# day ago", other: "# days ago" }), context: "calendar page, how far away a gathering is" }));
 }
 
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const MONTHS: MessageDescriptor[] = [
+  msg({ message: "January", context: "calendar page, a month's name" }),
+  msg({ message: "February", context: "calendar page, a month's name" }),
+  msg({ message: "March", context: "calendar page, a month's name" }),
+  msg({ message: "April", context: "calendar page, a month's name" }),
+  msg({ message: "May", context: "calendar page, a month's name" }),
+  msg({ message: "June", context: "calendar page, a month's name" }),
+  msg({ message: "July", context: "calendar page, a month's name" }),
+  msg({ message: "August", context: "calendar page, a month's name" }),
+  msg({ message: "September", context: "calendar page, a month's name" }),
+  msg({ message: "October", context: "calendar page, a month's name" }),
+  msg({ message: "November", context: "calendar page, a month's name" }),
+  msg({ message: "December", context: "calendar page, a month's name" }),
+];
 
 export default function Events() {
   const { t, i18n } = useLingui();
@@ -184,14 +203,14 @@ export default function Events() {
       const body = await res.json().catch(() => ({}));
       // The server owns capacity, so its refusal is the truth. Showing the
       // reason beats a button that silently does nothing.
-      if (!res.ok) setProblem(body?.error ?? "That didn't go through. Try again.");
+      if (!res.ok) setProblem(body?.error ?? t({ message: "That didn't go through. Try again.", context: "calendar page, a reply to a gathering was refused with no sentence" }));
       else {
         // 0092: say what moved. A seat fee taken with no word about it is the
         // one thing a member would find out later, in their ledger.
-        if (body?.charged > 0) setNotice(`${body.charged} ${body.tokenName} held for your place.`);
+        if (body?.charged > 0) setNotice(t({ message: `${body.charged} ${body.tokenName} held for your place.`, context: "calendar page, what a fee for a place held" }));
         reload();
       }
-    } catch { setProblem("That didn't go through. Try again."); }
+    } catch { setProblem(t({ message: "That didn't go through. Try again.", context: "calendar page, a reply to a gathering did not arrive" })); }
     setBusy(null);
   };
 
@@ -269,7 +288,7 @@ export default function Events() {
             a member reads only after the charge is a surprise charge. */}
         {(g.seatPrice ?? 0) > 0 && (
           <span className="text-xs font-medium text-notice border border-notice/50 rounded-lg px-2 py-1">
-            <InfoTip tip="A place here costs credits, held from the moment you take it. Change your answer, leave the queue, or see the gathering come off the calendar, and every one of them gives it straight back.">
+            <InfoTip tip={t({ message: "A place here costs credits, held from the moment you take it. Change your answer, leave the queue, or see the gathering come off the calendar, and every one of them gives it straight back.", context: "calendar page, tip on what a place costs" })}>
               {g.seatPrice} {g.seatTokenName ?? g.seatToken}
             </InfoTip>
           </span>
@@ -290,13 +309,13 @@ export default function Events() {
                 mine ? "bg-notice text-background border-notice" : "bg-background text-foreground border-border hover:bg-muted"
               }`}
             >
-              {s === "going" ? "I'm coming" : s === "maybe" ? "Maybe" : "Can't make it"}
+              {s === "going" ? t({ message: "I'm coming", context: "calendar page, reply button to a gathering" }) : s === "maybe" ? t({ message: "Maybe", context: "calendar page, reply button to a gathering" }) : t({ message: "Can't make it", context: "calendar page, reply button to a gathering" })}
             </button>
           );
         })}
         {/* The answers are buttons, and a tip never sits inside one, so the tip wears its own few words. */}
         <span className="text-xs text-muted-foreground">
-          <InfoTip tip="A full gathering only blocks a new I'm coming. Maybe and can't make it always go through, and a freed place goes to whoever has waited longest.">
+          <InfoTip tip={t({ message: "A full gathering only blocks a new I'm coming. Maybe and can't make it always go through, and a freed place goes to whoever has waited longest.", context: "calendar page, tip on how replying works" })}>
             {t({ message: "How answering works", context: "Events, label" })}
           </InfoTip>
         </span>
@@ -426,11 +445,11 @@ export default function Events() {
               behind "About the moons" (design pass M6), the tip on its own words. */}
           <p className="mt-2 max-w-2xl text-muted-foreground">
             <span className="hidden sm:inline">
-              <Trans context="calendar page lede">Pick a day to see what is on. The village keeps two clocks: the twelve months everyone shares, and the <GlossaryTip slot="moon" fallback={MOONS_MORE}>moons</GlossaryTip> the land turns by.</Trans>
+              <Trans context="calendar page lede">Pick a day to see what is on. The village keeps two clocks: the twelve months everyone shares, and the <GlossaryTip slot="moon" fallback={i18n._(MOONS_MORE)}>moons</GlossaryTip> the land turns by.</Trans>
             </span>
             {/* A phone hides the lede, so the tip rides on its own few words there. */}
             <span className="sm:hidden">
-              <InfoTip tip={MOONS_TIP}>{t({ message: "About the moons", context: "calendar page: tip about moons" })}</InfoTip>
+              <InfoTip tip={i18n._(MOONS_TIP)}>{t({ message: "About the moons", context: "calendar page: tip about moons" })}</InfoTip>
             </span>
           </p>
           {lunar && (
@@ -487,7 +506,7 @@ export default function Events() {
               <div role="radiogroup" aria-label={t({ message: "Grid by months or by moons", context: "Events, aria-label" })} className="inline-flex rounded-xl border border-border bg-card p-0.5">
                 {(["months", "moons"] as GridMode[]).map((m) => (
                   <button key={m} role="radio" type="button" aria-checked={mode === m} onClick={() => pickMode(m)} className={segBtn(mode === m)}>
-                    {m === "months" ? "Months" : "Moons"}
+                    {m === "months" ? t({ message: "Months", context: "calendar page, grid mode button" }) : t({ message: "Moons", context: "calendar page, grid mode button" })}
                   </button>
                 ))}
               </div>
@@ -520,7 +539,7 @@ export default function Events() {
           {payload && cursor && tab === "moon" && moon && (
             <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-8" data-testid="moon-view">
               <div className="min-w-0">
-                {/* On a phone the page's h1 already names the moon (design pass M6). */}
+                {/* On a phone the page's h1 already names the moon (design pass M6). i18n-ok: the class names below are not words */}
                 <p className={`${EYEBROW} hidden sm:block`}>{t({ message: "This moon", context: "calendar moon view eyebrow" })}</p>
                 <h2 className="mt-1 hidden font-display text-3xl leading-tight text-foreground sm:block sm:text-4xl">{moonTitle}</h2>
                 <p className={`${HINT} mt-1`}>
@@ -665,6 +684,7 @@ export default function Events() {
 
 /** The moons of the year as a list under the wheel: the village's count, the name and the dates. */
 function MoonRoll({ year, anchor, timezone, monthNames, moonOneCycle, onPick }: { year: number; anchor: YearAnchor; timezone: string; monthNames: EventsPayload["monthNames"]; moonOneCycle: number | null; onPick: (d: CivilDay) => void }) {
+  const { i18n } = useLingui();
   const rows: Array<{ key: string; index: number; cycleNumber: number; startsAt: Date; endsAt: Date }> = [];
   // Every moon that begins in this Gregorian year, from whichever lunar year it belongs to.
   for (const anchorYear of [year - 2, year - 1, year]) {
@@ -677,7 +697,7 @@ function MoonRoll({ year, anchor, timezone, monthNames, moonOneCycle, onPick }: 
   }
   rows.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   if (!rows.length) return null;
-  const fmt = (d: Date) => { const c = civilDate(d, timezone); return `${c.day} ${MONTHS[c.month - 1].slice(0, 3)}`; };
+  const fmt = (d: Date) => { const c = civilDate(d, timezone); return `${c.day} ${i18n._(MONTHS[c.month - 1]).slice(0, 3)}`; };
   return (
     <ul className="mt-5 grid sm:grid-cols-2 gap-1.5 text-sm">
       {rows.map((r) => {

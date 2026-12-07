@@ -33,12 +33,12 @@ export default function PersonalListsPanel({ password, players }: { password: st
       const res = await fetch(`${API_BASE}/admin/member-tasks/access`, { headers: authHeaders(password) });
       const data = await res.json().catch(() => ({}));
       setOn(res.ok && Array.isArray(data.on) ? data.on.map(String) : []);
-      if (!res.ok) setProblem(refusal(data, "Could not read whose lists are on."));
+      if (!res.ok) setProblem(refusal(data, t({ message: "Could not read whose lists are on.", context: "personal task lists panel (steward): reading the access list failed" })));
     } catch {
       setOn([]);
-      setProblem("Could not reach the village.");
+      setProblem(t({ message: "Could not reach the village.", context: "personal task lists panel (steward): the network did not answer, on reading" }));
     }
-  }, [password]);
+  }, [password, t]);
   useEffect(() => { void load(); }, [load]);
 
   const flip = async (id: string, next: boolean) => {
@@ -51,9 +51,9 @@ export default function PersonalListsPanel({ password, players }: { password: st
         body: JSON.stringify({ on: next }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) setProblem(refusal(data, "That did not save."));
+      if (!res.ok) setProblem(refusal(data, t({ message: "That did not save.", context: "personal task lists panel (steward): switching a list was refused with no reason given" })));
     } catch {
-      setProblem("Could not reach the village.");
+      setProblem(t({ message: "Could not reach the village.", context: "personal task lists panel (steward): the network did not answer, on a switch" }));
     }
     setBusy(null);
     await load();
@@ -62,6 +62,7 @@ export default function PersonalListsPanel({ password, players }: { password: st
   const q = query.trim().toLowerCase();
   const people = players.filter((p) => !q || `${p.name ?? ""} ${p.email ?? ""}`.toLowerCase().includes(q));
   const onSet = new Set(on ?? []);
+  const listsOn = onSet.size;
 
   return (
     <section className={`${PANEL} mb-4`} aria-labelledby="personal-lists-h">
@@ -69,7 +70,7 @@ export default function PersonalListsPanel({ password, players }: { password: st
       <p className={`${HINT} mt-1`}>
         <Trans context="PersonalListsPanel, p">Turn on Your list for a member. It shows on their profile under their task board. You never see their tasks here.
       </Trans></p>
-      <p className={`${HINT} mt-1`}>{on === null ? "Reading..." : `${onSet.size} on`}</p>
+      <p className={`${HINT} mt-1`}>{on === null ? t({ message: "Reading...", context: "personal task lists panel (steward): while the access list is read" }) : t({ message: `${listsOn} on`, context: "personal task lists panel (steward): how many members have Your list on" })}</p>
       <label className="mt-3 block">
         <span className={LABEL_CAPS}><Trans context="PersonalListsPanel, span">Find a member</Trans></span>
         <input
@@ -88,10 +89,10 @@ export default function PersonalListsPanel({ password, players }: { password: st
               <li key={p.id} className="flex flex-wrap items-center gap-2">
                 <span className="min-w-0 flex-1 text-foreground">
                   {p.name || p.email || p.id}
-                  <span className={`${HINT} ml-2`}>{isOn ? "List on" : "List off"}</span>
+                  <span className={`${HINT} ml-2`}>{isOn ? t({ message: "List on", context: "personal task lists panel (steward): beside a member, their list is on" }) : t({ message: "List off", context: "personal task lists panel (steward): beside a member, their list is off" })}</span>
                 </span>
                 <button type="button" className={BTN_SECONDARY} disabled={busy === p.id || on === null} onClick={() => flip(p.id, !isOn)}>
-                  {isOn ? "Turn off" : "Turn on"}
+                  {isOn ? t({ message: "Turn off", context: "personal task lists panel (steward): button, switch a member's list off" }) : t({ message: "Turn on", context: "personal task lists panel (steward): button, switch a member's list on" })}
                 </button>
               </li>
             );

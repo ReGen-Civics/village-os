@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, Circle, Clock} from "lucide-react";
 import { SeedGlint } from "@/components/sacred/living";
 import { CHIP, CHIP_SOFT, EYEBROW, LEDE, RING } from "@/components/journey/look";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 
 interface Milestone {
   id: string;
@@ -24,14 +26,15 @@ interface Milestone {
  * used to pulse forever beside its words; nothing loops here now.
  */
 const NODE = "inline-flex size-11 shrink-0 items-center justify-center rounded-full";
-const STATUS_META: Record<Milestone["status"], { label: string; chip: string; node: string; edge: string; Icon: React.ComponentType<{ className?: string }> }> = {
-  complete: { label: "Complete", chip: CHIP, node: `${NODE} bg-notice text-background`, edge: "border-notice/60", Icon: CheckCircle2 },
-  "in-progress": { label: "In Progress", chip: "inline-flex items-center gap-1 rounded-full border border-notice/70 px-2.5 py-0.5 text-xs font-semibold text-notice", node: RING, edge: "border-border", Icon: Clock },
-  upcoming: { label: "Planned", chip: CHIP_SOFT, node: `${NODE} border-2 border-border text-muted-foreground`, edge: "border-border", Icon: Circle },
-  future: { label: "Future", chip: CHIP_SOFT, node: `${NODE} border-2 border-dashed border-border text-muted-foreground`, edge: "border-border/70", Icon: SeedGlint },
+const STATUS_META: Record<Milestone["status"], { label: MessageDescriptor; chip: string; node: string; edge: string; Icon: React.ComponentType<{ className?: string }> }> = {
+  complete: { label: msg({ message: "Complete", context: "build progress, milestone status chip" }), chip: CHIP, node: `${NODE} bg-notice text-background`, edge: "border-notice/60", Icon: CheckCircle2 },
+  "in-progress": { label: msg({ message: "In Progress", context: "build progress, milestone status chip" }), chip: "inline-flex items-center gap-1 rounded-full border border-notice/70 px-2.5 py-0.5 text-xs font-semibold text-notice", node: RING, edge: "border-border", Icon: Clock },
+  upcoming: { label: msg({ message: "Planned", context: "build progress, milestone status chip" }), chip: CHIP_SOFT, node: `${NODE} border-2 border-border text-muted-foreground`, edge: "border-border", Icon: Circle },
+  future: { label: msg({ message: "Future", context: "build progress, milestone status chip" }), chip: CHIP_SOFT, node: `${NODE} border-2 border-dashed border-border text-muted-foreground`, edge: "border-border/70", Icon: SeedGlint },
 };
 
 export default function BuildProgress() {
+  const { i18n } = useLingui();
   const [items, setItems] = useState<Milestone[]>([]);
   const [loaded, setLoaded] = useState(false);
 
@@ -91,7 +94,7 @@ export default function BuildProgress() {
                             {m.title}
                           </h4>
                           <span className={`shrink-0 ${meta.chip}`}>
-                            {meta.label}
+                            {i18n._(meta.label)}
                           </span>
                         </div>
                         <p className="text-sm leading-relaxed text-muted-foreground break-words">{m.description}</p>

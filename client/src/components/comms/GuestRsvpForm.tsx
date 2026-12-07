@@ -20,7 +20,7 @@ import type { CalendarItem } from "@shared/gatherings";
 import type { GuestDoor } from "@shared/comms/guests";
 import { useModule } from "@/modules/ModuleProvider";
 import { i18n } from "@/i18n/i18n";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import MicInput from "@/components/form/MicInput";
 
 const jsonHeaders = (): Record<string, string> => ({ "Content-Type": "application/json" });
@@ -46,6 +46,7 @@ const browserZone = (): string => {
 
 export default function GuestRsvpForm({ gathering }: { gathering: CalendarItem }) {
   const comms = useModule("comms");
+  const { t } = useLingui();
   const [stage, setStage] = useState<"closed" | "checking" | "form" | "sent" | "shut">("closed");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -55,6 +56,7 @@ export default function GuestRsvpForm({ gathering }: { gathering: CalendarItem }
 
   if (!comms || comms.lifecycle !== "public" || !mayOfferGuestDoor(gathering)) return null;
   const occ = gathering.occurrenceKey ?? "";
+  const gatheringTitle = gathering.title;
   const base = `/api/events/${encodeURIComponent(gathering.id)}/guest-rsvp`;
 
   const open = async () => {
@@ -64,15 +66,15 @@ export default function GuestRsvpForm({ gathering }: { gathering: CalendarItem }
       const res = await fetch(`${base}?occurrence=${encodeURIComponent(occ)}`, { headers: jsonHeaders() });
       const door = (await res.json().catch(() => null)) as GuestDoor | null;
       if (!res.ok || !door) {
-        setSaid("This didn't load. Try again in a moment.");
+        setSaid(t({ message: "This didn't load. Try again in a moment.", context: "guest RSVP form, the door could not be read" }));
         setStage("shut");
       } else if (door.open) setStage("form");
       else {
-        setSaid(door.message ?? "This one is for members. Ask a member to bring you.");
+        setSaid(door.message ?? t({ message: "This one is for members. Ask a member to bring you.", context: "guest RSVP form, the door is shut to guests" }));
         setStage("shut");
       }
     } catch {
-      setSaid("This didn't load. Try again in a moment.");
+      setSaid(t({ message: "This didn't load. Try again in a moment.", context: "guest RSVP form, the door could not be read" }));
       setStage("shut");
     }
   };
@@ -88,13 +90,13 @@ export default function GuestRsvpForm({ gathering }: { gathering: CalendarItem }
         body: JSON.stringify({ name, email, timezone: browserZone(), locale: i18n.locale, occurrenceKey: occ || undefined }),
       });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) setProblem(String(body?.error ?? "That didn't go through. Try again."));
+      if (!res.ok) setProblem(String(body?.error ?? t({ message: "That didn't go through. Try again.", context: "guest RSVP form, the send was refused" })));
       else {
-        setSaid(String(body?.message ?? "Check your email. Press the link inside to save your place."));
+        setSaid(String(body?.message ?? t({ message: "Check your email. Press the link inside to save your place.", context: "guest RSVP form, after the send" })));
         setStage("sent");
       }
     } catch {
-      setProblem("That didn't go through. Try again.");
+      setProblem(t({ message: "That didn't go through. Try again.", context: "guest RSVP form, the send was refused" }));
     }
     setBusy(false);
   };
@@ -123,10 +125,10 @@ export default function GuestRsvpForm({ gathering }: { gathering: CalendarItem }
   }
 
   return (
-    <form onSubmit={send} className="mt-3 space-y-2 rounded-xl border border-border bg-background p-3" aria-label={`Come to ${gathering.title} as a guest`}>
+    <form onSubmit={send} className="mt-3 space-y-2 rounded-xl border border-border bg-background p-3" aria-label={t({ message: `Come to ${gatheringTitle} as a guest`, context: "guest RSVP form, aria-label of the form" })}>
       <p className="text-sm text-foreground"><Trans context="GuestRsvpForm, p">Come as a guest. No account needed.</Trans></p>
       <label className="block text-xs text-muted-foreground">
-        Your name
+        <Trans context="guest RSVP form, label of the name field">Your name</Trans>
         <MicInput
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -137,7 +139,7 @@ export default function GuestRsvpForm({ gathering }: { gathering: CalendarItem }
         />
       </label>
       <label className="block text-xs text-muted-foreground">
-        Your email
+        <Trans context="guest RSVP form, label of the email field">Your email</Trans>
         <input
           type="email"
           value={email}

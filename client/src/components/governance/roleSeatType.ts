@@ -20,12 +20,12 @@ import { atLeast, required } from "./wizardValidators";
 
 export const ROLE_SEAT_TYPE: WizardTypeConfig = {
   id: "role_seat",
-  group: "People",
+  group: "People", // i18n-ok: key, translated at draw time in wizardWords.ts
   icon: UserCheck,
-  title: "Seat someone in a role",
-  description: "Ask the village to seat a member in one of its roles, until a date you pick or the end of the season.",
+  title: "Seat someone in a role", // i18n-ok: key, translated at draw time in wizardWords.ts
+  description: "Ask the village to seat a member in one of its roles, until a date you pick or the end of the season.", // i18n-ok: key, translated at draw time in wizardWords.ts
   consequence:
-    "Publishing opens the vote to the whole roll. If it carries, the member sits in the role from that day until the end date, holding every power the role carries, and the village can vote the role back at any time.",
+    "Publishing opens the vote to the whole roll. If it carries, the member sits in the role from that day until the end date, holding every power the role carries, and the village can vote the role back at any time.", // i18n-ok: key, translated at draw time in wizardWords.ts
   opensVote: true,
   publish: {
     path: "/api/governance/role-seats",
@@ -40,50 +40,50 @@ export const ROLE_SEAT_TYPE: WizardTypeConfig = {
   steps: {
     about: { skip: true },
     subject: {
-      label: "Member and role",
-      intro: "Who would sit, and in which role.",
+      label: "Member and role", // i18n-ok: key, translated at draw time in wizardWords.ts
+      intro: "Who would sit, and in which role.", // i18n-ok: key, translated at draw time in wizardWords.ts
       fields: [
-        { key: "userId", kind: "pick", source: "members", label: "Member", required: true, problem: required("A member") },
+        { key: "userId", kind: "pick", source: "members", label: "Member", required: true, problem: required("A member") }, // i18n-ok: key, translated at draw time in wizardWords.ts
         {
           key: "roleId",
           kind: "pick",
           source: "roles",
-          label: "Role",
+          label: "Role", // i18n-ok: key, translated at draw time in wizardWords.ts
           required: true,
-          problem: required("A role"),
-          help: "Whoever sits in this role can do everything it carries from the day the vote carries.",
+          problem: required("A role"), // i18n-ok: key, translated at draw time in wizardWords.ts
+          help: "Whoever sits in this role can do everything it carries from the day the vote carries.", // i18n-ok: key, translated at draw time in wizardWords.ts
         },
       ],
     },
     details: {
-      label: "Why this person",
-      intro: "What makes this person the right one for this role.",
+      label: "Why this person", // i18n-ok: key, translated at draw time in wizardWords.ts
+      intro: "What makes this person the right one for this role.", // i18n-ok: key, translated at draw time in wizardWords.ts
       fields: [
         {
           key: "reason",
           kind: "textarea",
           rows: 6,
           maxLength: 2000,
-          label: "Why this person",
+          label: "Why this person", // i18n-ok: key, translated at draw time in wizardWords.ts
           placeholder:
-            "He has run the tool library's lending desk every Saturday since spring, and the stewards already send him the questions it gets.",
-          help: "The whole roll reads this before voting.",
+            "He has run the tool library's lending desk every Saturday since spring, and the stewards already send him the questions it gets.", // i18n-ok: key, translated at draw time in wizardWords.ts
+          help: "The whole roll reads this before voting.", // i18n-ok: key, translated at draw time in wizardWords.ts
           required: true,
-          problem: atLeast(40, "The case for it"),
+          problem: atLeast(40, "The case for it"), // i18n-ok: key, translated at draw time in wizardWords.ts
         },
       ],
     },
     terms: {
-      label: "For how long",
-      intro: "Every role has an end. Leave the date empty and the role ends with the season.",
+      label: "For how long", // i18n-ok: key, translated at draw time in wizardWords.ts
+      intro: "Every role has an end. Leave the date empty and the role ends with the season.", // i18n-ok: key, translated at draw time in wizardWords.ts
       fields: [
         {
           key: "termEndsOn",
           kind: "seatTerm",
           roleKey: "roleId",
-          label: "End date",
-          help: "A steward role can end no later than the season's end. Any other role can run as long as the village wants.",
-          tip: "Roles come back to the village. A role running past four seasons carries a caution on the ballot, and the vote can still carry it.",
+          label: "End date", // i18n-ok: key, translated at draw time in wizardWords.ts
+          help: "A steward role can end no later than the season's end. Any other role can run as long as the village wants.", // i18n-ok: key, translated at draw time in wizardWords.ts
+          tip: "Roles come back to the village. A role running past four seasons carries a caution on the ballot, and the vote can still carry it.", // i18n-ok: key, translated at draw time in wizardWords.ts
         },
       ],
     },

@@ -5,8 +5,10 @@
  * the Gregorian dates it spans. Every cell carries the other system's day
  * and a phase glyph, so neither calendar is ever the footnote.
  */
+import { plural } from "@lingui/core/macro";
 import type { CalendarItem } from "@shared/gatherings";
 import type { YearAnchor } from "@shared/lunar";
+import { monthName, weekdayName, weekdayNames } from "./calendarNames";
 import { LayerChips, layerPillLabel, useLayerFilter } from "./LayerChips";
 import MoonGlyph from "./MoonGlyph";
 import PrintButton from "./PrintButton";
@@ -27,8 +29,6 @@ import { Trans, useLingui } from "@lingui/react/macro";
 
 export type GridMode = "months" | "moons";
 
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export interface MonthViewProps {
   mode: GridMode;
@@ -97,7 +97,7 @@ export default function MonthView(p: MonthViewProps) {
   // The paper's own header (print.css shows it): zone and both month names.
   const printHeader = (
     <div className="print-header">
-      {MONTHS[p.cursor.month - 1]} {p.cursor.year}
+      {monthName(p.cursor.month - 1)} {p.cursor.year}
       {cursorLunar && cursorLabel ? `, ${moonHeading(cursorLabel)}` : ""}
       <span className="print-header-sub">{zoneNote(p.timezone)}</span>
     </div>
@@ -114,7 +114,7 @@ export default function MonthView(p: MonthViewProps) {
         type="button"
         onClick={() => p.onSelectDay(day)}
         aria-pressed={selected}
-        aria-label={`${day.key}, ${info ? moonDayLine(info, p.moonOneCycle) : ""}${list.length ? `, ${list.length} item${list.length === 1 ? "" : "s"}` : ""}`}
+        aria-label={`${day.key}, ${info ? moonDayLine(info, p.moonOneCycle) : ""}${list.length ? `, ${t({ message: plural(list.length, { one: "# item", other: "# items" }), context: "calendar month grid, how many items a day holds, read aloud" })}` : ""}`}
         className={`flex flex-col justify-start text-left min-h-[56px] sm:min-h-[76px] p-1 sm:p-1.5 border-t border-l border-border transition-colors ${
           selected ? "bg-muted ring-2 ring-inset ring-notice" : "hover:bg-muted/60"
         }`}
@@ -147,9 +147,11 @@ export default function MonthView(p: MonthViewProps) {
     const label = moonLabel(lw.info.monthIndex, lw.info.cycleNumber, p.moonOneCycle, p.monthNames);
     const first = lw.days[0][0].day;
     const last = lw.days[lw.days.length - 1].slice(-1)[0].day;
+    const [firstDay, lastDay, firstYear, lastYear] = [first.day, last.day, first.year, last.year];
+    const [firstMonth, lastMonth] = [monthName(first.month - 1), monthName(last.month - 1)];
     const span = first.month === last.month
-      ? `${first.day} to ${last.day} ${MONTHS[first.month - 1]} ${first.year}`
-      : `${first.day} ${MONTHS[first.month - 1]} to ${last.day} ${MONTHS[last.month - 1]} ${last.year}`;
+      ? t({ message: `${firstDay} to ${lastDay} ${firstMonth} ${firstYear}`, context: "calendar moon grid, the dates a moon spans inside one month" })
+      : t({ message: `${firstDay} ${firstMonth} to ${lastDay} ${lastMonth} ${lastYear}`, context: "calendar moon grid, the dates a moon spans across two months" });
     return (
       <div className="calendar-print">
         {printHeader}
@@ -163,7 +165,7 @@ export default function MonthView(p: MonthViewProps) {
         </div>
         <p className="text-[10px] text-muted-foreground mb-1 text-center"><Trans context="MonthView, p">Laid out by lunar day: the new moon is day 1, the full moon near day 15.</Trans></p>
         <div className="grid grid-cols-7 border-r border-b border-border rounded-lg overflow-hidden bg-card">
-          {lw.days.flatMap((week) => week.map(({ day, lunarDay }) => cell(day, String(lunarDay), `${WEEKDAYS[day.weekday]} ${day.day} ${MONTHS[day.month - 1].slice(0, 3)}`, false, day.key)))}
+          {lw.days.flatMap((week) => week.map(({ day, lunarDay }) => cell(day, String(lunarDay), `${weekdayName(day.weekday)} ${day.day} ${monthName(day.month - 1).slice(0, 3)}`, false, day.key)))}
           {/* pad the last row so the border grid stays square */}
           {Array.from({ length: (7 - (lw.days.flat().length % 7)) % 7 }, (_, i) => <div key={`pad-${i}`} className="border-t border-l border-border bg-muted/30" />)}
         </div>
@@ -173,21 +175,24 @@ export default function MonthView(p: MonthViewProps) {
 
   const weeks = gregorianWeeks(p.cursor.year, p.cursor.month, p.timezone);
   const label = cursorLunar ? moonLabel(cursorLunar.monthIndex, cursorLunar.cycleNumber, p.moonOneCycle, p.monthNames) : null;
+  const heading = label ? moonHeading(label) : "";
+  const lunarDayNumber = cursorLunar?.day;
+  const lunarLength = cursorLunar?.length;
   return (
     <div className="calendar-print">
       {printHeader}
       <StackedHeaders
-        top={`${MONTHS[p.cursor.month - 1]} ${p.cursor.year}`}
+        top={`${monthName(p.cursor.month - 1)} ${p.cursor.year}`}
         bottom={cursorLunar && label
-          ? `${moonHeading(label)}, day ${cursorLunar.day} of ${cursorLunar.length}`
-          : "Outside the lunar table"}
+          ? t({ message: `${heading}, day ${lunarDayNumber} of ${lunarLength}`, context: "calendar month grid, the moon and the lunar day under the month" })
+          : t({ message: "Outside the lunar table", context: "calendar month grid, the date is outside the lunar table" })}
       />
       <div className="flex items-start justify-between gap-2">
         <LayerChips present={present} off={off} toggle={toggle} />
         <span className="ml-auto mb-2"><PrintButton label={t({ message: "Print this month", context: "MonthView, label" })} /></span>
       </div>
       <div className="grid grid-cols-7 text-[10px] text-muted-foreground mb-1">
-        {WEEKDAYS.map((w) => <div key={w} className="text-center">{w}</div>)}
+        {weekdayNames().map((w) => <div key={w} className="text-center">{w}</div>)}
       </div>
       <div className="grid grid-cols-7 border-r border-b border-border rounded-lg overflow-hidden bg-card">
         {weeks.flatMap((week) => week.map((day) => {

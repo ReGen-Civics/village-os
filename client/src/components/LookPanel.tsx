@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 import { CHARACTER_CARDS, GAME_TOKENS, OVERRIDE_SLOTS, deriveTheme, sanitizeGameTokens, sanitizeOverrides, type GameToken } from "@shared/brandTokens";
 import { announceThemeChange } from "@/lib/liveTheme";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
@@ -9,94 +11,94 @@ import { changedKeys } from "@/lib/unsavedChanges";
 const LOOK_KEYS = ["seed", "character", "place", "accent", "mode", "overrides", "tokens"] as const;
 
 /** What each game token paints (gap G3). Every name in GAME_TOKENS has a line. */
-const TOKEN_WORDS: Record<GameToken, string> = {
-  "paper": "Paper (anything signed or sworn)",
-  "paper-2": "Second paper",
-  "paper-foreground": "Ink on paper",
-  "paper-muted": "Quiet ink on paper",
-  "success": "Success",
-  "ceremony": "Ceremony",
-  "seal": "Seal ink",
-  "stamp-alt": "Second stamp ink",
-  "surface-deep": "Deepest ground",
-  "glow": "Glow behind a picture",
-  "place-1": "First place",
-  "place-2": "Second place",
-  "place-3": "Third place",
-  "map-sea": "Map sea",
-  "map-land": "Map land",
-  "map-line": "Map lines",
-  "map-water": "Map water",
-  "map-grid": "Map grid",
-  "map-fog": "Map fog",
-  "destructive": "Danger",
-  "day-ground": "Light mode: page ground",
-  "day-panel": "Light mode: panels",
-  "day-panel-raised": "Light mode: tiles inside a panel",
-  "day-ink": "Light mode: text",
-  "day-ink-dim": "Light mode: quiet text",
-  "day-edge": "Light mode: edges and fields",
-  "day-accent": "Light mode: main button, links and focus",
-  "day-heading": "Light mode: page titles",
-  "day-band": "Light mode: header band",
-  "day-sky": "Light mode: sky at the top of a page",
-  "day-rule": "Light mode: fine gold rules",
-  "night-ground": "Dark mode: page ground",
-  "night-panel": "Dark mode: panels",
-  "night-panel-raised": "Dark mode: tiles inside a panel",
-  "night-ink": "Dark mode: text",
-  "night-ink-dim": "Dark mode: quiet text",
-  "night-edge": "Dark mode: edges and fields",
-  "night-accent": "Dark mode: main button, links and focus",
-  "night-accent-highlight": "Dark mode: accent, lit",
-  "night-accent-shadow": "Dark mode: accent, in shadow",
-  "night-band": "Dark mode: header band",
+const TOKEN_WORDS: Record<GameToken, MessageDescriptor> = {
+  "paper": msg({ message: "Paper (anything signed or sworn)", context: "admin look, what a game token paints" }),
+  "paper-2": msg({ message: "Second paper", context: "admin look, what a game token paints" }),
+  "paper-foreground": msg({ message: "Ink on paper", context: "admin look, what a game token paints" }),
+  "paper-muted": msg({ message: "Quiet ink on paper", context: "admin look, what a game token paints" }),
+  "success": msg({ message: "Success", context: "admin look, what a game token paints" }),
+  "ceremony": msg({ message: "Ceremony", context: "admin look, what a game token paints" }),
+  "seal": msg({ message: "Seal ink", context: "admin look, what a game token paints" }),
+  "stamp-alt": msg({ message: "Second stamp ink", context: "admin look, what a game token paints" }),
+  "surface-deep": msg({ message: "Deepest ground", context: "admin look, what a game token paints" }),
+  "glow": msg({ message: "Glow behind a picture", context: "admin look, what a game token paints" }),
+  "place-1": msg({ message: "First place", context: "admin look, what a game token paints" }),
+  "place-2": msg({ message: "Second place", context: "admin look, what a game token paints" }),
+  "place-3": msg({ message: "Third place", context: "admin look, what a game token paints" }),
+  "map-sea": msg({ message: "Map sea", context: "admin look, what a game token paints" }),
+  "map-land": msg({ message: "Map land", context: "admin look, what a game token paints" }),
+  "map-line": msg({ message: "Map lines", context: "admin look, what a game token paints" }),
+  "map-water": msg({ message: "Map water", context: "admin look, what a game token paints" }),
+  "map-grid": msg({ message: "Map grid", context: "admin look, what a game token paints" }),
+  "map-fog": msg({ message: "Map fog", context: "admin look, what a game token paints" }),
+  "destructive": msg({ message: "Danger", context: "admin look, what a game token paints" }),
+  "day-ground": msg({ message: "Light mode: page ground", context: "admin look, what a game token paints" }),
+  "day-panel": msg({ message: "Light mode: panels", context: "admin look, what a game token paints" }),
+  "day-panel-raised": msg({ message: "Light mode: tiles inside a panel", context: "admin look, what a game token paints" }),
+  "day-ink": msg({ message: "Light mode: text", context: "admin look, what a game token paints" }),
+  "day-ink-dim": msg({ message: "Light mode: quiet text", context: "admin look, what a game token paints" }),
+  "day-edge": msg({ message: "Light mode: edges and fields", context: "admin look, what a game token paints" }),
+  "day-accent": msg({ message: "Light mode: main button, links and focus", context: "admin look, what a game token paints" }),
+  "day-heading": msg({ message: "Light mode: page titles", context: "admin look, what a game token paints" }),
+  "day-band": msg({ message: "Light mode: header band", context: "admin look, what a game token paints" }),
+  "day-sky": msg({ message: "Light mode: sky at the top of a page", context: "admin look, what a game token paints" }),
+  "day-rule": msg({ message: "Light mode: fine gold rules", context: "admin look, what a game token paints" }),
+  "night-ground": msg({ message: "Dark mode: page ground", context: "admin look, what a game token paints" }),
+  "night-panel": msg({ message: "Dark mode: panels", context: "admin look, what a game token paints" }),
+  "night-panel-raised": msg({ message: "Dark mode: tiles inside a panel", context: "admin look, what a game token paints" }),
+  "night-ink": msg({ message: "Dark mode: text", context: "admin look, what a game token paints" }),
+  "night-ink-dim": msg({ message: "Dark mode: quiet text", context: "admin look, what a game token paints" }),
+  "night-edge": msg({ message: "Dark mode: edges and fields", context: "admin look, what a game token paints" }),
+  "night-accent": msg({ message: "Dark mode: main button, links and focus", context: "admin look, what a game token paints" }),
+  "night-accent-highlight": msg({ message: "Dark mode: accent, lit", context: "admin look, what a game token paints" }),
+  "night-accent-shadow": msg({ message: "Dark mode: accent, in shadow", context: "admin look, what a game token paints" }),
+  "night-band": msg({ message: "Dark mode: header band", context: "admin look, what a game token paints" }),
 };
 
 /**
  * What each exact-colour slot paints, in a founder's words. Every slot in
  * OVERRIDE_SLOTS has a line; the compiler holds the two lists together.
  */
-const SLOT_WORDS: Record<(typeof OVERRIDE_SLOTS)[number], string> = {
-  "--background": "Page ground",
-  "--foreground": "Text on the page",
-  "--card": "Panels and cards",
-  "--card-foreground": "Text on panels",
-  "--popover": "Menus and pop-ups",
-  "--popover-foreground": "Text in menus",
-  "--primary": "Main button",
-  "--primary-foreground": "Text on the main button",
-  "--primary-hover": "Main button under the pointer",
-  "--secondary": "Second button and chips",
-  "--secondary-foreground": "Text on the second button",
-  "--accent": "Highlighted row",
-  "--accent-foreground": "Text on a highlighted row",
-  "--muted": "Quiet panel",
-  "--muted-foreground": "Quiet text",
-  "--border": "Edges and dividers",
-  "--input": "Field edges",
-  "--ring": "Focus ring",
-  "--destructive": "Warnings and errors",
-  "--destructive-foreground": "Text on a warning",
-  "--sidebar": "Side menu",
-  "--sidebar-foreground": "Text in the side menu",
-  "--chart-1": "Chart colour 1",
-  "--chart-2": "Chart colour 2",
-  "--chart-3": "Chart colour 3",
-  "--chart-4": "Chart colour 4",
-  "--chart-5": "Chart colour 5",
-  "--tone-brand": "Brand fill (carries white text)",
-  "--tone-brand-hover": "Brand fill under the pointer",
-  "--tone-brand-mid": "Brand, middle tone",
-  "--tone-brand-soft": "Brand, soft tone",
-  "--tone-brand-text": "Brand as text (dark look)",
-  "--tone-brand-band": "Header band",
-  "--tone-sun": "Accent",
-  "--tone-sun-on-band": "Accent as text on the band",
-  "--tone-mist": "Mist",
-  "--tone-mist-light": "Light mist",
-  "--tone-cream": "Cream wash",
-  "--radius": "Corner radius (rem, 0 to 1.5)",
+const SLOT_WORDS: Record<(typeof OVERRIDE_SLOTS)[number], MessageDescriptor> = {
+  "--background": msg({ message: "Page ground", context: "admin look, what an exact colour slot paints" }),
+  "--foreground": msg({ message: "Text on the page", context: "admin look, what an exact colour slot paints" }),
+  "--card": msg({ message: "Panels and cards", context: "admin look, what an exact colour slot paints" }),
+  "--card-foreground": msg({ message: "Text on panels", context: "admin look, what an exact colour slot paints" }),
+  "--popover": msg({ message: "Menus and pop-ups", context: "admin look, what an exact colour slot paints" }),
+  "--popover-foreground": msg({ message: "Text in menus", context: "admin look, what an exact colour slot paints" }),
+  "--primary": msg({ message: "Main button", context: "admin look, what an exact colour slot paints" }),
+  "--primary-foreground": msg({ message: "Text on the main button", context: "admin look, what an exact colour slot paints" }),
+  "--primary-hover": msg({ message: "Main button under the pointer", context: "admin look, what an exact colour slot paints" }),
+  "--secondary": msg({ message: "Second button and chips", context: "admin look, what an exact colour slot paints" }),
+  "--secondary-foreground": msg({ message: "Text on the second button", context: "admin look, what an exact colour slot paints" }),
+  "--accent": msg({ message: "Highlighted row", context: "admin look, what an exact colour slot paints" }),
+  "--accent-foreground": msg({ message: "Text on a highlighted row", context: "admin look, what an exact colour slot paints" }),
+  "--muted": msg({ message: "Quiet panel", context: "admin look, what an exact colour slot paints" }),
+  "--muted-foreground": msg({ message: "Quiet text", context: "admin look, what an exact colour slot paints" }),
+  "--border": msg({ message: "Edges and dividers", context: "admin look, what an exact colour slot paints" }),
+  "--input": msg({ message: "Field edges", context: "admin look, what an exact colour slot paints" }),
+  "--ring": msg({ message: "Focus ring", context: "admin look, what an exact colour slot paints" }),
+  "--destructive": msg({ message: "Warnings and errors", context: "admin look, what an exact colour slot paints" }),
+  "--destructive-foreground": msg({ message: "Text on a warning", context: "admin look, what an exact colour slot paints" }),
+  "--sidebar": msg({ message: "Side menu", context: "admin look, what an exact colour slot paints" }),
+  "--sidebar-foreground": msg({ message: "Text in the side menu", context: "admin look, what an exact colour slot paints" }),
+  "--chart-1": msg({ message: "Chart colour 1", context: "admin look, what an exact colour slot paints" }),
+  "--chart-2": msg({ message: "Chart colour 2", context: "admin look, what an exact colour slot paints" }),
+  "--chart-3": msg({ message: "Chart colour 3", context: "admin look, what an exact colour slot paints" }),
+  "--chart-4": msg({ message: "Chart colour 4", context: "admin look, what an exact colour slot paints" }),
+  "--chart-5": msg({ message: "Chart colour 5", context: "admin look, what an exact colour slot paints" }),
+  "--tone-brand": msg({ message: "Brand fill (carries white text)", context: "admin look, what an exact colour slot paints" }),
+  "--tone-brand-hover": msg({ message: "Brand fill under the pointer", context: "admin look, what an exact colour slot paints" }),
+  "--tone-brand-mid": msg({ message: "Brand, middle tone", context: "admin look, what an exact colour slot paints" }),
+  "--tone-brand-soft": msg({ message: "Brand, soft tone", context: "admin look, what an exact colour slot paints" }),
+  "--tone-brand-text": msg({ message: "Brand as text (dark look)", context: "admin look, what an exact colour slot paints" }),
+  "--tone-brand-band": msg({ message: "Header band", context: "admin look, what an exact colour slot paints" }),
+  "--tone-sun": msg({ message: "Accent", context: "admin look, what an exact colour slot paints" }),
+  "--tone-sun-on-band": msg({ message: "Accent as text on the band", context: "admin look, what an exact colour slot paints" }),
+  "--tone-mist": msg({ message: "Mist", context: "admin look, what an exact colour slot paints" }),
+  "--tone-mist-light": msg({ message: "Light mist", context: "admin look, what an exact colour slot paints" }),
+  "--tone-cream": msg({ message: "Cream wash", context: "admin look, what an exact colour slot paints" }),
+  "--radius": msg({ message: "Corner radius (rem, 0 to 1.5)", context: "admin look, what an exact colour slot paints" }),
 };
 
 /**
@@ -115,7 +117,7 @@ const SLOT_WORDS: Record<(typeof OVERRIDE_SLOTS)[number], string> = {
  * large file another workstream edits; the mount is one line.
  */
 export default function LookPanel({ password }: { password: string }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [theme, setTheme] = useState<any>(null);
   /** The four look fields as the server last had them. */
   const [saved, setSaved] = useState<any>(null);
@@ -152,15 +154,17 @@ export default function LookPanel({ password }: { password: string }) {
           },
         }),
       });
-      if (!res.ok) return { ok: false, reason: "The server did not accept the look." };
+      if (!res.ok) return { ok: false, reason: t({ message: "The server did not accept the look.", context: "admin look, save refused by the server" }) };
       setSaved(theme);
       announceThemeChange();
       return { ok: true };
-    } catch { return { ok: false, reason: "The save could not reach the server." }; }
+    } catch { return { ok: false, reason: t({ message: "The save could not reach the server.", context: "admin look, save could not reach the server" }) }; }
   };
 
   if (!theme) return null;
   const derived = deriveTheme(theme.seed, theme.character, theme.accent, { mode: theme.mode, overrides: theme.overrides, tokens: theme.tokens });
+  const pairCount = derived?.contrast.pairs.length;
+  const worstRatio = derived?.contrast.worstRatio;
   const tokens: Record<string, string> = theme.tokens && typeof theme.tokens === "object" ? theme.tokens : {};
   const setToken = (name: string, value: string) => {
     const next = { ...tokens };
@@ -333,7 +337,7 @@ export default function LookPanel({ password }: { password: string }) {
                     type="color"
                     value={/^#[0-9a-f]{6}$/i.test(value) ? value : start && /^#[0-9a-f]{6}$/i.test(start) ? start : "#6e7376" /* theme-ok: the colour input's starting point before a founder sets one, never rendered as chrome */}
                     onChange={(e) => setOverride(slot, e.target.value)}
-                    aria-label={SLOT_WORDS[slot]}
+                    aria-label={i18n._(SLOT_WORDS[slot])}
                     className="h-8 w-10 shrink-0 rounded border border-border cursor-pointer"
                   />
                 )}
@@ -341,10 +345,10 @@ export default function LookPanel({ password }: { password: string }) {
                   value={value}
                   onChange={(e) => setOverride(slot, e.target.value.trim().slice(0, 7))}
                   placeholder={isRadius ? "1" : t({ message: "blank", context: "admin look: empty exact colour field" })}
-                  aria-label={t({ message: `${SLOT_WORDS[slot]}, exact value`, context: "admin look: exact colour field label" })}
+                  aria-label={t({ message: `${i18n._(SLOT_WORDS[slot])}, exact value`, context: "admin look: exact colour field label" })}
                   className="w-24 shrink-0 text-xs border border-border rounded-lg px-2 py-1.5 font-mono"
                 />
-                <span className="text-xs text-foreground">{SLOT_WORDS[slot]}</span>
+                <span className="text-xs text-foreground">{i18n._(SLOT_WORDS[slot])}</span>
               </div>
             );
           })}
@@ -364,17 +368,17 @@ export default function LookPanel({ password }: { password: string }) {
                   type="color"
                   value={/^#[0-9a-f]{6}$/i.test(value) ? value : "#6e7376" /* theme-ok: the colour input's starting point before a founder sets one, never rendered as chrome */}
                   onChange={(e) => setToken(name, e.target.value)}
-                  aria-label={TOKEN_WORDS[name]}
+                  aria-label={i18n._(TOKEN_WORDS[name])}
                   className="h-8 w-10 shrink-0 rounded border border-border cursor-pointer"
                 />
                 <input
                   value={value}
                   onChange={(e) => setToken(name, e.target.value.trim().slice(0, 7))}
                   placeholder={t({ message: "blank", context: "admin look: empty exact colour field" })}
-                  aria-label={t({ message: `${TOKEN_WORDS[name]}, exact value`, context: "admin look: exact colour field label" })}
+                  aria-label={t({ message: `${i18n._(TOKEN_WORDS[name])}, exact value`, context: "admin look: exact colour field label" })}
                   className="w-24 shrink-0 text-xs border border-border rounded-lg px-2 py-1.5 font-mono"
                 />
-                <span className="text-xs text-foreground">{TOKEN_WORDS[name]}</span>
+                <span className="text-xs text-foreground">{i18n._(TOKEN_WORDS[name])}</span>
               </div>
             );
           })}
@@ -396,7 +400,7 @@ export default function LookPanel({ password }: { password: string }) {
           {/* The honest report (amendment A3): measured pairs, named verdicts,
               and "adjusted" spelled out — never a green tick it didn't earn. */}
           <p className="font-medium text-gray-900 mb-1">
-            Contrast: {derived.contrast.pairs.length} pairs measured ·{" "}
+            <Trans context="admin look, contrast report, how many colour pairs were measured">Contrast: {pairCount} pairs measured</Trans> ·{" "}
             {derived.contrast.status === "ok" && <span className="text-emerald-700"><Trans context="LookPanel, span">all pass as-is</Trans></span>}
             {derived.contrast.status === "adjusted" && <span className="text-amber-700"><Trans context="LookPanel, span">passes, and your colour's lightness was adjusted to stay readable</Trans></span>}
             {derived.contrast.status === "fail" && (
@@ -406,7 +410,7 @@ export default function LookPanel({ password }: { password: string }) {
             )}
           </p>
           <p className="text-muted-foreground">
-            worst ratio {derived.contrast.worstRatio}:1 ·{" "}
+            <Trans context="admin look, contrast report, the lowest contrast ratio found">worst ratio {worstRatio}:1</Trans> ·{" "}
             {derived.contrast.pairs.map((p) => `${p.name} ${p.ratio}${p.verdict === "fail" ? " (fail)" : ""}`).join(" · ")}
           </p>
         </div>

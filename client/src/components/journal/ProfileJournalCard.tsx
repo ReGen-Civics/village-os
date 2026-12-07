@@ -22,9 +22,10 @@ import type { JournalEntry } from "@shared/journal";
 import { useModuleOn } from "@/modules/ModuleProvider";
 import { listEntries } from "@/lib/journalApi";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, HINT, dayLabel } from "./ui";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 export default function ProfileJournalCard() {
+  const { t } = useLingui();
   const on = useModuleOn("journal");
   // undefined while reading, null when there is nothing yet or it could not be read.
   const [latest, setLatest] = useState<JournalEntry | null | undefined>(undefined);
@@ -41,6 +42,7 @@ export default function ProfileJournalCard() {
   }, [on]);
 
   if (!on) return null;
+  const lastDay = latest ? dayLabel(latest.writtenAt) : "";
 
   return (
     <section id="journal" aria-labelledby="journal-card-h" className={CARD}>
@@ -54,10 +56,10 @@ export default function ProfileJournalCard() {
       </Trans></p>
       <p className={`${HINT} mt-2`}>
         {latest === undefined
-          ? "Reading your journal..."
+          ? t({ message: "Reading your journal...", context: "profile journal card, while the latest entry loads" })
           : latest
-            ? `You last wrote on ${dayLabel(latest.writtenAt)}.`
-            : "Nothing written yet. Your first page takes two minutes."}
+            ? t({ message: `You last wrote on ${lastDay}.`, context: "profile journal card, when the member last wrote" })
+            : t({ message: "Nothing written yet. Your first page takes two minutes.", context: "profile journal card, the member has not written yet" })}
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Link href="/journal" className={BTN_PRIMARY}>

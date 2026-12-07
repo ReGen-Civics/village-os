@@ -9,21 +9,26 @@
 import { useCallback, useEffect, useState } from "react";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { BTN_QUIET, HINT } from "@/components/sessions/roomUi";
-import { Trans } from "@lingui/react/macro";
+// A value import of the runtime, so the build compiles these messages (client/src/config/navWords.ts says why).
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import type { MessageDescriptor } from "@lingui/core";
 
 type SeraTool = "link_sera_person" | "suggest_task" | "set_board_access" | "draft_agenda_item" | "suggest_moon_item" | "undo_sera_action";
 interface Action { id: string; tool: SeraTool; subjectUserId: string | null; subjectName?: string | null; state: string; createdAt: string; undoneAt: string | null }
 
-const TOOL_WORDS: Record<SeraTool, string> = {
-  link_sera_person: "Linked a member to their Sera person",
-  suggest_task: "Suggested a task",
-  set_board_access: "Switched a task board",
-  draft_agenda_item: "Drafted an agenda item",
-  suggest_moon_item: "Suggested a moon item",
-  undo_sera_action: "Undid an action",
+const TOOL_WORDS: Record<SeraTool, MessageDescriptor> = {
+  link_sera_person: msg({ message: "Linked a member to their Sera person", context: "Sera's actions panel (steward): what Sera's agent did" }),
+  suggest_task: msg({ message: "Suggested a task", context: "Sera's actions panel (steward): what Sera's agent did" }),
+  set_board_access: msg({ message: "Switched a task board", context: "Sera's actions panel (steward): what Sera's agent did" }),
+  draft_agenda_item: msg({ message: "Drafted an agenda item", context: "Sera's actions panel (steward): what Sera's agent did" }),
+  suggest_moon_item: msg({ message: "Suggested a moon item", context: "Sera's actions panel (steward): what Sera's agent did" }),
+  undo_sera_action: msg({ message: "Undid an action", context: "Sera's actions panel (steward): what Sera's agent did" }),
 };
 
 export default function SeraActionsPanel({ password }: { password: string }) {
+  const { t } = useLingui();
   const [actions, setActions] = useState<Action[] | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,7 +54,7 @@ export default function SeraActionsPanel({ password }: { password: string }) {
     try {
       const r = await fetch(`${API_BASE}/admin/agent-actions/${encodeURIComponent(id)}/undo`, { method: "POST", headers: authHeaders(password, { "Content-Type": "application/json" }), body: "{}" });
       const d = await r.json().catch(() => ({}));
-      setNote(r.ok ? "Put back." : refusal(d, "That could not be put back."));
+      setNote(r.ok ? t({ message: "Put back.", context: "Sera's actions panel (steward): an action was undone" }) : refusal(d, t({ message: "That could not be put back.", context: "Sera's actions panel (steward): undoing was refused with no reason given" })));
       void load();
     } finally {
       setBusy(false);
@@ -64,8 +69,8 @@ export default function SeraActionsPanel({ password }: { password: string }) {
         {actions.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center gap-2 text-sm text-foreground">
             <span className="min-w-0 flex-1">
-              {TOOL_WORDS[a.tool] ?? a.tool}
-              {a.subjectName ? <span><Trans context="SeraActionsPanel, span">, for {a.subjectName}</Trans></span> : null} <span className={HINT}>{a.createdAt.slice(0, 10)}{a.state === "undone" ? ", undone" : a.state === "refused" ? ", refused" : ""}</span>
+              {TOOL_WORDS[a.tool] ? i18n._(TOOL_WORDS[a.tool]) : a.tool}
+              {a.subjectName ? <span><Trans context="SeraActionsPanel, span">, for {a.subjectName}</Trans></span> : null} <span className={HINT}>{a.createdAt.slice(0, 10)}{a.state === "undone" ? `, ${t({ message: "undone", context: "Sera's actions panel (steward): after the date, the action was undone" })}` : a.state === "refused" ? `, ${t({ message: "refused", context: "Sera's actions panel (steward): after the date, the action was refused" })}` : ""}</span>
             </span>
             {a.state === "done" && a.tool !== "undo_sera_action" && (
               <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => void undo(a.id)}><Trans context="SeraActionsPanel, button">Undo</Trans></button>

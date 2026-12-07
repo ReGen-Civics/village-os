@@ -4,7 +4,11 @@
  *   F10  read-only amounts are grouped: 4,071, not 4071
  */
 import { describe, expect, it } from "vitest";
-import { moonRows } from "./dashModel";
+import { i18n } from "@lingui/core";
+import { moonLabel, moonRows } from "./dashModel";
+
+i18n.load("en", {});
+i18n.activate("en");
 import { formatTokenAmount, formatTokenGrouped } from "@/lib/tokenAmount";
 
 const ledger = [
@@ -17,7 +21,8 @@ const moons = { current: { startsAt: "2026-11-09T07:03:00Z", endsAt: "2026-12-09
 describe("the Treasury tab after a first End of Moon", () => {
   it("F4: this moon's Earned Equity is counted beside the other tokens", () => {
     const [row] = moonRows(ledger, moons, { village: "credits", voice: null, equity: "earned-equity" }, []);
-    expect(row).toMatchObject({ label: "This moon", tokens: 0, equity: 4071 });
+    expect(moonLabel(row)).toBe("This moon");
+    expect(row).toMatchObject({ tokens: 0, equity: 4071 });
     // The control: a caller that names no equity token reads zero, as before.
     expect(moonRows(ledger, moons, { village: "credits", voice: null }, [])[0].equity).toBe(0);
   });

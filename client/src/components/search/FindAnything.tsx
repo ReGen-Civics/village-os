@@ -184,7 +184,7 @@ export function FindAnything({ className, variant = "icon" }: { className?: stri
         onFocus={warm}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-keyshortcuts="Control+K Meta+K"
+        aria-keyshortcuts="Control+K Meta+K" // i18n-ok: key names, not words
         // The row says its own name in words; the icon needs one spoken.
         aria-label={variant === "row" ? undefined : t({ message: "Find anything", context: "site header: opens the site search" })}
         title={variant === "row" ? undefined : t({ message: "Find anything (Ctrl K)", context: "site header: the site search button's tooltip" })}

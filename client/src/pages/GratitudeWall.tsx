@@ -119,6 +119,7 @@ export default function GratitudeWall() {
   const [peopleThanked, setPeopleThanked] = useState<number | null>(null);
   /** When this moon began, so the web draws this moon's threads. Null until known. */
   const [moonStart, setMoonStart] = useState<string | null>(null);
+  // i18n-ok: the token kind key; the village's own name for it comes from the config
   const currency = useTokenName("Recognition");
   const ladder = useLadderTitle();
   // `to` carries whatever the member typed: an @handle, or an address for

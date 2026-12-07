@@ -49,7 +49,7 @@ export default function HistoryTab({ owner, refreshKey = 0 }: { owner: string; r
     } catch (err) {
       if (mine !== gen.current) return;
       setEntries((was) => was ?? []);
-      setProblem(problemText(err, "Your journal could not be read just now. Anything saved on this device is still shown."));
+      setProblem(problemText(err, t({ message: "Your journal could not be read just now. Anything saved on this device is still shown.", context: "journal history, the list failed to load" })));
     }
   }, []);
 
@@ -84,7 +84,7 @@ export default function HistoryTab({ owner, refreshKey = 0 }: { owner: string; r
       setMore(page.length >= PAGE);
     } catch (err) {
       if (at !== gen.current) return;
-      setProblem(problemText(err, "Older entries could not be read just now."));
+      setProblem(problemText(err, t({ message: "Older entries could not be read just now.", context: "journal history, older entries failed to load" })));
     } finally {
       setLoadingMore(false);
     }
@@ -96,7 +96,7 @@ export default function HistoryTab({ owner, refreshKey = 0 }: { owner: string; r
     try {
       await downloadExport(practice);
     } catch (err) {
-      setProblem(problemText(err, "The export could not be made just now."));
+      setProblem(problemText(err, t({ message: "The export could not be made just now.", context: "journal history, the export failed" })));
     } finally {
       setExporting(null);
     }
@@ -126,11 +126,11 @@ export default function HistoryTab({ owner, refreshKey = 0 }: { owner: string; r
       <div className="flex flex-wrap gap-2">
         <button type="button" className={BTN_SECONDARY} onClick={() => void exportAs()} disabled={exporting !== null}>
           <Download className="h-4 w-4" aria-hidden="true" />
-          {exporting === "all" ? "Preparing..." : "Export as Markdown"}
+          {exporting === "all" ? t({ message: "Preparing...", context: "journal history, export button while it works" }) : t({ message: "Export as Markdown", context: "journal history, button that exports every entry" })}
         </button>
         <button type="button" className={BTN_SECONDARY} onClick={() => void exportAs("debrief")} disabled={exporting !== null}>
           <Download className="h-4 w-4" aria-hidden="true" />
-          {exporting === "debrief" ? "Preparing..." : "Debriefs only"}
+          {exporting === "debrief" ? t({ message: "Preparing...", context: "journal history, export button while it works" }) : t({ message: "Debriefs only", context: "journal history, button that exports debriefs only" })}
         </button>
       </div>
 
@@ -166,7 +166,7 @@ export default function HistoryTab({ owner, refreshKey = 0 }: { owner: string; r
 
       {more && (
         <button type="button" className={BTN_SECONDARY} onClick={() => void loadOlder()} disabled={loadingMore}>
-          {loadingMore ? "Reading..." : "Show older entries"}
+          {loadingMore ? t({ message: "Reading...", context: "journal history, older entries button while it loads" }) : t({ message: "Show older entries", context: "journal history, button that loads older entries" })}
         </button>
       )}
     </div>

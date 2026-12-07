@@ -228,7 +228,7 @@ export default function SaveBar({
                     type="button"
                     onClick={() => void save()}
                     disabled={status === "saving" || count === 0}
-                    aria-keyshortcuts="Control+S Meta+S"
+                    aria-keyshortcuts="Control+S Meta+S" /* i18n-ok: key names the browser reads, not words */
                     className="inline-flex min-h-11 items-center justify-center rounded-xl bg-notice px-5 py-2 text-sm font-semibold text-background hover:bg-notice/90 active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
                   >
                     {status === "saving" ? <Trans context="save bar">Saving…</Trans> : <Trans context="save bar">Save</Trans>}

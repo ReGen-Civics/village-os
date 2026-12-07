@@ -33,7 +33,7 @@ import BadgeFlower, { type FlowerBadge } from "@/components/badges/BadgeFlower";
 import BadgeRoster from "@/components/badges/BadgeRoster";
 import { InventoryList } from "@/components/profile/InventoryCard";
 import { isEmptyInventory, type Inventory } from "@shared/profileInventory";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -72,6 +72,7 @@ interface PublicSheet {
    for the same ten. */
 
 export default function PublicProfile() {
+  const { t } = useLingui();
   const [, params] = useRoute("/profile/:handle");
   const [sheet, setSheet] = useState<PublicSheet | null>(null);
   const [missing, setMissing] = useState(false);
@@ -85,6 +86,7 @@ export default function PublicProfile() {
    */
   const [archetypesServed, setArchetypes] = useState<Archetype[]>([]);
   const archetypes = useArchetypesInLanguage(archetypesServed); // the village's class words in the reader's language
+  // i18n-ok: the token kind key; the village's own name for it comes from the config
   const tokenName = useTokenName("Recognition");
   /**
    * Their badges, for the flower round the portrait. The public card shows only
@@ -143,10 +145,10 @@ export default function PublicProfile() {
    * mounting a silent new one. Its first paint is silent, which is right.
    */
   const said = missing
-    ? "Nobody here by that name."
+    ? t({ message: "Nobody here by that name.", context: "public profile, announced to screen readers when no member has that name" })
     : sheet
-      ? `${sheet.name}. Their sheet is open.`
-      : "Looking for that member.";
+      ? t({ message: `${sheet.name}. Their sheet is open.`, context: "public profile, announced to screen readers when the sheet opened" })
+      : t({ message: "Looking for that member.", context: "public profile, announced to screen readers while loading" });
 
   if (missing || !sheet) {
     return (
@@ -180,7 +182,7 @@ export default function PublicProfile() {
           <div className={`relative ${featured.length ? "m-7" : ""}`}>
           <BadgeFlower
             badges={featured}
-            label={`${firstName}'s badges, ${featured.length} shown on their card. Open the roster.`}
+            label={t({ message: `${firstName}'s badges, ${featured.length} shown on their card. Open the roster.`, context: "public profile, accessible name of the badge flower" })}
             onOpen={() => setRoster(true)}
           />
           <div
@@ -333,15 +335,15 @@ export default function PublicProfile() {
             <h2 className="text-lg font-semibold text-sage">{tokenName}</h2>
             <p className="mt-2 text-gray-800">
               {sheet.gratitude.receivedThisSeason === 0
-                ? "No thanks yet this season."
-                : `Thanked by ${sheet.gratitude.receivedThisSeason} members this season.`}
+                ? t({ message: "No thanks yet this season.", context: "public profile, thanks received, none yet" })
+                : t({ message: `Thanked by ${sheet.gratitude.receivedThisSeason} members this season.`, context: "public profile, thanks received this season" })}
             </p>
             {/* Given sits beside received, never beneath it. Generosity is a
                 status axis here and not only accumulation. */}
             <p className="mt-1 text-gray-800">
               {sheet.gratitude.givenThisSeason === 0
-                ? "Has not thanked anyone yet this season."
-                : `Thanked ${sheet.gratitude.givenThisSeason} members in return.`}
+                ? t({ message: "Has not thanked anyone yet this season.", context: "public profile, thanks given, none yet" })
+                : t({ message: `Thanked ${sheet.gratitude.givenThisSeason} members in return.`, context: "public profile, thanks given this season" })}
             </p>
           </section>
         ) : null}

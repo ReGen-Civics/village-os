@@ -25,6 +25,8 @@
 import { useMemo, useState, type ChangeEvent } from "react";
 import { CalendarDays, Moon } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { CANVAS_BLOCKS, type CanvasBlockId } from "@shared/governanceCanvas";
 import { CANVAS_FOUNDATION_TEXT } from "@shared/governanceCanvasText";
 import {
@@ -98,17 +100,29 @@ function WeekDetail({ week }: { week: CanvasSeasonWeek }) {
 /** One line saying where today falls in the season. */
 function momentLine(moment: SeasonMoment, season: CanvasSeason): string {
   const order = (w: CanvasSeasonWeek) =>
-    w.blocks[0] ? "Its blocks come first on the canvas below." : "It names no blocks, so the canvas below is in canvas order.";
+    w.blocks[0]
+      ? i18n._(msg({ message: "Its blocks come first on the canvas below.", context: "season view, where today falls, ending when the week names blocks" }))
+      : i18n._(msg({ message: "It names no blocks, so the canvas below is in canvas order.", context: "season view, where today falls, ending when the week names no blocks" }));
   if (moment.phase === "during" && moment.week) {
-    return `This week is week ${moment.week.number}, ${seasonDateLabel(moment.week.date)}: ${moment.week.title}. ${order(moment.week)}`;
+    const weekNumber = moment.week.number;
+    const weekDate = seasonDateLabel(moment.week.date);
+    const weekTitle = moment.week.title;
+    const ending = order(moment.week);
+    return i18n._(msg({ message: `This week is week ${weekNumber}, ${weekDate}: ${weekTitle}. ${ending}`, context: "season view, where today falls, during a season week" }));
   }
   if (moment.phase === "before" && moment.next) {
-    return `The season starts on ${seasonDateLabel(moment.next.date, true)} with ${moment.next.title}. ${order(moment.next)}`;
+    const startDate = seasonDateLabel(moment.next.date, true);
+    const firstTitle = moment.next.title;
+    const ending = order(moment.next);
+    return i18n._(msg({ message: `The season starts on ${startDate} with ${firstTitle}. ${ending}`, context: "season view, where today falls, before the season starts" }));
   }
   const last = season.weeks[season.weeks.length - 1];
-  return last
-    ? `The season ended after ${last.title} on ${seasonDateLabel(last.date, true)}. The canvas below is back in canvas order.`
-    : "The canvas below is in canvas order.";
+  if (last) {
+    const lastTitle = last.title;
+    const lastDate = seasonDateLabel(last.date, true);
+    return i18n._(msg({ message: `The season ended after ${lastTitle} on ${lastDate}. The canvas below is back in canvas order.`, context: "season view, where today falls, after the season ended" }));
+  }
+  return i18n._(msg({ message: "The canvas below is in canvas order.", context: "season view, where today falls, a season with no weeks" }));
 }
 
 function WeekMap({ season, moment }: { season: CanvasSeason; moment: SeasonMoment }) {

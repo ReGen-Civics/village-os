@@ -20,6 +20,8 @@
  */
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { authToken } from "@/lib/gameApi";
 import { seasonFocus, seasonMoment, type CanvasSeason as Season, type CanvasSeasonPayload } from "@shared/canvasSeason";
 import type { CanvasMoonPayload } from "@shared/canvasRevisit";
@@ -41,9 +43,9 @@ const headers = (): Record<string, string> => {
 
 /** Why a read of the season failed, in words, and whether asking again could help. */
 function seasonReadFailure(status: number | null, error: unknown): { message: string; retry: boolean } {
-  if (status === 401 || error === "auth_required") return { message: "Sign in to read the season.", retry: false };
+  if (status === 401 || error === "auth_required") return { message: i18n._(msg({ message: "Sign in to read the season.", context: "canvas season view, shown when the reader is signed out" })), retry: false };
   if (status === 403 && typeof error === "string" && error) return { message: error, retry: false };
-  return { message: "The season could not be read just now.", retry: true };
+  return { message: i18n._(msg({ message: "The season could not be read just now.", context: "canvas season view, shown when the read failed" })), retry: true };
 }
 
 export function CanvasView({
@@ -95,11 +97,11 @@ export function CanvasView({
     try {
       const r = await fetch("/api/canvas/moon/gathering", { method: "POST", headers: headers() });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) return { ok: false, error: String(d?.error ?? "The gathering was not offered.") };
+      if (!r.ok) return { ok: false, error: String(d?.error ?? t({ message: "The gathering was not offered.", context: "canvas moon, offering the gathering, refused" })) };
       loadMoon();
-      return { ok: true, message: String(d?.message ?? "The canvas moon is on the calendar's list as a draft.") };
+      return { ok: true, message: String(d?.message ?? t({ message: "The canvas moon is on the calendar's list as a draft.", context: "canvas moon, offering the gathering, done" })) };
     } catch {
-      return { ok: false, error: "That did not reach the server." };
+      return { ok: false, error: t({ message: "That did not reach the server.", context: "canvas moon, network failure" }) };
     }
   };
 
@@ -114,11 +116,11 @@ export function CanvasView({
         body: JSON.stringify({ status: "scheduled" }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) return { ok: false, error: String(d?.error ?? "The gathering was not published.") };
+      if (!r.ok) return { ok: false, error: String(d?.error ?? t({ message: "The gathering was not published.", context: "canvas moon, publishing the gathering, refused" })) };
       loadMoon();
-      return { ok: true, message: "The canvas moon is on the village calendar." };
+      return { ok: true, message: t({ message: "The canvas moon is on the village calendar.", context: "canvas moon, publishing the gathering, done" }) };
     } catch {
-      return { ok: false, error: "That did not reach the server." };
+      return { ok: false, error: t({ message: "That did not reach the server.", context: "canvas moon, network failure" }) };
     }
   };
 
@@ -126,11 +128,11 @@ export function CanvasView({
     try {
       const r = await fetch("/api/canvas/season", { method: "PUT", headers: headers(), body: JSON.stringify(season) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) return String(d?.error ?? "That season was not saved.");
+      if (!r.ok) return String(d?.error ?? t({ message: "That season was not saved.", context: "canvas season view, season file refused" }));
       load();
       return null;
     } catch {
-      return "That season did not reach the server.";
+      return t({ message: "That season did not reach the server.", context: "canvas season view, season file network failure" });
     }
   };
 
@@ -138,11 +140,11 @@ export function CanvasView({
     try {
       const r = await fetch("/api/canvas/season", { method: "DELETE", headers: headers() });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) return String(d?.error ?? "The season was not taken off.");
+      if (!r.ok) return String(d?.error ?? t({ message: "The season was not taken off.", context: "canvas season view, removing the season refused" }));
       load();
       return null;
     } catch {
-      return "That did not reach the server.";
+      return t({ message: "That did not reach the server.", context: "canvas moon, network failure" });
     }
   };
 

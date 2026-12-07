@@ -32,6 +32,8 @@ import {
   type AskView,
   type AsksPayload,
 } from "@shared/memberAsks";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import MicInput from "@/components/form/MicInput";
 
@@ -47,15 +49,17 @@ const refusalOf = (body: unknown, fallback: string): string => {
 
 const isOutside = (link: string) => /^https?:\/\//i.test(link);
 
-const dueWords = (dueOn: string | null) => (dueOn ? `Due ${dueOn}` : "");
+const dueWords = (dueOn: string | null) => (dueOn ? i18n._(msg({ message: `Due ${dueOn}`, context: "asks, the due date on a row" })) : "");
 
 /** One ask waiting on the reader, with Done and "Not mine" in place. */
 function AskedRow({ ask, onClosed }: { ask: AskView; onClosed: (id: string) => void }) {
+  const { t } = useLingui();
   const [handing, setHanding] = useState(false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const noteId = useId();
+  const askedOn = ask.askedOn;
 
   const act = async (what: "done" | "not-mine") => {
     if (busy) return;
@@ -69,12 +73,17 @@ function AskedRow({ ask, onClosed }: { ask: AskView; onClosed: (id: string) => v
       });
       const reply = await res.json().catch(() => ({}));
       if (res.ok) {
-        toast.success(what === "done" ? `${ask.otherName} will hear it is done.` : `Handed back to ${ask.otherName}.`);
+        const otherName = ask.otherName;
+        toast.success(
+          what === "done"
+            ? t({ message: `${otherName} will hear it is done.`, context: "asks, toast after marking an ask done" })
+            : t({ message: `Handed back to ${otherName}.`, context: "asks, toast after handing an ask back" }),
+        );
         onClosed(ask.id);
         announceProfileChange();
-      } else setError(refusalOf(reply, "That did not save. Try again."));
+      } else setError(refusalOf(reply, t({ message: "That did not save. Try again.", context: "asks, an answer or a withdrawal did not save" })));
     } catch {
-      setError("That did not save. Try again.");
+      setError(t({ message: "That did not save. Try again.", context: "asks, an answer or a withdrawal did not save" }));
     } finally {
       setBusy(false);
     }
@@ -85,7 +94,7 @@ function AskedRow({ ask, onClosed }: { ask: AskView; onClosed: (id: string) => v
       <p className="font-semibold leading-snug">
         <Trans context="AsksPanel, p">{ask.otherName} asks: {ask.why}</Trans>
       </p>
-      <p className={`${HINT} mt-0.5`}>{[`Asked ${ask.askedOn}`, dueWords(ask.dueOn)].filter(Boolean).join(" · ")}</p>
+      <p className={`${HINT} mt-0.5`}>{[t({ message: `Asked ${askedOn}`, context: "asks, when a waiting ask was made" }), dueWords(ask.dueOn)].filter(Boolean).join(" · ")}</p>
       <a
         href={ask.link}
         {...(isOutside(ask.link) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
@@ -130,6 +139,7 @@ function AskedRow({ ask, onClosed }: { ask: AskView; onClosed: (id: string) => v
 
 /** One of the reader's own asks. */
 function YourAskRow({ ask, onClosed }: { ask: AskView; onClosed: (id: string) => void }) {
+  const { t } = useLingui();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const withdraw = async () => {
@@ -140,9 +150,9 @@ function YourAskRow({ ask, onClosed }: { ask: AskView; onClosed: (id: string) =>
       const res = await gameFetch(`${ASKS_URL}/${encodeURIComponent(ask.id)}/withdraw`, { method: "POST", body: "{}" });
       const reply = await res.json().catch(() => ({}));
       if (res.ok) onClosed(ask.id);
-      else setError(refusalOf(reply, "That did not save. Try again."));
+      else setError(refusalOf(reply, t({ message: "That did not save. Try again.", context: "asks, an answer or a withdrawal did not save" })));
     } catch {
-      setError("That did not save. Try again.");
+      setError(t({ message: "That did not save. Try again.", context: "asks, an answer or a withdrawal did not save" }));
     } finally {
       setBusy(false);
     }
@@ -153,7 +163,7 @@ function YourAskRow({ ask, onClosed }: { ask: AskView; onClosed: (id: string) =>
         <Trans context="AsksPanel, p">You asked {ask.otherName}: {ask.why}</Trans>
       </p>
       <p className={`${HINT} mt-0.5`}>
-        {[statusWords(ask.status), ask.blocking && ask.status === "open" ? "blocking you" : "", dueWords(ask.dueOn)].filter(Boolean).join(" · ")}
+        {[statusWords(ask.status), ask.blocking && ask.status === "open" ? t({ message: "blocking you", context: "asks, a row you sent: this ask is holding you up" }) : "", dueWords(ask.dueOn)].filter(Boolean).join(" · ")}
       </p>
       {ask.status === "handed_back" && ask.handBackNote && <p className="mt-1 text-sm text-foreground"><Trans context="AsksPanel, p">{ask.otherName} said: {ask.handBackNote}</Trans></p>}
       {ask.status === "open" && (
@@ -216,7 +226,8 @@ function AskSomeone({ onSent }: { onSent: () => void }) {
       });
       const reply = await res.json().catch(() => ({}));
       if (res.ok) {
-        toast.success(`Asked ${who.name}.`);
+        const whoName = who.name;
+        toast.success(t({ message: `Asked ${whoName}.`, context: "asks, toast after sending an ask" }));
         setWho(null);
         setQuery("");
         setLink("");
@@ -224,9 +235,9 @@ function AskSomeone({ onSent }: { onSent: () => void }) {
         setDueOn("");
         setBlocking(false);
         onSent();
-      } else setError(refusalOf(reply, "That did not send. Try again."));
+      } else setError(refusalOf(reply, t({ message: "That did not send. Try again.", context: "asks, a new ask did not send" })));
     } catch {
-      setError("That did not send. Try again.");
+      setError(t({ message: "That did not send. Try again.", context: "asks, a new ask did not send" }));
     } finally {
       setBusy(false);
     }
@@ -293,7 +304,7 @@ function AskSomeone({ onSent }: { onSent: () => void }) {
       </div>
       <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
         <input type="checkbox" className="size-5 shrink-0" checked={blocking} onChange={(e) => setBlocking(e.target.checked)} />
-        I am stuck until this is done
+        <Trans context="asks, checkbox on a new ask">I am stuck until this is done</Trans>
       </label>
       {error && (
         <p role="alert" className="text-sm text-foreground">

@@ -41,6 +41,9 @@
  * as a check, a cross or a dash, and a `reading` sentence that says the same
  * thing in words for a screen reader and for anyone in greyscale.
  */
+// A value import of the runtime, so the build compiles this file's messages (client/src/config/navWords.ts says why).
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import { quorumPctOf, unityPctOf, type BallotMethod, type BallotTallies } from "@shared/governanceEngine";
 
 export type BarMark = "met" | "short" | "none";
@@ -116,22 +119,23 @@ export function unityBar(
   // zero included, is a real reading of a real vote.
   const mark: BarMark = decided > 0 ? markAgainst(value, threshold, strict) : "none";
   const onTheLine = strict && decided > 0 && value === threshold;
+  const needs = pctText(threshold);
   const reading =
     decided <= 0
-      ? "Nobody has taken a side yet"
+      ? i18n._(msg({ message: "Nobody has taken a side yet", context: "vote agreement bar, spoken reading, nobody has taken a side" }))
       : method === "consensus"
         ? mark === "met"
-          ? "Everyone who took a side agrees"
-          : "Not everyone who took a side agrees"
+          ? i18n._(msg({ message: "Everyone who took a side agrees", context: "vote agreement bar, spoken reading, consensus met" }))
+          : i18n._(msg({ message: "Not everyone who took a side agrees", context: "vote agreement bar, spoken reading, consensus not met" }))
         : onTheLine
-          ? `Agreement is resting exactly on ${pctText(threshold)}, and this vote needs more than that`
+          ? i18n._(msg({ message: `Agreement is resting exactly on ${needs}, and this vote needs more than that`, context: "vote agreement bar, spoken reading, exactly on the line of a strict vote" }))
           : strict
             ? mark === "met"
-              ? `Agreement is above the ${pctText(threshold)} this vote needs`
-              : `Agreement is below the ${pctText(threshold)} this vote needs`
+              ? i18n._(msg({ message: `Agreement is above the ${needs} this vote needs`, context: "vote agreement bar, spoken reading, strict vote above the line" }))
+              : i18n._(msg({ message: `Agreement is below the ${needs} this vote needs`, context: "vote agreement bar, spoken reading, strict vote below the line" }))
             : mark === "met"
-              ? `Agreement is at or above the ${pctText(threshold)} this vote needs`
-              : `Agreement is below the ${pctText(threshold)} this vote needs`;
+              ? i18n._(msg({ message: `Agreement is at or above the ${needs} this vote needs`, context: "vote agreement bar, spoken reading, vote at or above the line" }))
+              : i18n._(msg({ message: `Agreement is below the ${needs} this vote needs`, context: "vote agreement bar, spoken reading, vote below the line" }));
   return { valuePct: value, thresholdPct: threshold, mark, reading };
 }
 
@@ -162,12 +166,13 @@ export function quorumBar(
    * callers hold. Flagged rather than half-fixed.
    */
   const mark: BarMark = value > 0 ? markAgainst(value, threshold) : "none";
+  const needs = pctText(threshold);
   const reading =
     mark === "none"
-      ? "Nobody has voted yet"
+      ? i18n._(msg({ message: "Nobody has voted yet", context: "vote participation bar, spoken reading, nobody has voted" }))
       : mark === "met"
-        ? `Enough of the village has spoken to make this vote count, which took ${pctText(threshold)}`
-        : `Not enough of the village has spoken yet. This vote needs ${pctText(threshold)}`;
+        ? i18n._(msg({ message: `Enough of the village has spoken to make this vote count, which took ${needs}`, context: "vote participation bar, spoken reading, enough have spoken" }))
+        : i18n._(msg({ message: `Not enough of the village has spoken yet. This vote needs ${needs}`, context: "vote participation bar, spoken reading, not enough have spoken" }));
   return { valuePct: value, thresholdPct: threshold, mark, reading };
 }
 
@@ -306,15 +311,20 @@ export function objectionState(openCount: number): ObjectionReading {
   if (open === 0) {
     return {
       mark: "met",
-      reading: "No objection is standing. This carries once enough of the village has spoken",
+      reading: i18n._(msg({ message: "No objection is standing. This carries once enough of the village has spoken", context: "consent vote, objections, none standing" })),
     };
   }
   return {
     mark: "short",
-    reading:
-      open === 1
-        ? "One objection is standing, and it holds this until somebody rules on it"
-        : `${open} objections are standing, and they hold this until somebody rules on them`,
+    reading: i18n._(
+      msg({
+        message: plural(open, {
+          one: "One objection is standing, and it holds this until somebody rules on it",
+          other: "# objections are standing, and they hold this until somebody rules on them",
+        }),
+        context: "consent vote, objections, how many are standing",
+      }),
+    ),
   };
 }
 
@@ -328,6 +338,8 @@ export interface Countdown {
   text: string;
   /** The same span in words, for the accessible name: no ticking colons. */
   reading: string;
+  /** Just the span in words ("2 days 3 hours"), with no sentence around it, for a caller that words its own. "" once ended. */
+  span: string;
 }
 
 /**
@@ -343,11 +355,11 @@ export interface Countdown {
 export function countdown(closesAtIso: string, nowMs: number): Countdown {
   const closes = Date.parse(closesAtIso);
   if (!Number.isFinite(closes)) {
-    return { remainingMs: 0, ended: true, text: "Closed", reading: "The voting period has ended" };
+    return { remainingMs: 0, ended: true, text: i18n._(msg({ message: "Closed", context: "vote clock, a closing time that cannot be read" })), reading: i18n._(msg({ message: "The voting period has ended", context: "vote clock, spoken reading, voting is over" })), span: "" };
   }
   const remainingMs = Math.max(0, closes - nowMs);
   if (remainingMs === 0) {
-    return { remainingMs: 0, ended: true, text: "Voting has ended", reading: "The voting period has ended" };
+    return { remainingMs: 0, ended: true, text: i18n._(msg({ message: "Voting has ended", context: "vote clock, the closing time has passed" })), reading: i18n._(msg({ message: "The voting period has ended", context: "vote clock, spoken reading, voting is over" })), span: "" };
   }
   const totalSeconds = Math.floor(remainingMs / 1000);
   const days = Math.floor(totalSeconds / 86400);
@@ -356,17 +368,20 @@ export function countdown(closesAtIso: string, nowMs: number): Countdown {
   const seconds = totalSeconds % 60;
   const pad = (n: number) => String(n).padStart(2, "0");
   const clock = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
-  const dayPart = days > 0 ? `${days} ${days === 1 ? "day" : "days"} ` : "";
+  const daysWord = days > 0 ? i18n._(msg({ message: plural(days, { one: "# day", other: "# days" }), context: "vote clock, days left" })) : "";
+  const dayPart = days > 0 ? `${daysWord} ` : "";
   const readingParts: string[] = [];
-  if (days > 0) readingParts.push(`${days} ${days === 1 ? "day" : "days"}`);
-  if (hours > 0) readingParts.push(`${hours} ${hours === 1 ? "hour" : "hours"}`);
-  if (days === 0 && minutes > 0) readingParts.push(`${minutes} ${minutes === 1 ? "minute" : "minutes"}`);
-  if (readingParts.length === 0) readingParts.push("less than a minute");
+  if (days > 0) readingParts.push(daysWord);
+  if (hours > 0) readingParts.push(i18n._(msg({ message: plural(hours, { one: "# hour", other: "# hours" }), context: "vote clock, hours left" })));
+  if (days === 0 && minutes > 0) readingParts.push(i18n._(msg({ message: plural(minutes, { one: "# minute", other: "# minutes" }), context: "vote clock, minutes left" })));
+  if (readingParts.length === 0) readingParts.push(i18n._(msg({ message: "less than a minute", context: "vote clock, under one minute left" })));
+  const span = readingParts.join(" ");
   return {
     remainingMs,
     ended: false,
     text: `${dayPart}${clock}`,
-    reading: `${readingParts.join(" ")} left to vote`,
+    reading: i18n._(msg({ message: `${span} left to vote`, context: "vote clock, spoken reading, time left" })),
+    span,
   };
 }
 

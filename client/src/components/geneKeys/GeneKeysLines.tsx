@@ -23,7 +23,9 @@ import { useGuideName } from "@/hooks/useGuideName";
 import { guideNameAtSentenceStart } from "@shared/guideName";
 import ShareLines from "./ShareLines";
 import { BTN_LINK, BTN_PLAIN, EYEBROW, HINT, TILE } from "./ui";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 function SphereTile({ s }: { s: SphereView }) {
   return (
@@ -39,6 +41,8 @@ function SphereTile({ s }: { s: SphereView }) {
 }
 
 export function GeneKeysLines({ view, whose }: { view: GeneKeysView; whose: string | null }) {
+  const { t } = useLingui();
+  const typeWithArticle = withArticle(view.type);
   // A birth time picked between windows can misread the Moon-led sphere; say so to the owner only.
   const chosen = "source" in view && (view as OwnGeneKeysView).source === "chosen";
   return (
@@ -69,8 +73,8 @@ export function GeneKeysLines({ view, whose }: { view: GeneKeysView; whose: stri
         </details>
       ) : null}
       <div className="flex flex-col gap-1 rounded-xl border border-border bg-background p-4">
-        <p className={EYEBROW}>{whose ? `How ${whose} works best` : "How you work best"}</p>
-        <p className="font-display text-2xl text-foreground">{whose ? view.type : `You're ${withArticle(view.type)}`}</p>
+        <p className={EYEBROW}>{whose ? t({ message: `How ${whose} works best`, context: "gene keys lines card, heading of how someone else works best" }) : t({ message: "How you work best", context: "gene keys lines card, heading of how you work best" })}</p>
+        <p className="font-display text-2xl text-foreground">{whose ? view.type : t({ message: `You're ${typeWithArticle}`, context: "gene keys lines card, what your type is" })}</p>
         <p className="text-sm leading-relaxed text-foreground">
           <span className="font-semibold text-notice">{view.strategy}.</span> {view.strategyLine}
         </p>
@@ -96,14 +100,25 @@ export function GeneKeysLines({ view, whose }: { view: GeneKeysView; whose: stri
 export function natalLine(signs: OwnGeneKeysView["signs"] | undefined): string | null {
   if (!signs || (signs.sun === null && signs.moon === null)) return null;
   const parts: string[] = [];
-  if (signs.sun !== null) parts.push(`Sun in ${SIGNS[signs.sun]}`);
-  if (signs.moon !== null) parts.push(`Moon in ${SIGNS[signs.moon]}`);
-  if (signs.rising !== null) parts.push(`${SIGNS[signs.rising]} rising`);
-  const unsure = signs.moon === null ? " Your Moon changed sign on your birth day, so it needs your birth time to say which." : "";
-  return `Western astrology, yours alone to see: ${parts.join(", ")}.${unsure}`;
+  if (signs.sun !== null) {
+    const sunSign = SIGNS[signs.sun];
+    parts.push(i18n._(msg({ message: `Sun in ${sunSign}`, context: "gene keys lines card, your Western sun sign" })));
+  }
+  if (signs.moon !== null) {
+    const moonSign = SIGNS[signs.moon];
+    parts.push(i18n._(msg({ message: `Moon in ${moonSign}`, context: "gene keys lines card, your Western moon sign" })));
+  }
+  if (signs.rising !== null) {
+    const risingSign = SIGNS[signs.rising];
+    parts.push(i18n._(msg({ message: `${risingSign} rising`, context: "gene keys lines card, your Western rising sign" })));
+  }
+  const unsure = signs.moon === null ? ` ${i18n._(msg({ message: "Your Moon changed sign on your birth day, so it needs your birth time to say which.", context: "gene keys lines card, why the moon sign is not given" }))}` : "";
+  const signList = parts.join(", ");
+  return i18n._(msg({ message: `Western astrology, yours alone to see: ${signList}.${unsure}`, context: "gene keys lines card, your Western signs, for you alone" }));
 }
 
 export function GeneKeysOwnerControls({ mine }: { mine: OwnGeneKeysView }) {
+  const { t } = useLingui();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // The village's own guide, or "the village guide" while it has no name.
@@ -115,7 +130,7 @@ export function GeneKeysOwnerControls({ mine }: { mine: OwnGeneKeysView }) {
     try {
       setMyGeneKeys(await fn());
     } catch (e) {
-      setProblem(e instanceof GeneKeysRefusal ? e.message : "That did not save. Try again.");
+      setProblem(e instanceof GeneKeysRefusal ? e.message : t({ message: "That did not save. Try again.", context: "gene keys lines card, a save was refused" }));
     } finally {
       setBusy(false);
     }
@@ -124,21 +139,28 @@ export function GeneKeysOwnerControls({ mine }: { mine: OwnGeneKeysView }) {
   const shown = mine.visibility === "show";
   const signs = natalLine(mine.signs);
   const cards = useModuleOn("session-card");
+  const guideStart = guideNameAtSentenceStart(guide);
+  const shownLine = shown
+    ? t({ message: "Shown on your profile, in your circle and on your role applications.", context: "gene keys lines card, controls, where your lines are shown" })
+    : t({ message: "Hidden. Only you see your lines.", context: "gene keys lines card, controls, your lines are hidden" });
+  const guideLine = mine.maia
+    ? mine.maiaPlain
+      ? t({ message: `${guideStart} uses your lines to choose its suggestions, and talks to you plainly.`, context: "gene keys lines card, controls, the guide uses your lines and talks plainly" })
+      : t({ message: `${guideStart} uses your lines to shape its suggestions, and says when it does.`, context: "gene keys lines card, controls, the guide uses your lines" })
+    : t({ message: `${guideStart} does not use your lines.`, context: "gene keys lines card, controls, the guide does not use your lines" });
+  const cardsLine = mine.inCards
+    ? mine.maia && shown
+      ? t({ message: "Session cards can read your lines.", context: "gene keys lines card, controls, session cards may read your lines" })
+      : t({ message: `Session cards read your lines only while they are shown and ${guide} may use them.`, context: "gene keys lines card, controls, session cards read your lines under two conditions" })
+    : t({ message: "Session cards welcome you by name and leave your lines out.", context: "gene keys lines card, controls, session cards leave your lines out" });
+  const cardsOffLine = t({ message: "Your village has not turned session cards on, so this choice waits for when it does.", context: "gene keys lines card, controls, the village has session cards off" });
   return (
     <div className="flex flex-col gap-3 border-t border-border pt-4">
       <p className={HINT}>
-        {shown ? "Shown on your profile, in your circle and on your role applications." : "Hidden. Only you see your lines."}{" "}
-        {mine.maia
-          ? mine.maiaPlain
-            ? `${guideNameAtSentenceStart(guide)} uses your lines to choose its suggestions, and talks to you plainly.`
-            : `${guideNameAtSentenceStart(guide)} uses your lines to shape its suggestions, and says when it does.`
-          : `${guideNameAtSentenceStart(guide)} does not use your lines.`}
-        {mine.inCards
-          ? mine.maia && shown
-            ? " Session cards can read your lines."
-            : ` Session cards read your lines only while they are shown and ${guide} may use them.`
-          : " Session cards welcome you by name and leave your lines out."}
-        {cards ? "" : " Your village has not turned session cards on, so this choice waits for when it does."}
+        {shownLine}{" "}
+        {guideLine}{" "}
+        {cardsLine}
+        {cards ? "" : ` ${cardsOffLine}`}
       </p>
       {signs ? <p className={HINT}>{signs}</p> : null}
       {mine.stale ? (
@@ -146,19 +168,19 @@ export function GeneKeysOwnerControls({ mine }: { mine: OwnGeneKeysView }) {
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={BTN_PLAIN} disabled={busy} onClick={() => act(() => changeMyGeneKeys({ visibility: shown ? "hide" : "show" }))}>
-          {shown ? "Hide my lines" : "Show my lines"}
+          {shown ? t({ message: "Hide my lines", context: "gene keys lines card, controls, button that hides your lines" }) : t({ message: "Show my lines", context: "gene keys lines card, controls, button that shows your lines" })}
         </button>
         <button type="button" className={BTN_PLAIN} disabled={busy} onClick={() => act(() => changeMyGeneKeys({ maia: !mine.maia }))}>
-          {mine.maia ? `Stop ${guide} using them` : `Let ${guide} use them`}
+          {mine.maia ? t({ message: `Stop ${guide} using them`, context: "gene keys lines card, controls, button that stops the guide using your lines" }) : t({ message: `Let ${guide} use them`, context: "gene keys lines card, controls, button that lets the guide use your lines" })}
         </button>
         {mine.maia ? (
           <button type="button" className={BTN_PLAIN} disabled={busy} onClick={() => act(() => changeMyGeneKeys({ maiaPlain: !mine.maiaPlain }))}>
-            {mine.maiaPlain ? `Let ${guide} speak to my type` : "Talk to me plainly"}
+            {mine.maiaPlain ? t({ message: `Let ${guide} speak to my type`, context: "gene keys lines card, controls, button that lets the guide speak to your type" }) : t({ message: "Talk to me plainly", context: "gene keys lines card, controls, button that asks the guide to talk plainly" })}
           </button>
         ) : null}
         {/* Shown whether or not the village has session cards on, so a member decides before a card ever reads them. */}
         <button type="button" className={BTN_PLAIN} disabled={busy} onClick={() => act(() => changeMyGeneKeys({ cards: !mine.inCards }))}>
-          {mine.inCards ? "Leave me out of session cards" : "Read me on session cards"}
+          {mine.inCards ? t({ message: "Leave me out of session cards", context: "gene keys lines card, controls, button that leaves you out of session cards" }) : t({ message: "Read me on session cards", context: "gene keys lines card, controls, button that lets session cards read you" })}
         </button>
         <ShareLines view={mine} />
         <Link href="/profile/gene-keys" className={BTN_PLAIN}>

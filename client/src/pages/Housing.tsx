@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import { SeedPin } from "@/components/sacred/living";
 import { useStoryPageOffAlone } from "@/lib/brochure";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 interface LegalContent {
   landShareTransferNote?: string;
@@ -93,6 +93,7 @@ function featureIcon(word: string | undefined): LucideIcon {
 }
 
 export default function Housing() {
+  const { t } = useLingui();
   // Blank hides the button rather than pointing at another village.
   const { eventsUrl } = useVillageLinks();
   // A link to a story page switched off on its own in Admin, Pages is left out.
@@ -123,7 +124,7 @@ export default function Housing() {
    */
   const tenureBody = (id: string | undefined, body: string) =>
     id === "transferable" && transferNote && body === HOUSING_TRANSFER_DEFAULT
-      ? `Pass your land share to your children ${transferNote}, keeping it in the family.`
+      ? t({ message: `Pass your land share to your children ${transferNote}, keeping it in the family.`, context: "housing page, the Transferable card when the village states a transfer note" })
       : body;
   /*
    * The homes this village has published, and nothing else (0131). `null`

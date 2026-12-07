@@ -3,6 +3,9 @@
  * member's token and answers the server's own sentence when it refuses, as
  * client/src/components/roleProposal/roleCardApi.ts does.
  */
+// A value import of the runtime, so the build compiles the message below (config/navWords.ts says why).
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { authToken } from "@/lib/gameApi";
 import type { PaySettings } from "@shared/seatSettings";
 import type { Interviewer, ParameterKey, ParameterValues } from "@shared/roleParameters";
@@ -13,7 +16,7 @@ export const EDIT_URL = "/api/org/role-edit";
 
 export type Answer<T> = { ok: true; data: T } | { ok: false; status: number; error: string; body?: any };
 
-const FAILED = "That did not work. Try again in a moment.";
+const failed = (): string => i18n._(msg({ message: "That did not work. Try again in a moment.", context: "role editor, a call that failed with no sentence from the server" }));
 
 const auth = (): Record<string, string> => {
   const t = authToken();
@@ -24,7 +27,7 @@ async function answer<T>(res: Response): Promise<Answer<T>> {
   const out = await res.json().catch(() => null);
   if (!res.ok) {
     const sentence = typeof out?.message === "string" ? out.message : typeof out?.error === "string" && out.error.includes(" ") ? out.error : "";
-    return { ok: false, status: res.status, error: sentence || FAILED, body: out };
+    return { ok: false, status: res.status, error: sentence || failed(), body: out };
   }
   return { ok: true, data: out as T };
 }
@@ -33,7 +36,7 @@ async function send<T>(method: string, path: string, body?: unknown): Promise<An
   try {
     return await answer<T>(await fetch(`${EDIT_URL}${path}`, { method, headers: { "Content-Type": "application/json", ...auth() }, body: body === undefined ? undefined : JSON.stringify(body) }));
   } catch {
-    return { ok: false, status: 0, error: FAILED };
+    return { ok: false, status: 0, error: failed() };
   }
 }
 
@@ -137,7 +140,7 @@ export async function importFile(id: string, file: File): Promise<Answer<Importe
   try {
     return await answer<Imported>(await fetch(`${EDIT_URL}/${encodeURIComponent(id)}/import`, { method: "POST", headers: auth(), body: form }));
   } catch {
-    return { ok: false, status: 0, error: FAILED };
+    return { ok: false, status: 0, error: failed() };
   }
 }
 
@@ -152,7 +155,7 @@ export async function newFromFile(file: File, circleId: string, create: boolean)
   try {
     return await answer<NewFromCard>(await fetch(`${EDIT_URL}/new-from-card`, { method: "POST", headers: auth(), body: form }));
   } catch {
-    return { ok: false, status: 0, error: FAILED };
+    return { ok: false, status: 0, error: failed() };
   }
 }
 

@@ -59,12 +59,12 @@ export default function IkigaiDoor({
       const body = await res.json().catch(() => null);
       if (!res.ok) {
         setOut(null);
-        setNote(typeof body?.error === "string" && body.error.includes(" ") ? body.error : "The guide can't answer right now. Everything here works without it.");
+        setNote(typeof body?.error === "string" && body.error.includes(" ") ? body.error : t({ message: "The guide can't answer right now. Everything here works without it.", context: "role draft, the guide could not answer" }));
         return;
       }
       setOut({ guide: String(body?.guide?.name ?? ""), suggestions: (Array.isArray(body?.suggestions) ? (body.suggestions as GuideSuggestionOut[]) : []).filter((s) => roles.some((r) => r.id === s?.roleId)) });
     } catch {
-      setNote("The guide can't answer right now. Everything here works without it.");
+      setNote(t({ message: "The guide can't answer right now. Everything here works without it.", context: "role draft, the guide could not answer" }));
     } finally {
       setBusy(false);
     }

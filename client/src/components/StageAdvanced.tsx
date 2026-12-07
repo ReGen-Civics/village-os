@@ -55,12 +55,12 @@ export default function StageAdvanced({ advance, onClose }: StageAdvancedProps) 
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Sunrise className="w-4 h-4 text-notice" />
-            {doors.length > 0 ? "A door opened" : "A new step on your walk"}
+            {doors.length > 0 ? t({ message: "A door opened", context: "stage advanced card, heading when doors opened" }) : t({ message: "A new step on your walk", context: "stage advanced card, heading when no door opened" })}
           </p>
         </div>
         {showing && (
           <span className="ml-auto shrink-0">
-            <Celebration kind="dawn" intensity="moment" size={72} seed={1} message={doors[0] ? `${doors[0]}.` : "A new step on your walk."} />
+            <Celebration kind="dawn" intensity="moment" size={72} seed={1} message={doors[0] ? `${doors[0]}.` : t({ message: "A new step on your walk.", context: "stage advanced card, celebration line when no door opened" })} />
           </span>
         )}
       </div>

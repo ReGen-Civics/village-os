@@ -21,7 +21,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { GoLiveCard } from "@/components/modules/GoLiveCard";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { TOKEN_KEY, authToken } from "@/lib/gameApi";
-import { SIGN_IN_STORAGE_BLOCKED } from "@/lib/signInStorage";
+import { signInStorageBlocked } from "@/lib/signInStorage";
 
 /** A store that works, and a window that carries it. */
 function memoryStorage() {
@@ -180,7 +180,7 @@ describe("signing in", () => {
     fireEvent.click(screen.getByText("sign in"));
     await waitFor(() => expect(errors).toHaveLength(1));
 
-    expect(errors[0]).toBe(SIGN_IN_STORAGE_BLOCKED);
+    expect(errors[0]).toBe(signInStorageBlocked());
     // The words themselves have a job: name the cause, name the setting, say
     // what happens if it stays. A rewrite that drops one of those is a
     // different promise to a member and should fail here.

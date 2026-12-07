@@ -14,11 +14,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { CheckCircle2 } from "lucide-react";
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { gameFetch, useGameConfig } from "@/lib/gameApi";
 import { villageWord, type CatalystLabel } from "@shared/villageWord";
 
 /** The platform's word for a role until the village names its own: `ROLE_FALLBACK` in gameApi. */
-const ROLE_WORD = "Role";
+const ROLE_WORD = "Role"; // i18n-ok: the default noun handed to villageWord, which the village overrides with its own word (ROLE_FALLBACK in gameApi)
 
 interface Read {
   /** Null when the board could not be read. */
@@ -31,23 +34,24 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 
 /** The quest line: a count, or what to do when there is none to give. */
 export function questLine(read: Read | null): string {
-  if (!read) return "Reading the quests.";
-  if (read.quests === null) return "Quests lists every open quest.";
-  if (read.quests === 0) return "No open quests yet.";
-  return count(read.quests, "open quest", "open quests");
+  if (!read) return i18n._(msg({ message: "Reading the quests.", context: "co-creators guide, work count, while the quests are being read" }));
+  if (read.quests === null) return i18n._(msg({ message: "Quests lists every open quest.", context: "co-creators guide, work count, when the quests could not be read" }));
+  if (read.quests === 0) return i18n._(msg({ message: "No open quests yet.", context: "co-creators guide, work count, when no quest is open" }));
+  return i18n._(msg({ message: `${plural(read.quests, { one: "# open quest", other: "# open quests" })}`, context: "co-creators guide, work count, how many quests are open" }));
 }
 
 /** The role line, the same way, in the village's own word for a role (Admin, Make This Yours). */
 export function roleLine(read: Read | null, role: CatalystLabel = villageWord("", ROLE_WORD)): string {
   const one = role.name.toLowerCase();
   const many = role.plural.toLowerCase();
-  if (!read) return `Reading the ${many}.`;
-  if (read.roles === null) return `The ${many} page lists every ${one}.`;
-  if (read.roles === 0) return `No ${many} yet.`;
+  if (!read) return i18n._(msg({ message: `Reading the ${many}.`, context: "co-creators guide, work count, while the roles are being read; the village's own word for a role" }));
+  if (read.roles === null) return i18n._(msg({ message: `The ${many} page lists every ${one}.`, context: "co-creators guide, work count, when the roles could not be read; the village's own words for a role" }));
+  if (read.roles === 0) return i18n._(msg({ message: `No ${many} yet.`, context: "co-creators guide, work count, when no role is posted; the village's own word for a role" }));
   return count(read.roles, one, many);
 }
 
 export default function EarningsFromTheWork() {
+  const { t } = useLingui();
   const role = villageWord(useGameConfig()?.project?.roleName, ROLE_WORD);
   const [read, setRead] = useState<Read | null>(null);
   useEffect(() => {
@@ -72,9 +76,10 @@ export default function EarningsFromTheWork() {
     };
   }, []);
 
+  const rolesLower = role.plural.toLowerCase();
   const rows = [
-    { label: "Quests", line: questLine(read), href: "/quests", link: "See the quests" },
-    { label: role.plural, line: roleLine(read, role), href: "/roles", link: `See the ${role.plural.toLowerCase()}` },
+    { label: t({ message: "Quests", context: "co-creators guide, work count, heading of the quests row" }), line: questLine(read), href: "/quests", link: t({ message: "See the quests", context: "co-creators guide, work count, link to the quests page" }) },
+    { label: role.plural, line: roleLine(read, role), href: "/roles", link: t({ message: `See the ${rolesLower}`, context: "co-creators guide, work count, link to the roles page; the village's own word for a role" }) },
   ];
 
   return (

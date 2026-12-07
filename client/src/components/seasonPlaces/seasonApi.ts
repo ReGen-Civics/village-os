@@ -7,7 +7,11 @@
  * Routes: server/routes/seasonCrew.ts, seasonPlaces.ts, seasonPlaceGatherings.ts
  * and rolePrerequisites.ts.
  */
+// A value import of the runtime, so the build compiles these messages (client/src/config/navWords.ts says why).
+import { i18n as appI18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { authToken } from "@/lib/gameApi";
+import { live } from "./liveWords";
 import { formatMoneyMinor } from "@/i18n/format";
 
 export async function ask(path: string, method: "GET" | "POST" | "PUT" = "GET", body?: unknown): Promise<{ ok: boolean; status: number; data: any }> {
@@ -73,97 +77,114 @@ export const ordinal = (n: number) => {
   return `${n}${s}`;
 };
 
-export const SEASON_WORDS = {
-  loading: "Reading the season",
-  membersOnly: "Members see who takes part each season.",
-  noSeason: "There is no season open yet. The village's seasons are dated in Admin, Season.",
-  circlesTakingPart: "Circles taking part",
-  of: (n: number, cap: number | null) => (cap === null ? `${n}` : `${n} of ${cap}`),
-  picked: "Picked",
-  pickedStamp: "In this season",
-  youreIn: "You're in this season!",
-  pickedLine: (who: string, circle: string) => `${who} picked you for ${circle}.`,
+const SEASON_MSGS = {
+  loading: msg({ message: "Reading the season", context: "season places, join the season screens: loading" }),
+  membersOnly: msg({ message: "Members see who takes part each season.", context: "season places, join the season screens: members only" }),
+  noSeason: msg({ message: "There is no season open yet. The village's seasons are dated in Admin, Season.", context: "season places, join the season screens: no season" }),
+  circlesTakingPart: msg({ message: "Circles taking part", context: "season places, join the season screens: circles taking part" }),
+  of: (n: number, cap: number | null) => (cap === null ? `${n}` : msg({ message: `${n} of ${cap}`, context: "season places, join the season screens: how many circles are taking part, of the cap" })),
+  picked: msg({ message: "Picked", context: "season places, join the season screens: picked" }),
+  pickedStamp: msg({ message: "In this season", context: "season places, join the season screens: picked stamp" }),
+  youreIn: msg({ message: "You're in this season!", context: "season places, join the season screens: youre in" }),
+  pickedLine: (who: string, circle: string) => msg({ message: `${who} picked you for ${circle}.`, context: "season places, join the season screens: picked line" }),
   /** Picked into a circle whose own place this season is not settled yet: say so, or the count beside it reads as a contradiction. */
   placeUnsettled: (circle: string, status: string | null) =>
     status === "voting"
-      ? `${circle}'s place in this season is being voted on. It counts among the circles taking part once the vote passes.`
+      ? msg({ message: `${circle}'s place in this season is being voted on. It counts among the circles taking part once the vote passes.`, context: "season places, join the season screens: a circle picked into the season whose place is being voted on" })
       : status === "proposed"
-        ? `${circle}'s place in this season is waiting for a decision. It counts among the circles taking part once it is placed.`
+        ? msg({ message: `${circle}'s place in this season is waiting for a decision. It counts among the circles taking part once it is placed.`, context: "season places, join the season screens: a circle picked into the season whose place awaits a decision" })
         : status === "waitlisted"
-          ? `${circle} is on the season's waitlist. It counts among the circles taking part when a place opens.`
-          : `${circle} has not proposed to take part in this season yet, so it is not counted among the circles taking part.`,
-  yourApplication: "Your proposal",
-  anyCircle: "Any circle",
-  anyCircleLine: "Whoever picks for any circle can pick you.",
-  circleLine: (c: CrewCircle) =>
-    [c.pickedBy ? `${roleWithHolders(c.pickedBy.role, c.pickedBy.names)} picks` : "Its role holders pick", c.berths === null ? null : `${c.berths} spots`, `${c.wanted} applied`]
-      .filter(Boolean)
-      .join(" · "),
-  wordsLabel: "What you bring this season (optional)",
-  apply: "Make a proposal for this season",
-  update: "Update my proposal",
-  withdraw: "Withdraw",
-  stepApplied: "Applied",
-  stepAppliedLine: "sent",
-  stepPicks: "The picker picks",
-  stepPicksLine: "from everyone who applied",
-  stepIn: "You're in",
-  stepInLine: "this season",
-  fresh: "Every season starts fresh. Next season, make a proposal again and that season's pickers choose again.",
-  youPick: (circle: string) => `You pick for ${circle}`,
-  spots: "Spots this season (blank for no limit)",
-  saveSpots: "Save",
-  pick: "Pick",
-  release: "Release",
-  pickedElsewhere: "Picked",
-  noApplicants: "Nobody has applied yet.",
-  gatherings: "Gatherings",
-  rigsAt: (going: number, cap: number | null) => (cap === null ? `${going} circles` : going >= cap ? `Full · ${going} of ${cap} circles` : `${going} of ${cap} circles`),
-  isGoing: (circle: string) => `${circle} is going`,
-  waitlistLine: (circle: string) => `on the waitlist for ${circle}. When a place opens, the waitlist is asked in order.`,
-  signUp: (circle: string) => `Sign ${circle} up`,
-  takeOut: (circle: string) => `Take ${circle} out`,
+          ? msg({ message: `${circle} is on the season's waitlist. It counts among the circles taking part when a place opens.`, context: "season places, join the season screens: a circle picked into the season that is on the waitlist" })
+          : msg({ message: `${circle} has not proposed to take part in this season yet, so it is not counted among the circles taking part.`, context: "season places, join the season screens: a circle picked into the season that has not proposed" }),
+  yourApplication: msg({ message: "Your proposal", context: "season places, join the season screens: your application" }),
+  anyCircle: msg({ message: "Any circle", context: "season places, join the season screens: any circle" }),
+  anyCircleLine: msg({ message: "Whoever picks for any circle can pick you.", context: "season places, join the season screens: any circle line" }),
+  circleLine: (c: CrewCircle) => {
+    const holders = c.pickedBy ? roleWithHolders(c.pickedBy.role, c.pickedBy.names) : "";
+    const spots = c.berths;
+    const wanted = c.wanted;
+    const parts = [
+      c.pickedBy ? msg({ message: `${holders} picks`, context: "season places, join the season screens: who picks for a circle, a role and its holders" }) : msg({ message: "Its role holders pick", context: "season places, join the season screens: who picks for a circle, when the role is not named" }),
+      spots === null ? null : msg({ message: `${spots} spots`, context: "season places, join the season screens: how many places a circle has" }),
+      msg({ message: `${wanted} applied`, context: "season places, join the season screens: how many have applied" }),
+    ];
+    return parts.filter((d): d is MessageDescriptor => d !== null).map(d => appI18n._(d)).join(" · ");
+  },
+  wordsLabel: msg({ message: "What you bring this season (optional)", context: "season places, join the season screens: words label" }),
+  apply: msg({ message: "Make a proposal for this season", context: "season places, join the season screens: apply" }),
+  update: msg({ message: "Update my proposal", context: "season places, join the season screens: update" }),
+  withdraw: msg({ message: "Withdraw", context: "season places, join the season screens: withdraw" }),
+  stepApplied: msg({ message: "Applied", context: "season places, join the season screens: step applied" }),
+  stepAppliedLine: msg({ message: "sent", context: "season places, the three steps: the first, after \"Applied\"" }),
+  stepPicks: msg({ message: "The picker picks", context: "season places, join the season screens: step picks" }),
+  stepPicksLine: msg({ message: "from everyone who applied", context: "season places, the three steps: the second, after \"The picker picks\"" }),
+  stepIn: msg({ message: "You're in", context: "season places, join the season screens: step in" }),
+  stepInLine: msg({ message: "this season", context: "season places, the three steps: the last, after \"You're in\"" }),
+  fresh: msg({ message: "Every season starts fresh. Next season, make a proposal again and that season's pickers choose again.", context: "season places, join the season screens: fresh" }),
+  youPick: (circle: string) => msg({ message: `You pick for ${circle}`, context: "season places, join the season screens: you pick" }),
+  spots: msg({ message: "Spots this season (blank for no limit)", context: "season places, join the season screens: spots" }),
+  saveSpots: msg({ message: "Save", context: "season places, join the season screens: save spots" }),
+  pick: msg({ message: "Pick", context: "season places, join the season screens: pick" }),
+  release: msg({ message: "Release", context: "season places, join the season screens: release" }),
+  pickedElsewhere: msg({ message: "Picked", context: "season places, join the season screens: picked elsewhere" }),
+  noApplicants: msg({ message: "Nobody has applied yet.", context: "season places, join the season screens: no applicants" }),
+  gatherings: msg({ message: "Gatherings", context: "season places, join the season screens: gatherings" }),
+  rigsAt: (going: number, cap: number | null) =>
+    cap === null
+      ? msg({ message: `${going} circles`, context: "season places, join the season screens: a gathering's circles going, no cap" })
+      : going >= cap
+        ? msg({ message: `Full · ${going} of ${cap} circles`, context: "season places, join the season screens: a gathering's circles going, the cap reached" })
+        : msg({ message: `${going} of ${cap} circles`, context: "season places, join the season screens: a gathering's circles going, of the cap" }),
+  isGoing: (circle: string) => msg({ message: `${circle} is going`, context: "season places, join the season screens: is going" }),
+  waitlistLine: (circle: string) => msg({ message: `on the waitlist for ${circle}. When a place opens, the waitlist is asked in order.`, context: "season places, join the season screens: waitlist line" }),
+  signUp: (circle: string) => msg({ message: `Sign ${circle} up`, context: "season places, join the season screens: sign up" }),
+  takeOut: (circle: string) => msg({ message: `Take ${circle} out`, context: "season places, join the season screens: take out" }),
   capsNote: (cap: number | null) =>
     cap === null
-      ? "Each gathering sets how many circles it can hold."
-      : `Each gathering sets how many circles it can hold. When ${cap} circles take part, new circles join the season's waitlist.`,
-  seeCircles: "See every circle this season",
-  thisSeason: "This season",
-  goalsEmpty: "The season's goals are set in Admin, Season.",
-  done: "done",
-  underway: "underway",
-  takingPart: "taking part",
-  teamOf: (n: number) => `team of ${n}`,
-  bringYours: "Bring your own circle",
-  bringYoursLine: "A circle proposes to take part, one season at a time.",
-  propose: (circle: string) => `Propose ${circle}`,
-  nextSeason: "Next season's teams",
-  nextSeasonLine: "Every season starts fresh. Apply, and each circle's picker chooses that season's team from everyone who applied.",
-  applyCta: "Make a proposal for the season",
-  pathTitle: (role: string) => `${role}'s path`,
-  pathLine: "What it asks first.",
-  failed: "That did not go through. Try again.",
+      ? msg({ message: "Each gathering sets how many circles it can hold.", context: "season places, join the season screens: a note under the gatherings, no cap" })
+      : msg({ message: `Each gathering sets how many circles it can hold. When ${cap} circles take part, new circles join the season's waitlist.`, context: "season places, join the season screens: a note under the gatherings, with the cap" }),
+  seeCircles: msg({ message: "See every circle this season", context: "season places, join the season screens: see circles" }),
+  thisSeason: msg({ message: "This season", context: "season places, join the season screens: this season" }),
+  goalsEmpty: msg({ message: "The season's goals are set in Admin, Season.", context: "season places, join the season screens: goals empty" }),
+  done: msg({ message: "done", context: "season places, join the season screens: done" }),
+  underway: msg({ message: "underway", context: "season places, join the season screens: underway" }),
+  takingPart: msg({ message: "taking part", context: "season places, join the season screens: taking part" }),
+  teamOf: (n: number) => msg({ message: `team of ${n}`, context: "season places, join the season screens: team of" }),
+  bringYours: msg({ message: "Bring your own circle", context: "season places, join the season screens: bring yours" }),
+  bringYoursLine: msg({ message: "A circle proposes to take part, one season at a time.", context: "season places, join the season screens: bring yours line" }),
+  propose: (circle: string) => msg({ message: `Propose ${circle}`, context: "season places, join the season screens: propose" }),
+  nextSeason: msg({ message: "Next season's teams", context: "season places, join the season screens: next season" }),
+  nextSeasonLine: msg({ message: "Every season starts fresh. Apply, and each circle's picker chooses that season's team from everyone who applied.", context: "season places, join the season screens: next season line" }),
+  applyCta: msg({ message: "Make a proposal for the season", context: "season places, join the season screens: apply cta" }),
+  pathTitle: (role: string) => msg({ message: `${role}'s path`, context: "season places, join the season screens: path title" }),
+  pathLine: msg({ message: "What it asks first.", context: "season places, join the season screens: path line" }),
+  failed: msg({ message: "That did not go through. Try again.", context: "season places, join the season screens: failed" }),
 } as const;
 
-export const PATH_WORDS = {
-  loading: "Reading the path",
-  notFound: "There is no role by that id.",
-  eyebrow: "The path to a role",
-  title: (role: string) => `The ${role}'s path`,
-  wayThere: "Your way there",
-  apply: (role: string) => `Apply to hold ${role}`,
-  applyLine: "after the rest",
-  done: "done",
-  holdsItNow: "Holds it now",
-  nobodyHolds: "Nobody holds it right now.",
-  steps: "The steps",
+/** The words, drawn in the reader's language at the moment a screen reads one (see liveWords.ts). */
+export const SEASON_WORDS = live(SEASON_MSGS, appI18n);
+
+const PATH_MSGS = {
+  loading: msg({ message: "Reading the path", context: "season places, the path to a role page: loading" }),
+  notFound: msg({ message: "There is no role by that id.", context: "season places, the path to a role page: not found" }),
+  eyebrow: msg({ message: "The path to a role", context: "season places, the path to a role page: eyebrow" }),
+  title: (role: string) => msg({ message: `The ${role}'s path`, context: "season places, the path to a role page: title" }),
+  wayThere: msg({ message: "Your way there", context: "season places, the path to a role page: way there" }),
+  apply: (role: string) => msg({ message: `Apply to hold ${role}`, context: "season places, the path to a role page: apply" }),
+  applyLine: msg({ message: "after the rest", context: "season places, the path to a role page: apply line" }),
+  done: msg({ message: "done", context: "season places, the path to a role page: done" }),
+  holdsItNow: msg({ message: "Holds it now", context: "season places, the path to a role page: holds it now" }),
+  nobodyHolds: msg({ message: "Nobody holds it right now.", context: "season places, the path to a role page: nobody holds" }),
+  steps: msg({ message: "The steps", context: "season places, the path to a role page: steps" }),
   fee: (amount: string) => amount,
-  pay: (name: string) => `Pay for ${name}`,
-  paid: "Paid",
-  nothingAsked: "This role asks for nothing first. Apply when you're ready.",
-  seeCircles: "See every circle this season",
-  applyNow: "Make a proposal now",
+  pay: (name: string) => msg({ message: `Pay for ${name}`, context: "season places, the path to a role page: pay" }),
+  paid: msg({ message: "Paid", context: "season places, the path to a role page: paid" }),
+  nothingAsked: msg({ message: "This role asks for nothing first. Apply when you're ready.", context: "season places, the path to a role page: nothing asked" }),
+  seeCircles: msg({ message: "See every circle this season", context: "season places, the path to a role page: see circles" }),
+  applyNow: msg({ message: "Make a proposal now", context: "season places, the path to a role page: apply now" }),
 } as const;
+
+export const PATH_WORDS = live(PATH_MSGS, appI18n);
 
 /** A price in the village's own currency (Admin, Make This Yours), written the reader's way; a bare figure while the village names none. */
 export const priceWords = (minor: number, currency: string) => formatMoneyMinor(minor, currency).trim();
