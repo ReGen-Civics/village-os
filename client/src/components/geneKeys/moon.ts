@@ -18,13 +18,23 @@
 import { cycleBoundsByNumber, cycleBoundsFor } from "@shared/lunar";
 import type { JournalAnswer, JournalEntry, JournalEntryInput } from "@shared/journal";
 import type { GeneKeysView } from "@shared/geneKeys";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
+// The label is the value the Journal keeps and `ladderFrom` matches on, so it stays English; FREQUENCY_NAMES is what a person reads.
 export const FREQUENCIES = [
-  { id: "shadow", label: "Shadow", hint: "where it caught me" },
-  { id: "gift", label: "Gift", hint: "where it flowed" },
-  { id: "siddhi", label: "Siddhi", hint: "beyond both, for a moment" },
+  { id: "shadow", label: "Shadow", hint: msg({ message: "where it caught me", context: "gene keys moon contemplation, hint under the Shadow choice" }) }, // i18n-ok: stored value matched by ladderFrom, shown through FREQUENCY_NAMES
+  { id: "gift", label: "Gift", hint: msg({ message: "where it flowed", context: "gene keys moon contemplation, hint under the Gift choice" }) }, // i18n-ok: stored value matched by ladderFrom, shown through FREQUENCY_NAMES
+  { id: "siddhi", label: "Siddhi", hint: msg({ message: "beyond both, for a moment", context: "gene keys moon contemplation, hint under the Siddhi choice" }) }, // i18n-ok: stored value matched by ladderFrom, shown through FREQUENCY_NAMES
 ] as const;
 export type Frequency = (typeof FREQUENCIES)[number]["id"];
+
+/** What a person reads for each frequency. */
+export const FREQUENCY_NAMES: Record<Frequency, MessageDescriptor> = {
+  shadow: msg({ message: "Shadow", context: "gene keys moon contemplation, the Shadow choice" }),
+  gift: msg({ message: "Gift", context: "gene keys moon contemplation, the Gift choice" }),
+  siddhi: msg({ message: "Siddhi", context: "gene keys moon contemplation, the Siddhi choice" }),
+};
 
 /** The answer key that marks an entry as this moon's contemplation, with the moon's cycle number. */
 export const MOON_KEY_PREFIX = "gene-keys:moon:";
@@ -43,10 +53,11 @@ export function moonLabel(cycle: number): string {
 
 export function promptFor(view: GeneKeysView): string {
   const lw = view.spheres.find((s) => s.sphere === "lifesWork");
-  return `This moon, sit with Gene Key ${lw?.gate ?? ""}, the key of your Life's Work. Where did it show up in you?`;
+  const gate = lw?.gate ?? "";
+  return i18n._(msg({ message: `This moon, sit with Gene Key ${gate}, the key of your Life's Work. Where did it show up in you?`, context: "gene keys moon contemplation, the prompt for this moon" }));
 }
 
-export const FREQUENCY_PROMPT = "Where did you meet it from?";
+export const FREQUENCY_PROMPT = msg({ message: "Where did you meet it from?", context: "gene keys moon contemplation, the question under the writing box" });
 
 /** The Journal entry one contemplation saves. */
 export function contemplationEntry(
@@ -57,7 +68,7 @@ export function contemplationEntry(
   const f = FREQUENCIES.find((x) => x.id === input.frequency)!;
   const answers: JournalAnswer[] = [
     { questionKey: `${MOON_KEY_PREFIX}${input.cycle}`, prompt: promptFor(view), text: input.text.trim() },
-    { questionKey: FREQUENCY_KEY, prompt: FREQUENCY_PROMPT, text: f.label },
+    { questionKey: FREQUENCY_KEY, prompt: i18n._(FREQUENCY_PROMPT), text: f.label },
   ];
   return {
     clientId: input.clientId,
