@@ -17,25 +17,28 @@ import type { VoteChoice } from "@shared/governanceEngine";
 import { VoteResultMini } from "./VoteResult";
 import VoteClock from "./VoteClock";
 import type { BallotCard as BallotCardData } from "./governanceApi";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useDecisionNoun } from "@/components/governance/decisionNounWords";
 
-const MINE: Record<VoteChoice, { label: string; icon: typeof CircleCheck; tone: string }> = {
-  yes: { label: "You voted yes", icon: CircleCheck, tone: "text-open" },
-  abstain: { label: "You abstained", icon: CircleMinus, tone: "text-muted-foreground" },
-  no: { label: "You voted no", icon: CircleX, tone: "text-destructive" },
+const MINE: Record<VoteChoice, { label: MessageDescriptor; icon: typeof CircleCheck; tone: string }> = {
+  yes: { label: msg({ message: "You voted yes", context: "decision card, your vote's badge" }), icon: CircleCheck, tone: "text-open" },
+  abstain: { label: msg({ message: "You abstained", context: "decision card, your vote's badge" }), icon: CircleMinus, tone: "text-muted-foreground" },
+  no: { label: msg({ message: "You voted no", context: "decision card, your vote's badge" }), icon: CircleX, tone: "text-destructive" },
 };
 
-const CLOSED_WORD: Record<string, string> = {
-  passed: "Carried",
-  failed: "Did not carry",
-  no_quorum: "Too few spoke",
-  no_quorum_rerun: "Asked again",
-  withdrawn: "Withdrawn",
+const CLOSED_WORD: Record<string, MessageDescriptor> = {
+  passed: msg({ message: "Carried", context: "decision card, the badge on a closed decision" }),
+  failed: msg({ message: "Did not carry", context: "decision card, the badge on a closed decision" }),
+  no_quorum: msg({ message: "Too few spoke", context: "decision card, the badge on a closed decision" }),
+  no_quorum_rerun: msg({ message: "Asked again", context: "decision card, the badge on a closed decision" }),
+  withdrawn: msg({ message: "Withdrawn", context: "decision card, the badge on a closed decision" }),
 };
 
 export default function DecisionCard({ ballot }: { ballot: BallotCardData }) {
   const noun = useDecisionNoun();
+  const { t } = useLingui();
   const open = ballot.status === "open";
   // A DELEGATED ROW ON A LIVE VOTE HAS NO CHOICE TO SHOW (0175). It was cast,
   // and what it said belongs to the member who decided it until the vote
@@ -64,7 +67,7 @@ export default function DecisionCard({ ballot }: { ballot: BallotCardData }) {
           )
         ) : (
           <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
-            {CLOSED_WORD[ballot.status] ?? "Closed"}
+            {i18n._(CLOSED_WORD[ballot.status] ?? msg({ message: "Closed", context: "decision card, the badge on a closed decision" }))}
           </span>
         )}
       </div>
@@ -87,8 +90,8 @@ export default function DecisionCard({ ballot }: { ballot: BallotCardData }) {
       {!ballot.binding && (
         <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
           {open
-            ? "This one asks what the village thinks. Nothing changes by itself when it closes."
-            : "This one asked what the village thinks. Nothing changed by itself."}
+            ? t({ message: "This one asks what the village thinks. Nothing changes by itself when it closes.", context: "decision card, note on an open advisory vote" })
+            : t({ message: "This one asked what the village thinks. Nothing changed by itself.", context: "decision card, note on a closed advisory vote" })}
         </p>
       )}
 
@@ -113,12 +116,12 @@ export default function DecisionCard({ ballot }: { ballot: BallotCardData }) {
           {mine && MineIcon ? (
             <span className={`inline-flex items-center gap-1.5 text-sm font-medium ${mine.tone}`}>
               <MineIcon className="w-4 h-4" aria-hidden="true" />
-              {mine.label}
+              {i18n._(mine.label)}
             </span>
           ) : cast ? (
             <span className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
               <CircleMinus className="w-4 h-4" aria-hidden="true" />
-              {ballot.myVote?.sentence ?? "Cast"}
+              {ballot.myVote?.sentence ?? t({ message: "Cast", context: "decision card, badge when a delegated vote was cast" })}
             </span>
           ) : open && inRoll && !expired ? (
             <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-notice">
@@ -131,7 +134,7 @@ export default function DecisionCard({ ballot }: { ballot: BallotCardData }) {
           href={`/governance/decisions/${ballot.id}`}
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-notice hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {open && inRoll && !cast && !expired ? "Vote on this" : "Open it"}
+          {open && inRoll && !cast && !expired ? t({ message: "Vote on this", context: "decision card, link to a decision you have not voted on" }) : t({ message: "Open it", context: "decision card, link to a decision" })}
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
         </Link>
       </div>

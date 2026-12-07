@@ -42,6 +42,7 @@ import { describe, expect, it } from "vitest";
 import { BALLOT_METHODS, VOTE_CHOICES } from "@shared/governanceEngine";
 import { DECISION_OUTCOME_COPY } from "./DecisionOutcome";
 import { VOTER_ROLL_CHOICES, choiceMark } from "./VoterRoll";
+import { i18n } from "@lingui/core";
 import { DECISION_METHOD_TIPS, DECISION_WEIGHT_TIPS } from "@/pages/Decision";
 
 const ROOT = path.resolve(__dirname, "../../../..");
@@ -90,8 +91,8 @@ describe("the decision surfaces speak every state the server can send", () => {
     expect(unknown).toBeDefined();
     expect(unknown.icon).toBeTruthy();
     // Honest: it never claims the member voted one of the three real ways.
-    const realLabels = VOTE_CHOICES.map((c) => VOTER_ROLL_CHOICES[c].label);
-    expect(realLabels).not.toContain(unknown.label);
+    const realLabels = VOTE_CHOICES.map((c) => i18n._(VOTER_ROLL_CHOICES[c].label));
+    expect(realLabels).not.toContain(i18n._(unknown.label));
   });
 
   it("the decision page explains every method, and never explains the wrong one", () => {

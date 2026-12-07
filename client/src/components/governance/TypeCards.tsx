@@ -82,33 +82,33 @@ export default function TypeCards({
   return (
     <div role="group" aria-label={t({ message: "What kind of decision", context: "TypeCards, aria-label" })} className="space-y-6">
       {TYPE_GROUPS.map((group) => {
-        const types = WIZARD_TYPE_CONFIGS.filter((t) => t.group === group);
+        const types = WIZARD_TYPE_CONFIGS.filter((cfg) => cfg.group === group);
         if (types.length === 0) return null;
         return (
           <div key={group}>
             <h3 className="text-xs font-semibold uppercase tracking-wide text-stone-500">{ww(group)}</h3>
             <div className="mt-2 grid gap-3 sm:grid-cols-2">
-              {types.map((t) => {
-                const Icon = t.icon;
+              {types.map((cfg) => {
+                const Icon = cfg.icon;
                 // A type whose route opens the vote itself asks the opener
                 // for proposal.open; without it the card is carried by
                 // somebody else, and says so.
-                const carried = conductable.includes(t.id) && !!t.opensVote && !t.opensVoteForMembers && !mayOpenBallot;
-                const available = conductable.includes(t.id) && !carried;
+                const carried = conductable.includes(cfg.id) && !!cfg.opensVote && !cfg.opensVoteForMembers && !mayOpenBallot;
+                const available = conductable.includes(cfg.id) && !carried;
                 // A kind this member can put to the whole village as a
                 // practice vote. Both halves come from the server: the list
                 // is what has no executor yet, the permission is this
                 // member's own proposal.open.
-                const practice = !available && mayOpenAdvisory && advisory.includes(t.id);
-                const isChosen = chosen === t.id;
+                const practice = !available && mayOpenAdvisory && advisory.includes(cfg.id);
+                const isChosen = chosen === cfg.id;
                 const live = available || practice;
                 return (
                   <button
-                    key={t.id}
+                    key={cfg.id}
                     type="button"
                     aria-pressed={available ? isChosen : undefined}
                     disabled={!live}
-                    onClick={() => (available ? onChoose(t.id) : onPractice(t.id))}
+                    onClick={() => (available ? onChoose(cfg.id) : onPractice(cfg.id))}
                     className={`relative flex min-h-[44px] items-start gap-3 rounded-xl border-2 p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-deep focus-visible:ring-offset-2 ${
                       !live
                         ? "cursor-not-allowed border-stone-200 bg-stone-50 opacity-70"
@@ -132,10 +132,10 @@ export default function TypeCards({
                     </span>
                     <span className="min-w-0">
                       <span className="flex items-center gap-1.5 text-sm font-bold text-stone-900">
-                        {ww(t.title)}
+                        {ww(cfg.title)}
                         {available && isChosen && <Check className="w-4 h-4 text-teal-deep" aria-hidden="true" />}
                       </span>
-                      <span className="mt-0.5 block text-sm text-stone-600 leading-relaxed">{ww(t.description)}</span>
+                      <span className="mt-0.5 block text-sm text-stone-600 leading-relaxed">{ww(cfg.description)}</span>
                       {practice && (
                         <span className="mt-1.5 block text-xs font-medium text-teal-deep">
                           <Trans context="TypeCards, span">Ask the village about this one. A real vote, on the real roll, and nothing changes until the
@@ -145,8 +145,8 @@ export default function TypeCards({
                       {!live && (
                         <span className="mt-1.5 block text-xs font-medium text-stone-500">
                           {carried
-                            ? "A member who holds the power to open votes puts this one to the village. Ask one of them to carry it."
-                            : "This village cannot open that kind of decision yet."}
+                            ? t({ message: "A member who holds the power to open votes puts this one to the village. Ask one of them to carry it.", context: "proposal type cards, note on a kind of decision the village can only open through a member who holds the power" })
+                            : t({ message: "This village cannot open that kind of decision yet.", context: "proposal type cards, note on a kind of decision the village cannot open" })}
                         </span>
                       )}
                     </span>

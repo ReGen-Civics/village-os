@@ -6,6 +6,8 @@
  * Suggest control imports it into other pages' chunks.
  */
 import { authToken } from "@/lib/gameApi";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 export interface ChangeRequestSummary {
   id: string;
@@ -45,18 +47,18 @@ export async function addChange(input: {
   let id = input.into;
   if (!id) {
     const made = await fetch("/api/change-requests", { method: "POST", headers: headers(), body: JSON.stringify({ title: input.title, why: input.why }) });
-    if (!made.ok) return { ok: false, message: await refusal(made, "That change request could not be started.") };
+    if (!made.ok) return { ok: false, message: await refusal(made, i18n._(msg({ message: "That change request could not be started.", context: "change request, the server gave no reason when starting one" }))) };
     id = String((await made.json()).id);
   }
   const current = await fetch(`/api/change-requests/${encodeURIComponent(id)}`, { headers: headers() });
-  if (!current.ok) return { ok: false, message: await refusal(current, "That change request could not be read.") };
+  if (!current.ok) return { ok: false, message: await refusal(current, i18n._(msg({ message: "That change request could not be read.", context: "change request, the server gave no reason when reading one" }))) };
   const cr = await current.json();
   const added = await fetch(`/api/change-requests/${encodeURIComponent(id)}/changes`, {
     method: "POST",
     headers: headers(),
     body: JSON.stringify({ change: input.change, revision: cr.revision }),
   });
-  if (!added.ok) return { ok: false, message: await refusal(added, "That change could not be added.") };
+  if (!added.ok) return { ok: false, message: await refusal(added, i18n._(msg({ message: "That change could not be added.", context: "change request, the server gave no reason when adding a change" }))) };
   const after = await added.json();
   return { ok: true, id, title: String(after.title), changes: Array.isArray(after.changes) ? after.changes.length : 0 };
 }

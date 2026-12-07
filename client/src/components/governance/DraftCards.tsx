@@ -18,6 +18,8 @@ import { walkFor } from "./wizardWalk";
 import type { ProposalDraft } from "./governanceApi";
 import { Trans } from "@lingui/react/macro";
 import { useWizardWords } from "@/components/governance/wizardWords";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 /** The best name this draft has, from whichever field carries one. */
 export function draftTitle(draft: ProposalDraft): string {
@@ -29,7 +31,7 @@ export function draftTitle(draft: ProposalDraft): string {
       return line.length > 70 ? `${line.slice(0, 70)}…` : line;
     }
   }
-  return "Untitled";
+  return i18n._(msg({ message: "Untitled", context: "role proposal drafts, the name of a draft that has no title yet" }));
 }
 
 export default function DraftCards({

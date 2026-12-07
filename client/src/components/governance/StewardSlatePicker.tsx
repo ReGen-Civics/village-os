@@ -1,5 +1,5 @@
 
-import { Trans } from "@lingui/react/macro";export interface StewardCandidate {
+import { Trans, useLingui } from "@lingui/react/macro";export interface StewardCandidate {
   id: string;
   name: string;
 }
@@ -51,6 +51,8 @@ export default function StewardSlatePicker({
   onToggle: (id: string) => void;
   disabled: boolean;
 }) {
+  const { t } = useLingui();
+  const named = chosen.length;
   if (candidates.length === 0) return null;
   return (
     <div className="mt-4 border-t border-stone-900/10 pt-4">
@@ -82,8 +84,8 @@ export default function StewardSlatePicker({
       </div>
       <p className="mt-2 text-xs text-stone-500">
         {chosen.length === 0
-          ? "Nobody picked, so the village starts with the role empty. That stops nothing, and the village can vote somebody into it whenever it likes."
-          : `${chosen.length} named. Whoever accepts before the vote closes is seated when it carries.`}
+          ? t({ message: "Nobody picked, so the village starts with the role empty. That stops nothing, and the village can vote somebody into it whenever it likes.", context: "steward slate picker, summary when nobody is picked" })
+          : t({ message: `${named} named. Whoever accepts before the vote closes is seated when it carries.`, context: "steward slate picker, summary of how many are picked" })}
       </p>
     </div>
   );

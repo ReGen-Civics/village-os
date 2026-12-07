@@ -139,12 +139,12 @@ export function doorDeliverables(a: Record<string, unknown>): unknown {
   if (!isDoor(a)) return goalsForRoute(a).length ? goalsAsText(goalsForRoute(a)) : a.deliverables;
   const lines: string[] = [];
   const aim = String(a.aim ?? "").trim();
-  if (aim) lines.push(`Aim: ${aim}`);
+  if (aim) lines.push(`Aim: ${aim}`); // i18n-ok: stored in the proposal record in English, which every decider reads; not drawn to the member
   const goal = String(a.servesGoal ?? "").trim();
-  if (goal && goal !== NO_SEASON_GOALS) lines.push(`Serves the village goal: ${goal}`);
+  if (goal && goal !== NO_SEASON_GOALS) lines.push(`Serves the village goal: ${goal}`); // i18n-ok: stored in the proposal record in English, which every decider reads; not drawn to the member
   const t = termsChoiceOf(a.termsChoice);
-  if (t?.choice === "accept") lines.push("Accepts the terms on offer.");
-  if (t?.choice === "talk") lines.push(`Wants to talk about the terms: ${t.note.trim()}`);
+  if (t?.choice === "accept") lines.push("Accepts the terms on offer."); // i18n-ok: stored in the proposal record in English, which every decider reads; not drawn to the member
+  if (t?.choice === "talk") lines.push(`Wants to talk about the terms: ${t.note.trim()}`); // i18n-ok: stored in the proposal record in English, which every decider reads; not drawn to the member
   if (t && t.commitmentPct !== null) lines.push(commitmentWords(t.commitmentPct));
   const own = goalsForRoute(a).length ? goalsAsText(goalsForRoute(a)) : String(a.deliverables ?? "").trim();
   return [lines.join("\n"), own].filter(Boolean).join("\n\n");
@@ -172,13 +172,13 @@ export const seatsProblem = (v: unknown): string | null => {
 
 export const ROLE_APPLICATION_TYPE: WizardTypeConfig = {
   id: "role_application",
-  group: "Recurring",
+  group: "Recurring", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
   icon: UserPlus,
-  title: "Make a proposal for a role",
+  title: "Make a proposal for a role", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
   description:
-    "Propose to join the team in one role or up to three, with what you'll have done by the end of the season and the terms you hold them on.",
+    "Propose to join the team in one role or up to three, with what you'll have done by the end of the season and the terms you hold them on.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
   consequence:
-    "Your proposal and its terms go to whoever welcomes people into roles, or to the whole village by vote. Every member can read the terms. A vote names the roles, never you or the money.",
+    "Your proposal and its terms go to whoever welcomes people into roles, or to the whole village by vote. Every member can read the terms. A vote names the roles, never you or the money.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
   opensVote: true,
   // Its route asks terms.read, the member rung, never proposal.open, so the
   // card stays live for a member who may not open the other votes (TypeCards).
@@ -208,43 +208,43 @@ export const ROLE_APPLICATION_TYPE: WizardTypeConfig = {
   },
   steps: {
     subject: {
-      label: "The roles",
-      intro: "Which roles you propose to hold. Pick every role you would hold this season, up to three, and your terms cover them all.",
+      label: "The roles", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
+      intro: "Which roles you propose to hold. Pick every role you would hold this season, up to three, and your terms cover them all.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
       fields: [
         {
           key: "seatIds",
           kind: "seatPicks",
-          label: "Roles",
+          label: "Roles", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
           max: MAX_SEATS,
           required: true,
           problem: seatsProblem,
-          tip: "Roles come from the village's org chart. One proposal for several roles records your terms once.",
+          tip: "Roles come from the village's org chart. One proposal for several roles records your terms once.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
         },
       ],
     },
     beyond: {
-      label: "Beyond the role",
-      intro: "Optional, and kept exactly as you write it: how you'd like to grow, show up for the team and the land, and what else you'd love to bring.",
+      label: "Beyond the role", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
+      intro: "Optional, and kept exactly as you write it: how you'd like to grow, show up for the team and the land, and what else you'd love to bring.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
       fields: [
         {
           key: "beyond",
           kind: "beyondTheRole",
-          label: "Beyond the role",
+          label: "Beyond the role", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
           // The member door only, as About you: a renewal or a season plan carries on a seat. Never required.
           showWhen: isDoor,
         },
       ],
     },
     details: {
-      label: "Your season",
-      intro: "Why you, your aim, and your goals for this moon with how you will know each is done.",
+      label: "Your season", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
+      intro: "Why you, your aim, and your goals for this moon with how you will know each is done.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
       fields: [
         {
           key: "fitStatement",
           kind: "textarea",
           rows: 4,
           maxLength: 1500,
-          label: "Why you",
+          label: "Why you", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
           required: true,
           // The member reads the label "Why you", so the problem names it the same way (red team U11).
           problem: atLeast(30, '"Why you"'),
@@ -254,8 +254,8 @@ export const ROLE_APPLICATION_TYPE: WizardTypeConfig = {
           key: "aim",
           kind: "text",
           maxLength: OPEN_AIM_MAX,
-          label: "Your aim for the season",
-          placeholder: "Food grows here every season, and two more people know how.",
+          label: "Your aim for the season", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
+          placeholder: "Food grows here every season, and two more people know how.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
           required: true,
           showWhen: isDoor,
           problem: (v, a) =>
@@ -265,15 +265,15 @@ export const ROLE_APPLICATION_TYPE: WizardTypeConfig = {
           // Joining lane PR 1: a list of goals, each with a "done when", where a textarea of tasks stood.
           key: "goals",
           kind: "goalsList",
-          label: "Your goals for your first moon",
-          help: "Each with a \"done when\", so anyone can check it without asking you. Members read this; a vote never shows it.",
+          label: "Your goals for your first moon", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
+          help: "Each with a \"done when\", so anyone can check it without asking you. Members read this; a vote never shows it.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
           required: true,
           problem: goalsProblem,
         },
         {
           key: "servesGoal",
           kind: "seasonGoal",
-          label: "Which of the village's goals for the season your work serves",
+          label: "Which of the village's goals for the season your work serves", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
           required: true,
           showWhen: isDoor,
           problem: (v, a) => (isDoor(a) && !String(v ?? "").trim() ? pickVillageGoal() : null),
@@ -281,14 +281,14 @@ export const ROLE_APPLICATION_TYPE: WizardTypeConfig = {
       ],
     },
     about: {
-      label: "About you",
-      intro: "A few facts, up to six references, and how a background check works. Your time zone is on your profile and your earliest start is the first day on the next step, so we don't ask them again.",
+      label: "About you", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
+      intro: "A few facts, up to six references, and how a background check works. Your time zone is on your profile and your earliest start is the first day on the next step, so we don't ask them again.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
       fields: [
         {
           key: "aboutYou",
           kind: "aboutYou",
-          label: "About you",
-          help: "Only the people who decide your proposal see this. No AI reads it.",
+          label: "About you", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
+          help: "Only the people who decide your proposal see this. No AI reads it.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
           // The member door only: a renewal or a season plan carries on a seat, so it asks no references.
           showWhen: isDoor,
           problem: (v, a) => aboutYouStepProblem(v, a) ?? (isTextDraft(aboutYouOf(v).story, marksOf(a).story) ? draftBlocked(["story"]) : null),
@@ -296,16 +296,16 @@ export const ROLE_APPLICATION_TYPE: WizardTypeConfig = {
       ],
     },
     terms: {
-      doorLabel: "The terms",
-      doorIntro: "Each role's suggestion for the eight settings. Accept each one, or mark it let's talk: the people deciding see your answers. You don't write terms here.",
-      label: "Your terms",
-      intro: "The terms you would hold these roles on. Start from a preset, or from the role's own terms on offer, and change what does not fit.",
+      doorLabel: "The terms", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
+      doorIntro: "Each role's suggestion for the eight settings. Accept each one, or mark it let's talk: the people deciding see your answers. You don't write terms here.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
+      label: "Your terms", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
+      intro: "The terms you would hold these roles on. Start from a preset, or from the role's own terms on offer, and change what does not fit.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
       fields: [
         {
           // The door reads the terms on offer and accepts them or asks to talk (Rye, form v2); it never writes terms.
           key: "termsChoice",
           kind: "termsOnOffer",
-          label: "The terms on offer",
+          label: "The terms on offer", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
           required: true,
           showWhen: isDoor,
           problem: termsChoiceProblem,
@@ -313,17 +313,17 @@ export const ROLE_APPLICATION_TYPE: WizardTypeConfig = {
         {
           key: "seatSettings",
           kind: "seatSettings",
-          label: "Settings",
+          label: "Settings", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
           showWhen: (a) => !isDoor(a),
           prefillWhole: ROLE_APPLICATION_PREFILL,
-          help: "Every member can read these terms. Money in them is recorded here and paid outside the platform.",
+          help: "Every member can read these terms. Money in them is recorded here and paid outside the platform.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
           problem: settingsProblem,
         },
         {
           key: "startsNoEarlierThan",
           kind: "date",
-          label: "First day",
-          help: "Leave it empty to start as soon as you join the team. Pick the first day of next season to propose for next season's roles now.",
+          label: "First day", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
+          help: "Leave it empty to start as soon as you join the team. Pick the first day of next season to propose for next season's roles now.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
         },
       ],
     },
