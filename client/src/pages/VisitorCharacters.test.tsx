@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null }), useOptionalAuth: () => ({ user: null }) }));
 
-import VisitorCharacters from "./VisitorCharacters";
+import { VisitorCharacters } from "./Characters";
 
 const archetypes = [
   { key: "building", name: "The Builder", subtitle: "Makes things stand", blurb: "", examples: [] },

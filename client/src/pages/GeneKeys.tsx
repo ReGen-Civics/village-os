@@ -516,6 +516,11 @@ export default function GeneKeysPage({ visitor = false }: { visitor?: boolean } 
   );
 }
 
+/** A verified visitor's Human Design and Gene Keys at /visitor/gene-keys: this page, kept on their visit. */
+export function VisitorGeneKeys() {
+  return <GeneKeysPage visitor />;
+}
+
 /** A visitor the page cannot serve yet: the module closed to visitors, or no verified visit on this device. */
 function VisitorDoor({ closed }: { closed: boolean }) {
   return (

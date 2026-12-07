@@ -106,6 +106,11 @@ const art = (key: string, p: string, t: string) => `/images/avatars/${key}-${p}-
 // Arrow keys inside the two radiogroups below: client/src/lib/radioArrows.ts,
 // which says why `role="radio"` is a promise. Shared with the live room.
 
+/** A verified visitor's roots at /visitor/characters: this page, kept on their visit (shared/visitorLook.ts). */
+export function VisitorCharacters() {
+  return <Characters visitor />;
+}
+
 export default function Characters({ visitor = false }: { visitor?: boolean } = {}) {
   const { t } = useLingui();
   const { user } = useAuth();

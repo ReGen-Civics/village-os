@@ -15,7 +15,7 @@ vi.mock("@/modules/ModuleProvider", () => ({
   useModule: () => undefined,
 }));
 
-import VisitorGeneKeys from "./VisitorGeneKeys";
+import { VisitorGeneKeys } from "./GeneKeys";
 
 const ok = (body: unknown, status = 200) => new Response(typeof body === "string" ? body : JSON.stringify(body), { status, headers: { "content-type": typeof body === "string" ? "text/plain" : "application/json" } });
 const PLACES = "# towns\nAmerica/New_York\n\nNew York\t\tUS\t0\t40.71\t-74.01\n";

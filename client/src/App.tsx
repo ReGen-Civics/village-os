@@ -320,8 +320,8 @@ const SessionSeason = lazyPage(() => import("./pages/SessionSeason"));
 // A fresh start for one device, by a link we hand to a stuck member (lib/deviceReset.ts).
 const Reset = lazyPage(() => import("./pages/Reset"));
 const VisitorProfile = lazyPage(() => import("./pages/VisitorProfile"));
-const VisitorCharacters = lazyPage(() => import("./pages/VisitorCharacters"));
-const VisitorGeneKeys = lazyPage(() => import("./pages/VisitorGeneKeys"));
+const VisitorCharacters = lazyPage(() => import("./pages/Characters").then((m) => ({ default: m.VisitorCharacters })));
+const VisitorGeneKeys = lazyPage(() => import("./pages/GeneKeys").then((m) => ({ default: m.VisitorGeneKeys })));
 const VisitorSignIn = lazyPage(() => import("./pages/VisitorSignIn"));
 
 /**
