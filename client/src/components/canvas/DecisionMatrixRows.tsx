@@ -93,6 +93,7 @@ export function DecisionMatrixRows({
   }, [load, reloadOn]);
 
   const writes = !!data && data.pen.how === "act" && data.pen.youMayAdopt;
+  const penSentence = data?.pen.sentence ?? "";
 
   const remove = async (row: MatrixRowView) => {
     const subject = row.subject;
@@ -101,11 +102,11 @@ export function DecisionMatrixRows({
     try {
       const r = await fetch(`/api/canvas/decision-matrix/rows/${row.id}`, { method: "DELETE", headers: headers() });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) return setNotice(refusalText(d, "That row was not removed."));
-      setNotice(`The row "${row.subject}" is removed.`);
+      if (!r.ok) return setNotice(refusalText(d, t({ message: "That row was not removed.", context: "decision matrix rows, removing a row refused" })));
+      setNotice(t({ message: `The row "${subject}" is removed.`, context: "decision matrix rows, a row was removed" }));
       load();
     } catch {
-      setNotice("That did not reach the server, so the row is still there.");
+      setNotice(t({ message: "That did not reach the server, so the row is still there.", context: "decision matrix rows, removing a row network failure" }));
     }
   };
 
@@ -256,7 +257,7 @@ export function DecisionMatrixRows({
                 </Trans>
               ) : // A suggestion only ever adds a row (the box cannot name one to overwrite),
                   // so the line promises what the box can carry (audit of Wave 3b, 2026-09-28).
-                  `${data.pen.sentence} To suggest a new row, use the box below. To change a row, suggest it as it should read and say which row it replaces.`}
+                  t({ message: `${penSentence} To suggest a new row, use the box below. To change a row, suggest it as it should read and say which row it replaces.`, context: "decision matrix rows, the pen sentence and how to suggest a row" })}
             </p>
           )}
         </>
@@ -296,10 +297,10 @@ function RowForm({
         body: JSON.stringify(parsed.row),
       });
       const answer = await r.json().catch(() => ({}));
-      if (!r.ok) return setError(refusalText(answer, "That row was not saved."));
-      onDone(rowId ? "The row is changed." : "The row is added to the Decision Matrix.");
+      if (!r.ok) return setError(refusalText(answer, t({ message: "That row was not saved.", context: "decision matrix rows, saving a row refused" })));
+      onDone(rowId ? t({ message: "The row is changed.", context: "decision matrix rows, a row was changed" }) : t({ message: "The row is added to the Decision Matrix.", context: "decision matrix rows, a row was added" }));
     } catch {
-      setError("That did not reach the server, so the row was not saved.");
+      setError(t({ message: "That did not reach the server, so the row was not saved.", context: "decision matrix rows, saving a row network failure" }));
     } finally {
       setBusy(false);
     }
@@ -330,7 +331,7 @@ function RowForm({
       )}
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={busy} className="min-h-[44px] rounded-lg bg-teal-deep px-4 text-sm font-semibold text-white disabled:opacity-60">
-          {busy ? "Saving" : rowId ? "Save this row" : "Add this row"}
+          {busy ? t({ message: "Saving", context: "decision matrix rows, form button while saving" }) : rowId ? t({ message: "Save this row", context: "decision matrix rows, form button when changing a row" }) : t({ message: "Add this row", context: "decision matrix rows, form button when adding a row" })}
         </button>
         <button type="button" disabled={busy} onClick={() => onDone()} className={quiet}>
           <Trans context="close a form without saving">Cancel</Trans>

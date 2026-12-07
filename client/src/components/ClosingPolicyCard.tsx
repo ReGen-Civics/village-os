@@ -61,7 +61,7 @@ import GrowingTextField from "@/components/form/GrowingTextField";
 const PracticeVote = lazy(() => import("@/components/governance/PracticeVote"));
 
 /** The one sentence the village is asked. Fixed, so a second ask can find the first. */
-export const CLOSING_CHANGE_QUESTION = "Should this village change what closing means?";
+export const CLOSING_CHANGE_QUESTION = "Should this village change what closing means?"; // i18n-ok: the ballot's stored title, matched by its exact text so a second ask finds the first
 
 const adoptedOn = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });

@@ -121,17 +121,17 @@ export default function RedemptionQueue() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(body?.error || "That did not go through.");
+        setError(body?.error || t({ message: "That did not go through.", context: "redemption queue, when a request is refused" }));
         return;
       }
       setNotice(
         ending === "confirm"
-          ? "Confirmed. Those tokens are destroyed and the member has been told."
-          : "Refused. The tokens are back in the member's wallet and they have been told.",
+          ? t({ message: "Confirmed. Those tokens are destroyed and the member has been told.", context: "redemption queue, notice after confirming" })
+          : t({ message: "Refused. The tokens are back in the member's wallet and they have been told.", context: "redemption queue, notice after refusing" }),
       );
       load();
     } catch {
-      setError("That did not go through.");
+      setError(t({ message: "That did not go through.", context: "redemption queue, when a request is refused" }));
     } finally {
       setBusy(false);
     }
@@ -176,16 +176,11 @@ export default function RedemptionQueue() {
               says. Absent when the village put no number on it. */}
           {r.money && (
             <p className="text-sm text-foreground">
-              That came to <span className="font-semibold">{r.money.grossText}</span>
               {r.money.feeText && r.money.feePct >= 0 && r.money.netText !== r.money.grossText ? (
-                <>
-                  , less a fee of {r.money.feeText}, so they receive{" "}
-                  <span className="font-semibold">{r.money.netText}</span>
-                </>
+                <Trans context="redemption queue, what the member agreed to, with a fee">That came to <span className="font-semibold">{r.money.grossText}</span>, less a fee of {r.money.feeText}, so they receive <span className="font-semibold">{r.money.netText}</span>. The village pays that off the platform.</Trans>
               ) : (
-                <>, with no fee</>
+                <Trans context="redemption queue, what the member agreed to, with no fee">That came to <span className="font-semibold">{r.money.grossText}</span>, with no fee. The village pays that off the platform.</Trans>
               )}
-              . The village pays that off the platform.
             </p>
           )}
           {r.processText?.trim() && (

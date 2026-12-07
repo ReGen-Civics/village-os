@@ -772,7 +772,7 @@ export default function LivingMap() {
           }}
         >
           <Minimize2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-          {zoomStuck ? "Pinch to put the page back" : "Reset view"}
+          {zoomStuck ? t({ message: "Pinch to put the page back", context: "living map, button shown while the page is zoomed and stuck" }) : t({ message: "Reset view", context: "living map, button that resets the zoom" })}
         </button>
       )}
 
@@ -786,9 +786,9 @@ export default function LivingMap() {
             <Trans context="LivingMap, h1">The Living Map is not installed
           </Trans></h1>
           <p className="text-muted-foreground mb-4">
-            This deployment has no map artifact. The server serves it from{" "}
+            <Trans context="living map, shown when the map file is missing">This deployment has no map artifact. The server serves it from{" "}
             <code>docs/prototypes/grounds-v0.html</code>, and that file is not
-            present here.
+            present here.</Trans>
           </p>
           <p className="text-muted-foreground">
             <Trans context="LivingMap, p">The village's circles and roles are on the{" "}

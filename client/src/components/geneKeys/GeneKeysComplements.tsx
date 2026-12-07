@@ -5,24 +5,50 @@
  * and you see only people who did the same. Joining or leaving is one press.
  */
 import { useEffect, useState } from "react";
+import { useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Link } from "wouter";
 import { lineWord, type ComplementsAnswer, type OwnGeneKeysView } from "@shared/geneKeys";
 import { changeMyGeneKeys, readComplements, GeneKeysRefusal } from "@/lib/geneKeysApi";
 import { setMyGeneKeys } from "./useMyGeneKeys";
 import { BTN_GOLD, BTN_LINK, EYEBROW, HINT } from "./ui";
 
+// Each plain word is a getter so it reads in the language active when it is drawn.
 export const COMPLEMENTS_WORDS = {
-  heading: "Who complements me",
-  why: "People whose lines fill the gaps in yours. A team that holds all six lines works well together.",
-  join: "Join and see who complements me",
-  joinHint: "You appear here for others who joined too, with your lines and profile. Leave any time.",
-  hidden: "Show your lines to use this. It only lists people who show theirs.",
-  none: "Nobody who complements you has joined yet. As more people join, they appear here.",
-  leave: "Leave Who complements me",
-  brings: (fills: number[]) => `Brings ${fills.map((l) => `line ${l} (${lineWord(l)})`).join(" and ")}`,
+  get heading() {
+    return i18n._(msg({ message: "Who complements me", context: "who complements me, section heading" }));
+  },
+  get why() {
+    return i18n._(msg({ message: "People whose lines fill the gaps in yours. A team that holds all six lines works well together.", context: "who complements me, what it is for" }));
+  },
+  get join() {
+    return i18n._(msg({ message: "Join and see who complements me", context: "who complements me, button that joins" }));
+  },
+  get joinHint() {
+    return i18n._(msg({ message: "You appear here for others who joined too, with your lines and profile. Leave any time.", context: "who complements me, what joining shows of you" }));
+  },
+  get hidden() {
+    return i18n._(msg({ message: "Show your lines to use this. It only lists people who show theirs.", context: "who complements me, shown while your lines are hidden" }));
+  },
+  get none() {
+    return i18n._(msg({ message: "Nobody who complements you has joined yet. As more people join, they appear here.", context: "who complements me, shown when nobody has joined" }));
+  },
+  get leave() {
+    return i18n._(msg({ message: "Leave Who complements me", context: "who complements me, button that leaves" }));
+  },
+  brings: (fills: number[]) => {
+    const parts = fills.map((l) => {
+      const word = lineWord(l);
+      return i18n._(msg({ message: `line ${l} (${word})`, context: "who complements me, one line a person brings" }));
+    });
+    const joined = parts.reduce((all, one) => i18n._(msg({ message: `${all} and ${one}`, context: "who complements me, two lines a person brings, joined" })));
+    return i18n._(msg({ message: `Brings ${joined}`, context: "who complements me, the lines a person brings" }));
+  },
 } as const;
 
 export default function GeneKeysComplements({ mine }: { mine: OwnGeneKeysView }) {
+  const { t } = useLingui();
   const [answer, setAnswer] = useState<ComplementsAnswer | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -44,7 +70,7 @@ export default function GeneKeysComplements({ mine }: { mine: OwnGeneKeysView })
     try {
       setMyGeneKeys(await changeMyGeneKeys({ complement }));
     } catch (e) {
-      setProblem(e instanceof GeneKeysRefusal ? e.message : "That did not save. Try again.");
+      setProblem(e instanceof GeneKeysRefusal ? e.message : t({ message: "That did not save. Try again.", context: "who complements me, a save was refused" }));
     } finally {
       setBusy(false);
     }

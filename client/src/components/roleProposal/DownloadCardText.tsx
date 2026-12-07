@@ -7,12 +7,13 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { ROLE_CARD_FILENAME_CLIENT, fetchCardText, saveTextFile } from "./roleCardApi";
-import { RC_WORDS } from "./roleCardWords";
+import { useRoleCardWords } from "./roleCardWordsMirror";
 import { FOCUS } from "./parts";
 
 const DOWNLOAD = `inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-dash-gold-lit underline underline-offset-2 hover:bg-muted ${FOCUS}`;
 
 export default function DownloadCardText({ url, className = DOWNLOAD }: { url: string; className?: string }) {
+  const RCW = useRoleCardWords();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const go = async () => {
@@ -20,14 +21,14 @@ export default function DownloadCardText({ url, className = DOWNLOAD }: { url: s
     setFailed(null);
     const r = await fetchCardText(url);
     setBusy(false);
-    if (!r.ok) return setFailed(r.status === 0 ? RC_WORDS.downloadFailed : r.error);
+    if (!r.ok) return setFailed(r.status === 0 ? RCW.downloadFailed : r.error);
     saveTextFile(r.data, ROLE_CARD_FILENAME_CLIENT);
   };
   return (
     <span className="inline-grid gap-1" data-download-card="">
       <button type="button" onClick={() => void go()} disabled={busy} className={className}>
         <Download className="h-4 w-4" aria-hidden="true" />
-        {RC_WORDS.download}
+        {RCW.download}
       </button>
       {failed && (
         <span role="alert" className="text-sm text-coral">

@@ -8,9 +8,14 @@
  *   - MONEY with a stale confirmation shows the re-confirm in place and holds
  *     the button until it passes.
  */
+import { i18n } from "@lingui/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import AlignmentReview, { type ReviewAlignment } from "./AlignmentReview";
+
+// The step draws its words through i18n._, which needs an active locale (English is the source).
+i18n.load("en", {});
+i18n.activate("en");
 
 vi.mock("@/components/natural", () => ({ BreathingLoader: ({ label }: { label: string }) => <p>{label}</p> }));
 

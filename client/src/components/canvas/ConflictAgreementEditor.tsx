@@ -85,9 +85,9 @@ const headers = (): Record<string, string> => {
 
 /** Practices offered as one tap each. Never added until somebody taps one. */
 export const PRACTICE_IDEAS = [
-  { name: "Beginning Anew", when: "At each new moon gathering" },
-  { name: "A check-in round", when: "At the start of each circle meeting" },
-  { name: "A walk and talk", when: "Whenever two people feel a knot forming" },
+  { name: msg({ message: "Beginning Anew", context: "conflict agreement, practices, idea button and the name it fills in" }), when: msg({ message: "At each new moon gathering", context: "conflict agreement, practices, when the Beginning Anew idea happens" }) },
+  { name: msg({ message: "A check-in round", context: "conflict agreement, practices, idea button and the name it fills in" }), when: msg({ message: "At the start of each circle meeting", context: "conflict agreement, practices, when the check-in round idea happens" }) },
+  { name: msg({ message: "A walk and talk", context: "conflict agreement, practices, idea button and the name it fills in" }), when: msg({ message: "Whenever two people feel a knot forming", context: "conflict agreement, practices, when the walk and talk idea happens" }) },
 ] as const;
 
 const draftOf = (a: ConflictAgreementForReaders): Draft => ({
@@ -563,7 +563,7 @@ export function ConflictAgreementEditor({ onDone }: { onDone?: () => void }) {
                     <Trans>Ideas other villages keep, added only if you tap one:</Trans>
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {ideasNotYetAdded(PRACTICE_IDEAS, draft.practices).map((idea) => (
+                    {ideasNotYetAdded(PRACTICE_IDEAS.map((idea) => ({ name: i18n._(idea.name), when: i18n._(idea.when) })), draft.practices).map((idea) => (
                       <button key={idea.name} type="button" className={smallButton} onClick={() => set({ practices: [...draft.practices, { ...idea }] })}>
                         {idea.name}
                       </button>

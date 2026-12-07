@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+// The words come through Lingui; an English locale is what the app boots with.
+import "@/i18n/i18n";
 import {
   canManageMembers,
   canRename,

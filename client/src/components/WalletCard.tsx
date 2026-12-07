@@ -154,12 +154,12 @@ export default function WalletCard() {
       const r = await fetch("/api/me/wallet/claim", { method: "POST", headers: headers(), body: JSON.stringify({ token }) });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) {
-        setNote({ token, text: String(body?.error ?? "That claim did not go through.") });
+        setNote({ token, text: String(body?.error ?? t({ message: "That claim did not go through.", context: "wallet card, a claim to Hypha was refused" })) });
         return;
       }
       load();
     } catch {
-      setNote({ token, text: "That claim did not reach the village. Nothing was taken." });
+      setNote({ token, text: t({ message: "That claim did not reach the village. Nothing was taken.", context: "wallet card, a claim to Hypha got no answer" }) });
     } finally {
       setBusy("");
     }
@@ -173,12 +173,12 @@ export default function WalletCard() {
       const r = await fetch(`/api/me/voice-claim/${encodeURIComponent(claimId)}/cancel`, { method: "POST", headers: headers(), body: "{}" });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) {
-        setNote({ token, text: String(body?.error ?? "That claim could not be withdrawn.") });
+        setNote({ token, text: String(body?.error ?? t({ message: "That claim could not be withdrawn.", context: "wallet card, taking a claim back was refused" })) });
         return;
       }
       load();
     } catch {
-      setNote({ token, text: "That did not reach the village. The claim is still open." });
+      setNote({ token, text: t({ message: "That did not reach the village. The claim is still open.", context: "wallet card, taking a claim back got no answer" }) });
     } finally {
       setBusy("");
     }
@@ -219,7 +219,7 @@ export default function WalletCard() {
         <p className="text-sm text-muted-foreground"><Trans context="WalletCard, p">Loading your wallet…</Trans></p>
       ) : status === "failed" ? (
         <p className="text-sm text-muted-foreground">
-          Your wallet didn't load.{" "}
+          <Trans context="wallet card, the wallet did not load">Your wallet didn't load.</Trans>{" "}
           <button type="button" onClick={load} className="font-medium text-foreground hover:underline">
             <Trans context="WalletCard, button">Retry
           </Trans></button>
@@ -272,7 +272,7 @@ export default function WalletCard() {
                       row.staysHere && <Fact label={t({ message: "Claim on Hypha", context: "WalletCard, label" })}>{row.staysHere}</Fact>
                     )}
                     {row.onBase && (
-                      <Fact label={`On Base, as ${row.onBase.mirrorName}`}>
+                      <Fact label={t({ message: `On Base, as ${row.onBase.mirrorName}`, context: "wallet card, label of what the Base chain says you hold, under the mirror token's name" })}>
                         {row.onBase.state === "read" ? (
                           <>
                             <span className="font-semibold">{row.onBase.formatted}</span>
@@ -295,7 +295,7 @@ export default function WalletCard() {
                   disabled={busy === row.token}
                   className="mt-4 min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
                 >
-                  {busy === row.token ? "Claiming…" : `Claim ${amount(row.heldUnits, row.decimals)} on Hypha`}
+                  {busy === row.token ? t({ message: "Claiming…", context: "wallet card, claim button while it runs" }) : t({ message: `Claim ${amount(row.heldUnits, row.decimals)} on Hypha`, context: "wallet card, claim button: carry what you hold across to Hypha" })}
                 </button>
               )}
               {row.claim?.openClaim && (
@@ -305,7 +305,7 @@ export default function WalletCard() {
                   disabled={busy === row.token}
                   className="mt-4 min-h-11 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground disabled:opacity-50"
                 >
-                  {busy === row.token ? "Withdrawing…" : "Withdraw this claim"}
+                  {busy === row.token ? t({ message: "Withdrawing…", context: "wallet card, withdraw button while it runs" }) : t({ message: "Withdraw this claim", context: "wallet card, button that takes an open claim back" })}
                 </button>
               )}
               {note?.token === row.token && (

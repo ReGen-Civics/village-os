@@ -50,8 +50,8 @@ export default function WeeklyBrief({ signedIn }: { signedIn: boolean }) {
     fetch(`/api/events/brief${q}`, { headers: headers() })
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((d: BriefPayload) => { setBrief(d); setProblem(null); })
-      .catch((status) => setProblem(status === 401 ? "Sign in to read your brief" : "The brief could not be loaded"));
-  }, [week]);
+      .catch((status) => setProblem(status === 401 ? t({ message: "Sign in to read your brief", context: "weekly brief, the reader is signed out" }) : t({ message: "The brief could not be loaded", context: "weekly brief, the brief did not load" })));
+  }, [week, t]);
 
   // Events is optional; loading it when off is a 404. Only mounted inside the events page today, so this is quiet insurance for a future mount. See useModuleOn.
   const eventsOn = useModuleOn("events");
@@ -107,7 +107,7 @@ export default function WeeklyBrief({ signedIn }: { signedIn: boolean }) {
         <div className="print-hide fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label={t({ message: "Weekly brief", context: "WeeklyBrief, aria-label" })} ref={panel}>
           <div className="w-full max-w-lg bg-card border border-border rounded-2xl shadow-xl my-8">
             <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-border">
-              <h2 className="font-display text-lg font-semibold text-foreground">{brief?.subject ?? "Your week"}</h2>
+              <h2 className="font-display text-lg font-semibold text-foreground">{brief?.subject ?? t({ message: "Your week", context: "weekly brief, heading before the brief arrives" })}</h2>
               <button type="button" onClick={close} aria-label={t({ message: "Close the brief", context: "WeeklyBrief, aria-label" })} className="p-1.5 rounded-lg hover:bg-muted">
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -136,7 +136,7 @@ export default function WeeklyBrief({ signedIn }: { signedIn: boolean }) {
                     disabled={saving}
                     onChange={(e) => setOptOut(!e.target.checked)}
                   />
-                  Send me this every week
+                  <Trans context="weekly brief, opt-in checkbox">Send me this every week</Trans>
                 </label>
                 <span className="text-[11px] text-muted-foreground"><Trans context="WeeklyBrief, span">Week of {brief.week}, village time</Trans></span>
               </div>

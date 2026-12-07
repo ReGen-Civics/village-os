@@ -25,6 +25,9 @@
  * read the character page and the wizard make, plus the member's own party.
  */
 import { useEffect, useMemo, useState } from "react";
+import { useLingui } from "@/i18n/runtime";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useArchetypesInLanguage } from "@/hooks/useArchetypeWords";
 import { Link } from "wouter";
 import { lineWord } from "@shared/geneKeys";
@@ -41,22 +44,48 @@ import { BTN_LINK, EYEBROW, HINT, TILE } from "@/components/geneKeys/ui";
 /** How many open roles the step offers before "See every role". */
 export const OPEN_SHOWN = 6;
 
+// Each plain word is a getter so it reads in the language active when it is drawn.
 export const LINES_FIT_WORDS = {
-  heading: "Roles that fit your lines",
-  loading: "Finding the roles.",
-  failed: "The roles did not load.",
-  retry: "Retry",
-  held: (labels: string) => `Your lines fit the roles you already hold: ${labels}.`,
-  open: "Open roles on the chart, best fit first.",
-  noneOpen: "No role is open on the chart right now.",
-  gap: (circle: string, line: number) => `Why you: nobody else in ${circle} holds line ${line} (${lineWord(line)}) yet.`,
-  suits: (character: string) => `Why you: it suits ${character}.`,
-  both: (circle: string, line: number, character: string) =>
-    `Why you: nobody else in ${circle} holds line ${line} (${lineWord(line)}) yet, and it suits ${character}.`,
-  openNow: "Why you: it is open now.",
-  read: "Read the role",
-  every: "See every role",
-  characters: "Roles that fit your characters",
+  get heading() {
+    return i18n._(msg({ message: "Roles that fit your lines", context: "roles for your lines, section heading" }));
+  },
+  get loading() {
+    return i18n._(msg({ message: "Finding the roles.", context: "roles for your lines, while loading" }));
+  },
+  get failed() {
+    return i18n._(msg({ message: "The roles did not load.", context: "roles for your lines, when the read failed" }));
+  },
+  get retry() {
+    return i18n._(msg({ message: "Retry", context: "roles for your lines, button that reads the roles again" }));
+  },
+  held: (labels: string) => i18n._(msg({ message: `Your lines fit the roles you already hold: ${labels}.`, context: "roles for your lines, the roles you hold that fit" })),
+  get open() {
+    return i18n._(msg({ message: "Open roles on the chart, best fit first.", context: "roles for your lines, line above the open roles" }));
+  },
+  get noneOpen() {
+    return i18n._(msg({ message: "No role is open on the chart right now.", context: "roles for your lines, when no role is open" }));
+  },
+  gap: (circle: string, line: number) => {
+    const word = lineWord(line);
+    return i18n._(msg({ message: `Why you: nobody else in ${circle} holds line ${line} (${word}) yet.`, context: "roles for your lines, why a role fits, a line the circle lacks" }));
+  },
+  suits: (character: string) => i18n._(msg({ message: `Why you: it suits ${character}.`, context: "roles for your lines, why a role fits, it suits a character" })),
+  both: (circle: string, line: number, character: string) => {
+    const word = lineWord(line);
+    return i18n._(msg({ message: `Why you: nobody else in ${circle} holds line ${line} (${word}) yet, and it suits ${character}.`, context: "roles for your lines, why a role fits, a line the circle lacks and a character" }));
+  },
+  get openNow() {
+    return i18n._(msg({ message: "Why you: it is open now.", context: "roles for your lines, why a role is listed when it fits nothing else" }));
+  },
+  get read() {
+    return i18n._(msg({ message: "Read the role", context: "roles for your lines, link to one role" }));
+  },
+  get every() {
+    return i18n._(msg({ message: "See every role", context: "roles for your lines, link to the Roles page" }));
+  },
+  get characters() {
+    return i18n._(msg({ message: "Roles that fit your characters", context: "roles for your lines, link to the character page" }));
+  },
 } as const;
 
 export interface LineFit {
@@ -157,6 +186,7 @@ async function readMyCharacters(): Promise<Array<{ key: string; name: string }>>
 }
 
 export default function RolesForYourLines({ me, lines }: { me: string; lines: readonly number[] }) {
+  useLingui(); // redraws the words below when the language changes
   const [org, setOrg] = useState<{ roles?: any[]; circles?: any[] } | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [charactersServed, setCharacters] = useState<Array<{ key: string; name: string }>>([]);

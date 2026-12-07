@@ -127,14 +127,14 @@ export function CanvasSuggestionForm({ payload, onSent }: { payload: BlockFrames
       const r = await fetch("/api/canvas/proposals", { method: "POST", headers: headers(), body: JSON.stringify(body) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
-        setError(refusalText(d, "That suggestion was not kept."));
+        setError(refusalText(d, t({ message: "That suggestion was not kept.", context: "canvas suggestion form, refused save" })));
         return;
       }
       setF(EMPTY_FIELDS);
       setValues({});
       onSent();
     } catch {
-      setError("That suggestion did not reach the server, so nothing was kept.");
+      setError(t({ message: "That suggestion did not reach the server, so nothing was kept.", context: "canvas suggestion form, network failure" }));
     } finally {
       setBusy(false);
     }
@@ -349,8 +349,8 @@ export function CanvasSuggestionForm({ payload, onSent }: { payload: BlockFrames
           </span>
           <span className={hint}>
             {payload.servesPurpose.requiredToday
-              ? `Needed here: this changes how the village works. One line of at least ${ALIGNMENT_MIN_WORDS} words, which everyone reads beside the suggestion.`
-              : "Welcome, and not needed until the village writes its governing purpose statement."}
+              ? t({ message: `Needed here: this changes how the village works. One line of at least ${ALIGNMENT_MIN_WORDS} words, which everyone reads beside the suggestion.`, context: "canvas suggestion form, hint under the governing purpose field when it is required" })
+              : t({ message: "Welcome, and not needed until the village writes its governing purpose statement.", context: "canvas suggestion form, hint under the governing purpose field when it is optional" })}
           </span>
           <VoiceArea value={f.servesPurpose} onValue={(v) => set({ servesPurpose: v })}>
           <textarea value={f.servesPurpose} onChange={(e) => set({ servesPurpose: e.target.value })} className={area} rows={2} />
@@ -365,7 +365,7 @@ export function CanvasSuggestionForm({ payload, onSent }: { payload: BlockFrames
       )}
 
       <button type="submit" disabled={busy} className="min-h-[44px] rounded-lg bg-teal-deep px-4 text-sm font-semibold text-white disabled:opacity-60">
-        {busy ? "Sending" : "Send this suggestion"}
+        {busy ? t({ message: "Sending", context: "canvas suggestion form, submit button while sending" }) : t({ message: "Send this suggestion", context: "canvas suggestion form, submit button" })}
       </button>
     </form>
   );

@@ -1,0 +1,1948 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/VillagePlans.tsx
+msgctxt "season, everyone's plans panel: heading over the members who have not filed"
+msgid "Not filed yet"
+msgstr "Aún sin presentar"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/VillagePlans.tsx
+msgctxt "season, everyone's plans panel: how many have filed their season"
+msgid "{n} of {of} have filed"
+msgstr "{n} de {of} ya presentaron"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/VillagePlans.tsx
+msgctxt "season, everyone's plans panel: no season is open"
+msgid "There is no season to plan yet."
+msgstr "Aún no hay una temporada para planificar."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/VillagePlans.tsx
+msgctxt "season, everyone's plans panel: shown to a guest"
+msgid "Members read the village's season plans."
+msgstr "Los miembros leen los planes de temporada de la aldea."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/VillagePlans.tsx
+msgctxt "season, everyone's plans panel: small heading above the title"
+msgid "Everyone's plans"
+msgstr "Los planes de todos"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/VillagePlans.tsx
+msgctxt "season, everyone's plans panel: the planning window, two dates"
+msgid "Planning runs from {from} to {to}."
+msgstr "La planificación va del {from} al {to}."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/VillagePlans.tsx
+msgctxt "season, everyone's plans panel: title"
+msgid "The village's season"
+msgstr "La temporada de la aldea"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/VillagePlans.tsx
+msgctxt "season, everyone's plans panel: when nobody is left"
+msgid "Everyone has filed."
+msgstr "Todos ya presentaron."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/VillagePlans.tsx
+msgctxt "season, everyone's plans panel: when planning opens"
+msgid "Planning opens one moon before the next season starts."
+msgstr "La planificación se abre una luna antes de que empiece la próxima temporada."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/VillagePlans.tsx
+msgctxt "season, everyone's plans panel: why it is for members, shown to a guest"
+msgid "Each plan names the roles people hold and ask for, so this opens at the member rung."
+msgstr "Cada plan nombra los roles que las personas tienen y piden, así que esto se abre en el peldaño de miembro."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: add"
+msgid "Add"
+msgstr "Agregar"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: add measure"
+msgid "Add a measure"
+msgstr "Agregar una medida"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: add named"
+msgid "Add {measure}"
+msgstr "Agregar {measure}"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: added"
+msgid "Added"
+msgstr "Agregada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: aim"
+msgid "Your aim"
+msgstr "Su objetivo"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: aim help"
+msgid "What will be true at the end of the season because of you."
+msgstr "Lo que será cierto al final de la temporada gracias a usted."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: applications heading"
+msgid "Your proposals this season"
+msgstr "Sus propuestas de esta temporada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: apply"
+msgid "Make a proposal for a role"
+msgstr "Hacer una propuesta para un rol"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: apply for measures"
+msgid "Make a proposal for a role to see measures from its role."
+msgstr "Haga una propuesta para un rol y verá las medidas de ese rol."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: apply heading"
+msgid "Make a proposal for a role"
+msgstr "Hacer una propuesta para un rol"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: apply line"
+msgid "Ask the village for any role on the chart. You pick up to three in one proposal."
+msgstr "Pídale a la aldea cualquier rol del organigrama. Puede elegir hasta tres en una propuesta."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: apply members only"
+msgid "Proposing for a role opens at the member rung. Once you reach it, you can make a proposal here."
+msgstr "Proponer para un rol se abre en el peldaño de miembro. Cuando llegue a él, podrá hacer una propuesta aquí."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: carry on"
+msgid "Carry on"
+msgstr "Continuar"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: carrying on"
+msgid "You asked to carry on"
+msgstr "Usted pidió continuar"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: changed"
+msgid "You have changes that are not filed yet."
+msgstr "Tiene cambios que aún no se han presentado."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: closed"
+msgid "The window has closed. You can still file."
+msgstr "La ventana se cerró. Todavía puede presentar su plan."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: commons eyebrow"
+msgid "What we tend together"
+msgstr "Lo que cuidamos juntos"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: commons heading"
+msgid "The commons"
+msgstr "Los bienes comunes"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: fewest"
+msgid "Fewest"
+msgstr "Mínimo"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: file"
+msgid "File my season"
+msgstr "Presentar mi temporada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: filed now"
+msgid "Filed. The village can read your season."
+msgstr "Presentado. La aldea puede leer su temporada."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: from answers for"
+msgid "What it answers for"
+msgstr "De qué responde"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: from roles"
+msgid "From your roles"
+msgstr "De sus roles"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: from roles line"
+msgid "Add one, then set your own target."
+msgstr "Agregue una y luego fije su propia meta."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: from terms"
+msgid "From its terms"
+msgstr "De sus términos"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: hand back"
+msgid "Hand it back"
+msgstr "Devolverlo"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: handing back line"
+msgid "You hand this role back when the season turns."
+msgstr "Usted devuelve este rol cuando cambie la temporada."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: held through"
+msgid "You hold it through your application"
+msgstr "Usted lo tiene por medio de su solicitud"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: measure"
+msgid "Measure"
+msgstr "Medida"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: measures"
+msgid "How you measure your work"
+msgstr "Cómo mide su trabajo"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: most"
+msgid "Most"
+msgstr "Máximo"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: no role measures"
+msgid "Your roles do not list what they answer for yet."
+msgstr "Sus roles aún no indican de qué responden."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: no roles"
+msgid "You hold no roles yet."
+msgstr "Aún no tiene roles."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: no season"
+msgid "There is no season to plan yet."
+msgstr "Aún no hay una temporada para planificar."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: no season line"
+msgid "Planning opens one moon before the next season starts. You will get a notice."
+msgstr "La planificación se abre una luna antes de que empiece la próxima temporada. Usted recibirá un aviso."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: not filed"
+msgid "Not filed yet."
+msgstr "Aún sin presentar."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: not sure"
+msgid "Not sure"
+msgstr "No lo sé"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: part heading"
+msgid "Your part"
+msgstr "Su parte"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: part line"
+msgid "What you will do this season. You file it. Nobody votes on it."
+msgstr "Lo que hará esta temporada. Usted lo presenta. Nadie vota sobre ello."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: pick up to"
+msgid "Pick up to {measuresMax}."
+msgstr "Elija hasta {measuresMax}."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: quests"
+msgid "Quests a moon"
+msgstr "Misiones por luna"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: remove measure"
+msgid "Remove this measure"
+msgstr "Quitar esta medida"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: roles heading"
+msgid "Your roles"
+msgstr "Sus roles"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: save"
+msgid "Save"
+msgstr "Guardar"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: saved"
+msgid "Saved."
+msgstr "Guardado."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: suggested"
+msgid "Suggested. Saved when you save."
+msgstr "Sugerido. Se guarda cuando usted guarde."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: target"
+msgid "Target"
+msgstr "Meta"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: terms target"
+msgid "Aims for {target}."
+msgstr "Apunta a {target}."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: the plan was filed, on a day"
+msgid "Filed on {day}."
+msgstr "Presentado el {day}."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: the planning window is not open yet, opens on a day"
+msgid "Opens on {day}."
+msgstr "Se abre el {day}."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: the planning window is open, until a day"
+msgid "Open until {day}."
+msgstr "Abierto hasta el {day}."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/season/YourPlan.tsx
+msgctxt "season, your plan tab: this moon"
+msgid "Done this moon"
+msgstr "Hecho esta luna"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: a circle picked into the season that has not proposed"
+msgid "{circle} has not proposed to take part in this season yet, so it is not counted among the circles taking part."
+msgstr "{circle} aún no ha propuesto participar en esta temporada, así que no cuenta entre los círculos que participan."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: a circle picked into the season that is on the waitlist"
+msgid "{circle} is on the season's waitlist. It counts among the circles taking part when a place opens."
+msgstr "{circle} está en la lista de espera de la temporada. Cuenta entre los círculos que participan cuando se abra un lugar."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: a circle picked into the season whose place awaits a decision"
+msgid "{circle}'s place in this season is waiting for a decision. It counts among the circles taking part once it is placed."
+msgstr "El lugar de {circle} en esta temporada está esperando una decisión. Cuenta entre los círculos que participan cuando se le asigne un lugar."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: a circle picked into the season whose place is being voted on"
+msgid "{circle}'s place in this season is being voted on. It counts among the circles taking part once the vote passes."
+msgstr "El lugar de {circle} en esta temporada se está votando. Cuenta entre los círculos que participan cuando pase la votación."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: a gathering's circles going, no cap"
+msgid "{going} circles"
+msgstr "{going} círculos"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: a gathering's circles going, of the cap"
+msgid "{going} of {cap} circles"
+msgstr "{going} de {cap} círculos"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: a gathering's circles going, the cap reached"
+msgid "Full · {going} of {cap} circles"
+msgstr "Completo · {going} de {cap} círculos"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: a note under the gatherings, no cap"
+msgid "Each gathering sets how many circles it can hold."
+msgstr "Cada encuentro define cuántos círculos puede recibir."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: a note under the gatherings, with the cap"
+msgid "Each gathering sets how many circles it can hold. When {cap} circles take part, new circles join the season's waitlist."
+msgstr "Cada encuentro define cuántos círculos puede recibir. Cuando participen {cap} círculos, los nuevos círculos pasan a la lista de espera de la temporada."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: any circle"
+msgid "Any circle"
+msgstr "Cualquier círculo"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: any circle line"
+msgid "Whoever picks for any circle can pick you."
+msgstr "Quien elija por cualquier círculo puede elegirlo a usted."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: apply"
+msgid "Make a proposal for this season"
+msgstr "Hacer una propuesta para esta temporada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: apply cta"
+msgid "Make a proposal for the season"
+msgstr "Hacer una propuesta para la temporada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: bring yours"
+msgid "Bring your own circle"
+msgstr "Traiga su propio círculo"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: bring yours line"
+msgid "A circle proposes to take part, one season at a time."
+msgstr "Un círculo propone participar, una temporada a la vez."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: circles taking part"
+msgid "Circles taking part"
+msgstr "Círculos que participan"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: done"
+msgid "done"
+msgstr "hecho"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: failed"
+msgid "That did not go through. Try again."
+msgstr "Eso no se pudo completar. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: fresh"
+msgid "Every season starts fresh. Next season, make a proposal again and that season's pickers choose again."
+msgstr "Cada temporada empieza de cero. La próxima temporada, haga una propuesta otra vez y quienes eligen de esa temporada escogen de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: gatherings"
+msgid "Gatherings"
+msgstr "Encuentros"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: goals empty"
+msgid "The season's goals are set in Admin, Season."
+msgstr "Las metas de la temporada se fijan en Admin, Temporada."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: how many circles are taking part, of the cap"
+msgid "{n} of {cap}"
+msgstr "{n} de {cap}"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: how many have applied"
+msgid "{wanted} applied"
+msgstr "{wanted} se postularon"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: how many places a circle has"
+msgid "{spots} spots"
+msgstr "{spots} lugares"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: is going"
+msgid "{circle} is going"
+msgstr "{circle} asistirá"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: loading"
+msgid "Reading the season"
+msgstr "Leyendo la temporada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: members only"
+msgid "Members see who takes part each season."
+msgstr "Los miembros ven quiénes participan cada temporada."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: next season"
+msgid "Next season's teams"
+msgstr "Los equipos de la próxima temporada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: next season line"
+msgid "Every season starts fresh. Apply, and each circle's picker chooses that season's team from everyone who applied."
+msgstr "Cada temporada empieza de cero. Postúlese, y quien elige por cada círculo escoge el equipo de esa temporada entre todas las personas que se postularon."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: no applicants"
+msgid "Nobody has applied yet."
+msgstr "Nadie se ha postulado todavía."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: no season"
+msgid "There is no season open yet. The village's seasons are dated in Admin, Season."
+msgstr "Aún no hay una temporada abierta. Las temporadas de la aldea se fechan en Admin, Temporada."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: path line"
+msgid "What it asks first."
+msgstr "Lo que pide primero."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: path title"
+msgid "{role}'s path"
+msgstr "El camino de {role}"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: pick"
+msgid "Pick"
+msgstr "Elegir"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: picked"
+msgid "Picked"
+msgstr "Elegido"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: picked elsewhere"
+msgid "Picked"
+msgstr "Elegido"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: picked line"
+msgid "{who} picked you for {circle}."
+msgstr "{who} lo eligió a usted para {circle}."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: picked stamp"
+msgid "In this season"
+msgstr "En esta temporada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: propose"
+msgid "Propose {circle}"
+msgstr "Proponer a {circle}"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: release"
+msgid "Release"
+msgstr "Soltar"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: save spots"
+msgid "Save"
+msgstr "Guardar"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: see circles"
+msgid "See every circle this season"
+msgstr "Ver todos los círculos de esta temporada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: sign up"
+msgid "Sign {circle} up"
+msgstr "Inscribir a {circle}"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: spots"
+msgid "Spots this season (blank for no limit)"
+msgstr "Lugares esta temporada (en blanco para sin límite)"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: step applied"
+msgid "Applied"
+msgstr "Postulado"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: step in"
+msgid "You're in"
+msgstr "Usted está dentro"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: step picks"
+msgid "The picker picks"
+msgstr "Quien elige decide"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: take out"
+msgid "Take {circle} out"
+msgstr "Sacar a {circle}"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: taking part"
+msgid "taking part"
+msgstr "participando"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: team of"
+msgid "team of {n}"
+msgstr "equipo de {n}"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: this season"
+msgid "This season"
+msgstr "Esta temporada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: underway"
+msgid "underway"
+msgstr "en curso"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: update"
+msgid "Update my proposal"
+msgstr "Actualizar mi propuesta"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: waitlist line"
+msgid "on the waitlist for {circle}. When a place opens, the waitlist is asked in order."
+msgstr "en lista de espera para {circle}. Cuando se abre un lugar, se consulta a la lista de espera en orden."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: who picks for a circle, a role and its holders"
+msgid "{holders} picks"
+msgstr "{holders} elige"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: who picks for a circle, when the role is not named"
+msgid "Its role holders pick"
+msgstr "Quienes tienen su rol eligen"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: withdraw"
+msgid "Withdraw"
+msgstr "Retirar"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: words label"
+msgid "What you bring this season (optional)"
+msgstr "Lo que aporta esta temporada (opcional)"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: you pick"
+msgid "You pick for {circle}"
+msgstr "Usted elige para {circle}"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: your application"
+msgid "Your proposal"
+msgstr "Su propuesta"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, join the season screens: youre in"
+msgid "You're in this season!"
+msgstr "¡Usted está dentro de esta temporada!"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, the path to a role page: apply"
+msgid "Apply to hold {role}"
+msgstr "Postularse para el rol de {role}"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, the path to a role page: apply line"
+msgid "after the rest"
+msgstr "después del resto"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, the path to a role page: apply now"
+msgid "Make a proposal now"
+msgstr "Hacer una propuesta ahora"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, the path to a role page: done"
+msgid "done"
+msgstr "hecho"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, the path to a role page: eyebrow"
+msgid "The path to a role"
+msgstr "El camino a un rol"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, the path to a role page: holds it now"
+msgid "Holds it now"
+msgstr "Lo tiene actualmente"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, the path to a role page: loading"
+msgid "Reading the path"
+msgstr "Leyendo el camino"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, the path to a role page: nobody holds"
+msgid "Nobody holds it right now."
+msgstr "Nadie lo tiene ahora mismo."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, the path to a role page: not found"
+msgid "There is no role by that id."
+msgstr "No hay ningún rol con ese identificador."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, the path to a role page: nothing asked"
+msgid "This role asks for nothing first. Apply when you're ready."
+msgstr "Este rol no pide nada primero. Postúlese cuando lo desee."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, the path to a role page: paid"
+msgid "Paid"
+msgstr "Pagado"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, the path to a role page: pay"
+msgid "Pay for {name}"
+msgstr "Pagar por {name}"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, the path to a role page: see circles"
+msgid "See every circle this season"
+msgstr "Ver todos los círculos de esta temporada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, the path to a role page: steps"
+msgid "The steps"
+msgstr "Los pasos"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, the path to a role page: title"
+msgid "The {role}'s path"
+msgstr "El camino de {role}"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, the path to a role page: way there"
+msgid "Your way there"
+msgstr "Su camino hacia allí"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, the three steps: the first, after \"Applied\""
+msgid "sent"
+msgstr "enviado"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, the three steps: the last, after \"You're in\""
+msgid "this season"
+msgstr "esta temporada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlaces/seasonApi.ts
+msgctxt "season places, the three steps: the second, after \"The picker picks\""
+msgid "from everyone who applied"
+msgstr "de todas las personas que se postularon"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/PlanCard.tsx
+msgctxt "season plan card: aim"
+msgid "Aim"
+msgstr "Objetivo"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/PlanCard.tsx
+msgctxt "season plan card: applied"
+msgid "Asked the village"
+msgstr "Pidió a la aldea"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/PlanCard.tsx
+msgctxt "season plan card: changed"
+msgid "Has changes not filed yet"
+msgstr "Tiene cambios sin presentar"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/PlanCard.tsx
+msgctxt "season plan card: done when"
+msgid "Done when"
+msgstr "Hecho cuando"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/PlanCard.tsx
+msgctxt "season plan card: filed"
+msgid "Filed"
+msgstr "Presentado"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/PlanCard.tsx
+msgctxt "season plan card: hands back"
+msgid "Hands back"
+msgstr "Devuelve"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/PlanCard.tsx
+msgctxt "season plan card: holds"
+msgid "Holds"
+msgstr "Tiene"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/PlanCard.tsx
+msgctxt "season plan card: how it helps"
+msgid "How it helps"
+msgstr "Cómo ayuda"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/PlanCard.tsx
+msgctxt "season plan card: measures"
+msgid "Measures"
+msgstr "Medidas"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/PlanCard.tsx
+msgctxt "season plan card: no roles"
+msgid "No roles yet."
+msgstr "Aún sin roles."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/PlanCard.tsx
+msgctxt "season plan card: not filed"
+msgid "Not filed yet"
+msgstr "Aún sin presentar"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/PlanCard.tsx
+msgctxt "season plan card: seasonal goals"
+msgid "Seasonal goals"
+msgstr "Metas de temporada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/PlanCard.tsx
+msgctxt "season plan card: serves"
+msgid "Serves"
+msgstr "Sirve a"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/PlanCard.tsx
+msgctxt "season plan card: this moon"
+msgid "This moon"
+msgstr "Esta luna"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/SeasonGoalsFields.tsx
+msgctxt "season plan form, a seasonal goal's title field label"
+msgid "Goal"
+msgstr "Meta"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/SeasonGoalsFields.tsx
+msgctxt "season plan form, season goals: add goal"
+msgid "Add a seasonal goal"
+msgstr "Agregar una meta de temporada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/SeasonGoalsFields.tsx
+msgctxt "season plan form, season goals: done when"
+msgid "Done when"
+msgstr "Hecho cuando"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/SeasonGoalsFields.tsx
+msgctxt "season plan form, season goals: how it helps"
+msgid "How it helps"
+msgstr "Cómo ayuda"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/SeasonGoalsFields.tsx
+msgctxt "season plan form, season goals: how it helps for"
+msgid "How it helps: {goal}"
+msgstr "Cómo ayuda: {goal}"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/SeasonGoalsFields.tsx
+msgctxt "season plan form, season goals: remove goal"
+msgid "Remove seasonal goal {n}"
+msgstr "Quitar la meta de temporada {n}"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/SeasonGoalsFields.tsx
+msgctxt "season plan form, season goals: seasonal heading"
+msgid "Seasonal goals"
+msgstr "Metas de temporada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/SeasonGoalsFields.tsx
+msgctxt "season plan form, season goals: seasonal lede"
+msgid "One to three bigger goals for the whole season. Each moon's tasks build toward them."
+msgstr "De una a tres metas más grandes para toda la temporada. Las tareas de cada luna se encaminan hacia ellas."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/SeasonGoalsFields.tsx
+msgctxt "season plan form, season goals: serves heading"
+msgid "The season goals you serve"
+msgstr "Las metas de temporada a las que usted sirve"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/SeasonGoalsFields.tsx
+msgctxt "season plan form, season goals: serves line"
+msgid "Tick each goal your work this season helps."
+msgstr "Marque cada meta a la que su trabajo ayuda esta temporada."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/seasonPlansApi.ts
+msgctxt "season plans: a read or save failed and the server gave no reason"
+msgid "Something went wrong. Try again"
+msgstr "Algo salió mal. Intente de nuevo"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonPlans/seasonPlansApi.ts
+msgctxt "season plans: a read or save got no answer from the network"
+msgid "Nothing answered. Check your connection and try again"
+msgstr "Nadie respondió. Revise su conexión e intente de nuevo"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummaryCard.tsx
+msgctxt "season summary card: beside a heading the member left out of the shared picture"
+msgid "Only you see this"
+msgstr "Solo usted ve esto"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummaryCard.tsx
+msgctxt "season summary card: cash, an amount earned and an amount paid so far"
+msgid "<0>{earnedAmount}</0> earned, {paidAmount} paid so far"
+msgstr "<0>{earnedAmount}</0> ganados, {paidAmount} pagados hasta ahora"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummaryCard.tsx
+msgctxt "season summary card: closing line"
+msgid "Thank you for the season"
+msgstr "Gracias por la temporada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummaryCard.tsx
+msgctxt "season summary card: heading over the badges"
+msgid "Badges"
+msgstr "Insignias"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummaryCard.tsx
+msgctxt "season summary card: heading over the money earned and paid"
+msgid "Cash"
+msgstr "Efectivo"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummaryCard.tsx
+msgctxt "season summary card: heading over the roles and work the member carried"
+msgid "What you carried"
+msgstr "Lo que usted llevó"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummaryCard.tsx
+msgctxt "season summary card: heading over the tokens earned"
+msgid "What you earned"
+msgstr "Lo que ganó"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummaryCard.tsx
+msgctxt "season summary card: thanks notes sent to some people, and the number received"
+msgid "You sent {sentNotes, plural, one {# note} other {# notes}} to {people, plural, one {# person} other {# people}}, and received {receivedNotes}."
+msgstr "Usted envió {sentNotes, plural, one {# nota} other {# notas}} a {people, plural, one {# persona} other {# personas}}, y recibió {receivedNotes}."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummaryCard.tsx
+msgctxt "season summary card: thanks notes sent, and the number received"
+msgid "You sent {sentNotes, plural, one {# note} other {# notes}}, and received {receivedNotes}."
+msgstr "Usted envió {sentNotes, plural, one {# nota} other {# notas}}, y recibió {receivedNotes}."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummaryCard.tsx
+msgctxt "season summary card: title, the member's first name"
+msgid "{who}'s season"
+msgstr "La temporada de {who}"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummaryCard.tsx
+msgctxt "season summary card: title, when the member has no name"
+msgid "Your season"
+msgstr "Su temporada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummaryCard.tsx
+msgctxt "season summary card: under the title while the season is open"
+msgid "This season is still running. The summary so far."
+msgstr "Esta temporada sigue en curso. Este es el resumen hasta ahora."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummaryCard.tsx
+msgctxt "season summary card: when nothing was recorded for the member"
+msgid "Nothing was recorded for you in this season. The next one is yours to fill."
+msgstr "No se registró nada para usted en esta temporada. La próxima es suya para llenar."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummarySection.tsx
+msgctxt "season summary section: after a season's name in the picker while it is still open"
+msgid "(running)"
+msgstr "(en curso)"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummarySection.tsx
+msgctxt "season summary section: label of the season picker"
+msgid "Season"
+msgstr "Temporada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummarySection.tsx
+msgctxt "season summary section: saving the picture failed"
+msgid "This browser could not make the picture."
+msgstr "Este navegador no pudo crear la imagen."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummarySection.tsx
+msgctxt "season summary section: sharing the picture is not possible here"
+msgid "This device cannot share a picture. Save it instead."
+msgstr "Este dispositivo no puede compartir una imagen. Guárdela en su lugar."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummarySection.tsx
+msgctxt "season summary section: the picture was saved"
+msgid "Saved. Post it wherever you like."
+msgstr "Guardada. Publíquela donde quiera."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummarySection.tsx
+msgctxt "season summary section: the profile link was copied"
+msgid "Link copied."
+msgstr "Enlace copiado."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummarySection.tsx
+msgctxt "season summary section: the title handed to the share sheet, the season name first"
+msgid "{seasonName}, summed up"
+msgstr "{seasonName}, en resumen"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummarySection.tsx
+msgctxt "season summary section: tick box, share the cash in the picture"
+msgid "Cash"
+msgstr "Efectivo"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/seasonSummary/SeasonSummarySection.tsx
+msgctxt "season summary section: tick box, share the tokens earned in the picture"
+msgid "What I earned"
+msgstr "Lo que gané"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/CardInvite.tsx
+msgctxt "session card invitation: saving the member's yes failed"
+msgid "That did not save. Try again."
+msgstr "Eso no se guardó. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/CardInvite.tsx
+msgctxt "session card, the invitation to be read: birth"
+msgid "Your birth details never leave this device."
+msgstr "Sus datos de nacimiento nunca salen de este dispositivo."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/CardInvite.tsx
+msgctxt "session card, the invitation to be read: change"
+msgid "You can change any of these in your Gene Keys controls."
+msgstr "Puede cambiar cualquiera de estos en sus controles de Gene Keys."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/CardInvite.tsx
+msgctxt "session card, the invitation to be read: done"
+msgid "You are in. The next card reads you too."
+msgstr "Usted está dentro. La próxima carta también lo lee a usted."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/CardInvite.tsx
+msgctxt "session card, the invitation to be read: find lines"
+msgid "Find my Gene Keys, Human Design and astrology"
+msgstr "Encontrar mis Gene Keys, mi Diseño Humano y mi astrología"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/CardInvite.tsx
+msgctxt "session card, the invitation to be read: lede"
+msgid "The room pulled a card. It reads today's sky and the Gene Keys and Human Design lines of everyone who says yes. Would you like to be read too?"
+msgstr "La sala sacó una carta. Lee el cielo de hoy y las líneas de Gene Keys y Diseño Humano de todas las personas que dicen que sí. ¿Le gustaría que también lo lean a usted?"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/CardInvite.tsx
+msgctxt "session card, the invitation to be read: next card"
+msgid "You are read from the next card. This one stays as it was pulled."
+msgstr "Se le leerá desde la próxima carta. Esta queda como se sacó."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/CardInvite.tsx
+msgctxt "session card, the invitation to be read: no lines"
+msgid "The room pulled a card. It reads today's sky and the Gene Keys and Human Design lines of everyone who says yes. Find yours, and your own Sun and Moon signs, in a few minutes, then come back to this room."
+msgstr "La sala sacó una carta. Lee el cielo de hoy y las líneas de Gene Keys y Diseño Humano de todas las personas que dicen que sí. Encuentre las suyas, y sus propios signos de Sol y Luna, en unos minutos, y luego vuelva a esta sala."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/CardInvite.tsx
+msgctxt "session card, the invitation to be read: not today"
+msgid "Not today"
+msgstr "Hoy no"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/CardInvite.tsx
+msgctxt "session card, the invitation to be read: one thing saying yes turns on, session cards read the member"
+msgid "Session cards read you. Your own line is private to you until you share it with the room."
+msgstr "Las cartas de sesión lo leen a usted. Su propia línea es privada hasta que usted la comparta con la sala."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/CardInvite.tsx
+msgctxt "session card, the invitation to be read: one thing saying yes turns on, the guide may use the lines, said with the guide's name"
+msgid "{name} may use your lines, to shape what it suggests and to weave the card."
+msgstr "{name} puede usar sus líneas para dar forma a lo que sugiere y para tejer la carta."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/CardInvite.tsx
+msgctxt "session card, the invitation to be read: one thing saying yes turns on, the lines shown"
+msgid "Your lines are shown on your profile, in your circle and on your role applications."
+msgstr "Sus líneas se muestran en su perfil, en su círculo y en sus solicitudes de rol."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/CardInvite.tsx
+msgctxt "session card, the invitation to be read: title"
+msgid "A card is on the table"
+msgstr "Hay una carta sobre la mesa"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/CardInvite.tsx
+msgctxt "session card, the invitation to be read: turns on"
+msgid "Saying yes turns on:"
+msgstr "Al decir que sí se activa:"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/CardInvite.tsx
+msgctxt "session card, the invitation to be read: yes"
+msgid "Yes, read me"
+msgstr "Sí, léanme"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "pull a card panel: pulling or sharing a card failed"
+msgid "That did not work. Try again."
+msgstr "Eso no funcionó. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: button that parks a way to hold for next time"
+msgid "Park for next time"
+msgstr "Guardar para la próxima vez"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: button that pulls another card"
+msgid "Pull another"
+msgstr "Sacar otra"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: button that pulls the first card"
+msgid "Pull a card"
+msgstr "Saque una carta"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: button to the earlier card"
+msgid "Earlier card"
+msgstr "Carta anterior"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: button to the newer card"
+msgid "Newer card"
+msgstr "Carta más reciente"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: heading"
+msgid "Pull a card"
+msgstr "Saque una carta"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: keep mine"
+msgid "Keep mine private"
+msgstr "Mantener la mía privada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: label before the names of the people who shared"
+msgid "Shared by"
+msgstr "Compartido por"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: label over the reading for the member"
+msgid "For you"
+msgstr "Para usted"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: lede"
+msgid "Optional. Today's sky and the people here, read together. A lens for being present: take what is useful."
+msgstr "Opcional. El cielo de hoy y las personas que están aquí, leídos juntos. Una lente para estar presente: tome lo que le sirva."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: plain"
+msgid "Read from today's sky and the lines of the people here."
+msgstr "Leída desde el cielo de hoy y las líneas de las personas que están aquí."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: private mine"
+msgid "Only you see this."
+msgstr "Solo usted ve esto."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: pulling"
+msgid "Reading the sky"
+msgstr "Leyendo el cielo"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: read next"
+msgid "This card was read before you joined in. The next card reads you."
+msgstr "Esta carta se leyó antes de que usted se uniera. La próxima carta lo lee a usted."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: share mine"
+msgid "Share mine with the room"
+msgstr "Compartir la mía con la sala"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: shared mine"
+msgid "Shared with the room."
+msgstr "Compartida con la sala."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: shown once ways are parked"
+msgid "Parked for next time."
+msgstr "Guardada para la próxima vez."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: under a card the village guide wove, said with the guide's name"
+msgid "Woven by {name} from today's sky and the lines of the people here."
+msgstr "Tejida por {name} a partir del cielo de hoy y las líneas de las personas que están aquí."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: ways to hold"
+msgid "Ways to hold today"
+msgstr "Maneras de sostener el día"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: why the card did not read the member, cards never asked"
+msgid "Say yes to session cards in your Gene Keys controls and the next card will read you too."
+msgstr "Diga que sí a las cartas de sesión en sus controles de Gene Keys y la próxima carta también lo leerá a usted."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: why the card did not read the member, lines hidden"
+msgid "Your lines are hidden, so the card welcomes you by name and reads nothing of yours."
+msgstr "Sus líneas están ocultas, así que la carta le da la bienvenida por su nombre y no lee nada de lo suyo."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: why the card did not read the member, no lines yet"
+msgid "Find your Gene Keys, Human Design and astrology, and the next card will read you too."
+msgstr "Encuentre sus Gene Keys, su Diseño Humano y su astrología, y la próxima carta también lo leerá a usted."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: why the card did not read the member, the guide is not allowed to use the lines, said with the guide's name"
+msgid "Let {name} use your lines and the next card will read you too."
+msgstr "Deje que {name} use sus líneas y la próxima carta también lo leerá a usted."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/sessionCard/PullACard.tsx
+msgctxt "session card, pull a card panel: why the card did not read the member, the member left cards off"
+msgid "You asked to be left out of cards, so the card welcomes you by name."
+msgstr "Usted pidió quedar fuera de las cartas, así que la carta le da la bienvenida por su nombre."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/BridgePanel.tsx
+msgctxt "BridgePanel, p"
+msgid "Notes are {notesWords}."
+msgstr "Las notas están {notesWords}."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/BridgePanel.tsx
+msgctxt "BridgePanel, span"
+msgid "for {roleName}"
+msgstr "para {roleName}"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/BridgePanel.tsx
+msgctxt "feedback bridge panel (steward): a change was refused with no reason given"
+msgid "That did not work."
+msgstr "Eso no funcionó."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/BridgePanel.tsx
+msgctxt "feedback bridge panel (steward): a change was saved"
+msgid "Saved."
+msgstr "Guardado."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/BridgePanel.tsx
+msgctxt "feedback bridge panel (steward): a task handed to a role with no name"
+msgid "a role"
+msgstr "un rol"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/BridgePanel.tsx
+msgctxt "feedback bridge panel (steward): a task with no title, before the reason it needs a look"
+msgid "A task"
+msgstr "Una tarea"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/BridgePanel.tsx
+msgctxt "feedback bridge panel (steward): button, keep the notes here"
+msgid "Hold notes again"
+msgstr "Volver a retener las notas"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/BridgePanel.tsx
+msgctxt "feedback bridge panel (steward): button, send the notes on"
+msgid "Release notes"
+msgstr "Liberar las notas"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/BridgePanel.tsx
+msgctxt "feedback bridge panel (steward): how to test a send end to end"
+msgid "Use Sera's test person, never a real member's owner id. Link a test member to <0>{SERA_TEST_OWNER_ID}</0> in the import above, import, remove one task with a reason, then press Send now. The test person's tasks are Sera's own fixtures."
+msgstr "Use a la persona de prueba de Sera, nunca el id de propietario de un miembro real. Vincule a un miembro de prueba con <0>{SERA_TEST_OWNER_ID}</0> en la importación de arriba, importe, quite una tarea con una razón y luego presione Enviar ahora. Las tareas de la persona de prueba son datos de ejemplo propios de Sera."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/BridgePanel.tsx
+msgctxt "feedback bridge panel (steward): reading the bridge failed"
+msgid "Could not read Organisational Memory. Reload the page to try again."
+msgstr "No se pudo leer la Memoria organizacional. Vuelva a cargar la página para intentarlo de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/BridgePanel.tsx
+msgctxt "feedback bridge panel (steward): sending finished"
+msgid "Done."
+msgstr "Listo."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/BridgePanel.tsx
+msgctxt "feedback bridge panel (steward): the network did not answer, on a change"
+msgid "Could not reach the village."
+msgstr "No se pudo llegar a la aldea."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/BridgePanel.tsx
+msgctxt "feedback bridge panel (steward): the network did not answer, on reading"
+msgid "Could not reach the village."
+msgstr "No se pudo llegar a la aldea."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/BridgePanel.tsx
+msgctxt "feedback bridge panel (steward): the notes switch was changed, held or released"
+msgid "Notes are now {notes}."
+msgstr "Las notas ahora están {notes}."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/BridgePanel.tsx
+msgctxt "feedback bridge panel (steward): the notes switch, notes are kept here"
+msgid "held in the village"
+msgstr "guardadas en la aldea"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/BridgePanel.tsx
+msgctxt "feedback bridge panel (steward): the notes switch, notes are sent on"
+msgid "released to Organisational Memory"
+msgstr "liberadas a la Memoria organizacional"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/BridgePanel.tsx
+msgctxt "feedback bridge panel (steward): the result of reading changes from Organisational Memory"
+msgid "{status}: {created} new, {updated} refreshed, {closed} closed."
+msgstr "{status}: {created} nuevas, {updated} actualizadas, {closed} cerradas."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/BridgePanel.tsx
+msgctxt "feedback bridge panel (steward): while the bridge is read"
+msgid "Reading Organisational Memory..."
+msgstr "Leyendo la Memoria organizacional..."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/ErasePrepPanel.tsx
+msgctxt "erase preparation panel (steward): exporting the tasks was refused"
+msgid "The export did not run."
+msgstr "La exportación no se ejecutó."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/ErasePrepPanel.tsx
+msgctxt "erase preparation panel (steward): first choice of the member menu"
+msgid "Choose a member"
+msgstr "Elija un miembro"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/ErasePrepPanel.tsx
+msgctxt "erase preparation panel (steward): Sera archived the member's tasks"
+msgid "Sera archived {archived} task(s)."
+msgstr "Sera archivó {archived} tarea(s)."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/ErasePrepPanel.tsx
+msgctxt "erase preparation panel (steward): Sera gave no answer to the removal"
+msgid "Sera did not answer."
+msgstr "Sera no respondió."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/ErasePrepPanel.tsx
+msgctxt "erase preparation panel (steward): the export finished"
+msgid "Downloaded. Private detail stays out of a steward's file."
+msgstr "Descargado. Los detalles privados quedan fuera del archivo de un custodio."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/ErasePrepPanel.tsx
+msgctxt "erase preparation panel (steward): the network did not answer"
+msgid "Could not reach the village."
+msgstr "No se pudo llegar a la aldea."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/LibraryImportPanel.tsx
+msgctxt "library import panel (steward): after an import, when the member's list is switched off"
+msgid "Their list is still off; turn it on above."
+msgstr "Su lista sigue desactivada; actívela arriba."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/LibraryImportPanel.tsx
+msgctxt "library import panel (steward): first choice of the member menu"
+msgid "Choose a member"
+msgstr "Elija un miembro"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/LibraryImportPanel.tsx
+msgctxt "library import panel (steward): tasks waiting for an owner"
+msgid "Waiting for an owner: {needOwnerTitles}"
+msgstr "Esperando a un propietario: {needOwnerTitles}"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/LibraryImportPanel.tsx
+msgctxt "library import panel (steward): tasks whose priority was not known, set to the Priority list"
+msgid "Unknown priority, set to Priority: {flaggedTitles}"
+msgstr "Prioridad desconocida, puesta en Prioridad: {flaggedTitles}"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/LibraryImportPanel.tsx
+msgctxt "library import panel (steward): the import was refused with no reason given"
+msgid "That did not run."
+msgstr "Eso no se ejecutó."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/LibraryImportPanel.tsx
+msgctxt "library import panel (steward): the network did not answer, on the import"
+msgid "Could not reach the village."
+msgstr "No se pudo llegar a la aldea."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/LibraryImportPanel.tsx
+msgctxt "library import panel (steward): the network did not answer, on the undo"
+msgid "Could not reach the village."
+msgstr "No se pudo llegar a la aldea."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/LibraryImportPanel.tsx
+msgctxt "library import panel (steward): undoing the import was refused with no reason given"
+msgid "That did not undo."
+msgstr "Eso no se deshizo."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/LibraryImportPanel.tsx
+msgctxt "library import panel (steward): what was pasted could not be read"
+msgid "That is not JSON. Paste Sera's answer as it came, or leave it empty to read from Organisational Memory."
+msgstr "Eso no es JSON. Pegue la respuesta de Sera tal como llegó, o déjelo vacío para leer de la Memoria organizacional."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/LibraryImportPanel.tsx
+msgctxt "LibraryImportPanel, p"
+msgid "Imported: {0} new, {1} refreshed, {2} queued for an owner. Batch {3}.{listOffNote}"
+msgstr "Importado: {0} nuevas, {1} actualizadas, {2} en cola para un propietario. Lote {3}.{listOffNote}"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/PersonalListsPanel.tsx
+msgctxt "personal task lists panel (steward): beside a member, their list is off"
+msgid "List off"
+msgstr "Lista desactivada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/PersonalListsPanel.tsx
+msgctxt "personal task lists panel (steward): beside a member, their list is on"
+msgid "List on"
+msgstr "Lista activada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/PersonalListsPanel.tsx
+msgctxt "personal task lists panel (steward): button, switch a member's list off"
+msgid "Turn off"
+msgstr "Desactivar"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/PersonalListsPanel.tsx
+msgctxt "personal task lists panel (steward): button, switch a member's list on"
+msgid "Turn on"
+msgstr "Activar"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/PersonalListsPanel.tsx
+msgctxt "personal task lists panel (steward): how many members have Your list on"
+msgid "{listsOn} on"
+msgstr "{listsOn} activadas"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/PersonalListsPanel.tsx
+msgctxt "personal task lists panel (steward): reading the access list failed"
+msgid "Could not read whose lists are on."
+msgstr "No se pudo leer de quiénes están activadas las listas."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/PersonalListsPanel.tsx
+msgctxt "personal task lists panel (steward): switching a list was refused with no reason given"
+msgid "That did not save."
+msgstr "Eso no se guardó."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/PersonalListsPanel.tsx
+msgctxt "personal task lists panel (steward): the network did not answer, on a switch"
+msgid "Could not reach the village."
+msgstr "No se pudo llegar a la aldea."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/PersonalListsPanel.tsx
+msgctxt "personal task lists panel (steward): the network did not answer, on reading"
+msgid "Could not reach the village."
+msgstr "No se pudo llegar a la aldea."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/PersonalListsPanel.tsx
+msgctxt "personal task lists panel (steward): while the access list is read"
+msgid "Reading..."
+msgstr "Leyendo..."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/ReasonSheet.tsx
+msgctxt "reason sheet, removing or handing on a task: button, handing on"
+msgid "Hand it on"
+msgstr "Pasarla"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/ReasonSheet.tsx
+msgctxt "reason sheet, removing or handing on a task: button, removing"
+msgid "Remove it"
+msgstr "Quitarla"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/ReasonSheet.tsx
+msgctxt "reason sheet, removing or handing on a task: first choice of the menu of people and roles"
+msgid "Choose a person or a role"
+msgstr "Elija una persona o un rol"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/ReasonSheet.tsx
+msgctxt "reason sheet, removing or handing on a task: legend, handing on"
+msgid "Why hand it on?"
+msgstr "¿Por qué pasarla?"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/ReasonSheet.tsx
+msgctxt "reason sheet, removing or handing on a task: legend, removing"
+msgid "Why remove it?"
+msgstr "¿Por qué quitarla?"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/ReasonSheet.tsx
+msgctxt "reason sheet, removing or handing on a task: the choice that names no task"
+msgid "Don't say"
+msgstr "No decir"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/SeraActionsPanel.tsx
+msgctxt "Sera's actions panel (steward): after the date, the action was refused"
+msgid "refused"
+msgstr "rechazada"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/SeraActionsPanel.tsx
+msgctxt "Sera's actions panel (steward): after the date, the action was undone"
+msgid "undone"
+msgstr "deshecha"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/SeraActionsPanel.tsx
+msgctxt "Sera's actions panel (steward): an action was undone"
+msgid "Put back."
+msgstr "Restaurado."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/SeraActionsPanel.tsx
+msgctxt "Sera's actions panel (steward): undoing was refused with no reason given"
+msgid "That could not be put back."
+msgstr "Eso no se pudo restaurar."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/SeraActionsPanel.tsx
+msgctxt "Sera's actions panel (steward): what Sera's agent did"
+msgid "Drafted an agenda item"
+msgstr "Redactó un punto de agenda"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/SeraActionsPanel.tsx
+msgctxt "Sera's actions panel (steward): what Sera's agent did"
+msgid "Linked a member to their Sera person"
+msgstr "Vinculó a un miembro con su persona en Sera"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/SeraActionsPanel.tsx
+msgctxt "Sera's actions panel (steward): what Sera's agent did"
+msgid "Suggested a moon item"
+msgstr "Sugirió un elemento de la luna"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/SeraActionsPanel.tsx
+msgctxt "Sera's actions panel (steward): what Sera's agent did"
+msgid "Suggested a task"
+msgstr "Sugirió una tarea"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/SeraActionsPanel.tsx
+msgctxt "Sera's actions panel (steward): what Sera's agent did"
+msgid "Switched a task board"
+msgstr "Cambió un tablero de tareas"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/SeraActionsPanel.tsx
+msgctxt "Sera's actions panel (steward): what Sera's agent did"
+msgid "Undid an action"
+msgstr "Deshizo una acción"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/yourListApi.ts
+msgctxt "your list: a write got no answer from the network"
+msgid "That did not reach the village. Check your connection and try again."
+msgstr "Eso no llegó a la aldea. Revise su conexión e intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/yourListApi.ts
+msgctxt "your list: a write was refused with no reason given"
+msgid "That did not save. Try again."
+msgstr "Eso no se guardó. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: a bulk action was pressed with no reason chosen"
+msgid "Pick a reason."
+msgstr "Elija una razón."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: a task was changed elsewhere, so the list was read again"
+msgid "That task changed somewhere else. Here is the latest."
+msgstr "Esa tarea cambió en otro lugar. Aquí está lo más reciente."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: a task's tick box, read aloud"
+msgid "Select {taskTitle}"
+msgstr "Seleccionar {taskTitle}"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: a task's tier, the lowest one"
+msgid "Not yet"
+msgstr "Todavía no"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: a task's tier, the middle one"
+msgid "Priority"
+msgstr "Prioridad"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: a task's tier, the top one"
+msgid "High"
+msgstr "Alta"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: after a task is moved off the list, with its title"
+msgid "Moved \"{undoTitle}\" off your list."
+msgstr "Se movió \"{undoTitle}\" fuera de su lista."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: after the counts, how many tasks are hidden"
+msgid "{hiddenCount} hidden"
+msgstr "{hiddenCount} ocultas"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: button, hide the extra tasks again"
+msgid "Hide the extra tasks"
+msgstr "Ocultar las tareas extra"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: button, keep a task at the top"
+msgid "Pin to top"
+msgstr "Fijar arriba"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: button, show the hidden tasks"
+msgid "Show hidden ({hiddenCount})"
+msgstr "Mostrar ocultas ({hiddenCount})"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: button, take a task off the top"
+msgid "Unpin"
+msgstr "Desfijar"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: heading over the tasks for later"
+msgid "Later"
+msgstr "Más tarde"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: heading over the tasks for this week"
+msgid "This week"
+msgstr "Esta semana"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: heading over the tasks for today"
+msgid "Today"
+msgstr "Hoy"
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: the held note while a bulk action waits to be undone"
+msgid "Applying this to {chosenCount} tasks."
+msgstr "Aplicando esto a {chosenCount} tareas."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: the held note while handing a task on waits to be undone"
+msgid "Handing this task on."
+msgstr "Pasando esta tarea a otra persona."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: the held note while marking a task done waits to be undone"
+msgid "Marking this done."
+msgstr "Marcando esto como hecho."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: the held note while removing a task waits to be undone"
+msgid "Removing this task."
+msgstr "Quitando esta tarea."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: the switch to share choices with Organisational Memory was not saved"
+msgid "That did not save. Try again."
+msgstr "Eso no se guardó. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: why a task is shown"
+msgid "A steward pinned it."
+msgstr "Un custodio la fijó."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: why a task is shown"
+msgid "It came from a session."
+msgstr "Vino de una sesión."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: why a task is shown"
+msgid "It came from Organisational Memory."
+msgstr "Vino de la Memoria organizacional."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: why a task is shown"
+msgid "It is due within two days."
+msgstr "Vence dentro de dos días."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: why a task is shown"
+msgid "Its date has passed."
+msgstr "Su fecha ya pasó."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: why a task is shown"
+msgid "Someone handed it to you."
+msgstr "Alguien se la pasó a usted."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: why a task is shown"
+msgid "You added it."
+msgstr "Usted la agregó."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: why a task is shown"
+msgid "You chose today for it."
+msgstr "Usted eligió hoy para ella."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: why a task is shown"
+msgid "You made it from your journal."
+msgstr "Usted la hizo a partir de su diario."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: why a task is shown"
+msgid "You marked it high."
+msgstr "Usted la marcó como alta."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "your list card: why a task is shown"
+msgid "You pinned it to the top."
+msgstr "Usted la fijó arriba."
+
+# needs-native-review: hard-coded English made translatable (m08), 7 Dec 2026
+#: client/src/components/yourList/YourListCard.tsx
+msgctxt "YourListCard, p"
+msgid "{0} today, {1} this week, {2} later{hiddenNote}"
+msgstr "{0} hoy, {1} esta semana, {2} más tarde{hiddenNote}"

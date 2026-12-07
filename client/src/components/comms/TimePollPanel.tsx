@@ -19,7 +19,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { CalendarItem } from "@shared/gatherings";
 import type { PollView } from "@shared/comms/timePoll";
 import { authToken } from "@/lib/gameApi";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 const REFRESH_MS = 10_000;
 
@@ -29,6 +29,7 @@ const headers = (): Record<string, string> => {
 };
 
 export default function TimePollPanel({ item, onChanged }: { item: CalendarItem; onChanged?: () => void }) {
+  const { t } = useLingui();
   const summary = item.timePoll;
   const [open, setOpen] = useState(false);
   const [poll, setPoll] = useState<PollView | null>(null);
@@ -84,13 +85,13 @@ export default function TimePollPanel({ item, onChanged }: { item: CalendarItem;
         body: JSON.stringify({ optionIds: next }),
       });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) setProblem(body?.error ?? "That didn't save. Try again.");
+      if (!res.ok) setProblem(body?.error ?? t({ message: "That didn't save. Try again.", context: "time poll, a vote was refused" }));
       else {
         setPoll(body.poll ?? null);
         onChanged?.();
       }
     } catch {
-      setProblem("That didn't save. Try again.");
+      setProblem(t({ message: "That didn't save. Try again.", context: "time poll, a vote was refused" }));
     }
     setBusy(false);
   };
@@ -102,7 +103,7 @@ export default function TimePollPanel({ item, onChanged }: { item: CalendarItem;
     <div className="mt-3 rounded-lg border border-border bg-muted/40 px-3 py-2">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <p className="text-sm text-foreground">
-          <span className="font-medium">{voting ? (summary.stillVoting ? "Time still being voted" : "Time set for this evening") : "Time set"}</span>
+          <span className="font-medium">{voting ? (summary.stillVoting ? t({ message: "Time still being voted", context: "time poll, heading while people still vote" }) : t({ message: "Time set for this evening", context: "time poll, heading when the time is set for tonight" })) : t({ message: "Time set", context: "time poll, heading when the time is set" })}</span>
           {summary.leadingLabel && voting && <span className="text-muted-foreground"> <Trans context="TimePollPanel, span">· Leading: {summary.leadingLabel}</Trans></span>}
         </p>
         <button
@@ -111,7 +112,7 @@ export default function TimePollPanel({ item, onChanged }: { item: CalendarItem;
           aria-expanded={open}
           className="px-3 py-1 text-xs font-medium rounded-lg border border-border bg-background text-foreground hover:bg-muted"
         >
-          {open ? "Hide the vote" : voting ? "Vote on the time" : "See the vote"}
+          {open ? t({ message: "Hide the vote", context: "time poll, toggle button when open" }) : voting ? t({ message: "Vote on the time", context: "time poll, toggle button while voting" }) : t({ message: "See the vote", context: "time poll, toggle button once the time is set" })}
         </button>
       </div>
 
@@ -129,6 +130,7 @@ export default function TimePollPanel({ item, onChanged }: { item: CalendarItem;
               <ul className="space-y-1.5">
                 {poll.options.map((o) => {
                   const mine = poll.mine?.includes(o.id) ?? false;
+                  const optionLabel = o.label;
                   return (
                     <li key={o.id} className="flex items-start gap-2 text-sm">
                       {poll.canVote ? (
@@ -138,7 +140,7 @@ export default function TimePollPanel({ item, onChanged }: { item: CalendarItem;
                           checked={mine}
                           disabled={busy}
                           onChange={(e) => void toggle(o.id, e.target.checked)}
-                          aria-label={`I can make ${o.label}`}
+                          aria-label={t({ message: `I can make ${optionLabel}`, context: "time poll, aria-label of the checkbox for one time" })}
                         />
                       ) : null}
                       <span className="min-w-0">

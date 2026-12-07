@@ -6,6 +6,7 @@
  * write them. Full control is the six steps, and switching does not clear
  * anything already written.
  */
+import { useLingui } from "@lingui/react/macro";
 import GrowingText from "@/components/sessions/GrowingText";
 import { operationsRoleName, opsPartner } from "@shared/roleProposalHonesty";
 import { useGuideName } from "@/hooks/useGuideName";
@@ -101,8 +102,11 @@ export function keepRoleOn(href: string): string {
 
 export function PathToggle({ path, onPath }: { path: ProposalPath; onPath: (next: ProposalPath) => void }) {
   const RW = useProposalWords();
+  const { t } = useLingui();
+  const quick = RW.quickPath;
+  const full = RW.fullControl;
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={`${RW.quickPath} or ${RW.fullControl}`}>
+    <div className="flex flex-wrap gap-2" role="group" aria-label={t({ message: `${quick} or ${full}`, context: "role proposal, the quick path or all the steps: the group of two buttons, screen reader" })}>
       <button type="button" className={path === "quick" ? PRIMARY : SECONDARY} aria-pressed={path === "quick"} onClick={() => onPath("quick")}>
         {RW.quickPath}
       </button>

@@ -1,0 +1,2074 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasBaseline.tsx
+msgctxt "canvas baseline, reading form, network failure"
+msgid "That reading did not reach the server."
+msgstr "Esa lectura no llegó al servidor."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasBaseline.tsx
+msgctxt "canvas baseline, reading form, refused save"
+msgid "That reading was not saved."
+msgstr "Esa lectura no se guardó."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasBaseline.tsx
+msgctxt "canvas baseline, shown when the read failed"
+msgid "The canvas could not be read just now."
+msgstr "No se pudo leer el lienzo en este momento."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasBaseline.tsx
+msgctxt "canvas baseline, shown when the reader is signed out"
+msgid "Sign in to read the canvas."
+msgstr "Inicie sesión para leer el lienzo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasBaseline.tsx
+msgctxt "canvas baseline, tag on a block the season week names"
+msgid "This week"
+msgstr "Esta semana"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasPublicLines.tsx
+msgctxt "canvas public lines, shown when the read failed"
+msgid "The canvas's public lines could not be read just now."
+msgstr "No se pudieron leer las líneas públicas del lienzo en este momento."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasSeason.tsx
+msgctxt "season view, where today falls, a season with no weeks"
+msgid "The canvas below is in canvas order."
+msgstr "El lienzo de abajo sigue el orden del lienzo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasSeason.tsx
+msgctxt "season view, where today falls, after the season ended"
+msgid "The season ended after {lastTitle} on {lastDate}. The canvas below is back in canvas order."
+msgstr "La temporada terminó después de {lastTitle} el {lastDate}. El lienzo de abajo vuelve al orden del lienzo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasSeason.tsx
+msgctxt "season view, where today falls, before the season starts"
+msgid "The season starts on {startDate} with {firstTitle}. {ending}"
+msgstr "La temporada comienza el {startDate} con {firstTitle}. {ending}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasSeason.tsx
+msgctxt "season view, where today falls, during a season week"
+msgid "This week is week {weekNumber}, {weekDate}: {weekTitle}. {ending}"
+msgstr "Esta semana es la semana {weekNumber}, {weekDate}: {weekTitle}. {ending}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasSeason.tsx
+msgctxt "season view, where today falls, ending when the week names blocks"
+msgid "Its blocks come first on the canvas below."
+msgstr "Sus bloques van primero en el lienzo de abajo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasSeason.tsx
+msgctxt "season view, where today falls, ending when the week names no blocks"
+msgid "It names no blocks, so the canvas below is in canvas order."
+msgstr "No nombra bloques, así que el lienzo de abajo sigue el orden del lienzo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasSuggestionForm.tsx
+msgctxt "canvas suggestion form, hint under the governing purpose field when it is optional"
+msgid "Welcome, and not needed until the village writes its governing purpose statement."
+msgstr "Es bienvenida, y no hace falta hasta que la aldea escriba su declaración de propósito de gobierno."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasSuggestionForm.tsx
+msgctxt "canvas suggestion form, hint under the governing purpose field when it is required"
+msgid "Needed here: this changes how the village works. One line of at least {ALIGNMENT_MIN_WORDS} words, which everyone reads beside the suggestion."
+msgstr "Se necesita aquí: esto cambia la forma en que funciona la aldea. Una línea de al menos {ALIGNMENT_MIN_WORDS} palabras, que todos leen junto a la sugerencia."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasSuggestionForm.tsx
+msgctxt "canvas suggestion form, network failure"
+msgid "That suggestion did not reach the server, so nothing was kept."
+msgstr "Esa sugerencia no llegó al servidor, así que no se guardó nada."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasSuggestionForm.tsx
+msgctxt "canvas suggestion form, refused save"
+msgid "That suggestion was not kept."
+msgstr "Esa sugerencia no se guardó."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasSuggestionForm.tsx
+msgctxt "canvas suggestion form, submit button"
+msgid "Send this suggestion"
+msgstr "Enviar esta sugerencia"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasSuggestionForm.tsx
+msgctxt "canvas suggestion form, submit button while sending"
+msgid "Sending"
+msgstr "Enviando"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasView.tsx
+msgctxt "canvas moon, network failure"
+msgid "That did not reach the server."
+msgstr "Eso no llegó al servidor."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasView.tsx
+msgctxt "canvas moon, offering the gathering, done"
+msgid "The canvas moon is on the calendar's list as a draft."
+msgstr "La luna del lienzo está en la lista del calendario como borrador."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasView.tsx
+msgctxt "canvas moon, offering the gathering, refused"
+msgid "The gathering was not offered."
+msgstr "El encuentro no se ofreció."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasView.tsx
+msgctxt "canvas moon, publishing the gathering, done"
+msgid "The canvas moon is on the village calendar."
+msgstr "La luna del lienzo está en el calendario de la aldea."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasView.tsx
+msgctxt "canvas moon, publishing the gathering, refused"
+msgid "The gathering was not published."
+msgstr "El encuentro no se publicó."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasView.tsx
+msgctxt "canvas season view, removing the season refused"
+msgid "The season was not taken off."
+msgstr "La temporada no se retiró."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasView.tsx
+msgctxt "canvas season view, season file network failure"
+msgid "That season did not reach the server."
+msgstr "Esa temporada no llegó al servidor."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasView.tsx
+msgctxt "canvas season view, season file refused"
+msgid "That season was not saved."
+msgstr "Esa temporada no se guardó."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasView.tsx
+msgctxt "canvas season view, shown when the read failed"
+msgid "The season could not be read just now."
+msgstr "No se pudo leer la temporada en este momento."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/CanvasView.tsx
+msgctxt "canvas season view, shown when the reader is signed out"
+msgid "Sign in to read the season."
+msgstr "Inicie sesión para leer la temporada."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/ConflictAgreementEditor.tsx
+msgctxt "conflict agreement, practices, idea button and the name it fills in"
+msgid "A check-in round"
+msgstr "Una ronda de saludo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/ConflictAgreementEditor.tsx
+msgctxt "conflict agreement, practices, idea button and the name it fills in"
+msgid "A walk and talk"
+msgstr "Una caminata y conversación"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/ConflictAgreementEditor.tsx
+msgctxt "conflict agreement, practices, idea button and the name it fills in"
+msgid "Beginning Anew"
+msgstr "Comenzar de nuevo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/ConflictAgreementEditor.tsx
+msgctxt "conflict agreement, practices, when the Beginning Anew idea happens"
+msgid "At each new moon gathering"
+msgstr "En cada encuentro de luna nueva"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/ConflictAgreementEditor.tsx
+msgctxt "conflict agreement, practices, when the check-in round idea happens"
+msgid "At the start of each circle meeting"
+msgstr "Al inicio de cada reunión del círculo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/ConflictAgreementEditor.tsx
+msgctxt "conflict agreement, practices, when the walk and talk idea happens"
+msgid "Whenever two people feel a knot forming"
+msgstr "Cada vez que dos personas sienten que se forma un nudo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/DecisionMatrix.tsx
+msgctxt "decision matrix, shown when the read failed"
+msgid "The matrix could not be read just now."
+msgstr "No se pudo leer la matriz en este momento."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/DecisionMatrix.tsx
+msgctxt "decision matrix, shown when the reader is signed out"
+msgid "Sign in to read the matrix."
+msgstr "Inicie sesión para leer la matriz."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/DecisionMatrix.tsx
+msgctxt "decision matrix, toggle button when closed"
+msgid "Show who decides what"
+msgstr "Mostrar quién decide qué"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/DecisionMatrix.tsx
+msgctxt "decision matrix, toggle button when open"
+msgid "Hide who decides what"
+msgstr "Ocultar quién decide qué"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/DecisionMatrixRows.tsx
+msgctxt "decision matrix rows, a row was added"
+msgid "The row is added to the Decision Matrix."
+msgstr "La fila se agregó a la Matriz de Decisiones."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/DecisionMatrixRows.tsx
+msgctxt "decision matrix rows, a row was changed"
+msgid "The row is changed."
+msgstr "La fila se cambió."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/DecisionMatrixRows.tsx
+msgctxt "decision matrix rows, a row was removed"
+msgid "The row \"{subject}\" is removed."
+msgstr "La fila \"{subject}\" se eliminó."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/DecisionMatrixRows.tsx
+msgctxt "decision matrix rows, form button when adding a row"
+msgid "Add this row"
+msgstr "Agregar esta fila"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/DecisionMatrixRows.tsx
+msgctxt "decision matrix rows, form button when changing a row"
+msgid "Save this row"
+msgstr "Guardar esta fila"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/DecisionMatrixRows.tsx
+msgctxt "decision matrix rows, form button while saving"
+msgid "Saving"
+msgstr "Guardando"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/DecisionMatrixRows.tsx
+msgctxt "decision matrix rows, removing a row network failure"
+msgid "That did not reach the server, so the row is still there."
+msgstr "Eso no llegó al servidor, así que la fila sigue ahí."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/DecisionMatrixRows.tsx
+msgctxt "decision matrix rows, removing a row refused"
+msgid "That row was not removed."
+msgstr "Esa fila no se eliminó."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/DecisionMatrixRows.tsx
+msgctxt "decision matrix rows, saving a row network failure"
+msgid "That did not reach the server, so the row was not saved."
+msgstr "Eso no llegó al servidor, así que la fila no se guardó."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/DecisionMatrixRows.tsx
+msgctxt "decision matrix rows, saving a row refused"
+msgid "That row was not saved."
+msgstr "Esa fila no se guardó."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/DecisionMatrixRows.tsx
+msgctxt "decision matrix rows, the pen sentence and how to suggest a row"
+msgid "{penSentence} To suggest a new row, use the box below. To change a row, suggest it as it should read and say which row it replaces."
+msgstr "{penSentence} Para sugerir una fila nueva, use el cuadro de abajo. Para cambiar una fila, sugiérala como debería leerse e indique cuál fila reemplaza."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/RecordReadingForm.tsx
+msgctxt "canvas reading form, submit button"
+msgid "Save this reading"
+msgstr "Guardar esta lectura"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/canvas/RecordReadingForm.tsx
+msgctxt "canvas reading form, submit button while saving"
+msgid "Saving"
+msgstr "Guardando"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/PortraitStudio.tsx
+msgctxt "portrait studio, a save was refused"
+msgid "That did not save. Try again."
+msgstr "Eso no se guardó. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/PortraitStudio.tsx
+msgctxt "portrait studio, after an upload is saved"
+msgid "Saved. Only you can see it until you show it on your profile."
+msgstr "Guardado. Solo usted puede verlo hasta que lo muestre en su perfil."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/PortraitStudio.tsx
+msgctxt "portrait studio, button that hides the portrait from the profile"
+msgid "Keep it to myself"
+msgstr "Dejarlo solo para mí"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/PortraitStudio.tsx
+msgctxt "portrait studio, button that shows the portrait on the profile"
+msgid "Show it on my profile"
+msgstr "Mostrarlo en mi perfil"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/PortraitStudio.tsx
+msgctxt "portrait studio, forge, button that discards the forged picture"
+msgid "Let it go"
+msgstr "Soltarlo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/PortraitStudio.tsx
+msgctxt "portrait studio, forge, button that keeps the forged picture"
+msgid "Keep this one"
+msgstr "Quedarme con este"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/PortraitStudio.tsx
+msgctxt "portrait studio, forge, confirm button that spends a gift"
+msgid "Spend one and forge"
+msgstr "Gastar uno y forjar"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/PortraitStudio.tsx
+msgctxt "portrait studio, forge, confirm button while forging"
+msgid "Forging."
+msgstr "Forjando."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/PortraitStudio.tsx
+msgctxt "portrait studio, forge, discard button while working"
+msgid "Letting go."
+msgstr "Soltando."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/PortraitStudio.tsx
+msgctxt "portrait studio, forge, keep button while saving"
+msgid "Keeping."
+msgstr "Guardando."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/PortraitStudio.tsx
+msgctxt "portrait studio, line under the portrait when it is kept private"
+msgid "Only you can see it. It stays that way until you show it."
+msgstr "Solo usted puede verlo. Seguirá así hasta que lo muestre."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/PortraitStudio.tsx
+msgctxt "portrait studio, line under the portrait when it is shown"
+msgid "It shows on your public sheet."
+msgstr "Se muestra en su hoja pública."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/PortraitStudio.tsx
+msgctxt "portrait studio, network failure"
+msgid "That did not reach the village. Try again."
+msgstr "Eso no llegó a la aldea. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/PortraitStudio.tsx
+msgctxt "portrait studio, the upload button"
+msgid "Choose a picture"
+msgstr "Elegir una imagen"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/PortraitStudio.tsx
+msgctxt "portrait studio, upload button"
+msgid "Save this picture"
+msgstr "Guardar esta imagen"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/PortraitStudio.tsx
+msgctxt "portrait studio, upload button while saving"
+msgid "Saving."
+msgstr "Guardando."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/PortraitStudio.tsx
+msgctxt "portrait studio, what a forged portrait is called"
+msgid "Forged in the village"
+msgstr "Forjada en la aldea"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/PortraitStudio.tsx
+msgctxt "portrait studio, what an uploaded portrait is called"
+msgid "Your own picture"
+msgstr "Su propia imagen"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/RolesThatFit.tsx
+msgctxt "roles that fit a character, button that reads the roles again"
+msgid "Retry"
+msgstr "Reintentar"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/RolesThatFit.tsx
+msgctxt "roles that fit a character, checkbox that picks a role"
+msgid "Add {seat}"
+msgstr "Agregar {seat}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/RolesThatFit.tsx
+msgctxt "roles that fit a character, how many places a role has open"
+msgid "{n, plural, one {# place open} other {# places open}}"
+msgstr "{n, plural, one {# lugar abierto} other {# lugares abiertos}}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/RolesThatFit.tsx
+msgctxt "roles that fit a character, how many roles are picked"
+msgid "{n} of at most {MAX_SEATS} picked."
+msgstr "{n} de máximo {MAX_SEATS} elegidos."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/RolesThatFit.tsx
+msgctxt "roles that fit a character, label of the checkbox that picks a role"
+msgid "Add"
+msgstr "Agregar"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/RolesThatFit.tsx
+msgctxt "roles that fit a character, line for a reader below the member rung"
+msgid "Proposing for a role opens at the member rung. Once you reach it, you can make a proposal here."
+msgstr "Proponerse para un rol se abre en el peldaño de miembro. Cuando llegue a él, podrá hacer una propuesta aquí."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/RolesThatFit.tsx
+msgctxt "roles that fit a character, line under the heading"
+msgid "Open roles on the chart that suit {name}. Add the ones you want, then propose them in one proposal."
+msgstr "Roles abiertos en el organigrama que le quedan a {name}. Agregue los que quiera y luego propóngalos en una sola propuesta."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/RolesThatFit.tsx
+msgctxt "roles that fit a character, line while no role is picked"
+msgid "Pick a role to propose it."
+msgstr "Elija un rol para proponerlo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/RolesThatFit.tsx
+msgctxt "roles that fit a character, link that starts the proposal"
+msgid "Propose these"
+msgstr "Proponer estos"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/RolesThatFit.tsx
+msgctxt "roles that fit a character, link to the Roles page"
+msgid "See every role"
+msgstr "Ver todos los roles"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/RolesThatFit.tsx
+msgctxt "roles that fit a character, section heading"
+msgid "Roles that fit this character"
+msgstr "Roles que le quedan a este personaje"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/RolesThatFit.tsx
+msgctxt "roles that fit a character, when no role fits"
+msgid "No open role on the chart fits this character yet."
+msgstr "Todavía no hay un rol abierto en el organigrama que le quede a este personaje."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/RolesThatFit.tsx
+msgctxt "roles that fit a character, when the read failed"
+msgid "The roles did not load."
+msgstr "No se cargaron los roles."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/RolesThatFit.tsx
+msgctxt "roles that fit a character, while loading"
+msgid "Finding the roles."
+msgstr "Buscando los roles."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/RolesThatFit.tsx
+msgctxt "roles that fit a character, why this role is suggested"
+msgid "Why you: it suits {character}."
+msgstr "Por qué usted: le queda a {character}."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/characters/RolesThatFit.tsx
+msgctxt "roles that fit a character, why this role is suggested, with a line the circle lacks"
+msgid "Why you: it suits {character}, and nobody in {circle} holds line {line} ({word}) yet."
+msgstr "Por qué usted: le queda a {character}, y nadie más en {circle} tiene la línea {line} ({word}) todavía."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/AttendanceList.tsx
+msgctxt "attendance list, a save was refused"
+msgid "That didn't save. Try again."
+msgstr "Eso no se guardó. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/AttendanceList.tsx
+msgctxt "attendance list, after a save"
+msgid "Saved."
+msgstr "Guardado."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/AttendanceList.tsx
+msgctxt "attendance list, name shown for a guest with no name"
+msgid "A guest"
+msgstr "Una persona invitada"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/AttendanceList.tsx
+msgctxt "attendance list, name shown for a member who has left"
+msgid "A member who has since left"
+msgstr "Un miembro que ya se fue"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/GatheringEmailSettings.tsx
+msgctxt "gathering email settings, a save was refused"
+msgid "That didn't save. Try again."
+msgstr "Eso no se guardó. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/GatheringEmailSettings.tsx
+msgctxt "gathering email settings, guests choice that follows the village when it is off"
+msgid "Village setting (off)"
+msgstr "Configuración de la aldea (apagado)"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/GatheringEmailSettings.tsx
+msgctxt "gathering email settings, guests choice that follows the village when it is on"
+msgid "Village setting (on)"
+msgstr "Configuración de la aldea (encendido)"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/GatheringEmailSettings.tsx
+msgctxt "gathering email settings, guests choice that turns guests off"
+msgid "Off"
+msgstr "Apagado"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/GatheringEmailSettings.tsx
+msgctxt "gathering email settings, guests choice that turns guests on"
+msgid "On"
+msgstr "Encendido"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/GatheringEmailSettings.tsx
+msgctxt "gathering email settings, host choice that leaves the maker as host"
+msgid "Whoever made it"
+msgstr "Quien lo creó"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/GatheringEmailSettings.tsx
+msgctxt "gathering email settings, own times with none picked"
+msgid "Pick at least one reminder time, or choose another option."
+msgstr "Elija al menos una hora de recordatorio, o escoja otra opción."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/GatheringEmailSettings.tsx
+msgctxt "gathering email settings, shown when the read failed"
+msgid "These settings didn't load. Close and open them to try again."
+msgstr "No se cargaron estos ajustes. Ciérrelos y ábralos para intentar de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/GatheringEmailSettings.tsx
+msgctxt "gathering email settings, toggle button when closed"
+msgid "Email settings"
+msgstr "Ajustes de correo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/GatheringEmailSettings.tsx
+msgctxt "gathering email settings, toggle button when open"
+msgid "Hide email settings"
+msgstr "Ocultar los ajustes de correo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/GatheringEmailSettings.tsx
+msgctxt "gathering email settings, village reminder times when the village sets none"
+msgid "none"
+msgstr "ninguno"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/GuestRsvpForm.tsx
+msgctxt "guest RSVP form, after the send"
+msgid "Check your email. Press the link inside to save your place."
+msgstr "Revise su correo. Presione el enlace que viene dentro para guardar su lugar."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/GuestRsvpForm.tsx
+msgctxt "guest RSVP form, aria-label of the form"
+msgid "Come to {gatheringTitle} as a guest"
+msgstr "Venir a {gatheringTitle} como persona invitada"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/GuestRsvpForm.tsx
+msgctxt "guest RSVP form, label of the email field"
+msgid "Your email"
+msgstr "Su correo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/GuestRsvpForm.tsx
+msgctxt "guest RSVP form, label of the name field"
+msgid "Your name"
+msgstr "Su nombre"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/GuestRsvpForm.tsx
+msgctxt "guest RSVP form, the door could not be read"
+msgid "This didn't load. Try again in a moment."
+msgstr "Esto no se cargó. Intente de nuevo en un momento."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/GuestRsvpForm.tsx
+msgctxt "guest RSVP form, the door is shut to guests"
+msgid "This one is for members. Ask a member to bring you."
+msgstr "Este es solo para miembros. Pídale a un miembro que lo traiga."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/GuestRsvpForm.tsx
+msgctxt "guest RSVP form, the send was refused"
+msgid "That didn't go through. Try again."
+msgstr "Eso no se envió. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, a call was refused"
+msgid "That didn't go through. Try again."
+msgstr "Eso no se envió. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, a guest's name in the answers"
+msgid "{who} (guest)"
+msgstr "{who} (persona invitada)"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, after the draft is made"
+msgid "Drafted. Read it over, then save or send."
+msgstr "Borrador listo. Léalo y luego guarde o envíe."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, after the draft is made from your notes"
+msgid "Drafted, with your notes polished. Read it over, then save or send."
+msgstr "Borrador listo, con sus notas pulidas. Léalo y luego guarde o envíe."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, after the draft is saved"
+msgid "Draft saved."
+msgstr "Borrador guardado."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, after the recap is sent"
+msgid "Sent to {sentTo} people."
+msgstr "Enviado a {sentTo} personas."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, answers, count of yes and no"
+msgid "Yes: {q1Yes}, No: {q1No}"
+msgstr "Sí: {q1Yes}, No: {q1No}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, answers, one person said no"
+msgid "No"
+msgstr "No"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, answers, one person said yes"
+msgid "Yes"
+msgstr "Sí"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, heading button when the recap is not sent"
+msgid "Write the recap"
+msgstr "Escribir el resumen"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, heading button when the recap is sent"
+msgid "Recap sent"
+msgstr "Resumen enviado"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, heading button, closes the panel"
+msgid "Hide"
+msgstr "Ocultar"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, heading button, opens the panel"
+msgid "Open"
+msgstr "Abrir"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, label of the note for people who missed it"
+msgid "A note for people who missed it (optional)"
+msgstr "Una nota para quienes se la perdieron (opcional)"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, label of the notes box"
+msgid "What happened"
+msgstr "Qué pasó"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, label of the recording link"
+msgid "Recording link (optional)"
+msgstr "Enlace de la grabación (opcional)"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, name shown for a guest with no name"
+msgid "A guest"
+msgstr "Una persona invitada"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, name shown for a member who has left"
+msgid "A member who has since left"
+msgstr "Un miembro que ya se fue"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, send button"
+msgid "{reach, plural, one {Send to # person} other {Send to # people}}"
+msgstr "{reach, plural, one {Enviar a # persona} other {Enviar a # personas}}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, the recap points to the next gathering"
+msgid "It offers the next gathering: {nextTitle}, {nextWhen}."
+msgstr "Ofrece el próximo encuentro: {nextTitle}, {nextWhen}."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, who gets the recap"
+msgid "Everyone who said yes gets the recap."
+msgstr "Todas las personas que dijeron que sí reciben el resumen."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/HostRecapPanel.tsx
+msgctxt "host recap, who gets which version of the recap"
+msgid "{cameCount} get the recap, {missedCount} get it with your note for people who missed it."
+msgstr "{cameCount} reciben el resumen, {missedCount} lo reciben con su nota para quienes se lo perdieron."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/TimePollPanel.tsx
+msgctxt "time poll, a vote was refused"
+msgid "That didn't save. Try again."
+msgstr "Eso no se guardó. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/TimePollPanel.tsx
+msgctxt "time poll, aria-label of the checkbox for one time"
+msgid "I can make {optionLabel}"
+msgstr "Puedo asistir {optionLabel}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/TimePollPanel.tsx
+msgctxt "time poll, heading when the time is set"
+msgid "Time set"
+msgstr "Hora fijada"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/TimePollPanel.tsx
+msgctxt "time poll, heading when the time is set for tonight"
+msgid "Time set for this evening"
+msgstr "Hora fijada para esta noche"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/TimePollPanel.tsx
+msgctxt "time poll, heading while people still vote"
+msgid "Time still being voted"
+msgstr "Hora todavía en votación"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/TimePollPanel.tsx
+msgctxt "time poll, toggle button once the time is set"
+msgid "See the vote"
+msgstr "Ver la votación"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/TimePollPanel.tsx
+msgctxt "time poll, toggle button when open"
+msgid "Hide the vote"
+msgstr "Ocultar la votación"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/comms/TimePollPanel.tsx
+msgctxt "time poll, toggle button while voting"
+msgid "Vote on the time"
+msgstr "Votar la hora"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, footnote naming the shelf pages the guide used"
+msgid "Shelf: {shelfList}."
+msgstr "Estante: {shelfList}."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, footnote naming what the guide read from"
+msgid "Read from {readList}."
+msgstr "Leído de {readList}."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, network failure"
+msgid "That did not reach the server."
+msgstr "Eso no llegó al servidor."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, note after the guide drafted an answer to a gathering"
+msgid "The guide drafted an answer to a gathering for you. It waits for your yes in your profile."
+msgstr "La guía redactó una respuesta a un encuentro por usted. Espera su sí en su perfil."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, shown when the ask failed for another reason"
+msgid "That did not work. Ask again in a moment."
+msgstr "Eso no funcionó. Pregunte de nuevo en un momento."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, shown when the model cannot answer"
+msgid "The guide cannot answer in its own words right now: the model is not reachable or today's answers are used up. Ask again later."
+msgstr "La guía no puede responder con sus propias palabras en este momento: el modelo no está disponible o ya se agotaron las respuestas de hoy. Pregunte de nuevo más tarde."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, shown when the model gave no answer"
+msgid "The model did not answer. Ask again in a moment."
+msgstr "El modelo no respondió. Pregunte de nuevo en un momento."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, shown when the reader is signed out"
+msgid "Sign in to ask."
+msgstr "Inicie sesión para preguntar."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, the first line when a block is chosen"
+msgid "Ask about {name}. The guide reads what the village adopted for it and its last reading first, then the shelf."
+msgstr "Pregunte sobre {name}. La guía lee primero lo que la aldea adoptó para eso y su última lectura, y después el estante."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, the first line with no block chosen"
+msgid "Ask about the canvas. The guide reads what the village adopted and its readings first, then the shelf."
+msgstr "Pregunte sobre el lienzo. La guía lee primero lo que la aldea adoptó y sus lecturas, y después el estante."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, what the guide read from, every role"
+msgid "the roles"
+msgstr "los roles"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, what the guide read from, open roles"
+msgid "the roles"
+msgstr "los roles"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, what the guide read from, the badges"
+msgid "the badges"
+msgstr "las insignias"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, what the guide read from, the canvas answers"
+msgid "the village's canvas"
+msgstr "el lienzo de la aldea"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, what the guide read from, the canvas library"
+msgid "Canvas Resources and the shelf"
+msgstr "Recursos del lienzo y el estante"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, what the guide read from, the circles"
+msgid "the circles"
+msgstr "los círculos"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, what the guide read from, the decisions"
+msgid "the decision record"
+msgstr "el registro de decisiones"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, what the guide read from, the matrix rows"
+msgid "the Decision Matrix"
+msgstr "la Matriz de Decisiones"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, what the guide read from, the quests"
+msgid "the quests"
+msgstr "las misiones"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companion/CompanionPanel.tsx
+msgctxt "guide panel, what the guide read from, this week's events"
+msgid "the calendar"
+msgstr "el calendario"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, how many roles the member holds, in the hatching line"
+msgid "{roleCount, plural, one {a role} other {# roles}}"
+msgstr "{roleCount, plural, one {un rol} other {# roles}}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, lens card name"
+msgid "Gene Keys"
+msgstr "Gene Keys"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, lens card name"
+msgid "Human Design"
+msgstr "Human Design"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, lens card name"
+msgid "In your own words"
+msgstr "Con sus propias palabras"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, lens card name"
+msgid "Personality type"
+msgstr "Tipo de personalidad"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, lens card name"
+msgid "Vedic chart"
+msgstr "Carta védica"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, tour stop, button on the companions stop"
+msgid "Wave to us"
+msgstr "Salúdenos"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, tour stop, button on the moon stop"
+msgid "Fill the moon"
+msgstr "Llene la luna"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, tour stop, button on the profile card stop"
+msgid "Tap your ring"
+msgstr "Toque su anillo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, tour stop, button on the progression stop"
+msgid "Unlock a glow"
+msgstr "Desbloquee un brillo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, tour stop, button on the roles stop"
+msgid "Peek at your roles"
+msgstr "Eche un vistazo a sus roles"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, tour stop, button on the tasks stop"
+msgid "Cheer a task on"
+msgstr "Anime una tarea"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, tour stop, button on the today stop"
+msgid "Mark today's mood"
+msgstr "Marque el ánimo de hoy"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, tour stop, button on the treasury stop"
+msgid "Open the purse"
+msgstr "Abra la bolsa"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, tour stop, the companions"
+msgid "Here's where {who} live. We ask a few questions a day and draft things for your yes. Nothing moves without you."
+msgstr "Aquí es donde viven {who}. Hacemos unas cuantas preguntas al día y redactamos cosas para su sí. Nada se mueve sin usted."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, tour stop, the moon"
+msgid "And the moon. We work moon to moon. When it's full, we look back at what you got done."
+msgstr "Y la luna. Trabajamos de luna en luna. Cuando está llena, miramos atrás a lo que usted logró."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, tour stop, the morning page"
+msgid "Today is your morning page. What's due, who's waiting on you, and one next step, always."
+msgstr "Hoy es su página de la mañana. Lo que vence, quién lo espera y un próximo paso, siempre."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, tour stop, the profile card"
+msgid "This is you, {first}. Your portrait, your stage and your XP ring. Watch it fill as you play."
+msgstr "Este es usted, {first}. Su retrato, su etapa y su anillo de XP. Véalo llenarse mientras juega."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, tour stop, the progression"
+msgid "Progression shows the powers you've unlocked. New ones glow when you earn them."
+msgstr "El progreso muestra los poderes que usted ha desbloqueado. Los nuevos brillan cuando los gana."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, tour stop, the roles"
+msgid "Your roles and how much of you each one gets. Change your commitment here whenever life changes."
+msgstr "Sus roles y cuánto de usted recibe cada uno. Cambie su compromiso aquí cuando cambie su vida."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, tour stop, the tasks"
+msgid "Your tasks. Everything you do for the village lands here, even the surprise ones."
+msgstr "Sus tareas. Todo lo que hace por la aldea llega aquí, incluso lo inesperado."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, tour stop, the treasury"
+msgid "The Treasury: cash owed to you and every token you hold. Every number has a story you can open."
+msgstr "La Tesorería: el efectivo que se le debe y cada token que usted tiene. Cada número tiene una historia que puede abrir."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, what the companion says when the member holds no role"
+msgid "I hatched! Hello, {firstName}. When you take on a role, its own companion hatches here to help with that work."
+msgstr "¡Nací! Hola, {firstName}. Cuando usted asuma un rol, su propia compañía nace aquí para ayudar con ese trabajo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, what the companion says when the member holds roles"
+msgid "I hatched! And I'm not alone, {firstName}. You hold {roleWords}, and each role has its own companion. Meet the family!"
+msgstr "¡Nací! Y no vengo sin compañía, {firstName}. Usted tiene {roleWords}, y cada rol tiene su propia compañía. ¡Conozca a la familia!"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/CompanionWelcome.tsx
+msgctxt "companion welcome, what the companion says while the character is not yet picked"
+msgid "How should I be with you, {firstName}? Pick a character and I'll show you how I'd sound."
+msgstr "¿Cómo debería ser con usted, {firstName}? Elija un personaje y le mostraré cómo sonaría."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/LensSheet.tsx
+msgctxt "companion welcome, lens sheet, preview of the own words lens"
+msgid "I'll remember, in your words: \"{ownWords}\""
+msgstr "Recordaré, en sus palabras: \"{ownWords}\""
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/LensSheet.tsx
+msgctxt "companion welcome, lens sheet, preview of what the Gene Keys lens does"
+msgid "I'll let your lines ({profile}) and your Human Design type ({hdType}) shape how I put things, lightly, and I'll say so when I do."
+msgstr "Dejaré que sus líneas ({profile}) y su tipo de Human Design ({hdType}) den forma a cómo digo las cosas, con suavidad, y se lo diré cuando lo haga."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/WelcomeParts.tsx
+msgctxt "companion welcome, example moon, goal tasks value"
+msgid "4 of 5"
+msgstr "4 de 5"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/WelcomeParts.tsx
+msgctxt "companion welcome, example moon, invoice value"
+msgid "All 7"
+msgstr "Los 7"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/WelcomeParts.tsx
+msgctxt "companion welcome, example moon, row label"
+msgid "Extra tasks the village needed"
+msgstr "Tareas extra que la aldea necesitó"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/WelcomeParts.tsx
+msgctxt "companion welcome, example moon, row label"
+msgid "Goal tasks"
+msgstr "Tareas de metas"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/WelcomeParts.tsx
+msgctxt "companion welcome, example moon, row label"
+msgid "Your invoice"
+msgstr "Su factura"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/companionWelcome/WelcomeParts.tsx
+msgctxt "companion welcome, what the companion says about being paid for what got done"
+msgid "One last thing, and it matters. The goals you set guide us, and we'll make real progress on them. But this is an early village and it changes fast. So you're paid for what you truly got done."
+msgstr "Una última cosa, y es importante. Las metas que usted fija nos guían, y haremos avances reales en ellas. Pero esta es una aldea joven y cambia rápido. Por eso se le paga por lo que de verdad logró."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool campaign page, plaque paragraph about the floor"
+msgid "Every figure here is the hub's own, kept as it was given. The hub has not confirmed that its pooled total keeps a pledge once the delivery is confirmed, and older hubs drop it from the count, so what this page shows is a floor and the true pool is that much or more."
+msgstr "Cada cifra aquí es del propio centro, tal como la entregó. El centro no ha confirmado que su total reunido conserve una promesa una vez confirmada la entrega, y los centros más antiguos la sacan de la cuenta, así que lo que muestra esta página es un piso y el fondo verdadero es esa cantidad o más."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool campaign page, plaque saying what the two arcs mean"
+msgid "The gold ring is what has been pledged so far and the quieter green arc inside it is what has actually arrived. {floorTip}"
+msgstr "El anillo dorado es lo que se ha prometido hasta ahora y el arco verde más tenue dentro de él es lo que de verdad ha llegado. {floorTip}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool need card, a lent thing wanted from a day"
+msgid "Wanted from {fromDay}"
+msgstr "Se necesita desde el {fromDay}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool need card, a lent thing wanted until a day"
+msgid "Wanted until {untilDay}"
+msgstr "Se necesita hasta el {untilDay}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool need card, a need that accepts a loan"
+msgid "{kindWord}, on loan"
+msgstr "{kindWord}, en préstamo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool need card, the window a lent thing is wanted for"
+msgid "Wanted {fromDay} to {untilDay}"
+msgstr "Se necesita del {fromDay} al {untilDay}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool need card, what a crypto need is called"
+msgid "crypto"
+msgstr "cripto"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool need card, what a knowledge need is called"
+msgid "know-how"
+msgstr "conocimiento práctico"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool need card, what a land need is called"
+msgid "land"
+msgstr "tierra"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool need card, what a loan need is called"
+msgid "a loan"
+msgstr "un préstamo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool need card, what a role need is called"
+msgid "a role"
+msgstr "un rol"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool need card, what a shift need is called"
+msgid "a work day"
+msgstr "un día de trabajo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool need card, what an item need is called"
+msgid "goods"
+msgstr "bienes"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, growth strip, first stage caption"
+msgid "the dream, drawn"
+msgstr "el sueño, dibujado"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, growth strip, first stage name"
+msgid "Blueprint"
+msgstr "Plano"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, growth strip, second stage caption"
+msgid "frames and scaffold"
+msgstr "estructura y andamio"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, growth strip, second stage name"
+msgid "Raising"
+msgstr "Levantando"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, growth strip, spoken line when a stage is reached"
+msgid "The walls reached {reachedName}."
+msgstr "Las paredes llegaron a {reachedName}."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, growth strip, third stage caption"
+msgid "walls, roof, door"
+msgstr "paredes, techo, puerta"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, growth strip, third stage name"
+msgid "Painted"
+msgstr "Pintada"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, how long ago something happened, in days"
+msgid "{days} days ago"
+msgstr "hace {days} días"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, how long ago something happened, in hours"
+msgid "{hours} hours ago"
+msgstr "hace {hours} horas"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, how long ago something happened, in minutes"
+msgid "{min} minutes ago"
+msgstr "hace {min} minutos"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, how long ago something happened, no date known"
+msgid "some time ago"
+msgstr "hace algún tiempo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, how long ago something happened, one day"
+msgid "yesterday"
+msgstr "ayer"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, how long ago something happened, one hour"
+msgid "an hour ago"
+msgstr "hace una hora"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, how long ago something happened, under two minutes"
+msgid "moments ago"
+msgstr "hace un momento"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, lantern line on the closing day"
+msgid "Closes today"
+msgstr "Cierra hoy"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, lantern line one day before the close"
+msgid "One day until the pool closes"
+msgstr "Falta un día para que cierre el fondo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, lantern line when the pool has closed"
+msgid "The pool has closed"
+msgstr "El fondo ya cerró"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, lantern line when the pool has no close date"
+msgid "No close is set"
+msgstr "No hay fecha de cierre"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, lantern line with days left"
+msgid "{daysRemaining} days until the pool closes"
+msgstr "Faltan {daysRemaining} días para que cierre el fondo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, phase label of a campaign not yet open"
+msgid "Waiting to open"
+msgstr "Esperando abrir"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, phase label of a campaign that is closed"
+msgid "Closed"
+msgstr "Cerrado"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, phase label of a completed campaign"
+msgid "Built into the village"
+msgstr "Integrado a la aldea"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, phase label of a funded campaign"
+msgid "The pool is full"
+msgstr "El fondo está lleno"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, phase label of a live campaign over half pledged"
+msgid "Under construction"
+msgstr "En construcción"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, phase label of a live campaign under half pledged"
+msgid "Gathering the pool"
+msgstr "Reuniendo el fondo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, spoken count of a commitment need"
+msgid "{n}% of energy and attention"
+msgstr "{n}% de energía y atención"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, spoken label of the gold ring"
+msgid "{pledged} percent pledged, {delivered} percent delivered"
+msgstr "{pledged} por ciento prometido, {delivered} por ciento entregado"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, spoken label of the gold ring when the total is a floor"
+msgid "at least {pledged} percent pledged, {delivered} percent delivered"
+msgstr "al menos {pledged} por ciento prometido, {delivered} por ciento entregado"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, spoken label of the slot meter"
+msgid "{deliveredWord} delivered, {claimedWord} claimed, {wantedWord} wanted"
+msgstr "{deliveredWord} entregado, {claimedWord} reclamado, {wantedWord} necesitado"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, spoken label of the slot meter when more arrived than wanted"
+msgid "{deliveredWord} delivered, {claimedWord} claimed, {wantedWord} wanted, which is more delivered than wanted"
+msgstr "{deliveredWord} entregado, {claimedWord} reclamado, {wantedWord} necesitado, que es más entregado que necesitado"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, spoken label of the small ring"
+msgid "{p} percent pooled"
+msgstr "{p} por ciento reunido"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, spoken label of the small ring when the total is a floor"
+msgid "at least {p} percent pooled"
+msgstr "al menos {p} por ciento reunido"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, spoken line when a new promise lands on the gold ring"
+msgid "A promise landed on the ring."
+msgstr "Una promesa llegó al anillo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, the pooled money line when the total is a floor"
+msgid "at least {figures}"
+msgstr "al menos {figures}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, tooltip on the lantern line naming the closing day"
+msgid "Closes {closes}"
+msgstr "Cierra el {closes}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, tooltip on the pledged total"
+msgid "This is everything pledged to the raising so far."
+msgstr "Esto es todo lo prometido hasta ahora a la recaudación."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, tooltip on the pledged total when it is a floor"
+msgid "The hub has not confirmed that this total keeps a pledge once it is delivered, and older hubs drop delivered pledges out of it. Read the figure as a floor: the real pool is this much or more."
+msgstr "El centro no ha confirmado que este total conserve una promesa una vez entregada, y los centros más antiguos sacan de él las promesas entregadas. Lea la cifra como un piso: el fondo real es esta cantidad o más."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, word under the percent in the gold ring"
+msgid "pooled"
+msgstr "reunido"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/crowdpool/PoolPieces.tsx
+msgctxt "crowdpool, word under the percent in the gold ring when the total is a floor"
+msgid "pooled or more"
+msgstr "reunido o más"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/CircleGlyph.tsx
+msgctxt "circle glyph on the org chart, spoken count of lines shown"
+msgid "{0} of 6 lines shown in this circle"
+msgstr "{0} de 6 líneas mostradas en este círculo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/CircleLines.tsx
+msgctxt "circle lines, a Human Design type said in the plural"
+msgid "Generators"
+msgstr "Generadores"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/CircleLines.tsx
+msgctxt "circle lines, a Human Design type said in the plural"
+msgid "Manifesting Generators"
+msgstr "Generadores Manifestantes"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/CircleLines.tsx
+msgctxt "circle lines, a Human Design type said in the plural"
+msgid "Manifestors"
+msgstr "Manifestadores"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/CircleLines.tsx
+msgctxt "circle lines, a Human Design type said in the plural"
+msgid "Projectors"
+msgstr "Proyectores"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/CircleLines.tsx
+msgctxt "circle lines, a Human Design type said in the plural"
+msgid "Reflectors"
+msgstr "Reflectores"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysComplements.tsx
+msgctxt "who complements me, a save was refused"
+msgid "That did not save. Try again."
+msgstr "Eso no se guardó. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysComplements.tsx
+msgctxt "who complements me, button that joins"
+msgid "Join and see who complements me"
+msgstr "Únase y vea quién me complementa"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysComplements.tsx
+msgctxt "who complements me, button that leaves"
+msgid "Leave Who complements me"
+msgstr "Salir de Quién me complementa"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysComplements.tsx
+msgctxt "who complements me, one line a person brings"
+msgid "line {l} ({word})"
+msgstr "línea {l} ({word})"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysComplements.tsx
+msgctxt "who complements me, section heading"
+msgid "Who complements me"
+msgstr "Quién me complementa"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysComplements.tsx
+msgctxt "who complements me, shown when nobody has joined"
+msgid "Nobody who complements you has joined yet. As more people join, they appear here."
+msgstr "Todavía no se ha unido nadie que lo complemente. A medida que se unan más personas, aparecerán aquí."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysComplements.tsx
+msgctxt "who complements me, shown while your lines are hidden"
+msgid "Show your lines to use this. It only lists people who show theirs."
+msgstr "Muestre sus líneas para usar esto. Solo enumera a las personas que muestran las suyas."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysComplements.tsx
+msgctxt "who complements me, the lines a person brings"
+msgid "Brings {joined}"
+msgstr "Aporta {joined}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysComplements.tsx
+msgctxt "who complements me, two lines a person brings, joined"
+msgid "{all} and {one}"
+msgstr "{all} y {one}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysComplements.tsx
+msgctxt "who complements me, what it is for"
+msgid "People whose lines fill the gaps in yours. A team that holds all six lines works well together."
+msgstr "Personas cuyas líneas llenan los vacíos de las suyas. Un equipo que tiene las seis líneas trabaja bien en conjunto."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysComplements.tsx
+msgctxt "who complements me, what joining shows of you"
+msgid "You appear here for others who joined too, with your lines and profile. Leave any time."
+msgstr "Usted aparece aquí para otras personas que también se unieron, con sus líneas y su perfil. Puede salir cuando quiera."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, a save was refused"
+msgid "That did not save. Try again."
+msgstr "Eso no se guardó. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, controls, button that asks the guide to talk plainly"
+msgid "Talk to me plainly"
+msgstr "Hablarme con claridad"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, controls, button that hides your lines"
+msgid "Hide my lines"
+msgstr "Ocultar mis líneas"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, controls, button that leaves you out of session cards"
+msgid "Leave me out of session cards"
+msgstr "Dejarme fuera de las tarjetas de sesión"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, controls, button that lets session cards read you"
+msgid "Read me on session cards"
+msgstr "Leerme en las tarjetas de sesión"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, controls, button that lets the guide speak to your type"
+msgid "Let {guide} speak to my type"
+msgstr "Dejar que {guide} hable a mi tipo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, controls, button that lets the guide use your lines"
+msgid "Let {guide} use them"
+msgstr "Dejar que {guide} las use"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, controls, button that shows your lines"
+msgid "Show my lines"
+msgstr "Mostrar mis líneas"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, controls, button that stops the guide using your lines"
+msgid "Stop {guide} using them"
+msgstr "Que {guide} deje de usarlas"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, controls, session cards leave your lines out"
+msgid "Session cards welcome you by name and leave your lines out."
+msgstr "Las tarjetas de sesión le dan la bienvenida por su nombre y dejan sus líneas fuera."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, controls, session cards may read your lines"
+msgid "Session cards can read your lines."
+msgstr "Las tarjetas de sesión pueden leer sus líneas."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, controls, session cards read your lines under two conditions"
+msgid "Session cards read your lines only while they are shown and {guide} may use them."
+msgstr "Las tarjetas de sesión leen sus líneas solo mientras se muestran y {guide} puede usarlas."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, controls, the guide does not use your lines"
+msgid "{guideStart} does not use your lines."
+msgstr "{guideStart} no usa sus líneas."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, controls, the guide uses your lines"
+msgid "{guideStart} uses your lines to shape its suggestions, and says when it does."
+msgstr "{guideStart} usa sus líneas para dar forma a sus sugerencias, y avisa cuando lo hace."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, controls, the guide uses your lines and talks plainly"
+msgid "{guideStart} uses your lines to choose its suggestions, and talks to you plainly."
+msgstr "{guideStart} usa sus líneas para elegir sus sugerencias, y le habla con claridad."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, controls, the village has session cards off"
+msgid "Your village has not turned session cards on, so this choice waits for when it does."
+msgstr "Su aldea no ha activado las tarjetas de sesión, así que esta elección espera hasta que lo haga."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, controls, where your lines are shown"
+msgid "Shown on your profile, in your circle and on your role applications."
+msgstr "Se muestra en su perfil, en su círculo y en sus solicitudes de rol."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, controls, your lines are hidden"
+msgid "Hidden. Only you see your lines."
+msgstr "Oculto. Solo usted ve sus líneas."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, heading of how someone else works best"
+msgid "How {whose} works best"
+msgstr "Cómo trabaja mejor {whose}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, heading of how you work best"
+msgid "How you work best"
+msgstr "Cómo trabaja usted mejor"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, what your type is"
+msgid "You're {typeWithArticle}"
+msgstr "Usted es {typeWithArticle}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, why the moon sign is not given"
+msgid "Your Moon changed sign on your birth day, so it needs your birth time to say which."
+msgstr "Su Luna cambió de signo el día de su nacimiento, así que necesita su hora de nacimiento para decir cuál."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, your Western moon sign"
+msgid "Moon in {moonSign}"
+msgstr "Luna en {moonSign}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, your Western rising sign"
+msgid "{risingSign} rising"
+msgstr "{risingSign} ascendente"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, your Western signs, for you alone"
+msgid "Western astrology, yours alone to see: {signList}.{unsure}"
+msgstr "Astrología occidental, solo para que usted la vea: {signList}.{unsure}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysLines.tsx
+msgctxt "gene keys lines card, your Western sun sign"
+msgid "Sun in {sunSign}"
+msgstr "Sol en {sunSign}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysMoon.tsx
+msgctxt "gene keys moon contemplation, a save was refused"
+msgid "It did not save. Your words are still here, so try again."
+msgstr "Eso no se guardó. Sus palabras siguen aquí, así que intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysMoon.tsx
+msgctxt "gene keys moon contemplation, after the entry is kept"
+msgid "Kept in your Journal, private to you."
+msgstr "Guardado en su Diario, privado para usted."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysMoon.tsx
+msgctxt "gene keys moon contemplation, heading before it is written"
+msgid "A contemplation for this moon"
+msgstr "Una contemplación para esta luna"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysMoon.tsx
+msgctxt "gene keys moon contemplation, heading once it is written"
+msgid "This moon's contemplation is written"
+msgstr "La contemplación de esta luna está escrita"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysMoon.tsx
+msgctxt "gene keys moon contemplation, keep button"
+msgid "Keep it in my Journal"
+msgstr "Guardarlo en mi Diario"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysMoon.tsx
+msgctxt "gene keys moon contemplation, keep button while saving"
+msgid "Keeping it"
+msgstr "Guardándolo"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysMoon.tsx
+msgctxt "gene keys moon contemplation, once written, which frequency you met the key from"
+msgid "You met your Life's Work key from its {metFrom} this moon. The next one opens at the new moon."
+msgstr "Usted se encontró con la clave de su Obra de Vida desde su {metFrom} esta luna. La próxima se abre en la luna nueva."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysMoon.tsx
+msgctxt "gene keys moon, ladder, spoken label of one moon's mark"
+msgid "Moon of {0}: {1}"
+msgstr "Luna del {0}: {1}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysPrompt.tsx
+msgctxt "gene keys prompt, dialog title after a character is picked"
+msgid "{characterName} is yours."
+msgstr "{characterName} es suyo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysPrompt.tsx
+msgctxt "gene keys prompt, dialog title when the character has no name"
+msgid "Your character is chosen."
+msgstr "Su personaje está elegido."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysReveal.tsx
+msgctxt "gene keys reveal, caption of the profile"
+msgid "Your Gene Keys profile"
+msgstr "Su perfil de Gene Keys"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysReveal.tsx
+msgctxt "gene keys reveal, caption when you picked the lines"
+msgid "Chosen by you"
+msgstr "Elegido por usted"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysSeal.tsx
+msgctxt "gene keys seal, spoken label of the seal button"
+msgid "Gene Keys lines {firstLine} and {secondLine}, {names}. Open the lines card."
+msgstr "Líneas de Gene Keys {firstLine} y {secondLine}, {names}. Abrir la tarjeta de líneas."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/GeneKeysSeal.tsx
+msgctxt "gene keys seal, two key names joined"
+msgid "{all} and {one}"
+msgstr "{all} y {one}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/MaiaTypeLine.tsx
+msgctxt "guide line under a suggestion, for a Generator"
+msgid "Notice your gut as you read it. If it lights you up, that is your yes."
+msgstr "Note su instinto al leerlo. Si lo enciende, ese es su sí."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/MaiaTypeLine.tsx
+msgctxt "guide line under a suggestion, for a Manifesting Generator"
+msgid "If it lights you up, go, and tell the circle what you are starting."
+msgstr "Si lo enciende, adelante, y cuéntele al círculo lo que está comenzando."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/MaiaTypeLine.tsx
+msgctxt "guide line under a suggestion, for a Manifestor"
+msgid "If you start it, give the circle a heads up first so they can make room."
+msgstr "Si lo comienza, avísele primero al círculo para que puedan hacerle espacio."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/MaiaTypeLine.tsx
+msgctxt "guide line under a suggestion, for a Projector"
+msgid "If this calls you, tell its circle you would welcome an invitation."
+msgstr "Si esto lo llama, dígale a su círculo que le daría gusto recibir una invitación."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/MaiaTypeLine.tsx
+msgctxt "guide line under a suggestion, for a Reflector"
+msgid "No rush. See how it sits with you across this moon."
+msgstr "Sin prisa. Vea cómo se siente con esto a lo largo de esta luna."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/MaiaTypeLine.tsx
+msgctxt "guide line under a suggestion, for emotional authority"
+msgid "No rush on this one. You decide best after a night, so sleep on it."
+msgstr "Sin prisa con este. Usted decide mejor después de una noche, así que consúltelo con la almohada."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/moon.ts
+msgctxt "gene keys moon contemplation, hint under the Gift choice"
+msgid "where it flowed"
+msgstr "donde fluyó"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/moon.ts
+msgctxt "gene keys moon contemplation, hint under the Shadow choice"
+msgid "where it caught me"
+msgstr "donde me atrapó"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/moon.ts
+msgctxt "gene keys moon contemplation, hint under the Siddhi choice"
+msgid "beyond both, for a moment"
+msgstr "más allá de ambos, por un momento"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/moon.ts
+msgctxt "gene keys moon contemplation, the Gift choice"
+msgid "Gift"
+msgstr "Don"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/moon.ts
+msgctxt "gene keys moon contemplation, the prompt for this moon"
+msgid "This moon, sit with Gene Key {gate}, the key of your Life's Work. Where did it show up in you?"
+msgstr "Esta luna, quédese con la Clave Gene {gate}, la clave de su Obra de Vida. ¿Dónde se mostró en usted?"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/moon.ts
+msgctxt "gene keys moon contemplation, the question under the writing box"
+msgid "Where did you meet it from?"
+msgstr "¿Desde dónde se encontró con ella?"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/moon.ts
+msgctxt "gene keys moon contemplation, the Shadow choice"
+msgid "Shadow"
+msgstr "Sombra"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/moon.ts
+msgctxt "gene keys moon contemplation, the Siddhi choice"
+msgid "Siddhi"
+msgstr "Siddhi"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/RolesForYourLines.tsx
+msgctxt "roles for your lines, button that reads the roles again"
+msgid "Retry"
+msgstr "Reintentar"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/RolesForYourLines.tsx
+msgctxt "roles for your lines, line above the open roles"
+msgid "Open roles on the chart, best fit first."
+msgstr "Roles abiertos en el organigrama, los que mejor le quedan primero."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/RolesForYourLines.tsx
+msgctxt "roles for your lines, link to one role"
+msgid "Read the role"
+msgstr "Leer el rol"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/RolesForYourLines.tsx
+msgctxt "roles for your lines, link to the character page"
+msgid "Roles that fit your characters"
+msgstr "Roles que le quedan a sus personajes"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/RolesForYourLines.tsx
+msgctxt "roles for your lines, link to the Roles page"
+msgid "See every role"
+msgstr "Ver todos los roles"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/RolesForYourLines.tsx
+msgctxt "roles for your lines, section heading"
+msgid "Roles that fit your lines"
+msgstr "Roles que le quedan a sus líneas"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/RolesForYourLines.tsx
+msgctxt "roles for your lines, the roles you hold that fit"
+msgid "Your lines fit the roles you already hold: {labels}."
+msgstr "Sus líneas le quedan a los roles que usted ya tiene: {labels}."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/RolesForYourLines.tsx
+msgctxt "roles for your lines, when no role is open"
+msgid "No role is open on the chart right now."
+msgstr "Ahora no hay ningún rol abierto en el organigrama."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/RolesForYourLines.tsx
+msgctxt "roles for your lines, when the read failed"
+msgid "The roles did not load."
+msgstr "No se cargaron los roles."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/RolesForYourLines.tsx
+msgctxt "roles for your lines, while loading"
+msgid "Finding the roles."
+msgstr "Buscando los roles."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/RolesForYourLines.tsx
+msgctxt "roles for your lines, why a role fits, a line the circle lacks"
+msgid "Why you: nobody else in {circle} holds line {line} ({word}) yet."
+msgstr "Por qué usted: nadie más en {circle} tiene la línea {line} ({word}) todavía."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/RolesForYourLines.tsx
+msgctxt "roles for your lines, why a role fits, a line the circle lacks and a character"
+msgid "Why you: nobody else in {circle} holds line {line} ({word}) yet, and it suits {character}."
+msgstr "Por qué usted: nadie más en {circle} tiene la línea {line} ({word}) todavía, y le queda a {character}."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/RolesForYourLines.tsx
+msgctxt "roles for your lines, why a role fits, it suits a character"
+msgid "Why you: it suits {character}."
+msgstr "Por qué usted: le queda a {character}."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/RolesForYourLines.tsx
+msgctxt "roles for your lines, why a role is listed when it fits nothing else"
+msgid "Why you: it is open now."
+msgstr "Por qué usted: está abierto ahora."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/shareCard.ts
+msgctxt "gene keys share card, the credit at the foot of the card"
+msgid "Gene Keys by Richard Rudd · genekeys.com"
+msgstr "Gene Keys por Richard Rudd · genekeys.com"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/shareCard.ts
+msgctxt "gene keys share card, the line on top of the card"
+msgid "MY LINES IN {villageUpper}"
+msgstr "MIS LÍNEAS EN {villageUpper}"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/shareCard.ts
+msgctxt "gene keys share card, the text sent with the image"
+msgid "My lines in {village}: {profile}, {names}."
+msgstr "Mis líneas en {village}: {profile}, {names}."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/ShareChoices.tsx
+msgctxt "gene keys share choices, line under the guide box"
+msgid "{guideFirst} shapes quest and role suggestions to how you work best."
+msgstr "{guideFirst} adapta las sugerencias de misiones y roles a como usted trabaja mejor."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/ShareChoices.tsx
+msgctxt "gene keys share choices, line under the private option"
+msgid "Only you see them. Nobody else, anywhere."
+msgstr "Solo usted las ve. Nadie más, en ningún lugar."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/ShareChoices.tsx
+msgctxt "gene keys share choices, line under the session cards box"
+msgid "When a live session pulls a card, it reads your lines too, while they are shown and {guide} may use them. Your own line on it is private to you until you share it."
+msgstr "Cuando una sesión en vivo saca una tarjeta, también lee sus líneas, mientras se muestran y {guide} puede usarlas. Su propia línea en ella es privada para usted hasta que la comparta."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/ShareChoices.tsx
+msgctxt "gene keys share choices, line under the show option"
+msgid "Your seal sits by your portrait. Your circle sees your lines."
+msgstr "Su sello está junto a su retrato. Su círculo ve sus líneas."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/ShareChoices.tsx
+msgctxt "gene keys share choices, option that keeps your lines private"
+msgid "Keep them to me"
+msgstr "Solo para mí"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/ShareChoices.tsx
+msgctxt "gene keys share choices, option that shows your lines"
+msgid "Show them on my profile"
+msgstr "Mostrarlas en mi perfil"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/ShareChoices.tsx
+msgctxt "gene keys share choices, the box that lets session cards read your lines"
+msgid "Read me on session cards"
+msgstr "Leerme en las tarjetas de sesión"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/ShareChoices.tsx
+msgctxt "gene keys share choices, the box that lets the guide use your lines"
+msgid "Let {guide} use my lines to guide me"
+msgstr "Dejar que {guide} use mis líneas para guiarme"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/ShareLines.tsx
+msgctxt "gene keys share card, after the card is shared"
+msgid "Shared."
+msgstr "Compartido."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/ShareLines.tsx
+msgctxt "gene keys share card, after the image is saved"
+msgid "Saved as an image. Post it wherever you like."
+msgstr "Guardado como imagen. Publíquela donde quiera."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/ShareLines.tsx
+msgctxt "gene keys share card, button"
+msgid "Share my lines"
+msgstr "Compartir mis líneas"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/ShareLines.tsx
+msgctxt "gene keys share card, button while drawing"
+msgid "Drawing your card"
+msgstr "Dibujando su tarjeta"
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/ShareLines.tsx
+msgctxt "gene keys share card, shown when drawing failed"
+msgid "The card could not be drawn. Try again."
+msgstr "No se pudo dibujar la tarjeta. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/ShareLines.tsx
+msgctxt "gene keys share card, shown when the browser cannot draw"
+msgid "This browser cannot draw the card."
+msgstr "Este navegador no puede dibujar la tarjeta."
+
+# needs-native-review: hard-coded English made translatable (m03), 7 Dec 2026
+#: client/src/components/geneKeys/ShareLines.tsx
+msgctxt "gene keys share card, what the village is called when it has no name"
+msgid "my village"
+msgstr "mi aldea"

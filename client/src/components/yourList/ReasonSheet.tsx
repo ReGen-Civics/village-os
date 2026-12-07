@@ -66,7 +66,7 @@ export default function ReasonSheet({ mode, busy, onCancel, onPick, others = [] 
   return (
     <div className="mt-2 rounded-xl border border-border bg-background p-3">
       <fieldset>
-        <legend className={LABEL_CAPS}>{mode === "remove" ? "Why remove it?" : "Why hand it on?"}</legend>
+        <legend className={LABEL_CAPS}>{mode === "remove" ? t({ message: "Why remove it?", context: "reason sheet, removing or handing on a task: legend, removing" }) : t({ message: "Why hand it on?", context: "reason sheet, removing or handing on a task: legend, handing on" })}</legend>
         <div className="mt-1 flex flex-wrap gap-1">
           {choices.map((c) => (
             <label key={c} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-2 text-sm text-foreground">
@@ -80,7 +80,7 @@ export default function ReasonSheet({ mode, busy, onCancel, onPick, others = [] 
         <label className="mt-2 block">
           <span className={LABEL_CAPS}><Trans context="ReasonSheet, span">Which task stays? (optional)</Trans></span>
           <select className={FIELD} value={keeps} onChange={(e) => setKeeps(e.target.value)}>
-            <option value="">Don't say</option>
+            <option value=""><Trans context="reason sheet, removing or handing on a task: the choice that names no task">Don't say</Trans></option>
             {others.map((o) => <option key={o.id} value={o.id}>{o.title}</option>)}
           </select>
         </label>
@@ -89,7 +89,7 @@ export default function ReasonSheet({ mode, busy, onCancel, onPick, others = [] 
         <label className="mt-2 block">
           <span className={LABEL_CAPS}><Trans context="ReasonSheet, span">To</Trans></span>
           <select className={FIELD} value={to} onChange={(e) => setTo(e.target.value)}>
-            <option value="">Choose a person or a role</option>
+            <option value=""><Trans context="reason sheet, removing or handing on a task: first choice of the menu of people and roles">Choose a person or a role</Trans></option>
             {targets && targets.people.length > 0 && (
               <optgroup label={t({ message: "A person", context: "ReasonSheet, label" })}>
                 {targets.people.map((p) => <option key={p.id} value={`p:${p.id}`}>{p.name}</option>)}
@@ -126,7 +126,7 @@ export default function ReasonSheet({ mode, busy, onCancel, onPick, others = [] 
       </Trans></p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" className={BTN_PRIMARY} disabled={busy || !ready} onClick={pick}>
-          {mode === "remove" ? "Remove it" : "Hand it on"}
+          {mode === "remove" ? t({ message: "Remove it", context: "reason sheet, removing or handing on a task: button, removing" }) : t({ message: "Hand it on", context: "reason sheet, removing or handing on a task: button, handing on" })}
         </button>
         <button type="button" className={BTN_QUIET} onClick={onCancel}><Trans context="ReasonSheet, button">Cancel</Trans></button>
       </div>

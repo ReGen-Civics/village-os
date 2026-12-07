@@ -38,13 +38,14 @@ import { useMemo, useState } from "react";
 import MicInput from "@/components/form/MicInput";
 
 function BuilderCard({ guideUrl, poolUrl }: { guideUrl: string; poolUrl: string }) {
+  const { t } = useLingui();
   return (
     <div className="rounded-xl border border-dashed border-notice/50 bg-notice/10 p-4 flex flex-col min-w-0 break-words">
       <div className="flex items-center gap-2 mb-2">
         <TendingHands className="w-5 h-5 text-notice" aria-hidden="true" />
         <h3 className="font-semibold text-foreground">
-          Build one, get paid in{" "}
-          <InfoTip tip="$ReGen is the network's own token. The builders' pool pays module builders in it, each lunar cycle, sized by how many members open their module."><Trans context="Modules, InfoTip">$ReGen</Trans></InfoTip>
+          <Trans context="module library, builder card heading, before the token name">Build one, get paid in</Trans>{" "}
+          <InfoTip tip={t({ message: "$ReGen is the network's own token. The builders' pool pays module builders in it, each lunar cycle, sized by how many members open their module.", context: "module library, builder card, tip on the token name" })}><Trans context="Modules, InfoTip">$ReGen</Trans></InfoTip>
         </h3>
       </div>
       <p className="text-sm text-muted-foreground leading-relaxed">
@@ -115,22 +116,22 @@ export function ShelfToolbar({
       />
       {showState && (
         <select value={f.state} onChange={(e) => set({ state: e.target.value as ShelfFilters["state"] })} className={SELECT} aria-label={t({ message: "Show", context: "Modules, aria-label" })}>
-          <option value="all">Every module</option>
-          <option value="on">On here</option>
-          <option value="off">Not on yet</option>
+          <option value="all">{t({ message: "Every module", context: "module library, shelf filter, state menu" })}</option>
+          <option value="on">{t({ message: "On here", context: "module library, shelf filter, state menu" })}</option>
+          <option value="off">{t({ message: "Not on yet", context: "module library, shelf filter, state menu" })}</option>
         </select>
       )}
       {choices.tiers.length > 1 && (
         <select value={f.tier} onChange={(e) => set({ tier: e.target.value })} className={SELECT} aria-label={t({ message: "Filter by tier", context: "Modules, aria-label" })}>
-          <option value="all">Any tier</option>
-          {choices.tiers.map((t) => (
-            <option key={t} value={t}>{TIER_PILL[t as ModuleTier] ?? t}</option>
+          <option value="all">{t({ message: "Any tier", context: "module library, shelf filter, tier menu" })}</option>
+          {choices.tiers.map((tierId) => (
+            <option key={tierId} value={tierId}>{TIER_PILL[tierId as ModuleTier] ?? tierId}</option>
           ))}
         </select>
       )}
       {choices.domains.length > 1 && (
         <select value={f.domain} onChange={(e) => set({ domain: e.target.value })} className={SELECT} aria-label={t({ message: "Filter by domain", context: "Modules, aria-label" })}>
-          <option value="all">Any domain</option>
+          <option value="all">{t({ message: "Any domain", context: "module library, shelf filter, domain menu" })}</option>
           {choices.domains.map((d) => (
             <option key={d} value={d}>{d}</option>
           ))}
@@ -138,9 +139,9 @@ export function ShelfToolbar({
       )}
       {choices.prices.length > 1 && (
         <select value={f.price} onChange={(e) => set({ price: e.target.value as ShelfFilters["price"] })} className={SELECT} aria-label={t({ message: "Filter by price", context: "Modules, aria-label" })}>
-          <option value="all">Any price</option>
-          <option value="free">No extra charge</option>
-          <option value="paid">Paid</option>
+          <option value="all">{t({ message: "Any price", context: "module library, shelf filter, price menu" })}</option>
+          <option value="free">{t({ message: "No extra charge", context: "module library, shelf filter, price menu" })}</option>
+          <option value="paid">{t({ message: "Paid", context: "module library, shelf filter, price menu" })}</option>
         </select>
       )}
       {isFiltered(f) && (
@@ -161,7 +162,11 @@ export function ShelfToolbar({
  * the garden reads the shelf without leaving it. Nothing in it changed in the split.
  */
 export function ModuleLibraryBody() {
+  const { t } = useLingui();
   const catalyst = useCatalyst();
+  const catalystName = catalyst.aNameCap;
+  const connectedPill = TIER_PILL.connected;
+  const managedPill = TIER_PILL.managed;
   const { data, failed } = useCatalog();
   const viewer = viewerOf(data);
   const steward = viewer.mode === "steward";
@@ -200,11 +205,11 @@ export function ModuleLibraryBody() {
             {/* Rye, 28 Nov 2026: for a reader who can turn modules on, the lede is his two sentences and nothing after them. */}
             {!viewer.canSwitch && (
               <>
-                A village{" "}
-                <InfoTip tip={`Every module ships off. ${catalyst.aNameCap} turns one on for members or for everyone, and the four core modules are always there.`}><Trans context="Modules, InfoTip">turns on</Trans></InfoTip>{" "}
+                <Trans context="module library lede: what a village does with the shelf">A village{" "}
+                <InfoTip tip={t({ message: `Every module ships off. ${catalystName} turns one on for members or for everyone, and the four core modules are always there.`, context: "module library lede, tip on turns on" })}>turns on</InfoTip>{" "}
                 what it needs and leaves the rest on the shelf, and every card{" "}
-                <InfoTip tip={`On a card, "${TIER_PILL.connected}" means the module talks to a service that runs somewhere else, and "${TIER_PILL.managed}" means a vendor runs it for you. A card with neither pill runs entirely here.`}><Trans context="Modules, InfoTip">wears its pills</Trans></InfoTip>{" "}
-                so you can read it at a glance.
+                <InfoTip tip={t({ message: `On a card, "${connectedPill}" means the module talks to a service that runs somewhere else, and "${managedPill}" means a vendor runs it for you. A card with neither pill runs entirely here.`, context: "module library lede, tip on the pills" })}>wears its pills</InfoTip>{" "}
+                so you can read it at a glance.</Trans>
               </>
             )}
           </p>

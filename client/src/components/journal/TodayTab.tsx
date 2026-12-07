@@ -12,6 +12,9 @@
  * page is held still while it saves, so what the review shows is what went.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { I18n, MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { JOURNAL_DEPTHS, type GuideMessage, type JournalDepth, type JournalPractice } from "@shared/journal";
 import {
   newClientId,
@@ -40,21 +43,24 @@ import {
   type Sitting,
 } from "./sitting";
 
-const SAVED_TEXT: Record<SaveOutcome, string> = {
-  synced: "Saved to your journal.",
-  "on-device": "Saved on this device. It reaches your journal as soon as you are back online.",
-  "signed-out": "Saved on this device. It reaches your journal once you sign in again.",
-  refused: "The journal did not take this page. Your words are still here, so you can change it and save again.",
-  failed:
-    "This browser would not keep it and the journal could not be reached. Your words are still on the page, so copy them before you leave.",
+const SAVED_TEXT: Record<SaveOutcome, MessageDescriptor> = {
+  synced: msg({ message: "Saved to your journal.", context: "journal today, the result of a save: synced" }),
+  "on-device": msg({ message: "Saved on this device. It reaches your journal as soon as you are back online.", context: "journal today, the result of a save: kept on the device" }),
+  "signed-out": msg({ message: "Saved on this device. It reaches your journal once you sign in again.", context: "journal today, the result of a save: signed out" }),
+  refused: msg({ message: "The journal did not take this page. Your words are still here, so you can change it and save again.", context: "journal today, the result of a save: refused" }),
+  failed: msg({
+    message: "This browser would not keep it and the journal could not be reached. Your words are still on the page, so copy them before you leave.",
+    context: "journal today, the result of a save: failed",
+  }),
 };
 
 /** The sentence for one save: a refusal leads with the server's own words. */
-function savedText(result: SaveResult): string {
+function savedText(result: SaveResult, i18n: I18n): string {
   if (result.outcome === "refused" && result.why) {
-    return `${result.why} Your words are still here, so you can save again once that is put right.`;
+    const why = result.why;
+    return i18n._(msg({ message: `${why} Your words are still here, so you can save again once that is put right.`, context: "journal today, the result of a save: refused with the server's reason" }));
   }
-  return SAVED_TEXT[result.outcome];
+  return i18n._(SAVED_TEXT[result.outcome]);
 }
 
 const PROBLEM: ReadonlySet<SaveOutcome> = new Set<SaveOutcome>(["failed", "refused"]);
@@ -71,6 +77,7 @@ export default function TodayTab({
   /** The clock, for the morning and evening suggestion. Tests pass their own. */
   now?: () => Date;
 }) {
+  const { i18n } = useLingui();
   const [depth, setDepth] = useRememberedChoice<JournalDepth>("village.journal.depth", JOURNAL_DEPTHS, "light");
   const [sitting, setSitting] = useState<Sitting | null>(null);
   const [resumable, setResumable] = useState<Sitting | null>(() => readDraft(owner));
@@ -178,7 +185,7 @@ export default function TodayTab({
             problem ? "bg-destructive/10 text-destructive" : "bg-sage-light text-sage"
           }`}
         >
-          {savedText(outcome)}
+          {savedText(outcome, i18n)}
         </p>
       )}
 

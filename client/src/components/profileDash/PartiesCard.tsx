@@ -19,7 +19,10 @@ import { useModuleOn } from "@/modules/ModuleProvider";
 import { initialsOf, isWorkThread, type InboxConversation } from "@/lib/messaging";
 import type { DashData } from "./useDashData";
 import { H2, LINK, PANEL } from "./dashUi";
-import { Trans } from "@lingui/react/macro";
+// A value import of the runtime, so the build compiles the messages in `partiesOf` (config/navWords.ts says why).
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 export interface PartyPerson {
   id: string;
@@ -55,20 +58,21 @@ export function partiesOf(
 ): Party[] {
   return conversations.filter(isWorkThread).map((c) => {
     const live = (c.members ?? []).filter((m) => !m.left);
+    const aMember = () => i18n._(msg({ message: "A member", context: "profile parties card: a party member with no name on file" }));
     const people = [...live.filter((m) => m.userId !== viewerId), ...live.filter((m) => m.userId === viewerId)].map((m) => ({
       id: m.userId,
-      name: m.name?.trim() || "A member",
+      name: m.name?.trim() || aMember(),
     }));
     const preview = String(c.preview ?? "").trim();
     const author =
       c.lastAuthorId == null
         ? null
         : c.lastAuthorId === viewerId
-          ? "You"
-          : (c.members ?? []).find((m) => m.userId === c.lastAuthorId)?.name?.trim() || "A member";
+          ? i18n._(msg({ message: "You", context: "profile parties card: the last line of a party was written by the viewer" }))
+          : (c.members ?? []).find((m) => m.userId === c.lastAuthorId)?.name?.trim() || aMember();
     return {
       id: String(c.id),
-      title: String(c.title || c.name || "Shared work"),
+      title: String(c.title || c.name || i18n._(msg({ message: "Shared work", context: "profile parties card: a party's title when its chat has none" }))),
       people,
       last: preview ? (author ? `${author}: ${preview}` : preview) : "",
       unread: c.muted ? 0 : Math.max(0, Math.trunc(Number(c.unreadCount) || 0)),
@@ -86,6 +90,7 @@ const FACE_TONES = [
 ];
 
 export default function PartiesCard({ data }: { data: Pick<DashData, "messages"> }) {
+  const { t } = useLingui(); // redraws the card when the language changes
   const on = useModuleOn("messaging");
   if (!on || !data.messages) return null;
   const parties = data.messages.parties;
@@ -127,12 +132,12 @@ export default function PartiesCard({ data }: { data: Pick<DashData, "messages">
                 <span className="min-w-0 flex-1 pl-2.5">
                   <span className="block break-words text-[15px] font-medium">{p.title}</span>
                   <span className="mt-0.5 block break-words text-[13px] text-muted-foreground">
-                    {p.last || "Nobody has written yet"}
+                    {p.last || t({ message: "Nobody has written yet", context: "profile parties card: a party with no message yet" })}
                   </span>
                 </span>
                 {p.unread > 0 ? (
                   <span data-testid="party-unread" className="h-2.5 w-2.5 shrink-0 rounded-full bg-dash-gold">
-                    <span className="sr-only">{p.unread === 1 ? "1 unread" : `${p.unread} unread`}</span>
+                    <span className="sr-only">{t({ message: `${p.unread} unread`, context: "profile parties card, screen reader: how many unread messages a party has" })}</span>
                   </span>
                 ) : null}
               </Link>

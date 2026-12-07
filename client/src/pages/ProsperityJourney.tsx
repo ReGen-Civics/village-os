@@ -301,7 +301,7 @@ export default function ProsperityJourney() {
                           type="button"
                           role="checkbox"
                           aria-checked={isCompleted}
-                          aria-label={`${step.title}: mark as ${isCompleted ? "not done" : "done"}`}
+                          aria-label={isCompleted ? t({ message: `${step.title}: mark as not done`, context: "prosperity journey, stage checkbox accessible name when done" }) : t({ message: `${step.title}: mark as done`, context: "prosperity journey, stage checkbox accessible name when not done" })}
                           onClick={(e) => {
                             e.stopPropagation();
                             progress.toggle(step);

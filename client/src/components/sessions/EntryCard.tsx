@@ -110,7 +110,7 @@ export default function EntryCard({ view, actions, entry, label, singleLine = fa
           max={SESSION_LIMITS.text}
           singleLine={singleLine}
           mic={!singleLine}
-          draftKey={`${view.id}:edit:entry:${entry.id}`}
+          draftKey={`${view.id}:edit:entry:${entry.id}`} // i18n-ok: a storage key for a draft, not shown
           onSave={save}
           bare
           tools={

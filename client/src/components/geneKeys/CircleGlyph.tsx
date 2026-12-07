@@ -17,6 +17,7 @@
  * has lines".
  */
 import { useEffect, useMemo, useState } from "react";
+import { useLingui } from "@lingui/react/macro";
 import { useModuleOn } from "@/modules/ModuleProvider";
 import { heldLines, shownLinesOf } from "./shownLines";
 
@@ -24,6 +25,7 @@ import { heldLines, shownLinesOf } from "./shownLines";
 const PLATE = { w: 22, h: 30, bar: 14, barH: 2.6, gap: 1.8 };
 
 export default function CircleGlyph({ cx, cy, r, px, holderIds }: { cx: number; cy: number; r: number; px: number; holderIds: readonly string[] }) {
+  const { t } = useLingui();
   const on = useModuleOn("gene-keys");
   const key = useMemo(() => Array.from(new Set(holderIds)).sort().join(","), [holderIds]);
   const [held, setHeld] = useState<number[] | null>(null);
@@ -44,7 +46,7 @@ export default function CircleGlyph({ cx, cy, r, px, holderIds }: { cx: number; 
   const barLeft = left + ((PLATE.w - PLATE.bar) / 2) * px;
   const barTop = top + ((PLATE.h - (6 * PLATE.barH + 5 * PLATE.gap)) / 2) * px;
   return (
-    <g role="img" aria-label={`${held.length} of 6 lines shown in this circle`} className="pointer-events-none">
+    <g role="img" aria-label={t({ message: `${held.length} of 6 lines shown in this circle`, context: "circle glyph on the org chart, spoken count of lines shown" })} className="pointer-events-none">
       <rect x={left} y={top} width={PLATE.w * px} height={PLATE.h * px} rx={4 * px} className="fill-background" opacity={0.9} />
       {[1, 2, 3, 4, 5, 6].map((n) => {
         const y = barTop + (6 - n) * (PLATE.barH + PLATE.gap) * px;

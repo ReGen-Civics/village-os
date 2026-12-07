@@ -12,7 +12,9 @@ import {
   type HomeTypeFounderRow,
   type HomeTypePatchBody,
 } from "@/lib/housingForm";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 import { ChevronDown } from "lucide-react";
 import { usePhoneWidth } from "@/components/calendar/CalendarNotes";
 
@@ -70,12 +72,12 @@ const FIELD_CLASS = "min-h-11 w-full px-3 py-2 border border-border bg-backgroun
  * will leave it. An "e.g. 1,200 sq ft" hint would put the defect this panel
  * removes back into the panel that removes it, wearing an example's clothes.
  */
-const LABELS: Record<HomeField, { label: string; hint: string; long?: boolean }> = {
-  name: { label: "What you call it", hint: "the name residents will see" },
-  size: { label: "How big", hint: "your own words and your own measure" },
-  price: { label: "What it costs", hint: "your own words and your own currency" },
-  description: { label: "Description", hint: "a sentence or two about this home", long: true },
-  features: { label: "Features, one per line", hint: "one per line", long: true },
+const LABELS: Record<HomeField, { label: MessageDescriptor; hint: MessageDescriptor; long?: boolean }> = {
+  name: { label: msg({ message: "What you call it", context: "housing tiers panel, label of the home name box" }), hint: msg({ message: "the name residents will see", context: "housing tiers panel, placeholder of the home name box" }) },
+  size: { label: msg({ message: "How big", context: "housing tiers panel, label of the home size box" }), hint: msg({ message: "your own words and your own measure", context: "housing tiers panel, placeholder of the home size box" }) },
+  price: { label: msg({ message: "What it costs", context: "housing tiers panel, label of the home price box" }), hint: msg({ message: "your own words and your own currency", context: "housing tiers panel, placeholder of the home price box" }) },
+  description: { label: msg({ message: "Description", context: "housing tiers panel, label of the home description box" }), hint: msg({ message: "a sentence or two about this home", context: "housing tiers panel, placeholder of the home description box" }), long: true },
+  features: { label: msg({ message: "Features, one per line", context: "housing tiers panel, label of the home features box" }), hint: msg({ message: "one per line", context: "housing tiers panel, placeholder of the home features box" }), long: true },
 };
 
 /**
@@ -97,6 +99,7 @@ export function plainKey(key: string): string {
 const heading = (row: HomeTypeFounderRow): string => row.name || plainKey(row.homeType);
 
 export default function HousingTiersPanel({ password }: { password: string }) {
+  const { t, i18n } = useLingui();
   const phone = usePhoneWidth();
   const [rows, setRows] = useState<HomeTypeFounderRow[]>([]);
   const [phase, setPhase] = useState(INITIAL_PHASE);
@@ -151,7 +154,7 @@ export default function HousingTiersPanel({ password }: { password: string }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(`${homeType}: ${data?.error || "That did not save."}`);
+        setError(`${homeType}: ${data?.error || t({ message: "That did not save.", context: "housing tiers panel, error when a home type did not save" })}`);
         return;
       }
       setSaved(homeType);
@@ -204,18 +207,18 @@ export default function HousingTiersPanel({ password }: { password: string }) {
                 <span
                   className={`text-xs px-2.5 py-0.5 rounded-full border shrink-0 max-w-full font-semibold ${r.isPublished ? "border-open/40 bg-open/10 text-open" : "border-notice/40 bg-notice/10 text-notice"}`}
                 >
-                  {r.isPublished ? "On the housing page" : "Not shown yet"}
+                  {r.isPublished ? t({ message: "On the housing page", context: "housing tiers panel, home type is published" }) : t({ message: "Not shown yet", context: "housing tiers panel, home type is not published" })}
                 </span>
               </summary>
               <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {FIELDS.map((f) => (
                   <label key={f.key} className={`block ${f.long ? "sm:col-span-3" : ""}`}>
-                    <span className="block text-xs text-muted-foreground mb-1">{f.label}</span>
+                    <span className="block text-xs text-muted-foreground mb-1">{i18n._(f.label)}</span>
                     {f.long ? (
                       <textarea
                         defaultValue={homeFieldValue(r, f.key)}
                         onBlur={(e) => edit(r, f.key, e.target.value)}
-                        placeholder={f.hint}
+                        placeholder={i18n._(f.hint)}
                         rows={f.key === "features" ? 4 : 3}
                         className={`${FIELD_CLASS} resize-y`}
                       />
@@ -223,7 +226,7 @@ export default function HousingTiersPanel({ password }: { password: string }) {
                       <input
                         defaultValue={homeFieldValue(r, f.key)}
                         onBlur={(e) => edit(r, f.key, e.target.value)}
-                        placeholder={f.hint}
+                        placeholder={i18n._(f.hint)}
                         className={FIELD_CLASS}
                       />
                     )}

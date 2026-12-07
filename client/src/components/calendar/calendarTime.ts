@@ -7,6 +7,8 @@ import type { CalendarItem, LunarSummary } from "@shared/gatherings";
 import { civilDate, civilDateKey, lunarPositionFor, moonPhase, zonedTimeToUtc, type YearAnchor } from "@shared/lunar";
 import { moonCountLabel } from "@shared/villageMoon";
 import { twoZones, effectiveTimeZone, type TwoZones } from "@shared/memberTimeZone";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 /** What GET /api/events answers since 0085. */
 export interface EventsPayload {
@@ -103,7 +105,10 @@ export function bothZones(instant: Date | string, viewerSaved: string | null | u
 export function zoneNote(timeZone: string): string {
   // "Costa Rica time (CST)", never the database name "America/Costa Rica" (applicant journey QA, 15 Nov 2026).
   const place = timeZone.includes("/") ? timeZone.slice(timeZone.lastIndexOf("/") + 1).replace(/_/g, " ") : null;
-  return place ? `Times are village time: ${place} time (${zoneShortName(timeZone)})` : `Times are village time: ${timeZone} (${zoneShortName(timeZone)})`;
+  const short = zoneShortName(timeZone);
+  return place
+    ? i18n._(msg({ message: `Times are village time: ${place} time (${short})`, context: "calendar, the standing note about the village's time zone, with a place name" }))
+    : i18n._(msg({ message: `Times are village time: ${timeZone} (${short})`, context: "calendar, the standing note about the village's time zone, with the zone's own name" }));
 }
 
 // ── Grids ───────────────────────────────────────────────────────────────────
@@ -278,7 +283,7 @@ export function moonLabel(
 
 /** "Moon 47, Sturgeon Moon", with whichever half this village has. */
 export function moonHeading(label: { title: string; name: string }): string {
-  return [label.title, label.name].filter(Boolean).join(", ") || "This moon";
+  return [label.title, label.name].filter(Boolean).join(", ") || i18n._(msg({ message: "This moon", context: "calendar, the heading of a moon that has no name or count" }));
 }
 
 /**
@@ -290,7 +295,10 @@ export function moonHeading(label: { title: string; name: string }): string {
  */
 export function moonDayLine(info: LunarDayInfo, moonOneCycle: number | null): string {
   const count = moonCountLabel(info.cycleNumber, moonOneCycle);
-  return `${count ? `${count}, ` : ""}day ${info.day}`;
+  const day = info.day;
+  return count
+    ? i18n._(msg({ message: `${count}, day ${day}`, context: "calendar, a grid cell: the moon and the lunar day" }))
+    : i18n._(msg({ message: `day ${day}`, context: "calendar, a grid cell: the lunar day alone, for a village that is not counting moons" }));
 }
 
 /** Kinds the sky writes; drawn as glyphs in cells rather than as list rows. */
@@ -327,19 +335,19 @@ export function kindColour(item: Pick<CalendarItem, "kind" | "colour">): string 
 /** Plain words for a kind, for badges and screen readers. */
 export function kindLabel(kind: CalendarItem["kind"]): string {
   switch (kind) {
-    case "gathering": return "Gathering";
-    case "quest-window": return "Quest";
-    case "festival": return "Festival";
-    case "season": return "Season";
-    case "sky": return "Sky";
-    case "cycle-mark": return "Cycle";
-    case "seat-term": return "Role";
-    case "call": return "Call";
-    case "loan-due": return "Loan due";
-    case "notice-end": return "Notice";
-    case "milestone": return "Milestone";
-    case "external": return "Imported";
-    case "meet-me": return "Meet";
+    case "gathering": return i18n._(msg({ message: "Gathering", context: "calendar, the plain word for a gathering" }));
+    case "quest-window": return i18n._(msg({ message: "Quest", context: "calendar, the plain word for a quest window" }));
+    case "festival": return i18n._(msg({ message: "Festival", context: "calendar, the plain word for a festival" }));
+    case "season": return i18n._(msg({ message: "Season", context: "calendar, the plain word for a season" }));
+    case "sky": return i18n._(msg({ message: "Sky", context: "calendar, the plain word for a sky event" }));
+    case "cycle-mark": return i18n._(msg({ message: "Cycle", context: "calendar, the plain word for a cycle mark" }));
+    case "seat-term": return i18n._(msg({ message: "Role", context: "calendar, the plain word for a role term" }));
+    case "call": return i18n._(msg({ message: "Call", context: "calendar, the plain word for a call" }));
+    case "loan-due": return i18n._(msg({ message: "Loan due", context: "calendar, the plain word for a loan coming due" }));
+    case "notice-end": return i18n._(msg({ message: "Notice", context: "calendar, the plain word for a notice ending" }));
+    case "milestone": return i18n._(msg({ message: "Milestone", context: "calendar, the plain word for a milestone" }));
+    case "external": return i18n._(msg({ message: "Imported", context: "calendar, the plain word for an imported calendar item" }));
+    case "meet-me": return i18n._(msg({ message: "Meet", context: "calendar, the plain word for a meet-me window" }));
     default: return kind;
   }
 }
