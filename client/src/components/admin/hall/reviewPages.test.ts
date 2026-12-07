@@ -18,7 +18,7 @@ describe("the review rooms that open a whole page", () => {
     const named = GARDEN_OUTSIDE_PAGES.filter((m) => m.place === "fire" || m.place === "hall").flatMap((m) => m.pages.filter((p) => p.view));
     for (const p of named) expect(PAGE_OF_VIEW[p.view!], p.view).toBe(p.path);
     // Each is a room the Fire actually shows in its row.
-    const fireViews = new Set(FIRE_PLACE.views.map((v) => v.key));
+    const fireViews = new Set((FIRE_PLACE.views ?? []).map((v) => v.key));
     for (const p of named.filter((n) => GARDEN_OUTSIDE_PAGES.find((m) => m.place === "fire")!.pages.includes(n))) expect(fireViews.has(p.view!), p.view).toBe(true);
   });
 
