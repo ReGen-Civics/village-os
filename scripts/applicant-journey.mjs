@@ -236,11 +236,13 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
 
       // OPEN_LOOP (temporary): open the form in a fresh tab, many times; count navigations the browser loses.
       if (process.env.OPEN_LOOP) {
-        let lost = 0;
+        let lost = 0; const T0 = Date.now();
         for (let k = 0; k < Number(process.env.OPEN_LOOP); k++) {
+          if (process.env.OPEN_SLEEP) await new Promise((r) => setTimeout(r, Number(process.env.OPEN_SLEEP)));
+          const tk = Date.now() - T0;
           const vp = await ctx.newPage();
           try { await openPage(vp, `${baseUrl}/propose-a-role?role=${encodeURIComponent(roleId)}&k=${k}`, p.label, "[data-open-proposal]"); }
-          catch (e) { lost++; log(`OLOOP LOST ${k}: ${String(e?.message ?? e).slice(0, 400)}`); }
+          catch (e) { lost++; log(`OLOOP LOST ${k} at ${(tk/1000).toFixed(1)}s: ${String(e?.message ?? e).slice(0, 400)}`); }
           await vp.close();
         }
         log(`OLOOP done: ${lost} lost in ${process.env.OPEN_LOOP}`);
