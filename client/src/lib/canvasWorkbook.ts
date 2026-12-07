@@ -18,6 +18,8 @@
  * travels with them, at the top of the file and again at its foot, so a copy
  * that outlives its first page still says whose words it holds.
  */
+import { i18n } from "@lingui/core";
+import { msg, t } from "@lingui/core/macro";
 import {
   CANVAS_FOUNDATIONS,
   CANVAS_LEVELS,
@@ -36,7 +38,10 @@ import {
 
 export type WorkbookPaper = "a4" | "letter";
 
-export const PAPER_LABELS: Record<WorkbookPaper, string> = { a4: "A4", letter: "US Letter" };
+export const PAPER_LABELS: Record<WorkbookPaper, string> = {
+  a4: "A4", // i18n-ok: an ISO paper size name, the same in every language
+  get letter() { return t({ message: "US Letter", context: "canvas workbook, paper size choice" }); },
+};
 
 /** The CSS `@page { size }` keyword for each paper. */
 export const PAPER_SIZES: Record<WorkbookPaper, string> = { a4: "A4", letter: "letter" };
@@ -61,10 +66,15 @@ export const MATRIX_BLANK_ROWS = 8;
  * which differ in one verb: paper is circled, a file is ticked.
  */
 export function workbookHowTo(mark: "circle" | "tick"): string {
-  return (
-    "Take one block at a time, together. Read the canvas's question and description, talk through our questions, " +
-    `and write down what you say. Then ${mark} the level that fits today and give the reason in one sentence.`
-  );
+  return mark === "circle"
+    ? t({
+        message: "Take one block at a time, together. Read the canvas's question and description, talk through our questions, and write down what you say. Then circle the level that fits today and give the reason in one sentence.",
+        context: "canvas workbook, how a group uses the printed sheet",
+      })
+    : t({
+        message: "Take one block at a time, together. Read the canvas's question and description, talk through our questions, and write down what you say. Then tick the level that fits today and give the reason in one sentence.",
+        context: "canvas workbook, how a group uses the Markdown file",
+      });
 }
 
 /**
@@ -72,32 +82,42 @@ export function workbookHowTo(mark: "circle" | "tick"): string {
  * credit sits over pages that mix the canvas's text with our own prompts, so
  * it says which is which, as the Canvas view's credit does.
  */
-export const WORKBOOK_WHAT_IS_QUOTED =
-  "The canvas's questions, descriptions, foundations, levels, key moments and Decision Matrix columns are quoted from the";
+export const WORKBOOK_WHAT_IS_QUOTED = msg({
+  message: "The canvas's questions, descriptions, foundations, levels, key moments and Decision Matrix columns are quoted from the",
+  context: "canvas workbook, credit line: what is quoted, ahead of the credit's name",
+});
 
 /** Our words: whose the rest is. "Our" on these pages is the platform's, never the authors'. */
-export const WORKBOOK_WHAT_IS_OURS =
-  'The questions under "Our questions to talk through" and the notes on using this workbook are written by the platform this village runs on. The canvas\'s authors did not write them.';
+export const WORKBOOK_WHAT_IS_OURS = msg({
+  message: 'The questions under "Our questions to talk through" and the notes on using this workbook are written by the platform this village runs on. The canvas\'s authors did not write them.',
+  context: "canvas workbook, credit line: whose the rest is",
+});
 
 /** Our words: where the readings go once the village has its own instance. */
-export const WORKBOOK_AFTER =
-  "Once your village has its own instance, whoever holds the village's story records each block's level and " +
-  "sentence in the Canvas tab of the Launch Plan, where every reading is kept with its date.";
+export const WORKBOOK_AFTER = msg({
+  message: "Once your village has its own instance, whoever holds the village's story records each block's level and sentence in the Canvas tab of the Launch Plan, where every reading is kept with its date.",
+  context: "canvas workbook, where the readings go",
+});
 
 /** Our words, above the five levels. */
-export const WORKBOOK_LEVELS_NOTE =
-  "The canvas reads each block on five levels. Each block gets its own level, and nothing adds them up.";
+export const WORKBOOK_LEVELS_NOTE = msg({
+  message: "The canvas reads each block on five levels. Each block gets its own level, and nothing adds them up.",
+  context: "canvas workbook, note above the five levels",
+});
 
 /** Our words, above the blank Decision Matrix. */
-export const WORKBOOK_MATRIX_NOTE =
-  "One row for each kind of decision: who approves it, who is consulted, who is informed, and the method used.";
+export const WORKBOOK_MATRIX_NOTE = msg({
+  message: "One row for each kind of decision: who approves it, who is consulted, who is informed, and the method used.",
+  context: "canvas workbook, note above the blank Decision Matrix",
+});
 
 /** Our words, above the key moments. */
-export const WORKBOOK_MOMENTS_NOTE = "Come back to the canvas at each of these moments.";
+export const WORKBOOK_MOMENTS_NOTE = msg({ message: "Come back to the canvas at each of these moments.", context: "canvas workbook, note above the key moments" });
 
 /** A block's heading, the same on paper and in the file. */
 export function blockHeading(block: CanvasBlock): string {
-  return `Block ${block.number}: ${block.name}`;
+  const { number, name } = block;
+  return t({ message: `Block ${number}: ${name}`, context: "canvas workbook, heading of one block" });
 }
 
 /** A foundation as one line: its name, then the canvas's description of it. */
@@ -134,64 +154,65 @@ const row = markdownRow;
 
 /** The whole workbook as Markdown, for the village of that name. */
 export function workbookMarkdown(villageName: string): string {
-  const credit = `${WORKBOOK_WHAT_IS_QUOTED} ${CANVAS_CREDIT.text}: ${CANVAS_CREDIT.url}`;
+  const credit = `${i18n._(WORKBOOK_WHAT_IS_QUOTED)} ${CANVAS_CREDIT.text}: ${CANVAS_CREDIT.url}`;
   const out: string[] = [
-    `# Governance Canvas workbook for ${villageName}`,
+    `# ${t({ message: `Governance Canvas workbook for ${villageName}`, context: "canvas workbook, Markdown file title" })}`,
     "",
     credit,
     "",
-    WORKBOOK_WHAT_IS_OURS,
+    i18n._(WORKBOOK_WHAT_IS_OURS),
     "",
-    "Filled in by:",
+    t({ message: "Filled in by:", context: "canvas workbook, Markdown file: who filled it in" }),
     "",
-    "On:",
+    t({ message: "On:", context: "canvas workbook, Markdown file: the date it was filled in" }),
     "",
-    "## How to use this workbook",
+    `## ${t({ message: "How to use this workbook", context: "canvas workbook, Markdown file heading" })}`,
     "",
     workbookHowTo("tick"),
     "",
-    WORKBOOK_AFTER,
+    i18n._(WORKBOOK_AFTER),
     "",
-    "## The five levels",
+    `## ${t({ message: "The five levels", context: "canvas workbook, Markdown file heading" })}`,
     "",
-    WORKBOOK_LEVELS_NOTE,
+    i18n._(WORKBOOK_LEVELS_NOTE),
     "",
     ...CANVAS_LEVELS.map((level) => `- ${levelLine(level)}`),
     "",
-    "## The four foundations",
+    `## ${t({ message: "The four foundations", context: "canvas workbook, Markdown file heading" })}`,
     "",
     ...CANVAS_FOUNDATIONS.map((f) => `- **${CANVAS_FOUNDATION_TEXT[f].name}**: ${CANVAS_FOUNDATION_TEXT[f].description}`),
     "",
-    "## The twelve blocks",
+    `## ${t({ message: "The twelve blocks", context: "canvas workbook, Markdown file heading" })}`,
     "",
   ];
 
   for (const block of CANVAS_ORDER) {
     const canvas = CANVAS_BLOCK_TEXT[block.id];
+    const foundationNames = block.foundations.map((f) => CANVAS_FOUNDATION_TEXT[f].name).join(", ");
     out.push(
       `### ${blockHeading(block)}`,
       "",
-      `**The canvas asks:** ${canvas.question}`,
+      `**${t({ message: "The canvas asks:", context: "canvas workbook, Markdown file: label before the canvas's question" })}** ${canvas.question}`,
       "",
       `> ${canvas.description}`,
       "",
-      "**Our questions to talk through**",
+      `**${t({ message: "Our questions to talk through", context: "canvas workbook, Markdown file: label before the group's own questions" })}**`,
       "",
       block.question,
       "",
       ...block.prompts.map((p) => `- ${p}`),
       "",
-      `Foundations: ${block.foundations.map((f) => CANVAS_FOUNDATION_TEXT[f].name).join(", ")}`,
+      t({ message: `Foundations: ${foundationNames}`, context: "canvas workbook, Markdown file: the foundations a block rests on" }),
       "",
-      "**What we say**",
+      `**${t({ message: "What we say", context: "canvas workbook, Markdown file: label above the space for what the group says" })}**`,
       "",
       "",
       "",
-      "**Where it stands today** (tick one)",
+      `**${t({ message: "Where it stands today", context: "canvas workbook, Markdown file: label above the levels" })}** ${t({ message: "(tick one)", context: "canvas workbook, Markdown file: choose one level" })}`,
       "",
       ...CANVAS_LEVELS.map((level) => `- [ ] ${levelLine(level)}`),
       "",
-      "**Why, in one sentence:**",
+      `**${t({ message: "Why, in one sentence:", context: "canvas workbook, Markdown file: label above the space for the reason" })}**`,
       "",
       "",
       "---",
@@ -200,17 +221,17 @@ export function workbookMarkdown(villageName: string): string {
   }
 
   out.push(
-    "## Decision Matrix",
+    `## ${t({ message: "Decision Matrix", context: "canvas workbook, Markdown file heading" })}`,
     "",
-    WORKBOOK_MATRIX_NOTE,
+    i18n._(WORKBOOK_MATRIX_NOTE),
     "",
     row(CANVAS_DECISION_MATRIX_COLUMNS),
     row(CANVAS_DECISION_MATRIX_COLUMNS.map(() => "---")),
     ...Array.from({ length: MATRIX_BLANK_ROWS }, () => row(CANVAS_DECISION_MATRIX_COLUMNS.map(() => " "))),
     "",
-    "## Key moments",
+    `## ${t({ message: "Key moments", context: "canvas workbook, Markdown file heading" })}`,
     "",
-    WORKBOOK_MOMENTS_NOTE,
+    i18n._(WORKBOOK_MOMENTS_NOTE),
     "",
     ...CANVAS_KEY_MOMENTS.map((m) => `- ${m}`),
     "",
@@ -218,7 +239,7 @@ export function workbookMarkdown(villageName: string): string {
     "",
     credit,
     "",
-    WORKBOOK_WHAT_IS_OURS,
+    i18n._(WORKBOOK_WHAT_IS_OURS),
     "",
   );
   return out.join("\n");

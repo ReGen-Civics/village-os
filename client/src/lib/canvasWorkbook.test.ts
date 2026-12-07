@@ -9,6 +9,7 @@
  * key moments. And what it must not: a number that adds anything up.
  */
 import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import { CANVAS_FOUNDATIONS, CANVAS_LEVELS, CANVAS_ORDER } from "@shared/governanceCanvas";
 import {
   CANVAS_BLOCK_TEXT,
@@ -28,25 +29,28 @@ import {
   workbookMarkdown,
 } from "./canvasWorkbook";
 
+i18n.load("en", {});
+i18n.activate("en");
+
 const md = workbookMarkdown("Willowbrook");
 const lines = md.split("\n");
 
 describe("the Markdown workbook", () => {
   it("is headed with the village's name and credits the canvas at the top and the foot", () => {
     expect(lines[0]).toBe("# Governance Canvas workbook for Willowbrook");
-    const credit = `${WORKBOOK_WHAT_IS_QUOTED} ${CANVAS_CREDIT.text}: ${CANVAS_CREDIT.url}`;
+    const credit = `${i18n._(WORKBOOK_WHAT_IS_QUOTED)} ${CANVAS_CREDIT.text}: ${CANVAS_CREDIT.url}`;
     expect(lines[2]).toBe(credit);
     expect(lines.filter((l) => l === credit)).toHaveLength(2);
     expect(lines.lastIndexOf(credit)).toBeGreaterThan(lines.indexOf("## Key moments"));
   });
 
   it("says, beside each credit, that the questions under our heading are the platform's and not the authors'", () => {
-    expect(WORKBOOK_WHAT_IS_QUOTED).toMatch(/^The canvas's questions, descriptions, foundations, levels, key moments and Decision Matrix columns are quoted from the$/);
-    expect(WORKBOOK_WHAT_IS_OURS).toContain('"Our questions to talk through"');
-    expect(WORKBOOK_WHAT_IS_OURS).toContain("The canvas's authors did not write them.");
-    const at = lines.reduce<number[]>((acc, l, i) => (l.startsWith(WORKBOOK_WHAT_IS_QUOTED) ? [...acc, i] : acc), []);
+    expect(i18n._(WORKBOOK_WHAT_IS_QUOTED)).toMatch(/^The canvas's questions, descriptions, foundations, levels, key moments and Decision Matrix columns are quoted from the$/);
+    expect(i18n._(WORKBOOK_WHAT_IS_OURS)).toContain('"Our questions to talk through"');
+    expect(i18n._(WORKBOOK_WHAT_IS_OURS)).toContain("The canvas's authors did not write them.");
+    const at = lines.reduce<number[]>((acc, l, i) => (l.startsWith(i18n._(WORKBOOK_WHAT_IS_QUOTED)) ? [...acc, i] : acc), []);
     expect(at).toHaveLength(2);
-    for (const i of at) expect(lines[i + 2]).toBe(WORKBOOK_WHAT_IS_OURS);
+    for (const i of at) expect(lines[i + 2]).toBe(i18n._(WORKBOOK_WHAT_IS_OURS));
   });
 
   it("lists the five levels in the canvas's words", () => {

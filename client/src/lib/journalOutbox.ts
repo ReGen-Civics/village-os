@@ -35,6 +35,7 @@
  * All storage goes through safeStorage. A browser that refuses storage cannot
  * hold the outbox, and `saveEntry` then sends directly and says so.
  */
+import { t } from "@lingui/core/macro";
 import type { JournalEntryInput } from "@shared/journal";
 import { isJournalDepth, isJournalPractice } from "@shared/journal";
 import { authToken, gameFetch } from "./gameApi";
@@ -297,10 +298,11 @@ async function post(entry: JournalEntryInput, token: string): Promise<PostAnswer
       }),
     );
   } catch {
-    return { ok: false, why: "No connection.", kind: "network" };
+    return { ok: false, why: t({ message: "No connection.", context: "journal outbox, an entry could not be sent: no connection" }), kind: "network" };
   }
   if (res.ok) return { ok: true };
-  let why = res.status === 401 ? "Sign in again to send it." : `The journal answered ${res.status}.`;
+  const status = res.status;
+  let why = status === 401 ? t({ message: "Sign in again to send it.", context: "journal outbox, an entry could not be sent: the session ended" }) : t({ message: `The journal answered ${status}.`, context: "journal outbox, an entry could not be sent: the server's status" });
   try {
     const { sentence } = refusalOf(await res.json());
     if (sentence) why = sentence;

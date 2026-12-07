@@ -9,7 +9,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import { i18n } from "@lingui/core";
 import BreakGlass from "./BreakGlass";
+
+// BreakGlass draws words through i18n._, which needs an active locale (English is the source).
+i18n.load("en", {});
+i18n.activate("en");
 
 const REFUSAL = {
   error: "The village holds this power",
