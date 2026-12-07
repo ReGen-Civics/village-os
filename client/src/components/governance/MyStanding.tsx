@@ -37,19 +37,22 @@
  * village's whole ledger would have to be the tallest thing on that page.
  */
 import { Scale } from "lucide-react";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import InfoTip from "@/components/InfoTip";
 import { CrowdFigure } from "./QuorumField";
 import { weightText } from "./voteBars";
 import type { Standing } from "./governanceApi";
 
-const MODE_LABEL: Record<Standing["mode"], string> = {
-  equal: "One person, one vote",
-  token: "Weighted by token",
-  custom: "Weights allocated by the stewards",
+const MODE_LABEL: Record<Standing["mode"], MessageDescriptor> = {
+  equal: msg({ message: "One person, one vote", context: "your weight card, how weight is counted" }),
+  token: msg({ message: "Weighted by token", context: "your weight card, how weight is counted" }),
+  custom: msg({ message: "Weights allocated by the stewards", context: "your weight card, how weight is counted" }),
 };
 
 export default function MyStanding({ standing }: { standing: Standing }) {
+  const { t } = useLingui();
   const zero = standing.eligible && standing.weight === 0;
 
   return (
@@ -70,14 +73,14 @@ export default function MyStanding({ standing }: { standing: Standing }) {
           {standing.resting
             ? standing.why
             : standing.deniedByWarning
-              ? "A warning on your account is holding voting back for as long as it stands."
-              : "You cannot vote in this village yet. Voting opens at the member stage."}
+              ? t({ message: "A warning on your account is holding voting back for as long as it stands.", context: "your weight card, why you cannot vote" })
+              : t({ message: "You cannot vote in this village yet. Voting opens at the member stage.", context: "your weight card, why you cannot vote" })}
         </p>
       ) : (
         <>
           <p className="mt-2 flex items-baseline gap-2">
             <span className="text-3xl font-bold tabular-nums text-foreground">{weightText(standing.weight)}</span>
-            <span className="text-sm text-muted-foreground">{MODE_LABEL[standing.mode]}</span>
+            <span className="text-sm text-muted-foreground">{i18n._(MODE_LABEL[standing.mode])}</span>
           </p>
           <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">{standing.why}</p>
           {standing.held != null && standing.held > standing.weight && (

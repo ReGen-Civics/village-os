@@ -9,6 +9,7 @@
  * they belong to.
  */
 import { useState } from "react";
+import { i18n } from "@lingui/core";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { SETTINGS_GROUPS, type SeatSettings } from "@shared/seatSettings";
@@ -40,12 +41,12 @@ describe("SeatSettingsEditor", () => {
     render(<Harness start={tweaked} seen={seen} />);
 
     const box = within(groupBox("quests"));
-    expect(box.getByText(EDITOR_WORDS.customised)).toBeInTheDocument();
+    expect(box.getByText(i18n._(EDITOR_WORDS.customised))).toBeInTheDocument();
     fireEvent.click(box.getByRole("button", { name: /Reset to preset/ }));
 
     const last: SeatSettings = seen.mock.calls.at(-1)![0];
     expect(last.quests).toEqual(preset.values);
-    expect(box.queryByText(EDITOR_WORDS.customised)).toBeNull();
+    expect(box.queryByText(i18n._(EDITOR_WORDS.customised))).toBeNull();
     // Control: the mark is about this group only; a group never tweaked has no reset.
     expect(within(groupBox("pay")).queryByRole("button", { name: /Reset to preset/ })).toBeNull();
   });

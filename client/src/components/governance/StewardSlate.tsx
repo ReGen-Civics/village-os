@@ -34,7 +34,9 @@
 import { CircleCheck, CircleSlash, Clock } from "lucide-react";
 import type { StewardSlate as StewardSlateData } from "./governanceApi";
 import BreathingLoader from "@/components/natural/BreathingLoader";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 
 const ANSWER_STYLE: Record<StewardSlateData["members"][number]["answer"], string> = {
   accepted: "border-open bg-open/10 text-open",
@@ -56,10 +58,10 @@ const ANSWER_ICON: Record<StewardSlateData["members"][number]["answer"], typeof 
  * sentence here becomes a compile error instead of a blank space where a
  * sentence belonged.
  */
-const ANSWER_WORD: Record<StewardSlateData["members"][number]["answer"], string> = {
-  accepted: "accepted",
-  declined: "declined",
-  waiting: "has not answered yet",
+const ANSWER_WORD: Record<StewardSlateData["members"][number]["answer"], MessageDescriptor> = {
+  accepted: msg({ message: "accepted", context: "steward slate, beside a name: this person accepted" }),
+  declined: msg({ message: "declined", context: "steward slate, beside a name: this person declined" }),
+  waiting: msg({ message: "has not answered yet", context: "steward slate, beside a name: this person has not answered" }),
 };
 
 export default function StewardSlate({
@@ -74,9 +76,16 @@ export default function StewardSlate({
   /** The vote carried and was refused at the carry, so nobody was seated. */
   refused?: boolean;
 }) {
+  const { t } = useLingui();
   const mine = slate.members.find((m) => m.mine) ?? null;
   const accepted = slate.members.filter((m) => m.answer === "accepted").length;
   const declined = slate.members.filter((m) => m.answer === "declined").length;
+  const total = slate.members.length;
+
+  const proposedBy = slate.proposedBy;
+  const opening = proposedBy
+    ? t({ message: `${proposedBy} opened this vote and chose this list. Voting yes is voting for it as well as for starting the Game.`, context: "steward slate, who chose the list" })
+    : t({ message: "This list was chosen when the vote opened. Voting yes is voting for it as well as for starting the Game.", context: "steward slate, the list was chosen when the vote opened" });
 
   if (slate.members.length === 0) {
     return (
@@ -95,9 +104,7 @@ export default function StewardSlate({
     <section className="rounded-xl border border-border bg-card p-5">
       <h2 className="text-base font-bold text-foreground"><Trans context="StewardSlate, h2">Who carries the steward role</Trans></h2>
       <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
-        <Trans context="StewardSlate, p">{slate.proposedBy
-          ? `${slate.proposedBy} opened this vote and chose this list. Voting yes is voting for it as well as for starting the Game.`
-          : "This list was chosen when the vote opened. Voting yes is voting for it as well as for starting the Game."}{" "}
+        <Trans context="StewardSlate, p">{opening}{" "}
         Each person answers for themselves, and carrying the role for this first season means holding all{" "}
         {slate.powerCount} of the powers this village has to give.
       </Trans></p>
@@ -116,7 +123,7 @@ export default function StewardSlate({
               </span>
               <span className="flex items-center gap-1.5 text-sm">
                 <Icon className="h-4 w-4" aria-hidden="true" />
-                <span>{ANSWER_WORD[m.answer]}</span>
+                <span>{i18n._(ANSWER_WORD[m.answer])}</span>
               </span>
             </li>
           );
@@ -128,12 +135,12 @@ export default function StewardSlate({
           state a member most needs before they vote, and it is one sentence. */}
       <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
         {refused
-          ? "This vote carried and the Game has not started, so nobody was seated. The vote is opened again to seat anybody."
+          ? t({ message: "This vote carried and the Game has not started, so nobody was seated. The vote is opened again to seat anybody.", context: "steward slate, count line, a carried vote that was refused" })
           : accepted === 0 && declined === slate.members.length
-          ? "Everybody named has declined, so this vote seats nobody and the role starts empty."
+          ? t({ message: "Everybody named has declined, so this vote seats nobody and the role starts empty.", context: "steward slate, count line, everybody declined" })
           : accepted === 0
-            ? "Nobody has accepted yet. Whoever accepts before this vote closes is seated when it carries."
-            : `${accepted} of ${slate.members.length} ${accepted === 1 ? "has" : "have"} accepted. Whoever has accepted when this vote carries is seated.`}
+            ? t({ message: "Nobody has accepted yet. Whoever accepts before this vote closes is seated when it carries.", context: "steward slate, count line, nobody accepted yet" })
+            : t({ message: plural(accepted, { one: `# of ${total} has accepted. Whoever has accepted when this vote carries is seated.`, other: `# of ${total} have accepted. Whoever has accepted when this vote carries is seated.` }), context: "steward slate, count line, how many of those named have accepted" })}
       </p>
 
       {mine && slate.open && (

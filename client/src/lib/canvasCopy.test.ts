@@ -27,10 +27,14 @@
  * percent. And the radar stays out of it.
  */
 import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import fs from "node:fs";
 import path from "node:path";
 import { CANVAS_ORDER, LEVEL_WORDS, type CanvasBlockId, type CanvasLevel } from "@shared/governanceCanvas";
 import { newestLevels, radarDescription, readingDate, recordedLine, weeksPhrase, type CanvasReadingView } from "./canvasCopy";
+
+i18n.load("en", {});
+i18n.activate("en");
 
 const SRC = path.join(process.cwd(), "client", "src");
 const CANVAS_DIR = path.join(SRC, "components", "canvas");

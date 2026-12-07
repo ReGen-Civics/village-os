@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import {
   canAct,
   DISCLOSURE_NOTE,
@@ -7,6 +8,9 @@ import {
   reportPlace,
   type MessageReport,
 } from "./messageReports";
+
+i18n.load("en", {});
+i18n.activate("en");
 
 /**
  * The DM report queue's words.
@@ -72,7 +76,7 @@ describe("reportedLine", () => {
 
 describe("the queue's honesty about what it is not showing", () => {
   it("tells a moderator the conversation around this line is withheld", () => {
-    expect(DISCLOSURE_NOTE).toContain("nothing else from the conversation");
+    expect(i18n._(DISCLOSURE_NOTE)).toContain("nothing else from the conversation");
   });
 
   it("has an empty line for every tab", () => {

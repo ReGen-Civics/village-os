@@ -13,6 +13,8 @@
  */
 import { useEffect, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useVillageLinks } from "@/lib/gameApi";
 import type { FieldSpec } from "./wizardConfig";
 import { StoryAssist } from "./SeraDraftFields";
@@ -122,11 +124,13 @@ export function aboutYouReview(v: unknown): string {
   const a = aboutYouOf(v);
   const given = a.references.filter((r) => r.name.trim() || r.contact.trim()).length;
   return [
-    a.based.trim() && `Based in: ${a.based.trim()}`,
-    a.languages.trim() && `Languages: ${a.languages.trim()}`,
-    a.story.trim() && `Story with us: ${a.story.trim()}`,
-    given ? `References: ${given}` : "References: none, so a background check",
-    a.consent && "Background check: agreed",
+    a.based.trim() && i18n._(msg({ message: `Based in: ${a.based.trim()}`, context: "role proposal, review step, About you summary line" })),
+    a.languages.trim() && i18n._(msg({ message: `Languages: ${a.languages.trim()}`, context: "role proposal, review step, About you summary line" })),
+    a.story.trim() && i18n._(msg({ message: `Story with us: ${a.story.trim()}`, context: "role proposal, review step, About you summary line" })),
+    given
+      ? i18n._(msg({ message: `References: ${given}`, context: "role proposal, review step, About you summary line" }))
+      : i18n._(msg({ message: "References: none, so a background check", context: "role proposal, review step, About you summary line" })),
+    a.consent && i18n._(msg({ message: "Background check: agreed", context: "role proposal, review step, About you summary line" })),
   ]
     .filter(Boolean)
     .join("\n");

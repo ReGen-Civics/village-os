@@ -37,12 +37,12 @@ import { purposeAlignmentProblem, purposeStatementProblem } from "@shared/govern
  */
 export const GPS_CHANGE_TYPE: WizardTypeConfig = {
   id: "gps_change",
-  group: "Rules",
+  group: "Rules", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
   icon: Compass,
-  title: "Change what this village is for",
-  description: "Ask the village to change the governing purpose statement every later change is judged against.",
+  title: "Change what this village is for", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
+  description: "Ask the village to change the governing purpose statement every later change is judged against.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
   consequence:
-    "Publishing opens the vote to the whole roll. If it carries, the statement reads the new way from that day and every proposal opened afterwards answers to it. Nothing already decided is reopened.",
+    "Publishing opens the vote to the whole roll. If it carries, the statement reads the new way from that day and every proposal opened afterwards answers to it. Nothing already decided is reopened.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
   opensVote: true,
   publish: {
     path: "/api/governance/purpose-changes",
@@ -55,30 +55,30 @@ export const GPS_CHANGE_TYPE: WizardTypeConfig = {
     about: { skip: true },
     subject: { skip: true },
     details: {
-      label: "The statement",
-      intro: "The whole sentence, as the village would read it afterwards.",
+      label: "The statement", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
+      intro: "The whole sentence, as the village would read it afterwards.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
       fields: [
         {
           key: "statement",
           kind: "textarea",
           rows: 10,
           maxLength: 20000,
-          label: "The governing purpose statement",
+          label: "The governing purpose statement", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
           required: true,
           problem: (v) => purposeStatementProblem(v),
-          help: "Who this village serves, what they are up against, the move it is making, by what means, and what becomes true if it works.",
-          tip: "The village reads this beside the sentence that stands today, so write the whole thing and not the part you are changing.",
+          help: "Who this village serves, what they are up against, the move it is making, by what means, and what becomes true if it works.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
+          tip: "The village reads this beside the sentence that stands today, so write the whole thing and not the part you are changing.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
         },
         {
           key: "purposeAlignment",
           kind: "textarea",
           rows: 3,
           maxLength: 2000,
-          label: "How this serves the purpose",
+          label: "How this serves the purpose", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
           required: true,
           problem: (v) => purposeAlignmentProblem("gps_change", v),
-          help: "The whole roll reads this beside your proposal before voting, and it stays on the record.",
-          tip: "Moving the yardstick is measured against the yardstick that stands today.",
+          help: "The whole roll reads this beside your proposal before voting, and it stays on the record.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
+          tip: "Moving the yardstick is measured against the yardstick that stands today.", // i18n-ok: key, translated at draw time by ww() in wizardWords.ts
         },
       ],
     },

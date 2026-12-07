@@ -100,6 +100,7 @@ export default function WizardField({
   setAnswer?: (key: string, value: unknown) => void;
 }) {
   const ww = useWizardWords();
+  const { t } = useLingui();
   const id = useId();
   // The village's own presets, offered after the platform's (PR3). Asked only
   // by a terms field, and a reader without terms.read is answered an empty list.
@@ -108,6 +109,7 @@ export default function WizardField({
   const helpId = `${id}-help`;
   const describedBy = [problem ? errorId : null, field.help ? helpId : null].filter(Boolean).join(" ") || undefined;
 
+  const fieldLabel = ww(field.label);
   const label = (
     <label htmlFor={id} className="block text-sm font-semibold text-foreground">
       {field.tip ? <InfoTip tip={ww(field.tip)}>{ww(field.label)}</InfoTip> : ww(field.label)}
@@ -176,7 +178,7 @@ export default function WizardField({
               step={5}
               value={safe}
               aria-labelledby={undefined}
-              aria-label={`${ww(field.label)}, percent`}
+              aria-label={t({ message: `${fieldLabel}, percent`, context: "proposal wizard, the slider of a percent field, with the field's name" })}
               onChange={(e) => onChange(Number(e.target.value))}
               className="h-11 flex-1 accent-notice focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
@@ -458,7 +460,7 @@ function PickField({
         onChange={(e) => onChange(e.target.value)}
         className={inputClass}
       >
-        <option value="">{options === null ? "Loading" : empty ? "Nothing to pick yet" : "Choose one"}</option>
+        <option value="">{options === null ? t({ message: "Loading", context: "proposal wizard, the empty choice of a list that is still loading" }) : empty ? t({ message: "Nothing to pick yet", context: "proposal wizard, the empty choice of a list with nothing in it" }) : t({ message: "Choose one", context: "proposal wizard, the empty choice of a list" })}</option>
         {(options ?? []).map((o) => (
           <option key={o.value} value={o.value}>
             {o.hint ? `${o.label} (${o.hint})` : o.label}
@@ -494,6 +496,7 @@ function ChangeSetField({
   dials: MechanicsVariableLite[];
   onChange: (next: Array<{ key: string; to: string }>) => void;
 }) {
+  const { t } = useLingui();
   const [adding, setAdding] = useState("");
   const open = dials.filter((d) => d.ring === "open");
   const staged = new Set(value.map((c) => c.key));
@@ -513,6 +516,10 @@ function ChangeSetField({
         <ul className="space-y-2">
           {value.map((change) => {
             const dial = byKey.get(change.key);
+            const nowValue = dial?.withheld ? t({ message: "kept private", context: "proposal wizard, the value of a rule that is not shown" }) : dial?.value ?? "?";
+            const unit = dial?.unit ? ` ${dial.unit}` : "";
+            const minWord = dial?.min ?? t({ message: "any", context: "proposal wizard, no lower limit on a rule's value" });
+            const maxWord = dial?.max ?? t({ message: "any", context: "proposal wizard, no upper limit on a rule's value" });
             return (
               <li key={change.key} className="rounded-lg border border-border p-3">
                 <div className="flex items-start justify-between gap-2">
@@ -525,7 +532,7 @@ function ChangeSetField({
                   <button
                     type="button"
                     onClick={() => onChange(value.filter((c) => c.key !== change.key))}
-                    aria-label={`Take ${dial?.label ?? change.key} out of this proposal`}
+                    aria-label={t({ message: `Take ${dial?.label ?? change.key} out of this proposal`, context: "proposal wizard, button that removes one rule change" })}
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <X className="w-4 h-4" aria-hidden="true" />
@@ -533,8 +540,8 @@ function ChangeSetField({
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <span className="text-xs text-muted-foreground">
-                    <Trans context="WizardField, span">now <strong className="tabular-nums text-foreground">{dial?.withheld ? "kept private" : dial?.value ?? "?"}</strong>
-                    {dial?.unit ? ` ${dial.unit}` : ""}</Trans>
+                    <Trans context="WizardField, span">now <strong className="tabular-nums text-foreground">{nowValue}</strong>
+                    {unit}</Trans>
                   </span>
                   <span className="text-xs text-muted-foreground" aria-hidden="true">
                     <Trans context="WizardField, span">to
@@ -542,7 +549,7 @@ function ChangeSetField({
                   {dial?.choices ? (
                     <select
                       value={change.to}
-                      aria-label={`New value for ${dial.label}`}
+                      aria-label={t({ message: `New value for ${dial.label}`, context: "proposal wizard, the list of values for one rule change" })}
                       onChange={(e) =>
                         onChange(value.map((c) => (c.key === change.key ? { ...c, to: e.target.value } : c)))
                       }
@@ -559,7 +566,7 @@ function ChangeSetField({
                       type="text"
                       inputMode="decimal"
                       value={change.to}
-                      aria-label={`New value for ${dial?.label ?? change.key}`}
+                      aria-label={t({ message: `New value for ${dial?.label ?? change.key}`, context: "proposal wizard, the box for the new value of one rule change" })}
                       min={dial?.min ?? undefined}
                       max={dial?.max ?? undefined}
                       onChange={(e) =>
@@ -570,7 +577,7 @@ function ChangeSetField({
                   )}
                   {dial && (dial.min !== null || dial.max !== null) && (
                     <span className="text-xs text-muted-foreground">
-                      <Trans context="WizardField, span">allowed {dial.min ?? "any"} to {dial.max ?? "any"}</Trans>
+                      <Trans context="WizardField, span">allowed {minWord} to {maxWord}</Trans>
                     </span>
                   )}
                 </div>
@@ -591,7 +598,7 @@ function ChangeSetField({
             onChange={(e) => add(e.target.value)}
             className={`${inputClass} sm:w-auto sm:min-w-[16rem]`}
           >
-            <option value="">Add a rule to change</option>
+            <option value="">{t({ message: "Add a rule to change", context: "proposal wizard, the empty choice of the list of rules that can be changed" })}</option>
             {available.map((d) => (
               <option key={d.key} value={d.key}>
                 {d.category}: {d.label}
@@ -606,8 +613,8 @@ function ChangeSetField({
       ) : (
         <p className="text-xs text-muted-foreground">
           {open.length === 0
-            ? "The list of dials has not loaded, or this village governs none of them yet."
-            : "Every rule the village governs is already in this proposal."}
+            ? t({ message: "The list of dials has not loaded, or this village governs none of them yet.", context: "proposal wizard, note when the list of rules is empty" })
+            : t({ message: "Every rule the village governs is already in this proposal.", context: "proposal wizard, note when every rule is already chosen" })}
         </p>
       )}
     </div>

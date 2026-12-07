@@ -44,7 +44,7 @@ export function useMenuVisible(): MenuView {
   const treasuryOpen = anyTreasuryDoor(useTreasuryDoors(user ? token : null));
   const menu = useVillageMenu();
   const siteMenu = useSiteMenuWords(cfg?.site?.menu, cfg?.paths);
-  const tokenName = useTokenName("Recognition");
+  const tokenName = useTokenName("Recognition"); // i18n-ok: fallback name of the recognition token, which the village names for itself (Admin, Tokens), like ?? Gratitude on the currency name
   const { shows: forNewcomer } = useNewcomerShows();
   const visible = (item: NavLink) =>
     !menu.hidden.includes(item.href) &&

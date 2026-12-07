@@ -53,19 +53,24 @@ import {
 } from "@shared/seatPresets";
 import SeatSettingsFields from "./SeatSettingsFields";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n as coreI18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { presetWords } from "@/components/governance/seatPresetWords";
 import { settingsProblemText } from "./settingsChecks";
 
 export const EDITOR_WORDS = {
-  wholeLead: "Start from a whole role",
-  wholeSub: "Fills every group at once. Change any of them after.",
-  change: "Change",
-  edit: "Edit",
-  reset: "Reset to preset",
-  clear: "Clear",
-  customised: "customised",
-  choosePreset: (group: string) => `Choose a ${group.toLowerCase()} preset`,
-  payHelp: "Recorded here and settled off the platform. Money never flows out of this village through this software.",
+  wholeLead: msg({ message: "Start from a whole role", context: "role terms editor, heading above the whole-role presets" }),
+  wholeSub: msg({ message: "Fills every group at once. Change any of them after.", context: "role terms editor, help under the whole-role presets" }),
+  change: msg({ message: "Change", context: "role terms editor, button that opens the preset cards of a group" }),
+  edit: msg({ message: "Edit", context: "role terms editor, button that opens the fields of a group" }),
+  reset: msg({ message: "Reset to preset", context: "role terms editor, button that puts a group back to its preset" }),
+  clear: msg({ message: "Clear", context: "role terms editor, button that empties a group" }),
+  customised: msg({ message: "customised", context: "role terms editor, mark on a group that moved away from its preset" }),
+  choosePreset: (group: string) => {
+    const lower = group.toLowerCase();
+    return coreI18n._(msg({ message: `Choose a ${lower} preset`, context: "role terms editor, label of the sheet of preset cards for one group, with the group name" }));
+  },
+  payHelp: msg({ message: "Recorded here and settled off the platform. Money never flows out of this village through this software.", context: "role terms editor, note under the pay group" }),
 } as const;
 
 /** Helper copy and the Change/Edit controls: moonlight on the night panel, at least 13px, and a 44px tap. */
@@ -132,7 +137,7 @@ function GroupRow({
           {customised && (
             <p className="mt-0.5 text-xs text-muted-foreground">
               <span className="rounded-full border border-border px-2 py-0.5 text-xs font-semibold text-foreground">
-                {EDITOR_WORDS.customised}
+                {i18n._(EDITOR_WORDS.customised)}
               </span>
             </p>
           )}
@@ -146,7 +151,7 @@ function GroupRow({
               onClick={() => setPanel((p) => (p === "presets" ? "none" : "presets"))}
               className={quietButton}
             >
-              {EDITOR_WORDS.change}
+              {i18n._(EDITOR_WORDS.change)}
               <span className="sr-only"> {GROUP_LABELS[group]}</span>
             </button>
           )}
@@ -157,19 +162,19 @@ function GroupRow({
             onClick={() => setPanel((p) => (p === "fields" ? "none" : "fields"))}
             className={quietButton}
           >
-            {EDITOR_WORDS.edit}
+            {i18n._(EDITOR_WORDS.edit)}
             <span className="sr-only"> {GROUP_LABELS[group]}</span>
           </button>
           {customised && (
             <button type="button" onClick={() => onChange(resetGroup(settings, group, villagePresets))} className={quietButton}>
               <RotateCcw className="size-4" aria-hidden="true" />
-              {EDITOR_WORDS.reset}
+              {i18n._(EDITOR_WORDS.reset)}
               <span className="sr-only"> <Trans context="SeatSettingsEditor, span">for {GROUP_LABELS[group]}</Trans></span>
             </button>
           )}
           {row.set && (
             <button type="button" onClick={() => onChange(clearGroup(settings, group))} className={quietButton}>
-              {EDITOR_WORDS.clear}
+              {i18n._(EDITOR_WORDS.clear)}
               <span className="sr-only"> {GROUP_LABELS[group]}</span>
             </button>
           )}
@@ -218,7 +223,7 @@ function GroupRow({
       </div>
 
       <div id={fieldsId} hidden={panel !== "fields"} className="mt-3">
-        {group === "pay" && <p className="mb-2 text-xs leading-relaxed text-muted-foreground">{EDITOR_WORDS.payHelp}</p>}
+        {group === "pay" && <p className="mb-2 text-xs leading-relaxed text-muted-foreground">{i18n._(EDITOR_WORDS.payHelp)}</p>}
         {panel === "fields" && (
           <SeatSettingsFields
             group={group}
@@ -286,8 +291,8 @@ export default function SeatSettingsEditor({
   return (
     <div className="space-y-3" data-seat-settings-editor="">
       <div className="rounded-xl border border-border bg-muted p-3">
-        <p className="text-sm font-semibold text-foreground">{EDITOR_WORDS.wholeLead}</p>
-        <p className="text-xs text-muted-foreground">{EDITOR_WORDS.wholeSub}</p>
+        <p className="text-sm font-semibold text-foreground">{i18n._(EDITOR_WORDS.wholeLead)}</p>
+        <p className="text-xs text-muted-foreground">{i18n._(EDITOR_WORDS.wholeSub)}</p>
         <WholePresetCards
           partner={who}
           onPick={(w) => onChange(applyWholePreset(settings, w, villagePresets))}

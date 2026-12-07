@@ -15,6 +15,8 @@ import { Link } from "wouter";
 import { History } from "lucide-react";
 import { authToken } from "@/lib/gameApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 export interface Amendment {
   id: string;
@@ -48,16 +50,18 @@ export function historyHeaders(): Record<string, string> {
 
 /** How the change was made, in plain words. */
 export function howChanged(h: Pick<Amendment, "source" | "by">): string {
-  if (h.source === "governance") return "Decided by a village vote";
-  if (h.source === "platform") return "A platform update";
-  return h.by ? `Changed directly by ${h.by}` : "Changed directly";
+  if (h.source === "governance") return i18n._(msg({ message: "Decided by a village vote", context: "setting history, how a change was made" }));
+  if (h.source === "platform") return i18n._(msg({ message: "A platform update", context: "setting history, how a change was made" }));
+  return h.by ? i18n._(msg({ message: `Changed directly by ${h.by}`, context: "setting history, how a change was made, with the name" })) : i18n._(msg({ message: "Changed directly", context: "setting history, how a change was made, with no name" }));
 }
 
 const day = (at: string) => new Date(at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 
 export function HistoryEntry({ h, valueOf }: { h: Amendment; valueOf: (key: string, raw: string | null) => string }) {
-  const from = h.withheld ? "kept private" : `${valueOf(h.key, h.from)}${h.fromWasDefault ? " (default)" : ""}`;
-  const to = h.withheld ? "kept private" : `${valueOf(h.key, h.to)}${h.toIsDefault ? " (back to default)" : ""}`;
+  const { t } = useLingui();
+  const kept = t({ message: "kept private", context: "setting history, the value of a change that is not shown" });
+  const from = h.withheld ? kept : h.fromWasDefault ? t({ message: `${valueOf(h.key, h.from)} (default)`, context: "setting history, the old value, which was the default" }) : valueOf(h.key, h.from);
+  const to = h.withheld ? kept : h.toIsDefault ? t({ message: `${valueOf(h.key, h.to)} (back to default)`, context: "setting history, the new value, which is the default again" }) : valueOf(h.key, h.to);
   const ballot = h.proposal?.ballotId ?? ballotIdIn(h.proposalRef);
   return (
     <>
@@ -75,7 +79,7 @@ export function HistoryEntry({ h, valueOf }: { h: Amendment; valueOf: (key: stri
       <p className="text-xs text-muted-foreground mt-0.5">{howChanged(h)}</p>
       {h.proposal?.title && (
         <p className="text-xs text-muted-foreground mt-0.5">
-          Why: {h.proposal.title}
+          <Trans context="setting history, the vote that made a change, with its title">Why: {h.proposal.title}</Trans>
           {ballot && (
             <>
               {" "}
@@ -151,7 +155,7 @@ export function SettingHistory({
         <div id={panelId} className="mt-1 rounded-lg border border-border bg-muted" data-setting-history={settingKey}>
           {failed ? (
             <p className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs text-muted-foreground" role="alert">
-              That did not load.
+              <Trans context="setting history, the record did not load">That did not load.</Trans>
               <button type="button" onClick={load} className="min-h-[44px] font-semibold text-notice hover:underline">
                 <Trans context="SettingHistory, button">Try again
               </Trans></button>

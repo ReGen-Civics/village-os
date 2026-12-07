@@ -17,6 +17,7 @@
  * circled level is a reading of one block, never a score.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { i18n } from "@lingui/core";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { CANVAS_FOUNDATIONS, CANVAS_LEVELS, CANVAS_ORDER } from "@shared/governanceCanvas";
@@ -60,6 +61,9 @@ vi.mock("@/components/modules/ModuleGate", () => ({
 
 import CanvasWorkbook from "./CanvasWorkbook";
 
+i18n.load("en", {});
+i18n.activate("en");
+
 /** A Blob's text, through FileReader where the environment's Blob has no text(). */
 function readBlob(b: Blob): Promise<string> {
   if (typeof b.text === "function") return b.text();
@@ -100,8 +104,8 @@ describe("what the printed workbook carries", () => {
       // On paper a link cannot be clicked, so the address is printed too.
       expect(screen.getByTestId(id).textContent).toContain(CANVAS_CREDIT.url);
       // Which words are quoted, and that "Our questions" are the platform's, beside every credit.
-      expect(screen.getByTestId(id).textContent).toContain(WORKBOOK_WHAT_IS_QUOTED);
-      expect(screen.getByTestId(id).textContent).toContain(WORKBOOK_WHAT_IS_OURS);
+      expect(screen.getByTestId(id).textContent).toContain(i18n._(WORKBOOK_WHAT_IS_QUOTED));
+      expect(screen.getByTestId(id).textContent).toContain(i18n._(WORKBOOK_WHAT_IS_OURS));
     }
     expect(fetch).not.toHaveBeenCalled();
   });

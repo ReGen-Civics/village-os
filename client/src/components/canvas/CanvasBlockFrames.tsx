@@ -29,6 +29,7 @@
  * phone. The Sense form and the See facts carry no number but a date and the
  * server's own sentences: client/src/lib/canvasCopy.test.ts reads this file.
  */
+import { i18n } from "@lingui/core";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { ExternalLink, Printer } from "lucide-react";
@@ -334,7 +335,7 @@ function SeeFrame({ payload }: { payload: BlockFramesPayload }) {
         </Link>
       );
     }
-    return href ? <span className="text-stone-600">{ADMIN_PAGES_LINE}</span> : null;
+    return href ? <span className="text-stone-600">{i18n._(ADMIN_PAGES_LINE)}</span> : null;
   };
   return (
     <section aria-label={t`See: what the village shows about ${name}`} className="space-y-4 text-sm">
