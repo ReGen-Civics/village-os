@@ -126,7 +126,7 @@ export default function StoneControls({ stone, token, view, isFounder, onChanged
 
   // ONE PROGRESS (item 40): the road counts each Make this yours step on its stone by the wizard's own measure, so the
   // block says how far this stone's steps are, from the very items the road holds.
-  const counted = (view.stones?.find((s) => s.id === stone)?.items ?? []).filter((it) => it.source === "wizard" && it.state !== "door");
+  const counted = (view.stones?.find((s) => s.id === stone)?.items ?? []).filter((it) => (it.source === "wizard" || !!it.wizard) && it.state !== "door");
   const doneHere = counted.filter((it) => it.state === "done").length;
   const wizardTitle = counted.length
     ? t({ message: `Make this yours: ${doneHere} of ${counted.length} done here`, context: "road to launch, the Setup Wizard's steps on a stone, with how many are done" })

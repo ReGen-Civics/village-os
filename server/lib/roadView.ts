@@ -51,6 +51,7 @@ import type { LaunchFacts } from "../../shared/launchFacts";
 import {
   ROAD_STONE_IDS,
   WIZARD_FIELD_STEPS,
+  WIZARD_STEP_ROWS,
   WIZARD_STEP_STONES,
   ROAD_WIZARD_STEPS,
   needKey,
@@ -59,6 +60,7 @@ import {
   stoneOfSeed,
   stoneOfWizardStep,
   type RoadStoneId,
+  type RoadWizardStep,
 } from "../../shared/roadStones";
 import type { RoadCondition, RoadItem, RoadItemState, RoadStone, RoadView } from "../../shared/roadView";
 import type { SetupNeed } from "../../shared/setupNeeds";
@@ -236,12 +238,34 @@ function wizardItems(wizard?: readonly SetupRow[] | null): RoadItem[] {
       title: WIZARD_STEP_STONES[step].label,
       state: wizardState(row),
       blocks: false,
-      detail: row && row.blank.length > 0 ? `Still blank: ${row.blank.join(", ")}` : "",
+      detail: blankLine(row),
       fixAt: "/admin?tab=setup",
       weight: "optional" as const,
       fields: Object.keys(WIZARD_FIELD_STEPS).filter((f) => WIZARD_FIELD_STEPS[f] === step),
     };
   });
+}
+
+/** What the wizard still has blank in a step, as one line, or "". */
+function blankLine(row: SetupRow | undefined): string {
+  return row && row.blank.length > 0 ? `Still blank: ${row.blank.join(", ")}` : "";
+}
+
+/**
+ * A launch row that is also a wizard step (WIZARD_STEP_ROWS): one item, the row, carrying the step's boxes and what is
+ * still blank in them. The row's check decides, except that an optional row is done when the step says done too.
+ */
+function withStep(item: RoadItem, step: RoadWizardStep, wizard?: readonly SetupRow[] | null): RoadItem {
+  const row = wizard?.find((r) => r.key === step);
+  const stepDone = row?.state === "done";
+  const state: RoadItemState = item.weight === "optional" && stepDone && item.state === "open" ? "done" : item.state;
+  return {
+    ...item,
+    state,
+    detail: [item.detail, blankLine(row)].filter(Boolean).join(" "),
+    fields: Object.keys(WIZARD_FIELD_STEPS).filter((f) => WIZARD_FIELD_STEPS[f] === step),
+    wizard: step,
+  };
 }
 
 /** Every item of the four sources, each on its stone. Order: rows, wizard steps, seeds, needs. */
@@ -263,7 +287,17 @@ export function roadItems(input: Pick<RoadViewInput, "rows" | "map" | "modules" 
 
   const needs = input.modules.filter((m) => on(m.lifecycle)).flatMap((m) => (m.setupNeeds ?? []).map((n) => needItem(m, n)));
 
-  return [...input.rows.map(rowItem), ...wizardItems(input.wizard), ...seeds, ...needs];
+  // Nothing asked twice: a step whose launch row is on the road rides on that row, and is not listed again.
+  const stepOfRow = new Map<string, RoadWizardStep>();
+  for (const [step, rowId] of Object.entries(WIZARD_STEP_ROWS) as [RoadWizardStep, string][]) if (rows.has(rowId)) stepOfRow.set(rowId, step);
+  const launch = input.rows.map((r) => {
+    const step = stepOfRow.get(r.id);
+    return step ? withStep(rowItem(r), step, input.wizard) : rowItem(r);
+  });
+  const joined = new Set(stepOfRow.values());
+  const wizard = wizardItems(input.wizard).filter((it) => !joined.has(it.id as RoadWizardStep));
+
+  return [...launch, ...wizard, ...seeds, ...needs];
 }
 
 export function roadView(input: RoadViewInput, lang: CarryLang = "en"): RoadView {
