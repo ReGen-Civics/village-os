@@ -85,7 +85,8 @@ export default function ProposeQuest() {
   // recognition token: Gratitude never pays work (Rye, 2026-11-01: "Gratitude
   // ONLY for the recognition token and NOT for the credit or earned equity
   // tokens"). Registry names by slug, so a village's rename reaches it.
-  const creditsName = useTokenNameFor("credits", t({ message: "Credits", context: "propose a quest, name of the credits token while the village's own name loads" }));
+  // i18n-ok: fallback shown only until the village's own name for the token loads; the guard reads it as a literal
+  const creditsName = useTokenNameFor("credits", "Credits");
   // The village's own word for the contribution token, never the registry's "Earned Equity" (the lead, 19 Nov 2026).
   const equityName = useShareNames().equity;
   // Only the pay tokens this village uses are offered as examples (gap G12).

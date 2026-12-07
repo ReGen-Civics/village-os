@@ -1913,12 +1913,6 @@ msgstr "No se envió. Intente de nuevo."
 
 # needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
 #: client/src/pages/ProposeQuest.tsx
-msgctxt "propose a quest, name of the credits token while the village's own name loads"
-msgid "Credits"
-msgstr "Créditos"
-
-# needs-native-review: hard-coded English made translatable (m11), 7 Dec 2026
-#: client/src/pages/ProposeQuest.tsx
 msgctxt "propose a quest, submit button"
 msgid "Send your Quest proposal"
 msgstr "Enviar su propuesta de misión"
