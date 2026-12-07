@@ -14,7 +14,7 @@ import { DEFAULT_IMPORT_PHRASE } from "@shared/memberTaskFeedback";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, HINT, LABEL_CAPS } from "@/components/sessions/roomUi";
 import type { PanelPerson } from "./PersonalListsPanel";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 interface Summary {
   dryRun: boolean;
@@ -32,6 +32,7 @@ interface Summary {
 const FIELD = "mt-1 block min-h-11 w-full rounded-xl border border-border bg-background px-3 text-foreground";
 
 export default function LibraryImportPanel({ password, players }: { password: string; players: PanelPerson[] }) {
+  const { t } = useLingui();
   const [userId, setUserId] = useState("");
   const [owner, setOwner] = useState("");
   const [pasted, setPasted] = useState("");
@@ -53,7 +54,7 @@ export default function LibraryImportPanel({ password, players }: { password: st
       try {
         answer = JSON.parse(pasted);
       } catch {
-        setProblem("That is not JSON. Paste Sera's answer as it came, or leave it empty to read from Organisational Memory.");
+        setProblem(t({ message: "That is not JSON. Paste Sera's answer as it came, or leave it empty to read from Organisational Memory.", context: "library import panel (steward): what was pasted could not be read" }));
         return;
       }
     }
@@ -65,14 +66,14 @@ export default function LibraryImportPanel({ password, players }: { password: st
         body: JSON.stringify(pull ? { userId, seraOwnerId: owner.trim(), pull: true, evidenceContains: phrase.trim(), dryRun } : { userId, seraOwnerId: owner.trim(), answer, dryRun }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) setProblem(refusal(data, "That did not run."));
+      if (!res.ok) setProblem(refusal(data, t({ message: "That did not run.", context: "library import panel (steward): the import was refused with no reason given" })));
       else if (dryRun) setDry({ key, summary: data as Summary });
       else {
         setDone(data as Summary);
         setDry(null);
       }
     } catch {
-      setProblem("Could not reach the village.");
+      setProblem(t({ message: "Could not reach the village.", context: "library import panel (steward): the network did not answer, on the import" }));
     }
     setBusy(false);
   };
@@ -82,15 +83,18 @@ export default function LibraryImportPanel({ password, players }: { password: st
     try {
       const res = await fetch(`${API_BASE}/admin/member-tasks/import/${encodeURIComponent(batch)}/remove`, { method: "POST", headers: authHeaders(password) });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) setProblem(refusal(data, "That did not undo."));
+      if (!res.ok) setProblem(refusal(data, t({ message: "That did not undo.", context: "library import panel (steward): undoing the import was refused with no reason given" })));
       else setUndone(Number(data.removed ?? 0));
     } catch {
-      setProblem("Could not reach the village.");
+      setProblem(t({ message: "Could not reach the village.", context: "library import panel (steward): the network did not answer, on the undo" }));
     }
     setBusy(false);
   };
 
   const s = dry?.summary;
+  const flaggedTitles = s ? s.flagged.map((f) => f.title).join("; ") : "";
+  const needOwnerTitles = s ? s.needsOwner.map((f) => f.title).join("; ") : "";
+  const listOffNote = done?.listOn === false ? ` ${t({ message: "Their list is still off; turn it on above.", context: "library import panel (steward): after an import, when the member's list is switched off" })}` : "";
   const fresh = dry && dry.key === key;
 
   return (
@@ -100,7 +104,7 @@ export default function LibraryImportPanel({ password, players }: { password: st
       <label className="mt-3 block">
         <span className={LABEL_CAPS}><Trans context="LibraryImportPanel, span">Member</Trans></span>
         <select className={FIELD} value={userId} onChange={(e) => setUserId(e.target.value)}>
-          <option value="">Choose a member</option>
+          <option value=""><Trans context="library import panel (steward): first choice of the member menu">Choose a member</Trans></option>
           {players.map((p) => <option key={p.id} value={p.id}>{p.name || p.email || p.id}</option>)}
         </select>
       </label>
@@ -131,17 +135,17 @@ export default function LibraryImportPanel({ password, players }: { password: st
             {s.counts.flagged} with an unknown priority.
           </Trans></p>
           {s.firstTitles.length > 0 && (
-            <ol className="mt-1 list-decimal pl-5">{s.firstTitles.map((t, i) => <li key={i}>{t}</li>)}</ol>
+            <ol className="mt-1 list-decimal pl-5">{s.firstTitles.map((title, i) => <li key={i}>{title}</li>)}</ol>
           )}
-          {s.flagged.length > 0 && <p className={`${HINT} mt-1`}>Unknown priority, set to Priority: {s.flagged.map((f) => f.title).join("; ")}</p>}
-          {s.needsOwner.length > 0 && <p className={`${HINT} mt-1`}>Waiting for an owner: {s.needsOwner.map((f) => f.title).join("; ")}</p>}
+          {s.flagged.length > 0 && <p className={`${HINT} mt-1`}><Trans context="library import panel (steward): tasks whose priority was not known, set to the Priority list">Unknown priority, set to Priority: {flaggedTitles}</Trans></p>}
+          {s.needsOwner.length > 0 && <p className={`${HINT} mt-1`}><Trans context="library import panel (steward): tasks waiting for an owner">Waiting for an owner: {needOwnerTitles}</Trans></p>}
         </div>
       )}
       {done?.batch && (
         <div className="mt-3 text-sm text-foreground" role="status">
           <p>
             <Trans context="LibraryImportPanel, p">Imported: {done.created} new, {done.updated} refreshed, {done.queued} queued for an owner. Batch {done.batch}.
-            {done.listOn === false ? " Their list is still off; turn it on above." : ""}</Trans>
+            {listOffNote}</Trans>
           </p>
           {undone === null ? (
             <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => undoBatch(done.batch!)}><Trans context="LibraryImportPanel, button">Undo this import</Trans></button>

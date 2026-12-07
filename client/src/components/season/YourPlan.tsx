@@ -72,65 +72,75 @@ import {
   HINT,
 } from "@/components/journey/look";
 import type { SeasonGoalView } from "@shared/seasonGoalsView";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import MicInput from "@/components/form/MicInput";
 
+const measuresMax = PLAN_MEASURES_MAX;
+
 export const MY_SEASON_WORDS = {
-  noSeason: "There is no season to plan yet.",
-  noSeasonLine:
-    "Planning opens one moon before the next season starts. You will get a notice.",
-  open: (closes: string) => `Open until ${civilDayWords(closes)}.`,
-  before: (opens: string) => `Opens on ${civilDayWords(opens)}.`,
-  closed: "The window has closed. You can still file.",
-  seatsHeading: "Your roles",
-  noSeats: "You hold no roles yet.",
-  carryOn: "Carry on",
-  handBack: "Hand it back",
-  notSure: "Not sure",
-  handingBackLine: "You hand this role back when the season turns.",
-  carryingOn: "You asked to carry on",
-  heldThrough: "You hold it through your application",
-  applyMembersOnly:
-    "Proposing for a role opens at the member rung. Once you reach it, you can make a proposal here.",
-  applyHeading: "Make a proposal for a role",
-  applyLine:
-    "Ask the village for any role on the chart. You pick up to three in one proposal.",
-  apply: "Make a proposal for a role",
-  applicationsHeading: "Your proposals this season",
-  partHeading: "Your part",
-  partLine: "What you will do this season. You file it. Nobody votes on it.",
-  aim: "Your aim",
-  aimHelp: "What will be true at the end of the season because of you.",
-  quests: "Quests a moon",
-  fewest: "Fewest",
-  most: "Most",
-  thisMoon: "Done this moon",
-  measures: "How you measure your work",
-  measure: "Measure",
-  target: "Target",
-  addMeasure: "Add a measure",
-  removeMeasure: "Remove this measure",
-  suggested: "Suggested. Saved when you save.",
-  fromRoles: "From your roles",
-  fromRolesLine: "Add one, then set your own target.",
-  pickUpTo: `Pick up to ${PLAN_MEASURES_MAX}.`,
-  add: "Add",
-  added: "Added",
-  addNamed: (measure: string) => `Add ${measure}`,
-  fromTerms: "From its terms",
-  fromAnswersFor: "What it answers for",
-  termsTarget: (target: string) => `Aims for ${target}.`,
-  noRoleMeasures: "Your roles do not list what they answer for yet.",
-  applyForMeasures: "Make a proposal for a role to see measures from its role.",
-  save: "Save",
-  file: "File my season",
-  saved: "Saved.",
-  filedNow: "Filed. The village can read your season.",
-  filedOn: (on: string) => `Filed on ${civilDayWords(on)}.`,
-  changed: "You have changes that are not filed yet.",
-  notFiled: "Not filed yet.",
-  commonsEyebrow: "What we tend together",
-  commonsHeading: "The commons",
+  noSeason: msg({ message: "There is no season to plan yet.", context: "season, your plan tab: no season" }),
+  noSeasonLine: msg({ message: "Planning opens one moon before the next season starts. You will get a notice.", context: "season, your plan tab: no season line" }),
+  open: (closes: string) => {
+    const day = civilDayWords(closes);
+    return msg({ message: `Open until ${day}.`, context: "season, your plan tab: the planning window is open, until a day" });
+  },
+  before: (opens: string) => {
+    const day = civilDayWords(opens);
+    return msg({ message: `Opens on ${day}.`, context: "season, your plan tab: the planning window is not open yet, opens on a day" });
+  },
+  closed: msg({ message: "The window has closed. You can still file.", context: "season, your plan tab: closed" }),
+  rolesHeading: msg({ message: "Your roles", context: "season, your plan tab: roles heading" }),
+  noRoles: msg({ message: "You hold no roles yet.", context: "season, your plan tab: no roles" }),
+  carryOn: msg({ message: "Carry on", context: "season, your plan tab: carry on" }),
+  handBack: msg({ message: "Hand it back", context: "season, your plan tab: hand back" }),
+  notSure: msg({ message: "Not sure", context: "season, your plan tab: not sure" }),
+  handingBackLine: msg({ message: "You hand this role back when the season turns.", context: "season, your plan tab: handing back line" }),
+  carryingOn: msg({ message: "You asked to carry on", context: "season, your plan tab: carrying on" }),
+  heldThrough: msg({ message: "You hold it through your application", context: "season, your plan tab: held through" }),
+  applyMembersOnly: msg({ message: "Proposing for a role opens at the member rung. Once you reach it, you can make a proposal here.", context: "season, your plan tab: apply members only" }),
+  applyHeading: msg({ message: "Make a proposal for a role", context: "season, your plan tab: apply heading" }),
+  applyLine: msg({ message: "Ask the village for any role on the chart. You pick up to three in one proposal.", context: "season, your plan tab: apply line" }),
+  apply: msg({ message: "Make a proposal for a role", context: "season, your plan tab: apply" }),
+  applicationsHeading: msg({ message: "Your proposals this season", context: "season, your plan tab: applications heading" }),
+  partHeading: msg({ message: "Your part", context: "season, your plan tab: part heading" }),
+  partLine: msg({ message: "What you will do this season. You file it. Nobody votes on it.", context: "season, your plan tab: part line" }),
+  aim: msg({ message: "Your aim", context: "season, your plan tab: aim" }),
+  aimHelp: msg({ message: "What will be true at the end of the season because of you.", context: "season, your plan tab: aim help" }),
+  quests: msg({ message: "Quests a moon", context: "season, your plan tab: quests" }),
+  fewest: msg({ message: "Fewest", context: "season, your plan tab: fewest" }),
+  most: msg({ message: "Most", context: "season, your plan tab: most" }),
+  thisMoon: msg({ message: "Done this moon", context: "season, your plan tab: this moon" }),
+  measures: msg({ message: "How you measure your work", context: "season, your plan tab: measures" }),
+  measure: msg({ message: "Measure", context: "season, your plan tab: measure" }),
+  target: msg({ message: "Target", context: "season, your plan tab: target" }),
+  addMeasure: msg({ message: "Add a measure", context: "season, your plan tab: add measure" }),
+  removeMeasure: msg({ message: "Remove this measure", context: "season, your plan tab: remove measure" }),
+  suggested: msg({ message: "Suggested. Saved when you save.", context: "season, your plan tab: suggested" }),
+  fromRoles: msg({ message: "From your roles", context: "season, your plan tab: from roles" }),
+  fromRolesLine: msg({ message: "Add one, then set your own target.", context: "season, your plan tab: from roles line" }),
+  pickUpTo: msg({ message: `Pick up to ${measuresMax}.`, context: "season, your plan tab: pick up to" }),
+  add: msg({ message: "Add", context: "season, your plan tab: add" }),
+  added: msg({ message: "Added", context: "season, your plan tab: added" }),
+  addNamed: (measure: string) => msg({ message: `Add ${measure}`, context: "season, your plan tab: add named" }),
+  fromTerms: msg({ message: "From its terms", context: "season, your plan tab: from terms" }),
+  fromAnswersFor: msg({ message: "What it answers for", context: "season, your plan tab: from answers for" }),
+  termsTarget: (target: string) => msg({ message: `Aims for ${target}.`, context: "season, your plan tab: terms target" }),
+  noRoleMeasures: msg({ message: "Your roles do not list what they answer for yet.", context: "season, your plan tab: no role measures" }),
+  applyForMeasures: msg({ message: "Make a proposal for a role to see measures from its role.", context: "season, your plan tab: apply for measures" }),
+  save: msg({ message: "Save", context: "season, your plan tab: save" }),
+  file: msg({ message: "File my season", context: "season, your plan tab: file" }),
+  saved: msg({ message: "Saved.", context: "season, your plan tab: saved" }),
+  filedNow: msg({ message: "Filed. The village can read your season.", context: "season, your plan tab: filed now" }),
+  filedOn: (on: string) => {
+    const day = civilDayWords(on);
+    return msg({ message: `Filed on ${day}.`, context: "season, your plan tab: the plan was filed, on a day" });
+  },
+  changed: msg({ message: "You have changes that are not filed yet.", context: "season, your plan tab: changed" }),
+  notFiled: msg({ message: "Not filed yet.", context: "season, your plan tab: not filed" }),
+  commonsEyebrow: msg({ message: "What we tend together", context: "season, your plan tab: commons eyebrow" }),
+  commonsHeading: msg({ message: "The commons", context: "season, your plan tab: commons heading" }),
 } as const;
 
 interface Measure {
@@ -197,30 +207,30 @@ function RoleMeasures(props: {
       data-testid="role-measures"
     >
       <h3 id="ms-roles" className="text-sm font-semibold text-foreground">
-        {MY_SEASON_WORDS.fromRoles}
+        {i18n._(MY_SEASON_WORDS.fromRoles)}
       </h3>
       {!hasSeats ? (
         <p className="mt-1 text-sm text-muted-foreground">
-          {MY_SEASON_WORDS.applyForMeasures}{" "}
+          {i18n._(MY_SEASON_WORDS.applyForMeasures)}{" "}
           {applyLink && (
             <Link
               href={applyLink}
               className="font-semibold text-notice underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {MY_SEASON_WORDS.apply}
+              {i18n._(MY_SEASON_WORDS.apply)}
             </Link>
           )}
         </p>
       ) : suggestions.length === 0 ? (
         <p className="mt-1 text-sm text-muted-foreground">
-          {MY_SEASON_WORDS.noRoleMeasures}
+          {i18n._(MY_SEASON_WORDS.noRoleMeasures)}
         </p>
       ) : (
         <>
           <p className="mt-1 text-sm text-muted-foreground">
-            {MY_SEASON_WORDS.fromRolesLine}{" "}
+            {i18n._(MY_SEASON_WORDS.fromRolesLine)}{" "}
             <span className={room ? "" : "font-semibold text-foreground"}>
-              {MY_SEASON_WORDS.pickUpTo}
+              {i18n._(MY_SEASON_WORDS.pickUpTo)}
             </span>
           </p>
           {bySeat(suggestions).map(g => (
@@ -240,10 +250,10 @@ function RoleMeasures(props: {
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {s.from === "terms"
-                            ? MY_SEASON_WORDS.fromTerms
-                            : MY_SEASON_WORDS.fromAnswersFor}
+                            ? i18n._(MY_SEASON_WORDS.fromTerms)
+                            : i18n._(MY_SEASON_WORDS.fromAnswersFor)}
                           {s.target
-                            ? `. ${MY_SEASON_WORDS.termsTarget(s.target)}`
+                            ? `. ${i18n._(MY_SEASON_WORDS.termsTarget(s.target))}`
                             : ""}
                         </p>
                       </div>
@@ -253,17 +263,17 @@ function RoleMeasures(props: {
                         disabled={added || !room}
                         aria-label={
                           added
-                            ? `${MY_SEASON_WORDS.added}: ${s.measure}`
-                            : MY_SEASON_WORDS.addNamed(s.measure)
+                            ? `${i18n._(MY_SEASON_WORDS.added)}: ${s.measure}`
+                            : i18n._(MY_SEASON_WORDS.addNamed(s.measure))
                         }
                         className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-notice/70 px-3 text-sm font-semibold text-notice hover:bg-notice/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
                       >
                         {added ? (
-                          MY_SEASON_WORDS.added
+                          i18n._(MY_SEASON_WORDS.added)
                         ) : (
                           <>
                             <Plus className="h-4 w-4" aria-hidden="true" />
-                            {MY_SEASON_WORDS.add}
+                            {i18n._(MY_SEASON_WORDS.add)}
                           </>
                         )}
                       </button>
@@ -492,14 +502,14 @@ export default function YourPlan({
     }
     if (!andFile) {
       adopt(saved.data);
-      setSaid({ ok: true, text: MY_SEASON_WORDS.saved });
+      setSaid({ ok: true, text: i18n._(MY_SEASON_WORDS.saved) });
       setBusy(false);
       return;
     }
     const filed = await fileMine();
     if (filed.ok) {
       adopt(filed.data);
-      setSaid({ ok: true, text: MY_SEASON_WORDS.filedNow });
+      setSaid({ ok: true, text: i18n._(MY_SEASON_WORDS.filedNow) });
     } else {
       adopt(saved.data);
       setSaid({ ok: false, text: filed.error });
@@ -531,8 +541,8 @@ export default function YourPlan({
   if (!season || !data) {
     return (
       <div className={CARD}>
-        <h2 className={H2}>{MY_SEASON_WORDS.noSeason}</h2>
-        <p className={`${HINT} mt-2`}>{MY_SEASON_WORDS.noSeasonLine}</p>
+        <h2 className={H2}>{i18n._(MY_SEASON_WORDS.noSeason)}</h2>
+        <p className={`${HINT} mt-2`}>{i18n._(MY_SEASON_WORDS.noSeasonLine)}</p>
       </div>
     );
   }
@@ -548,10 +558,10 @@ export default function YourPlan({
         {w && (
           <p className="mt-2 text-muted-foreground">
             {w.state === "open"
-              ? MY_SEASON_WORDS.open(w.closesOn)
+              ? i18n._(MY_SEASON_WORDS.open(w.closesOn))
               : w.state === "before"
-                ? MY_SEASON_WORDS.before(w.opensOn)
-                : MY_SEASON_WORDS.closed}
+                ? i18n._(MY_SEASON_WORDS.before(w.opensOn))
+                : i18n._(MY_SEASON_WORDS.closed)}
           </p>
         )}
         <p
@@ -559,9 +569,9 @@ export default function YourPlan({
           role="status"
         >
           {data.filed?.filedOn
-            ? MY_SEASON_WORDS.filedOn(data.filed.filedOn)
-            : MY_SEASON_WORDS.notFiled}
-          {data.changedSinceFiling ? ` ${MY_SEASON_WORDS.changed}` : ""}
+            ? i18n._(MY_SEASON_WORDS.filedOn(data.filed.filedOn))
+            : i18n._(MY_SEASON_WORDS.notFiled)}
+          {data.changedSinceFiling ? ` ${i18n._(MY_SEASON_WORDS.changed)}` : ""}
         </p>
       </header>
 
@@ -572,11 +582,11 @@ export default function YourPlan({
           <Trans context="season page">Held this season</Trans>
         </p>
         <h2 id="ms-seats" className={`${H2} mt-1`}>
-          {MY_SEASON_WORDS.seatsHeading}
+          {i18n._(MY_SEASON_WORDS.rolesHeading)}
         </h2>
         {data.heldSeats.length === 0 ? (
           <p className="mt-2 text-muted-foreground">
-            {MY_SEASON_WORDS.noSeats}
+            {i18n._(MY_SEASON_WORDS.noRoles)}
           </p>
         ) : (
           <ul className="mt-3 space-y-3">
@@ -613,8 +623,8 @@ export default function YourPlan({
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <span className="text-sm text-muted-foreground">
                         {seat.heldThrough === app.id
-                          ? MY_SEASON_WORDS.heldThrough
-                          : MY_SEASON_WORDS.carryingOn}
+                          ? i18n._(MY_SEASON_WORDS.heldThrough)
+                          : i18n._(MY_SEASON_WORDS.carryingOn)}
                         :
                       </span>
                       <ApplicationChip app={app} />
@@ -636,7 +646,7 @@ export default function YourPlan({
                         })}
                         className={BTN_PRIMARY}
                       >
-                        {MY_SEASON_WORDS.carryOn}
+                        {i18n._(MY_SEASON_WORDS.carryOn)}
                       </Link>
                       <button
                         type="button"
@@ -648,7 +658,7 @@ export default function YourPlan({
                         }
                         className={`inline-flex min-h-[44px] items-center rounded-lg border px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${back ? "border-notice bg-notice/10 text-notice" : "border-border text-foreground hover:bg-muted"}`}
                       >
-                        {MY_SEASON_WORDS.handBack}
+                        {i18n._(MY_SEASON_WORDS.handBack)}
                       </button>
                       <button
                         type="button"
@@ -660,13 +670,13 @@ export default function YourPlan({
                         }
                         className={`inline-flex min-h-[44px] items-center rounded-lg border px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${!back ? "border-foreground/40 bg-muted text-foreground" : "border-border text-foreground hover:bg-muted"}`}
                       >
-                        {MY_SEASON_WORDS.notSure}
+                        {i18n._(MY_SEASON_WORDS.notSure)}
                       </button>
                     </div>
                   )}
                   {back && !app && (
                     <p className="mt-2 text-sm text-notice">
-                      {MY_SEASON_WORDS.handingBackLine}
+                      {i18n._(MY_SEASON_WORDS.handingBackLine)}
                     </p>
                   )}
                 </li>
@@ -678,17 +688,17 @@ export default function YourPlan({
 
       <section aria-labelledby="ms-apply" className={CARD}>
         <h2 id="ms-apply" className={H2}>
-          {MY_SEASON_WORDS.applyHeading}
+          {i18n._(MY_SEASON_WORDS.applyHeading)}
         </h2>
         {data.mayApply === false ? (
           // A guest is told before the wizard, never at its Review step (red team U5).
           <p className="mt-1 text-muted-foreground">
-            {MY_SEASON_WORDS.applyMembersOnly}
+            {i18n._(MY_SEASON_WORDS.applyMembersOnly)}
           </p>
         ) : (
           <>
             <p className="mt-1 text-muted-foreground">
-              {MY_SEASON_WORDS.applyLine}
+              {i18n._(MY_SEASON_WORDS.applyLine)}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
@@ -696,7 +706,7 @@ export default function YourPlan({
                 className={BTN_PRIMARY}
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                {MY_SEASON_WORDS.apply}
+                {i18n._(MY_SEASON_WORDS.apply)}
               </Link>
             </div>
           </>
@@ -705,7 +715,7 @@ export default function YourPlan({
         {data.applications.length > 0 && (
           <div className="mt-4">
             <h3 className="text-sm font-semibold text-foreground">
-              {MY_SEASON_WORDS.applicationsHeading}
+              {i18n._(MY_SEASON_WORDS.applicationsHeading)}
             </h3>
             <ul className="mt-2 flex flex-wrap gap-2">
               {data.applications.map(a => (
@@ -720,26 +730,26 @@ export default function YourPlan({
 
       <section aria-labelledby="ms-part" className={CARD}>
         <h2 id="ms-part" className={H2}>
-          {MY_SEASON_WORDS.partHeading}
+          {i18n._(MY_SEASON_WORDS.partHeading)}
         </h2>
-        <p className="mt-1 text-muted-foreground">{MY_SEASON_WORDS.partLine}</p>
+        <p className="mt-1 text-muted-foreground">{i18n._(MY_SEASON_WORDS.partLine)}</p>
         <div className="mt-4 space-y-5">
           <div>
             <label
               htmlFor="ms-aim"
               className="block text-sm font-semibold text-foreground"
             >
-              {MY_SEASON_WORDS.aim}
+              {i18n._(MY_SEASON_WORDS.aim)}
             </label>
             <p id="ms-aim-help" className="text-sm text-muted-foreground">
-              {MY_SEASON_WORDS.aimHelp}
+              {i18n._(MY_SEASON_WORDS.aimHelp)}
             </p>
             <VoiceArea
               value={aim}
               onValue={setAim}
               talk={{
-                label: MY_SEASON_WORDS.aim,
-                purpose: MY_SEASON_WORDS.aimHelp,
+                label: i18n._(MY_SEASON_WORDS.aim),
+                purpose: i18n._(MY_SEASON_WORDS.aimHelp),
               }}
             >
               <textarea
@@ -764,11 +774,11 @@ export default function YourPlan({
             aria-describedby={questsSuggested ? "ms-quests-hint" : undefined}
           >
             <legend className="text-sm font-semibold text-foreground">
-              {MY_SEASON_WORDS.quests}
+              {i18n._(MY_SEASON_WORDS.quests)}
             </legend>
             <div className="mt-1 grid max-w-xs grid-cols-2 gap-3">
               <label className="text-sm text-muted-foreground">
-                {MY_SEASON_WORDS.fewest}
+                {i18n._(MY_SEASON_WORDS.fewest)}
                 <input
                   type="number"
                   min={1}
@@ -780,7 +790,7 @@ export default function YourPlan({
                 />
               </label>
               <label className="text-sm text-muted-foreground">
-                {MY_SEASON_WORDS.most}
+                {i18n._(MY_SEASON_WORDS.most)}
                 <input
                   type="number"
                   min={1}
@@ -800,12 +810,12 @@ export default function YourPlan({
               >
                 <p>{questHint(data.suggestions.quests)}</p>
                 <p className="mt-1 inline-flex items-center rounded-full border border-dashed border-notice bg-notice/10 px-2.5 py-0.5 text-xs font-semibold text-notice">
-                  {MY_SEASON_WORDS.suggested}
+                  {i18n._(MY_SEASON_WORDS.suggested)}
                 </p>
               </div>
             )}
             <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              {MY_SEASON_WORDS.thisMoon}:{" "}
+              {i18n._(MY_SEASON_WORDS.thisMoon)}:{" "}
               <QuestPips
                 done={data.questsThisMoon.done}
                 min={fewest ? Number(fewest) : null}
@@ -816,13 +826,13 @@ export default function YourPlan({
 
           <fieldset>
             <legend className="text-sm font-semibold text-foreground">
-              {MY_SEASON_WORDS.measures}
+              {i18n._(MY_SEASON_WORDS.measures)}
             </legend>
             <ul className="mt-2 space-y-3">
               {measures.map((m, i) => (
                 <li key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                   <label className="text-sm text-muted-foreground">
-                    {MY_SEASON_WORDS.measure}
+                    {i18n._(MY_SEASON_WORDS.measure)}
                     <MicInput
                       type="text"
                       maxLength={120}
@@ -838,7 +848,7 @@ export default function YourPlan({
                     />
                   </label>
                   <label className="text-sm text-muted-foreground">
-                    {MY_SEASON_WORDS.target}
+                    {i18n._(MY_SEASON_WORDS.target)}
                     <MicInput
                       type="text"
                       maxLength={120}
@@ -858,7 +868,7 @@ export default function YourPlan({
                     onClick={() =>
                       setMeasures(list => list.filter((_, xi) => xi !== i))
                     }
-                    aria-label={MY_SEASON_WORDS.removeMeasure}
+                    aria-label={i18n._(MY_SEASON_WORDS.removeMeasure)}
                     className="inline-flex min-h-[44px] items-center justify-center self-end rounded-lg px-3 text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -875,7 +885,7 @@ export default function YourPlan({
                 className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-notice hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                {MY_SEASON_WORDS.addMeasure}
+                {i18n._(MY_SEASON_WORDS.addMeasure)}
               </button>
             )}
             <RoleMeasures
@@ -925,7 +935,7 @@ export default function YourPlan({
           onClick={() => void save(true)}
           className={`${BTN_PRIMARY} flex-1`}
         >
-          {MY_SEASON_WORDS.file}
+          {i18n._(MY_SEASON_WORDS.file)}
         </button>
         <button
           type="button"
@@ -933,7 +943,7 @@ export default function YourPlan({
           onClick={() => void save(false)}
           className={BTN_SECONDARY}
         >
-          {MY_SEASON_WORDS.save}
+          {i18n._(MY_SEASON_WORDS.save)}
         </button>
       </div>
       {said && (

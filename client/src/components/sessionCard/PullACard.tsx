@@ -37,40 +37,47 @@ import type { RoomActions } from "@/components/sessions/useSessionRoom";
 import { useGuideName } from "@/hooks/useGuideName";
 import { fillGuideName } from "@shared/guideName";
 import { CARD_POLL_MS, publishCards, useSharedCards } from "./sharedCards";
+// A value import of the runtime, so the build compiles these messages (client/src/config/navWords.ts says why).
+import { i18n as appI18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { live } from "@/components/seasonPlaces/liveWords";
 
 /** How often an open card reads the room's cards, so a card pulled on another phone arrives. */
 export { CARD_POLL_MS };
 
-export const CARD_WORDS = {
-  title: "Pull a card",
-  lede: "Optional. Today's sky and the people here, read together. A lens for being present: take what is useful.",
-  pull: "Pull a card",
-  again: "Pull another",
-  pulling: "Reading the sky",
-  forYou: "For you",
-  shareMine: "Share mine with the room",
-  keepMine: "Keep mine private",
-  sharedMine: "Shared with the room.",
-  privateMine: "Only you see this.",
-  fromOthers: "Shared by",
-  waysToHold: "Ways to hold today",
-  park: "Park for next time",
-  parked: "Parked for next time.",
-  earlier: "Earlier card",
-  newer: "Newer card",
+const CARD_MSGS = {
+  title: msg({ message: "Pull a card", context: "session card, pull a card panel: heading" }),
+  lede: msg({ message: "Optional. Today's sky and the people here, read together. A lens for being present: take what is useful.", context: "session card, pull a card panel: lede" }),
+  pull: msg({ message: "Pull a card", context: "session card, pull a card panel: button that pulls the first card" }),
+  again: msg({ message: "Pull another", context: "session card, pull a card panel: button that pulls another card" }),
+  pulling: msg({ message: "Reading the sky", context: "session card, pull a card panel: pulling" }),
+  forYou: msg({ message: "For you", context: "session card, pull a card panel: label over the reading for the member" }),
+  shareMine: msg({ message: "Share mine with the room", context: "session card, pull a card panel: share mine" }),
+  keepMine: msg({ message: "Keep mine private", context: "session card, pull a card panel: keep mine" }),
+  sharedMine: msg({ message: "Shared with the room.", context: "session card, pull a card panel: shared mine" }),
+  privateMine: msg({ message: "Only you see this.", context: "session card, pull a card panel: private mine" }),
+  fromOthers: msg({ message: "Shared by", context: "session card, pull a card panel: label before the names of the people who shared" }),
+  waysToHold: msg({ message: "Ways to hold today", context: "session card, pull a card panel: ways to hold" }),
+  park: msg({ message: "Park for next time", context: "session card, pull a card panel: button that parks a way to hold for next time" }),
+  parked: msg({ message: "Parked for next time.", context: "session card, pull a card panel: shown once ways are parked" }),
+  earlier: msg({ message: "Earlier card", context: "session card, pull a card panel: button to the earlier card" }),
+  newer: msg({ message: "Newer card", context: "session card, pull a card panel: button to the newer card" }),
   // {name} is the village's own guide (shared/guideName.ts), filled where the card is drawn.
-  maia: "Woven by {name} from today's sky and the lines of the people here.",
-  plain: "Read from today's sky and the lines of the people here.",
-  readNext: "This card was read before you joined in. The next card reads you.",
+  maia: msg({ message: "Woven by {name} from today's sky and the lines of the people here.", context: "session card, pull a card panel: under a card the village guide wove, said with the guide's name" }),
+  plain: msg({ message: "Read from today's sky and the lines of the people here.", context: "session card, pull a card panel: plain" }),
+  readNext: msg({ message: "This card was read before you joined in. The next card reads you.", context: "session card, pull a card panel: read next" }),
   notRead: {
-    "no-lines": "Find your Gene Keys, Human Design and astrology, and the next card will read you too.",
-    hidden: "Your lines are hidden, so the card welcomes you by name and reads nothing of yours.",
-    "no-maia": "Let {name} use your lines and the next card will read you too.",
-    "left-out": "You asked to be left out of cards, so the card welcomes you by name.",
-    "not-asked": "Say yes to session cards in your Gene Keys controls and the next card will read you too.",
+    "no-lines": msg({ message: "Find your Gene Keys, Human Design and astrology, and the next card will read you too.", context: "session card, pull a card panel: why the card did not read the member, no lines yet" }),
+    hidden: msg({ message: "Your lines are hidden, so the card welcomes you by name and reads nothing of yours.", context: "session card, pull a card panel: why the card did not read the member, lines hidden" }),
+    "no-maia": msg({ message: "Let {name} use your lines and the next card will read you too.", context: "session card, pull a card panel: why the card did not read the member, the guide is not allowed to use the lines, said with the guide's name" }),
+    "left-out": msg({ message: "You asked to be left out of cards, so the card welcomes you by name.", context: "session card, pull a card panel: why the card did not read the member, the member left cards off" }),
+    "not-asked": msg({ message: "Say yes to session cards in your Gene Keys controls and the next card will read you too.", context: "session card, pull a card panel: why the card did not read the member, cards never asked" }),
   },
-} as const;
+};
+
+/** The words, drawn when read. A `{name}` stays literal for `fillGuideName` to fill (liveWords.ts). */
+export const CARD_WORDS = live(CARD_MSGS, appI18n, { name: "{name}" });
 
 const SYSTEM_TAG = "font-body text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground";
 
@@ -258,6 +265,7 @@ export default function PullACard({ view, actions, className = "" }: { view: Ses
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const newest = useRef<number | null>(null);
+  const { t } = useLingui();
 
   const take = useCallback((a: CardsAnswer) => {
     setAnswer(a);
@@ -283,7 +291,7 @@ export default function PullACard({ view, actions, className = "" }: { view: Ses
       take(a);
       publishCards(view.id, a);
     } catch (e) {
-      setProblem(e instanceof CardRefusal ? e.message : "That did not work. Try again.");
+      setProblem(e instanceof CardRefusal ? e.message : t({ message: "That did not work. Try again.", context: "pull a card panel: pulling or sharing a card failed" }));
     } finally {
       setBusy(false);
     }
