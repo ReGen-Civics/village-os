@@ -35,7 +35,7 @@ import {
   type MemberEmailView,
   type ProposeTarget,
 } from "@shared/comms/memberView";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import GrowingTextField from "@/components/form/GrowingTextField";
 
 const headers = (): Record<string, string> => {
@@ -53,6 +53,7 @@ interface Door {
 
 /** The door itself: a button that opens a short form, and the answer once it is sent. */
 function ProposeDoor({ door }: { door: Door }) {
+  const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const [change, setChange] = useState("");
   const [busy, setBusy] = useState(false);
@@ -69,14 +70,14 @@ function ProposeDoor({ door }: { door: Door }) {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setSaid({ ok: false, text: typeof body?.error === "string" ? body.error : "That didn't send. Try again." });
+        setSaid({ ok: false, text: typeof body?.error === "string" ? body.error : t({ message: "That didn't send. Try again.", context: "village email page, error under a proposed change" }) });
         return;
       }
-      setSaid({ ok: true, text: "Sent. The people who run the village's email will read it." });
+      setSaid({ ok: true, text: t({ message: "Sent. The people who run the village's email will read it.", context: "village email page, line after sending a proposed change" }) });
       setChange("");
       setOpen(false);
     } catch {
-      setSaid({ ok: false, text: "That didn't send. Check your connection and try again." });
+      setSaid({ ok: false, text: t({ message: "That didn't send. Check your connection and try again.", context: "village email page, error under a proposed change" }) });
     } finally {
       setBusy(false);
     }
@@ -92,7 +93,7 @@ function ProposeDoor({ door }: { door: Door }) {
       {open && (
         <div className="space-y-2">
           <label className="block text-sm text-card-foreground">
-            What would you change about {door.about}?
+            <Trans context="village email page, label over the proposal box">What would you change about {door.about}?</Trans>
             <GrowingTextField
               value={change}
               onChange={(e) => setChange(e.target.value)}
@@ -163,6 +164,7 @@ function DialRow({ dial }: { dial: MemberDialView }) {
 }
 
 export default function VillageEmail() {
+  const { t } = useLingui();
   const modules = useModules();
   const commsOn = moduleIsOn(modules, "comms");
   // Known to be off for this reader. Still loading is neither on nor off, so it asks nothing yet.
@@ -174,12 +176,12 @@ export default function VillageEmail() {
     try {
       const res = await fetch("/api/comms/village", { headers: headers() });
       const body = await res.json().catch(() => ({}));
-      if (res.status === 401) return setFailed("Sign in to see how the village emails.");
-      if (res.status === 404) return setFailed("The village's email isn't running yet.");
-      if (!res.ok) return setFailed(typeof body?.error === "string" ? body.error : "This page didn't load. Reload to try again.");
+      if (res.status === 401) return setFailed(t({ message: "Sign in to see how the village emails.", context: "village email page, line when signed out" }));
+      if (res.status === 404) return setFailed(t({ message: "The village's email isn't running yet.", context: "village email page, line when email is off" }));
+      if (!res.ok) return setFailed(typeof body?.error === "string" ? body.error : t({ message: "This page didn't load. Reload to try again.", context: "village email page, error when the page would not load" }));
       setView(body as MemberCommsView);
     } catch {
-      setFailed("This page didn't load. Reload to try again.");
+      setFailed(t({ message: "This page didn't load. Reload to try again.", context: "village email page, error when the page would not load" }));
     }
   }, []);
 
@@ -228,7 +230,7 @@ export default function VillageEmail() {
                     <article key={j.key} className="bg-card border border-border rounded-2xl p-4">
                       <div className="flex items-baseline justify-between gap-3">
                         <h3 className="text-base font-semibold text-card-foreground">{j.title}</h3>
-                        <span className="text-xs font-medium text-muted-foreground">{j.state === "on" ? "On" : "Off"}</span>
+                        <span className="text-xs font-medium text-muted-foreground">{j.state === "on" ? t({ message: "On", context: "village email page, a journey's switch" }) : t({ message: "Off", context: "village email page, a journey's switch" })}</span>
                       </div>
                       <ol className="mt-3 space-y-3">
                         {j.steps.map((s) => (

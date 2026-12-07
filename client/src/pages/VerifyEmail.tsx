@@ -30,7 +30,7 @@ export default function VerifyEmail() {
   const { t } = useLingui();
   const token = new URLSearchParams(window.location.search).get("token") ?? "";
   const signedIn = !!authToken();
-  const [stage, setStage] = useState<Stage>(token ? { kind: "working" } : { kind: "failed", error: "This link is incomplete. Open the link from your email again." });
+  const [stage, setStage] = useState<Stage>(token ? { kind: "working" } : { kind: "failed", error: t({ message: "This link is incomplete. Open the link from your email again.", context: "confirm email page, error when the link has no token" }) });
   const [pw, setPw] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -48,9 +48,9 @@ export default function VerifyEmail() {
       else if (data.code === "used") setStage({ kind: "already" });
       else if (data.code === "credential_required") setStage({ kind: "ask_password" });
       else if (data.code === "wrong_password") setStage({ kind: "ask_password", error: data.error });
-      else setStage({ kind: "failed", error: data.error || "That did not work. Try again." });
+      else setStage({ kind: "failed", error: data.error || t({ message: "That did not work. Try again.", context: "confirm email page, error when confirming failed" }) });
     } catch {
-      setStage({ kind: "failed", error: "Could not reach the village. Try again." });
+      setStage({ kind: "failed", error: t({ message: "Could not reach the village. Try again.", context: "confirm email page, error when the village did not answer" }) });
     }
     setBusy(false);
   };
@@ -69,11 +69,11 @@ export default function VerifyEmail() {
     try {
       const res = await gameFetch("/api/auth/verify-email/send", { method: "POST", body: "{}" });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) setResent(data.error || "That did not work. Try again.");
+      if (!res.ok) setResent(data.error || t({ message: "That did not work. Try again.", context: "confirm email page, error when sending a new link failed" }));
       else if (data.already) setStage({ kind: "already" });
-      else setResent(data.emailed ? "A new link is on its way to your inbox." : "The village could not send the letter just now. Try again later.");
+      else setResent(data.emailed ? t({ message: "A new link is on its way to your inbox.", context: "confirm email page, line after asking for a new link" }) : t({ message: "The village could not send the letter just now. Try again later.", context: "confirm email page, line after asking for a new link" }));
     } catch {
-      setResent("Could not reach the village. Try again.");
+      setResent(t({ message: "Could not reach the village. Try again.", context: "confirm email page, error when the village did not answer" }));
     }
     setBusy(false);
   };
@@ -94,7 +94,7 @@ export default function VerifyEmail() {
                 </div>
                 <h1 className={`${H2} mb-2`}><Trans context="VerifyEmail, h1">Address confirmed</Trans></h1>
                 <p className="text-muted-foreground mb-6">
-                  {stage.kind === "done" ? "Thank you. This address is now confirmed as yours." : "This address was already confirmed. There is nothing more to do."}
+                  {stage.kind === "done" ? t({ message: "Thank you. This address is now confirmed as yours.", context: "confirm email page, line after confirming" }) : t({ message: "This address was already confirmed. There is nothing more to do.", context: "confirm email page, line when already confirmed" })}
                 </p>
                 <a href="/profile" className={BTN_PRIMARY}>
                   <Trans context="VerifyEmail, a">Go to your profile
@@ -138,7 +138,7 @@ export default function VerifyEmail() {
                       disabled={busy || !pw}
                       className={`${BTN_PRIMARY} w-full`}
                     >
-                      {busy ? "Confirming…" : "Confirm my address"}
+                      {busy ? t({ message: "Confirming…", context: "confirm email page, button while working" }) : t({ message: "Confirm my address", context: "confirm email page, button" })}
                     </button>
                   </form>
                 )}

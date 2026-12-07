@@ -29,8 +29,8 @@ export default function SetPassword() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    if (pw.length < 8) return setError("Use at least 8 characters.");
-    if (pw !== pw2) return setError("Passwords don't match.");
+    if (pw.length < 8) return setError(t({ message: "Use at least 8 characters.", context: "set password form, error" }));
+    if (pw !== pw2) return setError(t({ message: "Passwords don't match.", context: "set password form, error" }));
     setBusy(true);
     try {
       const res = await fetch("/api/auth/set-password", {
@@ -39,7 +39,7 @@ export default function SetPassword() {
         body: JSON.stringify({ token, password: pw }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message ?? data.error ?? "That didn't save. Try again.");
+      if (!res.ok) throw new Error(data.message ?? data.error ?? t({ message: "That didn't save. Try again.", context: "set password form, error when saving failed" }));
       // The key comes from the module that owns it (client/src/lib/gameApi.ts),
       // which asks in its own comment that nothing re-type the literal. This
       // page was the one place that did, and it agreed with the constant only
@@ -61,7 +61,7 @@ export default function SetPassword() {
       // decision 1, client/src/lib/internalPath.ts); the panel is in the menu.
       setTimeout(() => { window.location.href = PROFILE_TODAY; }, 1200);
     } catch (err: any) {
-      setError(failureWords(err, "That didn't save. Try again."));
+      setError(failureWords(err, t({ message: "That didn't save. Try again.", context: "set password form, error when saving failed" })));
     }
     setBusy(false);
   };
@@ -144,7 +144,7 @@ export default function SetPassword() {
                     disabled={busy || !token}
                     className={`${BTN_PRIMARY} w-full`}
                   >
-                    {busy ? "Saving…" : "Set password"}
+                    {busy ? t({ message: "Saving…", context: "set password form, submit button while saving" }) : t({ message: "Set password", context: "set password form, submit button" })}
                   </button>
                 </form>
               </>

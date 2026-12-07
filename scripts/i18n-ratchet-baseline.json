@@ -192,16 +192,5 @@
   "client/src/pages/ProposeQuest.tsx": 1,
   "client/src/pages/ProsperityJourney.tsx": 1,
   "client/src/pages/PublicProfile.tsx": 1,
-  "client/src/pages/Register.tsx": 10,
-  "client/src/pages/ResidentJourney.tsx": 1,
-  "client/src/pages/Review.tsx": 3,
-  "client/src/pages/SeasonalFestivals.tsx": 3,
-  "client/src/pages/SeatApplication.tsx": 1,
-  "client/src/pages/Stay.tsx": 8,
-  "client/src/pages/StructureReview.tsx": 9,
-  "client/src/pages/Training.tsx": 2,
-  "client/src/pages/VillageEmail.tsx": 1,
-  "client/src/pages/VillageHealth.tsx": 9,
-  "client/src/pages/Visit.tsx": 1,
-  "client/src/pages/Wallet.tsx": 3
+  "client/src/pages/StructureReview.tsx": 9
 }

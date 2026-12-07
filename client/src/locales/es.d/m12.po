@@ -1,0 +1,1534 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Quests.tsx
+msgctxt "quest board, a claimed quest in your list"
+msgid "In progress. Turn in your work when it's done."
+msgstr "En curso. Entregue su trabajo cuando termine."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Quests.tsx
+msgctxt "quest board, a submitted quest in your list"
+msgid "Turned in! Waiting on the circle's yes."
+msgstr "¡Entregado! Esperando el sí del círculo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Quests.tsx
+msgctxt "quest board, difficulty filter chip"
+msgid "Advanced"
+msgstr "Avanzado"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Quests.tsx
+msgctxt "quest board, difficulty filter chip"
+msgid "Beginner"
+msgstr "Principiante"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Quests.tsx
+msgctxt "quest board, difficulty filter chip"
+msgid "Intermediate"
+msgstr "Intermedio"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Quests.tsx
+msgctxt "quest board, filter chip: every circle"
+msgid "All"
+msgstr "Todos"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Quests.tsx
+msgctxt "quest board, filter chip: every difficulty"
+msgid "All"
+msgstr "Todos"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Quests.tsx
+msgctxt "quests board, name of the voice token while the village config loads"
+msgid "Voice"
+msgstr "Voz"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register form, after an invitation problem"
+msgid "This village is open, so you can still make an account here."
+msgstr "Esta aldea es abierta, así que de todos modos puede crear una cuenta aquí."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register form, error under the form"
+msgid "Passwords don't match."
+msgstr "Las contraseñas no coinciden."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register form, error when no path is picked"
+msgid "Choose a path to continue."
+msgstr "Elija un camino para continuar."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register form, error when the account could not be made"
+msgid "We couldn't create your account. Try again."
+msgstr "No pudimos crear su cuenta. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register form, field label"
+msgid "Confirm Password"
+msgstr "Confirmar contraseña"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register form, field label"
+msgid "Email"
+msgstr "Correo electrónico"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register form, field label"
+msgid "Name"
+msgstr "Nombre"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register form, field label"
+msgid "Password"
+msgstr "Contraseña"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register form, Google sign-in button"
+msgid "Continue with Google"
+msgstr "Continuar con Google"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register form, invitation card"
+msgid "Create your account to step inside."
+msgstr "Cree su cuenta para entrar."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register form, invitation card"
+msgid "You were invited."
+msgstr "Usted recibió una invitación."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register form, invitation card: days left"
+msgid "{daysLeft, plural, one {This invitation ends in # day.} other {This invitation ends in # days.}}"
+msgstr "{daysLeft, plural, one {Esta invitación termina en # día.} other {Esta invitación termina en # días.}}"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register form, invitation card: who invited you"
+msgid "{invitedBy} invited you."
+msgstr "{invitedBy} le invitó."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register form, name field placeholder"
+msgid "Your name"
+msgstr "Su nombre"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register form, password rule"
+msgid "At least {PASSWORD_MIN} characters."
+msgstr "Al menos {PASSWORD_MIN} caracteres."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register form, path picker label"
+msgid "Choose your path. Pick more than one if you like."
+msgstr "Elija su camino. Puede elegir más de uno si lo desea."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register form, submit button"
+msgid "Create account"
+msgstr "Crear cuenta"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register form, submit button while sending"
+msgid "Creating your account…"
+msgstr "Creando su cuenta…"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register page, line under the heading"
+msgid "Create your account and choose your path."
+msgstr "Cree su cuenta y elija su camino."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Register.tsx
+msgctxt "register page, line under the heading"
+msgid "Create your account. Your first steps are waiting on your profile."
+msgstr "Cree su cuenta. Sus primeros pasos lo esperan en su perfil."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/RequestMembership.tsx
+msgctxt "request to join form, error when offline"
+msgid "That did not send. Check your connection and try again."
+msgstr "No se envió. Revise su conexión e intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/RequestMembership.tsx
+msgctxt "request to join form, error when rate limited"
+msgid "Too many requests from this connection. Wait a few minutes and try again."
+msgstr "Hay demasiadas solicitudes desde esta conexión. Espere unos minutos e intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/RequestMembership.tsx
+msgctxt "request to join form, error when the send failed"
+msgid "That did not send. Try again in a moment."
+msgstr "No se envió. Intente de nuevo en un momento."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/RequestMembership.tsx
+msgctxt "request to join form, submit button"
+msgid "Send my request"
+msgstr "Enviar mi solicitud"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/RequestMembership.tsx
+msgctxt "request to join form, submit button while sending"
+msgid "Sending..."
+msgstr "Enviando..."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/ReserveHome.tsx
+msgctxt "reserve a home form, error"
+msgid "Choose a home type to continue."
+msgstr "Elija un tipo de hogar para continuar."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/ReserveHome.tsx
+msgctxt "reserve a home form, error"
+msgid "Please add an email address."
+msgstr "Por favor agregue un correo electrónico."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/ReserveHome.tsx
+msgctxt "reserve a home form, error"
+msgid "Please add your name."
+msgstr "Por favor agregue su nombre."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/ReserveHome.tsx
+msgctxt "reserve a home form, error when the request failed"
+msgid "That did not go through. Please try again."
+msgstr "No se pudo completar. Por favor intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/ReserveHome.tsx
+msgctxt "reserve a home form, submit button"
+msgid "Request this home"
+msgstr "Solicitar este hogar"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/ReserveHome.tsx
+msgctxt "reserve a home form, submit button while sending"
+msgid "Sending"
+msgstr "Enviando"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/ResidentJourney.tsx
+msgctxt "resident journey, step checkbox label"
+msgid "{0}: mark as done"
+msgstr "{0}: marcar como hecho"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/ResidentJourney.tsx
+msgctxt "resident journey, step checkbox label"
+msgid "{0}: mark as not done"
+msgstr "{0}: marcar como no hecho"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, a draft that cannot publish"
+msgid "{0} of its roles are blocked. Withdrawing puts its proposals back in the queue, so you can accept fewer at a time or deal with the reasons below first."
+msgstr "{0} de sus roles están bloqueados. Al retirarlo, sus propuestas vuelven a la cola, así que puede aceptar menos a la vez o atender primero los motivos que aparecen abajo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, a draft that cannot publish"
+msgid "This draft could not be checked. Withdrawing puts its proposals back in the queue, so you can accept them again."
+msgstr "No se pudo revisar este borrador. Al retirarlo, sus propuestas vuelven a la cola, y así puede aceptarlas de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, a list of services that still owe a deletion"
+msgid "{head} and {last}"
+msgstr "{head} y {last}"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, a refused record's source"
+msgid "the Propose a Quest form"
+msgstr "el formulario para proponer una misión"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, a sweep with no recorded stop"
+msgid "Started and never completed"
+msgstr "Se inició y nunca se completó"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, deletion confirmation button"
+msgid "Ask again"
+msgstr "Preguntar de nuevo"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, deletion confirmation button while it works"
+msgid "Asking"
+msgstr "Preguntando"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, editing a proposal as JSON: error"
+msgid "An edited proposal is an object with named fields."
+msgstr "Una propuesta editada es un objeto con campos con nombre."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, editing a proposal as JSON: error"
+msgid "That edit is not valid JSON yet, so nothing was sent."
+msgstr "Esa edición aún no es JSON válido, así que no se envió nada."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, empty state"
+msgid "Quests proposed for this village land here for you to read before they go on the board. Nothing creates itself."
+msgstr "Las misiones propuestas para esta aldea llegan aquí para que usted las lea antes de que pasen al tablero. Nada se crea por sí solo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, empty state"
+msgid "Roles, circles and quests an outside service proposes land here for you to read before they exist. Nothing creates itself."
+msgstr "Los roles, círculos y misiones que propone un servicio externo llegan aquí para que usted los lea antes de que existan. Nada se crea por sí solo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, erasure retry button"
+msgid "Finish them"
+msgstr "Terminarlas"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, erasure retry button while it works"
+msgid "Finishing"
+msgstr "Terminando"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, error line when the queue would not load"
+msgid "Could not read the queue"
+msgstr "No se pudo leer la cola"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, error line when the server did not answer"
+msgid "Could not reach the server"
+msgstr "No se pudo conectar con el servidor"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, fields left out of a published draft"
+msgid "That draft is live now, so these fields cannot ride in on a withdraw. If one belongs on a role, ask an admin to write it onto that role in the Org Chart. If none of them belongs on a role, there is nothing to do."
+msgstr "Ese borrador ya está publicado, así que estos campos no pueden entrar al retirarlo. Si alguno corresponde a un rol, pida a un administrador que lo escriba en ese rol en el Organigrama. Si ninguno corresponde a un rol, no hay nada que hacer."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, fields left out of a published draft"
+msgid "That draft is live now, so these fields cannot ride in on a withdraw. If one belongs on a role, write it onto that role in the Org Chart. If none of them belongs on a role, there is nothing to do."
+msgstr "Ese borrador ya está publicado, así que estos campos no pueden entrar al retirarlo. Si alguno corresponde a un rol, escríbalo en ese rol en el Organigrama. Si ninguno corresponde a un rol, no hay nada que hacer."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, fields left out of an unpublished draft"
+msgid "The draft publishes without them. If one belongs on a role, withdraw the draft, which puts its proposals back in the queue, then write that value as text under a field the role has and accept again. If none of them belongs on a role, there is nothing to do."
+msgstr "El borrador se publica sin ellos. Si alguno corresponde a un rol, retire el borrador, lo que devuelve sus propuestas a la cola, luego escriba ese valor como texto en un campo que tenga el rol y acepte de nuevo. Si ninguno corresponde a un rol, no hay nada que hacer."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, how a proposal is backed"
+msgid "Anchored to a source, with no verbatim quote"
+msgstr "Respaldada por una fuente, sin cita textual"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, how a proposal is backed"
+msgid "No quote and no source. Held to stewards, never shown to members"
+msgstr "Sin cita y sin fuente. Se reserva a los custodios y nunca se muestra a los miembros"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, how a proposal is backed"
+msgid "Quoted from the source, with an anchor"
+msgstr "Citada de la fuente, con un ancla"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, how long an erasure request has waited, follows a sentence"
+msgid ", asked one day ago"
+msgstr ", se preguntó hace un día"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, how long an erasure request has waited, follows a sentence"
+msgid ", asked today"
+msgstr ", se preguntó hoy"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, how long an erasure request has waited, follows a sentence"
+msgid ", the oldest {days} days ago"
+msgstr ", la más antigua hace {days} días"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, one line about records refused on arrival"
+msgid "{dropped} from {source} {reasonWords}."
+msgstr "{dropped} de {source} {reasonWords}."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, sweeps that stopped with no step recorded"
+msgid "{unknown} stopped somewhere nothing recorded"
+msgstr "{unknown} se detuvieron en algún punto que no quedó registrado"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, sweeps that stopped with no step recorded"
+msgid "{unknown} stopped somewhere nothing recorded, which usually means the process was killed"
+msgstr "{unknown} se detuvieron en algún punto que no quedó registrado, lo que suele significar que el proceso se canceló"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, toast after a draft is withdrawn"
+msgid "Withdrawn"
+msgstr "Retirado"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, toast after a draft is withdrawn"
+msgid "Withdrawn, and {n} proposal(s) are back in the queue"
+msgstr "Retirado, y {n} propuesta(s) volvieron a la cola"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, toast after accepting a batch"
+msgid "{accepted} accepted"
+msgstr "{accepted} aceptadas"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, toast after accepting a batch with roles that cannot apply"
+msgid "{accepted} accepted, and {blocked} of the roles cannot apply. This draft will not publish until those are dealt with. The reasons are on this page, beside a way to withdraw it and put these proposals back in the queue."
+msgstr "{accepted} aceptadas, y {blocked} de los roles no se pueden aplicar. Este borrador no se publicará hasta que se atiendan. Los motivos están en esta página, junto a una forma de retirarlo y devolver estas propuestas a la cola."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, toast after an edit error; the error comes first"
+msgid "{p} Look at the card above the button."
+msgstr "{p} Revise la tarjeta que está arriba del botón."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, toast when a request failed"
+msgid "That did not go through"
+msgstr "No se pudo completar"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, toast when a withdraw failed"
+msgid "That draft could not be withdrawn"
+msgstr "No se pudo retirar ese borrador"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, toast when accepting a batch failed"
+msgid "That batch did not go through"
+msgstr "Ese lote no se pudo completar"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, what happened to refused quest ideas"
+msgid "Each one is kept as a submission in the admin inbox, under Form Submissions."
+msgstr "Cada una se guarda como un envío en la bandeja de administración, en Envíos de formularios."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, what happened to refused records"
+msgid "None of it was stored."
+msgstr "Nada de eso se guardó."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, when a batch arrived and no time came with it"
+msgid "no time given"
+msgstr "sin hora indicada"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, where a stopped sweep stopped"
+msgid "Stopped at {stoppedAtList}"
+msgstr "Se detuvo en {stoppedAtList}"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, who still owes a deletion when no service is named"
+msgid "A connected service"
+msgstr "Un servicio conectado"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, why records were refused, ends the sentence 'N from a source ...'"
+msgid "arrived with nothing in them"
+msgstr "llegaron sin nada"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, why records were refused, ends the sentence 'N from a source ...'"
+msgid "carried an email address"
+msgstr "traían una dirección de correo electrónico"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, why records were refused, ends the sentence 'N from a source ...'"
+msgid "carried an identifier longer than 64 characters"
+msgstr "traían un identificador de más de 64 caracteres"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, why records were refused, ends the sentence 'N from a source ...'"
+msgid "named a trust tier this village does not read"
+msgstr "nombraban un nivel de confianza que esta aldea no lee"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, why records were refused, ends the sentence 'N from a source ...'"
+msgid "were a kind this village does not know"
+msgstr "eran de un tipo que esta aldea no conoce"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, why records were refused, ends the sentence 'N from a source ...'"
+msgid "were held back, because their sender already had as many ideas waiting as the queue takes"
+msgstr "se retuvieron porque su remitente ya tenía tantas ideas en espera como admite la cola"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Review.tsx
+msgctxt "review queue, why records were refused, ends the sentence 'N from a source ...'"
+msgid "were refused as {0}"
+msgstr "se rechazaron como {0}"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/RoleProposal.tsx
+msgctxt "role proposals page, why the page is closed when governance is off"
+msgid "Each member's proposal for the roles they will hold next season, shared for feedback before it goes to the circle."
+msgstr "La propuesta de cada miembro para los roles que tendrá la próxima temporada, compartida para recibir comentarios antes de pasar al círculo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Roles.tsx
+msgctxt "team sheet, group heading for roles with no circle"
+msgid "Unplaced roles"
+msgstr "Roles sin ubicar"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Roles.tsx
+msgctxt "team sheet, name shown for a role with no name"
+msgid "Untitled role"
+msgstr "Rol sin título"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeasonalFestivals.tsx
+msgctxt "seasonal festivals, a season's dates"
+msgid "{start} to {end}"
+msgstr "{start} a {end}"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeasonalFestivals.tsx
+msgctxt "seasonal festivals, an open-ended season's dates"
+msgid "{start} onward, until the next season starts"
+msgstr "{start} en adelante, hasta que empiece la próxima temporada"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeasonalFestivals.tsx
+msgctxt "seasonal festivals, closing paragraph"
+msgid "Everything already dated sits on the"
+msgstr "Todo lo que ya tiene fecha está en el"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeasonalFestivals.tsx
+msgctxt "seasonal festivals, closing paragraph"
+msgid "Festival dates ride the season turnings above. To take part in shaping one, start at"
+msgstr "Las fechas de los festivales siguen los giros de las estaciones de arriba. Para participar en darles forma, empiece en"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeasonalFestivals.tsx
+msgctxt "seasonal festivals, closing paragraph"
+msgid "or say hello through"
+msgstr "o salude a través de"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, button to align for the village"
+msgid "Align for the village"
+msgstr "Alinear por la aldea"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, button to confirm withdrawing"
+msgid "Yes, withdraw it"
+msgstr "Sí, retirarla"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, button to go to the circle's answer"
+msgid "Go to the circle's answer"
+msgstr "Ir a la respuesta del círculo"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, button to go to the village's card"
+msgid "Go to the village's card"
+msgstr "Ir a la tarjeta de la aldea"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, button to keep the proposal"
+msgid "Keep it"
+msgstr "Conservarla"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, button to put it to a village vote"
+msgid "Put it to the village"
+msgstr "Llevarla a la aldea"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, button to withdraw the proposal"
+msgid "Withdraw my proposal"
+msgstr "Retirar mi propuesta"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, confirmation after adopting"
+msgid "Adopted for the village."
+msgstr "Adoptada por la aldea."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, confirmation after putting it to the village"
+msgid "The village is voting on it now."
+msgstr "La aldea la está votando ahora."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, goal line: the date"
+msgid "By {d}"
+msgstr "Para el {d}"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, goal line: the moves"
+msgid "Moves: {w}"
+msgstr "Movimientos: {w}"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, goal line: the season goal it serves"
+msgid "Serves the season goal: {w}"
+msgstr "Sirve a la meta de la temporada: {w}"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, goal line: when it is done"
+msgid "Done when {w}"
+msgstr "Listo cuando {w}"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, heading"
+msgid "{0} proposes to hold {1}"
+msgstr "{0} propone ocupar {1}"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, heading of the card for the one who may adopt"
+msgid "For the village"
+msgstr "Para la aldea"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, heading over the member's own words"
+msgid "In their words"
+msgstr "En sus palabras"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, heading when a visitor opens a proposal"
+msgid "Members read role proposals."
+msgstr "Los miembros leen las propuestas de roles."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, how long the terms run"
+msgid "Until {0}."
+msgstr "Hasta el {0}."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, how long the terms run"
+msgid "Until the season ends on {0}."
+msgstr "Hasta que termine la temporada el {0}."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, label of the circle's answer side panel"
+msgid "The circle's answer"
+msgstr "La respuesta del círculo"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, label over the aim and terms"
+msgid "Aim and terms"
+msgstr "Propósito y términos"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, label over the first moon goals"
+msgid "Goals for the first moon"
+msgstr "Metas para la primera luna"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, label over why this member"
+msgid "Why them"
+msgstr "Por qué esta persona"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, line for an adopted proposal that starts later"
+msgid "Adopted. The roles are taken up on the first day it names."
+msgstr "Adoptada. Los roles se asumen el primer día que indica."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, line for the one who may adopt"
+msgid "You hold the power to place people in roles. Adopt it for the village, or send it to the village to decide."
+msgstr "Usted tiene el poder de ubicar personas en roles. Adóptela por la aldea, o envíela a la aldea para que decida."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, line for the one who may adopt a role proposal that changes roles"
+msgid "You hold the power to place people in roles. Adopt it for the village."
+msgstr "Usted tiene el poder de ubicar personas en roles. Adóptela por la aldea."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, line under the heading when a visitor opens a proposal"
+msgid "A proposal carries its terms, money included, so it opens at the member rung."
+msgstr "Una propuesta lleva sus términos, dinero incluido, así que se abre en el peldaño de miembro."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, line when one set of terms covers several roles"
+msgid "One set of terms covers every role above."
+msgstr "Un solo conjunto de términos cubre todos los roles de arriba."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, line when the circle asked the reader"
+msgid "The circle asked you, and your answer is still open."
+msgstr "El círculo le preguntó a usted, y su respuesta sigue pendiente."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, line when the reader holds the proposal"
+msgid "Your own terms go to the village to adopt."
+msgstr "Sus propios términos pasan a la aldea para que los adopte."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, line when the reader may adopt"
+msgid "You hold the power to adopt this for the village."
+msgstr "Usted tiene el poder de adoptar esto por la aldea."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, line when the terms amend earlier ones"
+msgid "These terms amend earlier ones. The earlier terms stay in force until these are."
+msgstr "Estos términos modifican unos anteriores. Los anteriores siguen vigentes hasta que estos lo estén."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, line while the village votes"
+msgid "The village is voting on this proposal."
+msgstr "La aldea está votando esta propuesta."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, link to the earlier terms"
+msgid "Read the earlier terms"
+msgstr "Leer los términos anteriores"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, link to the vote"
+msgid "Read the vote"
+msgstr "Leer la votación"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, name shown when the candidate has none"
+msgid "A former member"
+msgstr "Un antiguo miembro"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, name shown when the candidate has none"
+msgid "The candidate"
+msgstr "La persona candidata"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, note when the member asked for their words to be removed"
+msgid "These words were removed at the member's request."
+msgstr "Estas palabras se quitaron a petición del miembro."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, question before withdrawing"
+msgid "Withdraw it? Votes already cast are set aside, and the village is told nothing more about it."
+msgstr "¿Retirarla? Los votos ya emitidos se dejan de lado, y la aldea no recibe más noticias al respecto."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, sign-in button for a visitor"
+msgid "Sign in to read this proposal"
+msgstr "Inicie sesión para leer esta propuesta"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SeatApplication.tsx
+msgctxt "role application page, when the terms start"
+msgid "From {0} at the earliest."
+msgstr "A partir del {0} como pronto."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SetPassword.tsx
+msgctxt "set password form, error"
+msgid "Passwords don't match."
+msgstr "Las contraseñas no coinciden."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SetPassword.tsx
+msgctxt "set password form, error"
+msgid "Use at least 8 characters."
+msgstr "Use al menos 8 caracteres."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SetPassword.tsx
+msgctxt "set password form, error when saving failed"
+msgid "That didn't save. Try again."
+msgstr "No se guardó. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SetPassword.tsx
+msgctxt "set password form, submit button"
+msgid "Set password"
+msgstr "Definir contraseña"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SetPassword.tsx
+msgctxt "set password form, submit button while saving"
+msgid "Saving…"
+msgstr "Guardando…"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SetupGame.tsx
+msgctxt "setup game, error when the forest map would not load"
+msgid "The forest could not be read. Sign in as a founder and try again."
+msgstr "No se pudo leer el bosque. Inicie sesión como fundador e intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SetupGame.tsx
+msgctxt "setup game, intro line for a signed-in reader without access"
+msgid "This is where a village's founders plant its keys and accounts. It opens for a founder's or an admin's account."
+msgstr "Aquí es donde los fundadores de una aldea siembran sus llaves y cuentas. Se abre para la cuenta de un fundador o de un administrador."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SetupGame.tsx
+msgctxt "setup game, intro line for a visitor"
+msgid "Sign in with a founder's account to play."
+msgstr "Inicie sesión con la cuenta de un fundador para jugar."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SetupGame.tsx
+msgctxt "setup game, note after launch"
+msgid "Your village has launched. Keystones now need a second founder's yes."
+msgstr "Su aldea ya se lanzó. Las piedras clave ahora necesitan el sí de un segundo fundador."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SetupGame.tsx
+msgctxt "setup game, note before launch"
+msgid "Before launch, any founder can plant anything alone. Everything here is your village's real setup."
+msgstr "Antes del lanzamiento, cualquier fundador puede sembrar lo que quiera por su cuenta. Todo lo que ve aquí es la configuración real de su aldea."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SetupGame.tsx
+msgctxt "setup game, subtitle of the spring view"
+msgid "water layer · email guild"
+msgstr "capa de agua · gremio del correo"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SetupGame.tsx
+msgctxt "setup game, subtitle of the whole-village view"
+msgid "every layer · every guild · one game"
+msgstr "todas las capas · todos los gremios · un solo juego"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SetupGame.tsx
+msgctxt "setup game, title of the spring view"
+msgid "The Spring"
+msgstr "El Manantial"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/SetupGame.tsx
+msgctxt "setup game, title of the whole-village view"
+msgid "Your Village's Journey"
+msgstr "El viaje de su aldea"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Stay.tsx
+msgctxt "stay page, a room's nightly rate"
+msgid "<0>{0}</0> {stayName} a night"
+msgstr "<0>{0}</0> {stayName} por noche"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Stay.tsx
+msgctxt "stay page, a stay that was requested"
+msgid "Your stay request is with the stewards."
+msgstr "Su solicitud de estadía está con los custodios."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Stay.tsx
+msgctxt "stay page, an active stay"
+msgid "Your stay is active at <0>{0}</0> {1} a night."
+msgstr "Su estadía está activa a <0>{0}</0> {1} por noche."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Stay.tsx
+msgctxt "stay page, an active stay, with the nights still covered"
+msgid "Your stay is active at <0>{0}</0> {1} a night, about <1>{2}</1> night(s) covered."
+msgstr "Su estadía está activa a <0>{0}</0> {1} por noche, con unas <1>{2}</1> noche(s) cubiertas."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Stay.tsx
+msgctxt "stay page, balance line"
+msgid "Your balance: <0>{0}</0> {stayName}"
+msgstr "Su saldo: <0>{0}</0> {stayName}"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Stay.tsx
+msgctxt "stay page, error when checkout would not start"
+msgid "Could not start checkout"
+msgstr "No se pudo iniciar el pago"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Stay.tsx
+msgctxt "stay page, error when the stay request failed"
+msgid "Could not request"
+msgstr "No se pudo solicitar"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Stay.tsx
+msgctxt "stay page, notice after cancelling checkout"
+msgid "Checkout cancelled. Nothing was charged."
+msgstr "Pago cancelado. No se cobró nada."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Stay.tsx
+msgctxt "stay page, notice after paying for tokens"
+msgid "Payment received. Your tokens arrive as soon as Stripe confirms (usually seconds)."
+msgstr "Pago recibido. Sus tokens llegan en cuanto Stripe lo confirme (por lo general, en segundos)."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Stay.tsx
+msgctxt "stay page, notice after requesting a stay"
+msgid "Request sent. The stewards will be in touch."
+msgstr "Solicitud enviada. Los custodios se pondrán en contacto."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Stay.tsx
+msgctxt "stay page, what a quest pays in nights"
+msgid ": {0} {stayName} on consent"
+msgstr ": {0} {stayName} por consentimiento"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Stay.tsx
+msgctxt "stay page, what members pay"
+msgid "Members pay {0} {stayName} a night."
+msgstr "Los miembros pagan {0} {stayName} por noche."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Stay.tsx
+msgctxt "stay page, what visitors pay"
+msgid "Visitors pay {0} {stayName} a night."
+msgstr "Los visitantes pagan {0} {stayName} por noche."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Team.tsx
+msgctxt "team page, heading"
+msgid "The Team"
+msgstr "El Equipo"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Team.tsx
+msgctxt "team page, heading with the village name"
+msgid "The {0} Team"
+msgstr "El Equipo de {0}"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/ToolsHub.tsx
+msgctxt "tools page, a tool card, collapses its details"
+msgid "Less"
+msgstr "Menos"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/ToolsHub.tsx
+msgctxt "tools page, a tool card, expands its details"
+msgid "More"
+msgstr "Más"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/ToolsHub.tsx
+msgctxt "tools page, Hypha card, link button"
+msgid "Create Agreement"
+msgstr "Crear acuerdo"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/ToolsHub.tsx
+msgctxt "tools page, Hypha card, link button"
+msgid "Members"
+msgstr "Miembros"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/ToolsHub.tsx
+msgctxt "tools page, Hypha card, link button"
+msgid "Open the DHO"
+msgstr "Abrir la DHO"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/ToolsHub.tsx
+msgctxt "tools page, Hypha card, link button"
+msgid "Treasury"
+msgstr "Tesorería"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Training.tsx
+msgctxt "training chooser, heading"
+msgid "Choose your training"
+msgstr "Elija su capacitación"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Training.tsx
+msgctxt "training chooser, line under the heading"
+msgid "Each path has its own training. Open the one for the path you are walking."
+msgstr "Cada camino tiene su propia capacitación. Abra la del camino que usted está recorriendo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Training.tsx
+msgctxt "training chooser, small heading"
+msgid "Community training"
+msgstr "Capacitación comunitaria"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Training.tsx
+msgctxt "training chooser, tag on a lesson"
+msgid "Optional"
+msgstr "Opcional"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Training.tsx
+msgctxt "training chooser, tag on a lesson"
+msgid "Required"
+msgstr "Obligatorio"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Training.tsx
+msgctxt "training track, button on a lesson not yet done"
+msgid "Mark as done"
+msgstr "Marcar como hecho"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Training.tsx
+msgctxt "training track, button on a lesson that is marked done"
+msgid "I have done this"
+msgstr "Ya hice esto"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Training.tsx
+msgctxt "training track, line after marking a lesson"
+msgid "Marked done."
+msgstr "Marcado como hecho."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Training.tsx
+msgctxt "training track, line after un-marking a lesson"
+msgid "No longer marked done."
+msgstr "Ya no está marcado como hecho."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Training.tsx
+msgctxt "training track, line when marking a lesson failed"
+msgid "That didn't save. Try again."
+msgstr "No se guardó. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Training.tsx
+msgctxt "training track, progress line"
+msgid "{requiredDone} of {0} required lessons done. Finish the rest to complete your training."
+msgstr "{requiredDone} de {0} lecciones obligatorias hechas. Termine el resto para completar su capacitación."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Training.tsx
+msgctxt "training track, progress line"
+msgid "Required training complete."
+msgstr "Capacitación obligatoria completa."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Training.tsx
+msgctxt "training track, tag on a lesson"
+msgid "Optional"
+msgstr "Opcional"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Training.tsx
+msgctxt "training track, tag on a lesson"
+msgid "Required"
+msgstr "Obligatorio"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VerifyEmail.tsx
+msgctxt "confirm email page, button"
+msgid "Confirm my address"
+msgstr "Confirmar mi dirección"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VerifyEmail.tsx
+msgctxt "confirm email page, button while working"
+msgid "Confirming…"
+msgstr "Confirmando…"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VerifyEmail.tsx
+msgctxt "confirm email page, error when confirming failed"
+msgid "That did not work. Try again."
+msgstr "No funcionó. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VerifyEmail.tsx
+msgctxt "confirm email page, error when sending a new link failed"
+msgid "That did not work. Try again."
+msgstr "No funcionó. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VerifyEmail.tsx
+msgctxt "confirm email page, error when the link has no token"
+msgid "This link is incomplete. Open the link from your email again."
+msgstr "Este enlace está incompleto. Abra de nuevo el enlace de su correo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VerifyEmail.tsx
+msgctxt "confirm email page, error when the village did not answer"
+msgid "Could not reach the village. Try again."
+msgstr "No se pudo conectar con la aldea. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VerifyEmail.tsx
+msgctxt "confirm email page, line after asking for a new link"
+msgid "A new link is on its way to your inbox."
+msgstr "Un enlace nuevo va en camino a su bandeja de entrada."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VerifyEmail.tsx
+msgctxt "confirm email page, line after asking for a new link"
+msgid "The village could not send the letter just now. Try again later."
+msgstr "La aldea no pudo enviar la carta en este momento. Intente de nuevo más tarde."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VerifyEmail.tsx
+msgctxt "confirm email page, line after confirming"
+msgid "Thank you. This address is now confirmed as yours."
+msgstr "Gracias. Esta dirección ya está confirmada como suya."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VerifyEmail.tsx
+msgctxt "confirm email page, line when already confirmed"
+msgid "This address was already confirmed. There is nothing more to do."
+msgstr "Esta dirección ya estaba confirmada. No hay nada más que hacer."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageEmail.tsx
+msgctxt "village email page, a journey's switch"
+msgid "Off"
+msgstr "Apagado"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageEmail.tsx
+msgctxt "village email page, a journey's switch"
+msgid "On"
+msgstr "Encendido"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageEmail.tsx
+msgctxt "village email page, error under a proposed change"
+msgid "That didn't send. Check your connection and try again."
+msgstr "No se envió. Revise su conexión e intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageEmail.tsx
+msgctxt "village email page, error under a proposed change"
+msgid "That didn't send. Try again."
+msgstr "No se envió. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageEmail.tsx
+msgctxt "village email page, error when the page would not load"
+msgid "This page didn't load. Reload to try again."
+msgstr "Esta página no cargó. Recárguela para intentar de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageEmail.tsx
+msgctxt "village email page, label over the proposal box"
+msgid "What would you change about {0}?"
+msgstr "¿Qué cambiaría usted de {0}?"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageEmail.tsx
+msgctxt "village email page, line after sending a proposed change"
+msgid "Sent. The people who run the village's email will read it."
+msgstr "Enviado. Las personas que manejan el correo de la aldea lo leerán."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageEmail.tsx
+msgctxt "village email page, line when email is off"
+msgid "The village's email isn't running yet."
+msgstr "El correo de la aldea todavía no está funcionando."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageEmail.tsx
+msgctxt "village email page, line when signed out"
+msgid "Sign in to see how the village emails."
+msgstr "Inicie sesión para ver cómo escribe la aldea por correo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageHealth.tsx
+msgctxt "village health, a tile's recent values"
+msgid "{0} over recent cycles"
+msgstr "{0} en los ciclos recientes"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageHealth.tsx
+msgctxt "village health, governance health sentence"
+msgid "{decisionsAllTime, plural, one {# decision} other {# decisions}} opened by {distinctAuthors, plural, one {# member} other {# members}}, and the most frequent author opened {concentrationPct}%."
+msgstr "{decisionsAllTime, plural, one {# decisión abierta} other {# decisiones abiertas}} por {distinctAuthors, plural, one {# miembro} other {# miembros}}, y el autor más frecuente abrió {concentrationPct}%."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageHealth.tsx
+msgctxt "village health, governance health sentence"
+msgid "{decisionsAllTime, plural, one {# decision} other {# decisions}} opened by {distinctAuthors, plural, one {# member} other {# members}}."
+msgstr "{decisionsAllTime, plural, one {# decisión abierta} other {# decisiones abiertas}} por {distinctAuthors, plural, one {# miembro} other {# miembros}}."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageHealth.tsx
+msgctxt "village health, how long the season has left"
+msgid "{0, plural, one {# day left} other {# days left}}"
+msgstr "{0, plural, one {Queda # día} other {Quedan # días}}"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageHealth.tsx
+msgctxt "village health, note over the lunation snapshots"
+msgid "Frozen at each cycle close, never recomputed."
+msgstr "Se congela al cierre de cada ciclo y nunca se recalcula."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageHealth.tsx
+msgctxt "village health, the doughnut's hover text for a foundation wedge"
+msgid "{sharePct}% of the village, floor {floorPct}%"
+msgstr "{sharePct}% de la aldea, piso de {floorPct}%"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageHealth.tsx
+msgctxt "village health, the doughnut's hover text for a regeneration wedge"
+msgid "{thisLunation} {0} this lunation, best lunation {bestLunation}"
+msgstr "{thisLunation} {0} en esta lunación, mejor lunación {bestLunation}"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageHealth.tsx
+msgctxt "village health, the doughnut's hover text for a wedge under its floor"
+msgid "under the {floorPct}% floor"
+msgstr "por debajo del piso de {floorPct}%"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageHealth.tsx
+msgctxt "village health, the doughnut's hover text for a wedge with no reading"
+msgid "no reading yet"
+msgstr "aún sin lectura"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageHealth.tsx
+msgctxt "village health, the list under the doughnut, a foundation wedge"
+msgid "{valueText} of {denomText} ({sharePct}%, floor {floorPct}%)"
+msgstr "{valueText} de {denomText} ({sharePct}%, piso de {floorPct}%)"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageHealth.tsx
+msgctxt "village health, the list under the doughnut, a wedge with no reading"
+msgid "no reading yet"
+msgstr "aún sin lectura"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageHealth.tsx
+msgctxt "village health, what the village depends on: a clause that follows"
+msgid ", {soleHeldCritical} of them marked critical"
+msgstr ", {soleHeldCritical} de ellos marcados como críticos"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageHealth.tsx
+msgctxt "village health, what the village depends on: a clause that follows"
+msgid ", and {soleHeldWithCover} of them have somebody named to carry it"
+msgstr ", y {soleHeldWithCover} de ellos tienen a alguien nombrado para sostenerlo"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageHealth.tsx
+msgctxt "village health, what the village depends on: a clause that follows"
+msgid "{unheldSeats, plural, one {, and # role has nobody in it at all} other {, and # roles have nobody in them at all}}"
+msgstr "{unheldSeats, plural, one {, y # rol no tiene a nadie en absoluto} other {, y # roles no tienen a nadie en absoluto}}"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageHealth.tsx
+msgctxt "village health, what the village depends on: a name that appears twice"
+msgid "{duplicateNames} appears both as a member and as a name written on a card, so the load above is split across two entries and reads lighter than it is. Claiming the role joins them."
+msgstr "{duplicateNames} aparece tanto como miembro como con un nombre escrito en una tarjeta, así que la carga de arriba se reparte en dos entradas y se ve más ligera de lo que es. Reclamar el rol las une."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/VillageHealth.tsx
+msgctxt "village health, what the village depends on: the main clause"
+msgid "{soleHeldSeats} of {seatingsLive, plural, one {# filled role} other {# filled roles}} {soleHeldSeats, plural, one {has} other {have}} no second holder"
+msgstr "{soleHeldSeats} de {seatingsLive, plural, one {# rol ocupado} other {# roles ocupados}} {soleHeldSeats, plural, one {no tiene} other {no tienen}} un segundo titular"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Visit.tsx
+msgctxt "visit page, button on a visit card with a link and no label"
+msgid "Learn more"
+msgstr "Más información"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Visit.tsx
+msgctxt "visit page, button on a visit card with no link and no label"
+msgid "Contact the team"
+msgstr "Contactar al equipo"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Visit.tsx
+msgctxt "visit page, error under the form"
+msgid "That didn't go through. Try again, or email the team."
+msgstr "No se pudo completar. Intente de nuevo, o escriba al equipo por correo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Visit.tsx
+msgctxt "visit page, form button"
+msgid "Send request"
+msgstr "Enviar solicitud"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Visit.tsx
+msgctxt "visit page, form button while sending"
+msgid "Sending…"
+msgstr "Enviando…"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Visit.tsx
+msgctxt "visit page, form, first choice in the visit type list"
+msgid "Choose one"
+msgstr "Elija una"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Visit.tsx
+msgctxt "visit page, line under the heading when the village wrote none"
+msgid "Experience the land, meet the people, and decide if {villageName} is where you belong."
+msgstr "Viva la tierra, conozca a las personas y decida si {villageName} es el lugar al que usted pertenece."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Visit.tsx
+msgctxt "visit page, note over the form when the village wrote none"
+msgid "Fill in the form below or email the team."
+msgstr "Llene el formulario de abajo o escriba al equipo por correo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Wallet.tsx
+msgctxt "wallet, caption by the buy button"
+msgid "Buying is not open to you yet"
+msgstr "La compra aún no está abierta para usted"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Wallet.tsx
+msgctxt "wallet, caption by the buy button"
+msgid "Buying opens by role here, never by stage"
+msgstr "Aquí la compra se abre por rol, nunca por etapa"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Wallet.tsx
+msgctxt "wallet, caption by the buy button: the stage that opens buying"
+msgid "Buying opens at {0}"
+msgstr "La compra se abre en {0}"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Wallet.tsx
+msgctxt "wallet, error when checkout would not start"
+msgid "Checkout didn't start. Try again."
+msgstr "El pago no se inició. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Wallet.tsx
+msgctxt "wallet, hover tip on a token name"
+msgid "A village token. Every movement it makes is written on the shared ledger."
+msgstr "Un token de la aldea. Cada movimiento que hace queda escrito en el libro compartido."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Wallet.tsx
+msgctxt "wallet, Hypha card"
+msgid "Governance tokens and <0/> live on your Hypha DHO. This platform shows the door, never moves what's behind it."
+msgstr "Los tokens de gobernanza y <0/> viven en su DHO de Hypha. Esta plataforma muestra la puerta y nunca mueve lo que hay detrás."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Wallet.tsx
+msgctxt "wallet, notice after cancelling checkout"
+msgid "Checkout cancelled. Nothing was charged."
+msgstr "Pago cancelado. No se cobró nada."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Wallet.tsx
+msgctxt "wallet, notice after paying for tokens"
+msgid "Payment received. Your tokens usually arrive within seconds."
+msgstr "Pago recibido. Sus tokens suelen llegar en cuestión de segundos."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Wallet.tsx
+msgctxt "wallet, swap notice, followed by the tokens that are halted"
+msgid "Swapping is paused for"
+msgstr "El intercambio está en pausa para"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/Wallet.tsx
+msgctxt "wallet, when balances would not load"
+msgid "Your balances didn't load."
+msgstr "Sus saldos no cargaron."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "work with us, form, attach button"
+msgid "Attach a file"
+msgstr "Adjuntar un archivo"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "work with us, form, attach button while uploading"
+msgid "Attaching…"
+msgstr "Adjuntando…"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "work with us, form, error when a file would not attach"
+msgid "That file didn't attach. Try again."
+msgstr "Ese archivo no se adjuntó. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "work with us, form, label of an attached file with no name"
+msgid "Attached"
+msgstr "Adjunto"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "work with us, heading"
+msgid "Build and grow alongside {projectName}"
+msgstr "Construya y crezca junto a {projectName}"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "work with us, line under the heading when the village wrote none"
+msgid "Propose an idea, an offering, or a venture: a garden, a piece of infrastructure, a service, a craft, a program, or something we haven't imagined yet. {projectNameSentenceStart} grows through the people who bring their gifts to it."
+msgstr "Proponga una idea, una oferta o un emprendimiento: un huerto, una pieza de infraestructura, un servicio, un oficio, un programa, o algo que todavía no hemos imaginado. {projectNameSentenceStart} crece gracias a las personas que le aportan sus dones."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "work with us, the four ways to be paid when the config could not be read, name"
+msgid "Financial: Cash"
+msgstr "Financiero: efectivo"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "work with us, the four ways to be paid when the config could not be read, name"
+msgid "Joint Venture"
+msgstr "Empresa conjunta"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "work with us, the four ways to be paid when the config could not be read, name"
+msgid "Memorandum of Understanding"
+msgstr "Memorando de entendimiento"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "work with us, the four ways to be paid when the config could not be read, name"
+msgid "Tokens"
+msgstr "Tokens"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "work with us, the four ways to be paid when the config could not be read, what it means"
+msgid "A clear, living exchange of contribution, e.g. you grow vegetables, share some harvest, and add to the beauty of the land."
+msgstr "Un intercambio claro y vivo de contribución, por ejemplo: usted cultiva verduras, comparte parte de la cosecha y suma a la belleza de la tierra."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "work with us, the four ways to be paid when the config could not be read, what it means"
+msgid "A direct payment for your work, materials, or service: upfront, on milestones, or on completion."
+msgstr "Un pago directo por su trabajo, materiales o servicio: por adelantado, por hitos o al terminar."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "work with us, the four ways to be paid when the config could not be read, what it means"
+msgid "You earn contribution tokens."
+msgstr "Usted gana tokens de contribución."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "work with us, the four ways to be paid when the config could not be read, what it means"
+msgid "You operate autonomously, and the community holds a share, e.g. part of your revenue in exchange for space on the land."
+msgstr "Usted opera de forma autónoma y la comunidad tiene una participación, por ejemplo parte de sus ingresos a cambio de espacio en la tierra."
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "work with us, the heading over the questions"
+msgid "Your proposal"
+msgstr "Su propuesta"
+
+# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
+#: client/src/pages/WorkWithUs.tsx
+msgctxt "work with us, the line under Your proposal"
+msgid "Tell us about your idea. Specificity is a gift to both of us."
+msgstr "Cuéntenos su idea. La precisión es un regalo para ambos."
