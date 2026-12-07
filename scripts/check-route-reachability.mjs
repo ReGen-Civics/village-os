@@ -77,6 +77,7 @@ const ALLOWLIST = {
   // has no member nav, so their profile's About you section (client/src/components/visitor/VisitorAboutYou.tsx) is
   // the door by design, and each page links back to it.
   "/visitor/characters": "a visitor's roots, reached from About you on their visitor profile, which has no member nav",
+  "/visitor/gene-keys": "a visitor's Human Design and Gene Keys, reached from About you on their visitor profile, which has no member nav",
 
   // The road to launch, behind the village's dial (client/src/pages/AdminRoad.tsx). Every door to it is built from
   // `ROAD_PATH` and `roadStonePath` in shared/roadStones.ts, never a literal: the old launch page and the old setup
