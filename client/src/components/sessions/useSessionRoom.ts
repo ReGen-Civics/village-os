@@ -360,12 +360,17 @@ export function useSessionRoom(
 
   const joined = !!view?.me.joined && view.status === "open";
 
-  // Presence: said at once, then every hereMs while visible and joined.
+  // Presence: said at once, then every hereMs while joined and the page is open.
+  // A hidden tab still says it (the lead, 7 Dec 2026: people on the call with the
+  // room in a tab behind it read as away, and the card left them out). Someone
+  // who joined and has the page open is here; closing the page is what stops it.
+  // Coming back to the tab says it at once, so a beat the browser held back is
+  // made up the moment they look.
   useEffect(() => {
     if (!base || !enabled || !joined) return;
     let quiet = false;
     const sayHere = async () => {
-      if (quiet || stopped.current || !tabVisible()) return;
+      if (quiet || stopped.current) return;
       try {
         const res = await gameFetch(`${base}/here`, { method: "POST", body: "{}" });
         // Presence is best effort and the next beat repairs a miss, but a
