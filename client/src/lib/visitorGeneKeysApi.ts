@@ -21,8 +21,13 @@ export type VisitorGeneKeysStanding =
 
 export async function readVisitorGeneKeys(): Promise<VisitorGeneKeysStanding> {
   const res = await fetch(VISITOR_GENE_KEYS, { credentials: "same-origin" });
+  // Closed to visitors: a 404 (off, or a preview), or 401 auth_required (members only, server/lib/visitorDoors.ts).
+  // Any other 401 is a device with no verified visit.
   if (res.status === 404) return { state: "closed" };
-  if (!res.ok) return { state: "signed-out" };
+  if (!res.ok) {
+    const answer = (await res.json().catch(() => ({}))) as { error?: string };
+    return answer.error === "auth_required" ? { state: "closed" } : { state: "signed-out" };
+  }
   const body = (await res.json().catch(() => ({}))) as { geneKeys?: VisitorLines | null; fromApplication?: string | null };
   return { state: "open", geneKeys: body.geneKeys ?? null, fromApplication: body.fromApplication ?? null };
 }

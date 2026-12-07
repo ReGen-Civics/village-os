@@ -9,9 +9,9 @@
  *   DELETE /api/visitor/me/gene-keys
  *   GET    /api/visitor/me/gene-keys/places   the birth-town list the form searches ON THE DEVICE
  *
- * OPEN TO VISITORS ONLY AT `public` (the lead, 7 Dec 2026: "public = visitors" versus "members"). At `members`,
- * off, or a preview only admins see, every door here answers the 404 a member's would for a closed module
- * (server/lib/visitorDoors.ts, requireVisitorModule).
+ * OPEN TO VISITORS ONLY AT `public` (the lead, 7 Dec 2026: "public = visitors" versus "members"). At `members` every
+ * door here answers 401 auth_required, and at off or a preview the 404 a closed module gives, as requireModule
+ * answers a request with no member (server/lib/visitorDoors.ts, requireVisitorModule).
  *
  * NO BIRTH DATA REACHES ANY OF THESE, as for a member (server/routes/geneKeys.ts). The chart is read from the sky in
  * the visitor's browser; a body carrying anything else is rebuilt from its 26 activations before it is stored.
@@ -74,8 +74,8 @@ export function registerVisitorGeneKeys(app: Express, ctx: VisitorGeneKeysContex
   const pool = () => ctx.getPool();
   let places: string | null = null;
 
-  // Every door: open to visitors only while the module is public (server/lib/visitorDoors.ts), else the 404 a
-  // closed module gives, before anything asks who the visitor is.
+  // Every door: open to visitors only while the module is public (server/lib/visitorDoors.ts), else 401 at members
+  // and 404 at off or preview, before anything asks who the visitor is.
   const door = requireVisitorModule("gene-keys");
 
   /** The verified visitor; otherwise the 401 is already sent. */

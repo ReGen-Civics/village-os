@@ -46,11 +46,15 @@ afterEach(() => {
 
 describe("/visitor/gene-keys", () => {
   it("says so plainly when the module is closed to visitors, and asks a stranger to sign in", async () => {
-    standing = { status: 404, body: { error: "module_disabled" } };
-    render(<VisitorGeneKeys />);
-    expect(await screen.findByText("Human Design and Gene Keys are not open to visitors yet.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Back to your profile" }).getAttribute("href")).toBe("/visitor#about");
-    cleanup();
+    // Off or preview (404), and members only (401 auth_required): both closed to a visitor, never "sign in".
+    for (const closed of [{ status: 404, body: { error: "module_disabled" } }, { status: 401, body: { error: "auth_required", module: "gene-keys" } }]) {
+      standing = closed;
+      render(<VisitorGeneKeys />);
+      expect(await screen.findByText("Human Design and Gene Keys are not open to visitors yet.")).toBeTruthy();
+      expect(screen.getByRole("link", { name: "Back to your profile" }).getAttribute("href")).toBe("/visitor#about");
+      expect(screen.queryByRole("link", { name: "Sign in with your email" })).toBeNull();
+      cleanup();
+    }
     standing = { status: 401, body: { error: "visitor_required" } };
     render(<VisitorGeneKeys />);
     expect((await screen.findByRole("link", { name: "Sign in with your email" })).getAttribute("href")).toBe("/visitor/sign-in");

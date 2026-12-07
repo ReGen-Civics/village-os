@@ -141,14 +141,15 @@ describe.skipIf(!configured)("a visitor's Human Design and Gene Keys, over HTTP"
 
   let cookie = "";
 
-  it("opens to visitors only at public: off, preview and members-only each answer the member's 404", async () => {
+  it("opens to visitors only at public: members-only answers 401 auth_required, off and preview the closed 404", async () => {
     cookie = await enterAndVerify("TEST Wren Lines", "test.wren.lines@example.org");
-    // "members" is members only (the lead, 7 Dec 2026: "public = visitors" versus "members").
-    for (const lc of ["off", "preview", "members"] as const) {
+    // "members" is members only (the lead, 7 Dec 2026: "public = visitors" versus "members"), answered as
+    // requireModule answers a request with no member behind it.
+    for (const [lc, status, error] of [["off", 404, "module_disabled"], ["preview", 404, "module_disabled"], ["members", 401, "auth_required"]] as const) {
       await lifecycle(lc);
-      expect((await get("/api/visitor/me/gene-keys", cookie)).status).toBe(404);
-      expect((await put({ chart: CHART, source: "exact" }, cookie)).status).toBe(404);
-      expect((await get("/api/visitor/me/gene-keys/places", cookie)).status).toBe(404);
+      for (const res of [await get("/api/visitor/me/gene-keys", cookie), await put({ chart: CHART, source: "exact" }, cookie), await get("/api/visitor/me/gene-keys/places", cookie)]) {
+        expect([lc, res.status, ((await res.json()) as any).error]).toEqual([lc, status, error]);
+      }
       expect(((await (await get("/api/visitor/me/look", cookie)).json()) as any).look.geneKeysOn).toBe(false);
     }
     await lifecycle("public");
