@@ -6,9 +6,9 @@
  * A module's served lifecycle decides its reach, for every module:
  *
  *   public   visitors and members
- *   members  members only: a visitor gets the 404 a closed module gives
- *   preview  admins only (requireModule); never a visitor
- *   off      nobody
+ *   members  members only: a visitor gets 401 auth_required, as requireModule answers a request with no member
+ *   preview  admins only (requireModule); a visitor gets the 404 a closed module gives
+ *   off      nobody; the same 404
  *
  * Core modules are always public (`effectiveLifecycle`), so a visitor door on a core module is always open, and
  * goes through here anyway so that no visitor route decides this on its own.
@@ -27,13 +27,19 @@ export function openToVisitors(moduleId: string): boolean {
 }
 
 /**
- * The guard for a visitor door. Closed to visitors (members, preview or off), it answers the same 404 body
- * `requireModule` gives a closed module, so a visitor cannot tell a members-only module from one that is off.
- * It says nothing about WHO is asking: the route still checks the verified visitor itself.
+ * The guard for a visitor door, answering as `requireModule` answers a request with no member behind it: at
+ * `members`, 401 `auth_required` (the module is there, for members); at `preview` or `off`, the 404 a closed module
+ * gives, so its existence stays hidden. It says nothing about WHO is asking: the route still checks the verified
+ * visitor itself.
  */
 export function requireVisitorModule(moduleId: string) {
   return (_req: Request, res: Response, next: NextFunction): void => {
-    if (openToVisitors(moduleId)) return next();
+    const lc = effectiveLifecycle(moduleId);
+    if (lc === "public") return next();
+    if (lc === "members") {
+      res.status(401).json({ error: "auth_required", module: moduleId });
+      return;
+    }
     res.status(404).json({ error: "module_disabled", module: moduleId });
   };
 }
