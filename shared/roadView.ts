@@ -30,6 +30,8 @@ export interface RoadItem {
   row?: string;
   /** A wizard step's boxes, as `<group>.<key>` of the brand record. */
   fields?: string[];
+  /** A launch row that is also a wizard step (shared/roadStones.ts WIZARD_STEP_ROWS): the step it carries. */
+  wizard?: string;
   /** A launch row: why it matters, in the registry's own words. */
   why?: string;
   /** A launch row: the words on its fix link. */
