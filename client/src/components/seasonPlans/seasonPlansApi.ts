@@ -97,6 +97,11 @@ export interface VillagePayload {
   filedCount: number;
   memberCount: number;
   notFiled: Array<{ userId: string; name: string; handle: string | null }>;
+  /** Members who hold a role now, and how many of them have proposed for the season (an application, or every role handed back). */
+  holderCount?: number;
+  proposedCount?: number;
+  /** The role holders who have not, by name, with the roles they hold. */
+  notProposed?: Array<{ userId: string; name: string; handle: string | null; roles: string[] }>;
 }
 
 export interface PlanBody {

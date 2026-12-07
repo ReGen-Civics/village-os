@@ -1,0 +1,28 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the role holders who have not proposed for the season, 7 Dec 2026
+#: client/src/components/season/VillagePlans.tsx
+msgctxt "SeasonPlans, heading of the role holders who have not proposed"
+msgid "Holds a role, has not proposed yet"
+msgstr "Tiene un rol y aún no ha hecho su propuesta"
+
+# needs-native-review: the role holders who have not proposed for the season, 7 Dec 2026
+#: client/src/components/season/VillagePlans.tsx
+msgctxt "SeasonPlans, count of role holders who have proposed"
+msgid "{proposedCount} of {holderCount} role holders have proposed for this season"
+msgstr "{proposedCount} de {holderCount} personas con un rol han hecho su propuesta para esta temporada"
+
+# needs-native-review: the role holders who have not proposed for the season, 7 Dec 2026
+#: client/src/components/season/VillagePlans.tsx
+msgctxt "SeasonPlans, what counts as having proposed"
+msgid "A role proposal for this season, or a filed plan handing every role back, counts as an answer."
+msgstr "Una propuesta de rol para esta temporada, o un plan presentado que devuelve todos los roles, cuenta como respuesta."
+
+# needs-native-review: the role holders who have not proposed for the season, 7 Dec 2026
+#: client/src/components/season/VillagePlans.tsx
+msgctxt "SeasonPlans, when every role holder has proposed"
+msgid "Every role holder has proposed."
+msgstr "Todas las personas con un rol han hecho su propuesta."

@@ -287,6 +287,16 @@ describe.skipIf(!configured)("planning a season, on a real schema", () => {
     expect(r.body.window).toMatchObject({ seasonId: "s-next", opensOn: "2027-02-01", state: "open" });
   });
 
+  it("names the role holders who have not proposed for next season: an application for it, or every role handed back, answers", async () => {
+    const r = await h.call("GET", "/api/season-plans");
+    // Ana holds the host role and proposed for next season; Zed holds the kitchen and only has this season's.
+    expect(r.body.holderCount).toBe(2);
+    expect(r.body.proposedCount).toBe(1);
+    expect(r.body.notProposed).toEqual([{ userId: "u-zed", name: "Zed Lanternwick", handle: "zed", roles: ["Kitchen keeper"] }]);
+    // Mo holds no role, so an accepted application does not make Mo a holder who proposed.
+    expect(r.body.notProposed.some((p: any) => p.userId === "u-mo")).toBe(false);
+  });
+
   it("carries no terms and no money anywhere, though every application behind it does", async () => {
     const r = await h.call("GET", "/api/season-plans");
     expect(moneyIn(r.body)).toEqual([]);
@@ -341,6 +351,10 @@ describe.skipIf(!configured)("planning a season, on a real schema", () => {
     await h.call("POST", "/api/season-plans/mine/file");
     const zed = (await h.call("GET", "/api/season-plans?handle=zed")).body.people[0];
     expect(zed.handingBack).toEqual([{ id: "seat-kitchen", name: "Kitchen keeper" }]);
+    // Handing back every role held is an answer for next season too.
+    const all = (await h.call("GET", "/api/season-plans")).body;
+    expect(all.notProposed).toEqual([]);
+    expect(all.proposedCount).toBe(2);
   });
 
   it("refuses to file a plan with no aim, and refuses everything with no season to plan", async () => {

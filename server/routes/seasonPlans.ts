@@ -297,7 +297,7 @@ export function register(app: Express, deps: Deps): void {
     if (!viewer) return res.status(401).json(MEMBERS_ONLY);
     const at = now();
     const target = targetAt(at);
-    if (!target) return res.json({ season: null, window: null, people: [], filedCount: 0, memberCount: 0, notFiled: [] });
+    if (!target) return res.json({ season: null, window: null, people: [], filedCount: 0, memberCount: 0, notFiled: [], holderCount: 0, proposedCount: 0, notProposed: [] });
 
     const pool = getPool();
     const seasonId = target.season.id;
@@ -348,6 +348,10 @@ export function register(app: Express, deps: Deps): void {
       // By name, never by progress.
       .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }) || a.userId.localeCompare(b.userId));
 
+    // Who holds a role now and has not yet said what happens to it next season: no application for the season
+    // (a role proposal or the member door), and a filed plan that does not hand every role they hold back.
+    const holders = cards.filter((c) => c.seats.length > 0);
+    const answered = (c: (typeof cards)[number]) => c.applications.length > 0 || (c.filed && c.seats.every((s) => c.handingBack.some((h) => h.id === s.id)));
     res.json({
       season: seasonOut(target),
       window: planWindowPayload(target, at),
@@ -355,6 +359,9 @@ export function register(app: Express, deps: Deps): void {
       filedCount: cards.filter((c) => c.filed).length,
       memberCount: cards.length,
       notFiled: cards.filter((c) => !c.filed).map((c) => ({ userId: c.userId, name: c.name, handle: c.handle })),
+      holderCount: holders.length,
+      proposedCount: holders.filter(answered).length,
+      notProposed: holders.filter((c) => !answered(c)).map((c) => ({ userId: c.userId, name: c.name, handle: c.handle, roles: c.seats.map((s) => s.name) })),
     });
   });
 
