@@ -15073,6 +15073,11 @@ msgctxt "game variable hiddenmap.access_log_days, label"
 msgid "Days the record of who looked is kept"
 msgstr "Days the record of who looked is kept"
 
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: who made a change, for a translation a model drafted"
+msgid "Drafted from the English change"
+msgstr "Drafted from the English change"
+
 #: client/src/components/admin/comms/JourneyOutcomes.tsx
 msgctxt "JourneyOutcomes, th"
 msgid "Said no after"
@@ -22105,6 +22110,11 @@ msgstr "My tasks"
 msgctxt "voice note without written words, said under its player"
 msgid "The words of this recording are not written down. You can listen to it here."
 msgstr "The words of this recording are not written down. You can listen to it here."
+
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: what square brackets in the box mean"
+msgid "Words in [square brackets] have their own look, such as a link or an explained word. Keep the brackets around them."
+msgstr "Words in [square brackets] have their own look, such as a link or an explained word. Keep the brackets around them."
 
 #: client/src/components/road/StoneControls.tsx
 msgctxt "road to launch, the Spring plot on its stone"
@@ -42568,6 +42578,11 @@ msgctxt "a role's own page: no role by this address"
 msgid "Every role the village lists is on the roles page."
 msgstr "Every role the village lists is on the roles page."
 
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: the row that opens the form for a fix or an idea"
+msgid "Fixes & features"
+msgstr "Fixes & features"
+
 #: client/src/pages/GeneKeys.tsx
 msgctxt "GeneKeys, h1"
 msgid "When and where were you born?"
@@ -54554,6 +54569,11 @@ msgstr "{guide} is reading"
 msgctxt "coverage row button"
 msgid "Use these"
 msgstr "Use these"
+
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: the square brackets around words with their own look no longer pair up"
+msgid "Keep each pair of square brackets around words, as many pairs as there were."
+msgstr "Keep each pair of square brackets around words, as many pairs as there were."
 
 #: client/src/pages/gameMechanicsDialWords4.ts
 msgctxt "game variable org.close_warning_days, description"
@@ -70640,9 +70660,9 @@ msgid "About 30 seconds left in this recording."
 msgstr "About 30 seconds left in this recording."
 
 #: client/src/components/mobile/MobileFab.tsx
-msgctxt "the corner: under the guide's row"
-msgid "Help, and a place to share feedback"
-msgstr "Help, and a place to share feedback"
+#~ msgctxt "the corner: under the guide's row"
+#~ msgid "Help, and a place to share feedback"
+#~ msgstr "Help, and a place to share feedback"
 
 #: client/src/components/map/VillageSettingsDoor.tsx
 msgctxt "VillageSettingsDoor, button"
@@ -79560,6 +79580,11 @@ msgstr "You hold now"
 msgctxt "moon recap: SPLIT_PAY_WORDS: share"
 msgid "Share of time"
 msgstr "Share of time"
+
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: under the Fixes & features row"
+msgid "Report a problem or suggest an idea"
+msgstr "Report a problem or suggest an idea"
 
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, the kind of an agent act: it asked before writing"
@@ -93379,6 +93404,11 @@ msgstr "The steps in are shared in the first conversation."
 msgctxt "thanks wall: opens the composer on a phone"
 msgid "Carry a thanks"
 msgstr "Carry a thanks"
+
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: under the guide's row"
+msgid "Help, and how things work here"
+msgstr "Help, and how things work here"
 
 #: client/src/components/governance/VoiceSpreadBand.tsx
 msgctxt "Voice spread band, tile value when no vote has closed"
@@ -107586,6 +107616,11 @@ msgstr "<0/>Back"
 msgctxt "YourListCard, p"
 msgid "Nothing here."
 msgstr "Nothing here."
+
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: a put-back that went live, in the history"
+msgid "The platform's words are back"
+msgstr "The platform's words are back"
 
 #: client/src/components/admin/comms/LetterSamples.tsx
 msgctxt "admin letter samples"

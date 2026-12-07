@@ -17769,6 +17769,12 @@ msgctxt "game variable hiddenmap.access_log_days, label"
 msgid "Days the record of who looked is kept"
 msgstr "Días que se guarda el registro de quién miró"
 
+# needs-native-review: Edit words, the list's drafted author, 2026-12-07
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: who made a change, for a translation a model drafted"
+msgid "Drafted from the English change"
+msgstr "Borrador hecho a partir del cambio en inglés"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/JourneyOutcomes.tsx
 msgctxt "JourneyOutcomes, th"
@@ -26074,6 +26080,12 @@ msgstr "Mis tareas"
 msgctxt "voice note without written words, said under its player"
 msgid "The words of this recording are not written down. You can listen to it here."
 msgstr "Las palabras de esta grabación no están escritas. Puede escucharla aquí."
+
+# needs-native-review: Edit words, marks shown as square brackets, 2026-12-07
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: what square brackets in the box mean"
+msgid "Words in [square brackets] have their own look, such as a link or an explained word. Keep the brackets around them."
+msgstr "Las palabras entre [corchetes] tienen su propio aspecto, como un enlace o una palabra explicada. Mantén los corchetes alrededor de ellas."
 
 # needs-native-review: the road to launch, 28 Nov 2026
 #: client/src/components/road/StoneControls.tsx
@@ -50227,6 +50239,12 @@ msgctxt "a role's own page: no role by this address"
 msgid "Every role the village lists is on the roles page."
 msgstr "Todos los roles que la aldea publica están en la página de roles."
 
+# needs-native-review: the corner's Fixes & features row, 2026-12-07
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: the row that opens the form for a fix or an idea"
+msgid "Fixes & features"
+msgstr "Arreglos y funciones"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/pages/GeneKeys.tsx
 msgctxt "GeneKeys, h1"
@@ -64359,6 +64377,12 @@ msgstr "{guide} está leyendo"
 msgctxt "coverage row button"
 msgid "Use these"
 msgstr "Usar estas"
+
+# needs-native-review: Edit words, marks shown as square brackets, 2026-12-07
+#: client/src/components/words/WordsEditor.tsx
+msgctxt "edit words: the square brackets around words with their own look no longer pair up"
+msgid "Keep each pair of square brackets around words, as many pairs as there were."
+msgstr "Mantén cada par de corchetes alrededor de palabras, tantos pares como había."
 
 # needs-native-review: the applicant flow's dials, 27 Nov 2026
 #: client/src/pages/gameMechanicsDialWords4.ts
@@ -83355,9 +83379,9 @@ msgstr "Quedan unos 30 segundos de esta grabación."
 
 # needs-native-review: the corner's words, first time in the catalog, 4 Dec 2026
 #: client/src/components/mobile/MobileFab.tsx
-msgctxt "the corner: under the guide's row"
-msgid "Help, and a place to share feedback"
-msgstr "Ayuda, y un lugar para compartir comentarios"
+#~ msgctxt "the corner: under the guide's row"
+#~ msgid "Help, and a place to share feedback"
+#~ msgstr "Ayuda, y un lugar para compartir comentarios"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/map/VillageSettingsDoor.tsx
@@ -93896,6 +93920,12 @@ msgstr "Ahora tiene"
 msgctxt "moon recap: SPLIT_PAY_WORDS: share"
 msgid "Share of time"
 msgstr "Parte del tiempo"
+
+# needs-native-review: the corner's Fixes & features row, 2026-12-07
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: under the Fixes & features row"
+msgid "Report a problem or suggest an idea"
+msgstr "Avisa de un problema o sugiere una idea"
 
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, the kind of an agent act: it asked before writing"
@@ -110207,6 +110237,12 @@ msgstr "Los pasos para entrar se comparten en la primera conversación."
 msgctxt "thanks wall: opens the composer on a phone"
 msgid "Carry a thanks"
 msgstr "Llevar unas gracias"
+
+# needs-native-review: the corner's guide row, 2026-12-07
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: under the guide's row"
+msgid "Help, and how things work here"
+msgstr "Ayuda, y cómo funcionan las cosas aquí"
 
 # needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
 #: client/src/components/governance/VoiceSpreadBand.tsx
@@ -126951,6 +126987,12 @@ msgstr "<0/>Atrás"
 msgctxt "YourListCard, p"
 msgid "Nothing here."
 msgstr "Nada aquí."
+
+# needs-native-review: Edit words, a published put-back in the history, 2026-12-07
+#: client/src/components/words/WordsWaiting.tsx
+msgctxt "edit words: a put-back that went live, in the history"
+msgid "The platform's words are back"
+msgstr "Las palabras de la plataforma han vuelto"
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/LetterSamples.tsx
