@@ -62,7 +62,7 @@ const usd = (minor: number) => formatMoney(Number(minor || 0), "USD");
 export default function Wallet() {
   const { t } = useLingui();
   const shareNames = useShareNames();
-  const tokenName = useTokenName(t({ message: "Recognition", context: "quests page, name of the recognition token while the village config loads" }));
+  const tokenName = useTokenName("Recognition"); // i18n-ok: token kind key
   const tokensWord = useTokensWord();
   // Every registry name by slug (R084), for a token an order names that the
   // member no longer holds, which `mine.tokenNames` cannot carry.

@@ -74,11 +74,11 @@ export default function Quests() {
   // The recognition and value tokens' live names (Admin → Tokens) — a fork's
   // rename reaches every line below without a code change.
   const cfg = useGameConfig();
-  const currencyName = useTokenName(t({ message: "Recognition", context: "quests page, name of the recognition token while the village config loads" }));
+  const currencyName = useTokenName("Recognition"); // i18n-ok: token kind key
   const valueName = useValueTokenName();
   // The umbrella word heads the section that names every token (Rye,
   // 2026-11-01: Gratitude is the recognition token's name and nothing else's).
-  const tokensWord = useTokensWord(t({ message: "Tokens", context: "quests page, word for all the village tokens while the village config loads" }));
+  const tokensWord = useTokensWord("Tokens"); // i18n-ok: token kind key
   // Same rule for the village's own name and its events page: this page is
   // platform code, so it asks the config rather than naming anybody.
   const villageName = cfg?.project?.name ?? "the village";

@@ -104,7 +104,7 @@ function NeutralWelcome() {
   const { user } = useAuth();
   const claimOpen = useClaimOpen();
   const { t } = useLingui();
-  const tokenName = useTokenName(t({ message: "Recognition", context: "quests page, name of the recognition token while the village config loads" }));
+  const tokenName = useTokenName("Recognition"); // i18n-ok: token kind key
 
   return (
     <Layout>

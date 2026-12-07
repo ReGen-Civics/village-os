@@ -52,20 +52,6 @@ msgid "Voice"
 msgstr "Voz"
 
 # needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
-#: client/src/pages/Quests.tsx
-#: client/src/pages/VillageWelcome.tsx
-#: client/src/pages/Wallet.tsx
-msgctxt "quests page, name of the recognition token while the village config loads"
-msgid "Recognition"
-msgstr "Reconocimiento"
-
-# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
-#: client/src/pages/Quests.tsx
-msgctxt "quests page, word for all the village tokens while the village config loads"
-msgid "Tokens"
-msgstr "Tokens"
-
-# needs-native-review: hard-coded English made translatable (m12), 7 Dec 2026
 #: client/src/pages/Register.tsx
 msgctxt "register form, after an invitation problem"
 msgid "This village is open, so you can still make an account here."
