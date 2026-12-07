@@ -141,7 +141,11 @@ export async function openLink(page, url, { timeout = 30_000, loadMs = 10_000, b
     // A new tab starts on about:blank. In Firefox, a navigation sent before that blank page has settled can have its
     // own lifecycle lost: the document arrives whole and the browser never reports it (traced 2 Dec 2026, run 6 of a
     // local loop: "domcontentloaded" at +0.0s, before the request, then 200 at +0.1s and nothing more).
-    if (page.url() === "about:blank") await page.waitForLoadState("load", { timeout: 5000 }).catch(() => {});
+    if (page.url() === "about:blank") {
+      await page.waitForLoadState("load", { timeout: 5000 }).catch(() => {});
+      // CANDIDATE (testing): the blank page's own locator world answers before the navigation is sent.
+      if (process.env.OPEN_GUARD === "locator") await page.locator("html").waitFor({ state: "attached", timeout: 5000 }).catch(() => {});
+    }
     try {
       response = await page.goto(url, { waitUntil: "domcontentloaded", timeout });
     } catch (e) {
