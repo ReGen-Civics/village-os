@@ -17,6 +17,7 @@
  * is `SeatApplication.card.test.tsx`.
  */
 import type { ReactNode } from "react";
+import { i18n } from "@lingui/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
@@ -49,6 +50,10 @@ vi.mock("wouter", async (orig) => ({
 }));
 
 import SeatApplication from "./SeatApplication";
+
+// The page draws some words through i18n._, which needs an active locale (English is the source).
+i18n.load("en", {});
+i18n.activate("en");
 
 const SERVED = {
   id: ID,

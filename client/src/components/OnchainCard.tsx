@@ -15,6 +15,8 @@ import { ExternalLink, Link2} from "lucide-react";
 import { Canopy } from "@/components/sacred/living";
 import { moduleIsOn, useModules } from "@/modules/ModuleProvider";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -28,7 +30,10 @@ const headers = (): Record<string, string> => {
  * first tenant's token names in platform code, which is the debt the
  * white-label ratchet exists to shrink.
  */
-const TOKEN_ROLE: Record<string, string> = { equity: "Equity", voice: "Governance" };
+const TOKEN_ROLE: Record<string, MessageDescriptor> = {
+  equity: msg({ message: "Equity", context: "on-chain card, what the equity token slot is, until the chain names it" }),
+  voice: msg({ message: "Governance", context: "on-chain card, what the governance token slot is, until the chain names it" }),
+};
 
 /**
  * One village-level figure, with the null-never-zero rule carried all the way
@@ -62,7 +67,7 @@ function VillageFigure({ label, figure }: { label: string; figure: any }) {
 }
 
 export default function OnchainCard() {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   // Asked only once the catalog has loaded and says the module is on: before it
   // loads, and for a module listed as off, the read would answer 404 (verify item 7).
   const hyphaOn = moduleIsOn(useModules(), "hypha");
@@ -117,7 +122,7 @@ export default function OnchainCard() {
     setError("");
     const eth = (window as any).ethereum;
     if (!eth) {
-      setError("No wallet extension found. Install one (e.g. Coinbase Wallet or MetaMask), then try again.");
+      setError(t({ message: "No wallet extension found. Install one (e.g. Coinbase Wallet or MetaMask), then try again.", context: "on-chain card, when the browser has no wallet" }));
       return;
     }
     setBusy(true);
@@ -135,17 +140,17 @@ export default function OnchainCard() {
        */
       const chRes = await fetch("/api/wallet/challenge", { method: "POST", headers: headers(), body: "{}" });
       const ch = await chRes.json().catch(() => ({}));
-      if (!chRes.ok) throw new Error(ch.message ?? ch.error ?? "Could not create a challenge");
-      if (!ch.message) throw new Error("Could not create a challenge");
+      if (!chRes.ok) throw new Error(ch.message ?? ch.error ?? t({ message: "Could not create a challenge", context: "on-chain card, the sign-in challenge could not be made" }));
+      if (!ch.message) throw new Error(t({ message: "Could not create a challenge", context: "on-chain card, the sign-in challenge could not be made" }));
       const signature = await eth.request({ method: "personal_sign", params: [ch.message, address] });
       const v = await fetch("/api/wallet/verify", {
         method: "POST", headers: headers(), body: JSON.stringify({ address, signature }),
       }).then(async (r) => ({ ok: r.ok, body: await r.json() }));
-      if (!v.ok) throw new Error(v.body.message ?? v.body.error ?? "Verification failed");
+      if (!v.ok) throw new Error(v.body.message ?? v.body.error ?? t({ message: "Verification failed", context: "on-chain card, the wallet could not be verified" }));
       load();
       loadVillage();
     } catch (e: any) {
-      setError(e?.message || "Verification failed");
+      setError(e?.message || t({ message: "Verification failed", context: "on-chain card, the wallet could not be verified" }));
     } finally {
       setBusy(false);
     }
@@ -165,7 +170,7 @@ export default function OnchainCard() {
         ) : (
           <button onClick={verify} disabled={busy}
             className="inline-flex items-center gap-1.5 text-sm border border-notice/70 bg-teal-deep text-white rounded-lg px-4 py-2 font-medium disabled:opacity-50">
-            <Link2 className="w-4 h-4" /> {busy ? "Waiting for your wallet…" : "Verify my wallet"}
+            <Link2 className="w-4 h-4" /> {busy ? t({ message: "Waiting for your wallet…", context: "on-chain card, verify button while the wallet answers" }) : t({ message: "Verify my wallet", context: "on-chain card, verify button" })}
           </button>
         )}
       </div>
@@ -186,7 +191,7 @@ export default function OnchainCard() {
               <div key={slug} className="border border-border rounded-xl p-4">
                 <p className="text-xs text-muted-foreground mb-1">
                   {/* The equity slot is the contribution token itself, read from Base: one token, one name (the lead, 19 Nov 2026). */}
-                  {slug === "equity" ? <ContributionWord /> : chain ? `${chain.name} (${chain.symbol})` : TOKEN_ROLE[slug]}
+                  {slug === "equity" ? <ContributionWord /> : chain ? `${chain.name} (${chain.symbol})` : TOKEN_ROLE[slug] && i18n._(TOKEN_ROLE[slug])}
                 </p>
                 {b ? (
                   <>

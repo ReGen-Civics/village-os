@@ -76,15 +76,15 @@ export type WizardType = (typeof WIZARD_TYPES)[number];
  * village dial, not an author's choice).
  */
 export const WIZARD_STEPS = [
-  { key: "type", label: "Kind" },
-  { key: "subject", label: "Subject" },
+  { key: "type", label: "Kind" }, // i18n-ok: key, translated at draw time in wizardWords.ts
+  { key: "subject", label: "Subject" }, // i18n-ok: key, translated at draw time in wizardWords.ts
   /* Beyond the role (the lead, 1 Dec 2026): the member door only, after the roles; every other type skips it. */
-  { key: "beyond", label: "Beyond the role" },
-  { key: "details", label: "In your words" },
+  { key: "beyond", label: "Beyond the role" }, // i18n-ok: key, translated at draw time in wizardWords.ts
+  { key: "details", label: "In your words" }, // i18n-ok: key, translated at draw time in wizardWords.ts
   /* Joining lane PR 2: a role application only; every other type skips it. */
-  { key: "about", label: "About you" },
-  { key: "terms", label: "Terms" },
-  { key: "review", label: "Review" },
+  { key: "about", label: "About you" }, // i18n-ok: key, translated at draw time in wizardWords.ts
+  { key: "terms", label: "Terms" }, // i18n-ok: key, translated at draw time in wizardWords.ts
+  { key: "review", label: "Review" }, // i18n-ok: key, translated at draw time in wizardWords.ts
 ] as const;
 export type StepKey = (typeof WIZARD_STEPS)[number]["key"];
 
@@ -258,12 +258,12 @@ export const WIZARD_TYPE_CONFIGS: readonly WizardTypeConfig[] = [
   ROLE_APPLICATION_TYPE,
   {
     id: "mechanics",
-    group: "Rules",
+    group: "Rules", // i18n-ok: key, translated at draw time in wizardWords.ts
     icon: Scale,
-    title: "Change a rule",
-    description: "Move one of the village's dials, with the reasoning that goes with it.",
+    title: "Change a rule", // i18n-ok: key, translated at draw time in wizardWords.ts
+    description: "Move one of the village's dials, with the reasoning that goes with it.", // i18n-ok: key, translated at draw time in wizardWords.ts
     consequence:
-      "Publishing puts this in front of the village for sensing. Once enough members support it, it can go to a vote, and a passed vote changes the dial through the one amendment ledger.",
+      "Publishing puts this in front of the village for sensing. Once enough members support it, it can go to a vote, and a passed vote changes the dial through the one amendment ledger.", // i18n-ok: key, translated at draw time in wizardWords.ts
     publish: {
       path: "/api/game/mechanics/proposals",
       body: (a) => ({
@@ -275,42 +275,42 @@ export const WIZARD_TYPE_CONFIGS: readonly WizardTypeConfig[] = [
     steps: {
       about: { skip: true },
       subject: {
-        label: "The dials",
-        intro: "Which rules move, and what they become.",
+        label: "The dials", // i18n-ok: key, translated at draw time in wizardWords.ts
+        intro: "Which rules move, and what they become.", // i18n-ok: key, translated at draw time in wizardWords.ts
         fields: [
           {
             key: "changes",
             kind: "changeSet",
-            label: "Changes",
+            label: "Changes", // i18n-ok: key, translated at draw time in wizardWords.ts
             required: true,
             problem: changesPresent,
-            tip: "Only dials the village governs appear here. Founder-held dials and the constitution are not on this list.",
+            tip: "Only dials the village governs appear here. Founder-held dials and the constitution are not on this list.", // i18n-ok: key, translated at draw time in wizardWords.ts
           },
         ],
       },
       details: {
-        label: "In your words",
-        intro: "What you are asking for, and why it is worth the village's attention.",
+        label: "In your words", // i18n-ok: key, translated at draw time in wizardWords.ts
+        intro: "What you are asking for, and why it is worth the village's attention.", // i18n-ok: key, translated at draw time in wizardWords.ts
         fields: [
           {
             key: "title",
             kind: "text",
             maxLength: 200,
-            label: "Title",
-            placeholder: "More time to weigh in before a vote",
+            label: "Title", // i18n-ok: key, translated at draw time in wizardWords.ts
+            placeholder: "More time to weigh in before a vote", // i18n-ok: key, translated at draw time in wizardWords.ts
             required: true,
-            problem: atLeast(8, "A title"),
+            problem: atLeast(8, "A title"), // i18n-ok: key, translated at draw time in wizardWords.ts
           },
           {
             key: "rationale",
             kind: "textarea",
             rows: 7,
             maxLength: 4000,
-            label: "Reasoning",
-            placeholder: "Three proposals in a row closed before the people they affected had read them.",
-            help: "Say what you have seen, not what you fear. Evidence carries a vote further than warning does.",
+            label: "Reasoning", // i18n-ok: key, translated at draw time in wizardWords.ts
+            placeholder: "Three proposals in a row closed before the people they affected had read them.", // i18n-ok: key, translated at draw time in wizardWords.ts
+            help: "Say what you have seen, not what you fear. Evidence carries a vote further than warning does.", // i18n-ok: key, translated at draw time in wizardWords.ts
             required: true,
-            problem: atLeast(40, "Your reasoning"),
+            problem: atLeast(40, "Your reasoning"), // i18n-ok: key, translated at draw time in wizardWords.ts
           },
           /*
            * NO JUDGEMENT LINE FIELD HERE, AND ITS ABSENCE IS DELIBERATE
@@ -336,12 +336,12 @@ export const WIZARD_TYPE_CONFIGS: readonly WizardTypeConfig[] = [
   },
   {
     id: "agreement",
-    group: "Rules",
+    group: "Rules", // i18n-ok: key, translated at draw time in wizardWords.ts
     icon: FileText,
-    title: "Write an agreement",
-    description: "Put a shared understanding into words the village can adopt.",
+    title: "Write an agreement", // i18n-ok: key, translated at draw time in wizardWords.ts
+    description: "Put a shared understanding into words the village can adopt.", // i18n-ok: key, translated at draw time in wizardWords.ts
     consequence:
-      "Publishing puts this to the village's vote. If it carries, it becomes an active agreement, exactly as written, and its words keep the review date you set. On that date the village reminds every present member to look at it again.",
+      "Publishing puts this to the village's vote. If it carries, it becomes an active agreement, exactly as written, and its words keep the review date you set. On that date the village reminds every present member to look at it again.", // i18n-ok: key, translated at draw time in wizardWords.ts
     // The route opens the vote itself (server/routes/governanceAgreements.ts), so there is no sensing step to describe.
     opensVote: true,
     publish: {
@@ -360,55 +360,55 @@ export const WIZARD_TYPE_CONFIGS: readonly WizardTypeConfig[] = [
       // write it, so this type starts on the words.
       subject: { skip: true },
       details: {
-        label: "The agreement",
-        intro: "The words themselves. This is what the village adopts, exactly as written.",
+        label: "The agreement", // i18n-ok: key, translated at draw time in wizardWords.ts
+        intro: "The words themselves. This is what the village adopts, exactly as written.", // i18n-ok: key, translated at draw time in wizardWords.ts
         fields: [
           {
             key: "title",
             kind: "text",
             maxLength: 200,
-            label: "Title",
-            placeholder: "Quiet hours in the common house",
+            label: "Title", // i18n-ok: key, translated at draw time in wizardWords.ts
+            placeholder: "Quiet hours in the common house", // i18n-ok: key, translated at draw time in wizardWords.ts
             required: true,
-            problem: atLeast(8, "A title"),
+            problem: atLeast(8, "A title"), // i18n-ok: key, translated at draw time in wizardWords.ts
           },
           {
             key: "body",
             kind: "textarea",
             rows: 12,
             maxLength: 20000,
-            label: "The agreement",
-            placeholder: "Between 10pm and 7am the common house is quiet. Anyone can name a night as an exception at the weekly circle.",
-            help: "Write it as the rule it will be. What is adopted is what is on this page.",
+            label: "The agreement", // i18n-ok: key, translated at draw time in wizardWords.ts
+            placeholder: "Between 10pm and 7am the common house is quiet. Anyone can name a night as an exception at the weekly circle.", // i18n-ok: key, translated at draw time in wizardWords.ts
+            help: "Write it as the rule it will be. What is adopted is what is on this page.", // i18n-ok: key, translated at draw time in wizardWords.ts
             required: true,
-            problem: atLeast(60, "An agreement"),
+            problem: atLeast(60, "An agreement"), // i18n-ok: key, translated at draw time in wizardWords.ts
           },
         ],
       },
       terms: {
-        label: "Scope and review",
-        intro: "Who it binds, and when the village looks at it again.",
+        label: "Scope and review", // i18n-ok: key, translated at draw time in wizardWords.ts
+        intro: "Who it binds, and when the village looks at it again.", // i18n-ok: key, translated at draw time in wizardWords.ts
         fields: [
           {
             key: "domain",
             kind: "choice",
-            label: "Domain",
+            label: "Domain", // i18n-ok: key, translated at draw time in wizardWords.ts
             options: [
-              { value: "", label: "Not tied to one domain" },
-              { value: "money", label: "Money" },
-              { value: "people", label: "People" },
-              { value: "space_land", label: "Space and land" },
-              { value: "rules", label: "Rules" },
+              { value: "", label: "Not tied to one domain" }, // i18n-ok: key, translated at draw time in wizardWords.ts
+              { value: "money", label: "Money" }, // i18n-ok: key, translated at draw time in wizardWords.ts
+              { value: "people", label: "People" }, // i18n-ok: key, translated at draw time in wizardWords.ts
+              { value: "space_land", label: "Space and land" }, // i18n-ok: key, translated at draw time in wizardWords.ts
+              { value: "rules", label: "Rules" }, // i18n-ok: key, translated at draw time in wizardWords.ts
             ],
-            tip: "The domain decides where this agreement shows up on the power map.",
+            tip: "The domain decides where this agreement shows up on the power map.", // i18n-ok: key, translated at draw time in wizardWords.ts
           },
-          { key: "circleId", kind: "pick", source: "circles", label: "Circle" },
+          { key: "circleId", kind: "pick", source: "circles", label: "Circle" }, // i18n-ok: key, translated at draw time in wizardWords.ts
           {
             key: "reviewAt",
             kind: "date",
-            label: "Review on",
-            help: "Good enough for now, safe enough to try, until this date. The date is written into the agreement, and on that day every present member is reminded. Leaving it blank makes it open-ended.",
-            tip: "A review date is how an agreement stays a living decision instead of becoming furniture.",
+            label: "Review on", // i18n-ok: key, translated at draw time in wizardWords.ts
+            help: "Good enough for now, safe enough to try, until this date. The date is written into the agreement, and on that day every present member is reminded. Leaving it blank makes it open-ended.", // i18n-ok: key, translated at draw time in wizardWords.ts
+            tip: "A review date is how an agreement stays a living decision instead of becoming furniture.", // i18n-ok: key, translated at draw time in wizardWords.ts
           },
         ],
       },
@@ -416,11 +416,11 @@ export const WIZARD_TYPE_CONFIGS: readonly WizardTypeConfig[] = [
   },
   {
     id: "badge_grant",
-    group: "People",
+    group: "People", // i18n-ok: key, translated at draw time in wizardWords.ts
     icon: Award,
-    title: "Grant a badge",
-    description: "Ask the village to recognise someone with a badge, on the record and with a term.",
-    consequence: "Publishing puts the grant to the village. A passed vote awards the badge and the award carries this vote's id.",
+    title: "Grant a badge", // i18n-ok: key, translated at draw time in wizardWords.ts
+    description: "Ask the village to recognise someone with a badge, on the record and with a term.", // i18n-ok: key, translated at draw time in wizardWords.ts
+    consequence: "Publishing puts the grant to the village. A passed vote awards the badge and the award carries this vote's id.", // i18n-ok: key, translated at draw time in wizardWords.ts
     publish: {
       path: "/api/governance/badge-grants",
       body: (a) => ({
@@ -433,41 +433,41 @@ export const WIZARD_TYPE_CONFIGS: readonly WizardTypeConfig[] = [
     steps: {
       about: { skip: true },
       subject: {
-        label: "Badge and holder",
-        intro: "Which badge, and who would wear it.",
+        label: "Badge and holder", // i18n-ok: key, translated at draw time in wizardWords.ts
+        intro: "Which badge, and who would wear it.", // i18n-ok: key, translated at draw time in wizardWords.ts
         fields: [
-          { key: "badgeId", kind: "pick", source: "badges", label: "Badge", required: true, problem: required("A badge") },
-          { key: "granteeId", kind: "pick", source: "members", label: "Member", required: true, problem: required("A member") },
+          { key: "badgeId", kind: "pick", source: "badges", label: "Badge", required: true, problem: required("A badge") }, // i18n-ok: key, translated at draw time in wizardWords.ts
+          { key: "granteeId", kind: "pick", source: "members", label: "Member", required: true, problem: required("A member") }, // i18n-ok: key, translated at draw time in wizardWords.ts
         ],
       },
       details: {
-        label: "The case",
-        intro: "Why this badge, for this person, now.",
+        label: "The case", // i18n-ok: key, translated at draw time in wizardWords.ts
+        intro: "Why this badge, for this person, now.", // i18n-ok: key, translated at draw time in wizardWords.ts
         fields: [
           {
             key: "reason",
             kind: "textarea",
             rows: 6,
             maxLength: 2000,
-            label: "Why",
-            placeholder: "She has run the repair bench every week since spring and taught four people to use it.",
+            label: "Why", // i18n-ok: key, translated at draw time in wizardWords.ts
+            placeholder: "She has run the repair bench every week since spring and taught four people to use it.", // i18n-ok: key, translated at draw time in wizardWords.ts
             required: true,
-            problem: atLeast(40, "The case"),
+            problem: atLeast(40, "The case"), // i18n-ok: key, translated at draw time in wizardWords.ts
           },
         ],
       },
       terms: {
-        label: "For how long",
-        intro: "A badge with a term is a badge the village revisits.",
+        label: "For how long", // i18n-ok: key, translated at draw time in wizardWords.ts
+        intro: "A badge with a term is a badge the village revisits.", // i18n-ok: key, translated at draw time in wizardWords.ts
         fields: [
           {
             key: "seasons",
             kind: "number",
             min: 0,
             max: 40,
-            label: "Seasons",
-            help: "Leave blank for no end date.",
-            tip: "A badge can carry capabilities, so a term is how a grant stays a decision. Without one it becomes permanent by default.",
+            label: "Seasons", // i18n-ok: key, translated at draw time in wizardWords.ts
+            help: "Leave blank for no end date.", // i18n-ok: key, translated at draw time in wizardWords.ts
+            tip: "A badge can carry capabilities, so a term is how a grant stays a decision. Without one it becomes permanent by default.", // i18n-ok: key, translated at draw time in wizardWords.ts
           },
         ],
       },
@@ -479,9 +479,9 @@ export const WIZARD_TYPE_CONFIGS: readonly WizardTypeConfig[] = [
     id: "quest_payout",
     group: "One-time",
     icon: Coins,
-    title: "Pay out a quest",
-    description: "Put a finished quest's payout to the village, so releasing it is the village's act.",
-    consequence: "Publishing puts the payout to the village. A passed vote releases it through the settlement the quest already uses.",
+    title: "Pay out a quest", // i18n-ok: key, translated at draw time in wizardWords.ts
+    description: "Put a finished quest's payout to the village, so releasing it is the village's act.", // i18n-ok: key, translated at draw time in wizardWords.ts
+    consequence: "Publishing puts the payout to the village. A passed vote releases it through the settlement the quest already uses.", // i18n-ok: key, translated at draw time in wizardWords.ts
     publish: {
       path: "/api/governance/quest-payouts",
       body: (a) => ({
@@ -494,40 +494,40 @@ export const WIZARD_TYPE_CONFIGS: readonly WizardTypeConfig[] = [
     steps: {
       about: { skip: true },
       subject: {
-        label: "The quest",
-        intro: "Which finished quest this pays for.",
+        label: "The quest", // i18n-ok: key, translated at draw time in wizardWords.ts
+        intro: "Which finished quest this pays for.", // i18n-ok: key, translated at draw time in wizardWords.ts
         fields: [
-          { key: "questId", kind: "pick", source: "quests", label: "Quest", required: true, problem: required("A quest") },
+          { key: "questId", kind: "pick", source: "quests", label: "Quest", required: true, problem: required("A quest") }, // i18n-ok: key, translated at draw time in wizardWords.ts
         ],
       },
       details: {
-        label: "What was done",
-        intro: "What the village got, in the words of someone who saw it.",
+        label: "What was done", // i18n-ok: key, translated at draw time in wizardWords.ts
+        intro: "What the village got, in the words of someone who saw it.", // i18n-ok: key, translated at draw time in wizardWords.ts
         fields: [
           {
             key: "reason",
             kind: "textarea",
             rows: 5,
             maxLength: 2000,
-            label: "What was done",
+            label: "What was done", // i18n-ok: key, translated at draw time in wizardWords.ts
             required: true,
-            problem: atLeast(30, "The account"),
+            problem: atLeast(30, "The account"), // i18n-ok: key, translated at draw time in wizardWords.ts
           },
         ],
       },
       terms: {
-        label: "The amount",
-        intro: "What is released, and from which token.",
+        label: "The amount", // i18n-ok: key, translated at draw time in wizardWords.ts
+        intro: "What is released, and from which token.", // i18n-ok: key, translated at draw time in wizardWords.ts
         fields: [
           {
             key: "amount",
             kind: "number",
             min: 0,
-            label: "Amount",
+            label: "Amount", // i18n-ok: key, translated at draw time in wizardWords.ts
             required: true,
-            problem: positive("An amount"),
+            problem: positive("An amount"), // i18n-ok: key, translated at draw time in wizardWords.ts
           },
-          { key: "tokenSlug", kind: "pick", source: "tokens", label: "Token" },
+          { key: "tokenSlug", kind: "pick", source: "tokens", label: "Token" }, // i18n-ok: key, translated at draw time in wizardWords.ts
         ],
       },
     },
@@ -556,12 +556,12 @@ export const WIZARD_TYPE_CONFIGS: readonly WizardTypeConfig[] = [
    */
   {
     id: "power_transfer",
-    group: "The village's own powers",
+    group: "The village's own powers", // i18n-ok: key, translated at draw time in wizardWords.ts
     icon: Handshake,
-    title: "Take a power on",
-    description: "Ask the village to hold one of the powers the admin panel is carrying.",
+    title: "Take a power on", // i18n-ok: key, translated at draw time in wizardWords.ts
+    description: "Ask the village to hold one of the powers the admin panel is carrying.", // i18n-ok: key, translated at draw time in wizardWords.ts
     consequence:
-      "The village asks to hold this. Publishing opens the vote to the whole roll, and if it carries, the power crosses over that day: the role you named looks after it, and an admin who is not seated there has to reach past the village in the open to act on it.",
+      "The village asks to hold this. Publishing opens the vote to the whole roll, and if it carries, the power crosses over that day: the role you named looks after it, and an admin who is not seated there has to reach past the village in the open to act on it.", // i18n-ok: key, translated at draw time in wizardWords.ts
     publish: {
       path: "/api/governance/power-transfers",
       body: (a) => ({
@@ -574,46 +574,46 @@ export const WIZARD_TYPE_CONFIGS: readonly WizardTypeConfig[] = [
     steps: {
       about: { skip: true },
       subject: {
-        label: "The power",
-        intro: "Which power the village is asking to hold, and who would look after it.",
+        label: "The power", // i18n-ok: key, translated at draw time in wizardWords.ts
+        intro: "Which power the village is asking to hold, and who would look after it.", // i18n-ok: key, translated at draw time in wizardWords.ts
         fields: [
           {
             key: "capability",
             kind: "pick",
             source: "powers",
-            label: "The power",
+            label: "The power", // i18n-ok: key, translated at draw time in wizardWords.ts
             required: true,
-            problem: required("A power"),
-            help: "These are the powers that can move. Some of what the admin panel does is plumbing the deployment has to keep reachable, and those are not on this list.",
-            tip: "A power that has crossed is one an admin no longer passes by being an admin. They can still act on it, and the village sees when they do.",
+            problem: required("A power"), // i18n-ok: key, translated at draw time in wizardWords.ts
+            help: "These are the powers that can move. Some of what the admin panel does is plumbing the deployment has to keep reachable, and those are not on this list.", // i18n-ok: key, translated at draw time in wizardWords.ts
+            tip: "A power that has crossed is one an admin no longer passes by being an admin. They can still act on it, and the village sees when they do.", // i18n-ok: key, translated at draw time in wizardWords.ts
           },
           {
             key: "roleId",
             kind: "pick",
             source: "roles",
-            label: "Who looks after it",
+            label: "Who looks after it", // i18n-ok: key, translated at draw time in wizardWords.ts
             required: true,
-            problem: required("A role"),
-            help: "The role has to already carry this power, so that somebody can act the moment it crosses. Give the role the power first, watch someone use it, then hand it over.",
-            tip: "A power held by a role that cannot use it belongs to nobody: the admin stops passing the gate and the named holder never passed it either.",
+            problem: required("A role"), // i18n-ok: key, translated at draw time in wizardWords.ts
+            help: "The role has to already carry this power, so that somebody can act the moment it crosses. Give the role the power first, watch someone use it, then hand it over.", // i18n-ok: key, translated at draw time in wizardWords.ts
+            tip: "A power held by a role that cannot use it belongs to nobody: the admin stops passing the gate and the named holder never passed it either.", // i18n-ok: key, translated at draw time in wizardWords.ts
           },
         ],
       },
       details: {
-        label: "Why now",
-        intro: "What the village has been doing that makes this the right moment.",
+        label: "Why now", // i18n-ok: key, translated at draw time in wizardWords.ts
+        intro: "What the village has been doing that makes this the right moment.", // i18n-ok: key, translated at draw time in wizardWords.ts
         fields: [
           {
             key: "reason",
             kind: "textarea",
             rows: 6,
             maxLength: 2000,
-            label: "Why the village is ready for this one",
+            label: "Why the village is ready for this one", // i18n-ok: key, translated at draw time in wizardWords.ts
             placeholder:
-              "The stewards have been putting every gathering on the calendar for three seasons, and the last four times an admin touched it was to fix a typo.",
-            help: "This is the part the roll reads before it votes, and the part somebody quotes in five years when they ask how this village came to look after its own calendar.",
+              "The stewards have been putting every gathering on the calendar for three seasons, and the last four times an admin touched it was to fix a typo.", // i18n-ok: key, translated at draw time in wizardWords.ts
+            help: "This is the part the roll reads before it votes, and the part somebody quotes in five years when they ask how this village came to look after its own calendar.", // i18n-ok: key, translated at draw time in wizardWords.ts
             required: true,
-            problem: atLeast(40, "The case for it"),
+            problem: atLeast(40, "The case for it"), // i18n-ok: key, translated at draw time in wizardWords.ts
           },
           // 0219: moving a power is one of the five subjects Rye scoped the
           // judgement line to. OPTIONAL here and required by the route once
@@ -624,9 +624,9 @@ export const WIZARD_TYPE_CONFIGS: readonly WizardTypeConfig[] = [
             kind: "textarea",
             rows: 3,
             maxLength: 2000,
-            label: "How this serves the village's purpose",
-            help: "Required once this village has written its governing purpose statement. The whole roll reads it beside your proposal, and it stays on the record.",
-            tip: "One line saying what this changes and which part of the purpose it serves.",
+            label: "How this serves the village's purpose", // i18n-ok: key, translated at draw time in wizardWords.ts
+            help: "Required once this village has written its governing purpose statement. The whole roll reads it beside your proposal, and it stays on the record.", // i18n-ok: key, translated at draw time in wizardWords.ts
+            tip: "One line saying what this changes and which part of the purpose it serves.", // i18n-ok: key, translated at draw time in wizardWords.ts
           },
         ],
       },
@@ -650,12 +650,12 @@ export const WIZARD_TYPE_CONFIGS: readonly WizardTypeConfig[] = [
    */
   {
     id: "power_grant",
-    group: "The village's own powers",
+    group: "The village's own powers", // i18n-ok: key, translated at draw time in wizardWords.ts
     icon: KeyRound,
-    title: "Give a role a power",
-    description: "Ask the village to let a role do something it cannot do yet.",
+    title: "Give a role a power", // i18n-ok: key, translated at draw time in wizardWords.ts
+    description: "Ask the village to let a role do something it cannot do yet.", // i18n-ok: key, translated at draw time in wizardWords.ts
     consequence:
-      "Publishing opens the vote to the whole roll. If it carries, anybody seated in the role you named can do this from that day. Nothing moves off the admin panel: this is the step that lets somebody act, and taking a power on is a separate ask the village makes later, or never.",
+      "Publishing opens the vote to the whole roll. If it carries, anybody seated in the role you named can do this from that day. Nothing moves off the admin panel: this is the step that lets somebody act, and taking a power on is a separate ask the village makes later, or never.", // i18n-ok: key, translated at draw time in wizardWords.ts
     publish: {
       path: "/api/governance/power-grants",
       body: (a) => ({
@@ -668,46 +668,46 @@ export const WIZARD_TYPE_CONFIGS: readonly WizardTypeConfig[] = [
     steps: {
       about: { skip: true },
       subject: {
-        label: "The power",
-        intro: "What the village would be letting a role do, and which role.",
+        label: "The power", // i18n-ok: key, translated at draw time in wizardWords.ts
+        intro: "What the village would be letting a role do, and which role.", // i18n-ok: key, translated at draw time in wizardWords.ts
         fields: [
           {
             key: "capability",
             kind: "pick",
             source: "grantablePowers",
-            label: "The power",
+            label: "The power", // i18n-ok: key, translated at draw time in wizardWords.ts
             required: true,
-            problem: required("A power"),
-            help: "These are the powers a village can go on to hold. A power that could never leave the admin panel is not on this list, because giving a role one would be a job description and never a step toward anything.",
-            tip: "Who votes here is a rule of the game, so it is changed by a rule change and never by giving a role the key.",
+            problem: required("A power"), // i18n-ok: key, translated at draw time in wizardWords.ts
+            help: "These are the powers a village can go on to hold. A power that could never leave the admin panel is not on this list, because giving a role one would be a job description and never a step toward anything.", // i18n-ok: key, translated at draw time in wizardWords.ts
+            tip: "Who votes here is a rule of the game, so it is changed by a rule change and never by giving a role the key.", // i18n-ok: key, translated at draw time in wizardWords.ts
           },
           {
             key: "roleId",
             kind: "pick",
             source: "roles",
-            label: "Who would do it",
+            label: "Who would do it", // i18n-ok: key, translated at draw time in wizardWords.ts
             required: true,
-            problem: required("A role"),
-            help: "Anybody seated in this role can do it the day the vote carries.",
-            tip: "This adds one power to a role. Taking one off a role is not something a vote does, so a role the village armed cannot be quietly disarmed by another one.",
+            problem: required("A role"), // i18n-ok: key, translated at draw time in wizardWords.ts
+            help: "Anybody seated in this role can do it the day the vote carries.", // i18n-ok: key, translated at draw time in wizardWords.ts
+            tip: "This adds one power to a role. Taking one off a role is not something a vote does, so a role the village armed cannot be quietly disarmed by another one.", // i18n-ok: key, translated at draw time in wizardWords.ts
           },
         ],
       },
       details: {
-        label: "Why this role",
-        intro: "What makes this the right group of people to look after it.",
+        label: "Why this role", // i18n-ok: key, translated at draw time in wizardWords.ts
+        intro: "What makes this the right group of people to look after it.", // i18n-ok: key, translated at draw time in wizardWords.ts
         fields: [
           {
             key: "reason",
             kind: "textarea",
             rows: 6,
             maxLength: 2000,
-            label: "Why this role",
+            label: "Why this role", // i18n-ok: key, translated at draw time in wizardWords.ts
             placeholder:
-              "The stewards already answer most of what comes through the submissions box, and they have been forwarding it to an admin to action for two seasons.",
-            help: "This is the part the roll reads before it votes.",
+              "The stewards already answer most of what comes through the submissions box, and they have been forwarding it to an admin to action for two seasons.", // i18n-ok: key, translated at draw time in wizardWords.ts
+            help: "This is the part the roll reads before it votes.", // i18n-ok: key, translated at draw time in wizardWords.ts
             required: true,
-            problem: atLeast(40, "The case for it"),
+            problem: atLeast(40, "The case for it"), // i18n-ok: key, translated at draw time in wizardWords.ts
           },
           // 0219: moving a power is one of the five subjects Rye scoped the
           // judgement line to. OPTIONAL here and required by the route once
@@ -718,9 +718,9 @@ export const WIZARD_TYPE_CONFIGS: readonly WizardTypeConfig[] = [
             kind: "textarea",
             rows: 3,
             maxLength: 2000,
-            label: "How this serves the village's purpose",
-            help: "Required once this village has written its governing purpose statement. The whole roll reads it beside your proposal, and it stays on the record.",
-            tip: "One line saying what this changes and which part of the purpose it serves.",
+            label: "How this serves the village's purpose", // i18n-ok: key, translated at draw time in wizardWords.ts
+            help: "Required once this village has written its governing purpose statement. The whole roll reads it beside your proposal, and it stays on the record.", // i18n-ok: key, translated at draw time in wizardWords.ts
+            tip: "One line saying what this changes and which part of the purpose it serves.", // i18n-ok: key, translated at draw time in wizardWords.ts
           },
         ],
       },
@@ -749,12 +749,12 @@ export const WIZARD_TYPE_CONFIGS: readonly WizardTypeConfig[] = [
    */
   {
     id: "power_return",
-    group: "The village's own powers",
+    group: "The village's own powers", // i18n-ok: key, translated at draw time in wizardWords.ts
     icon: Undo2,
-    title: "Hand a power back",
-    description: "Ask the village to give one of the powers it holds back to the admin panel.",
+    title: "Hand a power back", // i18n-ok: key, translated at draw time in wizardWords.ts
+    description: "Ask the village to give one of the powers it holds back to the admin panel.", // i18n-ok: key, translated at draw time in wizardWords.ts
     consequence:
-      "Publishing opens the vote to the whole roll. If it carries, the admin panel carries this one again from that day. The role keeps the power itself, so the same people can still do it; what ends is the village holding it. The village can ask for it again whenever it wants to.",
+      "Publishing opens the vote to the whole roll. If it carries, the admin panel carries this one again from that day. The role keeps the power itself, so the same people can still do it; what ends is the village holding it. The village can ask for it again whenever it wants to.", // i18n-ok: key, translated at draw time in wizardWords.ts
     publish: {
       path: "/api/governance/power-returns",
       body: (a) => ({
@@ -766,36 +766,36 @@ export const WIZARD_TYPE_CONFIGS: readonly WizardTypeConfig[] = [
     steps: {
       about: { skip: true },
       subject: {
-        label: "The power",
-        intro: "Which of the powers this village holds would go back.",
+        label: "The power", // i18n-ok: key, translated at draw time in wizardWords.ts
+        intro: "Which of the powers this village holds would go back.", // i18n-ok: key, translated at draw time in wizardWords.ts
         fields: [
           {
             key: "capability",
             kind: "pick",
             source: "heldPowers",
-            label: "The power",
+            label: "The power", // i18n-ok: key, translated at draw time in wizardWords.ts
             required: true,
-            problem: required("A power"),
-            help: "These are the powers this village is holding right now.",
-            tip: "Handing one back is one of the ordinary things a village does with a power.",
+            problem: required("A power"), // i18n-ok: key, translated at draw time in wizardWords.ts
+            help: "These are the powers this village is holding right now.", // i18n-ok: key, translated at draw time in wizardWords.ts
+            tip: "Handing one back is one of the ordinary things a village does with a power.", // i18n-ok: key, translated at draw time in wizardWords.ts
           },
         ],
       },
       details: {
-        label: "Why now",
-        intro: "What the village wants the record to say about this.",
+        label: "Why now", // i18n-ok: key, translated at draw time in wizardWords.ts
+        intro: "What the village wants the record to say about this.", // i18n-ok: key, translated at draw time in wizardWords.ts
         fields: [
           {
             key: "reason",
             kind: "textarea",
             rows: 6,
             maxLength: 2000,
-            label: "Why now",
+            label: "Why now", // i18n-ok: key, translated at draw time in wizardWords.ts
             placeholder:
-              "The two people who were working the queue have both moved on, and the village would rather hand this back than leave it with nobody answering it.",
-            help: "This is the part the roll reads before it votes, and the part somebody reads years later to understand what happened.",
+              "The two people who were working the queue have both moved on, and the village would rather hand this back than leave it with nobody answering it.", // i18n-ok: key, translated at draw time in wizardWords.ts
+            help: "This is the part the roll reads before it votes, and the part somebody reads years later to understand what happened.", // i18n-ok: key, translated at draw time in wizardWords.ts
             required: true,
-            problem: atLeast(40, "The reason"),
+            problem: atLeast(40, "The reason"), // i18n-ok: key, translated at draw time in wizardWords.ts
           },
           // 0219: moving a power is one of the five subjects Rye scoped the
           // judgement line to. OPTIONAL here and required by the route once
@@ -806,9 +806,9 @@ export const WIZARD_TYPE_CONFIGS: readonly WizardTypeConfig[] = [
             kind: "textarea",
             rows: 3,
             maxLength: 2000,
-            label: "How this serves the village's purpose",
-            help: "Required once this village has written its governing purpose statement. The whole roll reads it beside your proposal, and it stays on the record.",
-            tip: "One line saying what this changes and which part of the purpose it serves.",
+            label: "How this serves the village's purpose", // i18n-ok: key, translated at draw time in wizardWords.ts
+            help: "Required once this village has written its governing purpose statement. The whole roll reads it beside your proposal, and it stays on the record.", // i18n-ok: key, translated at draw time in wizardWords.ts
+            tip: "One line saying what this changes and which part of the purpose it serves.", // i18n-ok: key, translated at draw time in wizardWords.ts
           },
         ],
       },
@@ -833,11 +833,11 @@ export const typeConfig = (id: string): WizardTypeConfig | null =>
  * year.
  */
 export const TYPE_GROUPS = [
-  "Rules",
-  "People",
-  "Recurring",
+  "Rules", // i18n-ok: key, translated at draw time in wizardWords.ts
+  "People", // i18n-ok: key, translated at draw time in wizardWords.ts
+  "Recurring", // i18n-ok: key, translated at draw time in wizardWords.ts
   "One-time",
-  "The village's own powers",
+  "The village's own powers", // i18n-ok: key, translated at draw time in wizardWords.ts
 ] as const;
 
 /**
@@ -849,37 +849,37 @@ export const TYPE_GROUPS = [
  * one map serves both sides.
  */
 export const SUBJECT_NOUN: Record<string, string> = {
-  mechanics: "Rule change",
+  mechanics: "Rule change", // i18n-ok: key, translated at draw time in decisionNounWords.ts
   // Seat settings PR4: a member's application for seats, on terms. The noun is
   // what is decided, and it names no person, like the ballot it labels.
-  role_application: "Who holds a role, and on what terms",
-  agreement: "Agreement",
-  badge_grant: "Badge grant",
-  quest_payout: "Quest payout",
+  role_application: "Who holds a role, and on what terms", // i18n-ok: key, translated at draw time in decisionNounWords.ts
+  agreement: "Agreement", // i18n-ok: key, translated at draw time in decisionNounWords.ts
+  badge_grant: "Badge grant", // i18n-ok: key, translated at draw time in decisionNounWords.ts
+  quest_payout: "Quest payout", // i18n-ok: key, translated at draw time in decisionNounWords.ts
   /*
    * A NOUN FOR THE THING, NOT FOR THE MACHINERY. "Capability transfer" is
    * what the table is called; a handover is what happened. The chip sits
    * above the title on the decision page and is the first thing a member
    * reads about a vote they were asked to cast.
    */
-  power_transfer: "Power handover",
+  power_transfer: "Power handover", // i18n-ok: key, translated at draw time in decisionNounWords.ts
   /*
    * The two halves of the journey either side of a handover, and both take a
    * noun for the THING rather than for the machinery. "Capability grant" is
    * what the table would call it; what happened is that a village decided who
    * can do something.
    */
-  power_grant: "Power given to a role",
-  power_return: "Power handed back",
+  power_grant: "Power given to a role", // i18n-ok: key, translated at draw time in decisionNounWords.ts
+  power_return: "Power handed back", // i18n-ok: key, translated at draw time in decisionNounWords.ts
   /*
    * A NOUN FOR THE THING. "GPS change" is what the table would call it;
    * what happened is that a village changed what it is for.
    */
-  gps_change: "Change of purpose",
+  gps_change: "Change of purpose", // i18n-ok: key, translated at draw time in decisionNounWords.ts
   // Opened from the conflict agreement itself once the Game has started, never from the wizard.
-  conflict_agreement: "Change to the conflict agreement",
+  conflict_agreement: "Change to the conflict agreement", // i18n-ok: key, translated at draw time in decisionNounWords.ts
   // Opened from the exit policy once the Game has started (D6), never from the wizard.
-  closing_policy: "Change to what closing means",
+  closing_policy: "Change to what closing means", // i18n-ok: key, translated at draw time in decisionNounWords.ts
   /*
    * NOT a wizard type, and here because `ballots.subject_type` carries it.
    * Without this entry an advisory vote fell through to "Decision", which is
@@ -888,7 +888,7 @@ export const SUBJECT_NOUN: Record<string, string> = {
    * document the server freezes and in the bell that announces it, is
    * "advisory vote", so the card says the same words.
    */
-  advisory: "Advisory vote",
+  advisory: "Advisory vote", // i18n-ok: key, translated at draw time in decisionNounWords.ts
   /*
    * ALSO NOT A WIZARD TYPE: no member opens one of these. The moon does, at the
    * end of a cycle, and the village decides whether to settle it.
@@ -899,7 +899,7 @@ export const SUBJECT_NOUN: Record<string, string> = {
    * would be chipped "Decision", which tells a reader nothing at the exact
    * moment they most need telling.
    */
-  cycle_settlement: "The end of a moon",
+  cycle_settlement: "The end of a moon", // i18n-ok: key, translated at draw time in decisionNounWords.ts
   /*
    * ALSO NOT A WIZARD TYPE. A launch vote is opened from the journey to
    * launch, once in a village's life, and `ballots.subject_type` carries it
@@ -907,7 +907,7 @@ export const SUBJECT_NOUN: Record<string, string> = {
    * table would call it a village launch, and what happened is that a village
    * decided to start playing.
    */
-  village_launch: "Starting the Game",
+  village_launch: "Starting the Game", // i18n-ok: key, translated at draw time in decisionNounWords.ts
   /*
    * ALSO NOT A WIZARD TYPE. A proposal whose change set names a minting rule
    * opens under `mint_rule` instead of `mechanics` (R81, R84), because the
@@ -920,7 +920,7 @@ export const SUBJECT_NOUN: Record<string, string> = {
    * amendment ledger records. So the noun says the same, and it stays in the
    * same register as `mechanics` above it, one word narrower.
    */
-  mint_rule: "Minting rule change",
+  mint_rule: "Minting rule change", // i18n-ok: key, translated at draw time in decisionNounWords.ts
   /*
    * ALSO NOT WIZARD TYPES. The three verbs R90 hands a village over its own
    * roles: declare one, seat somebody in it, take the seat back. Each opens
@@ -936,42 +936,42 @@ export const SUBJECT_NOUN: Record<string, string> = {
    * these may read as though it already happened. "A role the village
    * declared" was the first draft of the first one and it does exactly that.
    */
-  role_declare: "A new role",
-  role_seat: "Who sits in a role",
-  role_unseat: "A role handed back",
+  role_declare: "A new role", // i18n-ok: key, translated at draw time in decisionNounWords.ts
+  role_seat: "Who sits in a role", // i18n-ok: key, translated at draw time in decisionNounWords.ts
+  role_unseat: "A role handed back", // i18n-ok: key, translated at draw time in decisionNounWords.ts
   /*
    * ALSO NOT A WIZARD TYPE. An org chart draft put to the village
    * (server/routes/orgDraftDecide.ts). The thing decided is the shape of the
    * circles and seats, and it reads as a question while the vote is open.
    */
-  org_draft: "A change to the structure",
+  org_draft: "A change to the structure", // i18n-ok: key, translated at draw time in decisionNounWords.ts
   /*
    * ALSO NOT A WIZARD TYPE. A grant of new tokens that waited for a second
    * steward, put to the village instead (server/routes/mintRequestVotes.ts).
    */
-  mint_request: "A grant of new tokens",
+  mint_request: "A grant of new tokens", // i18n-ok: key, translated at draw time in decisionNounWords.ts
   /*
    * ALSO NOT A WIZARD TYPE. A member's suggested edit to an admin control,
    * put to the village (server/routes/adminSuggestions.ts).
    */
-  admin_edit: "A suggested change to an admin control",
+  admin_edit: "A suggested change to an admin control", // i18n-ok: key, translated at draw time in decisionNounWords.ts
   /*
    * ALSO NOT A WIZARD TYPE. One copy of the village's database for a named
    * steward, put to the village at its highest bar (server/routes/exportVotes.ts).
    */
-  database_export: "One copy of the village's database",
+  database_export: "One copy of the village's database", // i18n-ok: key, translated at draw time in decisionNounWords.ts
   /*
    * ALSO NOT A WIZARD TYPE. A funding round's held quests, decided by the
    * village when its two counts disagree (server/lib/fundingRounds.ts).
    */
-  funding_divergence: "The quests a funding round's two counts disagree on",
+  funding_divergence: "The quests a funding round's two counts disagree on", // i18n-ok: key, translated at draw time in decisionNounWords.ts
   /*
    * The vote mode became something the village decides on 2026-09-02 (Q8),
    * with its own subject type so it can carry the constitutional bar. The
    * noun is what is being decided, which is how every vote after it will be
    * counted, and not the name of the setting that stores it.
    */
-  governance_mode: "How votes are counted",
+  governance_mode: "How votes are counted", // i18n-ok: key, translated at draw time in decisionNounWords.ts
 };
 
-export const subjectNoun = (subjectType: string): string => SUBJECT_NOUN[subjectType] ?? "Decision";
+export const subjectNoun = (subjectType: string): string => SUBJECT_NOUN[subjectType] ?? "Decision"; // i18n-ok: key, translated at draw time in decisionNounWords.ts

@@ -14,7 +14,7 @@ import { authToken } from "@/lib/gameApi";
 import type { ProposalBody } from "@shared/roleProposals";
 import type { RoleCardRead } from "@shared/roleCardText";
 import type { RoleCardChange } from "@shared/roleCardApply";
-import { FAILED, PROPOSALS_URL, type Answer } from "./proposalApi";
+import { failed, PROPOSALS_URL, type Answer } from "./proposalApi";
 
 /** What an import answers. A card comes with what it would fill; anything else comes back as words alone. */
 export interface ImportOut {
@@ -44,7 +44,7 @@ async function answer<T>(res: Response): Promise<Answer<T>> {
   const out = await res.json().catch(() => null);
   if (!res.ok) {
     const sentence = typeof out?.message === "string" ? out.message : typeof out?.error === "string" && out.error.includes(" ") ? out.error : "";
-    return { ok: false, status: res.status, error: sentence || FAILED, body: out };
+    return { ok: false, status: res.status, error: sentence || failed(), body: out };
   }
   return { ok: true, data: out as T };
 }
@@ -53,7 +53,7 @@ export async function importRoleText(id: string, body: { text: string } | { link
   try {
     return await answer<ImportOut>(await fetch(importUrl(id), { method: "POST", headers: { "Content-Type": "application/json", ...auth() }, body: JSON.stringify(body) }));
   } catch {
-    return { ok: false, status: 0, error: FAILED };
+    return { ok: false, status: 0, error: failed() };
   }
 }
 
@@ -63,7 +63,7 @@ export async function importRoleFile(id: string, file: File): Promise<Answer<Imp
   try {
     return await answer<ImportOut>(await fetch(importUrl(id), { method: "POST", headers: auth(), body: form }));
   } catch {
-    return { ok: false, status: 0, error: FAILED };
+    return { ok: false, status: 0, error: failed() };
   }
 }
 
@@ -73,11 +73,11 @@ export async function fetchCardText(url: string): Promise<Answer<string>> {
     const res = await fetch(url, { headers: auth() });
     if (!res.ok) {
       const out = await res.json().catch(() => null);
-      return { ok: false, status: res.status, error: typeof out?.message === "string" ? out.message : FAILED };
+      return { ok: false, status: res.status, error: typeof out?.message === "string" ? out.message : failed() };
     }
     return { ok: true, data: await res.text() };
   } catch {
-    return { ok: false, status: 0, error: FAILED };
+    return { ok: false, status: 0, error: failed() };
   }
 }
 

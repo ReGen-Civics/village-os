@@ -22,45 +22,45 @@ export default function FooterJoin({ storyShown, footerName, commerce, crowdpool
         {storyShown("/investor") && (
           <li>
             <Link href="/investor" className={LINK}>
-              {footerName("/investor", "Investor")}
+              {footerName("/investor", "Investor")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
             </Link>
           </li>
         )}
         {storyShown("/steward") && (
           <li>
             <Link href="/steward" className={LINK}>
-              {footerName("/steward", "Village Steward")}
+              {footerName("/steward", "Village Steward")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
             </Link>
           </li>
         )}
         {storyShown("/resident") && (
           <li>
             <Link href="/resident" className={LINK}>
-              {footerName("/resident", "Resident")}
+              {footerName("/resident", "Resident")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
             </Link>
           </li>
         )}
         {storyShown("/prosperity") && (
           <li>
             <Link href="/prosperity" className={LINK}>
-              {footerName("/prosperity", "Prosperity Creator")}
+              {footerName("/prosperity", "Prosperity Creator")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
             </Link>
           </li>
         )}
         {storyShown("/visit") && (
           <li>
             <Link href="/visit" className={LINK}>
-              {footerName("/visit", "Plan a Visit")}
+              {footerName("/visit", "Plan a Visit")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
             </Link>
           </li>
         )}
         {/* Work with us: the four ways to build, top of /roles, and the partner form (the lead, 23 Nov 2026). */}
-        <li><Link href="/roles#four-ways" className={LINK} data-footer-four-ways="">{footerName("/work-with-us", "Work With Us")}</Link></li>
+        <li><Link href="/roles#four-ways" className={LINK} data-footer-four-ways="">{footerName("/work-with-us", "Work With Us")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}</Link></li>
         <li><Link href="/partner" className={LINK}>{t({ message: "Become a partner", context: "four ways to build: a partnership" })}</Link></li>
         {storyShown("/opportunities") && (
           <li>
             <Link href="/opportunities" className={LINK}>
-              {footerName("/opportunities", "Business Opportunities")}
+              {footerName("/opportunities", "Business Opportunities")}{/* i18n-ok: key, translated at draw time by footerName (navWord, config/navWords.ts) */}
             </Link>
           </li>
         )}

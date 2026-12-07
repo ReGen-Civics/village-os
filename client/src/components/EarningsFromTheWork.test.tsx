@@ -10,6 +10,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { i18n } from "@lingui/core";
+
+i18n.load("en", {});
+i18n.activate("en");
 
 const ctl = vi.hoisted(() => ({ org: null as unknown, orgOk: true, roleName: "" }));
 

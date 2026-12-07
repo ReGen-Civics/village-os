@@ -20,12 +20,13 @@ import { useEffect, useState } from "react";
 import { authToken } from "@/lib/gameApi";
 import { KIND_WORDS, type KindView, type PreferencesView } from "@shared/comms/preferences";
 import type { PermissionKind } from "@shared/comms/kinds";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 /** The kinds this section offers. Notification emails have their own switches above. */
 const SHOWN: readonly PermissionKind[] = ["events", "paths", "letters"];
 
 export default function EmailFromVillage() {
+  const { t } = useLingui();
   const [view, setView] = useState<PreferencesView | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -53,7 +54,8 @@ export default function EmailFromVillage() {
     const body = res ? await res.json().catch(() => null) : null;
     setBusy(false);
     if (!res?.ok || !body?.view) {
-      setNote(`${String(body?.error ?? "That did not reach the village.")} This setting is unchanged.`);
+      const said = String(body?.error ?? t({ message: "That did not reach the village.", context: "account settings, email from the village, when a change did not arrive" }));
+      setNote(t({ message: `${said} This setting is unchanged.`, context: "account settings, email from the village, a refused change leaves the setting as it was" }));
       return;
     }
     setView(body.view);
@@ -70,7 +72,7 @@ export default function EmailFromVillage() {
       </Trans></h3>
       {quiet ? (
         <p className="text-xs text-muted-foreground mb-2">
-          {view.blocked ? view.blocked.sentence : "You asked us to stop every email to this address."}
+          {view.blocked ? view.blocked.sentence : t({ message: "You asked us to stop every email to this address.", context: "account settings, email from the village, when the member stopped all email" })}
         </p>
       ) : (
         <div className="space-y-1 mb-2">
@@ -101,7 +103,7 @@ export default function EmailFromVillage() {
       )}
       {link && (
         <a href={link} className="text-sm text-foreground underline underline-offset-2">
-          {view.stopped ? "Start your email again" : view.blocked ? "Your email choices" : "Every kind of email, a pause, and stop everything"}
+          {view.stopped ? t({ message: "Start your email again", context: "account settings, email from the village, link to the page where email is started again" }) : view.blocked ? t({ message: "Your email choices", context: "account settings, email from the village, link to the email choices page" }) : t({ message: "Every kind of email, a pause, and stop everything", context: "account settings, email from the village, link to the page with every email choice" })}
         </a>
       )}
     </section>

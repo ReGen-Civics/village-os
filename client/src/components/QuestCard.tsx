@@ -30,6 +30,8 @@ import { PlantGlyph } from "@/components/openWork/StatusMark";
 import { useStatusWords } from "@/components/openWork/statusWords";
 import { usePlaceWords } from "@/components/openWork/placeWords";
 import { useLingui, Trans } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 import { Gauge, MapPin, Target } from "lucide-react";
 import { questFit, type QuestFit } from "@shared/commitment";
 import ExampleStamp from "@/components/openWork/ExampleStamp";
@@ -56,10 +58,10 @@ export const difficultyColors: Record<string, string> = {
   Advanced: "border border-border bg-muted text-foreground",
 };
 
-const CLAIM_CHIP: Record<string, { label: string; cls: string }> = {
-  claimed: { label: "In progress", cls: "bg-notice text-background" },
-  submitted: { label: "Turned in", cls: "bg-card text-foreground" },
-  consented: { label: "Complete", cls: "bg-open text-background" },
+const CLAIM_CHIP: Record<string, { label: MessageDescriptor; cls: string }> = {
+  claimed: { label: msg({ message: "In progress", context: "quest card, claim chip" }), cls: "bg-notice text-background" },
+  submitted: { label: msg({ message: "Turned in", context: "quest card, claim chip" }), cls: "bg-card text-foreground" },
+  consented: { label: msg({ message: "Complete", context: "quest card, claim chip" }), cls: "bg-open text-background" },
 };
 
 export function QuestPoster({
@@ -131,7 +133,7 @@ export default function QuestCard({
   /** What the reader says they can give now (0383), or null. The card says whether the quest fits it, for them alone. */
   memberPct?: number | null;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const Icon = iconFor(quest.icon);
   // The status mark: seed (open), sprout (underway), flower (done this moon),
   // from the village's own life signs (lib/questStatus.ts). It describes the
@@ -185,7 +187,7 @@ export default function QuestCard({
           )}
           {chip && (
             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${chip.cls}`}>
-              {chip.label}
+              {i18n._(chip.label)}
             </span>
           )}
         </div>

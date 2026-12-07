@@ -106,13 +106,13 @@ export default function CommunityCalendarCard({ signedIn }: { signedIn: boolean 
         }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) say(d?.error ?? "That did not work");
+      if (!res.ok) say(d?.error ?? t({ message: "That did not work", context: "community calendar card, an action did not work" }));
       else {
-        say(d.pendingApproval ? "Sent to the crew for the public calendar." : "On your calendar.");
+        say(d.pendingApproval ? t({ message: "Sent to the crew for the public calendar.", context: "community calendar card, after posting to the public layer" }) : t({ message: "On your calendar.", context: "community calendar card, after posting to your own layer" }));
         setPost(EMPTY_POST);
         load();
       }
-    } catch { say("That did not work"); }
+    } catch { say(t({ message: "That did not work", context: "community calendar card, an action did not work" })); }
     setBusy(null);
   };
 
@@ -131,9 +131,9 @@ export default function CommunityCalendarCard({ signedIn }: { signedIn: boolean 
         }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) say(d?.error ?? "That did not work");
-      else { say("Your window is on the calendar."); setMeetMe(EMPTY_WINDOW); setWindows(d.windows ?? []); }
-    } catch { say("That did not work"); }
+      if (!res.ok) say(d?.error ?? t({ message: "That did not work", context: "community calendar card, an action did not work" }));
+      else { say(t({ message: "Your window is on the calendar.", context: "community calendar card, after opening a meet-me window" })); setMeetMe(EMPTY_WINDOW); setWindows(d.windows ?? []); }
+    } catch { say(t({ message: "That did not work", context: "community calendar card, an action did not work" })); }
     setBusy(null);
   };
 
@@ -143,7 +143,7 @@ export default function CommunityCalendarCard({ signedIn }: { signedIn: boolean 
     const res = await fetch(`/api/events/meet-me/${id}`, { method: "DELETE", headers: headers() }).catch(() => null);
     const wrong = actionError({ ok: !!res?.ok, error: null });
     if (wrong) { say(wrong); return; }
-    say("Window closed.");
+    say(t({ message: "Window closed.", context: "community calendar card, after closing a meet-me window" }));
     setWindows((w) => w.filter((x) => x.id !== id));
   };
 
@@ -156,14 +156,19 @@ export default function CommunityCalendarCard({ signedIn }: { signedIn: boolean 
         body: JSON.stringify({ occurrenceKey: g.occurrenceKey || undefined }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) say(d?.error ?? "That did not work");
+      if (!res.ok) say(d?.error ?? t({ message: "That did not work", context: "community calendar card, an action did not work" }));
       // 0092: a queue place at a priced gathering costs what a seat costs, so
       // it says so. The alternative is a member finding the movement in their
       // ledger and having to work out what it was for.
-      else if (d?.charged > 0) say(`You are number ${d.position} in line. ${d.charged} ${d.tokenName} held, returned if you leave or it comes off.`);
-      else say(`You are number ${d.position} in line.`);
+      else if (d?.charged > 0) {
+        const { position, charged, tokenName } = d;
+        say(t({ message: `You are number ${position} in line. ${charged} ${tokenName} held, returned if you leave or it comes off.`, context: "community calendar card, joined the line at a priced gathering: a hold was taken" }));
+      } else {
+        const { position } = d;
+        say(t({ message: `You are number ${position} in line.`, context: "community calendar card, joined the line" }));
+      }
       load();
-    } catch { say("That did not work"); }
+    } catch { say(t({ message: "That did not work", context: "community calendar card, an action did not work" })); }
     setBusy(null);
   };
 
@@ -177,8 +182,9 @@ export default function CommunityCalendarCard({ signedIn }: { signedIn: boolean 
     const wrong = actionError({ ok: !!res?.ok, error: null });
     const d = res?.ok ? await res.json().catch(() => ({})) : {};
     // 0092: naming the refund is the whole point of getting the refund right.
-    const back = d?.refunded > 0 ? ` ${d.refunded} ${d.tokenName} back.` : "";
-    say(wrong ?? `You left the line.${back}`);
+    const { refunded, tokenName } = d ?? {};
+    const back = refunded > 0 ? t({ message: ` ${refunded} ${tokenName} back.`, context: "community calendar card, after leaving the line: what was returned" }) : "";
+    say(wrong ?? t({ message: `You left the line.${back}`, context: "community calendar card, after leaving the line" }));
     load();
   };
 
@@ -203,11 +209,11 @@ export default function CommunityCalendarCard({ signedIn }: { signedIn: boolean 
         body: JSON.stringify({ occurrenceKey: g.occurrenceKey || undefined }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) say(d?.error ?? "That did not work");
-      else say("It is yours.");
+      if (!res.ok) say(d?.error ?? t({ message: "That did not work", context: "community calendar card, an action did not work" }));
+      else say(t({ message: "It is yours.", context: "community calendar card, after taking a slot" }));
       setSlotsFor(null);
       await toggleSlots(g);
-    } catch { say("That did not work"); }
+    } catch { say(t({ message: "That did not work", context: "community calendar card, an action did not work" })); }
     setBusy(null);
   };
 
@@ -224,7 +230,7 @@ export default function CommunityCalendarCard({ signedIn }: { signedIn: boolean 
       headers: headers(),
     }).catch(() => null);
     const wrong = actionError({ ok: !!res?.ok, error: null });
-    say(wrong ?? "Given back.");
+    say(wrong ?? t({ message: "Given back.", context: "community calendar card, after giving a slot back" }));
     setSlotsFor(null);
     await toggleSlots(g);
   };
@@ -243,7 +249,7 @@ export default function CommunityCalendarCard({ signedIn }: { signedIn: boolean 
           <Trans context="CommunityCalendarCard, span"><CalendarPlus className="h-4 w-4" aria-hidden="true" />
           Your calendar: post, meet, bring
         </Trans></span>
-        <span className="text-xs text-muted-foreground">{open ? "Hide" : "Show"}</span>
+        <span className="text-xs text-muted-foreground">{open ? t({ message: "Hide", context: "community calendar card, collapse the card" }) : t({ message: "Show", context: "community calendar card, expand the card" })}</span>
       </button>
 
       {open && (
@@ -276,8 +282,8 @@ export default function CommunityCalendarCard({ signedIn }: { signedIn: boolean 
               <div>
                 <label className={label} htmlFor="cc-layer"><Trans context="CommunityCalendarCard, label">Where it shows</Trans></label>
                 <select id="cc-layer" value={post.layer} onChange={(e) => setPost({ ...post, layer: e.target.value })} className={`${input} bg-background`}>
-                  <option value="private">My calendar only</option>
-                  <option value="public">Ask for the public calendar</option>
+                  <option value="private">{t({ message: "My calendar only", context: "community calendar card, where a post shows: your own layer" })}</option>
+                  <option value="public">{t({ message: "Ask for the public calendar", context: "community calendar card, where a post shows: the public layer" })}</option>
                 </select>
               </div>
               <div>
@@ -287,7 +293,7 @@ export default function CommunityCalendarCard({ signedIn }: { signedIn: boolean 
             </div>
             <button type="button" onClick={submitPost} disabled={busy === "post" || !post.title.trim() || !post.startsAt}
               className="mt-3 px-4 py-2 bg-teal-deep text-white rounded-lg text-xs font-medium disabled:opacity-50">
-              {busy === "post" ? "Saving..." : post.layer === "public" ? "Send to the crew" : "Put it on my calendar"}
+              {busy === "post" ? t({ message: "Saving...", context: "community calendar card, a post is saving" }) : post.layer === "public" ? t({ message: "Send to the crew", context: "community calendar card, post button for the public layer" }) : t({ message: "Put it on my calendar", context: "community calendar card, post button for your own layer" })}
             </button>
             {pending.length > 0 && (
               <ul className="mt-3 space-y-1">
@@ -323,14 +329,14 @@ export default function CommunityCalendarCard({ signedIn }: { signedIn: boolean 
               <div>
                 <label className={label} htmlFor="mm-layer"><Trans context="CommunityCalendarCard, label">Who sees it</Trans></label>
                 <select id="mm-layer" value={meetMe.layer} onChange={(e) => setMeetMe({ ...meetMe, layer: e.target.value })} className={`${input} bg-background`}>
-                  <option value="village">The village</option>
-                  <option value="private">Only me</option>
+                  <option value="village">{t({ message: "The village", context: "community calendar card, who sees a meet-me window: the village" })}</option>
+                  <option value="private">{t({ message: "Only me", context: "community calendar card, who sees a meet-me window: only you" })}</option>
                 </select>
               </div>
             </div>
             <button type="button" onClick={submitWindow} disabled={busy === "meet-me" || !meetMe.startsAt || !meetMe.endsAt}
               className="mt-3 px-4 py-2 bg-teal-deep text-white rounded-lg text-xs font-medium disabled:opacity-50">
-              {busy === "meet-me" ? "Saving..." : "Open the window"}
+              {busy === "meet-me" ? t({ message: "Saving...", context: "community calendar card, a meet-me window is saving" }) : t({ message: "Open the window", context: "community calendar card, meet-me button" })}
             </button>
             {windows.length > 0 && (
               <ul className="mt-3 space-y-1.5">
@@ -338,7 +344,7 @@ export default function CommunityCalendarCard({ signedIn }: { signedIn: boolean 
                   <li key={w.id} className="flex items-center justify-between gap-2 text-xs">
                     <span className="min-w-0 truncate text-muted-foreground">
                       <span className="text-foreground">{new Date(w.startsAt).toLocaleString()}</span>
-                      {w.place ? `, ${w.place}` : ""}{w.layer === "private" ? " (only you)" : ""}
+                      {w.place ? `, ${w.place}` : ""}{w.layer === "private" ? t({ message: " (only you)", context: "community calendar card, a meet-me window only you can see" }) : ""}
                     </span>
                     <button type="button" onClick={() => closeWindow(w.id)}
                       className="px-2 py-1 border border-border rounded-lg hover:bg-muted shrink-0"><Trans context="CommunityCalendarCard, button">Close it</Trans></button>
@@ -403,7 +409,7 @@ export default function CommunityCalendarCard({ signedIn }: { signedIn: boolean 
                         <button type="button" onClick={() => toggleSlots(g)}
                           className="w-full flex items-center justify-between gap-2 px-2 py-1.5 border border-border rounded-lg hover:bg-muted text-left">
                           <span className="min-w-0 truncate text-foreground">{g.title}</span>
-                          <span className="text-muted-foreground shrink-0">{slotsFor === key ? "Hide" : "What it needs"}</span>
+                          <span className="text-muted-foreground shrink-0">{slotsFor === key ? t({ message: "Hide", context: "community calendar card, collapse what a gathering needs" }) : t({ message: "What it needs", context: "community calendar card, expand what a gathering needs" })}</span>
                         </button>
                         {slotsFor === key && (
                           <ul className="mt-1.5 ml-2 space-y-1">
@@ -414,7 +420,7 @@ export default function CommunityCalendarCard({ signedIn }: { signedIn: boolean 
                                   <span className="text-foreground">{s.label}</span>
                                   <span className="text-muted-foreground"> <Trans context="CommunityCalendarCard, span">({s.kind}, {s.takenCount} of {s.needed})</Trans></span>
                                   {s.names && s.names.length > 0 && (
-                                    <span className="text-muted-foreground"> {s.names.map((n) => n.name ?? "a member who has since left").join(", ")}</span>
+                                    <span className="text-muted-foreground"> {s.names.map((n) => n.name ?? t({ message: "a member who has since left", context: "community calendar card, a slot taker who is gone" })).join(", ")}</span>
                                   )}
                                 </span>
                                 {s.mine ? (

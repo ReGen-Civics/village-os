@@ -171,7 +171,7 @@ export default function VoicesHero({ onExamples }: { onExamples?: (shown: boolea
               <figcaption className="mt-3">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-notice/40 bg-notice/10 px-2.5 py-0.5 text-[10px] uppercase tracking-[0.14em] text-notice">
                   <span aria-hidden="true" className="inline-block h-1 w-1 rounded-full bg-notice" />
-                  Example
+                  <Trans context="voices hero, chip marking an example voice">Example</Trans>
                 </span>
               </figcaption>
             )}

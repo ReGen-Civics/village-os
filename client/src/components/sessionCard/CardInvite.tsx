@@ -39,27 +39,34 @@ import { publishCards, useSharedCards } from "./sharedCards";
 import { readCards } from "@/lib/sessionCardApi";
 import { useGuideName } from "@/hooks/useGuideName";
 import { fillGuideName } from "@shared/guideName";
-import { Trans } from "@lingui/react/macro";
+// A value import of the runtime, so the build compiles these messages (client/src/config/navWords.ts says why).
+import { i18n as appI18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { live } from "@/components/seasonPlaces/liveWords";
 
-export const INVITE_WORDS = {
-  title: "A card is on the table",
-  lede: "The room pulled a card. It reads today's sky and the Gene Keys and Human Design lines of everyone who says yes. Would you like to be read too?",
-  turnsOn: "Saying yes turns on:",
+const INVITE_MSGS = {
+  title: msg({ message: "A card is on the table", context: "session card, the invitation to be read: title" }),
+  lede: msg({ message: "The room pulled a card. It reads today's sky and the Gene Keys and Human Design lines of everyone who says yes. Would you like to be read too?", context: "session card, the invitation to be read: lede" }),
+  turnsOn: msg({ message: "Saying yes turns on:", context: "session card, the invitation to be read: turns on" }),
   consent: {
-    show: "Your lines are shown on your profile, in your circle and on your role applications.",
+    show: msg({ message: "Your lines are shown on your profile, in your circle and on your role applications.", context: "session card, the invitation to be read: one thing saying yes turns on, the lines shown" }),
     // `{name}` is the village's own guide (shared/guideName.ts), never another village's.
-    maia: "{name} may use your lines, to shape what it suggests and to weave the card.",
-    cards: "Session cards read you. Your own line is private to you until you share it with the room.",
+    maia: msg({ message: "{name} may use your lines, to shape what it suggests and to weave the card.", context: "session card, the invitation to be read: one thing saying yes turns on, the guide may use the lines, said with the guide's name" }),
+    cards: msg({ message: "Session cards read you. Your own line is private to you until you share it with the room.", context: "session card, the invitation to be read: one thing saying yes turns on, session cards read the member" }),
   },
-  nextCard: "You are read from the next card. This one stays as it was pulled.",
-  change: "You can change any of these in your Gene Keys controls.",
-  yes: "Yes, read me",
-  notToday: "Not today",
-  done: "You are in. The next card reads you too.",
-  noLines: "The room pulled a card. It reads today's sky and the Gene Keys and Human Design lines of everyone who says yes. Find yours, and your own Sun and Moon signs, in a few minutes, then come back to this room.",
-  findLines: "Find my Gene Keys, Human Design and astrology",
-  birth: "Your birth details never leave this device.",
-} as const;
+  nextCard: msg({ message: "You are read from the next card. This one stays as it was pulled.", context: "session card, the invitation to be read: next card" }),
+  change: msg({ message: "You can change any of these in your Gene Keys controls.", context: "session card, the invitation to be read: change" }),
+  yes: msg({ message: "Yes, read me", context: "session card, the invitation to be read: yes" }),
+  notToday: msg({ message: "Not today", context: "session card, the invitation to be read: not today" }),
+  done: msg({ message: "You are in. The next card reads you too.", context: "session card, the invitation to be read: done" }),
+  noLines: msg({ message: "The room pulled a card. It reads today's sky and the Gene Keys and Human Design lines of everyone who says yes. Find yours, and your own Sun and Moon signs, in a few minutes, then come back to this room.", context: "session card, the invitation to be read: no lines" }),
+  findLines: msg({ message: "Find my Gene Keys, Human Design and astrology", context: "session card, the invitation to be read: find lines" }),
+  birth: msg({ message: "Your birth details never leave this device.", context: "session card, the invitation to be read: birth" }),
+};
+
+/** The words, drawn when read. A `{name}` stays literal for `fillGuideName` to fill (liveWords.ts). */
+export const INVITE_WORDS = live(INVITE_MSGS, appI18n, { name: "{name}" });
 
 const seenKey = (sessionId: number) => `session-card-invite:${sessionId}`;
 
@@ -108,6 +115,7 @@ export default function CardInvite({ view }: { view: SessionView }) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const { t } = useLingui();
 
   if (!live || closed || !shouldAsk(answer)) return null;
   const noLines = answer!.notRead === "no-lines";
@@ -131,7 +139,7 @@ export default function CardInvite({ view }: { view: SessionView }) {
       // Read the room's cards again now, not at the next poll, so the card on the table stops saying why they were not read.
       readCards(view.id).then((a) => publishCards(view.id, a), () => {});
     } catch (e) {
-      setProblem(e instanceof GeneKeysRefusal ? e.message : "That did not save. Try again.");
+      setProblem(e instanceof GeneKeysRefusal ? e.message : t({ message: "That did not save. Try again.", context: "session card invitation: saving the member's yes failed" }));
     } finally {
       setBusy(false);
     }

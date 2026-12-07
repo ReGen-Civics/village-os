@@ -54,10 +54,11 @@ export function MoonPromise({
   quiet: boolean;
   onNext: () => void;
 }) {
+  const { t } = useLingui();
   const [filled, setFilled] = useState(false);
   useEffect(() => {
-    const t = window.setTimeout(() => setFilled(true), 300);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setFilled(true), 300);
+    return () => window.clearTimeout(timer);
   }, []);
   const row = (label: string, width: string, colour: string, value: string) => (
     <div className="grid grid-cols-[90px_1fr_46px] items-center gap-2 text-xs">
@@ -76,7 +77,7 @@ export function MoonPromise({
           <Bubble
             key="moon"
             who={who}
-            text="One last thing, and it matters. The goals you set guide us, and we'll make real progress on them. But this is an early village and it changes fast. So you're paid for what you truly got done."
+            text={t({ message: "One last thing, and it matters. The goals you set guide us, and we'll make real progress on them. But this is an early village and it changes fast. So you're paid for what you truly got done.", context: "companion welcome, what the companion says about being paid for what got done" })}
             speak={speak}
             quiet={quiet}
           />
@@ -89,9 +90,9 @@ export function MoonPromise({
         <p className="m-0 text-xs text-muted-foreground">
           <Trans context="companion welcome">An example moon:</Trans>
         </p>
-        {row("Goal tasks", "80%", "var(--color-dash-gold)", "4 of 5")}
-        {row("Extra tasks the village needed", "45%", "var(--color-dash-thanks)", "+3")}
-        {row("Your invoice", "100%", "var(--color-dash-voice)", "All 7")}
+        {row(t({ message: "Goal tasks", context: "companion welcome, example moon, row label" }), "80%", "var(--color-dash-gold)", t({ message: "4 of 5", context: "companion welcome, example moon, goal tasks value" }))}
+        {row(t({ message: "Extra tasks the village needed", context: "companion welcome, example moon, row label" }), "45%", "var(--color-dash-thanks)", "+3")}
+        {row(t({ message: "Your invoice", context: "companion welcome, example moon, row label" }), "100%", "var(--color-dash-voice)", t({ message: "All 7", context: "companion welcome, example moon, invoice value" }))}
       </div>
       <div className="cw-fade rounded-[14px] border border-dash-edge bg-dash-raised px-3.5 py-3 text-[15px] text-foreground">
         <p className="m-0">

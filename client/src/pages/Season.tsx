@@ -29,6 +29,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
+import { i18n } from "@lingui/core";
 import { Trans, useLingui } from "@lingui/react/macro";
 import Layout from "@/components/Layout";
 import { SignInDoors } from "@/components/modules/ModuleGate";
@@ -457,17 +458,17 @@ export default function Season() {
                     <section
                       id="goals"
                       className={CARD}
-                      aria-label={MY_SEASON_WORDS.commonsHeading}
+                      aria-label={i18n._(MY_SEASON_WORDS.commonsHeading)}
                     >
                       <CommonsPanel
                         goals={goals}
                         head={
                           <>
                             <p className={EYEBROW}>
-                              {MY_SEASON_WORDS.commonsEyebrow}
+                              {i18n._(MY_SEASON_WORDS.commonsEyebrow)}
                             </p>
                             <h2 className="mt-2 font-display text-2xl text-card-foreground">
-                              {MY_SEASON_WORDS.commonsHeading}
+                              {i18n._(MY_SEASON_WORDS.commonsHeading)}
                             </h2>
                             <p className={`mt-2 ${HINT}`}>
                               <Trans context="season page">

@@ -18,6 +18,8 @@ import { playMoment } from "@/lib/sound";
 import { onProfileRefresh } from "@/lib/profileRefresh";
 import { formatTokenGrouped } from "@/lib/tokenAmount";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 
 /**
  * S4: the member's journey in numbers, over three live endpoints that had no
@@ -92,6 +94,7 @@ function prettySource(s: string): string {
  * `claimMoment` then holds it to once ever for that entry.
  */
 function useGratitudeBloom(): { name: string; message: string } | null {
+  const { t } = useLingui();
   const [bloom, setBloom] = useState<{ name: string; message: string } | null>(null);
 
   useEffect(() => {
@@ -100,7 +103,7 @@ function useGratitudeBloom(): { name: string; message: string } | null {
       if (!live || !data) return;
       const newest = (data.received ?? []).find((g: any) => g?.kind !== "heart");
       if (!newest?.id || !claimMoment(`gratitude:${newest.id}`)) return;
-      setBloom({ name: String(newest.fromName ?? "Someone"), message: String(newest.message ?? "") });
+      setBloom({ name: String(newest.fromName ?? t({ message: "Someone", context: "profile journey, name of a member who thanked you, when it is not known" })), message: String(newest.message ?? "") });
       playMoment("gratitude", "tap");
     });
     return () => {
@@ -188,10 +191,11 @@ function TheSigning({ signing }: { signing?: MembershipSigning | null }) {
 }
 
 function FirstTimes({ firsts }: { firsts?: { vote?: string | null; objection?: string | null; seat?: string | null } | null }) {
+  const { t } = useLingui();
   const rows = [
-    { key: "vote", label: "The first time you voted", at: firsts?.vote },
-    { key: "objection", label: "The first objection you named", at: firsts?.objection },
-    { key: "seat", label: "The first role you held", at: firsts?.seat },
+    { key: "vote", label: t({ message: "The first time you voted", context: "profile journey, a first, shown with its date" }), at: firsts?.vote },
+    { key: "objection", label: t({ message: "The first objection you named", context: "profile journey, a first, shown with its date" }), at: firsts?.objection },
+    { key: "seat", label: t({ message: "The first role you held", context: "profile journey, a first, shown with its date" }), at: firsts?.seat },
   ].filter((r) => !!r.at);
   if (rows.length === 0) return null;
   return (
@@ -216,13 +220,13 @@ function FirstTimes({ firsts }: { firsts?: { vote?: string | null; objection?: s
 
 /** The three reads, in the order they are drawn. */
 const SECTIONS = [
-  { key: "prog", path: "/api/game/progression", label: "Your Progression" },
-  { key: "flows", path: "/api/game/gratitude/flows", label: "Recognition Flows" },
-  { key: "ledger", path: "/api/game/ledger", label: "Where It Came From" },
+  { key: "prog", path: "/api/game/progression", label: msg({ message: "Your Progression", context: "profile journey, name of a section, listed when it fails to load" }) },
+  { key: "flows", path: "/api/game/gratitude/flows", label: msg({ message: "Recognition Flows", context: "profile journey, name of a section, listed when it fails to load" }) },
+  { key: "ledger", path: "/api/game/ledger", label: msg({ message: "Where It Came From", context: "profile journey, name of a section, listed when it fails to load" }) },
 ] as const;
 
 export default function ProfileJourney() {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [prog, setProg] = useState<any | null>(null);
   const [flows, setFlows] = useState<any | null>(null);
   const [ledger, setLedger] = useState<any | null>(null);
@@ -230,7 +234,7 @@ export default function ProfileJourney() {
   const blooming = useMomentWindow(bloom !== null);
   const [settled, setSettled] = useState(false);
   /** Which of the three did not come back. Named, so the page can say so. */
-  const [failed, setFailed] = useState<string[]>([]);
+  const [failed, setFailed] = useState<MessageDescriptor[]>([]);
   const tokenNameLower = useTokenNameLower();
 
   /**
@@ -281,6 +285,8 @@ export default function ProfileJourney() {
     );
   }
 
+  const failedList = failed.map((d) => i18n._(d)).join(", ");
+  const fromName = bloom?.name ?? "";
   // Nothing landed and nothing failed: a reader with no session. Silence is
   // the right answer for that one, and only that one.
   if (!prog && !flows && !ledger && failed.length === 0) return null;
@@ -302,7 +308,7 @@ export default function ProfileJourney() {
           className="rounded-2xl border border-border bg-muted px-5 py-4 text-sm text-muted-foreground"
         >
           <p>
-            Could not load: {failed.join(", ")}. The rest of your journey is below.{" "}
+            <Trans context="profile journey, lists the sections that failed to load">Could not load: {failedList}. The rest of your journey is below.</Trans>{" "}
             <button
               type="button"
               onClick={() => load()}
@@ -388,7 +394,7 @@ export default function ProfileJourney() {
                   kind="blossom"
                   intensity="moment"
                   size={64}
-                  message={`${bloom.name} thanked you.`}
+                  message={t({ message: `${fromName} thanked you.`, context: "profile journey, celebration when a member thanks you" })}
                 />
               </span>
             )}
@@ -435,7 +441,7 @@ export default function ProfileJourney() {
                       none. The old id in its place would be a leak, and a
                       blank span would read as a rendering fault.
                     */}
-                    <span className="text-muted-foreground text-xs">{villageMoonLabel(c.moon) || "Moon not known"}</span>
+                    <span className="text-muted-foreground text-xs">{villageMoonLabel(c.moon) || t({ message: "Moon not known", context: "profile journey, a row whose moon this build cannot place" })}</span>
                     <span className="text-card-foreground">
                       <Trans context="ProfileJourney, span">{c.received} received · {c.distinctSenders} sender{c.distinctSenders === 1 ? "" : "s"}</Trans>
                     </span>
@@ -461,7 +467,7 @@ export default function ProfileJourney() {
           </div>
           <p className="text-sm text-muted-foreground mb-5">
             {/* Every token, not only recognition: End of Moon equity lands here too (launch rehearsal F10). */}
-            Every movement on your account, from the ledger itself.
+            <Trans context="profile journey, line under the ledger heading">Every movement on your account, from the ledger itself.</Trans>
           </p>
           {(ledger.entries ?? []).length === 0 ? (
             <p className="text-sm text-muted-foreground">

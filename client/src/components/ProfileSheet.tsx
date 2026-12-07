@@ -21,7 +21,7 @@ import { m } from "framer-motion";
 import { authToken } from "@/lib/gameApi";
 import { useTokenName } from "@/hooks/useTokenNames";
 import { formatTokenGrouped } from "@/lib/tokenAmount";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -49,8 +49,9 @@ const card = "bg-card rounded-2xl shadow-lg p-8";
 const heading = "text-2xl font-display font-bold text-card-foreground mb-6";
 
 export default function ProfileSheet() {
+  const { t } = useLingui();
   const [sheet, setSheet] = useState<Sheet | null>(null);
-  const tokenName = useTokenName("Recognition");
+  const tokenName = useTokenName("Recognition"); // i18n-ok: token kind key
 
   useEffect(() => {
     fetch("/api/me/profile", { headers: headers() })
@@ -64,6 +65,8 @@ export default function ProfileSheet() {
   const standing = sheet.standing ?? [];
   const party = sheet.party ?? [];
   const g = sheet.gratitude;
+  const received = g?.receivedThisSeason;
+  const given = g?.givenThisSeason;
   const a = sheet.allowance;
   // Somebody who has held nothing and thanked nobody is NEW, and a screenful of
   // zeros is the wrong first thing to tell them. The whole block stays away
@@ -100,16 +103,16 @@ export default function ProfileSheet() {
           <h2 className={heading}>{tokenName}</h2>
           <p className="text-card-foreground">
             {g.receivedThisSeason === 0
-              ? "No thanks yet this season."
-              : `Thanked by ${g.receivedThisSeason} members this season.`}
+              ? t({ message: "No thanks yet this season.", context: "profile sheet, thanks card, none received" })
+              : t({ message: `Thanked by ${received} members this season.`, context: "profile sheet, thanks card, how many members thanked you" })}
           </p>
           {/* Given sits beside received, never beneath it. Generosity is a
               status axis here, and a sheet showing one number teaches members
               to collect instead of to notice each other. */}
           <p className="mt-1 text-card-foreground">
             {g.givenThisSeason === 0
-              ? "You have not thanked anyone yet this season."
-              : `You thanked ${g.givenThisSeason} members in return.`}
+              ? t({ message: "You have not thanked anyone yet this season.", context: "profile sheet, thanks card, none given" })
+              : t({ message: `You thanked ${given} members in return.`, context: "profile sheet, thanks card, how many members you thanked" })}
           </p>
           {/* The lifetime total moved to the vessel, which prints it WITH its
               scale. This line printed `lifetime` raw, the same minor-unit

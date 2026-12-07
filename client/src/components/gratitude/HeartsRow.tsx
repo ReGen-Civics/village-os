@@ -54,9 +54,12 @@
  * measures, so none of them is a new colour on the night ground.
  */
 import type { ReactElement } from "react";
+import { msg, plural } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
+import type { I18n, MessageDescriptor } from "@lingui/core";
 
 /** lucide-react's `heart` path, inlined: this draws dozens at a time. */
-const HEART_D =
+const HEART_D = // i18n-ok: an SVG path, not words
   "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z";
 
 /**
@@ -75,9 +78,19 @@ const lapClass = (lap: number): string =>
   LAP_CLASS[((lap % LAP_CLASS.length) + LAP_CLASS.length) % LAP_CLASS.length] ?? LAP_CLASS[0];
 
 /** "the second time around", for a caption and for a screen reader. */
-const ORDINALS = ["", "second", "third", "fourth", "fifth"] as const;
-const timesAround = (lap: number): string =>
-  ORDINALS[lap] ?? `${lap + 1}th`;
+const ORDINALS: readonly (MessageDescriptor | "")[] = [
+  "",
+  msg({ message: "second", context: "hearts row, which time round the row, as in 'the second time round'" }),
+  msg({ message: "third", context: "hearts row, which time round the row, as in 'the third time round'" }),
+  msg({ message: "fourth", context: "hearts row, which time round the row, as in 'the fourth time round'" }),
+  msg({ message: "fifth", context: "hearts row, which time round the row, as in 'the fifth time round'" }),
+];
+const timesAround = (lap: number, i18n: I18n): string => {
+  const word = ORDINALS[lap];
+  if (word) return i18n._(word);
+  const nth = lap + 1;
+  return i18n._(msg({ message: `${nth}th`, context: "hearts row, a time round past the fifth, as in '6th time round'" }));
+};
 
 function Heart({ cls }: { cls: string }): ReactElement {
   return (
@@ -99,6 +112,7 @@ export default function HeartsRow({
   /** The most any one person may receive. */
   cap: number;
 }) {
+  const { t, i18n } = useLingui();
   // An allowance that holds nothing draws nothing. A row of zero hearts with a
   // caption about ceilings is noise on a page whose subject is gratitude.
   if (fullSends <= 0) return null;
@@ -109,6 +123,7 @@ export default function HeartsRow({
   // next one has not been started.
   const lap = Math.floor(people / fullSends);
   const filled = people % fullSends;
+  const nth = timesAround(lap, i18n);
   // What the slots behind the filling edge show: open on the first time round,
   // and the previous lap's colour on every one after, because those hearts
   // were genuinely earned and the row is being repainted over them.
@@ -139,9 +154,9 @@ export default function HeartsRow({
          * reconciled into one number, and neither may borrow the other's words.
          */
         aria-label={
-          `${people} ${people === 1 ? "person" : "people"} thanked this cycle. ` +
-          `You have ${fullSends} full ${fullSends === 1 ? "send" : "sends"} a cycle, at up to ${cap} each.` +
-          (lap > 0 ? ` This is the ${timesAround(lap)} time round the row.` : "")
+          t({ message: plural(people, { one: "# person thanked this cycle.", other: "# people thanked this cycle." }), context: "hearts row, spoken reading, how many were thanked" }) + " " +
+          t({ message: plural(fullSends, { one: `You have # full send a cycle, at up to ${cap} each.`, other: `You have # full sends a cycle, at up to ${cap} each.` }), context: "hearts row, spoken reading, the full sends in a cycle" }) +
+          (lap > 0 ? " " + t({ message: `This is the ${nth} time round the row.`, context: "hearts row, spoken reading, which time round the row" }) : "")
         }
       >
         {Array.from({ length: filled }, (_, i) => <Heart key={`f${i}`} cls={lapClass(lap)} />)}
@@ -157,10 +172,10 @@ export default function HeartsRow({
           said it at the one moment the row looks most like an achievement.
         */}
         {lap > 0 && filled === 0
-          ? `A full row: ${people} ${people === 1 ? "person" : "people"} thanked this cycle. Sending to more is fine, and the row starts over.`
+          ? t({ message: plural(people, { one: "A full row: # person thanked this cycle. Sending to more is fine, and the row starts over.", other: "A full row: # people thanked this cycle. Sending to more is fine, and the row starts over." }), context: "hearts row, caption when the row has just filled" })
           : lap > 0
-            ? `The ${timesAround(lap)} time round: more than ${fullSends} people this cycle. The row fills again, and each gift gets smaller as the circle widens.`
-            : `One heart, one person. An open heart is allowance you still hold, and leaving it open at the turn of the cycle costs you nothing.`}
+            ? t({ message: `The ${nth} time round: more than ${fullSends} people this cycle. The row fills again, and each gift gets smaller as the circle widens.`, context: "hearts row, caption on a later time round" })
+            : t({ message: "One heart, one person. An open heart is allowance you still hold, and leaving it open at the turn of the cycle costs you nothing.", context: "hearts row, caption on the first time round" })}
       </p>
     </div>
   );

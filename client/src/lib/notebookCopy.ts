@@ -6,6 +6,8 @@
  * Every read and write goes to server/routes/villageDocuments.ts; the shapes
  * are in docs/canvas-api.md.
  */
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import { authToken } from "@/lib/gameApi";
 import type { DocumentDraft } from "@shared/documentDraft";
 import type { DocumentStanding, DocumentSummary } from "@shared/villageDocuments";
@@ -75,41 +77,75 @@ export function refusal(status: number | null, error: unknown): string {
   return NOTEBOOK_WORDS.failed;
 }
 
+/**
+ * Each sentence is a getter, so a page that reads `NOTEBOOK_WORDS.heading` while it draws gets the words in the
+ * reader's language at that moment (a language switch redraws the page, which reads them again).
+ */
 export const NOTEBOOK_WORDS = {
-  heading: "Your notebook",
-  intro:
-    "Keep the documents your group works from beside the canvas: paste text, or add a Markdown, text, PDF or Word file. Text you add here can be searched and drafted from; a PDF or Word file is kept as it is.",
-  signIn: "Sign in to open your notebook.",
-  failed: "That did not work. Try again in a moment.",
-  unreachable: "That did not reach the server. Check the connection and try again.",
-  empty: "Nothing in your notebook yet.",
-  sharedHeading: "Shared with the village",
-  sharedEmpty: "The village has not shared any documents yet.",
-  decideHeading: "Waiting for your decision",
-  decideIntro:
-    "Their owners asked to share these with the village. You hold the village's story, so you can read them now. Adopt or decline each one on the canvas, in the Adopt frame of the block its owner named.",
-  shareIntro:
-    "Sharing puts this document in the village's notebook, where every member can read it, and in the canvas pack a member can take with them. Your ask goes to whoever holds the village's story, who adopts or declines it. While they decide, every member sees its title and your note on the block, and only they read the text.",
-  draftIntro:
-    "The words-only draft cuts the document at its headings and puts each part on the canvas block whose words it uses. It sends nothing anywhere. Nothing is filed until you choose what to file.",
-  exportHeading: "Take the canvas with you",
-  exportIntro:
-    "Four Markdown files: the canvas with the village's confirmed answers members can read and every reading, the resources picked, the documents the village shared, and your own private documents. They save to this device. Nothing kept to the administrators is in them, and neither are people, legal matters, land or red lines, nor who recorded each reading.",
-  geminiWarning:
-    "Uploading these files to a Gemini notebook sends everything in them to Google. Your private documents are in our-documents.md: take them out first if they should stay with you.",
-} as const;
+  get heading() {
+    return i18n._(msg({ message: "Your notebook", context: "notebook panel, heading" }));
+  },
+  get intro() {
+    return i18n._(msg({ message: "Keep the documents your group works from beside the canvas: paste text, or add a Markdown, text, PDF or Word file. Text you add here can be searched and drafted from; a PDF or Word file is kept as it is.", context: "notebook panel, intro under the heading" }));
+  },
+  get signIn() {
+    return i18n._(msg({ message: "Sign in to open your notebook.", context: "notebook panel, asked to sign in" }));
+  },
+  get failed() {
+    return i18n._(msg({ message: "That did not work. Try again in a moment.", context: "notebook panel, a request failed" }));
+  },
+  get unreachable() {
+    return i18n._(msg({ message: "That did not reach the server. Check the connection and try again.", context: "notebook panel, the server could not be reached" }));
+  },
+  get empty() {
+    return i18n._(msg({ message: "Nothing in your notebook yet.", context: "notebook panel, no documents yet" }));
+  },
+  get sharedHeading() {
+    return i18n._(msg({ message: "Shared with the village", context: "notebook panel, heading of the shared list" }));
+  },
+  get sharedEmpty() {
+    return i18n._(msg({ message: "The village has not shared any documents yet.", context: "notebook panel, nothing shared yet" }));
+  },
+  get decideHeading() {
+    return i18n._(msg({ message: "Waiting for your decision", context: "notebook panel, heading of the list waiting on a decision" }));
+  },
+  get decideIntro() {
+    return i18n._(msg({ message: "Their owners asked to share these with the village. You hold the village's story, so you can read them now. Adopt or decline each one on the canvas, in the Adopt frame of the block its owner named.", context: "notebook panel, intro of the list waiting on a decision" }));
+  },
+  get shareIntro() {
+    return i18n._(msg({ message: "Sharing puts this document in the village's notebook, where every member can read it, and in the canvas pack a member can take with them. Your ask goes to whoever holds the village's story, who adopts or declines it. While they decide, every member sees its title and your note on the block, and only they read the text.", context: "notebook document, what sharing does" }));
+  },
+  get draftIntro() {
+    return i18n._(msg({ message: "The words-only draft cuts the document at its headings and puts each part on the canvas block whose words it uses. It sends nothing anywhere. Nothing is filed until you choose what to file.", context: "notebook document, what the words-only draft does" }));
+  },
+  get exportHeading() {
+    return i18n._(msg({ message: "Take the canvas with you", context: "notebook panel, export heading" }));
+  },
+  get exportIntro() {
+    return i18n._(msg({ message: "Four Markdown files: the canvas with the village's confirmed answers members can read and every reading, the resources picked, the documents the village shared, and your own private documents. They save to this device. Nothing kept to the administrators is in them, and neither are people, legal matters, land or red lines, nor who recorded each reading.", context: "notebook panel, what the export holds" }));
+  },
+  get geminiWarning() {
+    return i18n._(msg({ message: "Uploading these files to a Gemini notebook sends everything in them to Google. Your private documents are in our-documents.md: take them out first if they should stay with you.", context: "notebook panel, warning before uploading to a notebook service" }));
+  },
+};
 
 /** How a document stands, as the list says it. */
 export const STANDING_SHORT: Record<DocumentStanding, string> = {
-  private: "Private",
-  "share-asked": "Asked to share",
-  shared: "Shared",
+  get private() {
+    return i18n._(msg({ message: "Private", context: "notebook list, how a document stands" }));
+  },
+  get "share-asked"() {
+    return i18n._(msg({ message: "Asked to share", context: "notebook list, how a document stands" }));
+  },
+  get shared() {
+    return i18n._(msg({ message: "Shared", context: "notebook list, how a document stands" }));
+  },
 };
 
 /** A size a person reads: characters for text, kilobytes or megabytes for a file. */
 export function sizeWords(kind: DocumentSummary["kind"], size: number): string {
   if (kind === "md" || kind === "txt" || kind === "paste") {
-    return `${size.toLocaleString("en-GB")} ${size === 1 ? "character" : "characters"}`;
+    return i18n._(msg({ message: plural(size, { one: "# character", other: "# characters" }), context: "notebook list, the size of a text document" }));
   }
   if (size >= 1024 * 1024) return `${(size / (1024 * 1024)).toFixed(1)} MB`;
   return `${Math.max(1, Math.round(size / 1024))} KB`;
@@ -125,11 +161,11 @@ export function dayWords(iso: string | null): string {
 
 /** What the export panel says about the last export. */
 export function exportStatusLine(s: ExportStatus | null): string {
-  if (!s || !s.lastExportAt) return "You have not taken the canvas with you yet.";
+  if (!s || !s.lastExportAt) return i18n._(msg({ message: "You have not taken the canvas with you yet.", context: "notebook export panel, no export yet" }));
   const when = dayWords(s.lastExportAt);
-  if (s.changedSince === true) return `Something has changed since your last export on ${when}. Export again to take the new version.`;
-  if (s.changedSince === false) return `Nothing has changed since your last export on ${when}.`;
-  return `Your last export was on ${when}.`;
+  if (s.changedSince === true) return i18n._(msg({ message: `Something has changed since your last export on ${when}. Export again to take the new version.`, context: "notebook export panel, the canvas changed since the last export" }));
+  if (s.changedSince === false) return i18n._(msg({ message: `Nothing has changed since your last export on ${when}.`, context: "notebook export panel, nothing changed since the last export" }));
+  return i18n._(msg({ message: `Your last export was on ${when}.`, context: "notebook export panel, the date of the last export" }));
 }
 
 /**

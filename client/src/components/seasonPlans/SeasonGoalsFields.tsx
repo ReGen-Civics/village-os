@@ -9,21 +9,27 @@
  * the finger loses nothing.
  */
 import { Plus, Trash2 } from "lucide-react";
+// A value import of the runtime, so the build compiles these messages (client/src/config/navWords.ts says why).
+import { i18n as appI18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import GrowingField from "@/components/form/GrowingField";
+import { live } from "@/components/seasonPlaces/liveWords";
 import { DONE_WHEN_MAX, HOW_IT_HELPS_MAX, SEASONAL_GOALS_LIMIT, SEASONAL_TITLE_MAX } from "@shared/seasonPlanWords";
 
-export const SEASON_GOALS_WORDS = {
-  servesHeading: "The season goals you serve",
-  servesLine: "Tick each goal your work this season helps.",
-  howItHelps: "How it helps",
-  howItHelpsFor: (goal: string) => `How it helps: ${goal}`,
-  seasonalHeading: "Seasonal goals",
-  seasonalLede: "One to three bigger goals for the whole season. Each moon's tasks build toward them.",
-  title: "Goal",
-  doneWhen: "Done when",
-  addGoal: "Add a seasonal goal",
-  removeGoal: (n: number) => `Remove seasonal goal ${n}`,
-} as const;
+const SEASON_GOALS_MSGS = {
+  servesHeading: msg({ message: "The season goals you serve", context: "season plan form, season goals: serves heading" }),
+  servesLine: msg({ message: "Tick each goal your work this season helps.", context: "season plan form, season goals: serves line" }),
+  howItHelps: msg({ message: "How it helps", context: "season plan form, season goals: how it helps" }),
+  howItHelpsFor: (goal: string) => msg({ message: `How it helps: ${goal}`, context: "season plan form, season goals: how it helps for" }),
+  seasonalHeading: msg({ message: "Seasonal goals", context: "season plan form, season goals: seasonal heading" }),
+  seasonalLede: msg({ message: "One to three bigger goals for the whole season. Each moon's tasks build toward them.", context: "season plan form, season goals: seasonal lede" }),
+  title: msg({ message: "Goal", context: "season plan form, a seasonal goal's title field label" }),
+  doneWhen: msg({ message: "Done when", context: "season plan form, season goals: done when" }),
+  addGoal: msg({ message: "Add a seasonal goal", context: "season plan form, season goals: add goal" }),
+  removeGoal: (n: number) => msg({ message: `Remove seasonal goal ${n}`, context: "season plan form, season goals: remove goal" }),
+};
+
+export const SEASON_GOALS_WORDS = live(SEASON_GOALS_MSGS, appI18n);
 
 /** A goal served as the form holds it: the line is kept while unticked, until the page saves. */
 export interface ServedRow {
