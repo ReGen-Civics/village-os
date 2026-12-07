@@ -8,7 +8,7 @@ import { blockedBySource, failedSources, listedSources } from "@shared/gardenInb
 import { LANTERN_OF } from "@shared/gardenLanternOf";
 import { LISTED_NOT_COUNTED, type InboxItem } from "@shared/reviewInbox";
 import { INBOX_SOURCES, type InboxSource } from "@shared/reviewInboxSources";
-import { firstView, PLACE_META } from "@/components/admin/gardenMount/placeKit";
+import { firstView, PLACE_META, SERVED_BY_TAB, viewForTab } from "@/components/admin/gardenMount/placeKit";
 import { BARE_ADMIN_DOOR, fireDoorOf, opensInAdmin, WHOLE_LIST } from "./fireDoorOf";
 import { fireList, LISTED_APART, placeOfSource } from "./fireList";
 import { fireReadFrom } from "./useFireRead";
@@ -60,8 +60,12 @@ describe("the Fire's place", () => {
     expect(PLACE_META.fire?.lights).toBeUndefined();
   });
 
-  it("serves no old tab yet: Home keeps parts Today does not draw, so ?tab=home still opens Home", () => {
-    expect(PLACE_META.fire?.serves).toBeUndefined();
+  it("serves only the Feedback tab (its board, docs/FIX_DESK_SPEC.md 7): Home keeps parts Today does not draw, so ?tab=home still opens Home", () => {
+    expect(PLACE_META.fire?.serves).toEqual({ feedback: "fixes" });
+    expect(SERVED_BY_TAB.home).toBeUndefined();
+    expect(viewForTab("feedback", "?tab=feedback")).toEqual({ place: "fire", view: "fixes", params: {} });
+    // A link that names a report keeps it: the board opens that card.
+    expect(viewForTab("feedback", "?tab=feedback&id=fb-1")).toEqual({ place: "fire", view: "fixes", params: { id: "fb-1" } });
   });
 });
 

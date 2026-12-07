@@ -243,6 +243,7 @@ import { releaseOpenClaimsOf } from "../repos/questClaimErasure";
 import { deleteStepSubmissionsOfMember, stepSubmissionsOfMember } from "../repos/questStepSubmissions";
 import { revokeAccessOfMember } from "../repos/investorAccess";
 import { clearFeedbackShotsOfMember, feedbackShotsOfMember } from "../repos/feedbackScreenshots";
+import { forgetFixDeskTracesOf } from "../repos/fixDesk";
 import { feedbackShotsDir } from "./feedback";
 import { forgetReportReasonsOf } from "../repos/placePhotos";
 import { heldByAnotherAccount, usersRepo } from "../repos/users";
@@ -1876,12 +1877,17 @@ function sweepSteps(pool: Pool, target: any, actorId: string | null, deps: Erasu
        *
        * AFTER THE TOMBSTONE, for the reason the needs step gives: the feedback door takes a screenshot
        * from anybody signed in until the sessions die.
+       *
+       * THE FIX DESK'S TRACES go in the same step (docs/FIX_DESK_SPEC.md section 4.1): the page's state and
+       * the guide's answers come off every report they sent, and their id comes off every note they wrote to
+       * or for the desk. The words of the report and of the notes stay, as the report's words always have.
        */
       name: "feedback-screenshots-after-tombstone",
       run: async () => {
         const dir = deps.feedbackShotDir ?? feedbackShotsDir(deps.uploadsDir);
         for (const file of await feedbackShotsOfMember(pool, target.id)) unlink(dir, file);
         await clearFeedbackShotsOfMember(pool, target.id);
+        await forgetFixDeskTracesOf(pool, target.id);
       },
     },
     {

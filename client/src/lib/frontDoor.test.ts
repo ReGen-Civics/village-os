@@ -105,7 +105,8 @@ describe("a newcomer's corner (phone doors v4)", () => {
   // working areas reach a member through More, from the account entries Layout already gates for a
   // newcomer (config/nav.ts, `newcomers`).
   it("offers nobody messages, live sessions, the task board or the hidden map", () => {
-    const t = ({ message }: { message: string }) => message;
+    // The corner's helpers hand `t` a msg descriptor (MobileFab.tsx); the keys are all this case reads.
+    const t = ({ id }: { id: string }) => id;
     for (const signedIn of [true, false]) {
       const keys = cornerRows({ signedIn, admin: false, army: null, guide: "the guide", t }).map((r) => r.key);
       for (const k of ["messages", "sessions", "tasks", "hidden-map"]) expect(keys, k).not.toContain(k);

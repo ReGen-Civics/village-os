@@ -12,6 +12,8 @@
  * These answers are only shown to the people reviewing. The platform never filters, ranks or hides anyone on them.
  */
 import { useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 import { useVillageName } from "@/hooks/useVillageName";
 import { EXPERIENCE_MAX, type LocationChoice, type WouldLive } from "@shared/proposalPlace";
 
@@ -23,11 +25,14 @@ const PILL =
  * The three questions still unanswered, as the form's gaps: each with its field, the words the form says, and the
  * place on the page the gap's link takes the cursor to. `t` is the page's own Lingui `t`.
  */
-export function placeGaps(v: PlaceValue, t: (d: { message: string; context: string }) => string, idPrefix: string): Array<{ field: "location" | "experienceYears" | "wouldLive"; message: string; target: string }> {
+// `t` arrives as a value here, so the words are written with `msg` (compiled to a message id at build time) and only
+// translated through `t`: a bare `t({ message })` outside the component is never compiled, so it has no id, no Spanish
+// and cannot be changed with Edit words (scripts/build-i18n-catalogs.mjs refuses one in the built client).
+export function placeGaps(v: PlaceValue, t: (d: MessageDescriptor) => string, idPrefix: string): Array<{ field: "location" | "experienceYears" | "wouldLive"; message: string; target: string }> {
   const out: Array<{ field: "location" | "experienceYears" | "wouldLive"; message: string; target: string }> = [];
-  if (!v.location) out.push({ field: "location", message: t({ message: "Choose where you live: nearby, planning to move nearby, or not planning to live nearby.", context: "proposal form check, the three questions" }), target: `#${idPrefix}-location` });
-  if (v.experienceYears == null) out.push({ field: "experienceYears", message: t({ message: "Say how many years you've done this kind of work, from 0 to 20 or more.", context: "proposal form check, the three questions" }), target: `#${idPrefix}-experience` });
-  if (!v.wouldLive) out.push({ field: "wouldLive", message: t({ message: "Say whether you'd want to live in the village yourself.", context: "proposal form check, the three questions" }), target: `#${idPrefix}-would-live` });
+  if (!v.location) out.push({ field: "location", message: t(msg({ message: "Choose where you live: nearby, planning to move nearby, or not planning to live nearby.", context: "proposal form check, the three questions" })), target: `#${idPrefix}-location` });
+  if (v.experienceYears == null) out.push({ field: "experienceYears", message: t(msg({ message: "Say how many years you've done this kind of work, from 0 to 20 or more.", context: "proposal form check, the three questions" })), target: `#${idPrefix}-experience` });
+  if (!v.wouldLive) out.push({ field: "wouldLive", message: t(msg({ message: "Say whether you'd want to live in the village yourself.", context: "proposal form check, the three questions" })), target: `#${idPrefix}-would-live` });
   return out;
 }
 

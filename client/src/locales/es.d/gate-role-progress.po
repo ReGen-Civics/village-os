@@ -1,0 +1,44 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# needs-native-review: the Gate board's "How roles are going" panel, 2026-12-02
+msgctxt "admin gate board, closes the panel of role measures"
+msgid "Hide how roles are going"
+msgstr "Ocultar cómo van los roles"
+
+# needs-native-review: the Gate board's "How roles are going" panel, 2026-12-02
+msgctxt "admin gate board, the panel refused"
+msgid "The measures are for administrators and circle leads."
+msgstr "Las medidas son para quienes administran y para quienes guían un círculo."
+
+# needs-native-review: the Gate board's "How roles are going" panel, 2026-12-02
+msgctxt "admin gate board, the panel's scope with no circle chosen"
+msgid "Every circle. Counts and medians from stamped times, no names."
+msgstr "Todos los círculos. Cuentas y medianas de los tiempos registrados, sin nombres."
+
+# needs-native-review: the Gate board's "How roles are going" panel, 2026-12-02
+msgctxt "admin gate board, the panel of role measures"
+msgid "How roles are going"
+msgstr "Cómo van los roles"
+
+# needs-native-review: the Gate board's "How roles are going" panel, 2026-12-02
+msgctxt "admin gate board, opens the panel of role measures"
+msgid "How roles are going"
+msgstr "Cómo van los roles"
+
+# needs-native-review: the Gate board's "How roles are going" panel, 2026-12-02
+msgctxt "admin gate board, the panel loading"
+msgid "Reading the measures."
+msgstr "Leyendo las medidas."
+
+# needs-native-review: the Gate board's "How roles are going" panel, 2026-12-02
+msgctxt "admin gate board, the panel's scope with a circle chosen"
+msgid "For {named}. Counts and medians from stamped times, no names."
+msgstr "Para {named}. Cuentas y medianas de los tiempos registrados, sin nombres."
+
+# needs-native-review: the Gate board's "How roles are going" panel, 2026-12-02
+msgctxt "admin gate board, the panel's scope with a circle not named"
+msgid "For one circle. Counts and medians from stamped times, no names."
+msgstr "Para un círculo. Cuentas y medianas de los tiempos registrados, sin nombres."

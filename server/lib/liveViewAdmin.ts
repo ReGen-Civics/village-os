@@ -21,6 +21,8 @@
 /** Every GET path the admin live view refuses, with why. */
 export const LIVE_VIEW_ADMIN_REFUSED: Readonly<Record<string, string>> = {
   // Bulk exports and downloads.
+  "/api/admin/applicants-export": "every applicant's name and address",
+  "/api/admin/applicants-export/roles": "the roles applicants proposed for, the applicants download's filter",
   "/api/admin/backup/uploads-archive": "every uploaded file in one archive",
   "/api/admin/comms/people-export": "every person on the village's mailing lists",
   "/api/admin/entrance/entries.csv": "everyone who entered the portal",

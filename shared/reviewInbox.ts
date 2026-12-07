@@ -507,11 +507,35 @@ export function fromAssistantDrafts(body: unknown): InboxItem[] {
   });
 }
 
-/** `GET /api/admin/feedback`: feedback nobody has read yet. */
+/**
+ * Whether a report from `GET /api/admin/feedback` waits on the desk (docs/FIX_DESK_SPEC.md section 7):
+ *   - nobody has read it yet (`new`), as always;
+ *   - it was accepted and came back: a reporter said "Not yet" (`work_state` `reopened`) or a builder gave it up
+ *     (`gave_up`, with the status back to `seen` or still `planned`), so the desk decides again;
+ *   - it is open (`new`, `seen` or `planned`) and its newest note is the reporter's: they answered the desk's question
+ *     and wait for it to be read;
+ *   - it is live (`done`) and the `fix-desk-watch` job noted that its page's errors rose since (`watch_note`, section
+ *     7c), until a person presses Seen.
+ * A body from before the fix desk (no `work_state`, no `notes`) lists exactly what it listed before: the `new` ones.
+ */
+export function feedbackWaits(f: Record<string, unknown>): boolean {
+  // Written short on purpose: this rides /admin/review's chunk, which a member who stewards can open (members' side).
+  // A builder's give-up moves the status back to `seen` with work state `gave_up` (the orders lane, markGaveUp).
+  const s = f.status;
+  const w = f.work_state;
+  const n = list(f.notes);
+  return !s || s === "new" || (s === "done" && !!f.watch_note) || ((s === "seen" || s === "planned") && (w === "reopened" || w === "gave_up" || obj(n[n.length - 1])?.authorKind === "reporter"));
+}
+
+/**
+ * `GET /api/admin/feedback`: the reports that wait on the desk (`feedbackWaits`). The door is the Feedback tab's own
+ * address, which in the garden opens the Fire's board (the Fire's place.ts `serves`, view `fixes`) and with the garden
+ * off opens the old tab, so the row lands on the board for everyone who has it and on a working page for everyone else.
+ */
 export function fromFeedback(body: unknown): InboxItem[] {
   return list(obj(body)?.items).flatMap((x) => {
     const f = obj(x);
-    if (!f || f.id === undefined || f.id === null || (f.status && f.status !== "new")) return [];
+    if (!f || f.id === undefined || f.id === null || !feedbackWaits(f)) return [];
     return [{ key: `feedback:${f.id}`, source: "feedback" as const, kind: String(f.kind ?? "feedback"), code: null, summary: line(f.title, "Feedback to read"), filedAt: str(f.created_at), batch: null, decideAt: "/admin?tab=feedback", touchesPerson: false }];
   });
 }
@@ -656,7 +680,9 @@ export function fromInviteRequests(body: unknown): InboxItem[] {
  */
 export function unlistedFromFeedback(body: unknown): Partial<Record<InboxSource, number>> {
   const waiting = Number(obj(obj(body)?.totals)?.waiting);
-  const sent = fromFeedback(body).length;
+  // `totals.waiting` counts the unread (`new`) ones only, so only those of the rows sent are taken from it: a reopened
+  // report or an answered question listed above is not one of the unread beyond the 300.
+  const sent = fromFeedback({ items: list(obj(body)?.items).filter((x) => !obj(x)?.status || obj(x)?.status === "new") }).length;
   return { feedback: Number.isFinite(waiting) && waiting > sent ? Math.floor(waiting - sent) : 0 };
 }
 

@@ -42,6 +42,7 @@ import { heroVoices, wallEntries, type WallLogRow } from "../lib/gratitudeVoices
 import { firstNameOf, VISITOR_NEUTRAL_NAME } from "../lib/peopleLock";
 import { membersHidingFirstName } from "../lib/profile";
 import type { WallPerson } from "../../shared/gratitudeVoices";
+import { GAME_BUILDER, isGameBuilder } from "../../shared/fixThanks";
 
 /**
  * One side of a thanks as a visitor reads it: the first name, with no portrait and no profile address. A member
@@ -99,7 +100,9 @@ export function register(app: Express, deps: Deps): void {
     res.json(
       entries.map((e) => {
         const g = sides.get(e.id);
-        return { ...e, from: strangerSees(e.from, keeps(g?.fromId)), to: strangerSees(e.to, keeps(g?.toId)) };
+        // The Game Builder is the village thanking someone, not a person with a first name: it reads whole (fix desk thanks).
+        const from = isGameBuilder(g?.fromId) ? { name: GAME_BUILDER, handle: null, avatar: null } : strangerSees(e.from, keeps(g?.fromId));
+        return { ...e, from, to: strangerSees(e.to, keeps(g?.toId)) };
       }),
     );
   });

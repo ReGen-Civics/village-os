@@ -20,6 +20,7 @@ import { usePlacedMenu, useVillageMenu } from "@/hooks/useVillageMenu";
 import { useSiteMenuWords } from "@/hooks/useSiteMenuWords";
 import { useTokenName } from "@/hooks/useTokenNames";
 import MobileTabBar, { isBareRoute } from "./mobile/MobileTabBar";
+import EditWordsRow from "./words/EditWordsMenuRow"; // Edit words: one row, drawn only for a person the server says may edit words
 const MobileFab = lazy(() => import("./mobile/MobileFab")); // the corner: companions and help (phone doors v4), fixed, so it arrives after the page and shifts nothing
 const MoreSheet = lazy(() => import("./mobile/MoreSheet")); // the phone's one menu, opened by the bar's More and the header's menu button (27 Nov 2026)
 const PathsSheet = lazy(() => import("./mobile/PathsSheet")); // the village's paths, opened by the phone header's Paths (27 Nov 2026)
@@ -31,6 +32,7 @@ import { storyPageShown } from "@/lib/brochure";
 import { MachineTranslationNote } from "@/i18n/machineTranslation";
 import { useNewcomerShows } from "@/lib/newcomer";
 import FooterBlurb from "@/components/FooterBlurb";
+import { FooterFixes } from "@/components/feedback/FooterFixes";
 import FooterJoin from "@/components/FooterJoin";
 import MenuIcon from "@/components/nav/MenuIcon";
 import LitRule from "@/components/nav/LitRule";
@@ -418,6 +420,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                             <MenuIcon href={item.href} fallback={item.icon} />{item.label}<AccountCount count={item.count} who={user.id} /><Firefly href={item.href} />
                           </Link>
                         )} />
+                        <EditWordsRow variant="menu" onDone={() => setAccountOpen(false)} />
                         <button
                           type="button"
                           onClick={() => { setAccountOpen(false); logout(); }}
@@ -580,6 +583,7 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                           <AccountCount count={item.count} who={user.id} /><Firefly href={item.href} />
                         </Link>
                       )} />
+                      <EditWordsRow variant="drawer" onDone={() => setMobileMenuOpen(false)} />
                       <button
                         onClick={() => { setMobileMenuOpen(false); logout(); }}
                         className="flex min-h-11 items-center text-white hover:opacity-80 transition-opacity text-sm py-2 text-left"
@@ -657,6 +661,8 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                 </div>
               ) : null}
               <FooterBlurb text={cfg?.project?.footerBlurb} />
+              {/* Fixes & features, the obvious way in (feedback/FooterFixes.tsx); the Community column keeps its link. */}
+              <FooterFixes />
             </div>
 
             {user ? null : joinColumn}
@@ -764,11 +770,19 @@ export default function Layout({ children, headerScrollsOnPhone = false }: Layou
                   </Link>
                 </li>
                 <li>
-                  {/* Opens the guide's panel on this page, so a screenshot shows the page they mean (lib/guideFeedback.ts). */}
+                  {/* Fixes & features (the fix desk, 4 Dec 2026): opens the form on this page, so a screenshot shows the page they mean (lib/guideFeedback.ts). */}
                   <button type="button" onClick={openGuideFeedback} className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center text-left">
-                    <Trans context="Layout, Link">Share Feedback</Trans>
+                    <Trans context="Layout, Link">Fixes & features</Trans>
                   </button>
                 </li>
+                {/* What people's reports changed (spec 7d): the page of every live fix, for signed-in people. */}
+                {user ? (
+                  <li>
+                    <Link href="/fixes" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">
+                      <Trans context="Layout, Link: the page of every fix that went live from people's reports">What reports changed</Trans>
+                    </Link>
+                  </li>
+                ) : null}
                 {toolsModule && showsHref("/tools") && (
                   <li>
                     <Link href="/tools" className="text-white hover:underline transition-colors text-sm flex min-h-11 items-center">

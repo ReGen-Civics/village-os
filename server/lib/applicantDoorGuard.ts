@@ -38,6 +38,8 @@ export const APPLICANT_DOOR_PREFIXES = {
   // ahead of every submissions route, server/routes/submissionHandling.ts's included), and who may read the investor page.
   submissions: ["/api/admin/submissions"],
   investorAccess: ["/api/admin/investor-access"],
+  // The applicants spreadsheet (the lead, 2 Dec 2026): names and addresses of everyone who applied.
+  applicantsExport: ["/api/admin/applicants-export"],
 } as const;
 
 export const APPLICANT_DOOR_WORDS = {

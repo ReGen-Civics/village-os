@@ -335,6 +335,10 @@ describe("moduleCatalog", () => {
       "stay.autopay_post_hour",
       "village.default_locale",
       "village.offer_locale.es",
+      // words.publish_hour: judged 6 Dec 2026 by the Edit words train. Matched on "time zone": the hour the waiting
+      // words go live, read in the village's OWN zone, so 4 means four in the morning in every village on the planet,
+      // like comms.quiet_start_hour. Nothing about a place decides it.
+      "words.publish_hour",
     ]);
   });
 

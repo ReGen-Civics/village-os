@@ -451,6 +451,25 @@ describe("every queue a person decides from", () => {
     expect(letters[0].touchesPerson).toBe(true);
     expect(keys(fromAssistantDrafts({ drafts: [{ id: "ad1", kind: "role", rationale: "A role the meetings keep naming", proposedAt: "2026-11-18" }] }))).toEqual(["assistant:ad1"]);
     expect(keys(fromFeedback({ items: [{ id: 3, title: "The map is slow", status: "new" }, { id: 4, title: "Read", status: "seen" }] }))).toEqual(["feedback:3"]);
+    // The fix desk (docs/FIX_DESK_SPEC.md 7): a report that came back, and one whose reporter answered the desk, wait too.
+    const fixDesk = fromFeedback({
+      items: [
+        { id: 10, title: "Unread", status: "new", notes: [] },
+        { id: 11, title: "Reopened", status: "planned", work_state: "reopened" },
+        { id: 12, title: "Given up", status: "planned", work_state: "gave_up" },
+        { id: 19, title: "Given up by a builder", status: "seen", work_state: "gave_up", notes: [{ authorKind: "builder" }] },
+        { id: 13, title: "Being built", status: "planned", work_state: "queued" },
+        { id: 14, title: "Answered", status: "seen", notes: [{ authorKind: "desk" }, { authorKind: "reporter" }] },
+        { id: 15, title: "Asked, no answer yet", status: "seen", notes: [{ authorKind: "reporter" }, { authorKind: "desk" }] },
+        { id: 16, title: "Answered while built", status: "planned", work_state: "claimed", notes: [{ authorKind: "reporter" }] },
+        { id: 17, title: "Thanks on a live fix", status: "done", work_state: "live", notes: [{ authorKind: "reporter" }] },
+        { id: 18, title: "Pushback on a decline", status: "declined", notes: [{ authorKind: "reporter" }] },
+        // 7c: a live fix whose page's errors rose waits for a person; once Seen empties the note, it does not.
+        { id: 20, title: "Errors rose after it went live", status: "done", work_state: "live", watch_note: '{"v":1,"page":"/roles","before":2,"after":9}' },
+        { id: 21, title: "Seen", status: "done", work_state: "live", watch_note: null },
+      ],
+    });
+    expect(keys(fixDesk)).toEqual(["feedback:10", "feedback:11", "feedback:12", "feedback:19", "feedback:14", "feedback:16", "feedback:20"]);
     const desk = fromOpenProposalDesk({ proposals: [{ id: "op1", roles: ["Builder"], name: "Cy", email: "cy@example.test", stage: { key: "consent" } }] });
     expect(keys(desk)).toEqual(["open:op1"]);
     expect(JSON.stringify(desk)).not.toMatch(/Cy|example\.test/);
@@ -575,6 +594,13 @@ describe("the feedback queue's rows beyond the 300 its list sends", () => {
     // Two sent, one of them unread; the table holds 611 unread, so 610 are not in the list.
     expect(unlistedFromFeedback(body({ all: 1204, waiting: 611 }))).toEqual({ feedback: 610 });
     expect(unlistedFromFeedback(body({ all: 2, waiting: 1 }))).toEqual({ feedback: 0 });
+  });
+
+  it("takes only the unread rows sent from the unread total, never a reopened report the list also holds", () => {
+    // Three listed (one unread, one reopened, one answered); the table holds 5 unread, so 4 unread are beyond the list.
+    const reopened = { ...item("c", "planned"), work_state: "reopened" };
+    const answered = { ...item("d", "seen"), notes: [{ authorKind: "reporter" }] };
+    expect(unlistedFromFeedback(body({ all: 40, waiting: 5 }, [item("a", "new"), reopened, answered]))).toEqual({ feedback: 4 });
   });
 
   it("says nothing is left out for a total below what was sent, a missing one and a nonsense one", () => {

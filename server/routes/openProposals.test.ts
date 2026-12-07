@@ -435,6 +435,8 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
       const desk = await call("GET", "/api/admin/open-proposals");
       const seen = desk.body.proposals.find((p: any) => p.id === id);
       expect(seen).toMatchObject({ name: "Rowan Field", email: "rowan@example.test", via: null, roles: [{ roleId: gate, name: "Gate Keeper (Land Circle)", note: "I open gates for a living." }] });
+      // The role's circle by name and by id, for the board's Circle filter and "How roles are going" (the lead, 2 Dec 2026).
+      expect(seen.roles[0]).toMatchObject({ circle: "Land Circle", circleId: "c-land" });
 
       const late = await send({ email: "late@example.test" });
       state.clock = new Date(Date.now() + 49 * 60 * 60_000);

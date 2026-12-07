@@ -280,6 +280,9 @@ export function viewForTab(tab: string, search: string): OpenView | null {
   const served = SERVED_BY_TAB[tab];
   if (!served) return null;
   const q = new URLSearchParams(search);
+  // The old tab asked for by name (`desk=1`): a board's "decide it on its own page" link must reach the desk itself,
+  // never the view that serves its kind, which would send the person back where they came from.
+  if (q.get("desk") === "1") return null;
   // A view that holds only some kinds of what the tab lists opens only for an address naming one of them.
   if (served.types && !served.types.includes(q.get("type") ?? "")) return null;
   return { place: served.place, view: served.view, params: { ...restOf(q, ["tab"]), ...(served.params ?? {}) } };

@@ -135,8 +135,8 @@ A key names an OCCURRENCE, never a thing, and `token_ledger.idempotency_key` is 
 | --- | --- |
 | `<dedupeKey>:to:<digest>` | `server/lib/crashAlerts.ts` |
 | `adj-<Date.now()>-<Math.random().toString(36).slice(2, 6)>` | `server/routes/stays.ts` |
-| `admin_mint:<Date.now()>-<Math.random().toString(36).slice(2, 8)>` | `server/index.ts` |
-| `admin_mint:<slug>:<body>` | `server/index.ts` |
+| `admin_mint:<Date.now()>-<Math.random().toString(36).slice(2, 8)>` | `server/lib/handMint.ts` |
+| `admin_mint:<slug>:<requestId>` | `server/lib/handMint.ts` |
 | `admin_mint:req:<id>` | `server/lib/mintRequests.ts` |
 | `circle_treasury:<kind>:<budgetId.slice(0, 40)>:<tail>` | `server/routes/circleTreasury.ts` |
 | `circle_treasury:dormant:<circleId.slice(0, 40)>:<tokenSlug>:<day>:<balanceMinor>:<accountRows>` | `server/lib/circleTreasury.ts` |
@@ -148,6 +148,8 @@ A key names an OCCURRENCE, never a thing, and `token_ledger.idempotency_key` is 
 | `exit:<exitId>:convert-credit:<token>` | `server/lib/exit.ts` |
 | `exit:<exitId>:convert:<token>` | `server/lib/exit.ts` |
 | `exit:<exitId>:sweep:<token>` | `server/lib/exit.ts` |
+| `fix_thanks:<reportId>:<userId>` | `server/lib/fixThanks.ts`, `server/lib/mintRequests.ts` |
+| `fix_thanks:<tag>:<tag>` | `server/lib/handMint.ts` |
 | `gratitude_pool:<cycleNumber>:<userId>` | `server/lib/cycleSettlement.ts` |
 | `gratitude_received:<noteId>` | `server/lib/gratitude.ts` |
 | `gratitude.given:<esc(v)>:<esc(noteId)>` | `server/lib/economy.ts` |
@@ -193,7 +195,7 @@ A key names an OCCURRENCE, never a thing, and `token_ledger.idempotency_key` is 
 | `xstock-<Date.now()>-<Math.random().toString(36).slice(2, 8)>` | `server/index.ts` |
 | `xstock:<slug>:<body>` | `server/index.ts` |
 
-59 distinct shapes across 66 posting site(s), plus 9 site(s) that forward a key their caller decided (`mint()` and `mintStayCredits` hand on what they were given, and every caller of those is read above). A shape ending in a timestamp and a random suffix is a key the caller did not make idempotent: the admin mint and the exchange stocking route both fall back to one when no client nonce is sent, so a retried request there is a second posting rather than a no-op.
+61 distinct shapes across 69 posting site(s), plus 9 site(s) that forward a key their caller decided (`mint()` and `mintStayCredits` hand on what they were given, and every caller of those is read above). A shape ending in a timestamp and a random suffix is a key the caller did not make idempotent: the admin mint and the exchange stocking route both fall back to one when no client nonce is sent, so a retried request there is a second posting rather than a no-op.
 <!-- generated:triggers end -->
 
 ---
@@ -593,6 +595,25 @@ recognition faucet; `gratitude.proposal_accept_award` is retired, and Gratitude 
 sent from one member to another (`GRATITUDE_ONLY_SENT`). The admin hand-mint and circle
 treasuries refuse it too.
 
+**One named exception: the Game Builder's thanks for a fix (Rye, 4 Dec 2026).** His words: "Let's
+have the village mint it from a Game Builder account so their things i "Game builder thanks you for
+your feedback abc, about what they did"", and on why it matters: "Yes but gratitude DOES distribute
+earnings tokens (whether credits, or the Amora token or some combination) from what's in the
+Gratitude pool so it will translate to a reward that way." When a fix a member reported is live and
+confirmed, a person holding `token.mint` may send them thanks from the Store's "Thanks for fixes"
+view. Paid in Gratitude (the default of `feedback.thanks_token`), the village gives it in the name of
+the Game Builder, a giver with no member row (`sys:game-builder`): one `gratitude_log` record and one
+posting from `sys:gratitude-pool`, source `gratitude_received` like every gift, key
+`fix_thanks:<report>:<user>`, in one transaction (`giveGameBuilderThanks`, `server/lib/fixThanks.ts`,
+the only function that does it). It spends no member's allowance. It counts toward the helper's
+share of the moon's pool exactly as a member's gift does, and never as a distinct sender
+(`settleCycle`, `server/lib/gratitude-cycles.ts`). It is bounded by `feedback.thanks_gratitude_moon_cap`
+(default 200, 0 means none), counted on the mint cap's own clock. Every other door still refuses
+Gratitude. Paid in any other token, the thanks is a hand-mint: the same decision (`handMint`,
+`server/lib/handMint.ts`, moved out of the route unchanged), source `fix_thanks`, the same cap per
+moon, co-sign line and self-grant rule, and a waiting grant carries the thanks key so it posts once.
+The amounts are dials (`feedback.thanks_small`, `_medium`, `_large`: 1, 5 and 10, 0 sends nothing).
+
 **Who an accepted proposal pays (audit, 15 Nov 2026).** A proposal sent while signed in pays
 the account that sent it. One sent from the public form names only a typed address, and anybody
 can sign up at a stranger's address first, so `applyAcceptReward` pays the account at that
@@ -876,7 +897,11 @@ A steward's hand-mint says what stood behind it: `contribution: "cash"` posts
 source `admin_mint_cash`, anything else keeps `admin_mint`. A grant waiting for a
 second steward stores the tag (`admin_mint_requests.contribution_kind`) and the
 approval posts it. `admin_mint_cash` is a hand mint everywhere `admin_mint` is
-(`HAND_MINT_SOURCES`, the cycle cap) and money in a work-only count.
+(`HAND_MINT_SOURCES`, the cycle cap) and money in a work-only count. `fix_thanks`, the
+fix desk's thanks in a minted token, is a hand mint the same way and counts as work and as
+a contribution, as `admin_mint` does. A grant that waits for a second steward may name the
+posting it becomes (`admin_mint_requests.ledger_source`, `ledger_key`); only the fix desk's
+thanks sets them, and the approval refuses any other value.
 
 A member who leaves keeps their balance and is on no new roll, so their Voice
 rests: it counts for nothing while they are away and whole again the moment they

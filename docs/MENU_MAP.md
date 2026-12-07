@@ -65,7 +65,7 @@ Community
     Our Team  `/team`
     Master Plan  `/master-plan`
     Sign the Love Letter  `/love-letter`
-  Share Feedback  `/feedback`
+  Fixes & features  `/feedback`
   Gratitude  `/gratitude`
 Govern
   What's happening now  `/governance`
@@ -127,7 +127,7 @@ Community
   Conversations ▸
     Feed  `/feed`
     Forum  `/forum`
-    Share Feedback  `/feedback`
+    Fixes & features  `/feedback`
   Gratitude  `/gratitude`
   Gatherings ▸
     Events  `/events`
@@ -217,7 +217,7 @@ Community
   Conversations ▸
     Feed  `/feed`
     Forum  `/forum`
-    Share Feedback  `/feedback`
+    Fixes & features  `/feedback`
   Gratitude  `/gratitude`
   Gatherings ▸
     Events  `/events`
@@ -309,7 +309,7 @@ Community
   Conversations ▸
     Feed  `/feed`
     Forum  `/forum`
-    Share Feedback  `/feedback`
+    Fixes & features  `/feedback`
   Gratitude  `/gratitude`
   Gatherings ▸
     Events  `/events`
@@ -390,7 +390,7 @@ Every route in `client/src/App.tsx`, 155 of them, with the 1.3.98 batch (rights 
 | `/canvas/workbook` | Canvas workbook | A | - | - | STAY | reached from the Governance canvas |
 | `/project-history` | Command Centre | A | Governance / Command Centre | Account menu / Running the village / Command Centre | STAY | the first village's build history |
 | `/claim` | Claim this village | A | - | - | STAY | a new village's first step, reached by link |
-| `/feedback` | Feedback | V N M R I A | Community / Share Feedback | Community / Conversations / Share Feedback | FOLD? | could become a row in the guide's corner panel (Scarlet) |
+| `/feedback` | Feedback | V N M R I A | Community / Fixes & features | Community / Conversations / Fixes & features | FOLD? | could become a row in the guide's corner panel (Scarlet) |
 | `/network` | Village network | V N M R I A | About / Village Network | Community / Our story / Village Network | STAY |  |
 | `/contribute` | Contribute | V N M R I A | Join / Contribute | Join / Fund the village / Contribute | STAY |  |
 | `/seasonal-festivals` | Seasonal festivals | V N M R I A | Community / Seasonal Festivals | Community / Gatherings / Seasonal Festivals | STAY |  |
@@ -544,7 +544,7 @@ Every route in `client/src/App.tsx`, 155 of them, with the 1.3.98 batch (rights 
 
 - **Gone:** Your First Walk (`/first-walk` redirects home). The bar's separate Living Map and Module Library entries. The About and Guides groups and the "Shared things" folder; their pages are in Community, Village and Govern.
 - **Village:** the maps (the hidden map beside the Living Map for a member), Quests, Places and homes (Housing, Stay, Good Neighbor Criteria, a chapter of Rights and agreements since #1857, Places, which holds the photographs since #1856), the Library and Village Health as their own entries.
-- **Community:** Our story (Our Team, Master Plan, the Love Letter, Village Network), Conversations (Feed, Forum, Village Tools, Share Feedback), Gratitude, Gatherings, Welcoming.
+- **Community:** Our story (Our Team, Master Plan, the Love Letter, Village Network), Conversations (Feed, Forum, Village Tools, Fixes & features), Gratitude, Gatherings, Welcoming.
 - **Join:** the paths, Open Roles, Plan a Visit, Build with us (Become a partner, Propose a quest, Business Opportunities, Work With Us), Fund the village.
 - **Govern:** Decide (What's happening now, Decisions, which holds change requests since #1861, Treasury, Make a Proposal), Circles & Roles (Circles, Roles, What We Look After, How roles are going, a section of Circles since 1.3.95), This season (Season, the one page the season fold #1862 makes of Season Plans, Join the Season and the aligned terms; Funding Rounds; Quests), Guides (Co-Creators Guide, Training, Rights and agreements since #1857, Leaving Well), How we work (How we work together, Game Mechanics, a section of it since #1854 with a row of its own for members, How We Create, Village Email, Module Library).
 - **The account menu, the member's own:** My Profile, Messages, My tasks (each with its count), Your things (Waiting on you, Wallet, Journal, Protocols, Badges), Running the village (Launch Plan, Treasury desk, Command Centre, Review, Village Settings).

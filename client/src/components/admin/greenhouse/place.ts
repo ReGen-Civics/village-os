@@ -18,6 +18,8 @@ export const PLACE: PlaceMeta = {
     // "seasons", never "season": a view is never an old tab's key (placeKit.ts), and the Season tab stays behind More rooms.
     { key: "seasons", label: msg({ message: "Season", context: "greenhouse, the view of the season" }) },
     { key: "changes", label: msg({ message: "Changes", context: "greenhouse, the view of what changed" }) },
+    // Edit words' list of words waiting to go live (docs/EDIT_WORDS_SPEC.md 2.4); drawn by components/words/WordsWaiting.
+    { key: "words", label: msg({ message: "Words", context: "greenhouse, the view of the words waiting to go live" }) },
     // One module's page: opened by its address only (`&module=<id>`), never a button in the row (Release 7).
     { key: "module", label: msg({ message: "One module", context: "greenhouse, the view of one module" }), hidden: true },
   ],

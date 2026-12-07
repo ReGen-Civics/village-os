@@ -48,8 +48,11 @@ export const INVESTMENT_RATE_PCT_DEFAULT = 10;
  *
  * `admin_mint` is the hand mint and approved mint requests. It counts as work
  * because it exists to honour work done before the platform (clarify C7).
+ * `fix_thanks` is the same hand-mint door thanking a person for a fix they reported (server/lib/fixThanks.ts, 4 Dec
+ * 2026): helping evolve the village's app is work, so Voice it mints counts as work. A thanks in Gratitude posts
+ * `gratitude_received`, never Voice.
  */
-export const WORK_VOICE_SOURCES: readonly string[] = ["quest_consent", "role_cycle", "proposal_accepted", "admin_mint"];
+export const WORK_VOICE_SOURCES: readonly string[] = ["quest_consent", "role_cycle", "proposal_accepted", "admin_mint", "fix_thanks"];
 
 /**
  * THE SOURCES THAT ARE MONEY. `dues_dividend` is here because dues are money

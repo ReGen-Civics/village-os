@@ -113,6 +113,19 @@ describe("the gratitude wall as threads", () => {
     expect(web.querySelectorAll("path[data-pair]")).toHaveLength(2);
   });
 
+  it("lists the Game Builder's thanks, and never draws the village as a face or a thread in the web", async () => {
+    wall = [
+      ...wall,
+      { id: "gb", from: person("Game Builder", ""), to: person("Ana Rio", "ana"), amount: 5, message: "Game Builder thanks you for helping improve the village.", at: "2026-11-10T10:00:00Z", byVillage: true },
+    ];
+    const { container } = page();
+    await waitFor(() => expect(screen.getAllByTestId("thread-card")).toHaveLength(4));
+    expect(cardWords()).toContain("“Game Builder thanks you for helping improve the village.”");
+    const web = container.querySelector("[data-testid='thread-web']")!;
+    expect(web.querySelectorAll("path[data-pair]")).toHaveLength(2);
+    expect(web.textContent ?? "").not.toMatch(/Game/);
+  });
+
   it("carries a thanks as a lantern, and it arrives as a thread", async () => {
     page();
     await waitFor(() => expect(screen.getAllByTestId("thread-card")).toHaveLength(3));

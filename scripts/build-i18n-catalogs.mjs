@@ -115,12 +115,79 @@ export function uncompiledMessages(assetsDir) {
   return hits;
 }
 
+/**
+ * A message the Lingui macro never saw: `t({ message: "…", context: "…" })` where `t` is a value (a helper's parameter,
+ * or hidden by a loop variable of the same name), so the call reaches the bundle as written. It has no id, so it is in no
+ * catalog: Spanish readers get the English, Edit words cannot change it, and when the name is a loop variable it throws.
+ * Found by the Edit words sweep on 5 Dec 2026 (the welcome page's door cards, the proposal form's checks, two token
+ * loops). The `context:` key is what tells a message descriptor from any other `{ message }` object. Write such words
+ * with `msg` from "@lingui/core/macro" and pass the result to `t`. Returns the offending snippets.
+ */
+export function macroNeverRan(assetsDir) {
+  const hits = [];
+  if (!fs.existsSync(assetsDir)) return hits;
+  const re = /[A-Za-z_$][\w$]*\(\{message:(?:"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`|[A-Za-z_$][\w$]*(?:\[\d+\])?),context:/g;
+  for (const f of fs.readdirSync(assetsDir).filter((n) => n.endsWith(".js"))) {
+    const code = fs.readFileSync(path.join(assetsDir, f), "utf8");
+    for (const m of code.matchAll(re)) hits.push(`${f}: ${m[0].slice(0, 80)}`);
+  }
+  return hits;
+}
+
+/**
+ * Every message the built client carries must be in dist/i18n/en.words.json, the list the words desk edits against
+ * (client/src/i18n/wordsList.ts, docs/EDIT_WORDS_SPEC.md section 3). The list is written by the same transform that
+ * compiles the messages, so a gap means that plumbing broke and the desk would silently stop seeing some words.
+ *
+ * What the bundle shows: a message that stays in its chunk (`id:"x",...message:[`) and a message moved to a part
+ * (dist/i18n/parts/en/*.json, keyed by id). A mirror's dropped message leaves only an id behind, which cannot be told
+ * from any other six-character id, so those are held by the transform itself. Returns the ids the list lacks, or one
+ * line saying the list is missing.
+ */
+export function unlistedMessages(assetsDir, partsDir, wordsFile) {
+  let listed;
+  try {
+    listed = JSON.parse(fs.readFileSync(wordsFile, "utf8")).messages;
+    if (!listed || typeof listed !== "object") throw new Error("no messages");
+  } catch {
+    return ["(the words list is missing)"];
+  }
+  const seen = new Set();
+  if (fs.existsSync(assetsDir)) {
+    for (const f of fs.readdirSync(assetsDir).filter((n) => n.endsWith(".js"))) {
+      const code = fs.readFileSync(path.join(assetsDir, f), "utf8");
+      for (const m of code.matchAll(/message:\[/g)) {
+        const from = code.lastIndexOf('id:"', m.index);
+        const id = from > -1 ? /^id:"([A-Za-z0-9_-]{6})"/.exec(code.slice(from, from + 12))?.[1] : undefined;
+        if (id) seen.add(id);
+      }
+    }
+  }
+  if (fs.existsSync(partsDir)) {
+    for (const f of fs.readdirSync(partsDir).filter((n) => n.endsWith(".json"))) {
+      const part = JSON.parse(fs.readFileSync(path.join(partsDir, f), "utf8"));
+      for (const id of Object.keys(part.messages ?? {})) seen.add(id);
+    }
+  }
+  return Array.from(seen).filter((id) => !Object.prototype.hasOwnProperty.call(listed, id)).sort();
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const at = process.argv.indexOf("--out");
   const outDir = at > -1 ? path.resolve(process.argv[at + 1]) : undefined;
   const raw = uncompiledMessages(path.join(ROOT, "dist/public/assets"));
   if (raw.length > 0) {
     console.error(`::error::${raw.length} English message(s) reached the bundle uncompiled:\n  ${raw.slice(0, 10).join("\n  ")}`);
+    process.exit(1);
+  }
+  const never = macroNeverRan(path.join(ROOT, "dist/public/assets"));
+  if (never.length > 0) {
+    console.error(`::error::${never.length} message(s) reached the bundle without the Lingui macro (no id, no Spanish, not editable; write them with msg() and pass that to t):\n  ${never.slice(0, 10).join("\n  ")}`);
+    process.exit(1);
+  }
+  const unlisted = unlistedMessages(path.join(ROOT, "dist/public/assets"), path.join(ROOT, "dist/i18n/parts/en"), path.join(ROOT, "dist/i18n/en.words.json"));
+  if (unlisted.length > 0) {
+    console.error(`::error::${unlisted.length} English message(s) are not in dist/i18n/en.words.json, so the words desk could not see them:\n  ${unlisted.slice(0, 10).join("\n  ")}`);
     process.exit(1);
   }
   compileCatalogs({ outDir }).then(

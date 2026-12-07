@@ -55,7 +55,7 @@ export default function RolePowerGroupsEditor({
   };
 
   return (
-    <div className="mt-3 rounded-lg border border-gray-100 px-3 py-2 text-gray-700">
+    <div className="mt-3 rounded-lg border border-border px-3 py-2 text-foreground">
       <button
         type="button"
         onClick={() => {
@@ -63,17 +63,17 @@ export default function RolePowerGroupsEditor({
           setOpen(next);
           if (next && !groups) void load();
         }}
-        className="text-xs font-semibold text-gray-600 min-h-[32px]"
+        className="text-xs font-semibold text-foreground min-h-[32px]"
       >
         {open ? "Hide the powers this role carries" : "Powers this role carries"}
       </button>
       {open && (
         <div className="mt-2 space-y-2">
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-muted-foreground">
             <Trans context="RolePowerGroupsEditor, p">Whoever holds this role holds the powers of each group you tick, for as long as they hold the role.
           </Trans></p>
-          {!groups && <p className="text-xs text-gray-500"><Trans context="RolePowerGroupsEditor, p">Loading the Power groups…</Trans></p>}
-          {groups?.length === 0 && <p className="text-xs text-gray-500"><Trans context="RolePowerGroupsEditor, p">There are no Power groups yet.</Trans></p>}
+          {!groups && <p className="text-xs text-muted-foreground"><Trans context="RolePowerGroupsEditor, p">Loading the Power groups…</Trans></p>}
+          {groups?.length === 0 && <p className="text-xs text-muted-foreground"><Trans context="RolePowerGroupsEditor, p">There are no Power groups yet.</Trans></p>}
           {groups?.map((g) => (
             <label key={g.id} className="flex items-start gap-2 text-sm min-h-[44px]">
               <input
@@ -83,9 +83,9 @@ export default function RolePowerGroupsEditor({
                 onChange={(e) => setPicked(e.target.checked ? [...picked, g.id] : picked.filter((id) => id !== g.id))}
               />
               <span>
-                <span className="font-medium text-gray-800">{g.name}</span>
-                {g.grantsAdmin && <span className="ml-1 text-xs text-gray-500"><Trans context="RolePowerGroupsEditor, span">(opens the admin panel)</Trans></span>}
-                <span className="block text-xs text-gray-500">
+                <span className="font-medium text-foreground">{g.name}</span>
+                {g.grantsAdmin && <span className="ml-1 text-xs text-muted-foreground"><Trans context="RolePowerGroupsEditor, span">(opens the admin panel)</Trans></span>}
+                <span className="block text-xs text-muted-foreground">
                   {g.capabilities.length ? g.capabilities.map(capabilityLabel).join("; ") : "No powers yet"}
                 </span>
               </span>

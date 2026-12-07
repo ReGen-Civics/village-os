@@ -14,7 +14,8 @@ import type { InboxSource } from "@shared/reviewInboxSources";
 /**
  * The page a queue is worked on, for the queues whose `decideAt` is the bare `/admin`. Each is a tab that reads the
  * same route the review list reads for that queue:
- *   feedback   the Feedback tab (`GET /api/admin/feedback`)
+ *   feedback   the Feedback tab (`GET /api/admin/feedback`), which in the garden opens the Fire's board of Fixes &
+ *              features (place.ts `serves`, view `fixes`) and outside it the old tab, so one door lands on both
  *   assistant  the assistant's drafts (`GET /api/admin/drafts`, DraftQueueTab)
  *   letter     Players, where the letters an agent drafted are read and sent (LetterDraftsPanel inside AgentsPanel)
  *   suggestion no Admin page reads members' suggested edits (`GET /api/admin/suggestions/queue` has no caller), so the

@@ -21,7 +21,7 @@
  */
 
 import { isStaleBuildMessage } from "@shared/staleBuild";
-import { isPageNoise } from "@shared/crashNoise";
+import { isPageNoise, scrubFrame } from "@shared/crashNoise";
 
 export type CrashSource = "boundary" | "error" | "rejection";
 
@@ -89,7 +89,8 @@ export function topFrames(stack: string | undefined, message: string): string[] 
     .map((l) => l.trim())
     .filter((l) => l && l !== message && !l.endsWith(`: ${message}`) && l !== `Error: ${message}`)
     .slice(0, FRAMES_MAX)
-    .map((l) => scrub(framePath(l)).slice(0, FRAME_MAX));
+    // The line and column after `.js:` survive the scrub, so a crash can be found in its build (shared/crashNoise.ts).
+    .map((l) => scrubFrame(framePath(l), scrub).slice(0, FRAME_MAX));
 }
 
 /** The browser's family, major version and platform, from the user agent: nothing finer. */
@@ -113,6 +114,29 @@ export function browserFamily(ua: string): string {
 function bootedBundle(doc: Document | undefined): string {
   const src = doc?.querySelector<HTMLScriptElement>('script[type="module"][src*="/assets/"]')?.src ?? "";
   return /\/assets\/([\w-]+)\.js/.exec(src)?.[1] ?? "";
+}
+
+/** The bundle this page booted, for the fix desk's report (components/feedback/fixDeskContext.ts). */
+export function currentBundle(): string {
+  return bootedBundle(typeof document !== "undefined" ? document : undefined);
+}
+
+/*
+ * THE LAST FIVE ERRORS, for the fix desk (spec 4.2). Every error this page reports is noted here first, scrubbed and
+ * cut to MESSAGE_MAX, before the once-per-page and gap limits decide whether it is sent. Nothing leaves from here: a
+ * report reads it only when a person presses "Fixes & features" or pastes a picture.
+ */
+export const ERROR_RING = 5;
+const ring: Array<{ message: string; at: number }> = [];
+
+function noteError(message: string, at: number): void {
+  ring.push({ message: scrub(message).slice(0, MESSAGE_MAX), at });
+  if (ring.length > ERROR_RING) ring.shift();
+}
+
+/** The last ERROR_RING errors, oldest first, as copies. */
+export function recentErrors(): Array<{ message: string; at: number }> {
+  return ring.map((e) => ({ ...e }));
 }
 
 export function buildCrashReport(err: unknown, source: CrashSource, env: { path: string; ua: string; now: Date; bundle: string }): CrashReport {
@@ -159,6 +183,7 @@ export function resetCrashReportsForTests(): void {
   sent = 0;
   lastAt = -Infinity;
   seen.clear();
+  ring.length = 0;
 }
 
 /** Report one crash, unless this page already reported it or has used its share. Returns whether it sent. */
@@ -176,6 +201,7 @@ export function reportCrash(err: unknown, source: CrashSource, sender: CrashSend
     const raw = err && typeof err === "object" ? (err as { message?: unknown; stack?: unknown }) : { message: String(err) };
     const rawMessage = typeof raw.message === "string" ? raw.message : "";
     if (rawMessage && isNoise(rawMessage, typeof raw.stack === "string" ? raw.stack : "")) return false;
+    noteError(report.message, sender.now());
     const key = `${report.message}|${report.frames[0] ?? ""}`;
     const now = sender.now();
     if (seen.has(key) || sent >= MAX_PER_PAGE || now - lastAt < MIN_GAP_MS) return false;

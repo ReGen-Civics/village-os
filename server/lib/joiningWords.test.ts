@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testPool, provisionTestDb, testDbConfigured, type TestDb } from "../db/testDb";
 import { forgetJoiningWords, keepJoiningWords, readJoiningWords, saveJoiningEdit } from "../repos/joiningWords";
 import { ALL_PRIVATE, wordsFromProposal } from "../../shared/joiningWords";
-import { backfillJoiningWords } from "./joiningWordsBackfill";
+import { backfillJoiningWords, keepJoiningWordsForEveryone } from "./joiningWordsBackfill";
 
 const configured = testDbConfigured();
 
@@ -91,8 +91,16 @@ describe.skipIf(!configured)("a person keeps their own words from their proposal
     expect(Number((await q("SELECT COUNT(*) AS n FROM member_joining_words"))[0].n)).toBe(Number(before[0].n));
     expect(dry).toMatchObject({ applicationsRead: 4, openProposalsRead: 3, withoutWords: 1, openSkipped: 2, made: 3, filled: 0, unchanged: 1, people: 3 });
 
-    const run = await backfillJoiningWords(pool, members, { dryRun: false });
+    // The real run is the boot's own (the lead's yes, 2 Dec 2026): its one log line carries the counts to the deploy log.
+    const bootLog: string[] = [];
+    const run = await keepJoiningWordsForEveryone(pool, members, (line) => bootLog.push(line));
     console.log(`[joining-words backfill, TEST village, run] ${JSON.stringify(run)}`);
+    const COUNTS = "Joining words kept for people accepted before this release: 3 kept, 0 filled, 1 unchanged, for 3 people (4 applications and 3 open proposals read, 1 without words, 2 open skipped). Every part private.";
+    expect(bootLog).toEqual([`[startup] ${COUNTS}`]);
+    // The same counts reach the village's own admin audit trail, one admin-only event, counts only.
+    const trail = await q("SELECT kind, text, actor_kind, actor_user_id, entity_type, entity_ref, audience FROM health_events WHERE entity_type = 'joining_words_backfill'"); // module-review-ok: the stored row, read back raw from the scratch schema this suite provisioned
+    expect(trail).toEqual([{ kind: "audit", text: COUNTS, actor_kind: "system", actor_user_id: null, entity_type: "joining_words_backfill", entity_ref: "joining-words-backfill-2026-12-02", audience: "admin" }]);
+    expect(COUNTS).not.toMatch(/u-ana|u-ben|u-ola|seed shelf|example\.com/);
     expect(run).toMatchObject({ made: 3, people: 3 });
     // The dry run said exactly what the run then did.
     expect({ ...run, dryRun: true }).toEqual(dry);

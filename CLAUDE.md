@@ -384,6 +384,12 @@ constant comes back.
   trade — read-only display.
 - Faucet-issued tokens are never swappable. The test is destination-based: faucet →
   `sys:treasury` is stocking; faucet → anything else is issuance and taints the token.
+- Gratitude is only ever sent member to member (`GRATITUDE_ONLY_SENT`), with named exceptions: an in-game
+  feature the founder has named may give it as the village. The first is the Game Builder's thanks for a
+  confirmed fix (Rye, 4 Dec 2026; confirmed 5 Dec 2026: "yes and there may be more named in-game features that
+  send this"), which lives only in `giveGameBuilderThanks` (`server/lib/fixThanks.ts`): a person's press, held by
+  `token.mint`, never to oneself, under the co-sign line, capped each moon by a dial. A new exception needs the
+  founder to name it; no lane adds one.
 - Caps fail closed: 0 means zero, never unlimited.
 - Trading is per-deployment opt-in behind a version-stamped legal card; a stale ack
   (`legalAckVersion !== cardVersion`) closes swapping.

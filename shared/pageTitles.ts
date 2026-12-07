@@ -24,6 +24,7 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   "/setup-game": "The Setup Game",
   "/project-history": "Command Centre",
   "/feedback": "Feedback",
+  "/fixes": "What people's reports changed", // the fix desk's page of live fixes (docs/FIX_DESK_SPEC.md section 7d)
   "/network": "Village network",
   "/contribute": "Contribute",
   "/seasonal-festivals": "Seasonal festivals",

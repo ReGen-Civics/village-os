@@ -80,4 +80,59 @@ export const DIAL_WORDS_4: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "Beyond the role: the prompt about a gift beyond the role", context: "game variable org.beyond_prompt_gift, label" }),
     description: msg({ message: "Shown in Beyond the role, the optional part of a member's proposal for a role, after the roles are picked. Write your village's own wording, for example naming your place. Leave it empty and the platform's prompt shows, in the reader's language: Is there a gift, craft or idea you'd love to bring beyond this role? A side project, a practice, something you'd start.", context: "game variable org.beyond_prompt_gift, description" }),
   },
+  // The fix desk's dials (docs/FIX_DESK_SPEC.md section 5.3).
+  "feedback.fix_desk": {
+    label: msg({ message: "Turn accepted reports into work orders", context: "game variable feedback.fix_desk, label" }),
+    description: msg({ message: "On, a report the desk accepts becomes a work order for the builders, and the judge reads new reports and suggests a lane for each. Off, reports still arrive, the desk still accepts, asks and declines, and reporters still hear back in their notifications. Nothing is judged and nothing is built.", context: "game variable feedback.fix_desk, description" }),
+  },
+  "feedback.green_lane": {
+    label: msg({ message: "Who accepts a small, clear fix", context: "game variable feedback.green_lane, label" }),
+    description: msg({ message: "A green report is a small fix the words and the page pin down: a typo, a broken link, spacing on one page. Hold keeps every report from someone who is not a founder waiting for a person to accept it. Auto lets a green report accept itself. A founder's own report never waits for this dial.", context: "game variable feedback.green_lane, description" }),
+    choices: {
+      "hold": {
+        label: msg({ message: "A person accepts each one", context: "game variable feedback.green_lane, choice hold, label" }),
+        hint: msg({ message: "Every report from someone who is not a founder waits at the desk.", context: "game variable feedback.green_lane, choice hold, hint" }),
+      },
+      "auto": {
+        label: msg({ message: "Green reports accept themselves", context: "game variable feedback.green_lane, choice auto, label" }),
+        hint: msg({ message: "A report the judge calls green becomes a work order with no wait.", context: "game variable feedback.green_lane, choice auto, hint" }),
+      },
+    },
+  },
+  "feedback.fix_desk_day_orders": {
+    label: msg({ message: "Work orders a day", context: "game variable feedback.fix_desk_day_orders, label" }),
+    description: msg({ message: "The most reports that may become work orders in any 24 hours, however they were accepted. Past it, a report waits at the desk until fewer than this many became work orders in the last 24 hours. 0 means none at all.", context: "game variable feedback.fix_desk_day_orders, description" }),
+  },
+  "feedback.builders_see_pictures": {
+    label: msg({ message: "Builders may see a report's picture", context: "game variable feedback.builders_see_pictures, label" }),
+    description: msg({ message: "On, while work orders are on too, a builder holding the desk's key may open the picture sent with a report, and the form tells each person so before they send. It applies only to reports sent while it is on: a picture sent under the old promise is never shown to a builder. The picture never goes into an issue, a commit or a pull request.", context: "game variable feedback.builders_see_pictures, description" }),
+  },
+  "feedback.thanks_small": {
+    label: msg({ message: "Thanks for a small fix", context: "game variable feedback.thanks_small, label" }),
+    description: msg({ message: "How much a person is thanked for a small fix they reported, once it is live and someone confirmed it works. Everyone who reported the same thing is thanked this much too. Small is a fix of at most 8 files and 150 changed lines, in the app's pages only, with no change to the database. 0 sends nothing.", context: "game variable feedback.thanks_small, description" }),
+  },
+  "feedback.thanks_medium": {
+    label: msg({ message: "Thanks for a medium fix", context: "game variable feedback.thanks_medium, label" }),
+    description: msg({ message: "How much the person who first reported it is thanked for a medium fix, once it is live and someone confirmed it works. Medium is anything between small and large. 0 sends nothing.", context: "game variable feedback.thanks_medium, description" }),
+  },
+  "feedback.thanks_large": {
+    label: msg({ message: "Thanks for a large fix", context: "game variable feedback.thanks_large, label" }),
+    description: msg({ message: "How much the person who first reported it is thanked for a large fix, once it is live and someone confirmed it works. Large is more than 20 files or 600 changed lines, or a change to the database. 0 sends nothing.", context: "game variable feedback.thanks_large, description" }),
+  },
+  "feedback.thanks_token": {
+    label: msg({ message: "What thanks for fixes are paid in", context: "game variable feedback.thanks_token, label" }),
+    description: msg({ message: "The recognition token, given by Game Builder: the village gives it, up to its limit each moon, and it counts toward each person's share of the moon's pool. Or any token the Treasury's mint could mint, minted to them under the same limits as a hand-mint. Choose it in the Store.", context: "game variable feedback.thanks_token, description" }),
+  },
+  "feedback.thanks_gratitude_moon_cap": {
+    label: msg({ message: "Most recognition Game Builder gives in a moon", context: "game variable feedback.thanks_gratitude_moon_cap, label" }),
+    description: msg({ message: "The most of the recognition token Game Builder gives in one moon, across the whole village, as thanks for fixes. The recognition each person received decides their share of the moon's pool, so what Game Builder gives counts in that share. Past it, thanks wait for the next moon. 0 means none at all.", context: "game variable feedback.thanks_gratitude_moon_cap, description" }),
+  },
+  "words.edit_in_place": {
+    label: msg({ message: "Let admins change the app's words in place", context: "game variable words.edit_in_place, label" }),
+    description: msg({ message: "On, an admin who may write the village's page words can switch on Edit words, tap any words in the app and change them. A change shows at once for the person who made it and goes live for everyone at the daily publish. Words on sign-in, payment, agreement, leaving and voting screens can never be changed this way. Off hides the switch and refuses every change; words already live keep showing.", context: "game variable words.edit_in_place, description" }),
+  },
+  "words.publish_hour": {
+    label: msg({ message: "Hour the changed words go live", context: "game variable words.publish_hour, label" }),
+    description: msg({ message: "The hour of the day, in the village's own time zone, when every waiting change to the app's words goes live for everyone. 0 is midnight and 23 is eleven at night. A founder can also publish at once.", context: "game variable words.publish_hour, description" }),
+  },
 };

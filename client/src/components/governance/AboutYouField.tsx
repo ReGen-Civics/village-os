@@ -30,6 +30,9 @@ export function alwaysCheckedIn(roles: ReadonlyArray<Record<string, any>> | null
 /** The org chart's roles as last read, so the step's verdict (which is synchronous) can ask the same question the field does. The route judges it again. */
 let known: Array<Record<string, any>> | null = null;
 
+/** Whether any role picked in these answers is always checked, as last read off the org chart. */
+export const aboutYouAlwaysChecked = (a: Record<string, unknown>): boolean => alwaysCheckedIn(known, pickedSeats(a.seatIds ?? a.seatId));
+
 /** The step's verdict. */
 export const aboutYouStepProblem = (v: unknown, a: Record<string, unknown>): string | null =>
   placeProblem(aboutYouOf(v)) ?? aboutYouProblem(v, alwaysCheckedIn(known, pickedSeats(a.seatIds ?? a.seatId)));

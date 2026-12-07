@@ -180,7 +180,10 @@ describe.skipIf(!configured)("a proposal's About-you section at the intake, on a
       expect(refused).toEqual({ status: 400, body: { error: ABOUT_WORDS.needConsent, field: "checkConsent" } });
       const stale = await postJson(proposal({ references: refs, checkConsent: { given: true, version: "cc-00000000" } }));
       expect(stale).toEqual({ status: 400, body: { error: ABOUT_WORDS.consentChanged, field: "checkConsent" } });
-      const ok = await postJson(proposal({ references: refs, checkConsent: consent() }));
+      // A tick on the other roles' words is a tick on words this role does not show.
+      const otherWords = await postJson(proposal({ references: refs, checkConsent: consent() }));
+      expect(otherWords).toEqual({ status: 400, body: { error: ABOUT_WORDS.consentChanged, field: "checkConsent" } });
+      const ok = await postJson(proposal({ references: refs, checkConsent: { given: true, version: checkConsentVersion(true) } }));
       expect(ok.status, JSON.stringify(ok.body)).toBe(200);
       expect((await readOpenProposal(pool, lastId()))!.body.backgroundCheck).toMatchObject({ needed: true, because: "role" });
       // The form is told which roles are always checked.

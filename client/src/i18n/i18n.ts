@@ -1,6 +1,7 @@
 import { i18n } from "@lingui/core";
 import { directionOf, type Direction } from "@shared/i18nDirection";
 import { SOURCE_LOCALE } from "./resolveLocale";
+import { layVillageWords, wordsBase } from "./villageWords";
 
 /**
  * The one Lingui instance, and the only place that switches language.
@@ -46,6 +47,9 @@ export function applyDocumentLocale(locale: string, doc: Document | undefined = 
  */
 const movedEnglish: CompiledCatalog = {};
 
+/** villageWords.ts reads the moved English, and the active catalog (which says which ids a language translates), from here. */
+wordsBase.english = movedEnglish;
+
 function mergeEnglishUnder(messages: CompiledCatalog): void {
   const active = i18n.messages as CompiledCatalog;
   const missing: CompiledCatalog = {};
@@ -61,6 +65,7 @@ function mergeEnglishUnder(messages: CompiledCatalog): void {
 export function registerEnglish(messages: CompiledCatalog): void {
   Object.assign(movedEnglish, messages);
   mergeEnglishUnder(messages);
+  layVillageWords();
 }
 
 /** A part: moved Lingui messages by id, and the chunk's moved plain strings by index (copySplit.ts). */
@@ -147,9 +152,12 @@ drainInlineCopy();
 /** Switch the whole app to `locale`, with `catalog` already fetched (empty for English). */
 export function activateLocale(locale: string, catalog: CompiledCatalog, formatting?: string): void {
   formattingLocale = formatting && sameLanguage(formatting, locale) ? formatting : locale;
+  wordsBase.catalog = catalog;
   // The moved English first, the language's own catalog over it.
   i18n.loadAndActivate({ locale, messages: { ...movedEnglish, ...catalog } as never, locales: [formattingLocale, locale] });
   applyDocumentLocale(locale);
+  // The village's own words go on top of both (villageWords.ts), after every activation.
+  layVillageWords();
 }
 
 function sameLanguage(a: string, b: string): boolean {

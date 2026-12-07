@@ -112,6 +112,7 @@ export function precompileMessages(
   onLong?: (id: string, compiledJson: string) => void,
   dropAt?: (index: number) => boolean,
   dropContext = false,
+  onMessage?: (id: string, compiledJson: string, context: string) => void,
 ): string {
   let out = "";
   let last = 0;
@@ -134,10 +135,13 @@ export function precompileMessages(
     const literalStart = at + msg[0].length - msg[1].length;
     const literalEnd = literalStart + msg[1].length;
     // Where the message's own fields end: after `, context: <literal>` when that goes too (see dropContext).
-    const context = dropContext ? CONTEXT_AFTER.exec(code.slice(literalEnd)) : null;
+    const contextAt = CONTEXT_AFTER.exec(code.slice(literalEnd));
+    const context = dropContext ? contextAt : null;
     const fieldsEnd = literalEnd + (context ? context[0].length : 0);
     // Compiled even when dropped, so a message that does not compile still fails the build.
     const compiled = compiledLiteral(msg[1], head);
+    // Every message the build sees, whether it stays, moves to a part or is dropped for a mirror: the words list (wordsList.ts).
+    onMessage?.(/"([A-Za-z0-9_-]{6})"/.exec(head)![1], compiled, contextAt ? literalText(contextAt[1]) : "");
     const drop = dropAt?.(m.index) ?? false;
     if (drop || (onLong && literalText(msg[1]).length >= LONG_MESSAGE_CHARS)) {
       // `head` matched ID, so it holds Lingui's 6-character hashed id. An
@@ -189,10 +193,21 @@ export function mirrorSpans(code: string): Array<[number, number]> {
 }
 
 /** Drop every macro message inside a `mirrorOf(...)` or `englishKeyed(...)` call, compile the rest (see mirrorSpans). */
-export function stripMirrorMessages(code: string, onLong?: (id: string, compiledJson: string) => void, dropContext = false): string {
+export function stripMirrorMessages(
+  code: string,
+  onLong?: (id: string, compiledJson: string) => void,
+  dropContext = false,
+  onMessage?: (id: string, compiledJson: string, context: string) => void,
+): string {
   const spans = mirrorSpans(code);
-  if (spans.length === 0) return precompileMessages(code, onLong, undefined, dropContext);
-  return precompileMessages(code, onLong, (at) => spans.some(([a, b]) => at > a && at < b), dropContext);
+  if (spans.length === 0) return precompileMessages(code, onLong, undefined, dropContext, onMessage);
+  return precompileMessages(code, onLong, (at) => spans.some(([a, b]) => at > a && at < b), dropContext, onMessage);
+}
+
+/** Where every message the build compiles is collected, per module, for dist/i18n/en.words.json (wordsList.ts). */
+export interface WordsListSink {
+  record(moduleId: string, id: string, compiledJson: string, context: string): void;
+  forget(moduleId: string): void;
 }
 
 /** Where the build's split English is collected, per module (copySplit.ts). */
@@ -207,7 +222,7 @@ export interface LongCopySink {
  * `vite dev` and vitest never pass it and never split, so a component test
  * renders its English inline with no provider and no fetch.
  */
-export function precompileEnglish(split?: LongCopySink): Plugin {
+export function precompileEnglish(split?: LongCopySink, words?: WordsListSink): Plugin {
   let building = false;
   return {
     name: "village-precompile-english",
@@ -222,10 +237,13 @@ export function precompileEnglish(split?: LongCopySink): Plugin {
       // merely contains descriptor-shaped text (this plugin's own tests) is left alone.
       if (!/from\s*["'](?:@lingui\/core|@\/i18n\/runtime)["']/.test(code)) return null;
       const sink = building ? split : undefined;
+      const list = building ? words : undefined;
       sink?.forget(id);
+      list?.forget(id);
+      const onMessage = list ? (msgId: string, compiled: string, context: string) => list.record(id, msgId, compiled, context) : undefined;
       const onLong = sink ? (msgId: string, compiled: string) => sink.record(id, msgId, compiled) : undefined;
       // A production build drops a mirror's English (mirrorSpans) and every context (precompileMessages); dev and vitest keep both.
-      const out = building ? stripMirrorMessages(code, onLong, true) : precompileMessages(code, onLong);
+      const out = building ? stripMirrorMessages(code, onLong, true, onMessage) : precompileMessages(code, onLong, undefined, false, onMessage);
       return out === code ? null : { code: out, map: null };
     },
   };

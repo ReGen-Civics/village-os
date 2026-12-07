@@ -131,7 +131,13 @@ export function signatureLink(id: string): string {
 const when = (d: Date) => `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
 /** The alert a person triages at a glance: what, where, on what, how often, since when, and whether it is ours. */
-export function alertWords(state: SignatureState, sighting: Pick<Sighting, "browser" | "route">, why: TriageWhy): { title: string; body: string; link: string } {
+export function alertWords(
+  state: SignatureState,
+  sighting: Pick<Sighting, "browser" | "route">,
+  why: TriageWhy,
+  /** This report's raw frame of ours (file with hash, line, column) and the build that served it: what maps it to a statement. */
+  place?: { rawFrame: string | null; build: string; bundle?: string },
+): { title: string; body: string; link: string } {
   const kind = browserKind(sighting.browser);
   const times = state.seenCount === 1 ? "once" : `${state.seenCount} times`;
   const reason =
@@ -142,6 +148,7 @@ export function alertWords(state: SignatureState, sighting: Pick<Sighting, "brow
     `Page: ${sighting.route}. Browser: ${kind} (${sighting.browser || "unknown"}).`,
     `Seen ${times}, first ${when(state.firstSeenAt)}, last ${when(state.lastSeenAt)}.`,
     state.ours ? `Our code: yes, ${state.topFrame || "a frame from /assets/"}.` : "Our code: no frame from our bundle.",
+    ...(place?.rawFrame ? [`Raw frame: ${place.rawFrame}, build ${place.build}${place.bundle ? `, entry ${place.bundle}` : ""}.`] : []),
     reason,
     "One email a day at most for this crash; the rest are counted on Village Health and in the daily digest.",
   ].join(" ");

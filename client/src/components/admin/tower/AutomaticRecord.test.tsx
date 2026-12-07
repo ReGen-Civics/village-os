@@ -24,7 +24,8 @@ function server() {
     }
     if (path === "/admin/comms/words") return reply({ groups: [{ id: "g1", title: "A gathering is coming", journeyKey: null, items: [{ key: "event.reminder", label: "Your gathering is tomorrow", kind: "events", subject: "Tomorrow", source: "platform", version: 1, platformVersion: 1, upgradeAvailable: false }] }], postalAddressSet: true });
     if (path === "/admin/events/brief") return reply({ config: { enabled: true, day: 0, hour: 18 } });
-    if (path === "/admin/comms/letter-previews") return reply({ letters: [{ id: "join", label: "Join answers", subject: "Welcome in", preheader: "", html: "", text: "" }] });
+    if (path === "/admin/comms/letter-previews") return reply({ letters: [{ id: "join", label: "Join answers", subject: "Welcome in", preheader: "", html: "<p>Welcome in, Rowan.</p>", text: "" }] });
+    if (path === "/admin/comms/letter-previews/send") return reply({ sentTo: "sol@example.test", results: [{ key: "join", status: "sent" }] });
     if (path.startsWith("/admin/comms/messages?origin=journey")) return reply({ messages: [{ id: "m9", createdAt: "2026-11-27T10:00:00.000Z" }] });
     if (path.startsWith("/admin/comms/messages?origin=")) return reply({ messages: [] });
     if (path.startsWith("/admin/comms/messages/m1")) return reply({ message: { id: "m1", createdAt: "2026-11-27T10:00:00.000Z", sentAt: null, toEmail: "bea@example.test", kind: "letters", origin: "letter", subject: "Harvest supper", status: "delivered", bodyHtml: "<p>Friday at six.</p>" } });
@@ -56,6 +57,19 @@ describe("Automatic", () => {
     expect((await screen.findAllByText(/^Last went: /)).length).toBeGreaterThan(0);
     expect(screen.getByText("Your gathering is tomorrow")).toBeTruthy();
     expect(screen.getByText("Join answers")).toBeTruthy();
+  });
+
+  it("a letter written in code is seen as it arrives, in a frame that runs nothing, and sent to yourself alone (the lead's audit, 2 Dec 2026)", async () => {
+    const calls = server();
+    render(<TowerPlace password="pw" view="automatic" onOpenTab={() => {}} onOpenView={() => {}} />);
+    await screen.findByText("Join answers");
+    const frame = screen.getByTitle("Join answers") as HTMLIFrameElement;
+    expect(frame.getAttribute("sandbox")).toBe("");
+    expect(frame.getAttribute("srcdoc")).toBe("<p>Welcome in, Rowan.</p>");
+    fireEvent.click(document.querySelector("[data-tower-code-test='join']") as Element);
+    expect(await screen.findByText("Thanks. A test went to sol@example.test.")).toBeTruthy();
+    const sent = calls.filter((c) => c.method === "POST");
+    expect(sent.map((c) => [c.url.replace(/^.*\/api/, ""), c.body])).toEqual([["/admin/comms/letter-previews/send", { keys: ["join"] }]]);
   });
 
   it("switching a journey off shows its one line before the press and calls today's route; switching on opens the full panel and the confirm on the press", async () => {

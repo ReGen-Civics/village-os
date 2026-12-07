@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the applicants spreadsheet on the Gate (the lead, 2 Dec 2026)
+msgctxt "admin gate board, the applicants download failed"
+msgid "The list did not download. Try again in a moment."
+msgstr "La lista no se descargó. Inténtelo de nuevo en un momento."
+
+# needs-native-review: the applicants spreadsheet on the Gate (the lead, 2 Dec 2026)
+msgctxt "admin gate board, the applicants download, read aloud"
+msgid "Download applicants"
+msgstr "Descargar postulantes"
+
+# needs-native-review: the applicants spreadsheet on the Gate (the lead, 2 Dec 2026)
+msgctxt "admin gate board, the applicants download's role choice"
+msgid "Role"
+msgstr "Rol"
+
+# needs-native-review: the applicants spreadsheet on the Gate (the lead, 2 Dec 2026)
+msgctxt "admin gate board, the applicants download's all choice"
+msgid "Every role and joining form"
+msgstr "Todos los roles y formularios de ingreso"
+
+# needs-native-review: the applicants spreadsheet on the Gate (the lead, 2 Dec 2026)
+msgctxt "admin gate board, the applicants download while it runs"
+msgid "Preparing the list..."
+msgstr "Preparando la lista..."
+
+# needs-native-review: the applicants spreadsheet on the Gate (the lead, 2 Dec 2026)
+msgctxt "admin gate board, the applicants download button"
+msgid "Download applicants (CSV)"
+msgstr "Descargar postulantes (CSV)"
