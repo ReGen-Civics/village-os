@@ -135,4 +135,12 @@ export const DIAL_WORDS_4: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "Hour the changed words go live", context: "game variable words.publish_hour, label" }),
     description: msg({ message: "The hour of the day, in the village's own time zone, when every waiting change to the app's words goes live for everyone. 0 is midnight and 23 is eleven at night. A founder can also publish at once.", context: "game variable words.publish_hour, description" }),
   },
+  "memberTasks.libraryOffers": {
+    label: msg({ message: "Tasks from Organisational Memory arrive as offers", context: "game variable memberTasks.libraryOffers, label" }),
+    description: msg({ message: "When on, a new task from Organisational Memory waits under Offered to you until the member accepts it, hands it on, or says later. Only accepting puts it on their list. When off, new tasks go straight onto the list, which is how boards worked before. Tasks already on a board are never changed.", context: "game variable memberTasks.libraryOffers, description" }),
+  },
+  "memberTasks.offerReturnDays": {
+    label: msg({ message: "Days an offered task waits", context: "game variable memberTasks.offerReturnDays, label" }),
+    description: msg({ message: "How many days a task offered to a member waits for their answer. After that it leaves their board, goes back to its role, and is added to that circle's agenda items so a person can take it up there. It is never moved onto another person.", context: "game variable memberTasks.offerReturnDays, description" }),
+  },
 };

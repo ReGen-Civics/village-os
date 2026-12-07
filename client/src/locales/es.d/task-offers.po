@@ -50,3 +50,27 @@ msgstr "Vence el {0}"
 msgctxt "YourListCard, undo"
 msgid "Handing this task on."
 msgstr "Pasando esta tarea."
+
+# needs-native-review: tasks offered on Your list (task offers), 7 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable memberTasks.libraryOffers, label"
+msgid "Tasks from Organisational Memory arrive as offers"
+msgstr "Las tareas de Memoria Organizacional llegan como ofrecimientos"
+
+# needs-native-review: tasks offered on Your list (task offers), 7 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable memberTasks.libraryOffers, description"
+msgid "When on, a new task from Organisational Memory waits under Offered to you until the member accepts it, hands it on, or says later. Only accepting puts it on their list. When off, new tasks go straight onto the list, which is how boards worked before. Tasks already on a board are never changed."
+msgstr "Encendido, una tarea nueva de Memoria Organizacional espera en Le ofrecen hasta que el miembro la acepta, la pasa a otro rol o persona, o pide que se la pregunten después. Solo al aceptarla queda en su lista. Apagado, las tareas nuevas van directo a la lista, que es como funcionaban los tableros antes. Las tareas que ya están en un tablero nunca cambian."
+
+# needs-native-review: tasks offered on Your list (task offers), 7 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable memberTasks.offerReturnDays, label"
+msgid "Days an offered task waits"
+msgstr "Días que espera una tarea ofrecida"
+
+# needs-native-review: tasks offered on Your list (task offers), 7 Dec 2026
+#: client/src/pages/gameMechanicsDialWords4.ts
+msgctxt "game variable memberTasks.offerReturnDays, description"
+msgid "How many days a task offered to a member waits for their answer. After that it leaves their board, goes back to its role, and is added to that circle's agenda items so a person can take it up there. It is never moved onto another person."
+msgstr "Cuántos días espera la respuesta de un miembro una tarea que se le ofreció. Después sale de su tablero, vuelve a su rol y se agrega a la agenda de ese círculo para que una persona la tome allí. Nunca pasa a otra persona."
