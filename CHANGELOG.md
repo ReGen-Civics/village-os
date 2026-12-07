@@ -42,6 +42,26 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.53 (2026-12-07)
+
+### What changed for your village
+
+- **One org chart.** The Hall's Org chart now draws the same chart as the Map, with its search, filters and shapes, and works even where the Map is switched off. A role card shows what the person reading it may do: Terms and history (with a note for terms ending within 30 days), seat someone, unseat, and power groups, each only for people who hold that power. Full role-card editing opens on its own page, and old Org chart links still open.
+- **One setup road.** Each set of the village's published words sits on the stone it describes, one progress count runs across the road, and the old setup link opens the road at the right stone: the stone holding a named setting, the stone you last worked on, or the first stone not yet walked.
+- **The Gate's cards do the whole job.** A form's card now carries Decide: Accept, Decline, Tomorrow, Next week, Redirect and Remove, with a reason and a short Undo, through the forms desk's own routes and power. The desk's links panel (the public link, links made for one person, revoking one) and a voice player with Transcribe are on the board too. Role progress folds into the board as a Circle filter and a "How roles are going" panel; circle leads who are not admins keep their own page.
+- **Download applicants (CSV)** on the Gate's board, for admins and founders only: name, email, what they proposed for, kind, stage, date, whether they said yes to letters, and whether they are already a member. Nothing else from a proposal is in it, every download is recorded in the admin audit trail, and agents cannot download it.
+- **The Tower lists your drafts,** and the letters the village writes for you can be seen as they will arrive and sent to yourself as a test.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.52 is safe.
+
+---
+
 ## 1.4.52 (2026-12-06)
 
 ### What changed for your village
