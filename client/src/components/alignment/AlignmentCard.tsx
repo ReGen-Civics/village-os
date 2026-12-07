@@ -16,6 +16,7 @@
  */
 import { useState } from "react";
 import { Download } from "lucide-react";
+import { useLingui } from "@lingui/react/macro";
 import { ALIGN_WORDS, DEFAULT_NOTICE_DAYS, intentSentence } from "@shared/alignments";
 import { SIGNING_WORDS } from "@shared/membershipSigning";
 import AlignButton from "./AlignButton";
@@ -36,6 +37,7 @@ export default function AlignmentCard({
   headingLevel?: 2 | 3;
   showWords?: boolean;
 }) {
+  const { t } = useLingui();
   const [receiptError, setReceiptError] = useState("");
   const H = headingLevel === 2 ? "h2" : "h3";
   const a = alignment;
@@ -88,7 +90,7 @@ export default function AlignmentCard({
             onClick={() => {
               setReceiptError("");
               void downloadReceipt(a.textId!).then((ok) => {
-                if (!ok) setReceiptError("The receipt could not be downloaded. Try again.");
+                if (!ok) setReceiptError(t({ message: "The receipt could not be downloaded. Try again.", context: "alignment card, after a receipt download failed" }));
               });
             }}
             className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-foreground underline underline-offset-2 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"

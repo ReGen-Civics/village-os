@@ -11,6 +11,7 @@
 import { useEffect, useState } from "react";
 import { Clock } from "lucide-react";
 import { Bloom } from "@/components/sacred/living";
+import { useLingui } from "@lingui/react/macro";
 import { authToken } from "@/lib/gameApi";
 
 type Chip = { id: string; name: string; kind: string; expiresAt?: string | null };
@@ -57,6 +58,7 @@ function fetchChips(userId: string): Promise<Chip[]> {
 }
 
 export default function BylineChips({ userId }: { userId?: string | null }) {
+  const { t } = useLingui();
   const [chips, setChips] = useState<Chip[]>([]);
 
   useEffect(() => {
@@ -73,10 +75,12 @@ export default function BylineChips({ userId }: { userId?: string | null }) {
         const left = daysLeft(c.expiresAt);
         const timed = left != null;
         const lapsing = left != null && left <= LAPSE_SOON_DAYS;
+        const chipName = c.name;
+        const heldUntil = c.expiresAt ? new Date(c.expiresAt).toLocaleDateString() : "";
         return (
           <span
             key={c.id}
-            title={timed ? `${c.name}, held until ${new Date(c.expiresAt!).toLocaleDateString()}` : c.name}
+            title={timed ? t({ message: `${chipName}, held until ${heldUntil}`, context: "byline badge chip, hover title: how long a timed badge is held" }) : c.name}
             className={`inline-flex items-center gap-0.5 text-[10px] font-medium rounded-full px-1.5 py-px border ${
               lapsing
                 ? "text-amber-700 bg-amber-50 border-amber-200"
@@ -85,7 +89,7 @@ export default function BylineChips({ userId }: { userId?: string | null }) {
           >
             {timed ? <Clock className="w-2.5 h-2.5" /> : <Bloom className="w-2.5 h-2.5" />}
             {c.name}
-            {lapsing && <span className="opacity-70">{left <= 0 ? ", ends today" : `, ${left}d`}</span>}
+            {lapsing && <span className="opacity-70">{left <= 0 ? t({ message: ", ends today", context: "byline badge chip, a timed badge ends today" }) : t({ message: `, ${left}d`, context: "byline badge chip, days left on a timed badge (d for days)" })}</span>}
           </span>
         );
       })}
