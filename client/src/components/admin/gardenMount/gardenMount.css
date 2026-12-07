@@ -35,10 +35,27 @@
   }
   :is([data-garden-place], [data-garden-place-head]) > nav::-webkit-scrollbar { display: none; }
   :is([data-garden-place], [data-garden-place-head]) > nav > * { flex: none; white-space: nowrap; }
+  /* The pages beside Admin and the rooms that moved to another place share one line under the rooms: two stacked
+     lines of doors pushed the Hall's page 120 px further down. Each keeps its own nav and its own name. */
+  :is([data-garden-place], [data-garden-place-head]) > [data-garden-beside] {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+  }
+  :is([data-garden-place], [data-garden-place-head]) > [data-garden-beside]::-webkit-scrollbar { display: none; }
+  :is([data-garden-place], [data-garden-place-head]) > [data-garden-beside] > nav { flex: none; flex-wrap: nowrap; }
+  :is([data-garden-place], [data-garden-place-head]) > [data-garden-beside] > nav > * { flex: none; white-space: nowrap; }
 }
 /* From 640 the place's gutter is 24 px (sm:px-6), so the line reaches the edge by that much. */
 @media (min-width: 40rem) and (max-width: 47.99rem) {
-  :is([data-garden-place], [data-garden-place-head]) > nav { margin-inline: -1.5rem; padding-inline: 1.5rem; }
+  :is([data-garden-place], [data-garden-place-head]) > :is(nav, [data-garden-beside]) { margin-inline: -1.5rem; padding-inline: 1.5rem; }
 }
 
 /*

@@ -73,12 +73,16 @@ export default function SetupNeeded({
     ready.target?.kind === "setting" ? ready.target.key : ready.target?.kind === "config" ? "config" : null;
   const sameCard = !!onOpen && (ready.target?.kind !== "tab" || !on);
 
+  // The step is the sentence and the door stands on its own line under it: a door in the middle of the sentence spread
+  // its lines apart on a phone, and while the module is off "Turn it on" read as the way to do the step itself
+  // (admin phone pass, 7 Dec 2026).
   return (
-    <p className={`text-sm text-foreground bg-notice/10 border border-notice/40 rounded-lg px-3 py-2 ${className}`}>
-      {/* The hint is a step ("Say which hemisphere this village is in first"),
-          so it reads as a sentence with the link after it rather than as a
-          label on a button. */}
-      {asSentence(ready.hint)}{" "}
+    <div className={`space-y-1 text-sm text-foreground bg-notice/10 border border-notice/40 rounded-lg px-3 py-2 ${className}`} data-setup-needed="">
+      <p>
+        {asSentence(ready.hint)}
+        {offTab ? ` ${t({ message: "This starts once the module is on.", context: "module setup tip, said after the step while the module is off" })}` : ""}
+        {setup === "optional" ? ` ${t({ message: "It can go live without this.", context: "module setup tip, an optional step" })}` : ""}
+      </p>
       <a
         href={href}
         className={LINK_DOOR}
@@ -93,7 +97,6 @@ export default function SetupNeeded({
       >
         {offTab ? t({ message: "Turn it on", context: "module setup tip, the door to switch on a module that is off" }) : setupLinkText(ready.target, { on })}
       </a>
-      {setup === "optional" ? " It can go live without this." : ""}
-    </p>
+    </div>
   );
 }

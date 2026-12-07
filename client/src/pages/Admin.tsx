@@ -2115,8 +2115,10 @@ function FaqAdminTab({ password }: { password: string }) { const { t } = useLing
           {items.map((item, idx) => (
             <div key={item.id} className="border border-gray-200 rounded-xl px-5 py-4">
               {(
-                <div className="flex items-start gap-3">
-                  <div className="flex flex-col gap-0.5 mt-1">
+                // On a phone the two boxes take the whole width and the arrows and the bin sit on one line under them;
+                // beside the boxes they squeezed the question to half the card. From 640 they stand beside again.
+                <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 sm:flex sm:items-start">
+                  <div className="col-start-1 row-start-2 flex gap-1 sm:mt-1 sm:flex-col sm:gap-0.5">
                     <button aria-label={t({ message: "Move this question up", context: "Admin, aria-label" })} onClick={() => move(idx, -1)} className="text-muted-foreground hover:text-gray-600 disabled:opacity-30 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:inline-flex pointer-coarse:items-center pointer-coarse:justify-center" disabled={idx === 0}>
                       <ArrowUp className="w-3.5 h-3.5" />
                     </button>
@@ -2124,14 +2126,14 @@ function FaqAdminTab({ password }: { password: string }) { const { t } = useLing
                       <ArrowDown className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <div className="flex-1 min-w-0 space-y-2">
+                  <div className="col-span-2 row-start-1 min-w-0 space-y-2 sm:flex-1">
                     <input type="text" aria-label={t({ message: "Question", context: "Admin, aria-label" })} value={item.question} onChange={(e) => edit(item.id, { question: e.target.value })}
                       className="w-full px-3 py-2 text-sm font-medium border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-deep/40" />
                     <textarea aria-label={t({ message: "Answer", context: "Admin, aria-label" })} value={item.answer} rows={2} onChange={(e) => edit(item.id, { answer: e.target.value })}
                       className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-deep/40 resize-y" />
                   </div>
-                  <div className="flex items-center gap-1">
-                    <button onClick={() => remove(item.id)} aria-label={t({ message: "Remove this question", context: "Admin, aria-label" })} className="p-2 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg">
+                  <div className="col-start-2 row-start-2 flex items-center justify-end gap-1">
+                    <button onClick={() => remove(item.id)} aria-label={t({ message: "Remove this question", context: "Admin, aria-label" })} className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>

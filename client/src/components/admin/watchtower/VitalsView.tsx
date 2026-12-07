@@ -118,7 +118,11 @@ export default function VitalsView({ vitals, health, againHealth }: { vitals: Ga
     switch (id) {
       case "fire.needs": {
         const f = (v as ClientVital<"fire.needs"> & { state: "known" }).fact;
-        return { value: <DecisionsLine counts={f as unknown as InboxCounts} /> };
+        // The count is the tile's value; the listed proposals are its line. As one value the whole sentence filled a
+        // half-width tile eight lines deep on a phone (phone pass, 7 Dec 2026).
+        const counts = f as unknown as InboxCounts;
+        const more = counts.applications > 0 || counts.unknown.length > 0;
+        return { value: <DecisionsLine counts={counts} part="count" />, line: more ? <DecisionsLine counts={counts} part="rest" /> : undefined };
       }
       case "fire.waiting":
       case "hall.waiting":

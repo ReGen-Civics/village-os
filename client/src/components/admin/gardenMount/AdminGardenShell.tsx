@@ -472,7 +472,11 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
                 {afterRow?.(ground!) ?? null}
               </div>
             ) : null}
-            {ground && (views.length === 0 || (!openView && tab !== null)) ? afterRow?.(ground) ?? null : null}
+            {/* The pages beside Admin and the rooms that moved: on a phone they share ONE sideways line under the rooms
+                (gardenMount.css), so the work starts near the top. Empty, the box takes no gap. */}
+            {ground && afterRow && (views.length === 0 || (!openView && tab !== null)) ? (
+              <div className="flex flex-col gap-4 empty:hidden" data-garden-beside="">{afterRow(ground)}</div>
+            ) : null}
     </>
   ) : null;
 

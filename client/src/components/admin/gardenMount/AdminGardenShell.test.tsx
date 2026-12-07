@@ -373,9 +373,16 @@ describe("what a place shows after its row (the pages beside Admin)", () => {
     const after = screen.getByTestId("board-off");
     const page = screen.getByTestId("page");
     expect(after.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // It stands in one box, the line a phone scrolls sideways (gardenMount.css), straight under the place's head.
+    const beside = after.closest("[data-garden-beside]");
+    expect(beside).not.toBeNull();
+    expect(beside!.parentElement!.matches("[data-garden-place-head], [data-garden-place]")).toBe(true);
     cleanup();
     show({ tab: "ledger", afterRow });
     expect(screen.queryByTestId("board-off")).toBeNull();
+    // CONTROL: with nothing to show, the box is empty, so `empty:hidden` takes it out of the column's gaps.
+    const empty = document.querySelector("[data-garden-beside]");
+    if (empty) expect(empty.childNodes.length).toBe(0);
   });
 });
 

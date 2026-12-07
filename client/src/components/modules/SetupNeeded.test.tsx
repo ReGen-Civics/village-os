@@ -51,10 +51,12 @@ describe("SetupNeeded", () => {
   });
 
   it("sends content to the module's own screen while it is on", () => {
-    render(<SetupNeeded moduleId="stays" setup="required" ready={content} lifecycle="preview" />);
+    const { container } = render(<SetupNeeded moduleId="stays" setup="required" ready={content} lifecycle="preview" />);
     expect(screen.getByRole("link", { name: "Open Stays" }).getAttribute("href")).toBe(
       "/admin?tab=stays-admin",
     );
+    // CONTROL: on, the sentence is the step alone.
+    expect(container.textContent).not.toContain("This starts once the module is on.");
     expect(screen.queryByText(/Turn it on in preview first/)).toBeNull();
   });
 
@@ -62,7 +64,9 @@ describe("SetupNeeded", () => {
     const { container } = render(<SetupNeeded moduleId="stays" setup="required" ready={content} lifecycle="off" />);
     // The module's leaf in the Greenhouse, where its switch is.
     expect(screen.getByRole("link", { name: "Turn it on" }).getAttribute("href")).toBe("/admin?tab=modules&module=stays");
-    expect(container.textContent).toMatch(/^Post one room and a price first\. Turn it on$/);
+    // The step, then why the door is the switch, then the door on its own line.
+    expect(container.querySelector("[data-setup-needed] > p")?.textContent).toBe("Post one room and a price first. This starts once the module is on.");
+    expect(container.textContent).toMatch(/^Post one room and a price first\. This starts once the module is on\.Turn it on$/);
     expect(screen.queryByText(/Turn it on in preview first/)).toBeNull();
   });
 

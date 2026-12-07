@@ -24,6 +24,12 @@ describe("the garden on /admin, on a phone", () => {
     expect(mount).not.toContain(":has(> details)");
   });
 
+  it("puts the pages beside Admin and the moved rooms on ONE sideways line under the rooms on a phone", () => {
+    const phone = mount.slice(mount.indexOf("@media (max-width: 47.99rem)"));
+    expect(phone).toMatch(/> \[data-garden-beside\] \{[^}]*flex-direction: row;[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto;/);
+    expect(phone).toMatch(/> \[data-garden-beside\] > nav \{ flex: none; flex-wrap: nowrap; \}/);
+  });
+
   it("leaves garden.css to its container rules: none of this went there", () => {
     expect(garden).not.toContain("--tabbar-h");
     expect(garden).not.toContain("47.99rem");
