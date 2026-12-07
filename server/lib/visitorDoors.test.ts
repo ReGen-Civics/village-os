@@ -27,12 +27,15 @@ afterAll(async () => {
 });
 
 describe("visitor doors follow the module's lifecycle", () => {
-  it("opens to visitors only at public; members, preview, off and no row all answer the closed module's 404", async () => {
-    for (const lc of [null, "off", "preview", "members"] as const) {
+  it("opens to visitors only at public; members answers 401 as requireModule does, preview, off and no row the 404", async () => {
+    for (const lc of [null, "off", "preview"] as const) {
       await at(lc);
       expect(openToVisitors("gene-keys"), String(lc)).toBe(false);
       expect(through("gene-keys"), String(lc)).toEqual({ passed: false, status: 404, body: { error: "module_disabled", module: "gene-keys" } });
     }
+    await at("members");
+    expect(openToVisitors("gene-keys")).toBe(false);
+    expect(through("gene-keys")).toEqual({ passed: false, status: 401, body: { error: "auth_required", module: "gene-keys" } });
     await at("public");
     expect(openToVisitors("gene-keys")).toBe(true);
     expect(through("gene-keys")).toEqual({ passed: true, status: 200, body: undefined });
