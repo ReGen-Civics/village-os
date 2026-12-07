@@ -45,6 +45,8 @@ export interface PowerHolder {
   lapsed?: boolean;
   avatar?: string | null;
   termEndsAt?: string | null;
+  /** The seating's own id, sent only to a reader who may seat and unseat (`org.seat`); absent for everyone else. */
+  assignmentId?: string;
 }
 
 export interface PowerSeat {
@@ -183,6 +185,20 @@ export interface PowerData {
     mayStyleMap?: boolean;
     mayEditWalk?: boolean;
     mayNameMapThings?: boolean;
+    /*
+     * THE ROLE CARD'S ACTS (the one org chart, 2 Dec 2026: "an action follows the power onto the Map too"). Each is the
+     * capability gate's answer for the power its route asks: seating and unseating `org.seat`, a role's power groups
+     * `power.assign`. Absent reads as no, and the route asks again on every write.
+     */
+    maySeat?: boolean;
+    mayAssignPower?: boolean;
+    /**
+     * The roster and the seating ids, which seating and unseating from the card need: sent only to a seater who can
+     * already read both today (an admin), so nobody gains a read of people (routes/orgChartRoute.ts `seesRoster`).
+     */
+    seesRoster?: boolean;
+    /** The people a seater may pick from, by id and name; sent only with `seesRoster`. */
+    seatCandidates?: Array<{ id: string; name: string }>;
   };
   vacantHighlight: boolean;
   conciergeEnabled: boolean;

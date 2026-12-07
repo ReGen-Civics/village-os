@@ -22,7 +22,7 @@
  * The dist budget is measured on this tree rather than assumed.
  */
 import CirclePicker from "@/components/circles/CirclePicker";
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -63,7 +63,7 @@ import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import RelationsEditor from "@/components/admin/RelationsEditor";
 import SeatTermsOfferEditor from "@/components/admin/SeatTermsOfferEditor";
 import RoleValueEditor from "@/components/admin/RoleValueEditor";
-import RolePowerGroupsEditor from "@/components/admin/RolePowerGroupsEditor";
+import RolePowerGroupsEditor from "@/components/power/RolePowerGroupsEditor";
 import RoleHandoverEditor from "@/components/admin/RoleHandoverEditor";
 import RoleCcosEditor from "@/components/admin/RoleCcosEditor";
 import RoleCharacterTags from "@/components/admin/RoleCharacterTags";
@@ -74,6 +74,9 @@ import { SeatClaimAsks, type SeatClaimAsk } from "@/components/admin/SeatClaimAs
 import { UndrawnSeatAsks } from "@/components/admin/UndrawnSeatAsks";
 import { RoleListingPanel } from "@/components/admin/RoleListingPanel";
 import { SeatSomebody } from "@/components/power/SeatSomebody";
+
+/** The Map's chart, loaded only when the Org chart's top level is open. */
+const SharedOrgChart = lazy(() => import("@/components/power/OrgChart"));
 
 export function OrgChartTab({ password }: { password: string }) {
   const { t, i18n } = useLingui();
@@ -794,9 +797,9 @@ export function OrgChartTab({ password }: { password: string }) {
   return (
     <div>
       <div className="mb-6">
-        <h2 className="text-xl font-bold text-gray-900"><Trans context="OrgChartTab, h2">Org Chart</Trans></h2>
+        <h2 className="text-xl font-bold text-foreground"><Trans context="OrgChartTab, h2">Org Chart</Trans></h2>
         {level === 1 && <div className="mt-2"><NewRoleFromCardButton onMade={() => void load()} /></div>}
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="text-sm text-muted-foreground mt-1">
           <Trans context="OrgChartTab, p">Circles, the roles inside them, and who holds each role. This is what
           /roles, /circles and /team show. Changes wait in the save bar at the bottom until you save them.
           Whether a role reads as filled or open is worked out from its holders,
@@ -804,7 +807,25 @@ export function OrgChartTab({ password }: { password: string }) {
         </Trans></p>
       </div>
 
-      {level === 1 && circlesLevel}
+      {/*
+        THE ONE ORG CHART (the lead, 2 Dec 2026: "as good or better than the one in the Map (and they should be the
+        same)"). The top level draws the Map's own chart, read from /api/org/chart with this sign-in, with each card's
+        acts by the powers the gate says this reader holds and a link to the role's full page below. The circles as a
+        list stay one press away, so nothing this page held is lost while the chart takes it over.
+      */}
+      {level === 1 && (
+        <>
+          <Suspense fallback={null}>
+            <SharedOrgChart frame="embed" source="/api/org/chart" authHeaders={() => authHeaders(password)} roleHref={(id) => `${window.location.pathname}${orgPathSearch(window.location.search, { circle: null, role: id })}`} />
+          </Suspense>
+          <details data-org-chart-list className="mt-6">
+            <summary className="cursor-pointer min-h-11 inline-flex items-center text-sm font-semibold text-foreground">
+              <Trans context="OrgChartTab, the old circle list under the shared chart">The list view: circles, listed roles and links</Trans>
+            </summary>
+            <div className="mt-3">{circlesLevel}</div>
+          </details>
+        </>
+      )}
       {level === 2 && circleLevel}
       {level === 3 && roleLevel}
 
