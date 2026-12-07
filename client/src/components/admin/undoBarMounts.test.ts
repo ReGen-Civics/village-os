@@ -39,6 +39,8 @@ const BAR_FOR: Record<string, string> = {
   "components/admin/SubmissionHandling.tsx": "pages/Admin.tsx",
   // The Hall is drawn inside Admin's garden shell, whose header draws the bar.
   "components/admin/hall/HallFormCard.tsx": "pages/Admin.tsx",
+  // The Gate's board is a garden place too, drawn in the same shell (FormActs.tsx: the forms desk's acts on a card).
+  "components/admin/gate/FormActs.tsx": "pages/Admin.tsx",
   // The member's list, on the profile. The card draws its own.
   "components/yourList/YourListCard.tsx": "components/yourList/YourListCard.tsx",
 };
@@ -60,7 +62,7 @@ describe("the Undo bar is drawn wherever holdUndo is used", () => {
   it.each(Object.entries(BAR_FOR))("%s has a bar, drawn by %s", (caller, mount) => {
     const source = code(read(mount));
     expect(/<UndoBar[\s/>]/.test(source), `${mount} renders <UndoBar />`).toBe(true);
-    if (/^components\/admin\/hall\//.test(caller)) {
+    if (/^components\/admin\/(hall|gate)\//.test(caller)) {
       // A garden place's file is never imported by Admin: the place kit loads it lazily into the garden shell, whose
       // header Admin draws with the bar in it (the header prop of AdminGardenShell).
       expect(/header=\{[^\n]*<UndoBar[\s/>]/.test(source), `${mount} draws <UndoBar /> in the garden's header`).toBe(true);
