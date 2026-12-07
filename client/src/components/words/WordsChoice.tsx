@@ -69,7 +69,7 @@ export default function WordsChoice({
       data-words-choice=""
       data-scene=""
       style={place ?? { visibility: "hidden" }}
-      className="sheet-night fixed z-[72] flex flex-col gap-2 rounded-2xl border border-border bg-background p-3 shadow-sm"
+      className="sheet-night pointer-events-auto fixed z-[112] flex flex-col gap-2 rounded-2xl border border-border bg-background p-3 shadow-sm"
     >
       <button type="button" onClick={onChange} className={BTN_PRIMARY}>
         {t({

@@ -71,7 +71,7 @@ export default function WordsBar({
       })}
       data-words-ui=""
       data-words-bar=""
-      className="sheet-night fixed inset-x-0 top-0 z-[70] border-b border-border bg-card shadow-sm"
+      className="sheet-night pointer-events-auto fixed inset-x-0 top-0 z-[70] border-b border-border bg-card shadow-sm"
     >
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-1">
         <p className="min-w-0 flex-1 text-xs leading-tight text-foreground sm:text-sm">

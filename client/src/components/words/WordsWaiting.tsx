@@ -645,7 +645,7 @@ function WordsSheet({
     context: "edit words: the title of the list",
   });
   return (
-    <div className="fixed inset-0 z-[71]" data-words-ui="" data-words-sheet="">
+    <div className="pointer-events-auto fixed inset-0 z-[111]" data-words-ui="" data-words-sheet="">
       <div
         aria-hidden="true"
         tabIndex={-1}

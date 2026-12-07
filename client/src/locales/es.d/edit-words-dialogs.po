@@ -1,0 +1,9 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: Edit words, each place named by its note, 2026-12-07
+msgctxt "edit words: change just one of the places the words appear in; after the colon, the note that says where it shows"
+msgid "Only place {n}: {where}"
+msgstr "Solo el lugar {n}: {where}"

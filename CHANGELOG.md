@@ -42,6 +42,23 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.55 (2026-12-07)
+
+### What changed for your village
+
+- **Edit words reaches words inside dialogs and sheets.** The Fixes & features panel, confirms and other pop-up windows used to be left alone, so none of their words could be changed. Now plain words in them open the editor, and a button or link whose words can be changed offers "Change these words" or "Go there", so the dialog still works with Edit words on. The editor sits above every dialog; pressing, typing, scrolling or Esc in the editor leaves the dialog under it open.
+- **The same words in several places are named.** When the same words appear more than once on a page, each choice reads "Only place 2:" followed by the note that says where it shows, where before they were only numbered.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.54 is safe.
+
+---
+
 ## 1.4.54 (2026-12-07)
 
 ### What changed for your village
