@@ -24,7 +24,7 @@ import type { EmailKind, MessageStatus, SkipReason } from "@shared/comms/kinds";
 import { EMAIL_KINDS, MESSAGE_STATUSES } from "@shared/comms/kinds";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { BTN_PRIMARY, BTN_SECONDARY } from "@/components/journey/look";
-import { PhoneFilter } from "@/components/admin/store/PhoneFilter";
+import { PhoneFilter } from "@/components/admin/PhoneFilter";
 import { whenOfIso } from "./commsSettingsApi";
 import { Trans, useLingui } from "@lingui/react/macro";
 

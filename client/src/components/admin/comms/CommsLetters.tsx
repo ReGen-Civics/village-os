@@ -26,7 +26,7 @@ import {
 } from "./lettersApi";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { moduleOffOf } from "@/lib/moduleOff";
-import { ModuleOff } from "@/components/admin/store/ModuleOffNote";
+import { CommsModuleOff } from "@/components/admin/ModuleOffNote";
 
 const STATE_LABEL: Record<LetterState, string> = {
   draft: "Draft",
@@ -140,7 +140,7 @@ export default function CommsLetters({ password }: { password: string }) {
     return (
       <div className="space-y-4">
         <h2 className="text-xl font-bold text-gray-900"><Trans context="CommsLetters, h2">Letters</Trans></h2>
-        {off !== null ? <ModuleOff module={off} /> : <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+        {off !== null ? <CommsModuleOff module={off} /> : <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       </div>
     );
   }

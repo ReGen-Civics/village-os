@@ -10,7 +10,7 @@ import { filterRecord, RECORD_KINDS, recordRows, type AuditRow, type BoardMember
 import { openAddress } from "./openAddress";
 import { STORE_ROUTES, useStoreRead } from "./storeReads";
 import { useStoreWords, type StoreWords } from "./storeWords";
-import { PhoneFilter } from "./PhoneFilter";
+import { PhoneFilter } from "@/components/admin/PhoneFilter";
 import { moduleOffOf } from "@/lib/moduleOff";
 import { ModuleOff } from "./ModuleOffNote";
 

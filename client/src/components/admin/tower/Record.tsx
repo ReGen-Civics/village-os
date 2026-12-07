@@ -13,7 +13,7 @@ import { useState } from "react";
 import { BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, FIELD, H2, HINT, LABEL, LEDE, TILE } from "@/components/journey/look";
 import { EMAIL_KINDS, MESSAGE_STATUSES } from "@shared/comms/kinds";
 import { whenOf } from "@/components/admin/comms/commsSettingsApi";
-import { PhoneFilter } from "@/components/admin/store/PhoneFilter";
+import { PhoneFilter } from "@/components/admin/PhoneFilter";
 import TowerRefused from "./TowerRefused";
 import { refusedRead, useRead } from "./towerReads";
 import type { TowerWords } from "./towerWords";
