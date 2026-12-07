@@ -74,10 +74,13 @@ export async function forgetLookAt(pool: Pool, emailKey: string, uploadsDir = re
   return removed;
 }
 
-/** Whether a module is open to visitors: exactly when it is open to members (the lead, Q2). */
+/**
+ * Whether a module is open to visitors: only at `public` (the lead, 7 Dec 2026: "Visitor profile is 'public' so that
+ * setting is how we decide what is 'public = visitors' versus 'members'"). At `members` it is members only, and off
+ * or a preview reaches nobody outside.
+ */
 export function openToVisitors(moduleId: string): boolean {
-  const lc = effectiveLifecycle(moduleId);
-  return lc === "members" || lc === "public";
+  return effectiveLifecycle(moduleId) === "public";
 }
 
 /** The look as its owner reads it. */
@@ -118,7 +121,7 @@ export function partyOf(roots: VisitorRoot[], photo: string | null) {
 export function registerVisitorLook(app: Express, ctx: VisitorLookContext): void {
   const pool = () => ctx.getPool();
   registeredUploadsDir = ctx.uploadsDir;
-  // Human Design and Gene Keys, while the module is open to members (server/routes/visitorGeneKeys.ts).
+  // Human Design and Gene Keys, while the module is public, which is what opens it to visitors (server/routes/visitorGeneKeys.ts).
   registerVisitorGeneKeys(app, { getPool: ctx.getPool, now: ctx.now, overLimit: ctx.overLimit, visitorOf: ctx.visitorOf, open: () => openToVisitors("gene-keys") });
 
   /** The visitor, or a 401 already sent. */

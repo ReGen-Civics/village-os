@@ -141,16 +141,17 @@ describe.skipIf(!configured)("a visitor's Human Design and Gene Keys, over HTTP"
 
   let cookie = "";
 
-  it("follows the module: closed, every door is the member's 404; open, only a verified visitor gets in", async () => {
+  it("opens to visitors only at public: off, preview and members-only each answer the member's 404", async () => {
     cookie = await enterAndVerify("TEST Wren Lines", "test.wren.lines@example.org");
-    for (const lc of ["off", "preview"] as const) {
+    // "members" is members only (the lead, 7 Dec 2026: "public = visitors" versus "members").
+    for (const lc of ["off", "preview", "members"] as const) {
       await lifecycle(lc);
       expect((await get("/api/visitor/me/gene-keys", cookie)).status).toBe(404);
       expect((await put({ chart: CHART, source: "exact" }, cookie)).status).toBe(404);
       expect((await get("/api/visitor/me/gene-keys/places", cookie)).status).toBe(404);
       expect(((await (await get("/api/visitor/me/look", cookie)).json()) as any).look.geneKeysOn).toBe(false);
     }
-    await lifecycle("members");
+    await lifecycle("public");
     expect((await get("/api/visitor/me/gene-keys")).status).toBe(401);
     const unverified = await enter("TEST Unconfirmed Lines", "test.unconfirmed.lines@example.org");
     expect((await put({ chart: CHART, source: "exact" }, unverified)).status).toBe(401);

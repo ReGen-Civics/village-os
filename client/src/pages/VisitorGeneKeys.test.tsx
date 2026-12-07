@@ -48,7 +48,7 @@ describe("/visitor/gene-keys", () => {
   it("says so plainly when the module is closed to visitors, and asks a stranger to sign in", async () => {
     standing = { status: 404, body: { error: "module_disabled" } };
     render(<VisitorGeneKeys />);
-    expect(await screen.findByText("Human Design and Gene Keys are not open in this village yet.")).toBeTruthy();
+    expect(await screen.findByText("Human Design and Gene Keys are not open to visitors yet.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to your profile" }).getAttribute("href")).toBe("/visitor#about");
     cleanup();
     standing = { status: 401, body: { error: "visitor_required" } };

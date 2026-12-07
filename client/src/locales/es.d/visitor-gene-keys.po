@@ -37,8 +37,8 @@ msgstr "Encuentre sus líneas"
 # needs-native-review: visitor Gene Keys, 2026-12-07
 #: client/src/pages/GeneKeys.tsx
 msgctxt "GeneKeys, p: the Gene Keys module is not open to visitors"
-msgid "Human Design and Gene Keys are not open in this village yet."
-msgstr "Diseño Humano y Gene Keys todavía no están abiertos en esta aldea."
+msgid "Human Design and Gene Keys are not open to visitors yet."
+msgstr "Diseño Humano y Gene Keys todavía no están abiertos a visitantes."
 
 # needs-native-review: visitor Gene Keys, 2026-12-07
 #: client/src/pages/GeneKeys.tsx

@@ -20,7 +20,7 @@
  * The page wears the profile's night world, like the seal and the card.
  *
  * A VISITOR'S OWN (`visitor`, at /visitor/gene-keys; the lead, 7 Dec 2026, Q2): the same steps on their visit
- * (server/routes/visitorGeneKeys.ts), open exactly when the module is open to members. There is nobody to show
+ * (server/routes/visitorGeneKeys.ts), open only while the module is public. There is nobody to show
  * them to, so the "who sees" step is skipped: they are saved kept to the visitor, and come with them, hidden,
  * when they are invited in. What they wrote about their Human Design in an application is offered back.
  */
@@ -530,7 +530,7 @@ function VisitorDoor({ closed }: { closed: boolean }) {
           <h1 className="font-display text-4xl"><Trans context="GeneKeys, h1">Find your lines</Trans></h1>
           <p className="text-base text-muted-foreground">
             {closed ? (
-              <Trans context="GeneKeys, p: the Gene Keys module is not open to visitors">Human Design and Gene Keys are not open in this village yet.</Trans>
+              <Trans context="GeneKeys, p: the Gene Keys module is not open to visitors">Human Design and Gene Keys are not open to visitors yet.</Trans>
             ) : (
               <Trans context="GeneKeys, p">Sign in with your email to find your Human Design and Gene Keys.</Trans>
             )}

@@ -9,8 +9,9 @@
  *   DELETE /api/visitor/me/gene-keys
  *   GET    /api/visitor/me/gene-keys/places   the birth-town list the form searches ON THE DEVICE
  *
- * OPEN EXACTLY WHEN IT IS OPEN TO MEMBERS: the module at `members` or `public`. Off, or a preview only admins
- * see, and every door answers the 404 a member's would (server/lib/modules.ts, requireModule).
+ * OPEN TO VISITORS ONLY AT `public` (the lead, 7 Dec 2026: "public = visitors" versus "members"). At `members`,
+ * off, or a preview only admins see, every door here answers the 404 a member's would for a closed module
+ * (server/lib/modules.ts, requireModule).
  *
  * NO BIRTH DATA REACHES ANY OF THESE, as for a member (server/routes/geneKeys.ts). The chart is read from the sky in
  * the visitor's browser; a body carrying anything else is rebuilt from its 26 activations before it is stored.
