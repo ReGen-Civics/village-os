@@ -21,16 +21,18 @@ import { formatTokenAmount } from "@/lib/tokenAmount";
 import { useTokenNameFor } from "@/hooks/useTokenNameFor";
 import { failureWords } from "@/lib/failureWords";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
   return t ? { Authorization: `Bearer ${t}`, "Content-Type": "application/json" } : { "Content-Type": "application/json" };
 };
 
-const STATUS_LABEL: Record<string, string> = {
-  available: "available",
-  checked_out: "out on loan",
-  written_off: "retired",
+const STATUS_LABEL: Record<string, MessageDescriptor> = {
+  available: msg({ message: "available", context: "library, status of an item" }),
+  checked_out: msg({ message: "out on loan", context: "library, status of an item" }),
+  written_off: msg({ message: "retired", context: "library, status of an item" }),
 };
 
 export default function Library() {
@@ -71,9 +73,9 @@ export default function Library() {
       .then(async (r) => {
         const { ok, data: d, refusal } = await readRefusal(r);
         if (refusal && itemId) { setRefusedItem({ id: itemId, message: refusal }); return; }
-        if (!ok) throw new Error(d?.error || "That didn't go through. Try again.");
-        if (d.escrow != null) setNotice(`Reserved. ${d.escrow} ${libraryName} set aside while you borrow.`);
-        if (d.released != null) setNotice(`Cancelled. ${d.released} ${libraryName} released back to you.`);
+        if (!ok) throw new Error(d?.error || t({ message: "That didn't go through. Try again.", context: "library, error when reserving or cancelling fails" }));
+        if (d.escrow != null) { const escrow = d.escrow; setNotice(t({ message: `Reserved. ${escrow} ${libraryName} set aside while you borrow.`, context: "library, note after reserving an item" })); }
+        if (d.released != null) { const released = d.released; setNotice(t({ message: `Cancelled. ${released} ${libraryName} released back to you.`, context: "library, note after cancelling a reservation" })); }
         load();
       })
       .catch((e) => setError(failureWords(e)));
@@ -118,7 +120,7 @@ export default function Library() {
                     formatter, which is what stops this surface and the
                     ledger disagreeing at any scale. See
                     client/src/lib/tokenAmount.ts. */}
-                Your {libraryName}: <span className="font-bold">{formatTokenAmount(Number(data.mine.balance ?? 0), Number(data.mine.balanceDecimals ?? 0))}</span>
+                <Trans context="library, your balance of the library credit">Your {libraryName}:</Trans> <span className="font-bold">{formatTokenAmount(Number(data.mine.balance ?? 0), Number(data.mine.balanceDecimals ?? 0))}</span>
                 {Number(data.mine.lockedUnits ?? 0) > 0 && (
                   <span className="text-muted-foreground">
                     <Trans context="Library, span">{" "}to spend, {formatTokenAmount(Number(data.mine.totalUnits ?? 0), Number(data.mine.balanceDecimals ?? 0))} to your name
@@ -148,7 +150,7 @@ export default function Library() {
                     <div key={l.id} className="flex items-center justify-between text-sm">
                       <span className="text-muted-foreground">
                         <b className="text-foreground">{itemName(l.itemId)}</b> · {l.status.replace(/_/g, " ")}
-                        {l.dueOn && <> · due {l.dueOn}</>} · {l.escrowCredits} set aside
+                        {l.dueOn && <> · <Trans context="library, a loan row, due date">due {l.dueOn}</Trans></>} · <Trans context="library, a loan row, deposit held">{l.escrowCredits} set aside</Trans>
                       </span>
                       <span className="space-x-3">
                         {(l.status === "reserved" || l.status === "pickup_pending") && (
@@ -186,19 +188,19 @@ export default function Library() {
                         4.5 floor. gray-600 on the same chip is 6.86:1 and the
                         chip reads the same. */}
                     <span className={`ml-auto text-[10px] px-1.5 py-0.5 rounded-full ${i.status === "available" ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-600"}`}>
-                      {STATUS_LABEL[i.status] ?? i.status}
+                      {STATUS_LABEL[i.status] ? i18n._(STATUS_LABEL[i.status]) : i.status}
                     </span>
                   </div>
                   {i.description && <p className="text-sm text-muted-foreground mb-2">{i.description}</p>}
                   <div className="mt-auto flex items-center justify-between">
                     <p className="text-xs text-muted-foreground">
-                      value {i.creditValue} ·{" "}
-                      <InfoTip tip={`The deposit is set aside from your ${libraryName} while the item is out and returns when it does, minus any wear.`}><Trans context="Library, InfoTip">deposit</Trans></InfoTip>{" "}
+                      <Trans context="library, an item card, its value in credits">value {i.creditValue}</Trans> ·{" "}
+                      <InfoTip tip={t({ message: `The deposit is set aside from your ${libraryName} while the item is out and returns when it does, minus any wear.`, context: "library, tip on the deposit of an item" })}><Trans context="Library, InfoTip">deposit</Trans></InfoTip>{" "}
                       {i.escrow}
                       {i.minStage && (
                         <>
                           {" "}·{" "}
-                          <InfoTip tip={`This item opens at the ${stageNameOf(i.minStage)} stage of the ${ladder}. See where you stand on your profile.`}><Trans context="Library, InfoTip">from {stageNameOf(i.minStage)}</Trans></InfoTip>
+                          <InfoTip tip={t({ message: `This item opens at the ${stageNameOf(i.minStage)} stage of the ${ladder}. See where you stand on your profile.`, context: "library, tip on the stage an item opens at" })}><Trans context="Library, InfoTip">from {stageNameOf(i.minStage)}</Trans></InfoTip>
                         </>
                       )}
                     </p>
@@ -206,7 +208,7 @@ export default function Library() {
                       <button
                         onClick={() => call(`/api/library/items/${i.id}/reserve`, undefined, i.id)}
                         disabled={!eligible}
-                        title={eligible ? `Sets aside ${i.escrow} ${libraryName} while you borrow` : t({ message: "Not open to you yet", context: "Library, title" })}
+                        title={eligible ? t({ message: `Sets aside ${i.escrow} ${libraryName} while you borrow`, context: "library, borrow button tooltip" }) : t({ message: "Not open to you yet", context: "Library, title" })}
                         className="text-sm bg-teal-deep text-white rounded-lg px-3 py-1.5 font-medium disabled:opacity-40"
                       >
                         <Trans context="Library, button">Borrow
