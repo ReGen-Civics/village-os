@@ -67,7 +67,8 @@ function BroughtRow({
   return (
     <li className="rounded-xl border border-border bg-muted px-3.5 py-3 text-sm" data-library-id={card.id}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
+        {/* At least 12rem for the words, so on a narrow card the button goes under them. */}
+        <div className="min-w-[min(12rem,100%)] flex-1">
           <p className="text-base text-foreground">{card.title}</p>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-muted-foreground">
             <span className={CHIP}>
