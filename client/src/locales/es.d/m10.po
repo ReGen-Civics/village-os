@@ -509,9 +509,9 @@ msgstr "Gracias por la temporada"
 
 # needs-native-review: hard-coded English made translatable (m10), 7 Dec 2026
 #: client/src/lib/seasonCard.ts
-msgctxt "season card, gratitude notes sent and received"
-msgid "{0} sent, {1} received"
-msgstr "{0} enviadas, {1} recibidas"
+msgctxt "season card, notes sent and received"
+msgid "{sent} sent, {received} received"
+msgstr "{sent} enviadas, {received} recibidas"
 
 # needs-native-review: hard-coded English made translatable (m10), 7 Dec 2026
 #: client/src/lib/seasonCard.ts

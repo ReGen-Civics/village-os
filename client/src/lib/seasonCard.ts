@@ -84,9 +84,11 @@ export function seasonCardModel(s: SeasonSummary, choices: ShareChoices, thanksN
     stats.push({ label: i18n._(msg({ message: "Cash", context: "season card, stat label for cash earned" })), value: s.cash.map((c) => formatMoney(c.earnedMinor, c.currency)).join(", ") });
   }
   if (choices.gratitude && (s.gratitude.sentNotes || s.gratitude.receivedNotes)) {
+    const sent = s.gratitude.sentNotes;
+    const received = s.gratitude.receivedNotes;
     stats.push({
       label: thanksName,
-      value: i18n._(msg({ message: `${s.gratitude.sentNotes} sent, ${s.gratitude.receivedNotes} received`, context: "season card, gratitude notes sent and received" })),
+      value: i18n._(msg({ message: `${sent} sent, ${received} received`, context: "season card, notes sent and received" })),
     });
   }
   const work = [

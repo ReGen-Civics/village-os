@@ -81,7 +81,7 @@ export const SOUND_MANIFEST: Record<SoundMoment, SoundSpec> = {
     // platform event, so it stays in the platform's own words rather than a
     // village's configured token name.
     get moment() {
-      return i18n._(msg({ message: "Gratitude was sent, and the same sound when it arrives", context: "sounds panel, the moment a sound belongs to" }));
+      return i18n._(msg({ message: "Gratitude was sent, and the same sound when it arrives", context: "sounds panel, the moment a sound belongs to" })); // village-ok: the platform default wording for the moment, moved unchanged into a message; the village renames the token in its own words elsewhere
     },
     get wanted() {
       return i18n._(msg({ message: "One soft water drop into a still pool, with a little room tail", context: "sounds panel, the sound wanted for a moment" }));
