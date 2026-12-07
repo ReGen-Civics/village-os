@@ -90,7 +90,7 @@ export default function FixesView({ token, open, onOpen, show = "board", onShow 
             <Trans context="the Fire, fixes board: the fix desk's dial is off">
               The fix desk is off. Reports still arrive and you decide them here by hand, and nothing becomes a work order.
             </Trans>{" "}
-            <button type="button" className="fx-link" onClick={() => openInAdmin(DIAL_DOOR("feedback.fix_desk"))}>
+            <button type="button" className="fx-link fx-door" onClick={() => openInAdmin(DIAL_DOOR("feedback.fix_desk"))}>
               <Trans context="the Fire, fixes board: the door to the fix desk's dial">Turn it on in the Greenhouse's dials</Trans>
             </button>
           </p>
@@ -163,10 +163,17 @@ export default function FixesView({ token, open, onOpen, show = "board", onShow 
                 <Trans context="the Fire, fixes board: the green lane's tally">
                   The green lane holds: every report waits for a person. Of the last {tally.decided} reports a person decided, {tally.green} were green and {tally.greenAccepted} of those were accepted.
                 </Trans>
-              )}{" "}
-              <button type="button" className="fx-link" onClick={() => openInAdmin(DIAL_DOOR("feedback.green_lane"))}>
-                <Trans context="the Fire, fixes board: the door to the green lane's dial">The dial is in the Greenhouse</Trans>
-              </button>
+              )}
+              {/* One dial note at a time: while the desk is off nothing is judged, so the green lane's dial waits behind the
+                  desk's own, which the note above already opens. */}
+              {data.desk && !data.desk.on ? null : (
+                <>
+                  {" "}
+                  <button type="button" className="fx-link fx-door" onClick={() => openInAdmin(DIAL_DOOR("feedback.green_lane"))} data-fixes-green-dial="">
+                    <Trans context="the Fire, fixes board: the door to the green lane's dial">The dial is in the Greenhouse</Trans>
+                  </button>
+                </>
+              )}
             </p>
           ) : null}
 
@@ -194,7 +201,7 @@ export default function FixesView({ token, open, onOpen, show = "board", onShow 
               <Trans context="the Fire, fixes board: an address names a report the board does not hold">
                 That report is not on the board. It may be older than the newest the board reads.
               </Trans>{" "}
-              <button type="button" className="fx-link" onClick={() => onOpen(null)}>
+              <button type="button" className="fx-link fx-door" onClick={() => onOpen(null)}>
                 <Trans context="the Fire, fixes board: back to the whole board">Show the whole board</Trans>
               </button>
             </p>
@@ -285,7 +292,7 @@ function RelayLine({ data }: { data: FixesRead }) {
       ) : (
         <Trans context="the Fire, fixes board: the relay is off">The platform relay is OFF: everything stays local to this village.</Trans>
       )}{" "}
-      <button type="button" className="fx-link" onClick={() => openInAdmin(DIAL_DOOR("platform.feedback_relay"))}>
+      <button type="button" className="fx-link fx-door" onClick={() => openInAdmin(DIAL_DOOR("platform.feedback_relay"))}>
         <Trans context="the Fire, fixes board: the door to the relay's dial">The switch is platform.feedback_relay</Trans>
       </button>
         </p>

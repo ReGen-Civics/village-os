@@ -10,9 +10,9 @@
 import type { PlaceViewProps } from "@/components/admin/gardenMount/placeKit";
 import { AdminReviewBody } from "@/pages/AdminReview";
 import { OutsidePageView } from "@/components/admin/gardenOutside/OutsidePageView";
-import { GARDEN_OUTSIDE_PAGES } from "@shared/gardenOutsidePages";
 import { HallFrame } from "./frame";
 import HallRail from "./HallRail";
+import { PAGE_OF_VIEW } from "./reviewPages";
 import HallCountLine from "./HallCountLine";
 import { useHallArrangement } from "./HallArrangement";
 
@@ -21,11 +21,6 @@ function HallList({ view, base }: { view: string; base: string }) {
   const arrange = useHallArrangement();
   return <AdminReviewBody base={base} inPlace arrange={view === "waiting" ? arrange : undefined} />;
 }
-
-/** The Hall's views that are a page beside Admin, whole, as the outside pages' table names them. */
-const PAGE_OF_VIEW: Readonly<Record<string, string>> = Object.fromEntries(
-  GARDEN_OUTSIDE_PAGES.filter((m) => m.place === "hall").flatMap((m) => m.pages.filter((p) => p.view).map((p) => [p.view!, p.path])),
-);
 
 /** The base every review link keeps: the Hall's own address (the view and the rest ride beside it). */
 const HALL_BASE = "/admin?place=hall";

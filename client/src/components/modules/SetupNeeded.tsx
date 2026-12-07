@@ -19,13 +19,20 @@
  * founder decides.
  *
  * THEMING. This renders on the library page, which follows the village's
- * theme, as well as inside the fixed-light admin workspace, so it uses amber
- * on a light card rather than the admin gray scale, and no colour literal:
- * `client/src/components/modules/` is outside the admin light-surface zone
- * that scripts/check-tailwind-gray.mjs skips.
+ * theme, as well as inside the admin workspace, so it draws in the semantic
+ * tokens (the notice tint), which follow both.
  */
-import { setupAside, setupHref, setupLinkText } from "@shared/moduleSetupLink";
+import { setupHref, setupLinkText } from "@shared/moduleSetupLink";
 import type { ModuleReadiness } from "@shared/modules";
+import { useLingui } from "@lingui/react/macro";
+import { LINK_DOOR } from "@/components/journey/look";
+import { moduleLeafHref } from "@/lib/moduleOff";
+
+/** The hint as one sentence: it arrives as a step with no full stop ("Add one tool card first"). PURE. */
+export function asSentence(hint: string): string {
+  const h = hint.trim();
+  return !h || /[.!?]$/.test(h) ? h : `${h}.`;
+}
 
 export default function SetupNeeded({
   moduleId,
@@ -50,24 +57,35 @@ export default function SetupNeeded({
   onOpen?: (target: { moduleId: string; settingKey: string | null }) => void;
   className?: string;
 }) {
+  const { t } = useLingui();
   if (setup === "none" || !ready || ready.ready) return null;
 
   const on = lifecycle !== "off";
-  const href = setupHref(moduleId, ready.target, { on });
-  const aside = setupAside(ready.target, { on });
+  /*
+   * OFF, WITH SOMETHING TO MAKE ON ITS OWN SCREEN (admin phone pass, 7 Dec 2026). The tip used to run on: "Open its
+   * settings Turn it on in preview first. You set this up on its own page...", old directions with no stop between
+   * them. Now it is the one sentence and a "Turn it on" door: to the module's leaf in the Greenhouse, where its switch
+   * is, or to the card already on this page when there is one to open in place.
+   */
+  const offTab = !on && ready.target?.kind === "tab";
+  const href = offTab && !onOpen ? moduleLeafHref(moduleId) : setupHref(moduleId, ready.target, { on });
   const settingKey =
     ready.target?.kind === "setting" ? ready.target.key : ready.target?.kind === "config" ? "config" : null;
   const sameCard = !!onOpen && (ready.target?.kind !== "tab" || !on);
 
+  // The step is the sentence and the door stands on its own line under it: a door in the middle of the sentence spread
+  // its lines apart on a phone, and while the module is off "Turn it on" read as the way to do the step itself
+  // (admin phone pass, 7 Dec 2026).
   return (
-    <p className={`text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 ${className}`}>
-      {/* The hint is a step ("Say which hemisphere this village is in first"),
-          so it reads as a sentence with the link after it rather than as a
-          label on a button. */}
-      {ready.hint}.{" "}
+    <div className={`space-y-1 text-sm text-foreground bg-notice/10 border border-notice/40 rounded-lg px-3 py-2 ${className}`} data-setup-needed="">
+      <p>
+        {asSentence(ready.hint)}
+        {offTab ? ` ${t({ message: "This starts once the module is on.", context: "module setup tip, said after the step while the module is off" })}` : ""}
+        {setup === "optional" ? ` ${t({ message: "It can go live without this.", context: "module setup tip, an optional step" })}` : ""}
+      </p>
       <a
         href={href}
-        className="underline font-medium"
+        className={LINK_DOOR}
         onClick={
           sameCard
             ? (e) => {
@@ -77,10 +95,8 @@ export default function SetupNeeded({
             : undefined
         }
       >
-        {setupLinkText(ready.target, { on })}
+        {offTab ? t({ message: "Turn it on", context: "module setup tip, the door to switch on a module that is off" }) : setupLinkText(ready.target, { on })}
       </a>
-      {aside ? ` ${aside}` : ""}
-      {setup === "optional" ? " It can go live without this." : ""}
-    </p>
+    </div>
   );
 }

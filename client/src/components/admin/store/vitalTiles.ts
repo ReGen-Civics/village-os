@@ -5,7 +5,8 @@
  *
  * The rules (D2): a failed read is "Not known" with Try again; a closed room is "Closed to you" and never the number; a
  * read still on its way says so; currencies and tokens are never added together. Every tile is a door, to the room its
- * declaration names.
+ * declaration names. A tile whose read failed because its module is off says so calmly ("Off", "This opens when ... is
+ * on.") with no Try again, and its door goes to the module's leaf instead (the caller swaps the address).
  */
 import type { ServerVitalId, VitalFacts } from "@shared/gardenVitals";
 import type { ClientVital } from "@/components/admin/vitals/useGardenVitals";
@@ -16,11 +17,29 @@ import type { Money } from "@shared/storeVitals";
 export const STORE_TILES = ["store.purse", "store.owed", "store.invoices", "store.outstanding", "store.flow", "store.investors"] as const;
 export type StoreTileId = (typeof STORE_TILES)[number];
 
+/**
+ * The module each tile's routes sit behind, where one does: `/api/moon-review/queue` and `/api/moon-review/pay-board`
+ * are mounted behind `requireModule("moon-review")` (server/routes/moonRecaps.ts). The rest read routes no module gates.
+ */
+export const TILE_MODULE: Partial<Record<StoreTileId, string>> = {
+  "store.invoices": "moon-review",
+  "store.outstanding": "moon-review",
+};
+
+/** The module that is off for this tile, when the Store's own reads say its module is off; null otherwise. PURE. */
+export function tileOffModule(id: StoreTileId, off: ReadonlySet<string>): string | null {
+  const m = TILE_MODULE[id];
+  return m && off.has(m) ? m : null;
+}
+
 export interface TileWords {
   money: (m: Money) => string;
   token: (amount: number, slug: string) => string;
   notKnown: string;
   closed: string;
+  /** The value of a tile whose module is off, and its line. */
+  moduleOff: string;
+  opensWhenOn: (module: string) => string;
   reading: string;
   readAt: (iso: string) => string;
   purseLine: (planned: string, promised: string) => string;
@@ -49,6 +68,8 @@ export interface TileOut {
   line?: string;
   fresh?: string;
   meter?: { value: number; max: number };
+  /** The module that is off, when the tile says so: its door goes to that module's leaf. */
+  off?: string;
 }
 
 /** Amounts per currency in words: the first written out, the rest counted ("USD 10.00 and 1 more"). */
@@ -59,8 +80,10 @@ function amounts(list: readonly Money[], w: TileWords): string | null {
 }
 
 /** What one tile writes, from the vital's answer. PURE. */
-export function tileOf<K extends StoreTileId>(id: K, v: ClientVital<K>, w: TileWords): TileOut {
+export function tileOf<K extends StoreTileId>(id: K, v: ClientVital<K>, w: TileWords, offModule: string | null = null): TileOut {
   if (v.state === "loading") return { state: "loading", value: w.reading };
+  // A module that is off is a state of the village, never a failed read: no dashed edge, no Try again.
+  if (v.state === "unknown" && offModule) return { state: "known", value: w.moduleOff, line: w.opensWhenOn(offModule), off: offModule };
   if (v.state === "unknown") return { state: "unknown", value: w.notKnown };
   if (v.state === "refused") return { state: "refused", value: w.closed };
   const fresh = v.at ? w.readAt(v.at) : undefined;

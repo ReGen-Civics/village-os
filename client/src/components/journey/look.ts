@@ -89,6 +89,12 @@ export const DOOR =
 /** An inline link in running text (ProfileHero's "Walk another path"). */
 export const LINK = "font-medium text-notice underline underline-offset-2 hover:text-foreground";
 
+/**
+ * A link that stands on its own as an act ("Open Host", "Turn it on in the Greenhouse"): LINK's look with a 44px
+ * target, so a thumb finds it. Running text keeps LINK (mobile pass, 7 Dec 2026: such links measured 20 to 24px).
+ */
+export const LINK_DOOR = `inline-flex min-h-11 items-center ${LINK}`;
+
 /** A chip that names something held (ProfileHero's path chip). */
 export const CHIP = "inline-flex items-center gap-1 rounded-full bg-notice px-3 py-1 text-sm font-medium text-background";
 

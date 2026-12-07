@@ -42,6 +42,23 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.55 (2026-12-07)
+
+### What changed for your village
+
+- **Admin works on a phone.** Every admin page fits a 390 px phone with no sideways scrolling. The Find and guide bar sits on the bottom edge, the guide stays in her sheet, the Gate's board fits, a place's name and rooms come before its side list, each place's rooms sit on one line with "More rooms" for the rest, the status band is one row, and tap targets are at least 44 px. A module or Events switched off reads as a state of the village, never as an error.
+- **Choosing who a letter goes to.** The Tower's desk shows who a letter goes to in one line with Change. Change opens a chooser beside the desk on a wide screen and from the bottom on a phone: a search, short sections, gatherings newest first, and the people who proposed for a role chosen in place. Each choice shows the size of its group. Letters still go only to people who said yes to them, and the count comes before any send.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.54 is safe.
+
+---
+
 ## 1.4.54 (2026-12-07)
 
 ### What changed for your village

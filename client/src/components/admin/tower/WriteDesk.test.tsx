@@ -52,9 +52,23 @@ function server(answerPreview: PreviewAnswer, letters: LettersAnswer = LETTERS) 
   return calls;
 }
 
+/** The desk has its letters read: the one line and its Change are drawn. */
+const deskReady = () => screen.findByRole("button", { name: /^Change who it goes to/ });
+/** Opens the chooser and picks one choice by its value. */
+async function chooseAudience(value: string) {
+  fireEvent.click(await deskReady());
+  const radio = await waitFor(() => {
+    const el = document.querySelector(`input[name="tower-audience"][value="${value}"]`);
+    if (!el) throw new Error(`no choice ${value}`);
+    return el as HTMLInputElement;
+  });
+  fireEvent.click(radio);
+}
+const closeChooser = () => fireEvent.click(screen.getByRole("button", { name: "Done" }));
+
 async function writeAndCheck() {
   render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} />);
-  await screen.findByRole("option", { name: "Builders" });
+  await deskReady();
   fireEvent.change(screen.getByLabelText("Subject"), { target: { value: "Harvest supper" } });
   fireEvent.change(screen.getByLabelText("The letter"), { target: { value: "Friday at six." } });
   fireEvent.click(screen.getByRole("button", { name: "Check who it reaches" }));
@@ -80,7 +94,7 @@ describe("before the press", () => {
   it("draws no press before a check", async () => {
     server(preview());
     render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} />);
-    await screen.findByRole("option", { name: "Builders" });
+    await deskReady();
     fireEvent.change(screen.getByLabelText("Subject"), { target: { value: "Harvest supper" } });
     fireEvent.change(screen.getByLabelText("The letter"), { target: { value: "Friday at six." } });
     expect(screen.queryByRole("button", { name: /^Send to/ })).toBeNull();
@@ -139,8 +153,9 @@ describe("the one grouped choice", () => {
   it("sends the chosen path to the server as the letter's audience", async () => {
     const calls = server(preview({ count: 1, names: ["Ada"], leftOut: 0 }));
     render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} />);
-    await screen.findByRole("option", { name: "Builders" });
-    fireEvent.change(screen.getByLabelText("Who it goes to"), { target: { value: "path:p-builders" } });
+    await chooseAudience("path:p-builders");
+    closeChooser();
+    expect(screen.getByText("People on Builders")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Check who it reaches" }));
     await screen.findByText("It goes to 1 person: Ada.");
     expect(calls.find((c) => c.method === "POST" && c.url.endsWith("/admin/comms/letters"))!.body.audience).toEqual({ kind: "path", pathId: "p-builders" });
@@ -166,7 +181,7 @@ const WITH_APPLICANTS: LettersAnswer = {
 describe("people who proposed for a role, at the desk (the lead, 2 Dec 2026)", () => {
   const open = async (letters: LettersAnswer, params: Record<string, string> = {}) => {
     render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} params={params} />);
-    await screen.findByRole("option", { name: "Builders" });
+    await deskReady();
   };
   const write = () => {
     fireEvent.change(screen.getByLabelText("Subject"), { target: { value: "An evening at the springs" } });
@@ -176,7 +191,9 @@ describe("people who proposed for a role, at the desk (the lead, 2 Dec 2026)", (
   it("draws no applicant audience for a person the read sent no applicant choices", async () => {
     server(preview());
     await open(LETTERS);
-    expect(screen.queryByRole("option", { name: "Everyone who proposed for a role" })).toBeNull();
+    fireEvent.click(await deskReady());
+    await screen.findByLabelText("Find a group");
+    expect(document.querySelector('input[name="tower-audience"][value="applicants:all"]')).toBeNull();
     expect(document.querySelector("[data-applicant-audience]")).toBeNull();
   });
 
@@ -184,12 +201,16 @@ describe("people who proposed for a role, at the desk (the lead, 2 Dec 2026)", (
     const calls = server(preview({ count: 1, names: ["Ana Rios"], leftOut: 1, stopped: 1 }), WITH_APPLICANTS);
     await open(WITH_APPLICANTS);
     write();
-    fireEvent.change(screen.getByLabelText("Who it goes to"), { target: { value: "applicants:roles" } });
+    await chooseAudience("applicants:roles");
+    closeChooser();
     fireEvent.click(screen.getByRole("button", { name: "Check who it reaches" }));
     expect(await screen.findByText("Choose at least one role.")).toBeTruthy();
     expect(calls.some((c) => c.method === "POST")).toBe(false);
+    fireEvent.click(await deskReady());
     fireEvent.click(await screen.findByRole("button", { name: "Spring Keeper · 2" }));
     fireEvent.click(screen.getByRole("button", { name: "Shortlisted" }));
+    closeChooser();
+    expect(screen.getByText("People who proposed for Spring Keeper")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Check who it reaches" }));
     await screen.findByText("It goes to 1 person: Ana Rios.");
     expect(screen.getByText("Of those, 1 asked for essential mail only.")).toBeTruthy();
@@ -202,10 +223,12 @@ describe("people who proposed for a role, at the desk (the lead, 2 Dec 2026)", (
     const calls = server(preview({ count: 1, names: ["Ana Rios"], leftOut: 0 }), WITH_APPLICANTS);
     await open(WITH_APPLICANTS);
     write();
-    fireEvent.change(screen.getByLabelText("Who it goes to"), { target: { value: "applicants:people" } });
+    await chooseAudience("applicants:people");
     const listed = () => Array.from(document.querySelectorAll("[data-applicant-ref]")).map((el) => el.getAttribute("data-applicant-ref"));
     await waitFor(() => expect(listed()).toEqual(["op-b", "op-a"]));
     fireEvent.click(document.querySelector("[data-applicant-ref='op-a']") as Element);
+    closeChooser();
+    expect(screen.getByText("1 person chosen from the proposals")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Check who it reaches" }));
     await screen.findByText("It goes to 1 person: Ana Rios.");
     expect(calls.find((c) => c.method === "POST" && c.url.endsWith("/admin/comms/letters"))!.body.audience).toEqual({ kind: "applicants", pick: "people", roleIds: [], refs: ["op-a"], stages: [] });
@@ -215,12 +238,14 @@ describe("people who proposed for a role, at the desk (the lead, 2 Dec 2026)", (
     const saved = { id: ID, subject: "Springs", preheader: null, bodyMd: "Saturday.", layout: "plain", audience: { kind: "applicants", pick: "roles", roleIds: ["role-springs"], refs: [], stages: ["received", "shortlisted", "accepted", "declined"] }, audienceLabel: "People who proposed for Spring Keeper", state: "draft", createdAt: "2026-12-01T09:00:00.000Z", scheduledFor: null, sentAt: null, recipientCount: 0, numbers: null } as any;
     server(preview(), { ...WITH_APPLICANTS, letters: [saved] });
     await open(WITH_APPLICANTS, { letter: ID });
-    await waitFor(() => expect((screen.getByLabelText("Who it goes to") as HTMLSelectElement).value).toBe("applicants:roles"));
+    await screen.findByText("People who proposed for Spring Keeper");
+    fireEvent.click(await deskReady());
+    expect((document.querySelector('input[name="tower-audience"][value="applicants:roles"]') as HTMLInputElement).checked).toBe(true);
     expect((await screen.findByRole("button", { name: "Spring Keeper · 2" })).getAttribute("aria-pressed")).toBe("true");
     cleanup();
     server(preview(), { ...LETTERS, letters: [saved] });
     await open(LETTERS, { letter: ID });
-    await waitFor(() => expect((screen.getByLabelText("Who it goes to") as HTMLSelectElement).disabled).toBe(true));
+    await waitFor(() => expect((screen.getByRole("button", { name: /^Change who it goes to/ }) as HTMLButtonElement).disabled).toBe(true));
     expect(document.querySelector("[data-tower-applicants-locked]")).not.toBeNull();
   });
 
@@ -240,7 +265,7 @@ describe("a saved letter to applicants, and the drafts under the desk (the lead'
     const saved = letter({ id: ID, audience: { kind: "applicants", pick: "roles", roleIds: ["role-springs"], refs: [], stages: ["received", "shortlisted", "accepted", "declined"] }, audienceLabel: "People who proposed for Spring Keeper", state: "cancelled" });
     const calls = server(preview(), { ...WITH_APPLICANTS, letters: [saved] });
     render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} params={{ letter: ID }} />);
-    await waitFor(() => expect((screen.getByLabelText("Who it goes to") as HTMLSelectElement).value).toBe("applicants:roles"));
+    await screen.findByText("People who proposed for Spring Keeper");
     fireEvent.click(screen.getByRole("button", { name: "Save the draft" }));
     await screen.findByText("Thanks. Your draft is saved.");
     const put = calls.find((c) => c.method === "PUT");
@@ -272,7 +297,64 @@ describe("a saved letter to applicants, and the drafts under the desk (the lead'
   it("draws no drafts list when nothing is saved", async () => {
     server(preview(), LETTERS);
     render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} />);
-    await screen.findByRole("option", { name: "Builders" });
+    await deskReady();
     expect(document.querySelector("[data-tower-drafts]")).toBeNull();
+  });
+});
+
+describe("the chooser (the lead's pick C, 7 Dec 2026)", () => {
+  const SIZED: LettersAnswer = {
+    ...WITH_APPLICANTS,
+    choices: {
+      ...WITH_APPLICANTS.choices,
+      paths: [{ id: "p-builders", label: "Builders", size: 22 }],
+      gatherings: [
+        { id: "ev-old", title: "Spring planting", startsAt: "2026-09-02 09:00", size: 18, came: true },
+        { id: "ev-new", title: "Harvest supper", startsAt: "2026-11-27 18:00", size: 12, came: false },
+      ],
+    },
+  };
+  const render0 = async (letters: LettersAnswer) => {
+    server(preview(), letters);
+    render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} />);
+    fireEvent.click(await deskReady());
+    await screen.findByLabelText("Find a group");
+  };
+  const values = () => Array.from(document.querySelectorAll('input[name="tower-audience"]')).map((el) => (el as HTMLInputElement).value);
+
+  it("says each group's size as a size, lists gatherings newest first, and says what the numbers are", async () => {
+    await render0(SIZED);
+    expect(screen.getByText("22 walking")).toBeTruthy();
+    expect(screen.getByText("18 came")).toBeTruthy();
+    expect(screen.getByText("12 said yes")).toBeTruthy();
+    expect(screen.getByText("2 proposed")).toBeTruthy();
+    expect(values()).toEqual(["members", "everyone", "path:p-builders", "gathering:ev-new", "gathering:ev-old", "applicants:all", "applicants:roles", "applicants:people"]);
+    expect(screen.getByText(/The numbers are the size of each group/)).toBeTruthy();
+  });
+
+  it("narrows the choices by a search, keeps a section whose title matches, and says when nothing matches", async () => {
+    await render0(SIZED);
+    fireEvent.change(screen.getByLabelText("Find a group"), { target: { value: "harvest" } });
+    expect(values()).toEqual(["gathering:ev-new"]);
+    fireEvent.change(screen.getByLabelText("Find a group"), { target: { value: "on a path" } });
+    expect(values()).toEqual(["path:p-builders"]);
+    fireEvent.change(screen.getByLabelText("Find a group"), { target: { value: "zzz" } });
+    expect(values()).toEqual([]);
+    expect(document.querySelector("[data-tower-audience-nomatch]")).not.toBeNull();
+  });
+
+  it("choosing saves nothing: the line changes and no letter is written until a press", async () => {
+    const calls = server(preview(), SIZED);
+    render(<TowerPlace password="pw" view="desk" onOpenTab={() => {}} onOpenView={() => {}} />);
+    await chooseAudience("gathering:ev-new");
+    closeChooser();
+    expect(screen.getByText("People at Harvest supper, 2026-11-27")).toBeTruthy();
+    expect(calls.some((c) => c.method !== "GET")).toBe(false);
+  });
+
+  it("draws no size where an older server sent none", async () => {
+    await render0(LETTERS);
+    expect(screen.queryByText(/walking$/)).toBeNull();
+    expect(screen.queryByText(/came$/)).toBeNull();
   });
 });

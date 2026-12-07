@@ -430,23 +430,25 @@ export default function ModuleSettingsSection({
                   id={`module-setting-${v.key}`}
                   className={`border rounded-xl px-4 py-3 ${needsAnswer(v) ? "border-amber-300 bg-amber-50/40" : "border-gray-200"}`}
                 >
-                  <div className="flex flex-wrap items-start gap-3">
-                    <div className="flex-1 min-w-[220px]">
+                  {/* On a phone the words take the full width and the control sits under them; side by side from 640px. */}
+                  <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
+                    <div className="w-full min-w-0 sm:w-auto sm:flex-1 sm:min-w-[220px]">
                       <div className="font-medium text-gray-900 text-sm">
                         {v.label}
                         {v.isDefault && (
-                          <span className="ml-2 text-[10px] uppercase tracking-wide bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded"><Trans context="ModuleSettingsSection, span">platform default</Trans></span>
+                          <span className="ml-2 inline-block whitespace-nowrap text-xs uppercase tracking-wide bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded"><Trans context="ModuleSettingsSection, span">platform default</Trans></span>
                         )}
                         {v.ring === "founder" && (
-                          <span className="ml-2 text-[10px] uppercase tracking-wide bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded"><Trans context="ModuleSettingsSection, span">founder held</Trans></span>
+                          <span className="ml-2 inline-block whitespace-nowrap text-xs uppercase tracking-wide bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded"><Trans context="ModuleSettingsSection, span">founder held</Trans></span>
                         )}
                       </div>
                       <p className="text-xs text-gray-600 mt-0.5 max-w-xl">{v.description}</p>
-                      <p className="text-[11px] text-gray-500 mt-0.5 font-mono">
-                        {v.key}
-                        {v.min !== undefined && v.min !== null && v.max !== undefined && v.max !== null && ` · ${v.min}-${v.max}`}
-                        {v.unit ? ` ${v.unit}` : ""}
-                      </p>
+                      {/* The range and the unit, in words. The dial's key is the machine's name and is never shown. */}
+                      {(v.min !== undefined && v.min !== null && v.max !== undefined && v.max !== null) || v.unit ? (
+                        <p className="text-xs text-gray-500 mt-0.5" data-dial-range="">
+                          {[v.min !== undefined && v.min !== null && v.max !== undefined && v.max !== null ? `${v.min}-${v.max}` : "", v.unit ?? ""].filter(Boolean).join(" ")}
+                        </p>
+                      ) : null}
                       {asking && (
                         <p
                           id={answerNoteId}
@@ -458,12 +460,12 @@ export default function ModuleSettingsSection({
                         </Trans></p>
                       )}
                       {others.length > 0 && (
-                        <p className="text-[11px] text-gray-600 mt-0.5">
+                        <p className="text-xs text-gray-600 mt-0.5">
                           Shared with {others.map((id) => moduleNames[id] ?? id).join(", ")}. Changing it here changes it there.
                         </p>
                       )}
                       {v.applyTiming === "cycle-close" && (
-                        <p className="text-[11px] text-gray-600 mt-0.5"><Trans context="ModuleSettingsSection, p">A change here takes effect at the next cycle close.</Trans></p>
+                        <p className="text-xs text-gray-600 mt-0.5"><Trans context="ModuleSettingsSection, p">A change here takes effect at the next cycle close.</Trans></p>
                       )}
                       {ECHO[v.key] && <p className="text-xs text-gray-700 mt-1" aria-live="polite">{ECHO[v.key](draft)}</p>}
                     </div>

@@ -92,9 +92,11 @@ export default function AdminHeader({
               </>
             )}
           </p>
-          <h1 className="truncate font-display text-xl font-semibold leading-tight text-foreground sm:text-2xl">{page.name}</h1>
+          {/* On a phone the page's name and its line may take two lines each: one line cut them both mid-word ("The Store:
+              Comma…"). From 768 they keep to one line, whole on hover. */}
+          <h1 className="line-clamp-2 break-words font-display text-xl font-semibold leading-tight text-foreground sm:text-2xl md:line-clamp-1">{page.name}</h1>
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
-            <p className="min-w-0 max-w-full truncate text-muted-foreground" title={page.help}>{page.help}</p>
+            <p className="line-clamp-2 min-w-0 max-w-full text-muted-foreground md:line-clamp-1" title={page.help}>{page.help}</p>
             {!grounds && !title && tabHasFilters(tab) && (
               <a
                 href={`#${ADMIN_FILTERS_ID}`}

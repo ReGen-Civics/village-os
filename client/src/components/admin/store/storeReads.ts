@@ -8,6 +8,15 @@ import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import type { EconomyRead, ExitsRead, MintRequestsRead, MoreReads, OrgAccountsRead, OrgRedemptionsRead, OwedRead, RedemptionsRead, ResourcesRead, TreasuriesRead } from "./pictureMore";
 import type { BudgetRead, CashQueueRead, LedgerRead, MoonQueueRead, PayBoardRead, PowerRowLike, Read, StoreReads, TokensRead } from "./picture";
 
+/** What a refusing answer says besides its words: its code, the module it names, where it points. PURE. */
+export function answerFacts(body: unknown): { code: string | null; module: string | null; fixAt: string | null } {
+  const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const fixAt = str(b.fixAt);
+  // Only a path inside this site is ever a door.
+  return { code: str(b.error), module: str(b.module), fixAt: fixAt && fixAt.startsWith("/") && !fixAt.startsWith("//") ? fixAt : null };
+}
+
 export function useStoreRead<T>(path: string, token: string): Read<T> {
   const [state, setState] = useState<Read<T>>({ phase: "loading" });
   useEffect(() => {
@@ -18,7 +27,7 @@ export function useStoreRead<T>(path: string, token: string): Read<T> {
         const body = await r.json().catch(() => null);
         if (!live) return;
         if (r.ok && body && typeof body === "object") setState({ phase: "ready", body: body as T, at: Date.now() });
-        else setState({ phase: "failed", status: r.status, message: body ? refusal(body, "") || null : null, at: Date.now() });
+        else setState({ phase: "failed", status: r.status, message: body ? refusal(body, "") || null : null, at: Date.now(), ...answerFacts(body) });
       })
       .catch(() => {
         if (live) setState({ phase: "failed", status: 0, message: null, at: Date.now() });

@@ -79,6 +79,24 @@ describe("Today", () => {
     expect(again.container.querySelector('[data-fire-sentence="clear"]')).toBeNull();
   });
 
+  it("under the all clear, says the proposals listed below wait on others, with no number (the admin phone pass)", async () => {
+    // Proposals from outside, none waiting on this person: the clear stands, and it must not read as an empty Fire.
+    const open = (n: number) => ({ ...it_("open", n, `/open/${n}`), touchesPerson: false });
+    serve({ ...BODY, items: [open(1), open(2)], sections: [{ source: "open", state: "ok", count: 2 }], counts: { decisions: 0, applications: 2, applicationsYours: 0, blocked: 0, unknown: [], waiting: 2 }, byPlace: {}, bySource: {}, listedSources: [] });
+    const { container, unmount } = render(<TodayView onOpenTab={() => {}} />);
+    await waitFor(() => expect(container.querySelector('[data-fire-sentence="clear"]')).not.toBeNull());
+    expect(container.querySelector("[data-fire-applications]")).not.toBeNull();
+    const apart = container.querySelector('[data-fire-sentence="clear"] [data-fire-apart]');
+    expect(apart?.textContent).toBe("The proposals listed below wait on others.");
+    expect(apart?.textContent).not.toMatch(/\d/);
+    unmount();
+    // The control: with nothing listed, the clear is said alone.
+    serve({ ...BODY, items: [], sections: [], counts: { decisions: 0, applications: 0, blocked: 0, unknown: [], waiting: 0 }, byPlace: {}, bySource: {}, listedSources: [] });
+    const quiet = render(<TodayView onOpenTab={() => {}} />);
+    await waitFor(() => expect(quiet.container.querySelector('[data-fire-sentence="clear"]')).not.toBeNull());
+    expect(quiet.container.querySelector("[data-fire-apart]")).toBeNull();
+  });
+
   it("says a failed read as failed, with a way to read again", async () => {
     serve({ error: "too_many" }, 429);
     const { container } = render(<TodayView onOpenTab={() => {}} />);
