@@ -575,6 +575,48 @@ export function unwrapArgs(shown: string, wraps: ReadonlyArray<{ name: string; t
   return out;
 }
 
+/** A tag pair around plain words, with no tag or bracket inside: `<0>Quest</0>`. */
+const PLAIN_PAIR = /<(\d+)>([^<>[\]]*)<\/\1>/g;
+
+/**
+ * MARKS IN THE MIDDLE OF A SENTENCE, AS SQUARE BRACKETS (found on the live village, 7 Dec 2026: the quests page's first
+ * sentence read `Take a <0>Quest</0>, do the work, turn it in.` in the box). Each tag pair around plain words shows as
+ * the words in square brackets, `Take a [Quest], do the work`, and `unbracketTags` gives each pair its tag back, in order.
+ * Only when every tag pair comes out this way and the sentence has no square bracket of its own: otherwise the sentence
+ * keeps its marks as written, so the way back is never a guess. A lone mark (`<0/>`, an icon) is left as it is.
+ */
+export function bracketTags(text: string): { shown: string; tags: string[] } {
+  if (/[[\]]/.test(text)) return { shown: text, tags: [] };
+  const tags: string[] = [];
+  const shown = text.replace(PLAIN_PAIR, (_whole, tag: string, inner: string) => {
+    tags.push(tag);
+    return `[${inner}]`;
+  });
+  if (/<\/?\d+>/.test(shown)) return { shown: text, tags: [] };
+  return { shown, tags };
+}
+
+/** The box's text with each pair of square brackets given its tag back, in order; null when the pairs no longer match. */
+export function unbracketTags(shown: string, tags: readonly string[]): string | null {
+  if (tags.length === 0) return shown;
+  let out = "";
+  let k = 0;
+  let open = false;
+  for (const ch of shown) {
+    if (ch === "[") {
+      if (open || k >= tags.length) return null;
+      out += `<${tags[k]}>`;
+      open = true;
+    } else if (ch === "]") {
+      if (!open) return null;
+      out += `</${tags[k]}>`;
+      open = false;
+      k++;
+    } else out += ch;
+  }
+  return open || k !== tags.length ? null : out;
+}
+
 /**
  * The fixed parts a person still sees in the boxes once the edge tags are kept out (`edgesOf`): every `{name}`, and each
  * tag only when it is still written in some box.

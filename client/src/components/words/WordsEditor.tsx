@@ -26,6 +26,8 @@ import {
 } from "@/components/journey/look";
 import { openGuideFeedbackWith } from "@/lib/guideFeedback";
 import {
+  bracketTags,
+  unbracketTags,
   edgesOf,
   editable,
   fixedInBoxes,
@@ -212,10 +214,23 @@ export default function WordsEditor({
   // A tag around one moving part and nothing else (an explained word: `<0>{credits}</0>`) shows as the part alone and
   // gets its tags back on the way out (shared/uiWords.ts, wrapArgs). Found live on 6 Dec 2026.
   const wraps = useMemo(() => first.map((f, i) => wrapArgs(middleOf(edges[i], f.text)).wraps), [first, edges]);
-  const inBox = (i: number, text: string) => wrapArgs(middleOf(edges[i], text)).shown;
+  // A mark left in the middle of the sentence, around plain words, shows as square brackets: `Take a [Quest]`
+  // (shared/uiWords.ts, bracketTags). Found live on 7 Dec 2026 on the quests page's first sentence.
+  const tagsOf = useMemo(
+    () => first.map((f, i) => bracketTags(wrapArgs(middleOf(edges[i], f.text)).shown).tags),
+    [first, edges]
+  );
+  const bracketing = tagsOf.some(tags => tags.length > 0);
+  const inBox = (i: number, text: string) => {
+    const shown = wrapArgs(middleOf(edges[i], text)).shown;
+    return tagsOf[i]?.length ? bracketTags(shown).shown : shown;
+  };
   const fromBox = (i: number, v: string) => {
     const e = edges[i];
-    const whole = unwrapArgs(v, wraps[i] ?? []);
+    const tags = tagsOf[i] ?? [];
+    // Brackets that no longer pair up stay as typed, so the box keeps them and the refusal says to put them back.
+    const back = tags.length ? (unbracketTags(v, tags) ?? v) : v;
+    const whole = unwrapArgs(back, wraps[i] ?? []);
     return e ? e.before + whole + e.after : whole;
   };
   const bad = built?.find(b => !b.result.ok);
@@ -246,7 +261,12 @@ export default function WordsEditor({
   }, [wide, target.el]);
 
   const reasonLine = (p: { why: WordsProblem; detail?: string }) =>
-    problemSentence(p.why, p.detail);
+    bracketing && (p.why === "broken_tag" || /<\/?\d/.test(p.detail ?? ""))
+      ? t({
+          message: "Keep each pair of square brackets around words, as many pairs as there were.",
+          context: "edit words: the square brackets around words with their own look no longer pair up",
+        })
+      : problemSentence(p.why, p.detail);
   const wrapWarning =
     !!target.el &&
     sitsOnAButton(target.el) &&
@@ -586,6 +606,16 @@ export default function WordsEditor({
               </div>
             );
           })}
+
+          {bracketing ? (
+            <p className={HINT} data-words-brackets="">
+              {t({
+                message:
+                  "Words in [square brackets] have their own look, such as a link or an explained word. Keep the brackets around them.",
+                context: "edit words: what square brackets in the box mean",
+              })}
+            </p>
+          ) : null}
 
           {fixed ? (
             <p className={HINT} data-words-fixed="">

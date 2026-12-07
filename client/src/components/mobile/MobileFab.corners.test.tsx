@@ -4,22 +4,24 @@
  *
  * Rye, 4 Dec 2026: "have the button on mobile on the FAB on the bottom right
  * (also we need to move our agents on mobile to be always bottom left so agents
- * on the left and fab on the right." So below `md`:
+ * on the left and fab on the right." Then, 7 Dec 2026: "weave in the fixes and
+ * features button into the Scarlet button". So below `md`:
  *
- *   the companions (the corner, MobileFab) stand bottom LEFT, rows and all;
- *   the round Fixes & features button (FixesButton) stands bottom RIGHT;
+ *   the companions (the corner, MobileFab) stand bottom LEFT, rows and all, and
+ *   Fixes & features is their row nearest the button; no round button stands
+ *   on the right any more (Admin keeps its own, FixDeskRoot.test.tsx);
  *   the moon dock on /profile and /gratitude stands directly ABOVE the
  *   companions in the same left column (the default until Rye rules, the fix
  *   desk's question 2);
  *   the docked agent panels (the canvas companion, the launch guide) dock left;
- *   the celebration toasts rise clear above the Fixes & features button.
+ *   the celebration toasts rise clear above the tab bar.
  *
  * From `md` up nothing moved: the companions bottom right, the moon bottom
- * left level with them, no Fixes & features button, the panels on the right.
+ * left level with them, the panels on the right.
  *
- * Both phone corners obey every rule the corner always obeyed (hidden under
- * every z-50 modal's backdrop, under the launch guide, while a field has
- * focus), because both carry `data-mobile-fab`.
+ * The corner obeys every rule it always obeyed (hidden under every z-50 modal's
+ * backdrop, under the launch guide, while a field has focus), because it
+ * carries `data-mobile-fab`.
  *
  * jsdom lays nothing out, so geometry is held by the classes that make it (an
  * anchor side and an offset, read unprefixed for a phone and `md:` for a desk),
@@ -119,11 +121,10 @@ const withRouter = (ui: ReactNode, at = "/profile") => {
   return <Router hook={hook}>{ui}</Router>;
 };
 
-/** The companions' corner (it carries the tour's trigger), and the Fixes & features corner. */
-const fabBox = () => document.querySelector<HTMLElement>("[data-mobile-fab]:not([data-fixes-corner])")!;
-const fixesBox = () => document.querySelector<HTMLElement>("[data-fixes-corner]")!;
-/** Both phone corners; every rule keyed on `data-mobile-fab` must hold each of them. */
-const corners = () => [fabBox(), fixesBox()];
+/** The companions' corner (it carries the tour's trigger). */
+const fabBox = () => document.querySelector<HTMLElement>("[data-mobile-fab]")!;
+/** The phone's corners; every rule keyed on `data-mobile-fab` must hold each of them. One since 7 Dec 2026. */
+const corners = () => Array.from(document.querySelectorAll<HTMLElement>("[data-mobile-fab]"));
 
 const classes = (el: Element) => String(el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
 /** The utilities that apply on a phone: no breakpoint prefix at all. */
@@ -142,18 +143,34 @@ const remOf = (expr: string): number => {
 };
 const SOURCE = (file: string) => fs.readFileSync(path.join(ROOT, file), "utf8");
 
-describe("on a phone: the companions on the left, Fixes & features on the right", () => {
-  it("anchors the companions bottom left, and the Fixes & features button bottom right", () => {
+describe("on a phone: the companions on the left, Fixes & features inside them", () => {
+  it("anchors the companions bottom left, and stands no separate Fixes & features button", () => {
     render(withRouter(<MobileFab />));
     expect(sides(phone(fabBox()), "left")).toEqual(["left-4"]);
     expect(sides(phone(fabBox()), "right")).toEqual([]);
-    expect(sides(phone(fixesBox()), "right")).toEqual(["right-4"]);
-    expect(sides(phone(fixesBox()), "left")).toEqual([]);
-    // Level: one offset over the tab bar, read by both.
     expect(phone(fabBox())).toContain("bottom-[var(--fab-bottom)]");
-    expect(phone(fixesBox())).toContain("bottom-[var(--fab-bottom)]");
     expect(remOf(fabBox().style.getPropertyValue("--fab-bottom"))).toBe(3.5);
-    expect(fixesBox().style.getPropertyValue("--fab-bottom")).toBe(fabBox().style.getPropertyValue("--fab-bottom"));
+    expect(corners()).toHaveLength(1);
+    expect(document.querySelector("[data-fixes-corner]")).toBeNull();
+  });
+
+  it("opens Fixes & features from the companions' menu, its row nearest the button, wearing the wrench and spark", () => {
+    render(withRouter(<MobileFab />));
+    const rows = screen.getAllByRole("menuitem", { hidden: true });
+    const fixes = rows[rows.length - 1]!;
+    expect(fixes).toHaveTextContent("Fixes & features");
+    expect(fixes).toHaveTextContent("Report a problem or suggest an idea");
+    expect(fixes.querySelector("svg[data-fixes-mark]")).not.toBeNull();
+    const asked = vi.fn();
+    window.addEventListener("guide:open-feedback", asked);
+    try {
+      fireEvent.click(document.querySelector<HTMLElement>("[data-fab-trigger]")!);
+      fireEvent.click(fixes);
+      expect(asked).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("menu", { hidden: true })).toHaveAttribute("aria-hidden", "true");
+    } finally {
+      window.removeEventListener("guide:open-feedback", asked);
+    }
   });
 
   it("opens the companions' rows from the left edge, faces nearest the edge", () => {
@@ -200,26 +217,22 @@ describe("on a phone: the companions on the left, Fixes & features on the right"
     expect(cls).toEqual(expect.arrayContaining(["md:left-auto", "md:right-4"]));
   });
 
-  it("lifts the celebration toasts clear above the Fixes & features button", () => {
+  it("lifts the celebration toasts clear above the tab bar", () => {
     const toast = SOURCE("client/src/components/NotificationToasts.tsx").match(
       /className="fixed bottom-\[max\(calc\(env\(safe-area-inset-bottom,0px\)\+([\d.]+)rem\),([\d.]+)rem\)\] md:bottom-4 right-4 z-\[60\]/,
     );
     expect(toast, "the toasts' phone offset rides the safe area with a floor, then 1rem from md up").not.toBeNull();
     expect(toast![1]).toBe(toast![2]);
-    const at = Number(toast![1]);
-    // The button: the corner's 3.5rem offset and its 3rem circle (size-12).
-    render(withRouter(<MobileFab />));
-    expect(classes(screen.getByRole("button", { name: "Fixes & features" }))).toContain("size-12");
-    expect(at).toBeGreaterThanOrEqual(3.5 + 3 + 0.5);
+    // Over the corner's 3.5rem offset with room: the right side has no button since 7 Dec 2026.
+    expect(Number(toast![1])).toBeGreaterThanOrEqual(3.5 + 0.5);
   });
 });
 
 describe("from md up nothing moved", () => {
-  it("keeps the companions bottom right and draws no Fixes & features button", () => {
+  it("keeps the companions bottom right", () => {
     render(withRouter(<MobileFab />));
     expect(desk(fabBox())).toEqual(expect.arrayContaining(["left-auto", "right-6", "bottom-6"]));
     expect(desk(screen.getByRole("menu", { hidden: true }))).toEqual(expect.arrayContaining(["left-auto", "right-0", "items-end"]));
-    expect(desk(fixesBox())).toContain("hidden");
   });
 
   it("keeps the moon bottom left, level with the companions, with no inline offset to beat the class", async () => {
@@ -255,7 +268,7 @@ describe("both corners step out while something else owns the screen", () => {
     document.head.appendChild(style);
   });
 
-  /** "hidden" only when BOTH corners are hidden, "shown" only when both show: one rule holds the pair. */
+  /** "hidden" only when every corner is hidden, "shown" only when all show: one rule holds them. */
   const visibility = () => {
     const each = corners().map((el) => getComputedStyle(el).visibility === "hidden");
     return each.every(Boolean) ? "hidden" : each.some(Boolean) ? "split" : "shown";
@@ -265,7 +278,7 @@ describe("both corners step out while something else owns the screen", () => {
    * The lifts (the circle peek, a page's bottom bar, the your-turn bar, a role proposal's step bar) and the garden's
    * own hide are all keyed on the one attribute, so both corners carry it and no rule is copied for the second.
    */
-  it("gives both corners the attribute every corner rule in index.css is keyed on", () => {
+  it("gives the corner the attribute every corner rule in index.css is keyed on", () => {
     render(withRouter(<MobileFab />));
     for (const el of corners()) expect(el.matches("[data-mobile-fab]")).toBe(true);
     const keyed = INDEX_CSS.replace(/\/\*[\s\S]*?\*\//g, "").match(/\[data-mobile-fab\][^{]*\{/g) ?? [];
@@ -273,9 +286,9 @@ describe("both corners step out while something else owns the screen", () => {
     expect(keyed.length).toBeGreaterThanOrEqual(9);
   });
 
-  it("shows both when nothing is open, which is what makes the cases below mean something", () => {
+  it("shows it when nothing is open, which is what makes the cases below mean something", () => {
     render(withRouter(<MobileFab />));
-    expect(corners().every(Boolean)).toBe(true);
+    expect(corners().length).toBeGreaterThan(0);
     expect(visibility()).toBe("shown");
   });
 

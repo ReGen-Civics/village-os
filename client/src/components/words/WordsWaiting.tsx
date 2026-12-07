@@ -105,12 +105,19 @@ function Row({
   extra?: React.ReactNode;
 }) {
   const { t, i18n } = useLingui();
+  // A drafted translation has no person behind it: the model wrote it from the English change. It read "a former
+  // member" until 7 Dec 2026, which named nobody who had left.
   const who =
     row.madeBy?.name ??
-    t({
-      message: "a former member",
-      context: "edit words: who made a change, when they have left",
-    });
+    (row.drafted
+      ? t({
+          message: "Drafted from the English change",
+          context: "edit words: who made a change, for a translation a model drafted",
+        })
+      : t({
+          message: "a former member",
+          context: "edit words: who made a change, when they have left",
+        }));
   const when = new Date(row.madeAt).toLocaleString(i18n.locale, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -226,6 +233,16 @@ export function WordsWaitingList({
         return state;
     }
   };
+
+  // A put-back that was published ends as `replaced` with the time it went live: the platform's words came back.
+  // It read "Replaced by a newer change" until 7 Dec 2026, when nothing newer existed.
+  const historyWords = (row: WordsRow): string =>
+    row.state === "replaced" && row.wordsText === null && row.liveAt
+      ? t({
+          message: "The platform's words are back",
+          context: "edit words: a put-back that went live, in the history",
+        })
+      : stateWords(row.state);
 
   const hour = hourText(desk.publishHour);
   const day = publishDay(desk.nextPublishAt, desk.timezone);
@@ -538,7 +555,7 @@ export function WordsWaitingList({
                 <Row
                   key={row.id}
                   row={row}
-                  extra={<p className={LABEL}>{stateWords(row.state)}</p>}
+                  extra={<p className={LABEL}>{historyWords(row)}</p>}
                 />
               ))}
             </ul>

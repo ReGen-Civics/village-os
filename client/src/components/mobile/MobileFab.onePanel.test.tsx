@@ -55,9 +55,10 @@ describe("the root and the corner together draw one panel", () => {
     expect(dialogs[0]).toHaveAccessibleName("Fixes & features");
   });
 
-  it("for the corner's round button", async () => {
+  it("for the corner's Fixes & features row", async () => {
     await page();
-    fireEvent.click(screen.getByRole("button", { name: "Fixes & features" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open help" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Fixes & features/ }));
     expect(await screen.findByRole("dialog", { name: "Fixes & features" })).toBeInTheDocument();
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });

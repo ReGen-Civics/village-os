@@ -73,7 +73,8 @@ describe("the phone's doors (v4)", () => {
     const keys = cornerRows({ signedIn: true, admin: true, army: null, guide: "the guide", t: ({ id }) => id }).map((r) => r.key);
     expect(keys).not.toContain("messages");
     // One guide row for an admin too: Admin's helper is a door inside the guide's panel (the lead, 27 Nov 2026).
-    expect(keys).toEqual(["guide"]);
+    // Fixes & features is the row nearest the button (Rye, 7 Dec 2026).
+    expect(keys).toEqual(["guide", "fixes"]);
   });
 
 });

@@ -1,7 +1,7 @@
 import { compileMessageOrThrow } from "@lingui/message-utils/compileMessage";
 import { setupI18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
-import { edgesOf, editable, fixedInBoxes, fromFields, unwrapArgs, wrapArgs, plainText, sameShape, toFields, WORDS_MAX, type Compiled } from "./uiWords";
+import { bracketTags, unbracketTags, edgesOf, editable, fixedInBoxes, fromFields, unwrapArgs, wrapArgs, plainText, sameShape, toFields, WORDS_MAX, type Compiled } from "./uiWords";
 
 /** What the build makes of a message: an array, whatever the compiler hands back. */
 function c(message: string): Compiled {
@@ -332,5 +332,34 @@ describe("wrapArgs: a tag around one moving part shows as the part alone", () =>
     const w = wrapArgs("Quests pay in <0>{credits}</0>.");
     const r = fromFields([{ key: "text", label: "Words", text: unwrapArgs("Every quest pays in {credits}.", w.wraps) }], source as unknown as Compiled);
     expect(r.ok && r.compiled).toEqual(["Every quest pays in <0>", ["credits"], "</0>."]);
+  });
+});
+
+describe("bracketTags: a mark around words in the middle of a sentence shows as square brackets", () => {
+  it("shows each plain pair as brackets and gives every tag back in order (the quests page's first sentence)", () => {
+    const text = "Take a <0>Quest</0>, do the <1>work</1>, turn it in.";
+    const { shown, tags } = bracketTags(text);
+    expect(shown).toBe("Take a [Quest], do the [work], turn it in.");
+    expect(tags).toEqual(["0", "1"]);
+    expect(unbracketTags("Pick up a [Quest], do the [job], hand it in.", tags)).toBe("Pick up a <0>Quest</0>, do the <1>job</1>, hand it in.");
+  });
+  it("keeps the marks as written when the sentence has brackets of its own, or a pair inside a pair", () => {
+    expect(bracketTags("See [1] and <0>more</0>").tags).toEqual([]);
+    expect(bracketTags("A <0>b <1>c</1> d</0> e").shown).toBe("A <0>b <1>c</1> d</0> e");
+  });
+  it("leaves a lone mark (an icon) as it is", () => {
+    expect(bracketTags("<0/> Take a <1>Quest</1>")).toEqual({ shown: "<0/> Take a [Quest]", tags: ["1"] });
+  });
+  it("says no way back when the brackets no longer pair up", () => {
+    expect(unbracketTags("Take a Quest", ["0"])).toBeNull();
+    expect(unbracketTags("Take a [Quest", ["0"])).toBeNull();
+    expect(unbracketTags("[Take] a [Quest]", ["0"])).toBeNull();
+    expect(unbracketTags("Take a ]Quest[", ["0"])).toBeNull();
+  });
+  it("round-trips through the shape check", () => {
+    const source: Compiled = ["Take a <0>Quest</0>, do the work"];
+    const { tags } = bracketTags(source[0] as string);
+    const back = unbracketTags("Take a [Quest] and do the work", tags)!;
+    expect(fromFields([{ key: "text", label: "", text: back }], source).ok).toBe(true);
   });
 });

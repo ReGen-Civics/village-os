@@ -1,6 +1,11 @@
 /**
  * THE PHONE'S RIGHT-HAND CORNER: "Fixes & features" (the fix desk, docs/FIX_DESK_SPEC.md section 3).
  *
+ * SINCE 7 DEC 2026 ONLY INSIDE ADMIN (`standsFixesButtonWithoutShell`, lib/shellLess.ts). Rye:
+ * "weave in the fixes and features button into the Scarlet button": on every other page Fixes & features is a row of
+ * the companions' menu (MobileFab.tsx), and this round button is drawn by the app's root (FixDeskRoot) where that
+ * corner is not. What follows is its history and its rules, which still hold where it stands.
+ *
  * Rye, 4 Dec 2026: "have the button on mobile on the FAB on the bottom right (also we need to move our agents
  * on mobile to be always bottom left so agents on the left and fab on the right." So below `md` the
  * companions stand bottom left (MobileFab.tsx) and this round button stands bottom right. From `md` up it is

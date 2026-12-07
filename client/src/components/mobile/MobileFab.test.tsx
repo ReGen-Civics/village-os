@@ -98,7 +98,7 @@ describe("cornerRows", () => {
   it("is the member's other companions, then ONE guide row that stands for the personal companion", () => {
     const army = [personal(2), companion("2", "Morpho", 0, "role", "blue-morpho"), companion("3", "Kinkajou", 1, "role", "kinkajou")];
     const rows = cornerRows({ signedIn: true, admin: false, army, guide: "Ceiba", t });
-    expect(rows.map((r) => r.key)).toEqual(["companion-2", "companion-3", "guide"]);
+    expect(rows.map((r) => r.key)).toEqual(["companion-2", "companion-3", "guide", "fixes"]);
     expect(rows[1].sub).toBe("One draft waits for your yes");
     // The guide is named by the village's guide setting, never by the companion, and wears the personal companion's face.
     expect(rows[2]).toMatchObject({ label: "Ceiba", sub: "2 drafts wait for your yes", guidePanel: true, face: { look: { art: "scarlet-macaw" } } });
@@ -111,14 +111,14 @@ describe("cornerRows", () => {
 
   it("is the guide alone for a member with no companions, opening its panel (help and feedback), in the village's macaw", () => {
     const rows = cornerRows({ signedIn: true, admin: false, army: [], guide: "Ceiba", t });
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ key: "guide", label: "Ceiba", sub: "Help, and a place to share feedback", guidePanel: true, face: { look: { source: "nature", art: "scarlet-macaw" } } });
+    expect(rows.map((r) => r.key)).toEqual(["guide", "fixes"]);
+    expect(rows[0]).toMatchObject({ key: "guide", label: "Ceiba", sub: "Help, and how things work here", guidePanel: true, face: { look: { source: "nature", art: "scarlet-macaw" } } });
     expect(rows[0].href).toBeUndefined();
   });
 
   it("is one guide row for an admin too, and Admin's helper is a door inside the guide's panel", () => {
     const rows = cornerRows({ signedIn: true, admin: true, army: null, guide: "Ceiba", t });
-    expect(rows.map((r) => r.key)).toEqual(["guide"]);
+    expect(rows.map((r) => r.key)).toEqual(["guide", "fixes"]);
     expect(rows[0].guidePanel).toBe(true);
     expect(guideDoors({ admin: true, t }).map((d) => [d.key, d.href, !!d.admin])).toEqual([
       ["ask", ASK_GUIDE_HREF, false],
@@ -135,6 +135,7 @@ describe("cornerRows", () => {
     const rows = cornerRows({ signedIn: false, admin: false, army: null, guide: "the village guide", t });
     expect(rows.map((r) => [r.key, r.href, !!r.guidePanel])).toEqual([
       ["guide", undefined, true],
+      ["fixes", undefined, false],
       ["signin", "/login", false],
     ]);
     expect(guideDoors({ admin: false, signedIn: false, t }).map((d) => [d.key, d.href])).toEqual([
@@ -182,8 +183,8 @@ describe("the corner, drawn", () => {
     const trigger = screen.getByRole("button", { name: /Your companions: Scarlet, Morpho\. 2 waiting/ });
     expect(trigger.id).toBe("companions");
     fireEvent.click(trigger);
-    // Morpho, then the guide standing for Scarlet: two rows, never three.
-    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Morpho", "Ceiba2 drafts wait for your yes"]);
+    // Morpho, then the guide standing for Scarlet (never Scarlet twice), then Fixes & features nearest the button.
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Morpho", "Ceiba2 drafts wait for your yes", "Fixes & featuresReport a problem or suggest an idea"]);
   });
 
   it("opens the companions panel from a companion's row", async () => {
@@ -213,7 +214,7 @@ describe("the corner, drawn", () => {
     session.admin = true;
     await renderAt();
     fireEvent.click(screen.getByRole("button", { name: "Open help" }));
-    expect(screen.getAllByRole("menuitem")).toHaveLength(1);
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["CeibaHelp, and how things work here", "Fixes & featuresReport a problem or suggest an idea"]);
     fireEvent.click(row(/Ceiba/)!);
     expect(await screen.findByRole("dialog", { name: "Ceiba" })).toBeInTheDocument();
     expect(document.querySelector('[data-guide-door="admin"]')).toHaveAttribute("href", "/admin?helper=open");
@@ -262,6 +263,8 @@ describe("the corner, drawn", () => {
     const trigger = screen.getByRole("button", { name: "Open help" });
     fireEvent.click(trigger, { detail: 0 }); // detail 0 is a keyboard's Enter
     expect(document.activeElement).toBe(row(/Sign in/));
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(row(/Fixes & features/));
     fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
     expect(document.activeElement).toBe(row(/Ceiba/));
     fireEvent.keyDown(document, { key: "Escape" });
@@ -351,20 +354,22 @@ describe("Fixes & features, from the guide's panel", () => {
  * THE PHONE'S RIGHT-HAND CORNER (Rye, 4 Dec 2026: "have the button on mobile on the FAB on the bottom right").
  * Where it stands is MobileFab.corners.test.tsx's question; this is what it does and where it is drawn at all.
  */
-describe("the Fixes & features button", () => {
+describe("the Fixes & features row (Rye, 7 Dec 2026: woven into the companions' button)", () => {
   afterEach(() => window.history.replaceState(null, "", "/"));
 
-  it("is one press that asks the root for the form, by its name, a 44px target or more", async () => {
+  it("is a row of the companions' menu that asks the root for the form, with its wrench and spark", async () => {
     session.user = { id: "u1", name: "Ana" };
     await renderAt("/quests");
-    const button = screen.getByRole("button", { name: "Fixes & features" });
-    expect(button.className.split(/\s+/)).toContain("size-12");
+    fireEvent.click(screen.getByRole("button", { name: "Open help" }));
+    const fixes = row(/Fixes & features/)!;
+    expect(fixes.querySelector("svg[data-fixes-mark]")).not.toBeNull();
     const form = listenForTheForm();
     try {
-      fireEvent.click(button);
+      fireEvent.click(fixes);
       expect(form.asked()).toBe(1);
       // The corner opens no panel of its own: the root shows the form (MobileFab.onePanel.test.tsx).
       expect(screen.queryByRole("dialog")).toBeNull();
+      expect(menu()).toHaveAttribute("aria-hidden", "true");
     } finally {
       form.stop();
     }
@@ -372,26 +377,25 @@ describe("the Fixes & features button", () => {
 
   it("is there for a visitor too, whose form is open to them", async () => {
     await renderAt("/");
-    expect(screen.getByRole("button", { name: "Fixes & features" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open help" }));
+    expect(row(/Fixes & features/)).not.toBeNull();
   });
 
-  it("steps out while the companions' menu is open, over whose scrim it would float", async () => {
-    await renderAt();
-    const fixes = screen.getByRole("button", { name: "Fixes & features" });
-    expect(fixes.className).toMatch(/\bpointer-events-auto\b/);
-    fireEvent.click(screen.getByRole("button", { name: "Open help" }));
-    expect(fixes.className).toMatch(/\bscale-0\b/);
-    expect(fixes.className).toMatch(/\bpointer-events-none\b/);
+  it("stands no separate round button beside the companions any more", async () => {
+    session.user = { id: "u1", name: "Ana" };
+    await renderAt("/quests");
+    expect(screen.queryByRole("button", { name: "Fixes & features" })).toBeNull();
+    expect(document.querySelector("[data-fixes-corner]")).toBeNull();
   });
 
   it("is drawn nowhere the corner is not: a founding page, a bare page, the portal entrance", async () => {
     for (const at of ["/roles", "/login"]) {
       await renderAt(at);
-      expect(screen.queryByRole("button", { name: "Fixes & features" })).toBeNull();
+      expect(screen.queryByRole("menuitem", { name: /Fixes & features/, hidden: true })).toBeNull();
       cleanup();
     }
     session.entrance = true;
     await renderAt("/gratitude");
-    expect(screen.queryByRole("button", { name: "Fixes & features" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: /Fixes & features/, hidden: true })).toBeNull();
   });
 });

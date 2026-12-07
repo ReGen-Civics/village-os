@@ -115,9 +115,12 @@ describe("the list as a view", () => {
   });
 
   it("shows a drafted translation with Yes, and the draft is not counted as live", async () => {
-    desk.waiting = [row({ id: "uw-2-bbbbbbbb", locale: "es", drafted: true, wordsText: "Cuentanos tu idea" })];
+    desk.waiting = [row({ id: "uw-2-bbbbbbbb", locale: "es", drafted: true, wordsText: "Cuentanos tu idea", madeBy: null })];
     await view();
     expect(await screen.findByText("Cuentanos tu idea")).toBeInTheDocument();
+    // A draft has no person behind it, and is never put down to "a former member" (found live, 7 Dec 2026).
+    expect(screen.getByText(/Drafted from the English change/)).toBeInTheDocument();
+    expect(screen.queryByText(/a former member/)).toBeNull();
     expect(screen.getByText("Drafted for you. It does not go live until you say yes.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     await waitFor(() => expect(posts).toEqual([{ path: "/api/words-desk/yes", body: { changeId: "uw-2-bbbbbbbb" } }]));
@@ -165,6 +168,18 @@ describe("the list as a view", () => {
     tab(/^History/);
     expect(await screen.findByText("Withdrawn")).toBeInTheDocument();
     expect(screen.getByText("Live", { selector: "p" })).toBeInTheDocument();
+  });
+
+  it("says a published put-back brought the platform's words back, and keeps Replaced for one a newer change replaced (found live, 7 Dec 2026)", async () => {
+    desk.history = [
+      row({ id: "h3", state: "replaced", wordsText: null, liveAt: "2026-12-07T16:06:00.000Z" }),
+      row({ id: "h4", state: "replaced", wordsText: null, liveAt: null }),
+    ];
+    await view();
+    await screen.findByRole("tab", { name: /^Waiting/ });
+    tab(/^History/);
+    expect(await screen.findByText("The platform's words are back")).toBeInTheDocument();
+    expect(screen.getByText("Replaced by a newer change")).toBeInTheDocument();
   });
 
   it("opens the editor on a drafted row, without needing the bar", async () => {

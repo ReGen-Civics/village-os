@@ -120,6 +120,7 @@ const MESSAGES: Record<string, WordsMessage> = {
     "Hello {name}, welcome"
   ),
   ggg777: message("ggg777", ["<0/>Pick up where you left off"], "<0/>Pick up where you left off"),
+  iii999: message("iii999", ["Take a <0>Quest</0>, do the work"], "Take a Quest, do the work"),
   hhh888: message("hhh888", ["Quests pay in <0>", ["credits"], "</0> today"], "Quests pay in {credits} today"),
 };
 
@@ -231,6 +232,7 @@ function Page({
       <p data-testid="hello">Hello Ana, welcome</p>
       <p data-testid="pickup">Pick up where you left off</p>
       <p data-testid="credits">Quests pay in Village Credits today</p>
+      <p data-testid="quest">Take a Quest, do the work</p>
     </main>
   );
 }
@@ -267,6 +269,7 @@ beforeEach(async () => {
     entry("fff666", "Hello Ana, welcome", { name: "Ana" }),
     entry("ggg777", "Pick up where you left off"),
     entry("hhh888", "Quests pay in Village Credits today", { credits: "Village Credits" }),
+    entry("iii999", "Take a Quest, do the work"),
   ];
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
     rect as DOMRect
@@ -579,6 +582,30 @@ describe("typing and saving", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(srv.saved).toHaveLength(1));
     expect((srv.saved[0] as { words: unknown }).words).toEqual(["Every quest pays in <0>", ["credits"], "</0> today"]);
+  });
+
+  it("shows a mark around words in the middle as square brackets, and gives the mark back on Save (found on the live village, 7 Dec 2026)", async () => {
+    render(
+      <>
+        <EditWords />
+        <Page />
+      </>
+    );
+    await screen.findByText("1 waiting");
+    tap(screen.getByTestId("quest"));
+    const dialog = await screen.findByRole("dialog", { name: /change these words/i });
+    const box = await within(dialog).findByRole("textbox", { name: "Your words" });
+    expect(box).toHaveValue("Take a [Quest], do the work");
+    expect(within(dialog).getByText(/Keep the brackets around them/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/<0>/)).toBeNull();
+    // Brackets that no longer pair up: the box keeps what was typed, a plain refusal, and Save waits.
+    fireEvent.change(box, { target: { value: "Take a Quest, do the work now" } });
+    expect(box).toHaveValue("Take a Quest, do the work now");
+    expect(await within(dialog).findByText("Keep each pair of square brackets around words, as many pairs as there were.")).toBeInTheDocument();
+    fireEvent.change(box, { target: { value: "Pick up a [Quest], then do the work" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(srv.saved).toHaveLength(1));
+    expect((srv.saved[0] as { words: unknown }).words).toEqual(["Pick up a <0>Quest</0>, then do the work"]);
   });
 
   it("sends exactly the body of the spec on Save, and the count in the bar goes up", async () => {

@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: the corner's Fixes & features row, 2026-12-07
+msgctxt "the corner: the row that opens the form for a fix or an idea"
+msgid "Fixes & features"
+msgstr "Arreglos y funciones"
+
+# needs-native-review: the corner's Fixes & features row, 2026-12-07
+msgctxt "the corner: under the Fixes & features row"
+msgid "Report a problem or suggest an idea"
+msgstr "Avisa de un problema o sugiere una idea"
+
+# needs-native-review: the corner's guide row, 2026-12-07
+msgctxt "the corner: under the guide's row"
+msgid "Help, and how things work here"
+msgstr "Ayuda, y cómo funcionan las cosas aquí"

@@ -28,6 +28,7 @@ export function linguiMacros(splitLongEnglish?: LongCopySink, wordsList?: WordsL
         macro: {
           descriptorFields: "message",
           // Our runtime falls back to English outside a provider (runtime.tsx).
+          // i18n-ok: a module path for the macro, read by the build
           runtimeModules: { Trans: ["@/i18n/runtime", "Trans"], useLingui: ["@/i18n/runtime", "useLingui"] },
         },
       },
