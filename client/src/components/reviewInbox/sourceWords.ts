@@ -85,7 +85,8 @@ export const SOURCE_WORDS: Record<InboxSource, SourceWords> = {
   },
   open: {
     title: msg({ context: "review inbox: section", message: "Proposals from outside the village" }),
-    what: msg({ context: "review inbox: a row, what it is", message: "A proposal from outside the village" }),
+    // The row's own words already say "A proposal from outside for <role>", so its chip says only where it came from.
+    what: msg({ context: "review inbox: a row's chip, where a proposal came from (its own words already say it is a proposal)", message: "From outside the village" }),
     does: msg({ context: "review inbox: a row, what deciding it does", message: "Deciding answers the person who sent it." }),
     door: msg({ context: "review inbox: a row, the door", message: "Read the proposal" }),
   },
