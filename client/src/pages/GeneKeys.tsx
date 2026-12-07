@@ -18,6 +18,11 @@
  * The sky maths is shared/geneKeysSky.ts (astronomy-engine), which is why this
  * page is its own lazy chunk: nobody pays for the library until they open it.
  * The page wears the profile's night world, like the seal and the card.
+ *
+ * A VISITOR'S OWN (`visitor`, at /visitor/gene-keys; the lead, 7 Dec 2026, Q2): the same steps on their visit
+ * (server/routes/visitorGeneKeys.ts), open exactly when the module is open to members. There is nobody to show
+ * them to, so the "who sees" step is skipped: they are saved kept to the visitor, and come with them, hidden,
+ * when they are invited in. What they wrote about their Human Design in an application is offered back.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearch } from "wouter";
@@ -42,6 +47,7 @@ import { useGuideName } from "@/hooks/useGuideName";
 import { guideNameAtSentenceStart } from "@shared/guideName";
 import { Trans, useLingui } from "@lingui/react/macro";
 import MicInput from "@/components/form/MicInput";
+import { readVisitorGeneKeys, saveVisitorGeneKeys, VISITOR_PLACES, type VisitorGeneKeysStanding } from "@/lib/visitorGeneKeysApi";
 
 type Step = "form" | "choose" | "result" | "share" | "done";
 
@@ -79,11 +85,26 @@ function clock(minute: number): string {
   return `${hh}:${m < 10 ? "0" : ""}${m} ${h < 12 ? "am" : "pm"}`;
 }
 
-export default function GeneKeysPage() {
+export default function GeneKeysPage({ visitor = false }: { visitor?: boolean } = {}) {
   const { t } = useLingui();
   const modules = useModules();
   const { user } = useAuth();
-  const on = (modules.modules ?? []).some((m) => m.id === "gene-keys" && m.lifecycle !== "off");
+  // A visitor's standing comes from their own door: a 404 is the module closed to them, a 401 is not signed in.
+  const [visit, setVisit] = useState<VisitorGeneKeysStanding | null>(null);
+  useEffect(() => {
+    if (!visitor) return;
+    let live = true;
+    readVisitorGeneKeys()
+      .then((v) => live && setVisit(v))
+      .catch(() => live && setVisit({ state: "signed-out" }));
+    return () => {
+      live = false;
+    };
+  }, [visitor]);
+  const on = visitor ? visit?.state === "open" : (modules.modules ?? []).some((m) => m.id === "gene-keys" && m.lifecycle !== "off");
+  const signedIn = visitor ? visit?.state === "open" : !!user;
+  const fromApplication = visit?.state === "open" ? visit.fromApplication : null;
+  const profileHref = visitor ? "/visitor#about" : "/profile";
 
   const [step, setStep] = useState<Step>("form");
   const [date, setDate] = useState("");
@@ -121,15 +142,15 @@ export default function GeneKeysPage() {
   }, [before]);
 
   useEffect(() => {
-    if (!on || !user) return;
+    if (!on || !signedIn) return;
     let live = true;
-    loadPlaces()
+    loadPlaces(visitor ? VISITOR_PLACES : undefined)
       .then((p) => live && setPlaces(p))
       .catch(() => live && setPlacesFailed(true));
     return () => {
       live = false;
     };
-  }, [on, user]);
+  }, [on, signedIn, visitor]);
 
   const matches = useMemo(() => (places && !place ? searchPlaces(places, typed) : []), [places, place, typed]);
 
@@ -145,7 +166,7 @@ export default function GeneKeysPage() {
     document.getElementById(`gk-${step}-h`)?.focus({ preventScroll: true });
   }, [step]);
 
-  if (!modules.loaded) {
+  if (visitor ? visit === null : !modules.loaded) {
     return (
       <Layout>
         <div className="flex min-h-[50vh] items-center justify-center">
@@ -154,8 +175,9 @@ export default function GeneKeysPage() {
       </Layout>
     );
   }
+  if (visitor && visit?.state !== "open") return <VisitorDoor closed={visit?.state === "closed"} />;
   if (!on) return <ModuleGate moduleId="gene-keys" name="Gene Keys" />;
-  if (!user) return <SignInToSee moduleId="gene-keys" name="Gene Keys" />;
+  if (!user && !visitor) return <SignInToSee moduleId="gene-keys" name="Gene Keys" />;
 
   const read = () => {
     if (!date) return setProblem("Add your birth date to continue.");
@@ -205,9 +227,14 @@ export default function GeneKeysPage() {
       const [year, month, day] = date.split("-").map(Number);
       // Only the sign numbers leave this device; the date, time and town never do.
       const signs = place ? signsFor({ year, month, day }, place.zone, picked.spans, { lat: place.lat, lon: place.lon }) : undefined;
-      const saved = await saveMyGeneKeys({ chart: picked.chart, source: picked.chosen ? "chosen" : "exact", ...savePayload(choices, fromCard), signs });
-      setMyGeneKeys(saved.mine);
-      setBadge(saved.badgeEarned);
+      const source = picked.chosen ? "chosen" : "exact";
+      if (visitor) {
+        await saveVisitorGeneKeys({ chart: picked.chart, source, signs });
+      } else {
+        const saved = await saveMyGeneKeys({ chart: picked.chart, source, ...savePayload(choices, fromCard), signs });
+        setMyGeneKeys(saved.mine);
+        setBadge(saved.badgeEarned);
+      }
       setStep("done");
     } catch (e) {
       setProblem(e instanceof GeneKeysRefusal ? e.message : "Your lines did not save. Try again.");
@@ -226,6 +253,13 @@ export default function GeneKeysPage() {
               <h1 id="gk-form-h" tabIndex={-1} className="font-display text-4xl focus:outline-none">
                 <Trans context="GeneKeys, h1">When and where were you born?
               </Trans></h1>
+              {fromApplication ? (
+                <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-4" data-gk-from-application="">
+                  <p className="text-sm font-medium"><Trans context="GeneKeys, p: a visitor's own words from their application, shown back to them">In your application you wrote</Trans></p>
+                  <p className="whitespace-pre-line text-base text-foreground">{fromApplication}</p>
+                  <p className={HINT}><Trans context="GeneKeys, p">Your birth details below find your lines. Your words stay with your application.</Trans></p>
+                </div>
+              ) : null}
               <label className="flex flex-col gap-1.5 text-sm font-medium">
                 Birth date
                 <input className={INPUT} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -330,7 +364,7 @@ export default function GeneKeysPage() {
                 <button type="button" className={BTN_GOLD} disabled={working} onClick={read}>
                   {working ? "Reading the sky" : "Show my lines"}
                 </button>
-                <Link href={next ?? "/profile"} className={BTN_PLAIN}>
+                <Link href={next ?? profileHref} className={BTN_PLAIN}>
                   {next ? backWords : "Back to your profile"}
                 </Link>
               </div>
@@ -393,13 +427,24 @@ export default function GeneKeysPage() {
               <GeneKeysReveal view={picked.view} chosen={picked.chosen} headingId="gk-result-h" />
               <GeneKeysLines view={picked.view} whose={null} />
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={BTN_GOLD} onClick={() => setStep("share")}>
-                  <Trans context="GeneKeys, button">Next
-                </Trans></button>
+                {visitor ? (
+                  <button type="button" className={BTN_GOLD} disabled={working} onClick={save} data-gk-visitor-save="">
+                    {working ? t({ message: "Saving", context: "GeneKeys, button" }) : t({ message: "Save my lines", context: "GeneKeys, button: a visitor saves their lines to their profile" })}
+                  </button>
+                ) : (
+                  <button type="button" className={BTN_GOLD} onClick={() => setStep("share")}>
+                    <Trans context="GeneKeys, button">Next
+                  </Trans></button>
+                )}
                 <button type="button" className={BTN_PLAIN} onClick={() => setStep("form")}>
                   <Trans context="GeneKeys, button">Change my details
                 </Trans></button>
               </div>
+              {visitor && problem ? (
+                <p role="alert" className="text-sm text-destructive">
+                  {problem}
+                </p>
+              ) : null}
             </section>
           ) : null}
 
@@ -434,33 +479,65 @@ export default function GeneKeysPage() {
                 {picked.view.names}
               </h1>
               <p className="text-base text-muted-foreground">
-                {choices.visibility === "show" ? "Your seal now sits by your portrait." : "Your lines are saved and kept to you."}
+                {visitor
+                  ? t({ message: "Your lines are saved and kept to you. If you are invited in, they come with you, hidden until you choose to show them.", context: "GeneKeys, p: a visitor's lines are saved" })
+                  : choices.visibility === "show" ? "Your seal now sits by your portrait." : "Your lines are saved and kept to you."}
               </p>
               {badge ? (
                 <p role="status" className="rounded-full border border-notice/60 bg-notice/15 px-4 py-2 text-sm font-semibold text-notice">
                   <Trans context="GeneKeys, p">Badge earned: {badge}</Trans>
                 </p>
               ) : null}
-              <RolesForYourLines me={user.id} lines={picked.view.lines} />
+              {user && !visitor ? <RolesForYourLines me={user.id} lines={picked.view.lines} /> : null}
               <div className="flex flex-wrap gap-2">
                 {next ? (
                   <Link href={next} className={BTN_GOLD}>
                     {backWords}
                   </Link>
                 ) : null}
-                <Link href="/profile#gene-keys" className={next ? BTN_PLAIN : BTN_GOLD}>
+                <Link href={visitor ? profileHref : "/profile#gene-keys"} className={next ? BTN_PLAIN : BTN_GOLD}>
                   <Trans context="GeneKeys, Link">See them on your profile
                 </Trans></Link>
-                {/* Your lines are now a deck: the first card waits (shared/myCard.ts). */}
-                <Link href="/profile/today-card" className={BTN_PLAIN}>
-                  <Trans context="GeneKeys, Link: today's card, drawn from the lines just found">Pull today's card</Trans>
-                </Link>
+                {/* Your lines are now a deck: the first card waits (shared/myCard.ts). A member's, drawn on their own profile. */}
+                {visitor ? null : (
+                  <Link href="/profile/today-card" className={BTN_PLAIN}>
+                    <Trans context="GeneKeys, Link: today's card, drawn from the lines just found">Pull today's card</Trans>
+                  </Link>
+                )}
               </div>
               <a className={BTN_LINK} href={GENE_KEYS_SITE} target="_blank" rel="noopener noreferrer">
                 <Trans context="GeneKeys, a">Explore more in depth on genekeys.com
               </Trans></a>
             </section>
           ) : null}
+        </div>
+      </div>
+    </Layout>
+  );
+}
+
+/** A verified visitor's Human Design and Gene Keys at /visitor/gene-keys: this page, kept on their visit. */
+export function VisitorGeneKeys() {
+  return <GeneKeysPage visitor />;
+}
+
+/** A visitor the page cannot serve yet: the module closed to visitors, or no verified visit on this device. */
+function VisitorDoor({ closed }: { closed: boolean }) {
+  return (
+    <Layout>
+      <div className="sheet-night relative min-h-screen bg-background pt-16 pb-32 text-foreground">
+        <div className="container flex max-w-2xl flex-col items-start gap-4">
+          <h1 className="font-display text-4xl"><Trans context="GeneKeys, h1">Find your lines</Trans></h1>
+          <p className="text-base text-muted-foreground">
+            {closed ? (
+              <Trans context="GeneKeys, p: the Gene Keys module is not open to visitors">Human Design and Gene Keys are not open in this village yet.</Trans>
+            ) : (
+              <Trans context="GeneKeys, p">Sign in with your email to find your Human Design and Gene Keys.</Trans>
+            )}
+          </p>
+          <Link href={closed ? "/visitor#about" : "/visitor/sign-in"} className={BTN_GOLD}>
+            {closed ? <Trans context="GeneKeys, Link">Back to your profile</Trans> : <Trans context="GeneKeys, Link: a visitor signs in with the code sent to their email">Sign in with your email</Trans>}
+          </Link>
         </div>
       </div>
     </Layout>

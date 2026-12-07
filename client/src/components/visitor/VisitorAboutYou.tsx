@@ -2,7 +2,8 @@
  * ABOUT YOU, ON A VISITOR'S PROFILE (the lead, 7 Dec 2026: "in the profile section just like other members").
  *
  * What a member fills out about themselves, kept on the visit (shared/visitorLook.ts): their roots (the member's
- * own Characters page, at /visitor/characters), a photo, and a few words. Private: only they see it here. When a
+ * own Characters page, at /visitor/characters), a photo, a few words, and their Human Design and Gene Keys when that
+ * module is open (/visitor/gene-keys). Private: only they see it here. When a
  * steward invites them in, it becomes their member profile.
  */
 import { useEffect, useId, useRef, useState } from "react";
@@ -87,6 +88,16 @@ export default function VisitorAboutYou() {
   const lead = look?.roots[0] ?? null;
   const nameOf = (key: string) => named?.find((a) => a.key === key)?.name ?? key;
   const face = look?.photo ?? (lead ? art(lead.archetypeKey, lead.presentation, lead.tone) : null);
+  const authority = look?.geneKeys?.hdAuthority ?? null;
+  const profile = look?.geneKeys?.profile ?? null;
+  // Their headline, as a member's profile card reads it: type, authority, profile.
+  const lines = [
+    look?.geneKeys?.hdType ?? null,
+    authority ? t({ message: `${authority} authority`, context: "visitor profile: their Human Design authority, like Emotional authority" }) : null,
+    profile ? t({ message: `Profile ${profile}`, context: "visitor profile: their Human Design profile, like Profile 2/5" }) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <section id="about" className={`${CARD} flex scroll-mt-28 flex-col gap-5`} aria-labelledby={`${ids}-about`} data-visitor-about="">
@@ -157,6 +168,24 @@ export default function VisitorAboutYou() {
           </Link>
         </div>
       </div>
+
+      {look?.geneKeysOn ? (
+        <div className="flex flex-col gap-2 border-t border-border pt-5" data-visitor-gene-keys={look.geneKeys ? "saved" : "none"}>
+          <p className={LABEL}>{t({ message: "Human Design and Gene Keys", context: "visitor profile: the heading of their lines" })}</p>
+          {look.geneKeys ? (
+            <p className="text-base text-foreground">
+              {lines}
+            </p>
+          ) : (
+            <p className={HINT}>{t({ message: "Find your type, authority and profile. Your birth details never leave this device.", context: "visitor profile: no lines found yet" })}</p>
+          )}
+          <Link href="/visitor/gene-keys" className={`${BTN_SECONDARY} self-start`} data-visitor-gene-keys-link="">
+            {look.geneKeys
+              ? t({ message: "Find them again", context: "visitor profile: open the Gene Keys page again" })
+              : t({ message: "Find your lines", context: "visitor profile: open the Gene Keys page" })}
+          </Link>
+        </div>
+      ) : null}
 
       <form
         className="flex flex-col gap-2"

@@ -43,9 +43,9 @@ export function parsePlaces(text: string): Place[] {
 
 let loading: Promise<Place[]> | null = null;
 
-/** The list, read once per page load and shared by every caller. */
-export function loadPlaces(): Promise<Place[]> {
-  loading ??= readPlacesText().then(parsePlaces).catch((e) => {
+/** The list, read once per page load and shared by every caller. `path` is a visitor's own door to the same list. */
+export function loadPlaces(path?: string): Promise<Place[]> {
+  loading ??= readPlacesText(path).then(parsePlaces).catch((e) => {
     loading = null;
     throw e;
   });

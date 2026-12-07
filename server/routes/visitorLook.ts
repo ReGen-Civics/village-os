@@ -11,6 +11,7 @@
  *   POST   /api/visitor/me/characters        { archetypeKey, presentation, tone, primary? }
  *   POST   /api/visitor/me/characters/:id/primary
  *   DELETE /api/visitor/me/characters/:id
+ *   ...and /api/visitor/me/gene-keys, in server/routes/visitorGeneKeys.ts
  *
  * The four character doors answer exactly as a member's do, so client/src/pages/Characters.tsx serves a
  * visitor by changing its base path and nothing else.
@@ -32,6 +33,7 @@ import { ACCEPTED_PORTRAIT_TYPES, isPortraitMimeType, MAX_PORTRAIT_BYTES, portra
 import { villageId } from "../lib/economy";
 import { effectiveLifecycle } from "../lib/modules";
 import { CarriesLocationData, LocationDataSurvived } from "../lib/uploads";
+import { registerVisitorGeneKeys } from "./visitorGeneKeys";
 import { deleteLookAt, isVillageArchetype, lookAt, setBio, setPhoto, setRoots, type VisitorLookRow } from "../repos/visitorLooks";
 
 export interface VisitorLookContext {
@@ -116,6 +118,8 @@ export function partyOf(roots: VisitorRoot[], photo: string | null) {
 export function registerVisitorLook(app: Express, ctx: VisitorLookContext): void {
   const pool = () => ctx.getPool();
   registeredUploadsDir = ctx.uploadsDir;
+  // Human Design and Gene Keys, while the module is open to members (server/routes/visitorGeneKeys.ts).
+  registerVisitorGeneKeys(app, { getPool: ctx.getPool, now: ctx.now, overLimit: ctx.overLimit, visitorOf: ctx.visitorOf, open: () => openToVisitors("gene-keys") });
 
   /** The visitor, or a 401 already sent. */
   async function visitor(req: Request, res: Response): Promise<{ emailKey: string } | null> {
