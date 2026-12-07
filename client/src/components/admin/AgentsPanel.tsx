@@ -27,6 +27,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { mergePastedAgentPaths, type PastedPathsPlan } from "@shared/agentAdmin";
 import { APPROVALS_HREF } from "@shared/approvalInbox";
 import { agentNamedInAddress, agentRowId, FULL_ACCESS_DOOR } from "./agentDoor";
+import { scrollBehavior } from "@/components/natural/scrollBehavior";
 
 /** The inbox is its own chunk: the tab's first page carries none of it. */
 const ApprovalInbox = lazy(() => import("@/components/approvals/ApprovalInbox"));
@@ -100,7 +101,7 @@ export default function AgentsPanel({ password, players }: { password: string; p
     const land = () => {
       const el = document.getElementById(agentRowId(landed));
       if (el) {
-        if (typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "center", behavior: "smooth" });
+        if (typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "center", behavior: scrollBehavior() });
         el.focus({ preventScroll: true });
         return;
       }
