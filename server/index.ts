@@ -8,6 +8,7 @@ import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "./lib/applicantDoor
 import { backfillSeasonGoalIds, SEASON_GOAL_ID_BACKFILL } from "./lib/seasonGoalIds";
 import { backfillConnectorOutcomes, CONNECTOR_OUTCOME_BACKFILL } from "./lib/suggestionOutcome";
 import { JOINING_WORDS_BACKFILL, keepJoiningWordsForEveryone } from "./lib/joiningWordsBackfill";
+import { runOnceIn } from "./lib/runOnce";
 import { markNameFreeJournalLinesPublic } from "./repos/orgSeatErasure";
 import { leftTheVillage, withoutFormerMembers } from "./lib/formerMember";
 import { proposalsAboutMember } from "./lib/externalProposals";
@@ -2611,15 +2612,7 @@ async function seedExamplesAtBoot(): Promise<void> {
  * Live data lives on a mounted volume, out of reach of ordinary code changes.
  */
 async function runOnce(id: string, fn: () => void | Promise<void>) {
-  try {
-    const applied = dataMigrations.get().applied ?? [];
-    if (applied.includes(id)) return;
-    await fn();
-    await dataMigrations.put({ applied: [...applied, id] });
-    console.log(`[MIGRATION] applied ${id}`);
-  } catch (e) {
-    console.error(`[MIGRATION] ${id} failed (continuing)`, e);
-  }
+  return runOnceIn(dataMigrations, id, fn); // server/lib/runOnce.ts: each id is recorded against the ledger as it stands, one write at a time
 }
 
 /**
