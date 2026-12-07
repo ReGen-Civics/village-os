@@ -93,6 +93,7 @@ export default function Messages() {
 // ── Inbox ────────────────────────────────────────────────────────────────────
 
 function Inbox() {
+  const { t } = useLingui();
   const { user } = useAuth();
   const [conversations, setConversations] = useState<InboxConversation[]>([]);
   /* A failed inbox read is not an empty inbox (whole-app QA, 25 Nov 2026): it used to say "No conversations yet". */
@@ -142,7 +143,7 @@ function Inbox() {
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-foreground"><Trans context="Messages, h1">Messages</Trans></h1>
             <p className="text-sm text-muted-foreground">
-              {total > 0 ? `${total} waiting for you` : "All caught up"}
+              {total > 0 ? t({ message: `${total} waiting for you`, context: "messages, inbox, count of conversations waiting" }) : t({ message: "All caught up", context: "messages, inbox, nothing waiting" })}
             </p>
           </div>
           <button
@@ -236,7 +237,7 @@ function InboxList({ list, viewerId, now }: { list: InboxConversation[]; viewerI
                 <span className="flex items-center gap-2">
                   <span className="truncate text-sm text-muted-foreground">
                     {work && <span className="font-medium">{workLabel(c)} · </span>}
-                    {c.preview || "No messages yet"}
+                    {c.preview || t({ message: "No messages yet", context: "messages, inbox row of a conversation with no messages" })}
                   </span>
                   {badge && (
                     <span className="ml-auto shrink-0 min-w-[22px] h-[22px] px-1.5 rounded-full bg-teal-deep text-white text-xs font-bold grid place-items-center">
@@ -305,7 +306,7 @@ function NewConversation({ onClose }: { onClose: () => void }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data?.error ?? "That didn't go through. Try again.");
+        setError(data?.error ?? t({ message: "That didn't go through. Try again.", context: "messages, new conversation, error when starting fails" }));
         return;
       }
       onClose();
@@ -396,7 +397,7 @@ function NewConversation({ onClose }: { onClose: () => void }) {
           onClick={start}
           className={`inline-flex items-center ${TAP} px-5 rounded-lg bg-teal-deep text-white font-semibold text-sm disabled:opacity-50`}
         >
-          {busy ? "Starting…" : "Start"}
+          {busy ? t({ message: "Starting…", context: "messages, new conversation, start button while working" }) : t({ message: "Start", context: "messages, new conversation, start button" })}
         </button>
         <button type="button" onClick={onClose} className={`inline-flex items-center ${TAP} px-4 rounded-lg border border-border text-sm`}>
           <Trans context="Messages, button">Cancel
@@ -449,7 +450,7 @@ function AddMembers({
     setError("");
     try {
       if (!(await onAdd(chosen.map((c) => c.userId)))) {
-        setError("That didn't go through. The group may be full.");
+        setError(t({ message: "That didn't go through. The group may be full.", context: "messages, add members, error when adding fails" }));
       }
     } finally {
       setBusy(false);
@@ -520,7 +521,7 @@ function AddMembers({
           onClick={submit}
           className={`inline-flex items-center ${TAP} px-4 rounded-lg bg-teal-deep text-white font-semibold text-sm disabled:opacity-50`}
         >
-          {busy ? "Adding…" : "Add"}
+          {busy ? t({ message: "Adding…", context: "messages, add members, add button while working" }) : t({ message: "Add", context: "messages, add members, add button" })}
         </button>
         <button type="button" onClick={onCancel} className={`inline-flex items-center ${TAP} px-3 rounded-lg border border-border text-sm`}>
           <Trans context="Messages, button">Cancel
@@ -548,7 +549,7 @@ interface ThreadData {
 }
 
 function ThreadView({ id }: { id: string }) {
-  const { t } = useLingui();
+  const { t } = useLingui(); const them = t({ message: "them", context: "messages, thread, stand-in for a member's name inside a sentence" });
   const { user } = useAuth();
   const [, navigate] = useLocation();
   const [thread, setThread] = useState<ThreadData | null>(null);
@@ -620,7 +621,7 @@ function ThreadView({ id }: { id: string }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data?.error ?? "That didn't send. Try again.");
+        setError(data?.error ?? t({ message: "That didn't send. Try again.", context: "messages, thread, error when a message fails to send" }));
         return;
       }
       setDraft("");
@@ -706,7 +707,7 @@ function ThreadView({ id }: { id: string }) {
 
   const days = groupMessagesByDay(thread.messages, new Date());
   const subtitle =
-    thread.kind === "direct" ? "Direct message" : memberSummary(thread.members, user.id);
+    thread.kind === "direct" ? t({ message: "Direct message", context: "messages, thread subtitle of a one-to-one conversation" }) : memberSummary(thread.members, user.id);
   const workThread = isWorkThread(thread);
   const workPage = workThread ? workHref(thread) : null;
 
@@ -759,7 +760,7 @@ function ThreadView({ id }: { id: string }) {
                       <span className="w-5 h-5 rounded-full bg-teal-deep/10 text-teal-deep grid place-items-center text-[10px] font-semibold" aria-hidden="true">
                         {initialsOf(m.name)}
                       </span>
-                      {m.name ?? "A member"}
+                      {m.name ?? t({ message: "A member", context: "messages, thread members list, a member with no name" })}
                       {m.role === "owner" && <span className="text-xs text-muted-foreground"><Trans context="Messages, span">owner</Trans></span>}
                       {/* Owner-only, and never against yourself: the server
                           refuses both, and drawing a control that always 400s
@@ -769,12 +770,12 @@ function ThreadView({ id }: { id: string }) {
                           <button
                             type="button"
                             onClick={() => {
-                              if (window.confirm(`Hand this conversation to ${m.name ?? "them"}? You stay in it as a member.`)) {
+                              if (window.confirm(t({ message: `Hand this conversation to ${m.name ?? them}? You stay in it as a member.`, context: "messages, thread, confirm before handing the conversation to another member" }))) {
                                 act("/owner", { method: "POST", body: JSON.stringify({ userId: m.userId }) });
                               }
                             }}
                             className="grid place-items-center w-8 h-8 rounded-full hover:bg-muted"
-                            title={`Make ${m.name ?? "them"} the owner`}
+                            title={t({ message: `Make ${m.name ?? them} the owner`, context: "messages, thread, tooltip of the make-owner button" })}
                           >
                             <TreeCrown className="w-3.5 h-3.5" aria-hidden="true" />
                             <span className="sr-only"><Trans context="Messages, span">Make {m.name ?? "them"} the owner</Trans></span>
@@ -782,12 +783,12 @@ function ThreadView({ id }: { id: string }) {
                           <button
                             type="button"
                             onClick={() => {
-                              if (window.confirm(`Remove ${m.name ?? "them"} from this conversation?`)) {
+                              if (window.confirm(t({ message: `Remove ${m.name ?? them} from this conversation?`, context: "messages, thread, confirm before removing a member" }))) {
                                 act(`/members/${m.userId}`, { method: "DELETE" });
                               }
                             }}
                             className="grid place-items-center w-8 h-8 rounded-full hover:bg-muted text-destructive"
-                            title={`Remove ${m.name ?? "them"}`}
+                            title={t({ message: `Remove ${m.name ?? them}`, context: "messages, thread, tooltip of the remove-member button" })}
                           >
                             <UserMinus className="w-3.5 h-3.5" aria-hidden="true" />
                             <span className="sr-only"><Trans context="Messages, span">Remove {m.name ?? "them"}</Trans></span>
@@ -825,7 +826,7 @@ function ThreadView({ id }: { id: string }) {
                   <button
                     type="button"
                     onClick={() => {
-                      const next = window.prompt("Name this conversation", thread.name ?? "");
+                      const next = window.prompt(t({ message: "Name this conversation", context: "messages, thread, prompt for a conversation name" }), thread.name ?? "");
                       if (next && next.trim()) act("", { method: "PATCH", body: JSON.stringify({ name: next.trim() }) });
                     }}
                     className={`inline-flex items-center ${TAP} px-3 rounded-lg border border-border text-sm`}
@@ -843,7 +844,7 @@ function ThreadView({ id }: { id: string }) {
                   <button
                     type="button"
                     onClick={async () => {
-                      if (!window.confirm("Leave this conversation?")) return;
+                      if (!window.confirm(t({ message: "Leave this conversation?", context: "messages, thread, confirm before leaving" }))) return;
                       if (await act("/leave", { method: "POST" })) navigate("/messages");
                     }}
                     className={`inline-flex items-center gap-1.5 ${TAP} px-3 rounded-lg border border-border text-sm text-destructive`}
@@ -880,7 +881,7 @@ function ThreadView({ id }: { id: string }) {
                     <li key={m.id} className={`flex ${m.mine ? "justify-end" : "justify-start"}`}>
                       <div className={`max-w-[85%] sm:max-w-[75%] ${m.mine ? "items-end" : "items-start"} flex flex-col`}>
                         {!m.mine && thread.kind !== "direct" && (
-                          <span className="text-xs text-muted-foreground px-1 mb-0.5">{m.author.name ?? "A member"}</span>
+                          <span className="text-xs text-muted-foreground px-1 mb-0.5">{m.author.name ?? t({ message: "A member", context: "messages, thread, author of a message with no name" })}</span>
                         )}
                         <div
                           className={`rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap break-words ${
@@ -891,7 +892,7 @@ function ThreadView({ id }: { id: string }) {
                                 : "bg-muted text-foreground"
                           }`}
                         >
-                          {m.deleted ? "This message was deleted" : m.body}
+                          {m.deleted ? t({ message: "This message was deleted", context: "messages, thread, stand-in for a deleted message" }) : m.body}
                         </div>
                         <span className="flex items-center gap-2 text-[11px] text-muted-foreground px-1 mt-0.5">
                           {relativeTime(m.createdAt, new Date())}
@@ -904,7 +905,7 @@ function ThreadView({ id }: { id: string }) {
                             <button
                               type="button"
                               onClick={() => {
-                                const next = window.prompt("Edit this message", m.body);
+                                const next = window.prompt(t({ message: "Edit this message", context: "messages, thread, prompt to edit a message" }), m.body);
                                 if (next !== null && next.trim() && next.trim() !== m.body) {
                                   act(`/messages/${m.id}`, { method: "PATCH", body: JSON.stringify({ body: next.trim() }) });
                                 }
@@ -919,7 +920,7 @@ function ThreadView({ id }: { id: string }) {
                             <button
                               type="button"
                               onClick={() => {
-                                if (window.confirm("Delete this message?")) {
+                                if (window.confirm(t({ message: "Delete this message?", context: "messages, thread, confirm before deleting a message" }))) {
                                   act(`/messages/${m.id}`, { method: "DELETE" });
                                 }
                               }}
@@ -933,7 +934,7 @@ function ThreadView({ id }: { id: string }) {
                             <button
                               type="button"
                               onClick={() => {
-                                const reason = window.prompt("What is wrong with this message?");
+                                const reason = window.prompt(t({ message: "What is wrong with this message?", context: "messages, thread, prompt for the reason when reporting a message" }));
                                 if (reason !== null) {
                                   void report(m.id, reason);
                                 }

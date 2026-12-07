@@ -119,7 +119,7 @@ export default function GratitudeWall() {
   const [peopleThanked, setPeopleThanked] = useState<number | null>(null);
   /** When this moon began, so the web draws this moon's threads. Null until known. */
   const [moonStart, setMoonStart] = useState<string | null>(null);
-  const currency = useTokenName("Recognition");
+  const currency = useTokenName(t({ message: "Recognition", context: "gratitude wall, name of the token while the village's own name loads" }));
   const ladder = useLadderTitle();
   // `to` carries whatever the member typed: an @handle, or an address for
   // anyone who still knows one. The server tells the two apart and looks the
