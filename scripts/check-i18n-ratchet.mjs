@@ -17,14 +17,25 @@
  *   plural-hack     `n === 1 ? "" : "s"`: English-only plurals
  *   module-scope-t  `t` at module scope, evaluated once at import, so it never
  *                   switches language (use `msg` and render with i18n._)
+ *   constant        a sentence or label held as a string literal anywhere else:
+ *                   an object property (`label: "About"`), an array element, a
+ *                   ternary or `||` branch, a `return`, an argument to `setError`
+ *                   or `refusal`, a `new Error(...)`. It is counted where it is
+ *                   WRITTEN, because that is the place that has to change: wrap
+ *                   it in `msg` and render it with `i18n._`, or in `t` where a
+ *                   `useLingui()` is in scope (7 Dec 2026, Rye: "we shouldn't
+ *                   have any of these"). Prose-shaped only: it starts with a
+ *                   capital and holds a lower-case letter, and is either two or
+ *                   more words or one capitalised word. Data that must stay
+ *                   English (a stored difficulty, a lookup key, a brand name)
+ *                   takes `i18n-ok: <reason>`.
  * Exempt: anything inside a Lingui macro, matched by IMPORT BINDING (a Trans
  * from anywhere else gets no exemption), and a hit with `i18n-ok: <reason>`
  * on its line or the line above.
  *
  * WHAT IT DOES NOT SEE (say so, rather than claim coverage):
- *   - string constants defined in one place and rendered in another (a nav
- *     table's `label: "About"` counts nowhere here); the extraction PRs move
- *     them to `msg`;
+ *   - a constant that starts in lower case (`"or"`, `"of the village"`) or with
+ *     a variable (`${n} members` counts only when two plain words follow);
  *   - server-sent text, emails and notifications (P2 and P3);
  *   - village wording defaults in shared/pageContent and shared/comms, which
  *     are village-editable text, translated per village (P3), not Lingui
@@ -64,6 +75,43 @@ function textOf(n) {
 }
 function isFunctionLike(n) {
   return ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) || ts.isArrowFunction(n) || ts.isMethodDeclaration(n);
+}
+
+
+/** Property names whose string value is machinery, never read by a person. */
+const MACHINE_KEYS = new Set([
+  "className", "class", "id", "key", "href", "src", "to", "path", "type", "icon", "slug", "role", "style", "variant",
+  "size", "color", "fill", "stroke", "d", "viewBox", "xmlns", "rel", "target", "name", "htmlFor", "autoComplete",
+  "inputMode", "method", "mode", "kind", "module", "capability", "action", "event", "status", "tab", "field", "scope",
+  "tone", "emoji", "font", "fontFamily", "locale", "lang", "currency", "unit", "token", "selector", "testid", "route",
+  "url", "endpoint", "Authorization", "Content-Type", "Accept", "ariaLabelledBy", "value", "defaultValue",
+]);
+/** Calls whose string arguments are plumbing: network, storage, DOM, logging, comparison. */
+const PLUMBING_CALLS = new Set([
+  "require", "fetch", "apiRequest", "api", "useState", "useRef", "addEventListener", "removeEventListener",
+  "querySelector", "querySelectorAll", "getElementById", "getItem", "setItem", "removeItem", "createElement", "emit",
+  "on", "off", "cn", "clsx", "cva", "log", "warn", "error", "info", "debug", "RegExp", "Symbol", "has", "get", "set",
+  "includes", "startsWith", "endsWith", "indexOf", "test", "match", "replace", "replaceAll", "split", "join", "localeCompare", "Date",
+  "Intl", "format", "toLocaleString", "toLocaleDateString", "toLocaleTimeString", "NumberFormat", "DateTimeFormat",
+  "invalidate", "invalidateQueries", "setQueryData", "getQueryData", "navigate", "setLocation", "useRoute", "lazy",
+  "import", "dispatchEvent", "CustomEvent", "Event", "postMessage", "assert", "stringify", "parse", "getAttribute",
+  "setAttribute", "removeAttribute", "toggleAttribute", "closest", "matches", "append", "delete", "keys", "from",
+  "useQuery", "useMutation", "queryKey", "forEach", "record", "recordEvent", "track", "t", "msg", "plural", "select",
+  "defineMessage", "_", "toFixed", "padStart", "padEnd", "repeat", "charAt", "concat", "lang", "setItemSafe",
+]);
+const PROSE_START = /^[A-Z][^\n]*[a-z]/;
+const ONE_WORD = /^[A-Z][a-z]{2,}$/;
+const PLAIN_PROSE_TEMPLATE = /^[#A-Za-z0-9 ,.'’!?:;&%$+]+$/;
+
+/** True when a literal's text reads like English a person would read. */
+export function looksLikeProse(raw, isTemplate) {
+  const s = raw.replace(/\s+/g, " ").trim();
+  if (s.length < 3 || /^https?:/.test(s)) return false;
+  if (PROSE_START.test(s)) return /\s/.test(s) ? !/[{}<>=\[\]@\\/_]/.test(s.slice(0, 40)) || /\s[a-z]{3,}\s/.test(s) : ONE_WORD.test(s);
+  if (isTemplate && s.startsWith("#") && PLAIN_PROSE_TEMPLATE.test(s)) {
+    return s.split(/[^A-Za-z]+/).filter((w) => w.length >= 3).length >= 2;
+  }
+  return false;
 }
 
 /** The copy in one source file that bypasses Lingui. */
@@ -143,6 +191,59 @@ export function copyHits(text, fileName) {
     ts.forEachChild(node, (child) => visit(child, inMacro, inFunction || isFunctionLike(node)));
   };
   visit(sf, false, false);
+
+  // ---- constants: prose held in a literal, counted where it is written ----
+  const inLinguiScope = (n) => {
+    for (let p = n.parent; p; p = p.parent) {
+      if (isMacro(p) || (ts.isTaggedTemplateExpression(p) && ts.isIdentifier(p.tag) && ["t", "msg", "defineMessage", "plural"].includes(p.tag.text))) return true;
+      if (ts.isCallExpression(p) && ts.isIdentifier(p.expression) && ["t", "msg", "defineMessage", "plural", "select"].includes(p.expression.text)) return true;
+      if (ts.isCallExpression(p) && ts.isPropertyAccessExpression(p.expression) && ["_", "t"].includes(p.expression.name.text) && /i18n/i.test(p.expression.expression.getText(sf))) return true;
+      if (ts.isJsxAttribute(p) && COPY_PROPS.has(p.name.getText(sf))) return true; // counted as `prop`
+      if (ts.isCallExpression(p)) {
+        const c = p.expression;
+        const nm = ts.isIdentifier(c) ? c.text : ts.isPropertyAccessExpression(c) && ts.isIdentifier(c.expression) && (c.expression.text === "toast" || c.expression.text === "window") ? (c.expression.text === "toast" ? "toast" : c.name.text) : "";
+        if (CALLS.has(nm)) return true; // counted as `call`
+      }
+      if (ts.isTypeNode(p) || ts.isInterfaceDeclaration(p) || ts.isTypeAliasDeclaration(p) || ts.isImportDeclaration(p) || ts.isExportDeclaration(p)) return true;
+    }
+    return false;
+  };
+  const constantContext = (n) => {
+    const p = n.parent;
+    if (!p) return false;
+    if (ts.isLiteralTypeNode(p) || ts.isCaseClause(p) || ts.isTemplateSpan(p)) return false;
+    if (ts.isBinaryExpression(p)) {
+      const k = p.operatorToken.kind;
+      if ([ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken, ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsToken].includes(k)) return false;
+      if (k === ts.SyntaxKind.PlusToken) return true;
+      return true;
+    }
+    if (ts.isElementAccessExpression(p) && p.argumentExpression === n) return false;
+    if (ts.isPropertyAssignment(p)) {
+      if (p.name === n) return false;
+      const k = ts.isIdentifier(p.name) || ts.isStringLiteral(p.name) ? p.name.text : null;
+      return !(k && MACHINE_KEYS.has(k));
+    }
+    if (ts.isJsxAttribute(p)) { const k = p.name.getText(sf); return !(MACHINE_KEYS.has(k) || /^(data-|on[A-Z])/.test(k)); }
+    if (ts.isCallExpression(p)) {
+      const c = p.expression;
+      const nm = ts.isIdentifier(c) ? c.text : ts.isPropertyAccessExpression(c) ? c.name.text : "";
+      return !PLUMBING_CALLS.has(nm);
+    }
+    if (ts.isNewExpression(p)) return p.expression.getText(sf) === "Error";
+    if (ts.isAsExpression(p) || ts.isParenthesizedExpression(p) || ts.isNonNullExpression(p) || ts.isSatisfiesExpression(p)) return constantContext(p);
+    return ts.isArrayLiteralExpression(p) || ts.isReturnStatement(p) || ts.isConditionalExpression(p) || ts.isJsxExpression(p) ||
+      ts.isVariableDeclaration(p) || ts.isArrowFunction(p) || ts.isBindingElement(p) || ts.isParameter(p) || ts.isSpreadElement(p) || ts.isShorthandPropertyAssignment(p);
+  };
+  const constants = (node) => {
+    const isLit = ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node);
+    if (isLit || ts.isTemplateExpression(node)) {
+      const raw = isLit ? node.text : [node.head.text, ...node.templateSpans.map((x) => x.literal.text)].join("#");
+      if (looksLikeProse(raw, !isLit) && constantContext(node) && !inLinguiScope(node)) hit(node, "constant", raw);
+    }
+    ts.forEachChild(node, constants);
+  };
+  constants(sf);
   return hits;
 }
 
