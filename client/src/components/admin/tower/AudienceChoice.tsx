@@ -98,7 +98,7 @@ const AudienceChoice = forwardRef<HTMLButtonElement, AudienceChoiceProps>(functi
       <Sheet open={open} onOpenChange={(o) => (o ? setOpen(true) : close())}>
         <SheetContent
           side={beside ? "right" : "bottom"}
-          className={`sheet-night border-border bg-card text-card-foreground ${beside ? "w-full sm:max-w-md" : "max-h-[90vh] rounded-t-2xl pb-[max(1rem,env(safe-area-inset-bottom))]"}`}
+          className={`sheet-night border-border bg-card text-card-foreground ${beside ? "w-full sm:max-w-md" : "h-[85vh] rounded-t-2xl pb-[max(1rem,env(safe-area-inset-bottom))]"}`}
           data-tower-audience-chooser=""
         >
           <SheetHeader className="px-5 pt-6">
