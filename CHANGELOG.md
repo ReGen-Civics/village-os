@@ -42,6 +42,25 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.58 (2026-12-07)
+
+### What changed for your village
+
+- **A verified visitor confirms at once.** When a visitor who has already confirmed their address on this device sends a proposal for that same address, it is confirmed straight away with no extra email. Any other address, an unverified device or a test entry still gets the confirm email.
+- **Visitors have a profile like members.** A verified visitor can add a photo, a short bio and their characters from About you. Their photo is kept private. When the Gene Keys module is open to members or the public, a visitor can also work out their Human Design and Gene Keys; birth details stay on their device and their lines are private. Delete my data removes all of it, and if the visitor later becomes a member it carries across, with Gene Keys hidden until they choose to show them.
+- **Live Sessions: the next step is always in reach.** The facilitator now sees a next step bar on every stage, including drop in, arrival and actions.
+- **Live Sessions: people in the room show as here.** Someone who has joined and keeps the room open in another tab, for example with the call in front, now counts as here and is included in the daily card reading.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+Yes, one addition: migration 0459 adds a table for visitors' profile details. Nothing existing changes. Going back to 1.4.57 is safe; the older version ignores the new table.
+
+---
+
 ## 1.4.57 (2026-12-07)
 
 ### What changed for your village
