@@ -55,6 +55,8 @@
  * so does one where the question itself failed to be put.
  */
 
+import { t } from "@lingui/core/macro";
+
 /** The facts a 409 hands over, and the only ones a control may say. */
 export interface BreakGlassAsk {
   capability: string;
@@ -128,22 +130,24 @@ export interface BreakGlassCopy {
 }
 
 export function breakGlassCopy(ask: BreakGlassAsk): BreakGlassCopy {
+  const { title, holder, consequence } = ask;
   return {
-    heading: "This village holds this one",
-    power: ask.consequence
-      ? `${ask.title}. Whoever holds it can ${ask.consequence}.`
-      : `${ask.title}.`,
-    holder: ask.holder
-      ? `${ask.holder} looks after it now, and you are not seated there.`
-      : "The village looks after it now, and you are not seated where it lives.",
+    heading: t({ message: "This village holds this one", context: "break-glass dialog, heading" }),
+    power: consequence
+      ? t({ message: `${title}. Whoever holds it can ${consequence}.`, context: "break-glass dialog, what the power does and who holds it" })
+      : `${title}.`,
+    holder: holder
+      ? t({ message: `${holder} looks after it now, and you are not seated there.`, context: "break-glass dialog, who looks after the power" })
+      : t({ message: "The village looks after it now, and you are not seated where it lives.", context: "break-glass dialog, the village looks after the power" }),
     // The tense is the one the server keeps. A reach that fails validation
     // writes nothing the village reads, so promising a line for pressing the
     // button would be a promise the record does not make.
-    record:
-      "If the act goes through, the village's own feed carries a line naming you and this power, " +
-      "and whoever holds it is told.",
-    confirm: "Act anyway",
-    dismiss: "Leave it",
+    record: t({
+      message: "If the act goes through, the village's own feed carries a line naming you and this power, and whoever holds it is told.",
+      context: "break-glass dialog, what the village records",
+    }),
+    confirm: t({ message: "Act anyway", context: "break-glass dialog, confirm button" }),
+    dismiss: t({ message: "Leave it", context: "break-glass dialog, dismiss button" }),
   };
 }
 
@@ -161,9 +165,10 @@ export function breakGlassCopy(ask: BreakGlassAsk): BreakGlassCopy {
  * story and nothing was half done.
  */
 export function declinedMessage(ask: BreakGlassAsk): string {
-  return ask.holder
-    ? `Left it with ${ask.holder}. The act did not go through.`
-    : "Left it with the village. The act did not go through.";
+  const { holder } = ask;
+  return holder
+    ? t({ message: `Left it with ${holder}. The act did not go through.`, context: "break-glass, after the operator declined: who keeps it" })
+    : t({ message: "Left it with the village. The act did not go through.", context: "break-glass, after the operator declined: the village keeps it" });
 }
 
 /**

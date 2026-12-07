@@ -7,6 +7,7 @@
  * NO BIRTH DATA IS EVER SENT FROM HERE. A save carries a chart (26 activations)
  * read from the sky in this browser by shared/geneKeysSky.ts.
  */
+import { t } from "@lingui/core/macro";
 import type { Chart, ComplementsAnswer, GeneKeysSource, GeneKeysView, GeneKeysVisibility, NatalSigns, OwnGeneKeysView } from "@shared/geneKeys";
 import { gameFetch } from "./gameApi";
 
@@ -21,7 +22,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await gameFetch(path, init);
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const sentence = typeof body?.error === "string" && /\s/.test(body.error) ? body.error : "That did not work. Try again.";
+    const sentence = typeof body?.error === "string" && /\s/.test(body.error) ? body.error : t({ message: "That did not work. Try again.", context: "gene keys, a request failed with no readable reason" });
     throw new GeneKeysRefusal(sentence, res.status);
   }
   return body as T;

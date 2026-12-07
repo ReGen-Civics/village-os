@@ -11,7 +11,8 @@
  */
 import { useEffect, useState } from "react";
 import { authToken } from "@/lib/gameApi";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 import MicInput from "@/components/form/MicInput";
 
 const PATH = "/api/governance/powers/hand-to-village";
@@ -45,6 +46,7 @@ const headers = (): Record<string, string> => {
 };
 
 export default function HandOverPowers() {
+  const { t } = useLingui();
   const [standing, setStanding] = useState<Standing | null>(null);
   const [ticked, setTicked] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
@@ -101,13 +103,13 @@ export default function HandOverPowers() {
     fetch(`${PATH}/cooling/${encodeURIComponent(capability)}/stop`, { method: "POST", headers: headers(), body: JSON.stringify({ reason: why }) })
       .then(async (r) => {
         const body = await r.json().catch(() => ({}));
-        if (!r.ok) return setSaid(String(body.error ?? "That did not go through. Try again."));
+        if (!r.ok) return setSaid(String(body.error ?? t({ message: "That did not go through. Try again.", context: "hand over powers, a refusal or a failed call, stopping a power" })));
         setStopping(null);
         setWhy("");
-        setSaid("Stopped. It stays with the stewards, and the village reads why.");
+        setSaid(t({ message: "Stopped. It stays with the stewards, and the village reads why.", context: "hand over powers, said after a press, a power was stopped" }));
         await load();
       })
-      .catch(() => setSaid("That did not go through. Try again."))
+      .catch(() => setSaid(t({ message: "That did not go through. Try again.", context: "hand over powers, a refusal or a failed call, stopping a power" })))
       .finally(() => setBusy(false));
   };
   const send = () => {
@@ -116,35 +118,40 @@ export default function HandOverPowers() {
     fetch(PATH, { method: "POST", headers: headers(), body: JSON.stringify({ capabilities: ticked, confirm: true, ...(matureTicked.length > 0 ? { confirmMature: matureOk } : {}) }) })
       .then(async (r) => {
         const body = await r.json().catch(() => ({}));
-        if (!r.ok) return setSaid(String(body.error ?? "That did not go through. Try again."));
+        if (!r.ok) return setSaid(String(body.error ?? t({ message: "That did not go through. Try again.", context: "hand over powers, a refusal or a failed call, handing powers over" })));
         if (body.pending) {
           setConfirming(false);
           await load();
-          return setSaid("Signed. It waits for a second signature.");
+          return setSaid(t({ message: "Signed. It waits for a second signature.", context: "hand over powers, said after a press, the first of two signatures" }));
         }
+        const count = (body.selected ?? []).length;
+        const moved = (body.moved ?? []).length;
+        const waiting = (body.cooling ?? []).length;
         setSaid(
           atLaunch
             ? body.selected.length === 0
-              ? "Saved. The launch hands the village none of its powers."
-              : `Saved. The launch hands the village ${body.selected.length} of its powers.`
+              ? t({ message: "Saved. The launch hands the village none of its powers.", context: "hand over powers, said after a press, before launch, nothing ticked" })
+              : t({ message: `Saved. The launch hands the village ${count} of its powers.`, context: "hand over powers, said after a press, before launch, some ticked" })
             : (body.cooling ?? []).length
-              ? `Done. ${body.moved.length ? `The village now holds ${body.moved.length} more of its powers, and ` : ""}${body.cooling.length === 1 ? "one power waits" : `${body.cooling.length} powers wait`} a week before crossing.`
-              : `Done. The village now holds ${body.moved.length} more of its powers.`,
+              ? body.moved.length
+                ? t({ message: `Done. The village now holds ${moved} more of its powers, and ${plural(waiting, { one: "one power waits", other: "# powers wait" })} a week before crossing.`, context: "hand over powers, said after a press, some powers crossed and some wait a week" })
+                : t({ message: `Done. ${plural(waiting, { one: "one power waits", other: "# powers wait" })} a week before crossing.`, context: "hand over powers, said after a press, powers wait a week before crossing" })
+              : t({ message: `Done. The village now holds ${moved} more of its powers.`, context: "hand over powers, said after a press, powers crossed to the village" }),
         );
         setConfirming(false);
         await load();
       })
-      .catch(() => setSaid("That did not go through. Try again."))
+      .catch(() => setSaid(t({ message: "That did not go through. Try again.", context: "hand over powers, a refusal or a failed call, handing powers over" })))
       .finally(() => setBusy(false));
   };
 
   return (
     <section className="rounded-xl border border-stone-200 bg-white p-5">
-      <p className="font-semibold text-stone-900">{atLaunch ? "What the launch hands to the village" : "Hand powers to the village"}</p>
+      <p className="font-semibold text-stone-900">{atLaunch ? t({ message: "What the launch hands to the village", context: "hand over powers, heading before launch" }) : t({ message: "Hand powers to the village", context: "hand over powers, heading after launch" })}</p>
       <p className="mt-1 text-xs text-stone-600 max-w-lg leading-relaxed">
         {atLaunch
-          ? "The stewards hold every power after launch. Tick the ones the village should hold from the moment its Game starts, or none. The stewards hand over the rest later, here."
-          : "Tick the powers the village is ready to hold. From then on the village holds them, and only a village vote hands one back."}
+          ? t({ message: "The stewards hold every power after launch. Tick the ones the village should hold from the moment its Game starts, or none. The stewards hand over the rest later, here.", context: "hand over powers, instructions before launch" })
+          : t({ message: "Tick the powers the village is ready to hold. From then on the village holds them, and only a village vote hands one back.", context: "hand over powers, instructions after launch" })}
       </p>
       <div className="mt-3 grid gap-2">
         {standing.powers.map((p) => (
@@ -173,8 +180,8 @@ export default function HandOverPowers() {
       {standing.pending && !frozen && (
         <p className="mt-3 text-xs text-stone-700 max-w-lg">
           {standing.pending.mine
-            ? "You signed the ticked list. It waits for a second signature."
-            : "The ticked list waits for your signature. Confirm it to complete the hand-over, or tick a different list to start a new one."}
+            ? t({ message: "You signed the ticked list. It waits for a second signature.", context: "hand over powers, status when you signed" })
+            : t({ message: "The ticked list waits for your signature. Confirm it to complete the hand-over, or tick a different list to start a new one.", context: "hand over powers, status when another steward signed" })}
         </p>
       )}
       {(standing.cooling ?? []).map((c) => (
@@ -216,16 +223,16 @@ export default function HandOverPowers() {
               onClick={() => setConfirming(true)}
               className="min-h-[44px] rounded-lg bg-teal-deep px-4 text-sm font-semibold text-white disabled:opacity-50"
             >
-              {atLaunch ? "Save what the launch hands over" : `Hand over ${ticked.length}`}
+              {atLaunch ? t({ message: "Save what the launch hands over", context: "hand over powers, confirm button before launch" }) : t({ message: `Hand over ${ticked.length}`, context: "hand over powers, button, with how many powers are ticked" })}
             </button>
           ) : (
             <>
               <span className="text-xs text-stone-700 max-w-sm">
                 {atLaunch
                   ? ticked.length === 0
-                    ? "The launch will hand the village none of its powers. Confirm?"
-                    : `The launch will hand the village ${ticked.length} of its powers. Confirm?`
-                  : `The village will hold ${ticked.length} more of its powers, and only a village vote hands one back. Confirm?`}
+                    ? t({ message: "The launch will hand the village none of its powers. Confirm?", context: "hand over powers, the question before launch with nothing ticked" })
+                    : t({ message: `The launch will hand the village ${ticked.length} of its powers. Confirm?`, context: "hand over powers, the question before launch" })
+                  : t({ message: `The village will hold ${ticked.length} more of its powers, and only a village vote hands one back. Confirm?`, context: "hand over powers, the question after launch" })}
               </span>
               {matureTicked.length > 0 && (
                 <label className="flex min-h-[44px] w-full items-center gap-2 text-xs text-stone-800">
@@ -235,7 +242,7 @@ export default function HandOverPowers() {
                     onChange={() => setMatureOk((v) => !v)}
                     className="h-5 w-5 shrink-0 rounded border-stone-400 text-teal-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-deep"
                   />
-                  This village is mature enough to hold {matureTicked.map((p) => p.title).join(", ")}.
+                  <Trans context="hand over powers, the box to tick for powers that only mature villages hold">This village is mature enough to hold {matureTicked.map((p) => p.title).join(", ")}.</Trans>
                 </label>
               )}
               <button

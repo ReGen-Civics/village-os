@@ -43,7 +43,9 @@ import { Handshake, KeyRound, Undo2 } from "lucide-react";
 import { Celebration } from "@/components/natural";
 import type { Ballot } from "./governanceApi";
 import { useCatalyst } from "@/lib/gameApi";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import type { I18n } from "@lingui/core";
 
 /**
  * The date a member reads, from the timestamp the server sent.
@@ -56,6 +58,26 @@ function dayOf(iso: string | null): string | null {
   const t = Date.parse(iso);
   if (Number.isNaN(t)) return null;
   return new Date(t).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+}
+
+/**
+ * WHO HOLDS A POWER AND HOW IT GOT THERE, as one sentence. `lead` is "holds it" on a crossing (the holder, then the verb)
+ * and "since" on a return (the holder, then the way, then the date); each is a whole message so a language can order it.
+ */
+function heldSentence(say: Pick<I18n, "_">, held: NonNullable<PowerFacts["heldNow"]>, lead: "holds it" | "since"): string {
+  const who = held.roleName ?? held.roleId;
+  const how = held.byBallot
+    ? say._(msg({ message: "by a vote of the village", context: "power transfer card, how the holder came to hold it" }))
+    : say._(msg({ message: "handed over from the admin panel", context: "power transfer card, how the holder came to hold it" }));
+  const day = dayOf(held.movedAt);
+  if (lead === "holds it") {
+    return day
+      ? say._(msg({ message: `${who} holds it, ${how} on ${day}.`, context: "power transfer card, a crossing: who holds it, how, and since when" }))
+      : say._(msg({ message: `${who} holds it, ${how}.`, context: "power transfer card, a crossing: who holds it and how" }));
+  }
+  return day
+    ? say._(msg({ message: `${who}, ${how} since ${day}.`, context: "power transfer card, a return: who holds it, how, and since when" }))
+    : say._(msg({ message: `${who}, ${how}.`, context: "power transfer card, a return: who holds it and how" }));
 }
 
 /** The facts block the server states, once the null case is behind us. */
@@ -104,6 +126,7 @@ export default function TransferCeremony({
 
 /** A power crossing to the village: the one ceremony that carries a moment. */
 function CrossingCard({ ballot, t, fresh }: { ballot: Ballot; t: PowerFacts; fresh: boolean }) {
+  const { i18n } = useLingui();
   // Before the early return below: a hook cannot sit behind a condition.
   const catalyst = useCatalyst();
   const open = ballot.status === "open";
@@ -130,7 +153,7 @@ function CrossingCard({ ballot, t, fresh }: { ballot: Ballot; t: PowerFacts; fre
             kind="dawn"
             intensity="moment"
             size={120}
-            message={`A power crossed to the village. ${toWhom} looks after it now.`}
+            message={i18n._(msg({ message: `A power crossed to the village. ${toWhom} looks after it now.`, context: "power transfer card, a power crossing to the village, read aloud when it crossed" }))}
           />
         </div>
       )}
@@ -142,7 +165,7 @@ function CrossingCard({ ballot, t, fresh }: { ballot: Ballot; t: PowerFacts; fre
         <div className={fresh && crossed ? "pr-28 sm:pr-32" : ""}>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
             <Handshake className="w-3.5 h-3.5" aria-hidden="true" />
-            {crossed ? "It crossed over" : "The village asks to hold this"}
+            {crossed ? i18n._(msg({ message: "It crossed over", context: "power transfer card, a power crossing to the village, the chip, after the vote" })) : i18n._(msg({ message: "The village asks to hold this", context: "power transfer card, a power crossing to the village, the chip, before the vote" }))}
           </span>
 
           {/* THE POWER. The title and the sentence both come from the registry
@@ -169,24 +192,20 @@ function CrossingCard({ ballot, t, fresh }: { ballot: Ballot; t: PowerFacts; fre
               village and about an old one, and it reads the same for both. */}
           <div>
             <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {crossed ? "Before this vote" : "Who looks after it today"}
+              {crossed ? i18n._(msg({ message: "Before this vote", context: "power transfer card, a power crossing to the village, label, who held it before" })) : i18n._(msg({ message: "Who looks after it today", context: "power transfer card, a power crossing to the village, label, who holds it now" }))}
             </dt>
             <dd className="mt-0.5 text-foreground leading-relaxed">
               {t.heldNow && !crossed ? (
-                <>
-                  {t.heldNow.roleName ?? t.heldNow.roleId} holds it,{" "}
-                  {t.heldNow.byBallot ? "by a vote of the village" : "handed over from the admin panel"}
-                  {dayOf(t.heldNow.movedAt) ? ` on ${dayOf(t.heldNow.movedAt)}` : ""}.
-                </>
+                <>{heldSentence(i18n, t.heldNow, "holds it")}</>
               ) : (
-                <>The admin panel is carrying it.</>
+                <><Trans context="power transfer card, a power crossing to the village, who holds it today, when nobody has taken it on">The admin panel is carrying it.</Trans></>
               )}
             </dd>
           </div>
 
           <div>
             <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {crossed ? "Who looks after it now" : "Who the village is asked to give it to"}
+              {crossed ? i18n._(msg({ message: "Who looks after it now", context: "power transfer card, a power crossing to the village, label, who holds it after" })) : i18n._(msg({ message: "Who the village is asked to give it to", context: "power transfer card, a power crossing to the village, label, who it would go to" }))}
             </dt>
             <dd className="mt-0.5 text-foreground leading-relaxed">
               {toWhom}
@@ -204,7 +223,7 @@ function CrossingCard({ ballot, t, fresh }: { ballot: Ballot; t: PowerFacts; fre
               anniversary, because those words are what they voted for. */}
           <div>
             <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {crossed ? "What changed that day" : "What changes on the day it crosses"}
+              {crossed ? i18n._(msg({ message: "What changed that day", context: "power transfer card, a power crossing to the village, label, what changed" })) : i18n._(msg({ message: "What changes on the day it crosses", context: "power transfer card, a power crossing to the village, label, what would change" }))}
             </dt>
             <dd className="mt-0.5 text-foreground leading-relaxed">
               <Trans context="TransferCeremony, dd">{catalyst.aNameCap} who is not seated in {toWhom} stops passing this gate by being {catalyst.aName}. They
@@ -278,19 +297,24 @@ function CrossingCard({ ballot, t, fresh }: { ballot: Ballot; t: PowerFacts; fre
  * at the start of a journey is how a page starts nagging.
  */
 function GrantCard({ ballot, t }: { ballot: Ballot; t: PowerFacts }) {
+  const { i18n } = useLingui();
   const catalyst = useCatalyst();
   const open = ballot.status === "open";
   const carried = ballot.status === "passed";
   // A grant names a role, and a record without one is unreadable here.
   if (t.toRoleId === null) return null;
   const toWhom = t.toRoleName ?? t.toRoleId;
+  const closedBy = ballot.closedBy;
+  const carriesLine = closedBy
+    ? i18n._(msg({ message: `${toWhom} carries this today, by a vote of the whole village, closed by ${closedBy}.`, context: "power transfer card, a power granted to a role, after the vote, who carries it and who closed it" }))
+    : i18n._(msg({ message: `${toWhom} carries this today, by a vote of the whole village.`, context: "power transfer card, a power granted to a role, after the vote, who carries it" }));
 
   return (
     <section className="relative overflow-hidden rounded-xl border-2 border-border bg-muted p-5">
       <div className="relative">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
           <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
-          {open ? "The village is asked" : "A power for a role"}
+          {open ? i18n._(msg({ message: "The village is asked", context: "power transfer card, a power granted to a role, the chip, before the vote" })) : i18n._(msg({ message: "A power for a role", context: "power transfer card, a power granted to a role, the chip, after the vote" }))}
         </span>
 
         <h2 className="mt-3 font-display text-xl font-bold leading-snug text-foreground">
@@ -315,7 +339,7 @@ function GrantCard({ ballot, t }: { ballot: Ballot; t: PowerFacts }) {
                 "what changed" is the page describing two different moments in
                 one card, which a screenshot caught and no gate could. */}
             <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {carried ? "Who carries it now" : "Who the village is asked to give it to"}
+              {carried ? i18n._(msg({ message: "Who carries it now", context: "power transfer card, a power granted to a role, label, who carries it after" })) : i18n._(msg({ message: "Who the village is asked to give it to", context: "power transfer card, a power granted to a role, label, who it would go to" }))}
             </dt>
             <dd className="mt-0.5 text-foreground leading-relaxed">
               {toWhom}
@@ -334,7 +358,7 @@ function GrantCard({ ballot, t }: { ballot: Ballot; t: PowerFacts }) {
               tell what each one changed. */}
           <div>
             <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {carried ? "What changed" : "What changes if this carries"}
+              {carried ? i18n._(msg({ message: "What changed", context: "power transfer card, a power granted to a role, label, what changed" })) : i18n._(msg({ message: "What changes if this carries", context: "power transfer card, a power granted to a role, label, what would change" }))}
             </dt>
             <dd className="mt-0.5 text-foreground leading-relaxed">
               <Trans context="TransferCeremony, dd">Anybody seated in {toWhom} can do this. The admin panel keeps it too, so {catalyst.aName} can still do
@@ -360,9 +384,8 @@ function GrantCard({ ballot, t }: { ballot: Ballot; t: PowerFacts }) {
             off the vote's own outcome. */}
         {carried && t.roleCarriesIt && (
           <p className="mt-4 rounded-lg border border-border bg-card px-4 py-3 text-sm text-foreground leading-relaxed">
-            <Trans context="TransferCeremony, p">{toWhom} carries this today, by a vote of the whole village
-            {ballot.closedBy ? `, closed by ${ballot.closedBy}` : ""}.
-            {ballot.outcomeNote ? ` The village's words on it: ${ballot.outcomeNote}` : ""}</Trans>
+            {carriesLine}
+            {ballot.outcomeNote ? ` ${i18n._(msg({ message: `The village's words on it: ${ballot.outcomeNote}`, context: "power transfer card, a power granted to a role, after the vote, the closing sentence" }))}` : ""}
           </p>
         )}
 
@@ -397,17 +420,22 @@ function GrantCard({ ballot, t }: { ballot: Ballot; t: PowerFacts }) {
  * back says the true thing instead of claiming this vote did it.
  */
 function ReturnCard({ ballot, t }: { ballot: Ballot; t: PowerFacts }) {
+  const { i18n } = useLingui();
   const catalyst = useCatalyst();
   const open = ballot.status === "open";
   const carried = ballot.status === "passed";
   const stillHeld = t.heldNow !== null;
+  const closedBy = ballot.closedBy;
+  const backLine = closedBy
+    ? i18n._(msg({ message: `The admin panel has carried this one since this vote closed, by a decision of the whole village, closed by ${closedBy}.`, context: "power transfer card, a power handed back, after the vote, who carries it and who closed it" }))
+    : i18n._(msg({ message: `The admin panel has carried this one since this vote closed, by a decision of the whole village.`, context: "power transfer card, a power handed back, after the vote, who carries it" }));
 
   return (
     <section className="relative overflow-hidden rounded-xl border-2 border-border bg-muted p-5">
       <div className="relative">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
           <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
-          {open ? "The village asks to hand this back" : "A power handed back"}
+          {open ? i18n._(msg({ message: "The village asks to hand this back", context: "power transfer card, a power handed back, the chip, before the vote" })) : i18n._(msg({ message: "A power handed back", context: "power transfer card, a power handed back, the chip, after the vote" }))}
         </span>
 
         <h2 className="mt-3 font-display text-xl font-bold leading-snug text-foreground">
@@ -428,24 +456,20 @@ function ReturnCard({ ballot, t }: { ballot: Ballot; t: PowerFacts }) {
         <dl className="mt-4 space-y-3 border-t border-border pt-3 text-sm">
           <div>
             <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {carried && !stillHeld ? "Who looked after it" : "Who looks after it today"}
+              {carried && !stillHeld ? i18n._(msg({ message: "Who looked after it", context: "power transfer card, a power handed back, label, who held it" })) : i18n._(msg({ message: "Who looks after it today", context: "power transfer card, a power handed back, label, who holds it now" }))}
             </dt>
             <dd className="mt-0.5 text-foreground leading-relaxed">
               {t.heldNow ? (
-                <>
-                  {t.heldNow.roleName ?? t.heldNow.roleId},{" "}
-                  {t.heldNow.byBallot ? "by a vote of the village" : "handed over from the admin panel"}
-                  {dayOf(t.heldNow.movedAt) ? ` since ${dayOf(t.heldNow.movedAt)}` : ""}.
-                </>
+                <>{heldSentence(i18n, t.heldNow, "since")}</>
               ) : (
-                <>The admin panel carries this one.</>
+                <><Trans context="power transfer card, a power handed back, who holds it today, when nobody has taken it on">The admin panel carries this one.</Trans></>
               )}
             </dd>
           </div>
 
           <div>
             <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {carried ? "What changed" : "What changes if this carries"}
+              {carried ? i18n._(msg({ message: "What changed", context: "power transfer card, a power handed back, label, what changed" })) : i18n._(msg({ message: "What changes if this carries", context: "power transfer card, a power handed back, label, what would change" }))}
             </dt>
             <dd className="mt-0.5 text-foreground leading-relaxed">
               <Trans context="TransferCeremony, dd">The admin panel carries this one again. {catalyst.aNameCap} passes this gate by being {catalyst.aName},
@@ -469,9 +493,8 @@ function ReturnCard({ ballot, t }: { ballot: Ballot; t: PowerFacts }) {
 
         {carried && !stillHeld && (
           <p className="mt-4 rounded-lg border border-border bg-card px-4 py-3 text-sm text-foreground leading-relaxed">
-            <Trans context="TransferCeremony, p">The admin panel has carried this one since this vote closed, by a decision of the whole village
-            {ballot.closedBy ? `, closed by ${ballot.closedBy}` : ""}.
-            {ballot.outcomeNote ? ` The village's words on it: ${ballot.outcomeNote}` : ""}</Trans>
+            {backLine}
+            {ballot.outcomeNote ? ` ${i18n._(msg({ message: `The village's words on it: ${ballot.outcomeNote}`, context: "power transfer card, a power handed back, after the vote, the closing sentence" }))}` : ""}
           </p>
         )}
 

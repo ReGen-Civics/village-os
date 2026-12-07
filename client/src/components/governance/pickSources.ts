@@ -19,6 +19,8 @@ import { authToken } from "@/lib/gameApi";
 import type { PickSource } from "./wizardConfig";
 import type { WorkPay } from "@shared/workValue";
 import { isListed } from "@shared/roleListing";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 export interface PickOption {
   value: string;
@@ -225,7 +227,7 @@ export async function loadPickOptions(source: PickSource): Promise<PickOption[]>
         .map((p: any) => ({
           value: String(p.capability),
           label: String(p.title ?? p.capability),
-          hint: p.heldBy?.roleName ? `${String(p.heldBy.roleName)} looks after it` : undefined,
+          hint: p.heldBy?.roleName ? i18n._(msg({ message: `${String(p.heldBy.roleName)} looks after it`, context: "proposal wizard, the role that looks after a power, beside it in the picker" })) : undefined,
         }));
     }
     case "roles": {

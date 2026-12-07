@@ -8,6 +8,7 @@
  * alternative below walks the twelve blocks one by one for the same reason: a
  * screen reader hears what a sighted member sees, and neither hears a total.
  */
+import { t } from "@lingui/core/macro";
 import {
   CANVAS_ORDER,
   type CanvasBlockId,
@@ -46,7 +47,7 @@ export interface CanvasPayload {
 /** A date the way a person writes it, in the reader's own locale. */
 export function readingDate(iso: string, locale?: string): string {
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "an unknown date";
+  if (Number.isNaN(d.getTime())) return t({ message: "an unknown date", context: "governance canvas, a reading whose date cannot be read" });
   return d.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" });
 }
 
@@ -56,10 +57,11 @@ export function readingDate(iso: string, locale?: string): string {
  */
 export function recordedLine(r: CanvasReadingView, locale?: string): string {
   const when = readingDate(r.recordedAt, locale);
-  const who = r.recordedBy.name || "Someone";
+  const who = r.recordedBy.name || t({ message: "Someone", context: "governance canvas, a reading recorded by a person with no name on file" });
+  const moment = r.momentLabel.toLowerCase();
   return r.moment === "baseline"
-    ? `Recorded by ${who} on ${when}`
-    : `Recorded by ${who} on ${when}, ${r.momentLabel.toLowerCase()}`;
+    ? t({ message: `Recorded by ${who} on ${when}`, context: "governance canvas, who recorded a baseline reading and when" })
+    : t({ message: `Recorded by ${who} on ${when}, ${moment}`, context: "governance canvas, who recorded a later reading, when, and on what occasion" });
 }
 
 /** Each block's newest level, or null where nobody has read it yet. Keyed by the union. */
@@ -78,7 +80,7 @@ export function newestLevels(blocks: readonly CanvasBlockView[]): Record<CanvasB
 export function radarDescription(levels: Record<CanvasBlockId, CanvasLevel | null>, words: Record<CanvasLevel, string>): string {
   return CANVAS_ORDER.map((b) => {
     const level = levels[b.id];
-    return `${b.name}: ${level === null ? "no reading yet" : words[level]}.`;
+    return `${b.name}: ${level === null ? t({ message: "no reading yet", context: "governance canvas, radar description: a block nobody has read" }) : words[level]}.`;
   }).join(" ");
 }
 
@@ -86,6 +88,7 @@ export function radarDescription(levels: Record<CanvasBlockId, CanvasLevel | nul
 export function weeksPhrase(weeks: readonly number[]): string {
   if (weeks.length === 0) return "";
   const last = weeks[weeks.length - 1];
-  if (weeks.length === 1) return `week ${last}`;
-  return `weeks ${weeks.slice(0, -1).join(", ")} and ${last}`;
+  if (weeks.length === 1) return t({ message: `week ${last}`, context: "governance canvas, the one week a block is named in" });
+  const earlier = weeks.slice(0, -1).join(", ");
+  return t({ message: `weeks ${earlier} and ${last}`, context: "governance canvas, several weeks a block is named in" });
 }

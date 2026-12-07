@@ -29,6 +29,7 @@
  * load, when the phone comes back online, when the tab returns, and on "Send
  * now". Opening the page itself with no signal is the offline shell's job.
  */
+import { t } from "@lingui/core/macro";
 import type { PinDraft } from "./hiddenMapApi";
 import type { Stage } from "@shared/hiddenMap";
 
@@ -147,7 +148,7 @@ export function outbox(store: OutboxStore) {
           out.sent++;
         } catch (e) {
           if (isRefusal(e)) {
-            item.refused = (e as any).message || "This one was not accepted.";
+            item.refused = (e as any).message || t({ message: "This one was not accepted.", context: "hidden map, a queued item the server refused with no reason" });
             await store.put(item);
             out.refused++;
             continue;

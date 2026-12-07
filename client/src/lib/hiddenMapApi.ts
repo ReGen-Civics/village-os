@@ -8,6 +8,7 @@
  * boundary. A photo is read back as a blob for the same reason: an `<img src>`
  * cannot carry a token, and these photos are never public.
  */
+import { t } from "@lingui/core/macro";
 import type { Layer, PartnerState, PinDot, PinView, Precision, Stage, VouchWay } from "@shared/hiddenMap";
 import { authToken, gameFetch } from "./gameApi";
 
@@ -96,8 +97,8 @@ const authHeaders = (pinned?: string | null): Record<string, string> => {
 async function json<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const msg = typeof (body as any)?.error === "string" && (body as any).error.includes(" ") ? (body as any).error : "That did not go through. Try again.";
-    throw new Refused(res.status, msg);
+    const said = typeof (body as any)?.error === "string" && (body as any).error.includes(" ") ? (body as any).error : t({ message: "That did not go through. Try again.", context: "hidden map, a request failed with no readable reason" });
+    throw new Refused(res.status, said);
   }
   return body as T;
 }
@@ -162,7 +163,7 @@ export async function downloadExport(id: string): Promise<void> {
   const res = await fetch(`/api/hidden-map/exports/${encodeURIComponent(id)}/download`, { headers: authHeaders() });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Refused(res.status, (body as any)?.error ?? "That export is not available.");
+    throw new Refused(res.status, (body as any)?.error ?? t({ message: "That export is not available.", context: "hidden map, a download was refused with no reason" }));
   }
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);

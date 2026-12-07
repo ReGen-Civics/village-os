@@ -38,6 +38,8 @@ import InfoTip from "@/components/InfoTip";
 import { fetchObjectionLineage, type BallotObjection, type ObjectionLineage } from "./governanceApi";
 import VoiceArea from "@/components/voice/VoiceArea";
 import { useLingui, Trans } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 
 /**
  * What each state of an objection means, and its authority is the server's
@@ -54,29 +56,29 @@ import { useLingui, Trans } from "@lingui/react/macro";
  */
 const STATUS: Record<
   BallotObjection["status"],
-  { label: string; blurb: string; chip: string; icon: typeof Hand }
+  { label: MessageDescriptor; blurb: MessageDescriptor; chip: string; icon: typeof Hand }
 > = {
   open: {
-    label: "Standing",
-    blurb: "This is unruled, and while it stands the decision cannot carry.",
+    label: msg({ message: "Standing", context: "objection panel, the chip on an objection nobody has ruled on" }),
+    blurb: msg({ message: "This is unruled, and while it stands the decision cannot carry.", context: "objection panel, the explanation under an objection nobody has ruled on" }),
     chip: "bg-notice/10 text-notice",
     icon: Hand,
   },
   integrated: {
-    label: "Upheld",
-    blurb: "The village accepted this. The proposal has to change and come back.",
+    label: msg({ message: "Upheld", context: "objection panel, the chip on an upheld objection" }),
+    blurb: msg({ message: "The village accepted this. The proposal has to change and come back.", context: "objection panel, the explanation under an upheld objection" }),
     chip: "bg-destructive/10 text-destructive",
     icon: MessageSquareWarning,
   },
   concern: {
-    label: "Recorded as a concern",
-    blurb: "Heard and kept. It does not block, and it travels with the decision to its review.",
+    label: msg({ message: "Recorded as a concern", context: "objection panel, the chip on an objection recorded as a concern" }),
+    blurb: msg({ message: "Heard and kept. It does not block, and it travels with the decision to its review.", context: "objection panel, the explanation under an objection recorded as a concern" }),
     chip: "bg-muted text-muted-foreground",
     icon: CheckCircle2,
   },
   withdrawn: {
-    label: "Withdrawn",
-    blurb: "The person who raised it took it back.",
+    label: msg({ message: "Withdrawn", context: "objection panel, the chip on a withdrawn objection" }),
+    blurb: msg({ message: "The person who raised it took it back.", context: "objection panel, the explanation under a withdrawn objection" }),
     chip: "bg-muted text-muted-foreground",
     icon: CircleMinus,
   },
@@ -84,8 +86,8 @@ const STATUS: Record<
 
 /** A state nobody has taught this panel yet, read as itself. */
 const UNKNOWN_STATUS = {
-  label: "Recorded",
-  blurb: "This objection is in a state this page has not been taught to read. Its ruling is on the decision's record.",
+  label: msg({ message: "Recorded", context: "objection panel, the chip on an objection in a state this page cannot read" }),
+  blurb: msg({ message: "This objection is in a state this page has not been taught to read. Its ruling is on the decision's record.", context: "objection panel, the explanation under an objection in a state this page cannot read" }),
   chip: "bg-muted text-muted-foreground",
   icon: CircleMinus,
 };
@@ -93,10 +95,10 @@ const UNKNOWN_STATUS = {
 export const OBJECTION_STATUS_COPY = STATUS;
 
 /** The rulings a facilitator is offered. Same authority as STATUS above. */
-export const RULINGS: Array<{ id: string; label: string; help: string }> = [
-  { id: "integrated", label: "Uphold it", help: "The proposal must change. This ballot closes and a new one carries the amended version." },
-  { id: "concern", label: "Record as a concern", help: "It does not block. It stays attached to the decision and surfaces at its review." },
-  { id: "withdrawn", label: "Withdraw it", help: "For when the person who raised it no longer holds it." },
+export const RULINGS: Array<{ id: string; label: MessageDescriptor; help: MessageDescriptor }> = [
+  { id: "integrated", label: msg({ message: "Uphold it", context: "objection panel, a ruling the facilitator can give, its name" }), help: msg({ message: "The proposal must change. This ballot closes and a new one carries the amended version.", context: "objection panel, a ruling the facilitator can give, what it does" }) },
+  { id: "concern", label: msg({ message: "Record as a concern", context: "objection panel, a ruling the facilitator can give, its name" }), help: msg({ message: "It does not block. It stays attached to the decision and surfaces at its review.", context: "objection panel, a ruling the facilitator can give, what it does" }) },
+  { id: "withdrawn", label: msg({ message: "Withdraw it", context: "objection panel, a ruling the facilitator can give, its name" }), help: msg({ message: "For when the person who raised it no longer holds it.", context: "objection panel, a ruling the facilitator can give, what it does" }) },
 ];
 
 export default function ObjectionPanel({
@@ -166,7 +168,7 @@ export default function ObjectionPanel({
 
   const file = async () => {
     if (!text.trim()) {
-      setProblem("An objection is its reasoning. Say what consequence or risk you see.");
+      setProblem(t({ message: "An objection is its reasoning. Say what consequence or risk you see.", context: "objection panel, shown when the objection is empty" }));
       return;
     }
     setProblem(null);
@@ -176,7 +178,7 @@ export default function ObjectionPanel({
 
   const rule = async (id: string) => {
     if (!note.trim()) {
-      setProblem("Every ruling carries its reasoning. Say why.");
+      setProblem(t({ message: "Every ruling carries its reasoning. Say why.", context: "objection panel, shown when the ruling has no reasoning" }));
       return;
     }
     setProblem(null);
@@ -193,8 +195,8 @@ export default function ObjectionPanel({
       </h3>
       <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
         {standing === 0
-          ? "Nothing stands in the way of this decision right now."
-          : `${standing} ${standing === 1 ? "objection stands" : "objections stand"}, and this cannot carry while ${standing === 1 ? "it does" : "they do"}.`}
+          ? t({ message: "Nothing stands in the way of this decision right now.", context: "objection panel, summary when nothing blocks" })
+          : t({ message: plural(standing, { one: "# objection stands, and this cannot carry while it does.", other: "# objections stand, and this cannot carry while they do." }), context: "objection panel, summary of the objections that block" })}
       </p>
 
       {objections.length > 0 && (
@@ -208,14 +210,14 @@ export default function ObjectionPanel({
                   <span className="text-sm font-semibold text-foreground">{o.by}</span>
                   <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${s.chip}`}>
                     <Icon className="w-3 h-3" aria-hidden="true" />
-                    {s.label}
+                    {i18n._(s.label)}
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {new Date(o.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
                   </span>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap text-sm text-foreground leading-relaxed">{o.text}</p>
-                <p className="mt-1.5 text-xs text-muted-foreground">{s.blurb}</p>
+                <p className="mt-1.5 text-xs text-muted-foreground">{i18n._(s.blurb)}</p>
 
                 {o.rulingNote && (
                   <div className="mt-2 border-l-2 border-border pl-3">
@@ -265,13 +267,13 @@ export default function ObjectionPanel({
                                   value={r.id}
                                   checked={ruling === r.id}
                                   onChange={() => setRuling(r.id)}
-                                  aria-label={r.label}
+                                  aria-label={i18n._(r.label)}
                                   aria-describedby={`ruling-${o.id}-${r.id}-help`}
                                   className="mt-1 accent-notice"
                                 />
                                 <span>
-                                  <span className="block text-sm font-medium text-foreground">{r.label}</span>
-                                  <span id={`ruling-${o.id}-${r.id}-help`} className="block text-xs text-muted-foreground leading-relaxed">{r.help}</span>
+                                  <span className="block text-sm font-medium text-foreground">{i18n._(r.label)}</span>
+                                  <span id={`ruling-${o.id}-${r.id}-help`} className="block text-xs text-muted-foreground leading-relaxed">{i18n._(r.help)}</span>
                                 </span>
                               </label>
                             ))}
@@ -323,7 +325,7 @@ export default function ObjectionPanel({
                         }}
                         className="min-h-[44px] rounded-lg border border-border px-4 text-sm font-medium text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        {canRule ? "Test this objection" : "Take this back"}
+                        {canRule ? t({ message: "Test this objection", context: "objection panel, button a facilitator presses to rule on an objection" }) : t({ message: "Take this back", context: "objection panel, button the author presses to withdraw an objection" })}
                       </button>
                     )}
                   </div>
