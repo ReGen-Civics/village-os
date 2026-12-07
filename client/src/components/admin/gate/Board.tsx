@@ -35,7 +35,8 @@ import { gardenRead, readyData } from "@/components/admin/gardenMount/gardenRead
 import { KitTells } from "@/components/kit/KitAct";
 import { useTrackStageWords } from "@/components/openProposal/trackStageWords";
 import { gameFetch, useGameConfig } from "@/lib/gameApi";
-import { boardOf, mayDropOn, nextStage, noCeilingOf, roleSectionsOf, tabOf, type DeskTab } from "./boardModel";
+import { boardOf, circleIdsOf, mayDropOn, nextStage, noCeilingOf, roleSectionsOf, tabOf, type DeskTab } from "./boardModel";
+import ProgressPanel from "./ProgressPanel";
 import NoCeilingNote from "@/components/roleEdit/NoCeilingNote";
 import { inboundTabOf, type InboundCard, type InboundRead as InboundBody, type InboundTab } from "@shared/gateInbound";
 import InboundBoard from "./InboundBoard";
@@ -65,7 +66,7 @@ import { readLetterAnswer, readMailReadiness, type MailReadiness } from "@shared
 import { actForPrimary, letterLine, mayPress, toldFor, type ActFacts, type ActPower, type GateAct } from "./gateActs";
 
 /** `votes` is people's votes on the cards (server/routes/gateCards.ts), or null when that read failed: the board still works, unranked. */
-type Read = { phase: "loading" } | { phase: "failed" } | { phase: "refused" } | { phase: "ready"; model: ComingIn; membersOk: boolean; votes: GateCardsRead | null; desk: ReadonlyMap<string, DeskFacts>; inbound: InboundRead | null; noCeiling: ReadonlyMap<string, string> };
+type Read = { phase: "loading" } | { phase: "failed" } | { phase: "refused" } | { phase: "ready"; model: ComingIn; membersOk: boolean; votes: GateCardsRead | null; desk: ReadonlyMap<string, DeskFacts>; inbound: InboundRead | null; noCeiling: ReadonlyMap<string, string>; circleIds: ReadonlyMap<string, string> };
 
 /** What the desk says of one proposal for the filters (shared/gateFilters.ts). Anything it does not say stays null. */
 type DeskFacts = Omit<GateCardFacts, "stage" | "arrived" | "votedByMe" | "comments"> & { place: string };
@@ -137,7 +138,22 @@ export function actRequest(act: GateAct, ref: string): { path: string; body: Rec
 /** Whether an act may be a move on the board: only an act that sends a letter. One that lets someone in or cannot be undone stays on the path. */
 export const movableAct = (act: GateAct | null): act is GateAct => !!act && act.kind === "sends";
 
-export default function Board({ token, onOpenView, initialType }: { token: string; onOpenView?: (view: string, params?: Readonly<Record<string, string>>) => void; /** A form's kind named by the address (`type=`): the board opens on the tab that holds it. */ initialType?: string }) {
+export default function Board({
+  token,
+  onOpenView,
+  initialType,
+  initialCircle,
+  progressOpen = false,
+}: {
+  token: string;
+  onOpenView?: (view: string, params?: Readonly<Record<string, string>>) => void;
+  /** A form's kind named by the address (`type=`): the board opens on the tab that holds it. */
+  initialType?: string;
+  /** A circle's id named by the address (`circle=`, Role progress's old links): the Circle filter starts on it, the reader's own choice. */
+  initialCircle?: string;
+  /** The address asks for "How roles are going" open (`progress=open`). */
+  progressOpen?: boolean;
+}) {
   const { t, i18n } = useLingui();
   const stageWords = useTrackStageWords();
   const cfg = useGameConfig();
@@ -171,6 +187,15 @@ export default function Board({ token, onOpenView, initialType }: { token: strin
     else next[k] = v as GateFilters[K];
     return next;
   });
+  // Role progress's old address names a circle by its id (`circle=`): once the desk is read, the Circle filter starts on
+  // that circle's name, once. It is the reader's own choice, carried by the link they followed; nothing else turns it on.
+  const circleTaken = useRef(false);
+  useEffect(() => {
+    if (circleTaken.current || !initialCircle || read.phase !== "ready") return;
+    circleTaken.current = true;
+    const name = Array.from(read.circleIds).find(([, id]) => id === initialCircle)?.[0];
+    if (name) setFilters((f) => ({ ...f, circle: name }));
+  }, [initialCircle, read]);
   /** The waiting filter (U12): null shows every card; a number keeps the cards that wait on this reader for more than that many days. */
   const [waiting, setWaiting] = useState<number | null>(null);
   const dragged = useRef<Chip | null>(null);
@@ -218,6 +243,7 @@ export default function Board({ token, onOpenView, initialType }: { token: strin
       desk: deskFactsOf((readyData(desk) ?? []) as unknown[]),
       inbound: inbound.phase === "ready" ? (inbound.data as InboundRead) : null,
       noCeiling,
+      circleIds: circleIdsOf((readyData(desk) ?? []) as unknown[]),
     });
   }, [token]);
   useEffect(() => {
@@ -471,6 +497,14 @@ export default function Board({ token, onOpenView, initialType }: { token: strin
         <p className="gate-note" role="alert" data-gate-votes-failed=""><Trans context="admin gate board, people's votes did not load">People's votes did not load, so the cards stand in the order they arrived.</Trans></p>
       ) : null}
 
+      {current === "roles" ? (
+        <ProgressPanel
+          defaultOpen={progressOpen}
+          circleName={filters.circle ?? null}
+          // The Circle filter's circle, by id; else the circle the address named, when no proposal stands in it yet.
+          circleId={filters.circle ? (read.circleIds.get(filters.circle) ?? null) : (initialCircle ?? null)}
+        />
+      ) : null}
       <BoardFilters filters={filters} setFilter={setFilter} clear={() => setFilters(NO_FILTERS)} stageWords={stageWords} circles={circleChoices} languages={languageChoices} askedPlace={askedPlace} shown={filteredShown} total={total} roles={board.roles} role={role} setRole={setRole} waiting={waiting} setWaiting={setWaiting} />
       {shown !== null ? (
         <p className="gate-note" data-gate-waiting-shown={shown}>

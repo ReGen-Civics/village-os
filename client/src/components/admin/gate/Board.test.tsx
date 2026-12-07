@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import Board, { actRequest, movableAct } from "./Board";
 import { offersLetIn } from "./InboundBoard";
 import { TAB_NAMES, TAB_NAMES_CHOSEN } from "./tabNames";
-import { APPLICANT_COUNT_HOME, boardOf, mayDropOn, nextStage, noCeilingOf, roleSectionsOf, tabOf } from "./boardModel";
+import { APPLICANT_COUNT_HOME, boardOf, circleIdsOf, mayDropOn, nextStage, noCeilingOf, roleSectionsOf, tabOf } from "./boardModel";
 import { comingInOf, type DeskApplication, type DeskMember } from "./comingInModel";
 import { GATE_ACTS } from "./gateActs";
 
@@ -82,6 +82,59 @@ const model = () => comingInOf(DESK.proposals as DeskApplication[], new Set(["op
 
 // NO PAY CEILING SET YET (the lead, 1 Dec 2026): the desk names the open paid roles with no ceiling to an admin only;
 // the Roles tab's section for such a role says so, with a press into the card editor's ceiling field.
+// ROLE PROGRESS ON THE BOARD (the lead, 2 Dec 2026): "How roles are going" is a panel on the Roles tab, closed until a
+// person opens it, and Role progress's old address (`circle=<id>&progress=open`) opens it with the Circle filter on.
+describe("How roles are going, on the board", () => {
+  const CIRCLED = {
+    proposals: [
+      { id: "op-c1", name: "Cy Ops", confirmedAt: "2026-11-25T12:00:00Z", roles: [{ roleId: "r-ops", name: "Operations Steward (Stewards)", circle: "Stewards", circleId: "c-stw" }], stage: { key: "received", who: "Ops", next: "Reply." } },
+      { id: "op-c2", name: "Gil Garden", confirmedAt: "2026-11-20T12:00:00Z", roles: [{ roleId: "r-gdn", name: "Garden Keeper (Land)", circle: "Land", circleId: "c-land" }], stage: { key: "review", who: "Ops", next: "Review." } },
+    ],
+  };
+  const MEASURES = { rows: [], totals: [], rightNow: [{ stage: "review", count: 1, open: 1, member: 0, oldestHours: 30, circleId: "c-land", circleName: "Land" }], scope: "village", at: "2026-12-02T12:00:00Z" };
+  const measuresAsked = () => (vi.mocked(fetch).mock.calls as Array<[string]>).map(([u]) => u).filter((u) => u.startsWith("/api/role-measures"));
+  beforeEach(() => {
+    answers["/api/admin/open-proposals"] = () => json(CIRCLED);
+    answers["/api/role-measures"] = () => json(MEASURES);
+    answers["/api/role-measures?circle=c-land"] = () => json(MEASURES);
+  });
+
+  it("stands closed on the Roles tab, and reads no measure until a person opens it", async () => {
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Ops");
+    const panel = container.querySelector("[data-gate-progress]") as HTMLElement;
+    expect(panel.getAttribute("data-gate-progress")).toBe("closed");
+    expect(measuresAsked()).toEqual([]);
+    fireEvent.click(panel.querySelector("[data-gate-progress-toggle]") as HTMLElement);
+    expect(await screen.findByTestId("progress-right-now")).toBeTruthy();
+    expect(measuresAsked()).toEqual(["/api/role-measures"]);
+    expect(container.querySelector("[data-gate-progress-scope]")?.textContent).toContain("Every circle");
+  });
+
+  it("Role progress's old address opens it, filtered to its circle by id, and the cards follow the filter", async () => {
+    const { container } = render(<Board token="t" initialCircle="c-land" progressOpen />);
+    await screen.findByText("Gil Garden");
+    await waitFor(() => expect(container.querySelector("[data-gate-progress-scope]")?.textContent).toContain("For Land"));
+    expect(measuresAsked()).toContain("/api/role-measures?circle=c-land");
+    expect(screen.queryByText("Cy Ops")).toBeNull();
+    expect((container.querySelector("[data-gate-filter-circle]") as HTMLSelectElement).value).toBe("Land");
+  });
+
+  it("is the Roles tab's alone: another tab shows no panel", async () => {
+    const { container } = render(<Board token="t" progressOpen />);
+    await screen.findByText("Cy Ops");
+    expect(container.querySelector("[data-gate-progress]")).toBeTruthy();
+    fireEvent.click(container.querySelector('[data-gate-tab="ventures"]') as HTMLElement);
+    expect(container.querySelector("[data-gate-progress]")).toBeNull();
+  });
+
+  it("circleIdsOf maps each circle's name to its id, and reads nothing from rows without them", () => {
+    expect(Array.from(circleIdsOf(CIRCLED.proposals))).toEqual([["Stewards", "c-stw"], ["Land", "c-land"]]);
+    expect(circleIdsOf(DESK.proposals).size).toBe(0);
+    expect(circleIdsOf([null, { roles: "x" }, { roles: [{ circle: "A" }, { circleId: "b" }] }]).size).toBe(0);
+  });
+});
+
 describe("No pay ceiling set yet on the Gate", () => {
   it("draws the line on a named role's section when the desk sends the list, and opens nothing until pressed", async () => {
     answers["/api/admin/open-proposals"] = () => json({ ...DESK, noCeiling: [{ roleId: "r-ops", name: "Operations Steward" }] });
