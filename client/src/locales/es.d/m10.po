@@ -1976,3 +1976,15 @@ msgstr "La aldea lleva dos relojes: los doce meses que todos comparten, y las lu
 msgctxt "calendar page: what the moons add, the tip on the word"
 msgid "The wheel and the grid show the moons beside the civil calendar, and the village's cycles close when the moon does."
 msgstr "La rueda y la cuadrícula muestran las lunas junto al calendario civil, y los ciclos de la aldea se cierran cuando se cierra la luna."
+
+# needs-native-review: hard-coded English made translatable (m10), 7 Dec 2026
+#: client/src/lib/powersCopy.ts
+msgctxt "powers card, for a visitor, the administrators keep a power for now"
+msgid "The village's administrators keep this one for now."
+msgstr "La administración de la aldea se encarga de esta por ahora."
+
+# needs-native-review: hard-coded English made translatable (m10), 7 Dec 2026
+#: client/src/lib/powersCopy.ts
+msgctxt "powers card, the admin panel keeps a power for now"
+msgid "This one stays with the admin panel for now."
+msgstr "Esta se queda con el panel de administración por ahora."

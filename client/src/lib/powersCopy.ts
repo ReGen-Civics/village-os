@@ -94,7 +94,9 @@ export function heldTheUsualWay(power: PowerRow): boolean {
 export function holderLine(power: PowerRow, visitor: boolean): string | null {
   if (!heldTheUsualWay(power)) return visitor ? visitorHolderSentence(power) : holderSentence(power);
   if (power.movable) return null;
-  return visitor ? "The village's administrators keep this one for now." : "This one stays with the admin panel for now.";
+  return visitor
+    ? i18n._(msg({ message: "The village's administrators keep this one for now.", context: "powers card, for a visitor, the administrators keep a power for now" }))
+    : i18n._(msg({ message: "This one stays with the admin panel for now.", context: "powers card, the admin panel keeps a power for now" }));
 }
 
 /** The card's suggestion line, or null when it goes to a vote, the usual the page says once. */
