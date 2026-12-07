@@ -24,6 +24,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "../db/testDb";
 import { portalGoogleVisitor, portalVisitorKnown, register } from "./entrance";
 import { draftFromApplication } from "./visitorProfile";
+import { grantAccess, hasAccess } from "../repos/investorAccess";
+import { ensureContact } from "../lib/comms/contacts";
 
 const configured = testDbConfigured();
 const SECRET = "test-secret-for-the-visitor-routes-only"; // module-review-ok: a test fixture key for the HMAC, never a real credential
@@ -258,11 +260,18 @@ describe.skipIf(!configured)("a visitor's profile, over HTTP", () => {
     const gone = await enterAndVerify("Moss Visitor", "moss@example.org");
     await pool.query("INSERT INTO open_role_proposals (id, name, email, email_key, status, body_json, confirm_hash, created_at) VALUES ('opp-moss', 'Moss', 'moss@example.org', 'moss@example.org', 'confirmed', '{}', 'h', NOW())"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
     await send("/api/visitor/me/invitation", "POST", {}, gone);
+    // What else the address left: a saved draft, a key to the investor page, the address book (7 Dec 2026).
+    await pool.query("INSERT INTO application_drafts (id, token_hash, role_id, email, body, files, step, created_at, updated_at) VALUES ('ad-b0000000000000000001', 'h-moss', 'r-gate', 'Moss@example.org', '{}', '[]', 1, NOW(), NOW())"); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
+    await grantAccess(pool, { kind: "visitor", emailKey: "moss@example.org" }, null, null, new Date());
+    await ensureContact({ getPool: () => pool }, { email: "moss@example.org", name: "Moss", source: "portal" });
     expect((await send("/api/visitor/me", "DELETE", { confirm: "delete" }, gone)).status).toBe(400);
     const res = await send("/api/visitor/me", "DELETE", { confirm: "DELETE" }, gone);
     expect(await res.json()).toMatchObject({ ok: true, withdrawn: 1 });
     expect(await read("SELECT id FROM portal_entries WHERE email_key = 'moss@example.org'")).toEqual([]);
     expect(await read("SELECT id FROM portal_visitors WHERE email_key = 'moss@example.org'")).toEqual([]);
+    expect(await read("SELECT id FROM application_drafts WHERE id = 'ad-b0000000000000000001'")).toEqual([]);
+    expect(await hasAccess(pool, [{ kind: "visitor", emailKey: "moss@example.org" }])).toBe(false);
+    expect(await read("SELECT id FROM comms_contacts WHERE email_key = 'moss@example.org'")).toEqual([]);
     const [app] = await read("SELECT status, decided_at FROM open_role_proposals WHERE id = 'opp-moss'");
     expect(app.status).toBe("withdrawn");
     expect(app.decided_at).not.toBeNull();

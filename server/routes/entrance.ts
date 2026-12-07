@@ -44,6 +44,7 @@ import { CODE_TRIES, CODE_TTL_MS, KEEP_IN_TOUCH_PARAM, LOOK_GRACE_MS, RESEND_AFT
 import { EVENT_PASS_COOKIE, ENTRIES_PER_HOUR, isInterest, isUpdatesAnswer, LINK_MAX, MIN_FILL_MS, parseEntrance, roleSlugOf, safeNext, type EntranceStatus, type PortalEntry } from "../../shared/entrance";
 import { ipBucket } from "../../shared/openProposals";
 import { ensureContact } from "../lib/comms/contacts";
+import { forgetVisitorAddress } from "../lib/forgetVisitorAddress";
 import { carriesPass, cookieValue, entranceMiddleware, entrancePasses, entryChecker, entryCookieHeader, eventPassCookieHeader, fallbackHuman, readEntry, readEventPass, signEntry, useEventPassSecret, verifyTurnstile, type HumanVerdict } from "../lib/entrance";
 import { isSmokeSubmission, SMOKE_HEADER } from "../lib/smokeTest";
 import { registerJob } from "../lib/scheduler";
@@ -552,6 +553,8 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
     // Off the email list first, while the entry still says which address reached it.
     const listed = await portalEmailsFor(deps.getPool(), key);
     const listProblem = await removeFromBrevo(deps.brevo, listed);
+    // Saved drafts, the investor key and the address book go too (server/lib/forgetVisitorAddress.ts).
+    await forgetVisitorAddress(deps.getPool(), key);
     await deletePortalCodesFor(deps.getPool(), key);
     await deleteVisitorAt(deps.getPool(), key);
     const removed = await deletePortalEntriesFor(deps.getPool(), key);
