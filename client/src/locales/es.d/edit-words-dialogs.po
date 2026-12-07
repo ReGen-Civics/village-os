@@ -7,3 +7,13 @@ msgstr ""
 msgctxt "edit words: change just one of the places the words appear in; after the colon, the note that says where it shows"
 msgid "Only place {n}: {where}"
 msgstr "Solo el lugar {n}: {where}"
+
+# needs-native-review: Edit words, marks shown as square brackets, 2026-12-07
+msgctxt "edit words: what square brackets in the box mean"
+msgid "Words in [square brackets] have their own look, such as a link or an explained word. Keep the brackets around them."
+msgstr "Las palabras entre [corchetes] tienen su propio aspecto, como un enlace o una palabra explicada. Mantén los corchetes alrededor de ellas."
+
+# needs-native-review: Edit words, marks shown as square brackets, 2026-12-07
+msgctxt "edit words: the square brackets around words with their own look no longer pair up"
+msgid "Keep each pair of square brackets around words, as many pairs as there were."
+msgstr "Mantén cada par de corchetes alrededor de palabras, tantos pares como había."

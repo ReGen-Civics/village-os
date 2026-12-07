@@ -11,6 +11,8 @@ import { failureWords } from "@/lib/failureWords";
 import type { Compiled } from "@shared/uiWords";
 
 export {
+  bracketTags,
+  unbracketTags,
   edgesOf,
   editable,
   fixedInBoxes,

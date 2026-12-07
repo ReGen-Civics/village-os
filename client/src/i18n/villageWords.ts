@@ -75,9 +75,43 @@ export function clearMyWords(): void {
 
 /** One unsaved edit, shown over everything for this person; `null` takes it away. */
 export function previewWords(id: string, compiled: Compiled | null): void {
-  if (compiled && ID.test(id) && Array.isArray(compiled)) preview[id] = compiled;
+  // For a moment after the brake, an unsaved change is not shown again (a loop that shows it on every draw would
+  // otherwise start again at once); the words are still in the editor and save as usual.
+  if (compiled && Date.now() < brakedUntil) return;
+  const next = compiled && ID.test(id) && Array.isArray(compiled) ? compiled : undefined;
+  // The same words again (the editor drew once more) change nothing, so they draw nothing.
+  if (sameWords(preview[id], next)) return;
+  if (next) preview[id] = next;
   else delete preview[id];
   layVillageWords();
+}
+
+const sameWords = (a: Compiled | undefined, b: Compiled | undefined): boolean =>
+  a === b || (!!a && !!b && JSON.stringify(a) === JSON.stringify(b));
+
+/**
+ * THE BRAKE. A page that keeps asking to be drawn again while an unsaved change is shown would freeze the tab, and every
+ * tab of the village with it (they share one process). That happened on the live village on 7 Dec 2026, on a page the
+ * test village could not reproduce. More than `BRAKE_DRAWS` redraws from here inside `BRAKE_MS`, far past what a person
+ * typing makes, takes the unsaved change off the page for `BRAKE_HOLD_MS`, so the page settles and the editor stays
+ * open, and says so in the console with where the calls came from.
+ */
+const BRAKE_DRAWS = 200;
+const BRAKE_MS = 1000;
+const BRAKE_HOLD_MS = 3000;
+let draws: number[] = [];
+let brakedUntil = 0;
+function braked(): boolean {
+  const now = Date.now();
+  if (Object.keys(preview).length === 0) return false;
+  draws = draws.filter((at) => now - at < BRAKE_MS);
+  draws.push(now);
+  if (draws.length <= BRAKE_DRAWS) return false;
+  draws = [];
+  brakedUntil = now + BRAKE_HOLD_MS;
+  Object.keys(preview).forEach((id) => delete preview[id]);
+  console.error("Edit words: the page kept drawing itself again while an unsaved change was shown, so the change was taken off the page.", new Error().stack);
+  return true;
 }
 
 /**
@@ -88,8 +122,12 @@ export function layVillageWords(): void {
   const locale = i18n.locale;
   const messages = i18n.messages as Record<string, unknown>;
   const { catalog, english } = wordsBase;
-  let moved = laid.size > 0;
+  // What each id read before this lay, so the page is told only when a word really moved. Before 7 Dec 2026 any lay
+  // with something already laid told the page, so every call (a desk read, a part of moved English arriving) drew the
+  // whole page again while a change was shown.
+  const before = new Map<string, unknown>();
   laid.forEach((id) => {
+    before.set(id, messages[id]);
     const under = has(catalog, id) ? catalog[id] : english[id];
     if (under === undefined) delete messages[id];
     else messages[id] = under;
@@ -106,12 +144,19 @@ export function layVillageWords(): void {
   layers.forEach(([layer, untranslated]) => {
     Object.keys(layer ?? {}).forEach((id) => {
       if (untranslated && has(catalog, id)) return;
+      if (!before.has(id)) before.set(id, messages[id]);
       messages[id] = layer![id];
       laid.add(id);
-      moved = true;
     });
   });
-  if (moved) i18n.load(locale, {});
+  let moved = false;
+  before.forEach((was, id) => {
+    if (messages[id] !== was) moved = true;
+  });
+  if (moved) {
+    if (braked()) return layVillageWords();
+    i18n.load(locale, {});
+  }
   // A language switched to after boot has its own published words to fetch (once per switch).
   if (locale !== askedFor) {
     askedFor = locale;

@@ -47,6 +47,8 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 ### What changed for your village
 
 - **Edit words reaches words inside dialogs and sheets.** The Fixes & features panel, confirms and other pop-up windows used to be left alone, so none of their words could be changed. Now plain words in them open the editor, and a button or link whose words can be changed offers "Change these words" or "Go there", so the dialog still works with Edit words on. The editor sits above every dialog; pressing, typing, scrolling or Esc in the editor leaves the dialog under it open.
+- **Typing in the Edit words box can no longer freeze the page.** On the live village, typing a change froze the page, and every open tab of the village with it. The page is now told to draw again only when a word really changed, a page that rewrites its own address is no longer drawn again for it, and if a page still keeps drawing itself while an unsaved change is shown, the change comes off the page for a moment and the page settles. Nothing typed is lost: it stays in the box and saves as usual.
+- **Marks in the middle of a sentence read as square brackets.** `Take a <0>Quest</0>, do the work` now reads `Take a [Quest], do the work` in the box, with a line saying the words in brackets have their own look. The marks go back exactly on Save.
 - **The same words in several places are named.** When the same words appear more than once on a page, each choice reads "Only place 2:" followed by the note that says where it shows, where before they were only numbered.
 
 ### What you must do
