@@ -8,7 +8,9 @@
 import MicInput from "@/components/form/MicInput";
 import { useId, useMemo, useState } from "react";
 import { FIELD, HINT, LABEL, QUIET, TICK } from "@/components/journey/look";
-import { groupedChoices, matches, type PowerChoice } from "./powerChoices";
+import { groupedChoices, matches, saysMore, type PowerChoice } from "./powerChoices";
+import { ChevronDown } from "lucide-react";
+import { usePhoneWidth } from "@/components/calendar/CalendarNotes";
 import type { PowerGroupsWords } from "./powerGroupsWords";
 
 export interface PowerPickerProps {
@@ -22,6 +24,9 @@ export interface PowerPickerProps {
 
 export default function PowerPicker({ choices, carried, chosen, onToggle, words }: PowerPickerProps) {
   const [query, setQuery] = useState("");
+  // On a phone each family starts folded, so the list is a row of titles; a search opens them all to show its finds.
+  const phone = usePhoneWidth();
+  const unfold = !phone || query.trim() !== "";
   const id = useId();
   const w = words.powers;
   const offered = useMemo(() => choices.filter((c) => !carried.has(c.capability)), [choices, carried]);
@@ -34,8 +39,11 @@ export default function PowerPicker({ choices, carried, chosen, onToggle, words 
       <MicInput id={id} type="search" className={FIELD} value={query} placeholder={w.giveHint} onChange={(e) => setQuery(e.target.value)} />
       {open.length === 0 && closed.length === 0 ? <p className={HINT}>{w.noMatch}</p> : null}
       {open.map((g) => (
-        <section key={g.family} className="pg-family" aria-label={g.title}>
-          <h4 className="pg-family-title">{g.title}</h4>
+        <details key={`${g.family}:${unfold ? "open" : "shut"}`} className="pg-family" aria-label={g.title} open={unfold} data-pg-family={g.family}>
+          <summary className="pg-family-summary">
+            <h4 className="pg-family-title">{g.title}</h4>
+            <ChevronDown className="pg-family-chevron size-4" aria-hidden="true" />
+          </summary>
           <ul className="pg-list">
             {g.choices.map((c) => (
               <li key={c.capability}>
@@ -43,13 +51,13 @@ export default function PowerPicker({ choices, carried, chosen, onToggle, words 
                   <input type="checkbox" className={TICK} checked={chosen.has(c.capability)} onChange={() => onToggle(c.capability)} />
                   <span className="pg-choice-words">
                     <span className="pg-choice-name">{c.label}</span>
-                    <span className={HINT}>{c.does}</span>
+                    {saysMore(c) ? <span className={HINT}>{c.does}</span> : null}
                   </span>
                 </label>
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       ))}
       {closed.length > 0 ? (
         <section className="pg-family" aria-label={w.cantGo} data-pg-closed="">

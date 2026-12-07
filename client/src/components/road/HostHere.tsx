@@ -69,9 +69,15 @@ export default function HostHere() {
         ))}
       </ul>
       {toSet.length ? (
-        <pre className="m-0 whitespace-pre-wrap text-sm text-foreground" aria-label={t({ message: "The variables still to set, to paste", context: "road to launch, hosting in one sitting: the paste block" })}>
-          {toSet.map((v) => `${v.name}=`).join("\n")}
-        </pre>
+        // The same names as the list above, as one block to paste: folded, so the list is said once (mobile pass, 7 Dec 2026).
+        <details data-road-host-paste="">
+          <summary className="cursor-pointer py-3 text-sm font-medium text-foreground">
+            {t({ message: `Show the ${toSet.length} still to set as one block to paste`, context: "road to launch, hosting in one sitting: opens the paste block" })}
+          </summary>
+          <pre className="m-0 whitespace-pre-wrap text-sm text-foreground" aria-label={t({ message: "The variables still to set, to paste", context: "road to launch, hosting in one sitting: the paste block" })}>
+            {toSet.map((v) => `${v.name}=`).join("\n")}
+          </pre>
+        </details>
       ) : null}
     </div>
   );

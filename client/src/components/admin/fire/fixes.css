@@ -9,12 +9,14 @@
 .fx-lede, .fx-relay, .fx-calm, .fx-tally { margin: 0; font-size: 0.95rem; line-height: 1.55; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
 .fx-calm, .fx-tally { padding: 0.625rem 0.875rem; border-radius: 0.75rem; border: 1px dashed var(--garden-line, var(--color-border)); }
 .fx-link { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: var(--garden-gold, var(--color-notice)); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; overflow-wrap: anywhere; }
+/* A link that stands as a door of its own after a sentence: on its own line, a 44px target. */
+.fx-door { display: flex; width: fit-content; max-width: 100%; align-items: center; min-height: 2.75rem; text-align: left; }
 .fx-link:focus-visible, .fx-face:focus-visible, .fx-col-fold:focus-visible, .fx-select:focus-visible, .fx-section-head:focus-visible { outline: 2px solid var(--garden-gold-lit, var(--color-ring)); outline-offset: 2px; }
 
 /* The vitals: one row of tiles, four across on a wide screen, two on a phone. */
 .fx-vitals { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
 .fx-vital { display: grid; gap: 0.25rem; min-width: 0; padding: 0.75rem 0.875rem; border-radius: 0.875rem; border: 1px solid var(--garden-line, var(--color-border)); background: var(--garden-raised, var(--color-muted)); }
-.fx-vital-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--garden-gold, var(--color-notice)); }
+.fx-vital-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--garden-gold, var(--color-notice)); }
 .fx-vital-n { font-family: var(--font-display, inherit); font-size: 1.9rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .fx-vital-of { font-family: inherit; font-size: 0.95rem; font-weight: 600; }
 .fx-vital-hint { font-size: 0.8rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
@@ -56,7 +58,7 @@
 .fx-face-title { font-weight: 700; overflow-wrap: anywhere; }
 .fx-face-line { font-size: 0.82rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); overflow-wrap: anywhere; }
 .fx-face-back { color: var(--garden-gold, var(--color-notice)); font-weight: 600; }
-.fx-kind, .fx-status { display: inline-flex; align-items: center; padding: 0.0625rem 0.5rem; border-radius: 999px; border: 1px solid var(--garden-line, var(--color-border)); font-size: 0.72rem; font-weight: 700; }
+.fx-kind, .fx-status { display: inline-flex; align-items: center; padding: 0.0625rem 0.5rem; border-radius: 999px; border: 1px solid var(--garden-line, var(--color-border)); font-size: 0.75rem; font-weight: 700; }
 
 /* The lane: a word beside a mark whose shape differs (circle, diamond, square), so colour is never the only sign. */
 .fx-lane { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 700; }
@@ -116,7 +118,7 @@ details.fx-section > summary { min-height: 44px; display: flex; align-items: cen
 .fx-helper-card { display: grid; gap: 0.375rem; padding: 0.75rem; border-radius: 0.75rem; border: 1px solid var(--garden-line, var(--color-border)); background: var(--garden-raised, var(--color-muted)); }
 .fx-helper-card > .fx-face-title { margin: 0; }
 .fx-helper-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem 0.75rem; margin: 0; }
-.fx-helper-counts dt { font-size: 0.72rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
+.fx-helper-counts dt { font-size: 0.75rem; color: var(--garden-ink-soft, var(--color-muted-foreground)); }
 .fx-helper-counts dd { margin: 0; font-family: var(--font-display, inherit); font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 @media (max-width: 39.99rem) {
   .fx-helpers-wide { display: none; }

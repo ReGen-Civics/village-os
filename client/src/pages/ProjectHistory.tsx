@@ -215,11 +215,11 @@ function getBucket(
   return "urgent";
 }
 
-const buildBuckets = (villageName: string): { id: BucketId; emoji: string; label: string; goal: string; tone: string }[] => [
-  { id: "urgent", emoji: "🔴", label: "Urgent", goal: "Pending items that need attention now.", tone: "bg-destructive/10 border-destructive text-foreground" },
-  { id: "in-motion", emoji: "🟡", label: "In Motion", goal: `Currently in progress. Delivered, awaiting ${villageName}.`, tone: "bg-amber/15 border-amber/40 text-amber-ink" },
-  { id: "completed", emoji: "🟢", label: "Completed", goal: `Done and confirmed by ${villageName}.`, tone: "bg-open/10 border-open/40 text-open" },
-  { id: "amora-call", emoji: "🔵", label: `${villageName}'s Call`, goal: `Decisions or actions for the ${villageName} team to lead.`, tone: "bg-notice/10 border-notice/40 text-notice" },
+const buildBuckets = (villageName: string): { id: BucketId; dot: string; label: string; goal: string; tone: string }[] => [
+  { id: "urgent", dot: "bg-destructive", label: "Urgent", goal: "Pending items that need attention now.", tone: "bg-destructive/10 border-destructive text-foreground" },
+  { id: "in-motion", dot: "bg-amber", label: "In Motion", goal: `Currently in progress. Delivered, awaiting ${villageName}.`, tone: "bg-amber/15 border-amber/40 text-amber-ink" },
+  { id: "completed", dot: "bg-open", label: "Completed", goal: `Done and confirmed by ${villageName}.`, tone: "bg-open/10 border-open/40 text-open" },
+  { id: "amora-call", dot: "bg-notice", label: `${villageName}'s Call`, goal: `Decisions or actions for the ${villageName} team to lead.`, tone: "bg-notice/10 border-notice/40 text-notice" },
 ];
 
 // Two axes, read at a glance: WHO owns an item (from the status dropdown) and
@@ -886,7 +886,10 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                         <div className={`border-b border-border px-5 py-4 ${bucket.tone}`}>
                           <div className="flex items-start justify-between gap-4">
                             <div className="flex items-center gap-3">
-                              <span className="text-2xl leading-none">{bucket.emoji}</span>
+                              {/* A token-coloured dot in a ring, never an emoji (admin phone pass, 7 Dec 2026): it re-themes with the village. */}
+                              <span aria-hidden="true" className="inline-flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-current">
+                                <span className={`size-3 rounded-full ${bucket.dot}`} />
+                              </span>
                               <div>
                                 <h2 className="font-display font-bold text-lg">{bucket.label}</h2>
                                 <p className="text-muted-foreground text-sm mt-0.5">{bucket.goal}</p>

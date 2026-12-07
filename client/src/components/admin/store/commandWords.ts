@@ -1,22 +1,26 @@
 /**
- * THE COMMAND CENTRE'S WORDS (the Store's 6D slice 2), through lingui at one place: the six tiles, the flow picture, the
- * rooms and Lately. A figure is always said with its unit; a count of one is said as one.
+ * THE COMMAND CENTRE'S WORDS (the Store's 6D slice 2), through lingui at one place: the six tiles, the flow picture and
+ * Lately (the rooms are the place's own row of pages, so the page draws no list of its own). A figure is always said with its unit; a count of one is said as one.
  */
 import { useLingui } from "@lingui/react/macro";
 import { formatMoney } from "@shared/money";
 import type { Money } from "@shared/storeVitals";
 import type { TileWords } from "./vitalTiles";
 import type { StoreTileId } from "./vitalTiles";
+import { useModuleOffLine } from "./ModuleOffNote";
 
 export function useCommandWords(tokenName: (slug: string) => string) {
   const { t, i18n } = useLingui();
   const locale = i18n.locale || "en";
+  const offLine = useModuleOffLine();
   const money = (m: Money) => formatMoney(m.minor, m.currency, undefined, locale);
   const tiles: TileWords = {
     money,
     token: (amount, slug) => `${amount.toLocaleString(locale, { maximumFractionDigits: 18 })} ${tokenName(slug)}`,
     notKnown: t({ message: "Not known", context: "the Store, a vital: its read failed" }),
     closed: t({ message: "Closed to you", context: "the Store, a vital: the room behind it is closed to this person" }),
+    moduleOff: t({ message: "Off", context: "the Store, a vital: the module its figure comes from is switched off" }),
+    opensWhenOn: offLine,
     reading: t({ message: "Reading", context: "the Store, a vital: still being read" }),
     readAt: (iso) => {
       const at = new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
@@ -76,7 +80,7 @@ export function useCommandWords(tokenName: (slug: string) => string) {
     where,
     vitals: t({ message: "Vitals", context: "the Store, the command centre: the tiles' heading" }),
     again: t({ message: "Try again", context: "the Store, a vital: read it again" }),
-    heading: t({ message: "The Store", context: "the Store, the command centre: the page heading" }),
+    turnOn: t({ message: "Turn it on", context: "the Store, a vital whose module is off: where its door goes, the module's leaf" }),
     needs: t({ message: "Needs you here", context: "the Store, the command centre: a section" }),
     flow: t({ message: "Money in and out, this moon", context: "the Store, the command centre: the picture's heading" }),
     inn: t({ message: "In", context: "the Store, the flow picture: money in" }),
@@ -90,23 +94,15 @@ export function useCommandWords(tokenName: (slug: string) => string) {
     toPay: t({ message: "Open to pay", context: "the Store, a payout card: opens the cash desk, where the payment is recorded" }),
     moreWaiting: (n: number) => t({ message: `and ${n} more waiting`, context: "the Store, the flow picture: payout cards not drawn" }),
     inWords: (out: string, left: string, owed: string) => t({ message: `In words: this moon ${out} went out, ${left} of the plan is left, and ${owed} waits to be paid.`, context: "the Store, the flow picture: the same in a sentence" }),
-    rooms: t({ message: "Rooms, in the order the work goes", context: "the Store, the command centre: a section" }),
+    // The two rooms the place's row of pages does not carry (they sit behind More rooms): their doors stay here.
     roomName: {
       pay: t({ message: "Pay", context: "the Store, a room's name: the cash desk" }),
-      books: t({ message: "Held, owed, promised", context: "the Store, a room's name: the three panels of figures" }),
       mint: t({ message: "Tokens and the mint", context: "the Store, a room's name" }),
-      record: t({ message: "The record", context: "the Store, a room's name" }),
-      investors: t({ message: "Investors", context: "the Store, a room's name" }),
-      plans: t({ message: "Capital plans", context: "the Store, a room's name" }),
-    } as Record<"pay" | "books" | "mint" | "record" | "investors" | "plans", string>,
+    } as Record<"pay" | "mint", string>,
     roomLine: {
       pay: t({ message: "From approved work to people paid: invoices, token lines, cash.", context: "the Store, a room's line" }),
-      books: t({ message: "Every figure the village holds, owes and has promised, with where it was read.", context: "the Store, a room's line" }),
       mint: t({ message: "Issue a token by hand, and sign a grant.", context: "the Store, a room's line" }),
-      record: t({ message: "What moved, by whom and when.", context: "the Store, a room's line" }),
-      investors: t({ message: "Who holds a key, and what an investor may see.", context: "the Store, a room's line" }),
-      plans: t({ message: "The village's own planning documents, linked.", context: "the Store, a room's line" }),
-    } as Record<"pay" | "books" | "mint" | "record" | "investors" | "plans", string>,
+    } as Record<"pay" | "mint", string>,
     lately: t({ message: "Lately", context: "the Store, the command centre: a section" }),
     latelyNone: t({ message: "Nothing has moved yet.", context: "the Store, the command centre: Lately is empty" }),
     openRecord: t({ message: "Open the whole record", context: "the Store, the command centre: under Lately" }),

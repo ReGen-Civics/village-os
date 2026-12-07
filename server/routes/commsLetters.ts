@@ -71,7 +71,7 @@ import { effectiveLifecycle, requireModule } from "../lib/modules";
 import { registerJob } from "../lib/scheduler";
 import { numberVar } from "../lib/variables";
 import { villageTimezone } from "../lib/villageReaders";
-import { gatheringChoices, letterById, lettersWindow } from "../repos/commsLetters";
+import { gatheringChoices, gatheringSizes, letterById, lettersWindow, pathSizes } from "../repos/commsLetters";
 
 type Deps = Pick<AppDeps, "authedUser" | "guardCapability" | "mayStillSee" | "getPool" | "commsPostOffice" | "members">;
 
@@ -186,12 +186,14 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/admin/comms/letters", moduleGate, async (req, res) => {
     if (!(await mayLook(req, res))) return;
     const pool = getPool();
-    const [history, gatherings, window, applicants] = await Promise.all([letterHistory(letters), gatheringChoices(pool), lettersWindow(pool), applicantChoices(req)]);
+    const [history, gatherings, window, applicants, walking] = await Promise.all([letterHistory(letters), gatheringChoices(pool), lettersWindow(pool), applicantChoices(req), pathSizes(pool)]);
+    const sizes = await gatheringSizes(pool, gatherings.map((g) => g.id));
     res.json({
       letters: history,
       choices: {
-        paths: villagePathChoices(),
-        gatherings,
+        // Each group's size, said as a size (the Tower's chooser): who a letter reaches is what the check counts.
+        paths: villagePathChoices().map((p) => ({ ...p, size: walking.get(p.id) ?? 0 })),
+        gatherings: gatherings.map((g) => ({ ...g, size: sizes.get(g.id)?.size ?? 0, came: sizes.get(g.id)?.came ?? false })),
         // Absent for anybody who may not choose applicants: the screen draws no applicant audience for them.
         ...(applicants ? { applicants } : {}),
       },

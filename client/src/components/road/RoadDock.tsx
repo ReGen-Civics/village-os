@@ -9,7 +9,7 @@
  */
 import { lazy, Suspense, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { BTN_SECONDARY, HINT, LINK } from "@/components/journey/look";
+import { BTN_SECONDARY, HINT, LINK_DOOR } from "@/components/journey/look";
 import type { RoadView } from "@shared/roadView";
 import { StoneLink } from "./roadNav";
 import type { RoadWords } from "./roadWords";
@@ -27,7 +27,7 @@ export default function RoadDock({ view, words }: { view: RoadView | null; words
             {words.oneThing(view)}
           </p>
           {view.current ? (
-            <StoneLink stone={view.current} className={LINK}>
+            <StoneLink stone={view.current} className={`${LINK_DOOR} self-start`}>
               {t({ message: `Open ${words.name(view.current)}`, context: "road to launch, the guide's door to the stone to stand on" })}
             </StoneLink>
           ) : null}
@@ -37,9 +37,12 @@ export default function RoadDock({ view, words }: { view: RoadView | null; words
           <Trans context="road to launch, the guide's slot while the road is read">Reading the road.</Trans>
         </p>
       )}
-      <button type="button" className={BTN_SECONDARY} onClick={() => setOpen(true)} data-road-guide="">
-        <Trans context="road to launch, open the launch guide">Ask the guide</Trans>
-      </button>
+      {/* Under 1280 wide the guide's own bar sits at the foot of every page, so this door would say it twice. */}
+      <div className="hidden xl:block">
+        <button type="button" className={`${BTN_SECONDARY} w-full`} onClick={() => setOpen(true)} data-road-guide="">
+          <Trans context="road to launch, open the launch guide">Ask the guide</Trans>
+        </button>
+      </div>
       {open ? (
         <Suspense fallback={null}>
           <LaunchGuide open={open} onClose={() => setOpen(false)} launched={!!view?.vote.carried} />

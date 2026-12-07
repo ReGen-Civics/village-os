@@ -5,6 +5,7 @@
  * refused read names its power. Only routes that already exist; where a figure has no read, the row says so.
  */
 import type { Amount, Figure, Read, Source } from "./picture";
+import { moduleOffOf } from "@/lib/moduleOff";
 
 // ── The answers, as far as this file reads them ─────────────────────────────────────────────────────────────────
 
@@ -91,6 +92,8 @@ function sourceOf(read: Read<unknown>, name: MoreReadName): Source {
   if (read.phase === "loading") return { state: "loading" };
   if (read.phase === "ready") return { state: "read", at: read.at };
   if (read.status === 401 || read.status === 403) return { state: "refused", power: MORE_READ_POWER[name], message: read.message };
+  const off = moduleOffOf(read.code ?? read.message, read.module);
+  if (off !== null) return { state: "off", module: off };
   return { state: "unknown", message: read.message };
 }
 const ready = <T,>(r: Read<T>): T | null => (r.phase === "ready" ? r.body : null);

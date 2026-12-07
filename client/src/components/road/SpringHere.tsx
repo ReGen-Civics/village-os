@@ -33,7 +33,7 @@ export default function SpringHere() {
   }, [load]);
 
   return (
-    <div className="sg-world rounded-2xl" data-road-spring="">
+    <div className="sg-world sg-inline rounded-2xl" data-road-spring="">
       <div className="sg-wrap">
         {problem ? <div className="sg-card" role="alert">{problem}</div> : null}
         {!map && !problem ? (

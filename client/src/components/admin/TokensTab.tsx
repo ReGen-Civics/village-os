@@ -31,7 +31,7 @@ import MintDesk from "./MintDesk";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { ModuleLifecycle } from "@shared/modules";
-import { ExampleChip, forgetExamplesCache } from "@/components/ExamplesBanner";
+import { forgetExamplesCache } from "@/components/ExamplesBanner";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import { tokenModule, tokenModuleIsOff, visibleTokens } from "@/components/admin/tokenCatalog";
 import TokenMeaningField from "./TokenMeaningField";
@@ -40,6 +40,11 @@ import { formatTokenAmount } from "@/lib/tokenAmount";
 import { takePrefill } from "@/lib/profilePrefill";
 import { Trans, useLingui } from "@lingui/react/macro";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
+import { ChevronDown } from "lucide-react";
+import { BTN_PRIMARY, CHIP_SOFT, FIELD, LINK_DOOR, TICK } from "@/components/journey/look";
+
+/** A value's label in the stacked rows a phone reads; the table's own header carries it from sm up. */
+const CELL_LABEL = "block text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:hidden";
 
 /**
  * THE ONE PAGE WHERE A TOKEN IS NAMED.
@@ -212,15 +217,21 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
   return (
     <div>
       {handed && (
-        <p className="mb-4 text-sm text-gray-900 bg-amber-50 border border-amber-300 rounded-lg px-3 py-2">
+        <p className="mb-4 text-sm text-foreground bg-notice/10 border border-notice/40 rounded-lg px-3 py-2">
           {handed.found
             ? `The rename box on your recognition token now holds "${handed.name}", from your ReGen Civics profile. Nothing is saved until you save it from the bar at the bottom.`
             : `Your ReGen Civics profile names your recognition token "${handed.name}". No recognition token here can take a new name yet, so nothing was put in a box.`}
         </p>
       )}
       <div className="mb-6">
-        <h2 className="text-xl font-bold text-gray-900"><Trans context="TokensTab, h2">Tokens</Trans></h2>
-        <p className="text-sm text-gray-500 mt-1">
+        <h2 className="text-xl font-bold text-foreground"><Trans context="TokensTab, h2">Tokens</Trans></h2>
+        {/* Three paragraphs of how naming, modules and showing work fold behind one line (admin phone pass, 7 Dec 2026). */}
+        <details className="group mt-1">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-medium text-foreground [&::-webkit-details-marker]:hidden">
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+            <Trans context="TokensTab, the fold over the page's three paragraphs on naming, modules and showing">How naming, modules and showing a token work</Trans>
+          </summary>
+        <p className="text-sm text-muted-foreground mt-1">
           <Trans context="TokensTab, p">Every token this village runs, and the one place any of them is named.
           Renaming one here renames it everywhere it appears, wallet to public
           pages, and no other screen carries a second box for the same name. A
@@ -240,6 +251,7 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
             stop a mint rule from paying. To stop issuance, pause the rule in the Mint.
           </span></Trans>
         </p>
+        </details>
       </div>
       <SaveBar
         count={renaming && renaming.name.trim() !== renamingFrom ? 1 : 0}
@@ -252,9 +264,11 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
       <OrgAccountsPanel password={password} />
       {loading ? <div className="text-center py-12 text-muted-foreground"><Trans context="TokensTab, div">Loading...</Trans></div> : (
         <div className="space-y-6">
-          <div className="border border-gray-200 rounded-xl overflow-hidden">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-left text-xs text-gray-500 uppercase tracking-wide">
+          {/* Under 640px the table becomes stacked rows, each value under its label (admin phone pass, 7 Dec 2026:
+              a 1135px table sat in a 316px box). From sm up it is the table it always was. */}
+          <div className="border border-border rounded-xl overflow-hidden">
+            <table className="block w-full text-sm sm:table">
+              <thead className="hidden bg-muted text-left text-xs text-muted-foreground uppercase tracking-wide sm:table-header-group">
                 <tr>
                   <th className="px-4 py-2.5"><Trans context="TokensTab, th">Token</Trans></th>
                   <th className="px-4 py-2.5"><Trans context="TokensTab, th">Kind</Trans></th>
@@ -264,10 +278,10 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
                   <th className="px-4 py-2.5"><Trans context="TokensTab, th">Issued to date</Trans></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="block sm:table-row-group">
                 {shown.map((t) => (
-                  <tr key={t.slug} className="border-t border-gray-100">
-                    <td className="px-4 py-2.5">
+                  <tr key={t.slug} className="block border-t border-border py-2 first:border-t-0 sm:table-row sm:py-0 sm:first:border-t">
+                    <td className="block px-4 py-1.5 sm:table-cell sm:py-2.5">
                       {renaming && renaming.slug === t.slug ? (
                         <span className="flex items-center gap-1.5">
                           <input
@@ -275,21 +289,21 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
                             onChange={(e) => setRenaming({ slug: t.slug, name: e.target.value })}
                             onKeyDown={(e) => { if (e.key === "Escape") setRenaming(null); }}
                             autoFocus
-                            className="text-sm border border-gray-200 rounded-lg px-2 py-1 w-40"
+                            className="min-h-11 text-sm border border-border bg-background text-foreground rounded-lg px-3 py-2 w-full max-w-60"
                           />
-                          <button onClick={() => setRenaming(null)} className="text-xs text-muted-foreground"><Trans context="TokensTab, button">Cancel</Trans></button>
+                          <button onClick={() => setRenaming(null)} className="inline-flex min-h-11 shrink-0 items-center px-2 text-xs text-muted-foreground"><Trans context="TokensTab, button">Cancel</Trans></button>
                         </span>
                       ) : (
                         <>
-                          <span className="font-medium text-gray-900">{t.name}</span>
-                          {t.isExample && <ExampleChip className="ml-2 align-middle" />}
+                          <span className="font-medium text-foreground">{t.name}</span>
+                          {t.isExample && <span className={`${CHIP_SOFT} ml-2 align-middle`}><Trans context="ExamplesBanner, span">example</Trans></span>}
                           {/* Rename, mint and stock are all refused on a
                               seeded token. Without the chip an example token
                               is indistinguishable from a real one here, which
                               is the registry telling the founder a lie. */}
                           {t.governance === "platform" && !t.isExample && (
                             <button onClick={() => setRenaming({ slug: t.slug, name: t.name })}
-                              className="ml-2 text-xs text-teal-deep underline"><Trans context="TokensTab, button">rename</Trans></button>
+                              className={`${LINK_DOOR} ml-2 text-xs`}><Trans context="TokensTab, button">rename</Trans></button>
                           )}
                           {/* WHAT IT MEANS, in the village's own words (0283).
                               The platform used to write this sentence, and the
@@ -300,11 +314,11 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
                               repeat-protection key in the ledger carries it,
                               so it is the one field here that can never move,
                               and printing it small left that unsaid. */}
-                          <p className="text-[11px] text-muted-foreground mt-0.5 opacity-80">
+                          <p className="text-xs text-muted-foreground mt-0.5 opacity-80">
                             <Trans context="TokensTab, p">slug <span className="font-mono text-muted-foreground">{t.slug}</span>, fixed for good
                           </Trans></p>
                           {tokenModuleIsOff(t, lifecycles) && (
-                            <p className="text-[11px] text-amber-700 mt-0.5">
+                            <p className="text-xs text-notice mt-0.5">
                               <Trans context="TokensTab, p">The {tokenModule(t.slug)} module is off. Members cannot see this
                               token, and every balance in it is still here.
                             </Trans></p>
@@ -312,17 +326,19 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
                         </>
                       )}
                     </td>
-                    <td className="px-4 py-2.5 text-gray-600">{t.kind}</td>
-                    <td className="px-4 py-2.5">
+                    <td className="block px-4 py-1.5 text-muted-foreground sm:table-cell sm:py-2.5"><span className={CELL_LABEL}><Trans context="TokensTab, th">Kind</Trans></span>{t.kind}</td>
+                    <td className="block px-4 py-1.5 sm:table-cell sm:py-2.5">
+                      <span className={CELL_LABEL}><Trans context="TokensTab, th">Where it is minted</Trans></span>
                       <span className={`text-xs px-2 py-0.5 rounded-full ${
                         t.governance === "platform"
-                          ? "bg-teal-deep/10 text-teal-deep"
-                          : "bg-purple-50 text-purple-700 border border-purple-200"
+                          ? "bg-notice/10 text-notice"
+                          : "bg-muted text-muted-foreground border border-border"
                       }`}>
                         {t.governance === "platform" ? "Minted here" : "Base mirror, read only"}
                       </span>
                     </td>
-                    <td className="px-4 py-2.5">
+                    <td className="block px-4 py-1.5 sm:table-cell sm:py-2.5">
+                      <span className={CELL_LABEL}><Trans context="TokensTab, th">Peer transfers</Trans></span>
                       {/* 0092: sending is a switch now, and only on a credit
                           token this platform governs. Recognition shows the
                           reason instead of a control, because a dead switch
@@ -333,10 +349,10 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
                           type="button"
                           onClick={() => setSending(t, !t.transferable)}
                           aria-pressed={!!t.transferable}
-                          className={`min-h-9 text-xs rounded-full px-3 py-1.5 border ${
+                          className={`min-h-11 text-xs rounded-full px-3 py-1.5 border ${
                             t.transferable
-                              ? "bg-teal-deep/10 text-teal-deep border-teal-deep/30"
-                              : "bg-gray-100 text-gray-600 border-gray-300"
+                              ? "bg-notice/10 text-notice border-notice/40"
+                              : "bg-muted text-muted-foreground border-border"
                           }`}
                         >
                           {t.transferable ? "yes" : "no"}
@@ -347,16 +363,17 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-2.5">
+                    <td className="block px-4 py-1.5 sm:table-cell sm:py-2.5">
+                      <span className={CELL_LABEL}><Trans context="TokensTab, th">Shown to members</Trans></span>
                       {t.governance === "platform" && !t.isExample ? (
                         <button
                           type="button"
                           onClick={() => setActive(t, !t.active)}
                           aria-pressed={t.active !== false}
-                          className={`min-h-9 text-xs rounded-full px-3 py-1.5 border ${
+                          className={`min-h-11 text-xs rounded-full px-3 py-1.5 border ${
                             t.active !== false
-                              ? "bg-teal-deep/10 text-teal-deep border-teal-deep/30"
-                              : "bg-gray-100 text-gray-600 border-gray-300"
+                              ? "bg-notice/10 text-notice border-notice/40"
+                              : "bg-muted text-muted-foreground border-border"
                           }`}
                         >
                           {t.active !== false ? "Shown" : "Hidden"}
@@ -369,9 +386,10 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-2.5 text-gray-600">
+                    <td className="block px-4 py-1.5 text-muted-foreground sm:table-cell sm:py-2.5">
+                      <span className={CELL_LABEL}><Trans context="TokensTab, th">Issued to date</Trans></span>
                       {Object.entries(t.issuedBy ?? {}).length === 0
-                        ? <span className="text-gray-500">-</span>
+                        ? <span className="text-muted-foreground">-</span>
                         : Object.entries(t.issuedBy).map(([acct, n]) => (
                             <div key={acct} className="text-xs">
                               <span className="font-mono text-muted-foreground">{acct.replace("sys:", "")}</span>: {formatTokenAmount(Number(n), Number(t.decimals ?? 0))}
@@ -384,29 +402,29 @@ export default function TokensTab({ password, lifecycles }: { password: string; 
             </table>
           </div>
 
-          <div className="border border-gray-200 rounded-xl p-5">
-            <h3 className="font-semibold text-gray-900 mb-1"><Trans context="TokensTab, h3">Create a platform token</Trans></h3>
-            <p className="text-xs text-gray-500 mb-3">
+          <div className="border border-border rounded-xl p-5">
+            <h3 className="font-semibold text-foreground mb-1"><Trans context="TokensTab, h3">Create a platform token</Trans></h3>
+            <p className="text-xs text-muted-foreground mb-3">
               <Trans context="TokensTab, p">Name tokens as you enable modules: stay credits, library credits, event
               tickets. The slug is permanent: history is never re-denominated.
             </Trans></p>
             <div className="flex flex-wrap items-center gap-2">
               <input value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                placeholder={t({ message: "slug (e.g. stay-credits)", context: "TokensTab, placeholder" })} className="text-sm border border-gray-200 rounded-lg px-3 py-2 font-mono w-48" />
+                placeholder={t({ message: "slug (e.g. stay-credits)", context: "TokensTab, placeholder" })} className={`${FIELD} text-sm font-mono sm:w-48`} />
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder={t({ message: "Display name", context: "TokensTab, placeholder" })} className="text-sm border border-gray-200 rounded-lg px-3 py-2 w-48" />
+                placeholder={t({ message: "Display name", context: "TokensTab, placeholder" })} className={`${FIELD} text-sm sm:w-48`} />
               <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}
-                className="text-sm border border-gray-200 rounded-lg px-2 py-2 bg-white">
+                className={`${FIELD} text-sm sm:w-auto`}>
                 <option value="credit">credit</option>
                 <option value="recognition">recognition</option>
               </select>
-              <label className="text-xs text-gray-600 flex items-center gap-1.5">
-                <input type="checkbox" checked={form.transferable}
+              <label className="min-h-11 text-sm text-muted-foreground flex items-center gap-2">
+                <input type="checkbox" className={TICK} checked={form.transferable}
                   onChange={(e) => setForm({ ...form, transferable: e.target.checked })} />
                 members may send it
               </label>
               <button onClick={create} disabled={!form.slug || !form.name}
-                className="text-sm bg-teal-deep text-white rounded-lg px-4 py-2 font-medium disabled:opacity-40">
+                className={BTN_PRIMARY}>
                 <Trans context="TokensTab, button">Create
               </Trans></button>
             </div>

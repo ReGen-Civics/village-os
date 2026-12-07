@@ -12,7 +12,7 @@
 import { Suspense } from "react";
 import { Trans } from "@lingui/react/macro";
 import { Route, Router, useLocation } from "wouter";
-import type { outsideOf } from "./outsideAddress";
+import { titleRepeatsHeader, type outsideOf } from "./outsideAddress";
 import { OUTSIDE_PAGE_LOADERS } from "./pageLoaders";
 import "./gardenOutside.css";
 
@@ -32,7 +32,7 @@ export default function OutsideInGarden({ open }: { open: NonNullable<ReturnType
   const searchHook = () => open.search;
   return (
     <div data-garden-outside="">
-      <div data-garden-outside-page="">
+      <div data-garden-outside-page="" data-garden-outside-named={titleRepeatsHeader(pattern) ? "" : undefined}>
         <Router hook={hook} searchHook={searchHook}>
           <Suspense fallback={null}>
             <Route path={pattern} component={Page} />

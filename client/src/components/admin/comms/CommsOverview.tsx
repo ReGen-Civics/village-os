@@ -25,6 +25,8 @@ import { EMAIL_KINDS, MESSAGE_STATUSES, type EmailKind, type MessageStatus } fro
 import { refusal } from "@/components/admin/adminApi";
 import { commsCall, whenOf, type OverviewPayload } from "./commsSettingsApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ChevronDown } from "lucide-react";
+import { LINK_DOOR } from "@/components/journey/look";
 
 const KIND_LABEL: Record<EmailKind, string> = {
   essential: "Asked for (password links, confirmations)",
@@ -141,14 +143,21 @@ export default function CommsOverview({ password }: { password: string }) {
           <p className="text-sm font-semibold text-amber-900">
             <Trans context="CommsOverview, p">Setup is not finished: {setup.done} of {setup.total} required steps done.
           </Trans></p>
-          <ul className="list-disc pl-5 text-sm text-amber-900 mt-2 space-y-1">
-            {setup.open.map((o) => (
-              <li key={o.key}>
-                {o.label}. {o.fix}
-              </li>
-            ))}
-          </ul>
-          <a href="/admin?tab=comms-settings" className="inline-block mt-3 text-sm font-medium text-teal-deep underline">
+          {/* The steps are Comms Settings' own checklist: here they stay folded, so the page says them once. */}
+          <details className="group mt-1" data-comms-setup-steps="">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-medium text-amber-900 [&::-webkit-details-marker]:hidden">
+              <Trans context="CommsOverview, the fold that holds the setup steps still open">Show the steps left</Trans>
+              <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <ul className="list-disc pl-5 text-sm text-amber-900 space-y-1">
+              {setup.open.map((o) => (
+                <li key={o.key}>
+                  {o.label}. {o.fix}
+                </li>
+              ))}
+            </ul>
+          </details>
+          <a href="/admin?tab=comms-settings" className={`${LINK_DOOR} text-sm`}>
             <Trans context="CommsOverview, a">Open Comms Settings
           </Trans></a>
         </div>
@@ -227,7 +236,7 @@ export default function CommsOverview({ password }: { password: string }) {
         </Trans></h3>
         <ul className="divide-y divide-gray-100 border border-gray-200 rounded-xl bg-white">
           {data.journeys.map((j) => (
-            <li key={j.key} className="px-4 py-2 text-sm flex flex-wrap items-center justify-between gap-2">
+            <li key={j.key} className="px-4 py-2 text-sm flex flex-col gap-0.5">
               <span className="text-gray-900">{journeyName(j.key)}</span>
               <span className="text-gray-600">
                 <Trans context="CommsOverview, span">{j.state === "on" ? "On" : "Off"}
@@ -259,7 +268,7 @@ export default function CommsOverview({ password }: { password: string }) {
             ))}
           </ul>
         )}
-        <a href="/admin?tab=comms-sent" className="inline-block mt-2 text-sm text-teal-deep underline">
+        <a href="/admin?tab=comms-sent" className={`${LINK_DOOR} mt-2 text-sm`}>
           <Trans context="CommsOverview, a">Every email is in Sent mail
         </Trans></a>
       </section>

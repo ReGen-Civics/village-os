@@ -348,11 +348,24 @@ export default function WordsEditor({
         ).join(" ")
       : "";
   const places = msgs.length;
-  const onlyPlace = (n: number) =>
-    t({
-      message: `Only place ${n}`,
-      context: "edit words: change just one of the places the words appear in",
-    });
+  /**
+   * Each place is named by its message's note, written beside it in the code ("quests page: the hero's subtitle"), so the
+   * person can tell which one they mean; a message with no note keeps its number alone. Before 7 Dec 2026 the places were
+   * only numbered, and nothing said which number was which.
+   */
+  const onlyPlace = (n: number, note: string) => {
+    const where = note.trim();
+    return where
+      ? t({
+          message: `Only place ${n}: ${where}`,
+          context:
+            "edit words: change just one of the places the words appear in; after the colon, the note that says where it shows",
+        })
+      : t({
+          message: `Only place ${n}`,
+          context: "edit words: change just one of the places the words appear in",
+        });
+  };
   const screens = shown?.screens ?? 0;
   const hasChange =
     !!shown &&
@@ -392,7 +405,7 @@ export default function WordsEditor({
       data-words-editor=""
       data-scene=""
       style={place}
-      className={`sheet-night fixed z-[71] overflow-y-auto border border-border bg-background p-4 shadow-sm ${
+      className={`sheet-night pointer-events-auto fixed z-[111] overflow-y-auto border border-border bg-background p-4 shadow-sm ${
         wide
           ? "max-h-[min(34rem,calc(100vh-1rem))] rounded-2xl"
           : "inset-x-0 bottom-0 max-h-[min(80vh,calc(var(--vvh,100vh)-1rem))] rounded-t-2xl"
@@ -632,7 +645,7 @@ export default function WordsEditor({
                     onChange={() => setWhich(i)}
                     className="size-5 accent-notice"
                   />
-                  {onlyPlace(i + 1)}
+                  {onlyPlace(i + 1, m.context)}
                 </label>
               ))}
             </fieldset>

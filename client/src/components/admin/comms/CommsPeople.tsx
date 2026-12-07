@@ -19,6 +19,8 @@ import type { MessageStatus, PermissionBasis, PermissionKind, SkipReason, Suppre
 import { KIND_WORDS } from "@shared/comms/preferences";
 import { API_BASE, authHeaders, refusal } from "../adminApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { KitFace } from "@/components/kit/KitPieces";
+import { BTN_PRIMARY, BTN_SECONDARY } from "@/components/journey/look";
 
 interface PersonRow {
   id: string;
@@ -237,8 +239,9 @@ export default function CommsPeople({ password }: { password: string }) {
         </Trans></p>
       </div>
 
+      {/* On a phone the field takes the whole width and the two presses sit under it. */}
       <form
-        className="flex flex-wrap gap-2"
+        className="flex flex-col gap-2 sm:flex-row sm:flex-wrap"
         onSubmit={(e) => {
           e.preventDefault();
           setOffset(0);
@@ -250,14 +253,16 @@ export default function CommsPeople({ password }: { password: string }) {
           onChange={(e) => setQ(e.target.value)}
           aria-label={t({ message: "Search by address or name", context: "CommsPeople, aria-label" })}
           placeholder={t({ message: "Search by address or name", context: "CommsPeople, placeholder" })}
-          className="flex-1 min-w-48 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white text-gray-900"
+          className="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 sm:w-auto sm:min-w-48 sm:flex-1"
         />
-        <button type="submit" className="px-4 py-2 rounded-lg bg-gray-900 text-white text-sm font-medium">
-          <Trans context="CommsPeople, button">Search
-        </Trans></button>
-        <button type="button" onClick={() => void downloadCsv()} className="px-4 py-2 rounded-lg border border-gray-300 bg-white text-sm text-gray-700">
-          <Trans context="CommsPeople, button">Download CSV
-        </Trans></button>
+        <div className="flex flex-wrap gap-2">
+          <button type="submit" className={BTN_PRIMARY}>
+            <Trans context="CommsPeople, button">Search
+          </Trans></button>
+          <button type="button" onClick={() => void downloadCsv()} className={BTN_SECONDARY}>
+            <Trans context="CommsPeople, button">Download CSV
+          </Trans></button>
+        </div>
       </form>
 
       {listError && (
@@ -271,45 +276,62 @@ export default function CommsPeople({ password }: { password: string }) {
       )}
 
       {rows && rows.length > 0 && (
-        <div className="overflow-x-auto border border-gray-200 rounded-xl bg-white">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-left text-gray-600">
-              <tr>
-                <th className="px-3 py-2 font-medium"><Trans context="CommsPeople, th">Address</Trans></th>
-                <th className="px-3 py-2 font-medium"><Trans context="CommsPeople, th">Name</Trans></th>
-                <th className="px-3 py-2 font-medium"><Trans context="CommsPeople, th">First met</Trans></th>
-                <th className="px-3 py-2 font-medium"><Trans context="CommsPeople, th">Emails</Trans></th>
-                <th className="px-3 py-2 font-medium"><Trans context="CommsPeople, th">Stopped</Trans></th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className={`border-t border-gray-100 ${openId === r.id ? "bg-gray-50" : ""}`}>
-                  <td className="px-3 py-2">
-                    <button type="button" className="text-left text-gray-900 underline underline-offset-2" onClick={() => setOpenId(r.id)}>
+        // One list: under 640px each person is a stacked row with their initials and a label before each value; from
+        // 640px up the same rows line up under the header as a table.
+        <div className="rounded-xl border border-gray-200 bg-white" data-comms-people="">
+          <div className="hidden grid-cols-1 gap-3 bg-gray-50 px-3 py-2 text-left text-sm font-medium text-gray-600 sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1.5fr)_4.5rem_minmax(0,1fr)]" aria-hidden="true">
+            <span><Trans context="CommsPeople, th">Address</Trans></span>
+            <span><Trans context="CommsPeople, th">Name</Trans></span>
+            <span><Trans context="CommsPeople, th">First met</Trans></span>
+            <span><Trans context="CommsPeople, th">Emails</Trans></span>
+            <span><Trans context="CommsPeople, th">Stopped</Trans></span>
+          </div>
+          <ul>
+            {rows.map((r) => (
+              <li
+                key={r.id}
+                className={`flex grid-cols-1 gap-3 border-t border-gray-100 px-3 py-2 text-sm first:border-t-0 sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1.5fr)_4.5rem_minmax(0,1fr)] sm:items-center sm:first:border-t ${openId === r.id ? "bg-gray-50" : ""}`}
+                data-comms-person={r.id}
+              >
+                <KitFace name={r.name || r.email} size={40} className="mt-1 shrink-0 sm:hidden" />
+                <div className="min-w-0 flex-1 space-y-1 sm:contents">
+                  {r.name ? <p className="font-semibold text-gray-900 sm:hidden">{r.name}</p> : null}
+                  <div className="min-w-0">
+                    <button type="button" className="inline-flex min-h-11 max-w-full items-center text-left text-gray-900 underline underline-offset-2 [overflow-wrap:anywhere]" onClick={() => setOpenId(r.id)}>
                       {r.email}
                     </button>
                     {r.userId && <span className="ml-2 text-xs text-gray-500"><Trans context="CommsPeople, span">member</Trans></span>}
-                  </td>
-                  <td className="px-3 py-2 text-gray-700">{r.name ?? ""}</td>
-                  <td className="px-3 py-2 text-gray-500">
+                  </div>
+                  <p className="hidden min-w-0 text-gray-700 sm:block">{r.name ?? ""}</p>
+                  <p className="min-w-0 text-gray-500">
+                    <span className="sm:hidden"><Trans context="CommsPeople, a label before the value on a phone">First met:</Trans> </span>
                     {r.firstSource}, {day(r.createdAt)}
-                  </td>
-                  <td className="px-3 py-2 text-gray-700">{r.messages}</td>
-                  <td className="px-3 py-2 text-gray-700">{r.suppression ? words(SUPPRESSION_WORDS, r.suppression) : ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="flex items-center justify-between px-3 py-2 border-t border-gray-100 text-xs text-gray-500">
+                  </p>
+                  <p className="text-gray-700">
+                    <span className="sm:hidden"><Trans context="CommsPeople, a label before the value on a phone">Emails:</Trans> </span>
+                    {r.messages}
+                  </p>
+                  {r.suppression ? (
+                    <p className="text-gray-700">
+                      <span className="sm:hidden"><Trans context="CommsPeople, a label before the value on a phone">Stopped:</Trans> </span>
+                      {words(SUPPRESSION_WORDS, r.suppression)}
+                    </p>
+                  ) : (
+                    <span className="hidden sm:block" />
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 px-3 py-2 text-sm text-gray-500">
             <span>
               <Trans context="CommsPeople, span">{offset + 1} to {offset + rows.length} of {total}</Trans>
             </span>
             <span className="flex gap-2">
-              <button type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))} className="px-2 py-1 border border-gray-300 rounded disabled:opacity-40">
+              <button type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))} className={BTN_SECONDARY}>
                 <Trans context="CommsPeople, button">Previous
               </Trans></button>
-              <button type="button" disabled={offset + rows.length >= total} onClick={() => setOffset(offset + PAGE)} className="px-2 py-1 border border-gray-300 rounded disabled:opacity-40">
+              <button type="button" disabled={offset + rows.length >= total} onClick={() => setOffset(offset + PAGE)} className={BTN_SECONDARY}>
                 <Trans context="CommsPeople, button">Next
               </Trans></button>
             </span>

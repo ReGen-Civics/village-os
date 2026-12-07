@@ -539,6 +539,42 @@ export async function gatheringChoices(pool: Pool, limit = 60): Promise<Gatherin
   return rows.map((r) => ({ id: String(r.id), title: String(r.title), startsAt: String(r.starts) }));
 }
 
+/**
+ * The size of each path's group: how many are walking it now. A size, never who a letter reaches: the check counts
+ * only those who said yes to letters.
+ */
+export async function pathSizes(pool: Pool): Promise<Map<string, number>> {
+  const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: the path table, active walkers counted per path by its index
+    "SELECT path_id, COUNT(DISTINCT person_key) AS n FROM path_enrollments WHERE village_id = ? AND state = 'active' GROUP BY path_id",
+    [VILLAGE],
+  );
+  return new Map(rows.map((r) => [String(r.path_id), Number(r.n)]));
+}
+
+/**
+ * The size of each gathering's group, by the rule a gathering audience uses (`attendeesOf`): how many were marked as
+ * having come, or, where nobody was marked, how many said yes. `came` says which.
+ */
+export async function gatheringSizes(pool: Pool, eventIds: readonly string[]): Promise<Map<string, { size: number; came: boolean }>> {
+  const out = new Map<string, { size: number; came: boolean }>();
+  if (eventIds.length === 0) return out;
+  const marks = eventIds.map(() => "?").join(", ");
+  const [came] = await pool.query<RowDataPacket[]>( // module-review-ok: attendance marks counted per gathering, for the gatherings listed
+    `SELECT event_id, COUNT(DISTINCT CASE WHEN status = 'came' THEN person_key END) AS n FROM event_attendance WHERE event_id IN (${marks}) GROUP BY event_id`,
+    [...eventIds],
+  );
+  for (const r of came) out.set(String(r.event_id), { size: Number(r.n), came: true });
+  const unmarked = eventIds.filter((id) => !out.has(id));
+  if (unmarked.length === 0) return out;
+  const [going] = await pool.query<RowDataPacket[]>( // module-review-ok: yes answers counted per gathering, for the gatherings with no marks
+    `SELECT event_id, COUNT(DISTINCT user_id) AS n FROM event_rsvps WHERE status = 'going' AND event_id IN (${unmarked.map(() => "?").join(", ")}) GROUP BY event_id`,
+    [...unmarked],
+  );
+  const yes = new Map(going.map((r) => [String(r.event_id), Number(r.n)]));
+  for (const id of unmarked) out.set(id, { size: yes.get(id) ?? 0, came: false });
+  return out;
+}
+
 /** One gathering's title, or null. */
 export async function gatheringTitle(pool: Pool, eventId: string): Promise<string | null> {
   const [rows] = await pool.query<RowDataPacket[]>( // module-review-ok: one gathering's title by its primary key

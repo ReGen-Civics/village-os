@@ -21,8 +21,9 @@
  * Nothing here fetches, and nothing here knows how she is wired (./guideSeat.ts is where the two sides meet).
  */
 import { useEffect } from "react";
+import { Trans } from "@lingui/react/macro";
 import { LensToggle, useGardenDock, useGardenLens, type GardenDockState } from "@/components/admin/garden";
-import { offerGuideSeat, setGuideSlot, useGuidePresent } from "./guideSeat";
+import { moveGuideSeat, offerGuideSeat, setGuideSlot, useGuidePresent, useGuideSeatState } from "./guideSeat";
 
 /**
  * Where the frame should draw her: this person's own choice (closed, docked, expanded) while the village's dock is
@@ -39,9 +40,31 @@ export function useGuideInGarden(opts: { firstEvening?: boolean } = {}): GardenD
   return present ? dock.state : "closed";
 }
 
-/** What to pass as the frame's `dock`: her place, which the host fills. It takes the slot's whole width and height. */
+/**
+ * What to pass as the frame's `dock`: her place, which the host fills. It takes the slot's whole width and height.
+ *
+ * WHILE SHE IS CLOSED (mobile audit, 7 Dec 2026). In the side panel her slot stays drawn when her own close button has
+ * shut her, and the host draws nothing into it, so the panel showed an empty box with no way back. Her choice is kept in
+ * the browser, so a phone where she was once closed showed that empty box on every visit. One press opens her again.
+ */
 export function GuideSlot() {
-  return <div ref={setGuideSlot} data-guide-slot="" className="h-full min-h-0" />;
+  const seat = useGuideSeatState();
+  const present = useGuidePresent();
+  return (
+    <>
+      {present && seat === "closed" ? (
+        <button
+          type="button"
+          onClick={() => moveGuideSeat("docked")}
+          data-guide-reopen=""
+          className="inline-flex min-h-[44px] items-center self-start rounded-lg border border-border px-3 text-sm font-medium text-foreground"
+        >
+          <Trans context="admin garden side panel, opens the guide again after she was closed">Open the guide</Trans>
+        </button>
+      ) : null}
+      <div ref={setGuideSlot} data-guide-slot="" className="h-full min-h-0" />
+    </>
+  );
 }
 
 /**

@@ -53,7 +53,7 @@ import { inboxHeaders as headers, searchWithTags, tagsOf, useReviewInbox, type I
  * address lands on this view (client/src/lib/proposalsFold.ts). A chunk of its own, read only when the view is opened.
  */
 const ProposalsDesk = lazy(() => import("@/pages/ProposedChanges").then((m) => ({ default: m.ProposalsDesk })));
-/** As wide as the desk was on its own page, centred on this page's column. */
+/** As wide as the desk was on its own page, centred on this page's column. In a place (the Fire) it keeps the place's column, so its edges line up with every other block there. */
 const WIDE = "relative left-1/2 w-[min(72rem,calc(100vw-2rem))] -translate-x-1/2";
 
 type View = "waiting" | "held" | "decided" | "batches";
@@ -211,15 +211,21 @@ export function AdminReviewBody({ base = "/admin/review", inPlace = false, arran
   /** A kind's number as the page says it: the server's count, or "unknown" when its queue did not load. */
   const countOf = (g: InboxGroup) => (g.count === null ? unknownWord : String(g.count));
 
-  /** One kind's section of the list; inside an arrangement its heading sits one level under the group's. */
-  const kind = (g: InboxGroup) => {
+  /**
+   * One kind's section of the list; inside an arrangement its heading sits one level under the group's, drawn smaller.
+   * `alone`: the only kind in its group. A heading there that would carry no number (a kind listed apart, in a place)
+   * says only what the group's own heading already says, so it is kept for a screen reader and not drawn.
+   */
+  const kind = (g: InboxGroup, alone = false) => {
     const KindHeading = arrange ? "h3" : "h2";
                   const { source: s, items } = g;
+                  const quietHeading = !!arrange && alone && inPlace && LISTED_NOT_COUNTED.includes(s) && !g.blocked && g.count !== null;
+                  const headingClass = quietHeading ? "sr-only" : arrange ? "font-display text-lg font-bold text-card-foreground" : H2;
                   // The connector's cards are its own read, whole: its number here is that read's when the list's is unknown.
                   if (s === "connector" && desk.state === "ok") return <ConnectorWaiting key={s} desk={desk} title={titles[s]} count={g.count ?? desk.changes.length} found={foundIds} />;
                   return (
                     <section key={s} className="space-y-3" aria-labelledby={`review-${s}`} data-testid={`kind-${s}`}>
-                      <KindHeading id={`review-${s}`} className={H2}>
+                      <KindHeading id={`review-${s}`} className={headingClass} data-review-kind-heading={quietHeading ? "quiet" : "shown"}>
                         {titles[s]}
                         {" "}
                         {inPlace && LISTED_NOT_COUNTED.includes(s) ? null : <span className={`${CHIP_SOFT} ml-1 align-middle`} data-testid={`count-${s}`}>{countOf(g)}</span>}
@@ -287,7 +293,7 @@ export function AdminReviewBody({ base = "/admin/review", inPlace = false, arran
             <section key={G.key} className="space-y-4" aria-labelledby={`review-group-${G.key}`} data-review-group={G.key}>
               <h2 id={`review-group-${G.key}`} className={H2}>{G.title}</h2>
               <p className={HINT}>{G.line}</p>
-              {inG.map(kind)}
+              {inG.map((g) => kind(g, inG.length === 1))}
             </section>
           );
         })}
@@ -434,7 +440,7 @@ export function AdminReviewBody({ base = "/admin/review", inPlace = false, arran
           {answer && !forbidden && view === "held" && mayDecide ? <HeldList desk={desk} /> : null}
 
           {answer && !forbidden && view === "batches" && mayDecide ? (
-            <div className={WIDE} data-testid="batches-view">
+            <div className={inPlace ? "min-w-0" : WIDE} data-testid="batches-view">
               <Suspense
                 fallback={
                   <p className={HINT}>
@@ -522,7 +528,7 @@ export function AdminReviewBody({ base = "/admin/review", inPlace = false, arran
                   {notice}
                 </p>
               ) : null}
-              {arrange ? arranged(groups.filter((g) => !tags.length || tags.includes(g.source))) : groups.filter((g) => !tags.length || tags.includes(g.source)).map(kind)}
+              {arrange ? arranged(groups.filter((g) => !tags.length || tags.includes(g.source))) : groups.filter((g) => !tags.length || tags.includes(g.source)).map((g) => kind(g))}
             </div>
           ) : null}
         </div>

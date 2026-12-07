@@ -85,6 +85,19 @@ export async function removeDraft(pool: Pool, fileDir: string | undefined, id: s
   await store.deleteDraft(pool, id);
 }
 
+/** The private root the routes were registered with, so a delete that starts elsewhere takes the files too. */
+let registeredFileDir: string | undefined;
+
+/**
+ * Every draft saved under one address goes, with its files ("delete my data", server/lib/forgetVisitorAddress.ts).
+ * Returns how many. A folder this cannot reach goes with the next cleanup, which removes any folder whose row is gone.
+ */
+export async function forgetDraftsAt(pool: Pool, emailKey: string, fileDir: string | undefined = registeredFileDir): Promise<number> {
+  const ids = await store.draftIdsAt(pool, emailKey);
+  for (const id of ids) await removeDraft(pool, fileDir, id);
+  return ids.length;
+}
+
 /**
  * THE CLEANUP (idempotent): every draft last saved more than DRAFT_KEEP_DAYS ago goes with its files, and any
  * draft folder whose row is gone goes too. Running it twice deletes nothing the first run left. Returns a line.
@@ -112,6 +125,7 @@ export async function cleanupDrafts(pool: Pool, fileDir: string | undefined, at:
 }
 
 export function registerApplicationDraftRoutes(app: Express, d: DraftDeps): void {
+  registeredFileDir = d.fileDir;
   const limited = (req: Request, bucket: string, max: number) => d.overLimit(`application-draft:${bucket}:${d.connectionKey(req)}`, max, DRAFT_LIMITS.windowMs);
   /** The draft a token names, while it is still kept; null for an unknown, malformed or expired token. */
   const byToken = async (token: unknown) => {

@@ -143,4 +143,13 @@ describe("as a visitor", () => {
     expect(container.querySelector("iframe")).toBeNull();
     expect(container.textContent).toMatch(/Each link opens the page as you, signed in/);
   });
+
+  it("says why a page is not there, never just not found (admin phone pass, 7 Dec 2026)", () => {
+    config = { brochurePages: false, brochureHidden: ["/housing"], brochureOpen: [] };
+    const { container } = draw("visitor");
+    expect(container.querySelector('[data-stage-visitor-row="/housing"]')?.textContent).toMatch(/hidden by its own switch/);
+    // Control: a page whose own switch is on is hidden with the story pages, the other reason.
+    expect(container.querySelector('[data-stage-visitor-row="/team"]')?.textContent).toMatch(/hidden with the story pages/);
+    expect(container.textContent).not.toMatch(/not found/);
+  });
 });

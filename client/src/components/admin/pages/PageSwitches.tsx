@@ -131,7 +131,7 @@ export function BrochureSwitch({ switches }: { switches: BrochureSwitches }) {
         type="button"
         onClick={() => setMaster(!on)}
         disabled={busy}
-        className="shrink-0 px-3 py-1.5 text-xs font-medium border border-teal-deep text-teal-deep rounded-lg hover:bg-teal-deep/5 disabled:opacity-50"
+        className="shrink-0 min-h-11 px-3 py-1.5 text-xs font-medium border border-teal-deep text-teal-deep rounded-lg hover:bg-teal-deep/5 disabled:opacity-50"
       >
         {busy ? "Saving..." : on ? "Hide them" : "Show them"}
       </button>

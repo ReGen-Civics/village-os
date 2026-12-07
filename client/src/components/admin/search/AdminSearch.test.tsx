@@ -48,6 +48,22 @@ const open = async () => {
 };
 
 describe("Admin search", () => {
+  it("as a field (the garden's side panel), shows its words at every width; the header's button keeps them for sm and up (mobile audit, 7 Dec 2026)", () => {
+    const { container, unmount } = render(<AdminSearch password="pw" groups={GROUPS} field />);
+    const button = screen.getByRole("button", { name: "Search Admin" });
+    expect(button.hasAttribute("data-admin-search-field")).toBe(true);
+    expect(button.className).toContain("w-full");
+    const words = Array.from(button.querySelectorAll("span")).find((el) => el.textContent === "Search Admin")!;
+    expect(words.className.split(/\s+/)).not.toContain("hidden");
+    unmount();
+    // CONTROL: the header's button, where a phone draws the magnifier alone.
+    render(<AdminSearch password="pw" groups={GROUPS} />);
+    const plain = screen.getByRole("button", { name: "Search Admin" });
+    expect(plain.hasAttribute("data-admin-search-field")).toBe(false);
+    expect(Array.from(plain.querySelectorAll("span")).find((el) => el.textContent === "Search Admin")!.className.split(/\s+/)).toContain("hidden");
+    expect(container).toBeTruthy();
+  });
+
   it("'mail settings' then Enter lands on Mail settings with Send me a test as the control to focus", async () => {
     render(<AdminSearch password="pw" groups={GROUPS} />);
     const dialog = await open();

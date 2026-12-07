@@ -19,4 +19,18 @@ describe("what is this", () => {
     await userEvent.click(screen.getByRole("button", { name: "What is this?" }));
     expect(screen.getByText(/Requests people sent/)).toBeTruthy();
   });
+
+  it("in the garden it is one quiet line: one button, no tour, and the same answer", async () => {
+    render(<AdminHelp tab="submissions" quiet />);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Show the tour" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "What is this room?" }));
+    expect(screen.getByText(/Requests people sent/)).toBeTruthy();
+  });
+
+  it("outside the garden it keeps both buttons (the control)", () => {
+    render(<AdminHelp tab="submissions" />);
+    expect(screen.getByRole("button", { name: "What is this?" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show the tour" })).toBeTruthy();
+  });
 });

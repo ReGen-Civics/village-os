@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import MoonGlyph from "@/components/calendar/MoonGlyph";
-import { HINT, LABEL, LINK, TILE } from "@/components/journey/look";
+import { HINT, LABEL, LINK_DOOR, TILE } from "@/components/journey/look";
 import { FORK_RUNBOOK_URL } from "@shared/launchRequirements";
 import { moonPhase } from "@shared/lunar";
 import type { SeedJar, SeedVaultCopy, SeedVaultView } from "@shared/seedVault";
@@ -62,11 +62,11 @@ function Jar({ jar, when }: { jar: SeedJar; when: (iso: string) => string }) {
         </p>
       ) : null}
       {jar.runUrl && !kept ? (
-        <a href={jar.runUrl} className={LINK} target="_blank" rel="noreferrer">
+        <a href={jar.runUrl} className={LINK_DOOR} target="_blank" rel="noreferrer">
           <Trans context="seed vault, the link to the backup job's run log">Open the run log</Trans>
         </a>
       ) : jar.silent ? (
-        <a href={RUNBOOK_HEARTBEAT} className={LINK} target="_blank" rel="noreferrer">
+        <a href={RUNBOOK_HEARTBEAT} className={LINK_DOOR} target="_blank" rel="noreferrer">
           <Trans context="seed vault, the link to the runbook section on heartbeats">The heartbeat steps</Trans>
         </a>
       ) : null}

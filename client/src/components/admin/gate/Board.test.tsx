@@ -196,6 +196,24 @@ describe("the one board's tabs and the Roles tab's sections (the lead, 30 Nov 20
     expect(container.querySelector('[data-gate-role-section="Community Steward"] [data-gate-role-yours]')).toBeNull();
     expect(container.querySelector('[data-gate-role-section=""] h4')?.textContent).toContain("No role named");
   });
+
+  it("a card in a role's section leaves that role out of its own lines and leads with the person's initials (the admin phone pass)", async () => {
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const card = (role: string, ref: string) => container.querySelector(`[data-gate-role-section="${role}"] [data-gate-card="${ref}"]`) as HTMLElement;
+    // Cy names one role: in its section the card says it nowhere but the heading.
+    expect(card("Operations Steward", "op-p3").querySelector("[data-gate-card-roles]")).toBeNull();
+    // Ana names two: each section's card names the other one.
+    expect(card("Operations Steward", "op-p1").querySelector("[data-gate-card-roles]")?.textContent).toBe("Also proposing for Community Steward");
+    expect(card("Community Steward", "op-p1").querySelector("[data-gate-card-roles]")?.textContent).toBe("Also proposing for Operations Steward");
+    // The face: their initials, read once by the name beside it.
+    const face = card("Operations Steward", "op-p3").querySelector('.gate-card-head [data-kit-face="initials"]');
+    expect(face?.textContent).toBe("CL");
+    expect(face?.getAttribute("aria-hidden")).toBe("true");
+    // The control: on the kanban, out of any role's section, the card says every role it names.
+    fireEvent.click(container.querySelector('[data-gate-board-view="kanban"]')!);
+    expect(container.querySelector('[data-gate-board] [data-gate-card="op-p1"] [data-gate-card-roles]')?.textContent).toBe("Operations Steward and Community Steward");
+  });
 });
 
 describe("the Ventures tab (the lead, 30 Nov 2026)", () => {
@@ -739,6 +757,27 @@ describe("people's votes, comments and the step's tag", () => {
     await screen.findByText("Cy Late");
     expect((again.container.querySelector("[data-gate-explain]") as HTMLDetailsElement).open).toBe(false);
     window.localStorage.removeItem("gate-board-explained");
+  });
+
+  it("on a phone the explanation starts folded even on a first read, and folding nothing marks it read (the admin phone pass)", async () => {
+    window.localStorage.removeItem("gate-board-explained");
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: {} });
+    const asked: string[] = [];
+    vi.stubGlobal("matchMedia", (query: string) => {
+      asked.push(query);
+      return { matches: query === "(max-width: 639px)", media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false };
+    });
+    const phone = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    expect((phone.container.querySelector("[data-gate-explain]") as HTMLDetailsElement).open).toBe(false);
+    expect(asked).toContain("(max-width: 639px)");
+    expect(window.localStorage.getItem("gate-board-explained")).toBeNull();
+    phone.unmount();
+    // The control: a wide screen on a first read still opens it, as before.
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false }));
+    const wide = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    expect((wide.container.querySelector("[data-gate-explain]") as HTMLDetailsElement).open).toBe(true);
   });
 
   it("FILTERS A PERSON CHOOSES (the lead, 30 Nov 2026): all off to start; a filter only hides, keeps the votes' order, says how many, and clears", async () => {

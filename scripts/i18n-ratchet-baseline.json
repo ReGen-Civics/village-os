@@ -1,7 +1,7 @@
 {
   "client/src/components/CashOwedPanel.tsx": 1,
   "client/src/components/CirclesMiniMap.tsx": 4,
-  "client/src/components/EventsAdminPanel.tsx": 8,
+  "client/src/components/EventsAdminPanel.tsx": 6,
   "client/src/components/GameDashboard.tsx": 1,
   "client/src/components/HousingAdminPanel.tsx": 2,
   "client/src/components/LookPanel.tsx": 2,
@@ -35,7 +35,7 @@
   "client/src/components/admin/HandoverTab.tsx": 3,
   "client/src/components/admin/HomeBase.tsx": 1,
   "client/src/components/admin/HyphaModulePanel.tsx": 6,
-  "client/src/components/admin/LandTab.tsx": 5,
+  "client/src/components/admin/LandTab.tsx": 4,
   "client/src/components/admin/MapChipsPanel.tsx": 12,
   "client/src/components/admin/MapVocabularyPanel.tsx": 2,
   "client/src/components/admin/ModuleConfigPanels.tsx": 13,
