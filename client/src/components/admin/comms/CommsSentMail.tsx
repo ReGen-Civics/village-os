@@ -23,6 +23,9 @@ import { toast } from "sonner";
 import type { EmailKind, MessageStatus, SkipReason } from "@shared/comms/kinds";
 import { EMAIL_KINDS, MESSAGE_STATUSES } from "@shared/comms/kinds";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
+import { BTN_PRIMARY, BTN_SECONDARY } from "@/components/journey/look";
+import { PhoneFilter } from "@/components/admin/store/PhoneFilter";
+import { whenOfIso } from "./commsSettingsApi";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 interface MessageRow {
@@ -144,7 +147,8 @@ const SKIP_LABEL: Record<SkipReason, string> = {
   duplicate: "the same email had already been written",
 };
 
-const at = (iso: string | null): string => (iso ? new Date(iso).toLocaleString() : "");
+/** The same day and time as the Tower's record writes them ("7 Dec 2026, 14:05"). */
+const at = (iso: string | null): string => whenOfIso(iso);
 
 function StatusBadge({ status }: { status: MessageStatus }) {
   // self-start: on a phone the row is a column, and a column stretches its
@@ -264,10 +268,9 @@ export default function CommsSentMail({ password }: { password: string }) {
   };
 
   const pages = list ? Math.max(1, Math.ceil(list.total / list.pageSize)) : 1;
-  const field = "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900";
+  const field = "min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900";
   const label = "mb-1 block text-xs font-medium text-gray-700";
-  const button =
-    "rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50";
+  const button = BTN_SECONDARY;
 
   return (
     <div className="space-y-6">
@@ -285,7 +288,9 @@ export default function CommsSentMail({ password }: { password: string }) {
           </button>
         </div>
 
-        <form onSubmit={apply} className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4">
+        <PhoneFilter chosen={(["status", "kind", "origin", "q", "from", "to"] as const).filter((k) => !!filters[k]).length}>
+        <form onSubmit={apply} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label htmlFor="sent-status" className={label}><Trans context="CommsSentMail, label">What became of it</Trans></label>
             <select id="sent-status" className={field} value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value })}>
@@ -326,7 +331,7 @@ export default function CommsSentMail({ password }: { password: string }) {
             <input id="sent-to" type="date" className={field} value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
           </div>
           <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-3">
-            <button type="submit" className="rounded-lg bg-gray-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-gray-700">
+            <button type="submit" className={BTN_PRIMARY}>
               <Trans context="CommsSentMail, button">Show
             </Trans></button>
             <button type="button" onClick={clear} className={button}>
@@ -334,6 +339,8 @@ export default function CommsSentMail({ password }: { password: string }) {
             </Trans></button>
           </div>
         </form>
+        </PhoneFilter>
+        </div>
       </div>
 
       {problem && (
@@ -373,7 +380,8 @@ export default function CommsSentMail({ password }: { password: string }) {
                     <span className="w-40 shrink-0 text-xs text-gray-500">{at(m.createdAt)}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-gray-900">{m.subject}</span>
-                      <span className="block truncate text-xs text-gray-600">{`${m.toEmail} · ${KIND_LABEL[m.kind] ?? m.kind} · ${m.origin}`}</span>
+                      {/* What wrote it is a template's id: it stays in the email's own facts and its filter, never on the row. */}
+                      <span className="block truncate text-xs text-gray-600">{`${m.toEmail} · ${KIND_LABEL[m.kind] ?? m.kind}`}</span>
                     </span>
                     <StatusBadge status={m.status} />
                   </button>
@@ -425,8 +433,7 @@ function EmailDetail({ answer, acting, onAct }: { answer: DetailAnswer; acting: 
   if (m.expiresAt) facts.push(["Worth sending until", at(m.expiresAt)]);
   if (m.attempts) facts.push(["Tries", String(m.attempts)]);
   if (m.lastError) facts.push(["What the provider said", m.lastError]);
-  const button =
-    "rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50";
+  const button = BTN_SECONDARY;
 
   return (
     <div className="mt-4 space-y-5">

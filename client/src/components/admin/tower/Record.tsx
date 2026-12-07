@@ -13,6 +13,7 @@ import { useState } from "react";
 import { BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, FIELD, H2, HINT, LABEL, LEDE, TILE } from "@/components/journey/look";
 import { EMAIL_KINDS, MESSAGE_STATUSES } from "@shared/comms/kinds";
 import { whenOf } from "@/components/admin/comms/commsSettingsApi";
+import { PhoneFilter } from "@/components/admin/store/PhoneFilter";
 import TowerRefused from "./TowerRefused";
 import { refusedRead, useRead } from "./towerReads";
 import type { TowerWords } from "./towerWords";
@@ -105,6 +106,8 @@ export default function RecordPage({ password, words, params, onOpenView, onOpen
         <h2 id="tower-record" className={H2}>{words.recordHeading}</h2>
         <p className={LEDE}>{words.recordLede}</p>
       </div>
+      {/* On a phone the five filters fold behind one Filter button, so the list is on the first screen. */}
+      <PhoneFilter chosen={(["kind", "status", "from", "to", "q"] as const).filter((k) => !!filters[k]).length}>
       <form
         className="grid gap-3 sm:grid-cols-2"
         onSubmit={(e) => {
@@ -142,6 +145,7 @@ export default function RecordPage({ password, words, params, onOpenView, onOpen
           <button type="submit" className={BTN_SECONDARY}>{words.recordApply}</button>
         </div>
       </form>
+      </PhoneFilter>
 
       {open && <OneEmail id={open} password={password} words={words} onClose={() => onOpenView("record", filters)} />}
 

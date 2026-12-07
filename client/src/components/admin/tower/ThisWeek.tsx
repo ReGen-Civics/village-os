@@ -13,7 +13,7 @@
  */
 import { useState } from "react";
 import { ReadLine, type GardenRead } from "@/components/admin/gardenMount/gardenRead";
-import { BTN_SECONDARY, CARD, EYEBROW, FIELD, H2, HINT, LABEL, LEDE, TILE } from "@/components/journey/look";
+import { BTN_SECONDARY, CARD, FIELD, H2, HINT, LABEL, LEDE, TILE } from "@/components/journey/look";
 import { refusal } from "@/components/admin/adminApi";
 import { commsCall, whenOf, type OverviewPayload } from "@/components/admin/comms/commsSettingsApi";
 import { cancelLetter, localToIso, momentLabel, rescheduleLetter } from "@/components/admin/comms/lettersApi";
@@ -167,7 +167,6 @@ export default function ThisWeek({ password, words, onOpenTab, onChangeLetter }:
   return (
     <section aria-labelledby="tower-week" className={`${CARD} space-y-4`} data-tower-week="">
       <div className="space-y-1">
-        <p className={EYEBROW}>{words.viewWeek}</p>
         <h2 id="tower-week" className={H2}>{words.weekHeading}</h2>
         <p className={LEDE}>{words.weekLede}</p>
       </div>

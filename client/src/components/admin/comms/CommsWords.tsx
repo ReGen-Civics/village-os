@@ -15,6 +15,8 @@ import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import WordsEditor from "./WordsEditor";
 import { fetchWordsList, type WordsList } from "./wordsApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { moduleOffOf } from "@/lib/moduleOff";
+import { ModuleOff } from "@/components/admin/store/ModuleOffNote";
 
 /** The letters written in code, as they arrive. Loaded on its own, so Admin's chunk does not carry it. */
 const LetterSamples = lazy(() => import("./LetterSamples"));
@@ -63,7 +65,9 @@ export default function CommsWords({ password }: { password: string }) {
           <Trans context="CommsWords, p">Every email's footer carries your village's postal address, and none is set yet. Add it in Comms Settings.
         </Trans></p>
       )}
-      {error && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {/* The comms module switched off answers `module_disabled`: a state of the village, said with its door. */}
+      {error && moduleOffOf(error, null, "comms") !== null ? <ModuleOff module={moduleOffOf(error, null, "comms")!} className="mb-4" /> : null}
+      {error && moduleOffOf(error, null, "comms") === null && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       {!list && !error && <p className="py-12 text-center text-sm text-muted-foreground"><Trans context="CommsWords, p">Loading...</Trans></p>}
 
       {list && (

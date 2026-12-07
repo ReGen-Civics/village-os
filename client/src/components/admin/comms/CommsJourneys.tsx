@@ -15,6 +15,8 @@ import { useCallback, useEffect, useState } from "react";
 import JourneyDetail from "./JourneyDetail";
 import { fetchJourneys, type JourneySummary } from "./journeysApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { moduleOffOf } from "@/lib/moduleOff";
+import { ModuleOff } from "@/components/admin/store/ModuleOffNote";
 
 export default function CommsJourneys({ password }: { password: string }) {
   const { t } = useLingui();
@@ -47,7 +49,9 @@ export default function CommsJourneys({ password }: { password: string }) {
         </Trans></p>
       </div>
 
-      {error && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {/* The comms module switched off answers `module_disabled`: a state of the village, said with its door. */}
+      {error && moduleOffOf(error, null, "comms") !== null ? <ModuleOff module={moduleOffOf(error, null, "comms")!} className="mb-4" /> : null}
+      {error && moduleOffOf(error, null, "comms") === null && <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       {!journeys && !error && <p className="py-12 text-center text-sm text-muted-foreground"><Trans context="CommsJourneys, p">Loading...</Trans></p>}
 
       {journeys && (

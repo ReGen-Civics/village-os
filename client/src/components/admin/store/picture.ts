@@ -10,12 +10,17 @@
  *    names a cash owed row is never counted under Promised, whatever its status says.
  *  - A figure that could not be read is UNKNOWN, never zero. A read the person may not make names the power it needs.
  */
+import { moduleOffOf } from "@/lib/moduleOff";
 
 /** One read, as the Store's hook leaves it. `at` is when the answer arrived. */
 export type Read<T> =
   | { phase: "loading" }
   | { phase: "ready"; body: T; at: number }
-  | { phase: "failed"; status: number; message: string | null; at: number };
+  /**
+   * `code` is the server's own `error` (`module_disabled`, `members_only`), `module` the module an off answer names, and
+   * `fixAt` the address a refusal points to; each is left out when the answer carries none.
+   */
+  | { phase: "failed"; status: number; message: string | null; at: number; code?: string | null; module?: string | null; fixAt?: string | null };
 
 // ── The shapes this file reads, as far as it reads them (the routes' own answers) ─────────────────────────────────
 
@@ -88,7 +93,9 @@ export type Source =
   | { state: "loading" }
   /** Refused: the person may not make this read. `power` is the key it needs, or null when it needs an admin. */
   | { state: "refused"; power: string | null; message: string | null }
-  | { state: "unknown"; message: string | null };
+  | { state: "unknown"; message: string | null }
+  /** The read's module is off (404 `module_disabled`): a state of the village, said with its door, never a failure. */
+  | { state: "off"; module: string };
 
 export interface Figure {
   key: string;
@@ -142,6 +149,8 @@ function sourceOf(read: Read<unknown>, name: ReadName): Source {
   if (read.phase === "loading") return { state: "loading" };
   if (read.phase === "ready") return { state: "read", at: read.at };
   if (read.status === 401 || read.status === 403) return { state: "refused", power: READ_POWER[name], message: read.message };
+  const off = moduleOffOf(read.code ?? read.message, read.module);
+  if (off !== null) return { state: "off", module: off };
   return { state: "unknown", message: read.message };
 }
 
