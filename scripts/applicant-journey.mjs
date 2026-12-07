@@ -150,8 +150,10 @@ export async function openLink(page, url, { timeout = 30_000, loadMs = 10_000, b
       const here = await page.evaluate(() => location.href).catch(() => null);
       const drawn = !!expect && here === url && (await page.locator(expect).first().waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false));
       if (drawn) return { response: null, documentMs: Date.now() - t0, loadMs: null, held: [], unreported: true };
-      const state = await page.evaluate(() => `readyState ${document.readyState}, ${document.querySelectorAll("script").length} script(s), body ${document.body ? document.body.innerText.length : "none"} chars`).catch((x) => `the page could not be read (${String(x?.message ?? x).split("\n")[0].slice(0, 80)})`);
-      throw new Error(`${String(e?.message ?? e).split("\n")[0]} opening ${url.replace(base, "").slice(0, 120)}; still loading: ${still().join(" | ") || "nothing"}; the page: ${state}; what happened: ${story.slice(0, 14).join(" > ") || "nothing"}`);
+      const state = await page.evaluate(() => `readyState ${document.readyState}, ${document.querySelectorAll("script").length} script(s), body ${document.body ? document.body.innerText.length : "none"} chars${document.body ? `, reading "${document.body.innerText.replace(/\s+/g, " ").trim().slice(0, 160)}"` : ""}`).catch((x) => `the page could not be read (${String(x?.message ?? x).split("\n")[0].slice(0, 80)})`);
+      // Why the page was not accepted as arrived: the two things the check above needs, each said.
+      const why = `not accepted as arrived: it says it is at ${here === null ? "an address that could not be read" : here === url ? "the address asked for" : here.replace(base, "").replace(/token=[^&]+/, "token=…").slice(0, 120)}, and ${expect ? `${expect} was ${drawn ? "drawn" : "not drawn within 10s"}` : "no element was named to look for"}`;
+      throw new Error(`${String(e?.message ?? e).split("\n")[0]} opening ${url.replace(base, "").slice(0, 120)}; still loading: ${still().join(" | ") || "nothing"}; the page: ${state}; ${why}; what happened: ${story.slice(0, 14).join(" > ") || "nothing"}`);
     }
     const documentMs = Date.now() - t0;
     const loaded = await page.waitForLoadState("load", { timeout: loadMs }).then(() => true, () => false);
@@ -173,8 +175,23 @@ export async function openLink(page, url, { timeout = 30_000, loadMs = 10_000, b
 export async function applicantJourney({ pw, baseUrl, mail, token, roleId, adminToken = null, log = console.log, only = null }) {
   const results = [];
   /** openLink, and a line when "load" did not come: what was still loading, so a hang names its cause. */
+  /*
+   * A page or a context the journey is done with is closed only once the NEXT page has loaded (closeRetired, below).
+   * In Firefox, a fresh tab that navigates while the browser is still busy with a tab it has just closed can lose its
+   * navigation: the server answers at once and the page draws whole, but Playwright never sees it commit, so page.goto
+   * times out and no locator ever matches (train 192, run 47615957265, on the confirm link). Measured on 7 Dec 2026, the
+   * form opened in 300 fresh tabs under CPU load: 15, 16 and 18 lost when each tab was closed and the next opened at
+   * once; 3 when the next one loaded before the last was closed. Not zero, and the rest is not a request in flight
+   * either (waiting until none was left still lost 1 in 150): see the pull request for the whole account.
+   */
+  const retiring = [];
+  const retire = (x) => retiring.push(x);
+  const closeRetired = async () => {
+    while (retiring.length) await retiring.shift().close().catch(() => {});
+  };
   const openPage = async (pg, url, label, expect = null) => {
     const r = await openLink(pg, url, { timeout: STEP_MS, base: baseUrl, expect });
+    await closeRetired();
     if (r.unreported) record(label, "navigation unreported", "info", `${url.replace(baseUrl, "").replace(/token=[^&]+/, "token=…").slice(0, 100)}: the page arrived whole, and the browser never reported the navigation`);
     if (r.held.length) record(label, "load held", "info", `${url.replace(baseUrl, "").replace(/token=[^&]+/, "token=…").slice(0, 100)}: the page was drawn after ${(r.documentMs / 1000).toFixed(1)}s, and "load" had not fired 10s later; still loading: ${r.held.join(" | ")}`);
     return r.response;
@@ -216,6 +233,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
     } catch (e) {
       record(p.label, "journey", "failed", `crashed: ${String(e?.message ?? e).split("\n").slice(0, 2).join(" | ").slice(0, 1500)}`);
     } finally {
+      await closeRetired();
       await browser.close().catch(() => {});
     }
 
@@ -244,7 +262,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
         const focus = await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName || "");
         if ((await stepNow(page)) === "about" && gaps.length) record(p.label, "validation", "passed", `Continue on an empty About you stayed and listed: ${gaps.slice(0, 4).join(" / ")}; the cursor is on ${focus}`);
         else record(p.label, "validation", "failed", `Continue on an empty About you went to ${await stepNow(page)} with ${gaps.length} gap line(s)`);
-        await page.close();
+        retire(page);
       }
 
       // 2. Keyboard alone: Continue is reachable with Tab, and Enter on it walks on.
@@ -264,7 +282,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
           const now = await stepNow(page);
           record(p.label, "keyboard", now === "about" ? "passed" : "failed", `Continue reached in ${tabs + 1} Tab presses; Enter on it went to ${now}`);
         }
-        await page.close();
+        retire(page);
       }
 
       // 3. The application, walked and sent, with a refresh in the middle and a voice note where there is a microphone.
@@ -296,7 +314,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
       if (walked.heldAtReview?.length) record(p.label, "after the refresh", "info", `Review held the send until: ${walked.heldAtReview.join(" / ")}`);
       const sentText = await page.locator("[data-threshold]").first().innerText();
       record(p.label, "apply", sentText.includes(who.email) ? "passed" : "failed", `sent after ${walked.walked.join(" > ")}; the screen says: ${sentText.replace(/\s+/g, " ").slice(0, 160)}`);
-      await page.close();
+      retire(page);
 
       // 4. The confirm letter, opened on a fresh browser as from a phone's mail.
       const confirmLetter = await waitForLetter(mail, who.email, (l) => !!linkIn(l, "/propose-a-role/confirm"));
@@ -336,7 +354,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
           const saysIn = /already with us|ya est[aá] con nosotros/i.test(d.text);
           const sendsOnly = !saysIn && /send your application again|env[ií]e su solicitud de nuevo/i.test(d.text);
           record(p.label, "confirm link twice", saysIn ? "passed" : sendsOnly ? "known" : "failed", `the second open says: "${d.h1}": ${d.text.slice(0, 260)}`);
-          await again.close();
+          retire(again);
         }
 
         // 5. The status letter, and the applicant's own page from it, on a fresh browser too.
@@ -364,7 +382,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
             await bad.waitForTimeout(2500);
             const d = await whatIsDrawn(bad);
             record(p.label, "status link cut short", d.text.trim().length > 20 ? "passed" : "failed", `draws: "${d.h1}": ${d.text.slice(0, 200)}`);
-            await bad.close();
+            retire(bad);
           }
 
           // 6. Withdrawing, from the applicant's own page: asked once, then done, and still done after a reload.
@@ -402,10 +420,10 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
             record(p.label, "erase", cleared && left === 0 ? "passed" : "failed", `at once: ${now.text.slice(0, 120)}; after a reload: ${after.text.slice(0, 120)}${left ? ` (still drawn: ${left} of their steps or acts)` : ""}`);
           }
         } finally {
-          await fresh2.close().catch(() => {});
+          retire(fresh2);
         }
       } finally {
-        await fresh.close().catch(() => {});
+        retire(fresh);
       }
 
       // 7. Spanish: the application in Spanish, walked to Review and sent, and its letter.
@@ -431,7 +449,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
           const l = await waitForLetter(mail, es.email, (x) => !!linkIn(x, "/propose-a-role/confirm"));
           record(p.label, "spanish letter", !l ? "failed" : /^Confirm your/i.test(String(l.subject)) ? "failed" : "passed", l ? `"${l.subject}"` : "no confirm letter reached the address");
         }
-        await esCtx.close().catch(() => {});
+        retire(esCtx);
       }
 
       // 7b. Save and finish later: the resume link on the screen and in a letter, opened on a fresh browser.
@@ -449,11 +467,11 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
         const d = await whatIsDrawn(dp);
         const bad = !res || res.status() >= 400 || errors.length > before || d.h1 === "Off the trail";
         record(p.label, `door ${door}`, bad ? "failed" : "passed", `${res?.status() ?? "no answer"} at ${dp.url().replace(baseUrl, "")}: "${d.h1}"${errors.length > before ? `; errors: ${errors.slice(before).join(" | ")}` : ""}`);
-        await dp.close();
+        retire(dp);
       }
 
       record(p.label, "page errors", errors.length ? "failed" : "passed", errors.length ? errors.slice(0, 6).join(" | ") : "none on any page");
-      await ctx.close().catch(() => {});
+      retire(ctx);
     }
 
     /** A voice note on About you: record, stop, and read what the card says, the consent box among it. */
@@ -537,10 +555,10 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
           const d = await whatIsDrawn(rp);
           record(p.label, "resume on a fresh browser", name === who.name ? "passed" : "failed", up ? `the form stands on ${await stepNow(rp)} with the name ${JSON.stringify(name)}` : `no form: ${JSON.stringify(d)}`);
         } finally {
-          await fresh.close().catch(() => {});
+          retire(fresh);
         }
       } finally {
-        await ctx.close().catch(() => {});
+        retire(ctx);
       }
     }
 
@@ -551,7 +569,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
       const up = await form.waitFor({ timeout: STEP_MS }).then(() => true, () => false);
       if (!up) {
         record(p.label, "work with us", "failed", `no form drawn: ${JSON.stringify(await whatIsDrawn(wp))}`);
-        await wp.close();
+        retire(wp);
         return;
       }
       const email = `test-applicant-${n}w-${stamp}@example.com`;
@@ -595,7 +613,7 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
       record(p.label, "work with us", still ? "failed" : "passed", still ? `the form is still drawn after Send: ${err || d.text.slice(0, 160)}` : `after Send: "${d.h1}": ${d.text.slice(0, 160)}`);
       const l = await waitForLetter(mail, email, () => true, 4000);
       record(p.label, "work with us letter", "info", l ? `"${l.subject}"` : "no letter to the address");
-      await wp.close();
+      retire(wp);
     }
   }
 
