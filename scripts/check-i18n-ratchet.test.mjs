@@ -69,6 +69,28 @@ check("t called at module scope is flagged: it never switches language (R13)", (
   assert.deepEqual(kinds(src), ["module-scope-t"]);
 });
 
+check("English held in a constant counts where it is written (7 Dec 2026)", () => {
+  assert.deepEqual(kinds(`export const NAV = [{ key: "about", label: "About", icon: Info }];`), ["constant"]);
+  assert.deepEqual(kinds(`const f = (ok) => ok ? "Saved your work" : "That did not save";`), ["constant", "constant"]);
+  assert.deepEqual(kinds(`function g(s) { switch (s) { case "open": return "Still open"; default: return "Closed for now"; } }`), ["constant", "constant"]);
+  assert.deepEqual(kinds(`setError("Could not reach the village."); throw new Error("The draft did not save");`), ["constant", "constant"]);
+  assert.deepEqual(kinds("const x = [`Asked ${when}`, `${n} members online`];"), ["constant", "constant"]);
+});
+
+check("a constant that is data, plumbing or already Lingui does not count", () => {
+  assert.deepEqual(kinds(`const a = { className: "Big Box", type: "Primary", href: "/a" }; const b = x === "Beginner"; fetch("/api/Things"); const c = obj["Some Key"];`), []);
+  const lingui = `import { msg } from "@lingui/core/macro";
+const m = msg({ message: "Open the door", context: "door" }); const n = i18n._(msg\`Shut it\`);`;
+  assert.deepEqual(kinds(lingui), []);
+  assert.deepEqual(kinds("const css = `${base} font-display text-xl`; const id = \"Some_Constant\"; const k = \"GET\";"), []);
+  assert.deepEqual(kinds(`// i18n-ok: stored difficulty value
+const D = ["Beginner", "Intermediate"];`), []);
+});
+
+check("the copy-prop and toast hits are not counted twice as constants", () => {
+  assert.deepEqual(kinds(`export const A = () => <input placeholder={ok ? "Your name" : "Their name"} />; toast.error("Nope, not now");`), ["prop", "call"]);
+});
+
 function tree(files, baseline) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "i18n-ratchet-"));
   for (const [rel, body] of Object.entries(files)) {
