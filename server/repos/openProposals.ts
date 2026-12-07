@@ -380,6 +380,15 @@ export async function waitingFromAddress(db: Db, emailKey: string, roleIds: read
   return rows.map(rowOf).find((p) => p.body.roles.some((r) => roleIds.includes(r.roleId))) ?? null;
 }
 
+/**
+ * Every adopted proposal not anonymised, oldest first, with no date in the read (the joining-words backfill,
+ * server/lib/joiningWordsBackfill.ts): an adoption whose `decided_at` was never stamped is still an adoption.
+ */
+export async function adoptedOpenProposals(db: Db): Promise<StoredOpenProposal[]> {
+  const [rows] = await db.query<RowDataPacket[]>(`SELECT ${COLUMNS} FROM open_role_proposals WHERE status = 'adopted' AND anonymised_at IS NULL ORDER BY created_at, id`);
+  return rows.map(rowOf);
+}
+
 /** Every adopted proposal decided before `before` that still carries a name or an address. */
 export async function adoptedDecidedBefore(db: Db, before: Date): Promise<StoredOpenProposal[]> {
   const [rows] = await db.query<RowDataPacket[]>(

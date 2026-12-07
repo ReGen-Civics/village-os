@@ -81,6 +81,9 @@ describe.skipIf(!configured)("a person keeps their own words from their proposal
     await open("op-00000000000000o1", "test-ola@example.com", { about: ABOUT });
     await open("op-00000000000000o2", "test-nobody@example.com", { about: ABOUT });
     await open("op-00000000000000o3", "test-agent@example.com", { about: ABOUT, agent: { keeperUserId: "u-ana" } });
+    // An adoption whose decided_at was never stamped is still read (the coordinator, 7 Dec 2026: the boot run read zero
+    // open proposals on production, through a read that needed decided_at and compared it with the year 9999).
+    await q("INSERT INTO `open_role_proposals` (`id`, `name`, `email`, `email_key`, `status`, `body_json`) VALUES (?,?,?,?,'adopted',?)", ["op-00000000000000o4", "Test Applicant", "test-undated@example.com", "test-undated@example.com", JSON.stringify({ about: ABOUT })]);
     // The test's account lookup: Ola's row owns its address (an accepted member here), nobody else's resolves.
     const members = { byEmail: async (e: string) => (e === "test-ola@example.com" ? { id: "u-ola", email: e, role: "founder" } : null) };
 
@@ -89,13 +92,16 @@ describe.skipIf(!configured)("a person keeps their own words from their proposal
     // Printed for the lead and the coordinator: the counts on this TEST village, before anything ships.
     console.log(`[joining-words backfill, TEST village, dry run] ${JSON.stringify(dry)}`);
     expect(Number((await q("SELECT COUNT(*) AS n FROM member_joining_words"))[0].n)).toBe(Number(before[0].n));
-    expect(dry).toMatchObject({ applicationsRead: 4, openProposalsRead: 3, withoutWords: 1, openSkipped: 2, made: 3, filled: 0, unchanged: 1, people: 3 });
+    expect(dry).toMatchObject({ applicationsRead: 4, openProposalsRead: 4, withoutWords: 1, openSkipped: 3, made: 3, filled: 0, unchanged: 1, people: 3 });
 
     // The real run is the boot's own (the lead's yes, 2 Dec 2026): its one log line carries the counts to the deploy log.
     const bootLog: string[] = [];
     const run = await keepJoiningWordsForEveryone(pool, members, (line) => bootLog.push(line));
     console.log(`[joining-words backfill, TEST village, run] ${JSON.stringify(run)}`);
-    const COUNTS = "Joining words kept for people accepted before this release: 3 kept, 0 filled, 1 unchanged, for 3 people (4 applications and 3 open proposals read, 1 without words, 2 open skipped). Every part private.";
+    // With what the reads stand on, by status, counts only, so a run that reads nothing says why (7 Dec 2026).
+    const COUNTS =
+      "Joining words kept for people accepted before this release: 3 kept, 0 filled, 1 unchanged, for 3 people (4 applications and 4 open proposals read, 1 without words, 3 open skipped). Every part private. " +
+      "On file: applications by status: adopted 4, held-full 1, not-adopted 1; open proposals by status: adopted 4.";
     expect(bootLog).toEqual([`[startup] ${COUNTS}`]);
     // The same counts reach the village's own admin audit trail, one admin-only event, counts only.
     const trail = await q("SELECT kind, text, actor_kind, actor_user_id, entity_type, entity_ref, audience FROM health_events WHERE entity_type = 'joining_words_backfill'"); // module-review-ok: the stored row, read back raw from the scratch schema this suite provisioned
