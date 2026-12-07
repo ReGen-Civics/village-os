@@ -191,7 +191,8 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
   const inFlight = new Map();
   const watchInFlight = (ctx) => {
     const streaming = (r) => r.resourceType() === "eventsource" || r.resourceType() === "websocket";
-    ctx.on("request", (r) => streaming(r) || inFlight.set(r, { at: Date.now(), ctx }));
+    const pageOf = (r) => { try { return r.frame().page(); } catch { return null; } };
+    ctx.on("request", (r) => streaming(r) || inFlight.set(r, { at: Date.now(), ctx, page: pageOf(r) }));
     const settled = () => {
       if (!inFlight.size) for (const wake of quietWaiters.splice(0)) wake();
     };
@@ -201,7 +202,11 @@ export async function applicantJourney({ pw, baseUrl, mail, token, roleId, admin
     };
     ctx.on("requestfinished", done);
     ctx.on("requestfailed", done);
-    // A closed context reports nothing more about what it had in flight.
+    // A closed page, or a closed context, reports nothing more about what it had in flight.
+    ctx.on("page", (pg) => pg.on("close", () => {
+      for (const [r, v] of [...inFlight]) if (v.page === pg) inFlight.delete(r);
+      settled();
+    }));
     ctx.on("close", () => {
       for (const [r, v] of [...inFlight]) if (v.ctx === ctx) inFlight.delete(r);
       settled();
