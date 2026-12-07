@@ -12,7 +12,7 @@ import { JOURNAL_ANSWER_MAX, JOURNAL_REFLECTION_MAX } from "@shared/journal";
 import GrowingTextarea from "./GrowingTextarea";
 import type { Sitting, Step } from "./sitting";
 import { BTN_PRIMARY, BTN_QUIET, CARD, HINT, signed } from "./ui";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 export default function ReviewStep({
   sitting,
@@ -35,6 +35,7 @@ export default function ReviewStep({
   saving: boolean;
   canSave: boolean;
 }) {
+  const { t } = useLingui();
   return (
     <div className="space-y-5">
       <h2 className="font-display text-2xl font-bold text-foreground md:text-3xl"><Trans context="ReviewStep, h2">Read it back</Trans></h2>
@@ -110,18 +111,18 @@ export default function ReviewStep({
             onChange={(e) => onKeepPrivate(e.target.checked)}
             aria-describedby="review-privacy-hint"
           />
-          Keep this entry private
+          <Trans context="journal review, checkbox that keeps an entry private">Keep this entry private</Trans>
         </label>
         <p id="review-privacy-hint" className={`${HINT} mt-1`}>
           {sitting.keepPrivate === true
-            ? "It stays in this village, for you alone."
-            : "Unless you keep it private, this entry is shared with the village's organisational memory when that is connected, with member names replaced by code-names. Inside the village it is still yours alone."}
+            ? t({ message: "It stays in this village, for you alone.", context: "journal review, what a private entry means" })
+            : t({ message: "Unless you keep it private, this entry is shared with the village's organisational memory when that is connected, with member names replaced by code-names. Inside the village it is still yours alone.", context: "journal review, what a shared entry means" })}
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className={BTN_PRIMARY} onClick={onSave} disabled={saving || !canSave}>
-          {saving ? "Saving..." : "Save to my journal"}
+          {saving ? t({ message: "Saving...", context: "journal review, save button while saving" }) : t({ message: "Save to my journal", context: "journal review, save button" })}
         </button>
         {!canSave && <p className={HINT}><Trans context="ReviewStep, p">Write or choose something first, then save.</Trans></p>}
       </div>

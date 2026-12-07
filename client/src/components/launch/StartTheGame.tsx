@@ -114,7 +114,7 @@ export default function StartTheGame({
 }) {
   const { t } = useLingui();
   // The village may name its launch vote (gap G7); blank keeps the platform's name.
-  const launchName = useAppWords()("launch", "name") ?? "Start the Game";
+  const launchName = useAppWords()("launch", "name") ?? t({ message: "Start the Game", context: "launch vote card, the heading when the village has not named its launch vote" });
   // What this village calls all its tokens together, so the sentence below is in its own words.
   const tokens = useTokensWord();
   const running = vote?.openBallot ?? null;
@@ -128,6 +128,10 @@ export default function StartTheGame({
   const issuingDay = issuingSince ? new Date(issuingSince).toLocaleDateString() : "";
   // Nobody can open it today: one plain line, no way through and no button (the composed review of train 149, B1).
   const nobody = !running ? vote?.nobodyCanOpen ?? null : null;
+  const voted = running?.voted;
+  const electorateCount = running?.electorateCount;
+  const closesOn = running ? new Date(running.closesAt).toLocaleDateString() : "";
+  const blockingOpen = status.blockingOpen;
   const canAsk = !!status.readyToLaunch && !shortOfPeople && !governanceOff && !running && isFounder && !cannotBeAsked && !nobody;
 
   return (
@@ -177,12 +181,12 @@ export default function StartTheGame({
           )}
           <p className="text-xs text-stone-500 mt-1 max-w-md">
             {running
-              ? `The village is voting on this now. ${running.voted} of ${running.electorateCount} have answered, and it closes on ${new Date(running.closesAt).toLocaleDateString()}.`
+              ? t({ message: `The village is voting on this now. ${voted} of ${electorateCount} have answered, and it closes on ${closesOn}.`, context: "launch vote card, a vote is open" })
               : !status.readyToLaunch
-                ? `${status.blockingOpen} item(s) on the journey still block the vote. The button opens when they read done.`
+                ? t({ message: `${blockingOpen} item(s) on the journey still block the vote. The button opens when they read done.`, context: "launch vote card, items still block the vote" })
                 : shortOfPeople
                   ? vote?.tooFew
-                  : vote?.why ?? "This opens the village's vote on starting its Game."}
+                  : vote?.why ?? t({ message: "This opens the village's vote on starting its Game.", context: "launch vote card, what the button does" })}
           </p>
           {running && running.silenced && running.silenced.length > 0 && <SilencedLine running={running} yesNeeded={vote?.yesNeeded ?? null} />}
           {!running && status.readyToLaunch && !shortOfPeople && vote?.onTheRoll != null && (
@@ -233,7 +237,7 @@ export default function StartTheGame({
           {vote.past.map((p) => (
             <li key={p.id} className="text-xs text-stone-600">
               <Link href={`/governance/decisions/${p.id}`} className="font-medium text-teal-deep hover:underline">
-                {p.closedAt ? new Date(p.closedAt).toLocaleDateString() : "Closed"}
+                {p.closedAt ? new Date(p.closedAt).toLocaleDateString() : t({ message: "Closed", context: "launch vote card, a past vote with no closing date" })}
               </Link>
               {": "}
               {p.held
@@ -241,9 +245,9 @@ export default function StartTheGame({
                 : p.status === "no_quorum"
                 ? t({ message: "too few on the roll said yes", context: "StartTheGame, a past launch vote" })
                 : p.status === "withdrawn"
-                  ? "called off"
+                  ? t({ message: "called off", context: "StartTheGame, a past launch vote" })
                   : p.status === "failed"
-                    ? "did not carry"
+                    ? t({ message: "did not carry", context: "StartTheGame, a past launch vote" })
                     : p.status}
               {p.held ? `. ${p.held}` : p.outcomeNote ? `. ${p.outcomeNote}` : ""}
             </li>

@@ -117,8 +117,6 @@
   "client/src/components/governance/VoiceSpreadBand.tsx": 1,
   "client/src/components/governance/VoteWidget.tsx": 2,
   "client/src/components/governance/WizardField.tsx": 5,
-  "client/src/components/gratitude/VoicesHero.tsx": 1,
-  "client/src/components/journal/ReviewStep.tsx": 1,
   "client/src/components/modules/ConsentCard.tsx": 1,
   "client/src/components/modules/GoLiveCard.tsx": 1,
   "client/src/components/modules/PlanBasketPanel.tsx": 3,

@@ -30,7 +30,7 @@ export function landingReading(
     ended: false,
     remainingMs: c.remainingMs,
     text: `${c.text} until it takes effect`,
-    reading: c.reading.replace(/ left to vote$/, " until it takes effect"),
+    reading: c.span + " until it takes effect",
   };
 }
 

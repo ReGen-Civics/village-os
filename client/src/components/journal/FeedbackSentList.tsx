@@ -14,12 +14,15 @@ import { useSeason } from "@/lib/gameApi";
 import { problemText, sentFeedback, withdrawFeedback } from "@/lib/journalApi";
 import { villageClock, villageDay, viewerZone } from "@/components/calendar/calendarTime";
 import { BTN_SECONDARY, CARD, HINT, dayLabel, timeLabel } from "./ui";
-import { Trans } from "@lingui/react/macro";
+// A value import of the runtime, so the build compiles this file's messages (client/src/config/navWords.ts says why).
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
-const STATUS_TEXT: Record<FeedbackStatus, string> = {
-  draft: "Not queued",
-  queued: "Waiting for the Monday batch",
-  withdrawn: "Withdrawn",
+const STATUS_TEXT: Record<FeedbackStatus, MessageDescriptor> = {
+  draft: msg({ message: "Not queued", context: "sent feedback, where a message stands: not queued" }),
+  queued: msg({ message: "Waiting for the Monday batch", context: "sent feedback, where a message stands: queued" }),
+  withdrawn: msg({ message: "Withdrawn", context: "sent feedback, where a message stands: withdrawn" }),
 };
 
 /**
@@ -28,30 +31,39 @@ const STATUS_TEXT: Record<FeedbackStatus, string> = {
  * `zone` is the village's IANA zone, or null while it is not known.
  */
 export function statusLine(s: FeedbackSent, zone: string | null): { main: string; local: string | null } {
-  if (s.status === "queued" && s.delivered) return { main: "Delivered", local: null };
+  if (s.status === "queued" && s.delivered) return { main: i18n._(msg({ message: "Delivered", context: "sent feedback, where a message stands: delivered" })), local: null };
   // Held: they said no to feedback before it reached them. It waits, and the
   // author may still withdraw it. Never a Monday that has already gone by.
   if (s.status === "queued" && s.held) {
-    return { main: "They are not taking feedback right now, so this waits until they are.", local: null };
+    return { main: i18n._(msg({ message: "They are not taking feedback right now, so this waits until they are.", context: "sent feedback, a queued message the person is not taking right now" })), local: null };
   }
   if (s.status === "queued" && s.deliverAfter) {
     const at = new Date(s.deliverAfter);
-    if (Number.isNaN(at.getTime())) return { main: STATUS_TEXT.queued, local: null };
+    if (Number.isNaN(at.getTime())) return { main: i18n._(STATUS_TEXT.queued), local: null };
     if (!zone) {
-      return { main: `Queued, arrives ${dayLabel(s.deliverAfter)} at ${timeLabel(s.deliverAfter)} where you are`, local: null };
+      const day = dayLabel(s.deliverAfter);
+      const time = timeLabel(s.deliverAfter);
+      return { main: i18n._(msg({ message: `Queued, arrives ${day} at ${time} where you are`, context: "sent feedback, a queued message, arrival in the reader's own clock" })), local: null };
     }
-    const village = `${villageDay(at, zone)} at ${villageClock(at, zone)}`;
+    const dayIn = (z: string) => {
+      const day = villageDay(at, z);
+      const clock = villageClock(at, z);
+      return i18n._(msg({ message: `${day} at ${clock}`, context: "sent feedback, a day and a time of day, as in 'Monday at 9:00'" }));
+    };
+    const village = dayIn(zone);
     const mine = viewerZone();
-    const yours = `${villageDay(at, mine)} at ${villageClock(at, mine)}`;
+    const yours = dayIn(mine);
     return {
-      main: `${STATUS_TEXT.queued}, arrives ${village}, village time`,
-      local: mine !== zone && yours !== village ? `${yours} where you are` : null,
+      main: i18n._(msg({ message: `Waiting for the Monday batch, arrives ${village}, village time`, context: "sent feedback, a queued message, arrival in village time" })),
+      local: mine !== zone && yours !== village ? i18n._(msg({ message: `${yours} where you are`, context: "sent feedback, the same arrival on the reader's own clock" })) : null,
     };
   }
-  return { main: STATUS_TEXT[s.status] ?? s.status, local: null };
+  const word = STATUS_TEXT[s.status];
+  return { main: word ? i18n._(word) : s.status, local: null };
 }
 
 export default function FeedbackSentList({ refreshKey = 0 }: { refreshKey?: number }) {
+  const { t } = useLingui(); // also redraws the status lines when the language changes
   // The server queues against the same zone (`seasonState().timezone`, "UTC" when unset).
   const season = useSeason();
   const zone = season ? season.timezone || "UTC" : null;
@@ -66,7 +78,7 @@ export default function FeedbackSentList({ refreshKey = 0 }: { refreshKey?: numb
       .catch((err) => {
         if (!live) return;
         setSent([]);
-        setProblem(problemText(err, "What you have sent could not be read just now."));
+        setProblem(problemText(err, t({ message: "What you have sent could not be read just now.", context: "sent feedback, the sent list failed to load" })));
       });
     return () => {
       live = false;
@@ -80,7 +92,7 @@ export default function FeedbackSentList({ refreshKey = 0 }: { refreshKey?: numb
       await withdrawFeedback(id);
       setSent((was) => (was ?? []).map((s) => (s.id === id ? { ...s, status: "withdrawn" } : s)));
     } catch (err) {
-      setProblem(problemText(err, "It could not be withdrawn. It may already have been delivered."));
+      setProblem(problemText(err, t({ message: "It could not be withdrawn. It may already have been delivered.", context: "sent feedback, withdrawing failed" })));
     } finally {
       setBusy(null);
     }
@@ -113,7 +125,7 @@ export default function FeedbackSentList({ refreshKey = 0 }: { refreshKey?: numb
                   onClick={() => void withdraw(s.id)}
                   disabled={busy === s.id}
                 >
-                  {busy === s.id ? "Withdrawing..." : "Withdraw"}
+                  {busy === s.id ? t({ message: "Withdrawing...", context: "sent feedback, withdraw button while it works" }) : t({ message: "Withdraw", context: "sent feedback, button that withdraws a queued message" })}
                 </button>
               )}
             </li>

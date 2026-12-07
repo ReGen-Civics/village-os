@@ -17,15 +17,17 @@ import {
 import { getPrefs, problemText, putPrefs, receivedFeedback, respondFeedback } from "@/lib/journalApi";
 import GrowingTextarea from "./GrowingTextarea";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, HINT, LABEL, dayLabel } from "./ui";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 
-const RESPONSE_TEXT: Record<Exclude<FeedbackResponse, "none">, string> = {
-  thanks: "Thanks",
-  "not-useful": "Not useful",
+const RESPONSE_TEXT: Record<Exclude<FeedbackResponse, "none">, MessageDescriptor> = {
+  thanks: msg({ message: "Thanks", context: "received feedback, answer button: thanks" }),
+  "not-useful": msg({ message: "Not useful", context: "received feedback, answer button: not useful" }),
 };
 
 export default function FeedbackReceiving() {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [prefs, setPrefs] = useState<FeedbackPrefs>({ open: false, style: "gentle", note: "" });
   // True only once the member's own settings were READ. A failed read leaves
   // it false, so the defaults above can never be saved over the real row: a
@@ -51,7 +53,7 @@ export default function FeedbackReceiving() {
       })
       .catch((err) => {
         if (!live) return;
-        setPrefsProblem(problemText(err, "Your feedback settings could not be read just now, so they cannot be changed yet."));
+        setPrefsProblem(problemText(err, t({ message: "Your feedback settings could not be read just now, so they cannot be changed yet.", context: "received feedback, settings failed to load" })));
       });
     return () => {
       live = false;
@@ -65,7 +67,7 @@ export default function FeedbackReceiving() {
       .catch((err) => {
         if (!live) return;
         setReceived([]);
-        setProblem(problemText(err, "What has arrived for you could not be read just now."));
+        setProblem(problemText(err, t({ message: "What has arrived for you could not be read just now.", context: "received feedback, the received list failed to load" })));
       });
     return () => {
       live = false;
@@ -79,9 +81,9 @@ export default function FeedbackReceiving() {
     setSaved(null);
     try {
       await putPrefs({ ...prefs, note: prefs.note.slice(0, FEEDBACK_NOTE_MAX) });
-      setSaved({ ok: true, text: prefs.open ? "Saved. People can now send you feedback." : "Saved. Nobody can send you feedback." });
+      setSaved({ ok: true, text: prefs.open ? t({ message: "Saved. People can now send you feedback.", context: "received feedback, settings saved, open" }) : t({ message: "Saved. Nobody can send you feedback.", context: "received feedback, settings saved, closed" }) });
     } catch (err) {
-      setSaved({ ok: false, text: problemText(err, "That did not save. Try again in a moment.") });
+      setSaved({ ok: false, text: problemText(err, t({ message: "That did not save. Try again in a moment.", context: "received feedback, settings failed to save" })) });
     } finally {
       setSaving(false);
     }
@@ -94,7 +96,7 @@ export default function FeedbackReceiving() {
       await respondFeedback(id, response);
     } catch (err) {
       setReceived(before);
-      setProblem(problemText(err, "Your answer did not reach the journal. Try again in a moment."));
+      setProblem(problemText(err, t({ message: "Your answer did not reach the journal. Try again in a moment.", context: "received feedback, an answer failed to send" })));
     }
   };
 
@@ -121,11 +123,11 @@ export default function FeedbackReceiving() {
               <legend className={LABEL}><Trans context="FeedbackReceiving, legend">Do you want to receive feedback?</Trans></legend>
               <div className="mt-2 flex gap-2">
                 {([
-                  [true, "Yes"],
-                  [false, "Not now"],
+                  [true, t({ message: "Yes", context: "received feedback, 'Do you want to receive feedback?' answer yes" })],
+                  [false, t({ message: "Not now", context: "received feedback, 'Do you want to receive feedback?' answer not now" })],
                 ] as const).map(([v, label]) => (
                   <label
-                    key={label}
+                    key={String(v)}
                     className={`inline-flex min-h-11 cursor-pointer items-center rounded-xl border px-4 font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal-deep ${
                       prefs.open === v ? "border-teal-deep bg-teal-deep/10 text-foreground" : "border-border bg-card text-foreground"
                     }`}
@@ -187,7 +189,7 @@ export default function FeedbackReceiving() {
 
         <div className="flex flex-wrap items-center gap-3">
           <button type="submit" className={BTN_PRIMARY} disabled={saving || !loaded}>
-            {saving ? "Saving..." : "Save"}
+            {saving ? t({ message: "Saving...", context: "received feedback, save button while saving" }) : t({ message: "Save", context: "received feedback, save the settings" })}
           </button>
           {saved && (
             <p role={saved.ok ? "status" : "alert"} className={`text-sm ${saved.ok ? "text-open" : "text-destructive"}`}>
@@ -223,7 +225,7 @@ export default function FeedbackReceiving() {
                       r.response === resp ? "border-teal-deep bg-teal-deep text-white" : "border-border bg-card text-foreground"
                     }`}
                   >
-                    {RESPONSE_TEXT[resp]}
+                    {i18n._(RESPONSE_TEXT[resp])}
                   </button>
                 ))}
               </div>
