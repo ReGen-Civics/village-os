@@ -41,6 +41,7 @@ import { liveRoots, namedReporters, peopleCounts, setShowName } from "../repos/f
 import { memberFirstName } from "../../shared/memberFirstName";
 import { titleOfBrief } from "../../shared/fixDeskOrders";
 import { changesCursor, changesLimit, readChangesCursor, type ChangeItem, type ChangesAnswer } from "../../shared/fixDeskChanges";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "overLimit">;
 
@@ -80,12 +81,12 @@ export function register(app: Express, deps: Deps): void {
     });
     if (!me) return;
     if (await overLimit(`feedback-changes:${me.id}`, CHANGES_READS_PER_HOUR, HOUR)) {
-      return res.status(429).json({ error: "You have opened this many times this hour. Wait a little, then try again." });
+      return refuse(res, 429, "fix.openedManyTimesHourWait", "You have opened this many times this hour. Wait a little, then try again.");
     }
     const rawOlder = req.query.older;
     const after = rawOlder === undefined || rawOlder === "" ? null : readChangesCursor(rawOlder);
     if (rawOlder !== undefined && rawOlder !== "" && !after) {
-      return res.status(400).json({ error: "That page of the list could not be found. Go back to the newest fixes and look again." });
+      return refuse(res, 400, "fix.pageListCouldNotFound", "That page of the list could not be found. Go back to the newest fixes and look again.");
     }
     const limit = changesLimit(req.query.limit);
     const pool = getPool();
@@ -135,12 +136,12 @@ export function register(app: Express, deps: Deps): void {
     });
     if (!me) return;
     if (await overLimit(`feedback-show-name:${me.id}`, SHOW_NAME_PER_HOUR, HOUR)) {
-      return res.status(429).json({ error: "You have changed this many times this hour. Wait a little, then try again." });
+      return refuse(res, 429, "fix.changedManyTimesHourWait", "You have changed this many times this hour. Wait a little, then try again.");
     }
     const body = (req.body ?? {}) as Record<string, unknown>;
     const keys = typeof body === "object" && !Array.isArray(body) ? Object.keys(body) : ["?"];
     if (typeof body.on !== "boolean" || keys.some((k) => k !== "on")) {
-      return res.status(400).json({ error: "Turn the switch on or off, then try again." });
+      return refuse(res, 400, "fix.turnSwitchOffThenTry", "Turn the switch on or off, then try again.");
     }
     await setShowName(getPool(), me.id, body.on);
     res.json({ success: true, on: body.on });

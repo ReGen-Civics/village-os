@@ -64,6 +64,7 @@ import { rolePayRules } from "./workPay";
 import type { MintRule } from "./economy";
 import { liveParameterKeys, parameterKeysIn, parameterProblem, parametersBefore, parameterStored, putParametersBack, PARAMETERS_NOT_HERE } from "./roleParameterColumns";
 import { PARAMETER_COLUMNS } from "../../shared/roleParameters";
+import { refusalWords } from "./refuse";
 
 /** The refusal a publish gives when the draft no longer holds what the person was shown (review 12). */
 export const DRAFT_CHANGED_SINCE_SHOWN = "This draft changed since you opened it. Read it again before publishing.";
@@ -398,7 +399,7 @@ export async function setDraftVision(
   const problem = visionProblem(vision);
   if (problem) return { ok: false, error: problem };
   const [[d]] = await pool.query<any[]>("SELECT status FROM org_drafts WHERE id = ?", [draftId]);
-  if (!d) return { ok: false, error: "No such draft" };
+  if (!d) return { ok: false, ...refusalWords("common.noSuchDraft", "No such draft") };
   if (d.status !== "open") return { ok: false, error: `This draft is ${d.status} and can no longer be edited` };
   if (await openBallotFor(pool, ORG_DRAFT, draftId)) return { ok: false, error: UNDER_A_VOTE };
   await pool.query("UPDATE org_drafts SET vision = ? WHERE id = ?", [
@@ -655,7 +656,7 @@ export async function createDraft(
     if (Number(open?.n ?? 0) >= body.openCap) {
       return {
         ok: false,
-        error: `There are already ${body.openCap} proposed reorganisations waiting. Decide on some before more arrive.`,
+        ...refusalWords("org.thereAlreadyProposedReorganisationsWaiti", "There are already {openCap} proposed reorganisations waiting. Decide on some before more arrive.", { openCap: body.openCap }),
       };
     }
   }
@@ -709,7 +710,7 @@ export async function addChange(
   }
   // The draft row first, the same order `publishDraft` and the answer path lock in.
   const [[d]] = await pool.query<any[]>("SELECT status FROM org_drafts WHERE id = ? FOR UPDATE", [draftId]); // module-review-ok: the lock step of this function's own transaction, the order publishDraft locks in; server/repos/orgDrafts.ts explains why a transaction step stays here
-  if (!d) return { ok: false, error: "No such draft" };
+  if (!d) return { ok: false, ...refusalWords("common.noSuchDraft", "No such draft") };
   // A published draft is a record of what happened. Editing it would make the
   // revert data describe a change nobody made.
   if (d.status !== "open") return { ok: false, error: `This draft is ${d.status} and can no longer be edited` };
@@ -1518,14 +1519,14 @@ export async function publishDraft(
     // never saw. Two publishes of one draft could each pass the status
     // check out here and then both apply.
     const preview = await previewDraft(conn, draftId, changeCap);
-    if (!preview.lines.length) { await conn.rollback(); return { ok: false, error: "This draft has no changes in it" }; }
+    if (!preview.lines.length) { await conn.rollback(); return { ok: false, ...refusalWords("org.draftNoChanges", "This draft has no changes in it") }; }
     if (preview.blocked > 0) {
       const first = preview.lines.find((l) => l.blocked);
       await conn.rollback();
-      return { ok: false, error: `${preview.blocked} change(s) cannot be applied. First: ${first?.blocked}` };
+      return { ok: false, error: `${preview.blocked} change(s) cannot be applied. First: ${first?.blocked}` };;
     }
     const draft = await getDraft(conn, draftId);
-    if (!draft) { await conn.rollback(); return { ok: false, error: "No such draft" }; }
+    if (!draft) { await conn.rollback(); return { ok: false, ...refusalWords("common.noSuchDraft", "No such draft") }; }
     if (draft.status !== "open") { await conn.rollback(); return { ok: false, error: `This draft is already ${draft.status}` }; }
     if (expectedChanges) {
       const has = draft.changes.map((c) => c.id).sort();
@@ -1574,7 +1575,7 @@ export async function publishDraft(
     );
     if (!done?.affectedRows) {
       await conn.rollback();
-      return { ok: false, error: "This draft was published by someone else while this was being applied" };
+      return { ok: false, ...refusalWords("org.draftPublishedSomeoneElseWhile", "This draft was published by someone else while this was being applied") };
     }
     await conn.commit();
     return { ok: true, applied: draft.changes.length, seated, circleMoves };
@@ -1997,8 +1998,8 @@ export async function revertDraft(
   draftId: string,
 ): Promise<{ ok: true; reverted: number } | { ok: false; error: string }> {
   const draft = await getDraft(pool, draftId);
-  if (!draft) return { ok: false, error: "No such draft" };
-  if (draft.status !== "published") return { ok: false, error: "Only a published draft can be reverted" };
+  if (!draft) return { ok: false, ...refusalWords("common.noSuchDraft", "No such draft") };
+  if (draft.status !== "published") return { ok: false, ...refusalWords("org.onlyPublishedDraftReverted", "Only a published draft can be reverted") };
 
   const conn: PoolConnection = await pool.getConnection();
   try {
@@ -2183,7 +2184,7 @@ export async function revertDraft(
     );
     if (!done?.affectedRows) {
       await conn.rollback();
-      return { ok: false, error: "This draft was reverted by someone else while this was being undone" };
+      return { ok: false, ...refusalWords("org.draftRevertedSomeoneElseWhile", "This draft was reverted by someone else while this was being undone") };
     }
     await conn.commit();
     return { ok: true, reverted: draft.changes.length };
@@ -2227,6 +2228,6 @@ export async function withdrawDraft(
   // The status rides along too: the review page keeps what a published draft
   // left out, and clears the cards of one that is withdrawn or gone.
   const status = await draftStatus(pool, draftId);
-  if (status === null) return { ok: false, error: "No such draft", status };
+  if (status === null) return { ok: false, ...refusalWords("common.noSuchDraft", "No such draft"), status };
   return { ok: false, error: `This draft is ${status}, and only an open draft can be withdrawn`, status };
 }

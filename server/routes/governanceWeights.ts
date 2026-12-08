@@ -38,6 +38,7 @@ import { sortMembersByName } from "../../shared/memberOrder";
 import { EXAMPLE_REFUSAL_BODY, isExampleUser } from "../lib/examples";
 import { allWeights, setWeight, weightCapLine, weightChangeProblem, weightHistory } from "../lib/governanceWeights";
 import { readGameStart } from "../lib/gameStart";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -210,7 +211,7 @@ export function register(app: Express, deps: Deps): void {
     const problem = weightChangeProblem({ weight: req.body?.weight, note: req.body?.note });
     if (problem) return res.status(400).json({ error: problem });
     const target = await members.byId(req.params.userId);
-    if (!target) return res.status(404).json({ error: "Not found" });
+    if (!target) return refuse(res, 404, "common.notFound", "Not found");
     if (isExampleUser(target)) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     const actor = (await authedUser(req))?.id ?? adminActor(req)?.id ?? "admin";
     const outcome = await setWeight(getPool(), {
@@ -229,12 +230,12 @@ export function register(app: Express, deps: Deps): void {
     if (await weightWritesAreTheVillages(res)) return;
     const changes = Array.isArray(req.body?.changes) ? req.body.changes : [];
     const note = String(req.body?.note ?? "");
-    if (changes.length === 0) return res.status(400).json({ error: "Nothing to change" });
+    if (changes.length === 0) return refuse(res, 400, "governance.nothingChange", "Nothing to change");
     for (const c of changes) {
       const problem = weightChangeProblem({ weight: c?.weight, note });
       if (problem) return res.status(400).json({ error: problem });
       const target = await members.byId(String(c?.userId ?? ""));
-      if (!target) return res.status(404).json({ error: `No member ${String(c?.userId ?? "")}` });
+      if (!target) return refuse(res, 404, "governance.noMember", "No member {value}", { value: String(c?.userId ?? "") });
       if (isExampleUser(target)) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     }
     const actor = (await authedUser(req))?.id ?? adminActor(req)?.id ?? "admin";

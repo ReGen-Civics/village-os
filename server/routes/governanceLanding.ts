@@ -39,6 +39,7 @@ import { CHANGE_SET_CAP_KEY, changeSetCapFrom } from "../lib/mechanics";
 import { pricePreview } from "../lib/changeSetPriceNow";
 import { stewardsSeated } from "../lib/stewardship";
 import { countdownSentence, vetoHoursFrom } from "../../shared/governanceKinds";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "mayAct" | "getPool" | "members" | "firstName" | "notify">;
 
@@ -59,7 +60,7 @@ export function register(app: Express, deps: Deps): void {
    */
   app.get("/api/governance/ballots/:id/landing", async (req, res) => {
     const row = await landingRow(getPool(), req.params.id);
-    if (!row) return res.status(404).json({ error: "Not found" });
+    if (!row) return refuse(res, 404, "common.notFound", "Not found");
     const seated = (await stewardsSeated(getPool())).filter((h) => !h.lapsed);
     res.json({
       landsAt: row.landsAt ? row.landsAt.toISOString() : null,
@@ -87,10 +88,10 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const changes = Array.isArray(req.body?.changeSet) ? req.body.changeSet : [];
-    if (changes.length === 0) return res.status(400).json({ error: "A dry run needs at least one change to read" });
+    if (changes.length === 0) return refuse(res, 400, "governance.dryRunNeedsLeastOne", "A dry run needs at least one change to read");
     const cap = changeSetCapFrom(numberVar(CHANGE_SET_CAP_KEY));
     if (changes.length > cap) {
-      return res.status(400).json({ error: `A proposal carries at most ${cap} changes in this village` });
+      return refuse(res, 400, "governance.proposalCarriesMostChangesVillage", "A proposal carries at most {cap} changes in this village", { cap });
     }
     const days = Math.max(1, Math.min(90, Number(numberVar("governance.vote_days")) || 7));
     const closesAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);

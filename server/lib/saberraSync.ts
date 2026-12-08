@@ -70,6 +70,7 @@ import { villageTimezone } from "./villageReaders";
 import { upsertFacts } from "../repos/moduleFacts";
 import { withNamedLock } from "../repos/namedLock";
 import { readSyncLogDocument, writeSyncLogDocument } from "../repos/saberraSyncLog";
+import { refusalWords } from "./refuse";
 
 const MODULE_ID = "saberra";
 const SECRET_KEY = "sera_api_secret";
@@ -158,7 +159,7 @@ export function preflight(): Preflight {
       ok: false,
       gap: token ? "no-address" : "no-key",
       body: {
-        error: "This village has no https address for the service yet. Set it on the module before syncing.",
+        ...refusalWords("saberra.villageNoHttpsAddressService", "This village has no https address for the service yet. Set it on the module before syncing."),
         state: "not-connected",
       },
     };

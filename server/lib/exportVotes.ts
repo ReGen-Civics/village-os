@@ -45,6 +45,7 @@ import {
   releaseExportDelivery,
   type ExportDelivery,
 } from "../repos/exportGrants";
+import { refusalWords } from "./refuse";
 
 export { DATABASE_EXPORT };
 
@@ -208,13 +209,13 @@ export async function claimVotedExport(
   userId: string,
 ): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
   const grant = await readExportGrant(pool, ballotId);
-  if (!grant) return { ok: false, status: 404, error: "The village has not authorised an export on this decision." };
-  if (grant.stewardUserId !== userId) return { ok: false, status: 403, error: "This export is for the steward the village named, and only them." };
+  if (!grant) return { ok: false, status: 404, ...refusalWords("export.villageNotAuthorisedExportDecision", "The village has not authorised an export on this decision.") };
+  if (grant.stewardUserId !== userId) return { ok: false, status: 403, ...refusalWords("export.exportStewardVillageNamedOnly", "This export is for the steward the village named, and only them.") };
   if (!(await isLiveSteward(pool, userId))) {
-    return { ok: false, status: 403, error: "You do not hold the steward role now, so this export cannot be delivered. It stays unused." };
+    return { ok: false, status: 403, ...refusalWords("export.doNotHoldStewardRole", "You do not hold the steward role now, so this export cannot be delivered. It stays unused.") };
   }
   if (!(await claimExportDelivery(pool, ballotId, { at: new Date().toISOString(), byUserId: userId }))) {
-    return { ok: false, status: 410, error: "This export was already delivered, once, as the vote allowed. Another copy needs another vote." };
+    return { ok: false, status: 410, ...refusalWords("export.exportAlreadyDeliveredOnceVote", "This export was already delivered, once, as the vote allowed. Another copy needs another vote.") };
   }
   return { ok: true };
 }
