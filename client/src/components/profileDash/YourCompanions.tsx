@@ -45,7 +45,13 @@ interface ChatLine {
 }
 
 async function send(path: string, method: string, body?: unknown): Promise<{ ok: boolean; status: number; json: any }> {
-  const r = await gameFetch(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+  let r: Response;
+  try {
+    r = await gameFetch(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch {
+    // Offline, or the connection dropped: status 0, so the caller can say so instead of a bare "did not send".
+    return { ok: false, status: 0, json: null };
+  }
   let json: any = null;
   try {
     json = await r.json();
@@ -53,6 +59,27 @@ async function send(path: string, method: string, body?: unknown): Promise<{ ok:
     json = null;
   }
   return { ok: r.ok, status: r.status, json };
+}
+
+/**
+ * Why a chat message did not send (the lead, 7 Dec 2026: "That did not send." and nothing else). The server's own
+ * sentence when it sent one; its short codes named; and when no answer came back at all, whether it was the
+ * connection or the village taking too long. The chat panel turns the kind into words; the words typed stay.
+ */
+export type ChatFailure =
+  | { kind: "said"; said: string }
+  | { kind: "budget" | "model" | "offline" | "slow" | "signedOut" }
+  | { kind: "other"; status: number };
+
+export function chatFailure(r: { status: number; json: any }): ChatFailure {
+  const said = typeof r.json?.error === "string" ? r.json.error.trim() : "";
+  if (said === "assistant-unavailable") return { kind: "budget" };
+  if (said === "assistant-error") return { kind: "model" };
+  if (said && /\s/.test(said)) return { kind: "said", said };
+  if (r.status === 0) return { kind: "offline" };
+  if (r.status === 502 || r.status === 503 || r.status === 504) return { kind: "slow" };
+  if (r.status === 401) return { kind: "signedOut" };
+  return { kind: "other", status: r.status };
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -511,7 +538,25 @@ function ChatPanel({ c, consent, onChanged }: { c: CompanionView; consent: Compa
       setAgreed(false);
       return;
     }
-    if (!r.ok) return setNote(r.json?.error ?? t({ message: "That did not send.", context: "companions chat: the message did not send" }));
+    if (!r.ok) {
+      const f = chatFailure(r);
+      const name = c.name;
+      return setNote(
+        f.kind === "said"
+          ? f.said
+          : f.kind === "budget"
+            ? t({ message: `${name} has used up today's share of the village's thinking. Try again tomorrow, or ask a steward to raise it.`, context: "companions chat: the day's budget is spent" })
+            : f.kind === "model"
+              ? t({ message: `${name}'s thinking service did not answer. Your words are still here: send again in a minute.`, context: "companions chat: the model call failed" })
+              : f.kind === "offline"
+                ? t({ message: "The village could not be reached. Check your connection, then send again. Your words are still here.", context: "companions chat: no connection" })
+                : f.kind === "slow"
+                  ? t({ message: `${name} took too long to answer. Your words are still here: send again, or ask something shorter.`, context: "companions chat: the server timed out" })
+                  : f.kind === "signedOut"
+                    ? t({ message: "You were signed out. Sign in again, then send. Your words are still here.", context: "companions chat: signed out" })
+                    : t({ message: `That did not send (the village answered ${"status" in f ? f.status : 0}). Your words are still here: try again.`, context: "companions chat: the message did not send, with the status" }),
+      );
+    }
     setText("");
     setLines(r.json?.messages ?? []);
     if (r.json?.refusal) setNote(r.json.refusal);
