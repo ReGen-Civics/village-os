@@ -18,7 +18,7 @@ import { recordTaskEvent, type Queryable } from "./memberTasks";
 export async function heldFromLibrary(db: Queryable, userId: string): Promise<HeldTask[]> {
   const [rows] = await db.query<RowDataPacket[]>(
     "SELECT `id`, `external_id`, `title`, `tier`, DATE_FORMAT(`due_on`, '%Y-%m-%d') AS `due_on`, `status`, `member_edited`, `requested_by`, " +
-      "`origin_ref`, `origin_quote`, DATE_FORMAT(`origin_date`, '%Y-%m-%d') AS `origin_date`, `season_goal_id` FROM `member_tasks` WHERE `user_id` = ? AND `source` = 'sera' AND `external_id` IS NOT NULL",
+      "`origin_ref`, `origin_quote`, DATE_FORMAT(`origin_date`, '%Y-%m-%d') AS `origin_date`, `serves_goal_id` FROM `member_tasks` WHERE `user_id` = ? AND `source` = 'sera' AND `external_id` IS NOT NULL",
     [userId],
   );
   return rows.map((r) => ({
@@ -29,7 +29,7 @@ export async function heldFromLibrary(db: Queryable, userId: string): Promise<He
       ref: r.origin_ref == null ? null : String(r.origin_ref),
       quote: r.origin_quote == null ? null : String(r.origin_quote),
       date: r.origin_date == null ? null : String(r.origin_date),
-      seasonGoalId: r.season_goal_id == null ? null : String(r.season_goal_id),
+      seasonGoalId: r.serves_goal_id == null ? null : String(r.serves_goal_id),
     },
   }));
 }
@@ -76,7 +76,7 @@ export async function runImport(
       const offered = t.offered || opts.offerAll === true;
       const [res] = await conn.query<any>(
         "INSERT IGNORE INTO `member_tasks` (`id`, `user_id`, `title`, `tier`, `due_on`, `source`, `external_id`, `import_batch`, `confidence`, `requested_by`, `created_on`, " +
-          "`offer_state`, `offered_at`, `origin_kind`, `origin_ref`, `origin_quote`, `origin_date`, `season_goal_id`, `role_id`) VALUES (?,?,?,?,?,'sera',?,?,?,?,?,?,?,?,?,?,?,?,?)",
+          "`offer_state`, `offered_at`, `origin_kind`, `origin_ref`, `origin_quote`, `origin_date`, `serves_goal_id`, `role_id`) VALUES (?,?,?,?,?,'sera',?,?,?,?,?,?,?,?,?,?,?,?,?)",
         [
           id, userId, t.title, t.tier, t.dueOn, t.externalId, batch, t.confidence, t.requestedBy ?? null, createdOn,
           offered ? "offered" : null, offered ? new Date() : null, t.originKind ?? null, t.originRef ?? null, t.originQuote ?? null, t.originDate ?? null, t.seasonGoalId ?? null, t.roleId ?? null,
@@ -90,8 +90,9 @@ export async function runImport(
     for (const u of plan.update) {
       const [res] = await conn.query<any>(
         "UPDATE `member_tasks` SET `title` = ?, `tier` = ?, `due_on` = ?, `requested_by` = ?, " +
-          "`origin_kind` = ?, `origin_ref` = ?, `origin_quote` = ?, `origin_date` = ?, `season_goal_id` = ?, `version` = `version` + 1 " +
+          "`origin_kind` = ?, `origin_ref` = ?, `origin_quote` = ?, `origin_date` = ?, `serves_goal_id` = COALESCE(?, `serves_goal_id`), `version` = `version` + 1 " +
           "WHERE `id` = ? AND `user_id` = ? AND `status` = 'open' AND `member_edited` = 0",
+        // serves_goal_id is also the member's own tag (0314): the library's goal fills it, and a library that names none leaves theirs.
         [
           u.next.title, u.next.tier, u.next.dueOn, u.next.requestedBy ?? null,
           u.next.originKind ?? null, u.next.originRef ?? null, u.next.originQuote ?? null, u.next.originDate ?? null, u.next.seasonGoalId ?? null, u.id, userId,

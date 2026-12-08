@@ -189,7 +189,8 @@ export function planImport(rawItems: readonly unknown[], ownerId: string, held: 
 function sameOrigin(h: HeldTask, item: LibraryTask): boolean {
   if (h.origin === undefined) return true;
   return (h.origin.quote ?? null) === item.originQuote && (h.origin.date ?? null) === item.originDate &&
-    (h.origin.seasonGoalId ?? null) === item.seasonGoalId && (h.origin.ref ?? null) === item.originRef;
+    // A goal the member tagged themselves (0314) is kept when the library names none, so it is no change.
+    (item.seasonGoalId === null || (h.origin.seasonGoalId ?? null) === item.seasonGoalId) && (h.origin.ref ?? null) === item.originRef;
 }
 
 /** What a steward reads before saying yes: counts, the first ten titles, and the items to look at. */

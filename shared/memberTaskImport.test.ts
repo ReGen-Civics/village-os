@@ -115,3 +115,13 @@ describe("offers and origins from the library", () => {
     expect(planImport([{ ...item, evidence: undefined }], "own", held).unchanged).toHaveLength(1);
   });
 });
+
+describe("a goal the member tagged themselves", () => {
+  it("is no change when the library names no goal", async () => {
+    const { planImport } = await import("./memberTaskImport");
+    const held = [{ id: "mt-1", externalId: "s-2", title: "Book the potluck", tier: "priority" as const, dueOn: null, status: "open" as const, memberEdited: false, requestedBy: null,
+      origin: { ref: null, quote: null, date: null, seasonGoalId: "g-mine" } }];
+    expect(planImport([{ id: "s-2", title: "Book the potluck", priority: "Medium", status: "Open" }], "own", held).unchanged).toHaveLength(1);
+    expect(planImport([{ id: "s-2", title: "Book the potluck", priority: "Medium", status: "Open", season_goal_id: "g-other" }], "own", held).update).toHaveLength(1);
+  });
+});

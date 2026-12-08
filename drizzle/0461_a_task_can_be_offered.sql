@@ -4,8 +4,9 @@
 -- takes up goes back to its role and onto that circle's agenda items, never
 -- onto another person (server/lib/memberTaskOffers.ts).
 --
--- And a task can say where it came from: the call or meeting, the words said,
--- the day, the season goal it serves and the role it belongs to.
+-- And a task can say where it came from: the call or meeting, the words said
+-- and the day. The season goal it serves and the role it belongs to already
+-- have columns (0314: serves_goal_id, role_id), which an offer fills too.
 --
 -- Expand only. Every column is nullable, so the previous release, which names
 -- its columns on every INSERT, writes NULL and reads nothing new.
@@ -18,9 +19,7 @@ ALTER TABLE `member_tasks`
   ADD COLUMN `origin_kind` varchar(16) NULL,
   ADD COLUMN `origin_ref` varchar(128) NULL,
   ADD COLUMN `origin_quote` varchar(600) NULL,
-  ADD COLUMN `origin_date` date NULL,
-  ADD COLUMN `season_goal_id` varchar(64) NULL,
-  ADD COLUMN `role_id` varchar(64) NULL;
+  ADD COLUMN `origin_date` date NULL;
 
 -- The return sweep reads open offers by age.
 CREATE INDEX `member_tasks_offer_state` ON `member_tasks` (`offer_state`, `offered_at`);

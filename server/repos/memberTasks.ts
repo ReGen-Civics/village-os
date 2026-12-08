@@ -41,7 +41,7 @@ export interface MemberTaskRow {
   /** Set when the library moved this task to a role nobody holds yet ("" when it named no role id). */
   seraRoleId: string | null;
   notNowCount: number;
-  /** Null for an ordinary task (drizzle/0461). */
+  /** Null for an ordinary task (drizzle/0461; the season goal and role columns are 0314's). */
   offerState: OfferState | null;
   offeredAt: string | null;
   origin: TaskOrigin;
@@ -53,7 +53,7 @@ export interface MemberTaskRow {
 }
 
 const COLUMNS =
-  "`id`, `user_id`, `title`, `private_detail`, `tier`, `horizon`, DATE_FORMAT(`due_on`, '%Y-%m-%d') AS `due_on`, `minutes`, `status`, `remove_reason`, `pinned`, `member_pinned`, `source`, `external_id`, `import_batch`, `member_edited`, `confidence`, `requested_by`, `sera_role_id`, `not_now_count`, `offer_state`, `offered_at`, `origin_kind`, `origin_ref`, `origin_quote`, DATE_FORMAT(`origin_date`, '%Y-%m-%d') AS `origin_date`, `season_goal_id`, `role_id`, `version`, DATE_FORMAT(`created_on`, '%Y-%m-%d') AS `created_on`, `done_at`, `removed_at`, `updated_at`";
+  "`id`, `user_id`, `title`, `private_detail`, `tier`, `horizon`, DATE_FORMAT(`due_on`, '%Y-%m-%d') AS `due_on`, `minutes`, `status`, `remove_reason`, `pinned`, `member_pinned`, `source`, `external_id`, `import_batch`, `member_edited`, `confidence`, `requested_by`, `sera_role_id`, `not_now_count`, `offer_state`, `offered_at`, `origin_kind`, `origin_ref`, `origin_quote`, DATE_FORMAT(`origin_date`, '%Y-%m-%d') AS `origin_date`, `serves_goal_id`, `role_id`, `version`, DATE_FORMAT(`created_on`, '%Y-%m-%d') AS `created_on`, `done_at`, `removed_at`, `updated_at`";
 
 const iso = (v: unknown): string | null => (v == null ? null : v instanceof Date ? v.toISOString() : String(v));
 
@@ -86,7 +86,7 @@ function toRow(r: RowDataPacket): MemberTaskRow {
       ref: r.origin_ref == null ? null : String(r.origin_ref),
       quote: r.origin_quote == null ? null : String(r.origin_quote),
       date: r.origin_date == null ? null : String(r.origin_date),
-      seasonGoalId: r.season_goal_id == null ? null : String(r.season_goal_id),
+      seasonGoalId: r.serves_goal_id == null ? null : String(r.serves_goal_id),
       roleId: r.role_id == null ? null : String(r.role_id),
     },
     version: Number(r.version ?? 1),
@@ -249,7 +249,7 @@ export async function bumpNotNow(db: Queryable, userId: string, id: string): Pro
   return res.affectedRows === 1;
 }
 
-// ── Offers (drizzle/0461) ────────────────────────────────────────────────
+// ── Offers (drizzle/0461; the season goal and role columns are 0314's) ────────────────────────────────────────────────
 
 /** The member takes an offer: it joins their list. Only an open offer, only at the version they saw. */
 export async function acceptOffer(db: Queryable, userId: string, id: string, version: number): Promise<"ok" | "conflict" | "missing"> {
@@ -277,14 +277,14 @@ export interface DueOffer {
 /** Open offers made at or before `before`, oldest first. What the return sweep needs and nothing private. */
 export async function offersMadeBefore(db: Queryable, before: Date, limit = 500): Promise<DueOffer[]> {
   const [rows] = await db.query<RowDataPacket[]>(
-    "SELECT `id`, `user_id`, `title`, `role_id`, `origin_quote`, DATE_FORMAT(`origin_date`, '%Y-%m-%d') AS `origin_date`, `season_goal_id` FROM `member_tasks` " +
+    "SELECT `id`, `user_id`, `title`, `role_id`, `origin_quote`, DATE_FORMAT(`origin_date`, '%Y-%m-%d') AS `origin_date`, `serves_goal_id` FROM `member_tasks` " +
       "WHERE `offer_state` = 'offered' AND `status` = 'open' AND `offered_at` <= ? ORDER BY `offered_at`, `id` LIMIT ?",
     [before, limit],
   );
   return rows.map((r) => ({
     id: String(r.id), userId: String(r.user_id), title: String(r.title ?? ""), roleId: r.role_id == null ? null : String(r.role_id),
     quote: r.origin_quote == null ? null : String(r.origin_quote), originDate: r.origin_date == null ? null : String(r.origin_date),
-    seasonGoalId: r.season_goal_id == null ? null : String(r.season_goal_id),
+    seasonGoalId: r.serves_goal_id == null ? null : String(r.serves_goal_id),
   }));
 }
 
