@@ -42,6 +42,27 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.67 (2026-12-08)
+
+### What changed for your village
+
+- **The Fire's Approvals become one desk.** Waiting items are grouped by kind (roles and structure, settings and page words, seatings, the village map, and the rest), each group folds with a count, and each card folds to one line that opens to "Now" and "If you approve". Filters show what is ready, what needs a fix first, and what lapses soon; ticks stay inside one group, so one press never approves two kinds. Your work becomes the same desk of folding groups, and the separate Held room is retired: its suggestions now sit in the connector's group, and every old Held link opens there. Who may approve anything is unchanged.
+- **A role card change that cannot be published says why.** A change that breaks the role card rules (for example more than 6 accountabilities) is refused when filed, and one already filed shows the reason with no Approve button, so it can be fixed on the draft page.
+- **Decisions are not lost.** "Decided in the last 30 days" lists every draft published or put back through any door, a draft put back on its own page shows as put back, and a circle's decision log records consent reached between meetings.
+- **Live Sessions: leaving keeps the record right.** When everyone leaves a room, its clock now stops at the last moment anyone was seen, so the minutes keep the running item's time; a late "still here" can no longer bring someone back after they left.
+- **A submitted role proposal's card shows its own aim and goals,** where it said "No season plan filed yet".
+- **The Nest's permission sentences are translated into Spanish.**
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+Yes, one addition: migration 0462 adds an empty `left_at` column to the people in live session rooms. Nothing existing changes. Going back to 1.4.66 is safe; the older version ignores the new column.
+
+---
+
 ## 1.4.66 (2026-12-08)
 
 ### What changed for your village
