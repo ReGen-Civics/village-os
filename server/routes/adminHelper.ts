@@ -379,7 +379,7 @@ export function helperToolRunner(input: {
       return { ok: true, key: "applications", data };
     }
     const what = DENIED_READS[name];
-    if (what) return { ok: false, ...refusalWords("admin.helperDoesNotReadStays", "The helper does not read {what}. It stays out of choosing people and out of member data.", { what }) };;
+    if (what) return { ok: false, ...refusalWords("admin.helperDoesNotReadStays", "The helper does not read {what}. It stays out of choosing people and out of member data.", { what }) };
     return { ok: false, ...refusalWords("common.noReaderNamed", "no reader named {key}", { key: name }) };
   };
 }

@@ -1523,7 +1523,7 @@ export async function publishDraft(
     if (preview.blocked > 0) {
       const first = preview.lines.find((l) => l.blocked);
       await conn.rollback();
-      return { ok: false, ...refusalWords("org.changesCannotAppliedFirst", "{blocked} change(s) cannot be applied. First: {blocked2}", { blocked: preview.blocked, blocked2: first?.blocked }) };;
+      return { ok: false, ...refusalWords("org.changesCannotAppliedFirst", "{blocked} change(s) cannot be applied. First: {blocked2}", { blocked: preview.blocked, blocked2: first?.blocked }) };
     }
     const draft = await getDraft(conn, draftId);
     if (!draft) { await conn.rollback(); return { ok: false, ...refusalWords("common.noSuchDraft", "No such draft") }; }

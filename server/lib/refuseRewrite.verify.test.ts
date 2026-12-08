@@ -133,6 +133,11 @@ function align(a: ts.Node, b: ts.Node, units: Unit[], problems: string[], where:
     units.push({ before: a, after: b, line: a.getSourceFile().getLineAndCharacterOfPosition(a.getStart()).line + 1 });
     return true;
   }
+  // The bare-call shape: an object that held only `error` became `refusalWords(code, words)`, which is the same object with `code` added.
+  if (ts.isObjectLiteralExpression(a) && ts.isCallExpression(b) && b.expression.getText() === "refusalWords") {
+    units.push({ before: a, after: b, line: a.getSourceFile().getLineAndCharacterOfPosition(a.getStart()).line + 1 });
+    return true;
+  }
   if (a.kind !== b.kind) return false;
   let ca = kids(a);
   let cb = kids(b);
@@ -341,6 +346,14 @@ async function checkTernary(u: Unit): Promise<string[]> {
 }
 
 async function checkObject(u: Unit): Promise<string[]> {
+  if (ts.isObjectLiteralExpression(u.before) && ts.isCallExpression(u.after)) {
+    // `{ error: X }` -> `refusalWords(code, X)`: only when `error` was all the object held; then it is checked as `{ ...refusalWords(code, X) }`.
+    const others = u.before.properties.filter((p) => !(ts.isPropertyAssignment(p) && p.name.getText() === "error"));
+    if (others.length) return [`the old object held other fields than error, which a bare refusalWords(...) would drop: ${others.map((p) => p.getText()).join(" | ")}`];
+    const synthetic = ts.createSourceFile("bare.ts", `({ ...${u.after.getText()} })`, ts.ScriptTarget.Latest, true).statements[0] as ts.ExpressionStatement;
+    const object = (synthetic.expression as ts.ParenthesizedExpression).expression as ts.ObjectLiteralExpression;
+    return checkObject({ before: u.before, after: object, line: u.line });
+  }
   if (!ts.isObjectLiteralExpression(u.before) || !ts.isObjectLiteralExpression(u.after)) return ["not an object turned into an object"];
   const out: string[] = [];
   const spreads = u.after.properties.filter((p): p is ts.SpreadAssignment => ts.isSpreadAssignment(p) && ts.isCallExpression(p.expression) && p.expression.expression.getText() === "refusalWords");
@@ -380,6 +393,11 @@ function checkImport(u: Unit): string[] {
   for (const n of before) if (!after.includes(n)) out.push(`the import lost ${n}`);
   for (const n of after) if (!before.includes(n) && !REFUSE_NAMES.has(n)) out.push(`the import gained ${n}, which is not a refusal helper`);
   return out;
+}
+
+/** A file that names none of the helpers cannot have had a refusal rewritten (every rewrite adds one): a version bump in it is somebody else's change. */
+export function mentionsRefusalHelper(text: string): boolean {
+  return /\b(?:refuse|refusalWords|refuseWith)\b/.test(text);
 }
 
 export interface Verdict {
@@ -596,6 +614,23 @@ describe("the headers shape: `.set(...)` calls in the chain are kept, as the rec
   });
 });
 
+describe("the bare-call shape and the files this check leaves alone", () => {
+  const OLD = `const TOO_MANY = { error: "That is a lot of checks in a minute." };\n`;
+  const GOOD = `import { refusalWords } from "./lib/refuse";\nconst TOO_MANY = refusalWords("x.tooManyChecks", "That is a lot of checks in a minute.");\n`;
+  it("passes `{ error }` turned into `refusalWords(code, words)`, and FAILS a changed sentence and a dropped field", async () => {
+    expect((await verifyRewrite(OLD, GOOD, "x.ts")).problems).toEqual([]);
+    expect((await verifyRewrite(OLD, GOOD.replace("in a minute", "in an hour"), "x.ts")).problems.join("\n")).toMatch(/OUTCOME DIFFERS/);
+    const withField = `const TOO_MANY = { error: "That is a lot of checks in a minute.", retry: 60 };\n`;
+    expect((await verifyRewrite(withField, GOOD, "x.ts")).problems.join("\n")).toMatch(/other fields than error/);
+  });
+
+  it("verifies a file that names a refusal helper, and leaves a file that names none (a version bump) to its owner", () => {
+    expect(mentionsRefusalHelper(`export const PLATFORM_VERSION = "1.4.64";\n`)).toBe(false);
+    expect(mentionsRefusalHelper(GOOD)).toBe(true);
+    expect(mentionsRefusalHelper(`return refuseWith(res, 409, r);`)).toBe(true);
+  });
+});
+
 describe("an object a person read and allowed: the same outcome shape, whatever held it", () => {
   it("checks a bare `{ error }` turned into a spread like any outcome, and FAILS a changed sentence", async () => {
     const old = `export const a = () => {\n  return { error: "No such ballot" };\n};\n`;
@@ -631,6 +666,7 @@ describe.skipIf(!base)("every refusal this branch rewrote keeps its status and i
     for (const f of changed) {
       const before = git("show", `${base}:${f}`);
       const after = fs.readFileSync(path.join(ROOT, f), "utf8");
+      if (!mentionsRefusalHelper(after)) continue;
       const v = await verifyRewrite(before, after, f);
       totals.files++;
       for (const k of ["call", "handedOn", "outcome", "ternary", "import", "newImport"] as const) totals[k] += v.checked[k];
