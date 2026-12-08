@@ -1,0 +1,54 @@
+// @vitest-environment jsdom
+/**
+ * The sheet's Agents tab reads the Macaw Nest's own two routes: the summary and the newest acts. With an agent it
+ * draws the three figures and the latest acts; with none, one line on how to start. Either way one door to /nest.
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { Router } from "wouter";
+
+const gameFetch = vi.fn();
+vi.mock("@/lib/gameApi", () => ({ authToken: () => "t", gameFetch: (...a: unknown[]) => gameFetch(...a) }));
+
+import AgentsPanel from "./AgentsPanel";
+
+const reply = (status: number, body: unknown) => Promise.resolve({ ok: status < 300, status, json: async () => body });
+const answer = (summary: unknown, acts: unknown, actsStatus = 200) =>
+  gameFetch.mockImplementation((url: string) =>
+    url === "/api/me/nest/summary" ? reply(200, summary) : url.startsWith("/api/agent/nest/acts") ? reply(actsStatus, acts) : reply(404, {}),
+  );
+const view = () => render(<Router><AgentsPanel /></Router>);
+
+afterEach(() => {
+  cleanup();
+  gameFetch.mockReset();
+});
+
+describe("the Agents tab", () => {
+  it("draws the summary and the newest acts, off the Nest's own routes, with one door to the Nest", async () => {
+    answer({ setUp: true, connected: true, liveTokens: 2, waiting: 3 }, { acts: [{ id: "a1", what: "Drafted your moon recap", at: "2026-12-08T10:00:00Z" }] });
+    view();
+    expect(await screen.findByText("Connected")).toBeTruthy();
+    expect(screen.getByText("2").nextSibling?.textContent).toBe("tokens live");
+    expect(screen.getByText("3").nextSibling?.textContent).toBe("waiting for your yes");
+    expect(await screen.findByText("Drafted your moon recap")).toBeTruthy();
+    expect(gameFetch).toHaveBeenCalledWith("/api/agent/nest/acts?limit=5");
+    expect(screen.getByRole("link", { name: /Open the Macaw Nest/ }).getAttribute("href")).toBe("/nest");
+  });
+
+  it("says how to start when no agent is set up, and lists no acts", async () => {
+    answer({ setUp: false, connected: false, liveTokens: 0, waiting: 0 }, { acts: [] });
+    view();
+    expect(await screen.findByRole("heading", { name: "No agent set up yet" })).toBeTruthy();
+    expect(document.querySelector("[data-agents-setup]")).not.toBeNull();
+    expect(document.querySelector("[data-agents-summary]")).toBeNull();
+    expect(screen.getByRole("link", { name: /Open the Macaw Nest/ })).toBeTruthy();
+  });
+
+  it("says a failed list failed, and keeps the summary", async () => {
+    answer({ setUp: true, connected: false, liveTokens: 1, waiting: 0 }, {}, 500);
+    view();
+    expect(await screen.findByText(/This list did not load/)).toBeTruthy();
+    expect(screen.getByText("Not yet")).toBeTruthy();
+  });
+});

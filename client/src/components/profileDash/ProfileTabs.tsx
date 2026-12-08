@@ -9,6 +9,7 @@
  *   powers      what the village has entrusted to you
  *   inventory   tokens, cash owed, the ledger and what you have borrowed
  *   party       who you invited and who you are with
+ *   agents      what your agents do as you, and the door to the Macaw Nest
  *
  * "log" is not a tab: it names the quest log above them (the asks, your tasks, the board), so an anchor there opens
  * the log in full instead of switching a tab. "words" is the Road's fold of the member's own words (what they wrote
@@ -22,7 +23,7 @@ import { useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 
-export const PROFILE_TABS = ["road", "roles", "powers", "inventory", "party"] as const;
+export const PROFILE_TABS = ["road", "roles", "powers", "inventory", "party", "agents"] as const;
 export type SheetTab = (typeof PROFILE_TABS)[number];
 /** A place on the sheet: one of the tabs, or the quest log above them. */
 export type ProfileTab = SheetTab | "log" | "words";
@@ -33,6 +34,7 @@ const LABEL: Record<SheetTab, MessageDescriptor> = {
   powers: msg({ message: "Powers", context: "ProfileTabs: the sheet's tab, what the village entrusted to you" }),
   inventory: msg({ message: "Inventory", context: "ProfileTabs: the sheet's tab, what you hold: tokens, cash owed, what you borrowed" }),
   party: msg({ message: "Party", context: "ProfileTabs: the sheet's tab, who you invited and who you are with" }),
+  agents: msg({ message: "Agents", context: "ProfileTabs: the sheet's tab, your agents and the door to the Macaw Nest" }),
 };
 
 /** The id of a tab's panel, for `aria-controls` and the panel's own id. */
@@ -67,6 +69,7 @@ export const TAB_OF_ANCHOR: Record<string, ProfileTab> = {
   "sheet-roles": "roles",
   "my-moon": "roles",
   powers: "powers",
+  agents: "agents",
   // The path's own doors (shared/yourPath.ts): each opens the tab its section lives on.
   "your-path": "road",
   "before-you-start": "road",

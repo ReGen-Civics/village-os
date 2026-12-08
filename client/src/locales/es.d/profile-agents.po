@@ -1,0 +1,84 @@
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "ProfileTabs: the sheet's tab, your agents and the door to the Macaw Nest"
+msgid "Agents"
+msgstr "Agentes"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "Profile agents tab: eyebrow"
+msgid "Your agents"
+msgstr "Sus agentes"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "Profile agents tab: heading with no agent"
+msgid "No agent set up yet"
+msgstr "Aún no hay un agente preparado"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "Profile agents tab: heading"
+msgid "What your agents do as you"
+msgstr "Lo que sus agentes hacen en su nombre"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "Profile agents tab: the door to /nest"
+msgid "Open the Macaw Nest"
+msgstr "Abrir el Nido de la Guacamaya"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "Profile agents tab: the summary failed"
+msgid "Your agents' summary did not load. The Macaw Nest has everything."
+msgstr "El resumen de sus agentes no cargó. El Nido de la Guacamaya lo tiene todo."
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "Profile agents tab: Claude is connected"
+msgid "Connected"
+msgstr "Conectado"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "Profile agents tab: Claude is not connected"
+msgid "Not yet"
+msgstr "Aún no"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "Profile agents tab: the figure for the Claude connector"
+msgid "Claude"
+msgstr "Claude"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "Profile agents tab: how many agent tokens are live"
+msgid "tokens live"
+msgstr "tokens activos"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "Profile agents tab: how many agent drafts wait for a yes"
+msgid "waiting for your yes"
+msgstr "esperan su sí"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "Profile agents tab: how to start with no agent"
+msgid "Connect Claude, or make a token for another tool, in the Macaw Nest. Anything your agent would write waits there for your yes."
+msgstr "Conecte Claude, o cree un token para otra herramienta, en el Nido de la Guacamaya. Todo lo que su agente escribiría espera ahí su sí."
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "Profile agents tab: the newest acts"
+msgid "Lately"
+msgstr "Últimamente"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "Profile agents tab: the acts failed"
+msgid "This list did not load. The Macaw Nest has the whole history."
+msgstr "Esta lista no cargó. El Nido de la Guacamaya tiene todo el historial."
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "Profile agents tab: no acts yet"
+msgid "Nothing yet. What your agents do as you shows here."
+msgstr "Aún nada. Lo que sus agentes hacen en su nombre aparece aquí."
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "sheet search: a place on the profile"
+msgid "Your agents"
+msgstr "Sus agentes"
+
+# needs-native-review: the profile as B+, the Agents tab, 8 Dec 2026
+msgctxt "sheet search: words for the agents"
+msgid "agents, Claude, connector, token, Macaw Nest, waiting for your yes"
+msgstr "agentes, Claude, conector, token, Nido de la Guacamaya, esperan su sí"

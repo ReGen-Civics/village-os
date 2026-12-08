@@ -25,12 +25,12 @@ describe("the sheet's tabs", () => {
     );
     expect(screen.getByRole("tablist")).toBeTruthy();
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((b) => b.textContent?.trim())).toEqual(["Road", "Roles3", "Powers28", "Inventory", "Party"]);
+    expect(tabs.map((b) => b.textContent?.trim())).toEqual(["Road", "Roles3", "Powers28", "Inventory", "Party", "Agents"]);
     expect(PROFILE_TABS.length).toBeLessThanOrEqual(6);
     expect(tabs[0].getAttribute("aria-selected")).toBe("true");
     expect(tabs[0].getAttribute("aria-controls")).toBe(panelId("road"));
     // Only the selected tab is in the page's tab order; the arrows move between the rest.
-    expect(tabs.map((b) => b.tabIndex)).toEqual([0, -1, -1, -1, -1]);
+    expect(tabs.map((b) => b.tabIndex)).toEqual([0, -1, -1, -1, -1, -1]);
   });
 
   it("move and select with the arrow keys, Home and End, wrapping at the ends", () => {
@@ -45,7 +45,7 @@ describe("the sheet's tabs", () => {
     fireEvent.keyDown(road, { key: "ArrowLeft" });
     fireEvent.keyDown(road, { key: "End" });
     fireEvent.keyDown(road, { key: "Home" });
-    expect(chosen).toEqual(["roles", "party", "party", "road"]);
+    expect(chosen).toEqual(["roles", "agents", "agents", "road"]);
   });
 
   it("hands the browser its own scroll restore back as the profile goes, whatever it found", () => {
