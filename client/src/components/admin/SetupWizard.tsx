@@ -178,14 +178,15 @@ function BrandImageField({
         method: "POST", headers: authHeaders(password), body: fd,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(refusal(data, "Upload failed"));
+      if (!res.ok) throw new Error(refusal(data, t({ message: "Upload failed", context: "setup wizard, picture upload failed" })));
       onChange(data.url);
-      const saved = data.originalBytes && data.bytes
-        ? `, ${Math.round(data.originalBytes / 1024)}KB down to ${Math.round(data.bytes / 1024)}KB`
-        : "";
-      setNote(`Uploaded${saved}. Remember to save.`);
+      const from = Math.round(data.originalBytes / 1024);
+      const to = Math.round(data.bytes / 1024);
+      setNote(data.originalBytes && data.bytes
+        ? t({ message: `Uploaded, ${from}KB down to ${to}KB. Remember to save.`, context: "setup wizard, note after a picture upload, with sizes" })
+        : t({ message: "Uploaded. Remember to save.", context: "setup wizard, note after a picture upload" }));
     } catch (e: any) {
-      toast.error(e?.message || "Upload failed");
+      toast.error(e?.message || t({ message: "Upload failed", context: "setup wizard, picture upload failed" }));
     }
     setUploading(false);
   };
@@ -210,7 +211,7 @@ function BrandImageField({
 
       <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-deep text-white text-xs font-medium cursor-pointer hover:bg-teal-deep-dark">
         <Upload className="w-3.5 h-3.5" />
-        {value ? "Replace image" : "Upload image"}
+        {value ? t({ message: "Replace image", context: "setup wizard, picture upload button when one is set" }) : t({ message: "Upload image", context: "setup wizard, picture upload button" })}
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp,image/avif"
@@ -225,7 +226,7 @@ function BrandImageField({
         onClick={() => setShowUrl((s) => !s)}
         className="ml-2 text-[11px] text-gray-500 underline hover:text-gray-700"
       >
-        {showUrl ? "hide URL" : "or use a URL"}
+        {showUrl ? t({ message: "hide URL", context: "setup wizard, picture address toggle when open" }) : t({ message: "or use a URL", context: "setup wizard, picture address toggle" })}
       </button>
 
       {showUrl && (
@@ -242,7 +243,7 @@ function BrandImageField({
         <p className="text-[11px] text-gray-500 mt-2 border-l-2 border-gray-200 pl-2">{altUnavailable}</p>
       ) : (
         <label className="block mt-2 text-[11px] text-gray-500">
-          Alt text, read aloud by screen readers
+          <Trans context="setup wizard, picture alt text field">Alt text, read aloud by screen readers</Trans>
           <MicInput
             type="text"
             value={alt}
@@ -294,19 +295,19 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
         headers: authHeaders(password, { "Content-Type": "application/json" }),
         body: JSON.stringify(partial),
       });
-      if (!res.ok) { setSavingSection(null); return refusal(await res.json().catch(() => ({})), "Save failed"); }
+      if (!res.ok) { setSavingSection(null); return refusal(await res.json().catch(() => ({})), t({ message: "Save failed", context: "setup wizard, save refused" })); }
       const data = await res.json();
       setSavedBrand(data.brand); void refreshGameConfig();
       setBrand((prev: any) => ({ ...data.brand, ...Object.fromEntries(Object.keys(prev ?? {}).filter((k) => !(k in partial)).map((k) => [k, prev[k]])) }));
       setSavedCurrency(String(data.brand?.project?.fiatCurrency ?? ""));
       setSavingSection(null);
       return null;
-    } catch { setSavingSection(null); return "Save failed"; }
+    } catch { setSavingSection(null); return t({ message: "Save failed", context: "setup wizard, save refused" }); }
   };
   const brandGroups = (["project", "images"] as const).filter((g) => savedBrand && brand && changedKeys(savedBrand[g] ?? {}, brand[g] ?? {}).length > 0);
   const brandChanges = brandGroups.reduce((n, g) => n + changedKeys(savedBrand[g] ?? {}, brand[g] ?? {}).length, 0);
   const saveBrandBar = async (): Promise<SaveResult> => (await saveEach(brandGroups.map((g) => ({
-    key: g, label: g === "project" ? "Identity" : "Pictures", run: () => saveBrand(g, { [g]: brand[g] }),
+    key: g, label: g === "project" ? t({ message: "Identity", context: "setup wizard, save bar, group name" }) : t({ message: "Pictures", context: "setup wizard, save bar, group name" }), run: () => saveBrand(g, { [g]: brand[g] }),
   })))).result;
 
   const setField = (group: "project" | "currency" | "images", key: string, value: string) =>
@@ -384,12 +385,12 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
             becomes the place you come back to — so it changes posture, not just
             its name. The steps stay editable either way. */}
         <h2 className="text-xl font-bold text-gray-900">
-          {setupComplete ? "Project Settings" : "Make This Site Yours"}
+          {setupComplete ? t({ message: "Project Settings", context: "setup wizard, heading once every step is done" }) : t({ message: "Make This Site Yours", context: "setup wizard, heading while steps remain" })}
         </h2>
         <p className="text-sm text-gray-500 mt-1">
           {setupComplete
-            ? "Your project's identity, pictures, and numbers. Change any of it any time."
-            : "Everything you need to turn this into your project's coordination game. Blank fields keep the platform default as the suggestion."}
+            ? t({ message: "Your project's identity, pictures, and numbers. Change any of it any time.", context: "setup wizard, note once every step is done" })
+            : t({ message: "Everything you need to turn this into your project's coordination game. Blank fields keep the platform default as the suggestion.", context: "setup wizard, note while steps remain" })}
         </p>
         <p className="text-xs text-muted-foreground mt-2">
           <Trans context="Admin, p">Your agent or guide, Identity, What this village is for and Pictures are counted from what is
@@ -416,7 +417,7 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
       {show("guide") && <GuideSetupStep {...step} password={password} status={needsSetup.guide.status} onRead={needsSetup.guide.reread} onOpenHelper={onOpenHelper} />}
       {show("identity") && <ProfileImportDoor password={password} onOpenTab={onOpenTab} onIdentity={(p) => setBrand((b: any) => ({ ...b, project: { ...b.project, ...p } }))} />}
 
-      {show("identity") && <SetupSection {...step} id="identity" title={t({ message: "Identity", context: "Admin, title" })} subtitle="What your project is called.">
+      {show("identity") && <SetupSection {...step} id="identity" title={t({ message: "Identity", context: "Admin, title" })} subtitle={t({ message: "What your project is called.", context: "setup wizard, identity step subtitle" })}>
         <div className="grid md:grid-cols-2 gap-4 mb-4">
           {/* catalystName is a LABEL and not a role: renaming it changes no permission (see client/src/lib/gameApi.ts).
               It is deliberately NOT one of the measured Identity fields in setupProgress.ts, because it ships with a
@@ -454,10 +455,10 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
               <Trans context="Admin, button">Open Tokens →
             </Trans></button>
           </div>
-          {brandField("project", "siteUrl", "Main website URL (blank = no outside links)", (defaults.project as any).siteUrl ?? "")}
-          {brandField("project", "eventsUrl", "Events page URL (optional)", (defaults.project as any).eventsUrl ?? "")}
-          {brandField("project", "contactEmail", "Contact email for enquiries (blank hides every email button)", (defaults.project as any).contactEmail ?? "")}
-          {brandField("project", "footerBlurb", "Footer introduction (one sentence)", (defaults.project as any).footerBlurb ?? "")}
+          {brandField("project", "siteUrl", t({ message: "Main website URL (blank = no outside links)", context: "setup wizard, identity field label" }), (defaults.project as any).siteUrl ?? "")}
+          {brandField("project", "eventsUrl", t({ message: "Events page URL (optional)", context: "setup wizard, identity field label" }), (defaults.project as any).eventsUrl ?? "")}
+          {brandField("project", "contactEmail", t({ message: "Contact email for enquiries (blank hides every email button)", context: "setup wizard, identity field label" }), (defaults.project as any).contactEmail ?? "")}
+          {brandField("project", "footerBlurb", t({ message: "Footer introduction (one sentence)", context: "setup wizard, identity field label" }), (defaults.project as any).footerBlurb ?? "")}
         </div>
         {/* `currency` left out of the payload on purpose now that no box here
             writes it. The route merges rather than replaces, so an old stored
@@ -472,20 +473,20 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
 
       {show("needs") && <NeedsSetupStep {...step} onOpenTab={onOpenTab} summary={needsSetup.summary} />}
 
-      {show("images") && <SetupSection {...step} id="images" title={t({ message: "Pictures", context: "Admin, title" })} subtitle="Hero images across the site. Upload your own (we host and compress them) or point at a URL you already host.">
+      {show("images") && <SetupSection {...step} id="images" title={t({ message: "Pictures", context: "Admin, title" })} subtitle={t({ message: "Hero images across the site. Upload your own (we host and compress them) or point at a URL you already host.", context: "setup wizard, pictures step subtitle" })}>
         <div className="grid md:grid-cols-3 gap-4 mb-4">
-          {imageField("hero", "Homepage hero")}
-          {imageField("investorHero", "Investor hero")}
-          {imageField("residentHero", "Resident hero")}
-          {imageField("stewardHero", "Steward hero")}
-          {imageField("prosperityHero", "Prosperity hero")}
-          {imageField("masterPlanHero", "Master plan hero")}
-          {imageField("logo", "Header logo (~64px tall, transparent)")}
-          {imageField("heartLogo", "Footer mark (~90px tall, transparent)")}
+          {imageField("hero", t({ message: "Homepage hero", context: "setup wizard, picture label" }))}
+          {imageField("investorHero", t({ message: "Investor hero", context: "setup wizard, picture label" }))}
+          {imageField("residentHero", t({ message: "Resident hero", context: "setup wizard, picture label" }))}
+          {imageField("stewardHero", t({ message: "Steward hero", context: "setup wizard, picture label" }))}
+          {imageField("prosperityHero", t({ message: "Prosperity hero", context: "setup wizard, picture label" }))}
+          {imageField("masterPlanHero", t({ message: "Master plan hero", context: "setup wizard, picture label" }))}
+          {imageField("logo", t({ message: "Header logo (~64px tall, transparent)", context: "setup wizard, picture label" }))}
+          {imageField("heartLogo", t({ message: "Footer mark (~90px tall, transparent)", context: "setup wizard, picture label" }))}
           {imageField(
             "favicon",
-            "Browser tab icon (square)",
-            "A tab icon has no alt text. Browsers name the tab from the page title, so there is nothing here for a screen reader to read.",
+            t({ message: "Browser tab icon (square)", context: "setup wizard, picture label" }),
+            t({ message: "A tab icon has no alt text. Browsers name the tab from the page title, so there is nothing here for a screen reader to read.", context: "setup wizard, why the tab icon has no alt text" }),
           )}
         </div>
         <p className="text-xs text-muted-foreground mt-2"><Trans context="Admin, p">The logo, footer mark and tab icon apply live, no deploy. Alt text ships with the pictures and is what a screen reader reads aloud in place of the image. What a shared link shows (its sentence and picture) is set in Make it yours, Pages, Whole site, and falls back to your Tagline and homepage picture.</Trans></p>
@@ -499,7 +500,7 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
         <NoticeWordsPanel password={password} />
       </SetupSection>}
 
-      {show("numbers") && <SetupSection {...step} id="numbers" title={t({ message: "Numbers", context: "Admin, title" })} subtitle="The editable figures on your site.">
+      {show("numbers") && <SetupSection {...step} id="numbers" title={t({ message: "Numbers", context: "Admin, title" })} subtitle={t({ message: "The editable figures on your site.", context: "setup wizard, numbers step subtitle" })}>
         {wordsOn && <div className="mb-4">{currencyField}</div>}
         <p className="text-sm text-gray-600 mb-3">
           <Trans context="Admin, p">Village dues live in the Settings tab, and so do the land and money figures the
@@ -511,7 +512,7 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
         </Trans></button>
       </SetupSection>}
 
-      {show("content") && <SetupSection {...step} id="content" title={t({ message: "Content", context: "Admin, title" })} subtitle="Rewrite the words, questions, milestones, and quests for your project.">
+      {show("content") && <SetupSection {...step} id="content" title={t({ message: "Content", context: "Admin, title" })} subtitle={t({ message: "Rewrite the words, questions, milestones, and quests for your project.", context: "setup wizard, content step subtitle" })}>
         <div className="space-y-2">
           {SETUP_CONTENT_EDITORS.filter((c) => wordsHere(c.tab)).map((c) => (
             <div key={c.tab} className="flex items-center justify-between gap-3 border border-gray-100 rounded-lg px-4 py-2.5">
@@ -542,7 +543,7 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
         * three). The step stays because a missing step six reads as one
         * somebody forgot.
         */}
-      {show("map") && <SetupSection {...step} id="map" title={t({ message: "Map & styling", context: "Admin, title" })} subtitle="How the Living Map draws your land. The editors live on the map itself.">
+      {show("map") && <SetupSection {...step} id="map" title={t({ message: "Map & styling", context: "Admin, title" })} subtitle={t({ message: "How the Living Map draws your land. The editors live on the map itself.", context: "setup wizard, map step subtitle" })}>
         <p className="text-sm text-gray-600 mb-4">
           <Trans context="Admin, p">Your colours, the welcome walk and the village's own words for roads, water and zones are all
           edited on the map. Open the land and use the Village Settings button on the map's dock: the map
@@ -552,20 +553,22 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
           href={wizard.mapOn ? "/map" : "/modules/map"}
           className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 text-sm rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-deep"
         >
-          {wizard.mapOn ? "Open the map" : "Switch the map on first"}
+          {wizard.mapOn ? t({ message: "Open the map", context: "setup wizard, map step link" }) : t({ message: "Switch the map on first", context: "setup wizard, map step link when the map is off" })}
         </Link>
       </SetupSection>}
 
-      {show("technical") && <SetupSection {...step} id="technical" title={t({ message: "Go live", context: "Admin, title" })} subtitle="One-time technical setup, for you, your developer or your own AI assistant.">
+      {show("technical") && <SetupSection {...step} id="technical" title={t({ message: "Go live", context: "Admin, title" })} subtitle={t({ message: "One-time technical setup, for you, your developer or your own AI assistant.", context: "setup wizard, go live step subtitle" })}>
         <ol className="space-y-4 text-sm text-gray-700">
           <li>
             <p className="font-medium text-gray-900"><Trans context="Admin, p">1. Run the published image</Trans></p>
             <p className="text-gray-500 mb-1"><Trans context="Admin, p">On one computer, docker compose up -d from the starter kit. On a host such as Railway, a service running:</Trans></p>
+            {/* i18n-ok: an image address, the same in every language */}
             <pre className="bg-gray-900 text-green-300 text-xs rounded-lg p-3 overflow-x-auto">ghcr.io/regen-civics/village-os:&lt;version&gt;</pre>{/* brand-ok: the upstream platform's own repository or image address, never a village's brand */}
           </li>
           <li>
             <p className="font-medium text-gray-900"><Trans context="Admin, p">2. Add a persistent data volume</Trans></p>
             <p className="text-gray-500 mb-1"><Trans context="Admin, p">Photographs and documents live here. Without it, every deploy wipes them.</Trans></p>
+            {/* i18n-ok: a shell command, the same in every language */}
             <pre className="bg-gray-900 text-green-300 text-xs rounded-lg p-3 overflow-x-auto">railway volume add --mount-path /app/data</pre>
           </li>
           <li>
@@ -586,7 +589,7 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
           </li>
           <li>
             <p className="font-medium text-gray-900"><Trans context="Admin, p">6. Full reference</Trans></p>
-            <p className="text-gray-500">See <code>START_HERE.md</code> and <code>docs/PROVISIONING.md</code> in the Village OS repository, and <code>AGENTS.md</code> for your AI assistant.</p>
+            <p className="text-gray-500"><Trans context="setup wizard, go live step, where the full reference is">See <code>START_HERE.md</code> and <code>docs/PROVISIONING.md</code> in the Village OS repository, and <code>AGENTS.md</code> for your AI assistant.</Trans></p>
           </li>
         </ol>
       </SetupSection>}

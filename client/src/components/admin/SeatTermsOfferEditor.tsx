@@ -18,6 +18,9 @@
  * the seat and members never read it.
  */
 import { useState } from "react";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
@@ -31,15 +34,15 @@ import { useVillagePresets } from "@/lib/seatPresetsRead";
 type Call = (path: string, body?: any, method?: string) => Promise<any>;
 
 export const OFFER_EDITOR_WORDS = {
-  open: "Terms on offer",
-  sub: "What this role offers whoever holds it. Every member reads it; visitors and guests do not.",
-  save: "Put these terms on offer",
-  clear: "Take the terms off offer",
-  saved: "Terms on offer saved",
-  cleared: "Terms taken off offer",
-  draftTitle: (seat: string) => `Terms on offer: ${seat}`,
-  what: (seat: string) => `the terms on offer for ${seat}`,
-  fix: "Fix the terms marked above first.",
+  open: msg({ message: "Terms on offer", context: "terms on offer editor, section heading" }),
+  sub: msg({ message: "What this role offers whoever holds it. Every member reads it; visitors and guests do not.", context: "terms on offer editor, note under the heading" }),
+  save: msg({ message: "Put these terms on offer", context: "terms on offer editor, save button" }),
+  clear: msg({ message: "Take the terms off offer", context: "terms on offer editor, clear button" }),
+  saved: msg({ message: "Terms on offer saved", context: "terms on offer editor, toast after saving" }),
+  cleared: msg({ message: "Terms taken off offer", context: "terms on offer editor, toast after clearing" }),
+  draftTitle: (seat: string) => i18n._(msg({ message: `Terms on offer: ${seat}`, context: "terms on offer editor, title of the draft it makes" })),
+  what: (seat: string) => i18n._(msg({ message: `the terms on offer for ${seat}`, context: "terms on offer editor, what the save bar saves" })),
+  fix: msg({ message: "Fix the terms marked above first.", context: "terms on offer editor, refusal while a box has a problem" }),
 } as const;
 
 /** Make, preview and publish a one-change draft. Answers whether it published. */
@@ -68,6 +71,7 @@ export default function SeatTermsOfferEditor({
   call: Call;
   onSaved: () => void;
 }) {
+  const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState<unknown>(seat.termsOffer ?? undefined);
   const [busy, setBusy] = useState(false);
@@ -78,8 +82,8 @@ export default function SeatTermsOfferEditor({
   /** The edited terms, saved from the page's one save bar (components/SaveBar.tsx). Clearing stays an act of its own. */
   const saveOffer = async (): Promise<SaveResult> => {
     if (!dirty) return { ok: true };
-    if (!parsed.ok) return { ok: false, reason: OFFER_EDITOR_WORDS.fix };
-    if (!(await publishOffer(call, String(seat.id), String(seat.name ?? seat.id), parsed.settings))) return { ok: false, reason: "That did not save. The reason is in the note above." };
+    if (!parsed.ok) return { ok: false, reason: i18n._(OFFER_EDITOR_WORDS.fix) };
+    if (!(await publishOffer(call, String(seat.id), String(seat.name ?? seat.id), parsed.settings))) return { ok: false, reason: t({ message: "That did not save. The reason is in the note above.", context: "terms on offer editor, refused" }) };
     onSaved();
     return { ok: true };
   };
@@ -105,14 +109,14 @@ export default function SeatTermsOfferEditor({
         className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3 text-left text-sm font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-deep"
       >
         <span>
-          {OFFER_EDITOR_WORDS.open}
-          <span className="ml-2 text-xs font-normal text-gray-500">{hasOffer ? "set" : OFFER_WORDS.none}</span>
+          {i18n._(OFFER_EDITOR_WORDS.open)}
+          <span className="ml-2 text-xs font-normal text-gray-500">{hasOffer ? t({ message: "set", context: "terms on offer editor, state beside the heading when terms are on offer" }) : OFFER_WORDS.none}</span>
         </span>
         <ChevronDown aria-hidden="true" className={`size-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
         <div className="border-t border-gray-100 p-3">
-          <p className="mb-3 text-xs text-gray-500">{OFFER_EDITOR_WORDS.sub}</p>
+          <p className="mb-3 text-xs text-gray-500">{i18n._(OFFER_EDITOR_WORDS.sub)}</p>
           <TermsWordsEditor value={value} onChange={setValue} />
           <SeatSettingsEditor value={value} onChange={setValue} villagePresets={villagePresets} />
           <div className="mt-3 flex flex-wrap gap-2">
@@ -120,10 +124,10 @@ export default function SeatTermsOfferEditor({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void save(null, OFFER_EDITOR_WORDS.cleared)}
+                onClick={() => void save(null, i18n._(OFFER_EDITOR_WORDS.cleared))}
                 className="min-h-[44px] rounded-lg px-3 text-sm text-gray-600 hover:bg-gray-100 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-teal-deep"
               >
-                {OFFER_EDITOR_WORDS.clear}
+                {i18n._(OFFER_EDITOR_WORDS.clear)}
               </button>
             )}
           </div>

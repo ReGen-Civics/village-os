@@ -13,6 +13,7 @@ import { MATCH_WORDS, type BackfillCounts } from "@shared/seraPersonMatch";
 import { API_BASE, authHeaders } from "./adminApi";
 import { villageTime } from "@shared/seraBridgeBoard";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 
 // The same clock as the Sera board: village time, zone named when it is not the viewer's.
 const when = (iso: string | null): string => villageTime(iso, LINK_WORDS.never);
@@ -37,13 +38,13 @@ function Row({ m, password, onDone }: { m: MemberLinkRow; password: string; onDo
         body: method === "PUT" ? JSON.stringify({ seraOwnerId: id.trim() }) : undefined,
       });
       const body = await r.json().catch(() => ({}));
-      if (!r.ok) setError(String(body?.error ?? "That did not work."));
+      if (!r.ok) setError(String(body?.error ?? t({ message: "That did not work.", context: "sera links, row error when a link did not save" })));
       else {
         setId("");
         onDone(body.members as MemberLinkRow[], String(body.message ?? ""));
       }
     } catch {
-      setError("Could not reach the village.");
+      setError(t({ message: "Could not reach the village.", context: "sera links, row error when the village cannot be reached" }));
     }
     setBusy(false);
   };
@@ -128,11 +129,22 @@ export default function SeraLinkPanel({ password }: { password: string }) {
       setMembers(body.members);
     } catch {
       setMessage("");
-      setMatchError("The match did not run just now. Check your connection, then press the button again.");
+      setMatchError(t({ message: "The match did not run just now. Check your connection, then press the button again.", context: "sera links, error when the match did not run" }));
     }
     setBusy(false);
   };
 
+  const { candidates, note } = counts ?? { candidates: 0, note: undefined };
+  const nLinked = counts?.linked ?? 0;
+  const nReview = counts?.review ?? 0;
+  const nFailed = counts?.failed ?? 0;
+  const matchLine = !counts
+    ? ""
+    : counts.note
+      ? `${t({ message: plural(candidates, { one: "# member with a verified email and no link.", other: "# members with a verified email and no link." }), context: "sera links, match result, members still to link" })} ${note}`
+      : counts.dryRun
+        ? t({ message: plural(candidates, { one: "# member with a verified email and no link. Nothing sent yet.", other: "# members with a verified email and no link. Nothing sent yet." }), context: "sera links, match result, before anything is sent" })
+        : t({ message: `Linked ${nLinked}, ${nReview} waiting for a steward, ${nFailed} did not get an answer.`, context: "sera links, match result, after a match" });
   if (failed) return <p aria-live="polite" className="text-xs text-amber-800"><Trans context="SeraLinkPanel, p">The links to Sera could not be read just now. Reload the page to try again.</Trans></p>;
   if (!members) return <p className="text-xs text-gray-500"><Trans context="SeraLinkPanel, p">Reading the Sera links…</Trans></p>;
 
@@ -154,11 +166,7 @@ export default function SeraLinkPanel({ password }: { password: string }) {
         {matchError && <p role="alert" className="text-xs text-amber-800">{matchError}</p>}
         {counts && (
           <p className="text-xs text-gray-700" role="status">
-            {counts.note
-              ? `${counts.candidates} member${counts.candidates === 1 ? "" : "s"} with a verified email and no link. ${counts.note}`
-              : counts.dryRun
-                ? `${counts.candidates} member${counts.candidates === 1 ? "" : "s"} with a verified email and no link. Nothing sent yet.`
-                : `Linked ${counts.linked}, ${counts.review} waiting for a steward, ${counts.failed} did not get an answer.`}
+            {matchLine}
           </p>
         )}
       </div>
