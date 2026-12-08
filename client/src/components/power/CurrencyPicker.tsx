@@ -15,7 +15,7 @@
 import { useEffect, useState } from "react";
 import { authToken, useGameConfig } from "@/lib/gameApi";
 import { removeStored, storedText, writeStored } from "@/lib/safeStorage";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 const STORAGE_KEY = "power-display-currency";
 
@@ -42,6 +42,7 @@ export default function CurrencyPicker({
   /** Fires with the resolved code and the rate table, for the page to re-render amounts. */
   onChange?: (currency: string, rates: FxTable | null) => void;
 }) {
+  const { t } = useLingui();
   const [table, setTable] = useState<FxTable | null>(null);
   /*
    * THE VILLAGE'S OWN CURRENCY, ONCE THE VILLAGE HAS SAID IT. This started as
@@ -125,7 +126,7 @@ export default function CurrencyPicker({
           onChange={(e) => save(e.target.value)}
           className="text-xs border border-border rounded-full px-2 py-1 bg-background max-w-32"
         >
-          <option value="">{projectCurrency ? `${projectCurrency} (this village's)` : "This village's own"}</option>
+          <option value="">{projectCurrency ? t({ message: `${projectCurrency} (this village's)`, context: "currency picker, first option, the village's own currency by code" }) : t({ message: "This village's own", context: "currency picker, first option when the village names no currency" })}</option>
           {options
             .filter((c) => c !== projectCurrency)
             .map((c) => (

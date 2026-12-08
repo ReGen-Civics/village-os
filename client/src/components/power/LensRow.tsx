@@ -42,7 +42,7 @@ export default function LensRow({
                 domain === d ? "bg-teal-deep text-white border-teal-deep" : "bg-card text-muted-foreground border-border"
               }`}
             >
-              {def?.label ?? "Overall"}
+              {def?.label ?? t({ message: "Overall", context: "map lens row, the whole-village domain button" })}
             </button>
           );
         })}
