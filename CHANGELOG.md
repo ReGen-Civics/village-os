@@ -42,6 +42,24 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.61 (2026-12-08)
+
+### What changed for your village
+
+- **Edit words is in the companions' menu.** For anyone who may edit words, the menu that opens from the companions' button now holds an Edit words switch just above Fixes & features, on a phone and on a computer. It stays in the account menu and the More sheet too. Its mark is now a pencil on lines.
+- **Two how-to guides you can upload.** In Admin, Make this yours, Pictures, How-to guides, upload a PDF guide for Fixes & features and one for Edit words. Once one is uploaded, a small page-and-arrow download icon stands beside that button wherever it appears, so a member can keep the guide. The field takes only a PDF uploaded to your village; with none uploaded, nothing changes.
+- **About 1,970 more of the app's sentences can be translated and changed with Edit words,** mostly on Admin's screens. The English reads the same; the Spanish is a first draft marked for a native speaker to read over.
+
+### What you must do
+
+Nothing. To offer the guides, upload them under How-to guides.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.60 is safe.
+
+---
+
 ## 1.4.60 (2026-12-08)
 
 ### What changed for your village
