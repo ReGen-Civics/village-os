@@ -31,6 +31,7 @@ import type { AppDeps } from "../lib/appDeps";
 import { recordEvent } from "../lib/events";
 import { laneForToken, requestClaim } from "../lib/voiceClaim";
 import { walletFor, type WalletDeps } from "../lib/wallet";
+import { refuseWith } from "../lib/refuse";
 
 /**
  * The allowance arrives as a FUNCTION, because the member's stage multiplier
@@ -59,7 +60,7 @@ export function register(app: Express, deps: Deps): void {
     const lane = laneForToken(String(req.body?.token ?? ""));
     if (!lane) return res.status(400).json({ error: "That token stays in the village. There is nothing to claim on Hypha." });
     const out = await requestClaim(getPool(), user.id, lane);
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     void recordEvent(getPool(), {
       kind: "audit",
       text: `${lane.id}:claim-requested:${out.claimId}:${out.amount}`,

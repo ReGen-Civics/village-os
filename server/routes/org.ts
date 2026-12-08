@@ -113,6 +113,7 @@ import { CCOS_WORDS_REFUSAL, carriesCcosWords, carriesHandoverWords, HANDOVER_WO
 import { planListOnly } from "../../shared/roleListing";
 import { carriesRoleParams, parseRoleParams } from "../../shared/roleParams";
 import { applyListOnly, readListingRecords, undoListOnly } from "../repos/roleListingRecords";
+import { refuseWith } from "../lib/refuse";
 
 /** A role's checked value edit. `undefined` leaves a field alone. */
 type RoleValueEdit = { valueMinor?: number | null; valueCurrency?: string | null; valueTokens?: TokenAmount[] | null; cashMinor?: number | null; cashCurrency?: string | null };
@@ -911,7 +912,7 @@ export function register(app: Express, deps: Deps): void {
     const rules = await rolePayRules(getPool());
     const input = readWorkValueInput(body, (slug) => payLineProblem(rules, slug));
     if (!input.ok) {
-      res.status(400).json({ error: input.error });
+      refuseWith(res, 400, input);
       return null;
     }
     const out: RoleValueEdit = {};

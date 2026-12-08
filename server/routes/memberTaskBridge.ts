@@ -45,6 +45,7 @@ import { taskOut } from "./memberTasks";
 import { register as registerRoleTaskHandoffs } from "./roleTaskHandoffs";
 import { afterStewardClose, sendToRole, type HandoffDeps } from "../lib/roleTaskHandoffs";
 import { parseHandoffWords, type HandoffWords } from "../../shared/roleTaskHandoff";
+import { refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "overLimit" | "isAdmin" | "adminActor"> & { timeZone: () => string; notify?: AppDeps["notify"] };
 
@@ -115,7 +116,7 @@ export function register(app: Express, deps: Deps): void {
     if (toRoleId) {
       const dueOn = "handoffDueOn" in body ? body.handoffDueOn : task.dueOn && task.dueOn >= today() ? task.dueOn : null;
       const words = parseHandoffWords({ title: task.title, note: body.handoffNote, dueOn }, today());
-      if (!words.ok) return res.status(400).json({ error: words.error });
+      if (!words.ok) return refuseWith(res, 400, words);
       handoff = words.value;
     }
     const result = await setStatus(pool, uid, task.id, version, "removed", "redirected");

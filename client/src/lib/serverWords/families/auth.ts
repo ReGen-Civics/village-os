@@ -12,6 +12,11 @@ import { msg } from "@lingui/core/macro";
 export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
+  "auth.accountNotFound": msg({ message: "Account not found", context: "server message: auth" }),
+  "auth.couldNotStartSign": msg({ message: "Could not start sign-in.", context: "server message: auth google" }),
+  "auth.emailAddressRequired": msg({ message: "An email address is required", context: "server message: auth recovery" }),
+  "auth.googleSignNotSetUp": msg({ message: "Google sign-in is not set up on this village.", context: "server message: auth google" }),
+  "auth.linkInvalidExpired": msg({ message: "This link is invalid or has expired", context: "server message: auth" }),
   "auth.login.invalid": msg({ message: "Invalid credentials", context: "server message: sign-in" }),
   "auth.login.missing": msg({ message: "Missing email or password", context: "server message: sign-in" }),
   "auth.name.long": msg({ message: "Keep your name under 120 characters.", context: "server message: sign-up" }),
@@ -21,5 +26,8 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "auth.register.badAddress": msg({ message: "That address cannot hold an account. Sign up with the address you read your mail at.", context: "server message: sign-up" }),
   "auth.register.exists": msg({ message: "Email already exists", context: "server message: sign-up" }),
   "auth.register.missing": msg({ message: "Missing required fields", context: "server message: sign-up" }),
+  "auth.signAlreadyBeenUsedStart": msg({ message: "This sign-in has already been used. Start again.", context: "server message: auth google" }),
+  "auth.signExpiredStartAgain": msg({ message: "This sign-in has expired. Start again.", context: "server message: auth google" }),
+  "auth.tokenPasswordLeastCharactersRequired": msg({ message: "A token and a password of at least 8 characters are required", context: "server message: auth" }),
   "auth.tooMany": msg({ message: "Too many attempts. Try again in a few minutes.", context: "server message: sign-in and sign-up, too many tries" }),
 };

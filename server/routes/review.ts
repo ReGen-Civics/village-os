@@ -113,6 +113,7 @@ import { defaultDisplayCurrency } from "../../shared/money";
 import { readWorkValueInput } from "../../shared/workValue";
 import { register as registerStructureReview } from "./structureReview";
 import { archivedRefusal, circleIdFor, proposedCircleName, seatIdFor } from "../../shared/structurePlan";
+import { refuseWith } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -780,7 +781,7 @@ export function register(app: Express, deps: Deps): void {
     if (!actor) return res.status(401).json({ error: "auth_required", message: "Putting a quest on the board needs a named person" });
     const rules = await questPayRules(getPool());
     const typed = readWorkValueInput(req.body?.reward ?? {}, (slug) => payLineProblem(rules, slug));
-    if (!typed.ok) return res.status(400).json({ error: typed.error });
+    if (!typed.ok) return refuseWith(res, 400, typed);
     const reward: HumanReward = {
       valueMinor: typed.valueMinor ?? null,
       valueCurrency: defaultDisplayCurrency({ fiatCurrency: projectCurrency() }),

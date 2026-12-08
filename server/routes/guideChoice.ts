@@ -21,6 +21,7 @@ import { resolveKey } from "../lib/assistant";
 import { saberraGuideReach } from "../lib/saberraGuide";
 import { parseGuideId, resolveGuide, type GuideOption, type GuideState } from "@shared/guideChoice";
 import { guideAudience, guideName } from "@shared/guideName";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "members" | "overLimit"> & {
   /** The name the village gave its own guide as stored, or "" when it gave none. */
@@ -61,14 +62,14 @@ export function register(app: Express, deps: Deps): void {
     const me = await authedUser(req);
     if (!me) return res.status(401).json({ error: "auth_required" });
     const guide = parseGuideId(req.body?.guide);
-    if (!guide) return res.status(400).json({ error: "Choose the village guide or the outside agent." });
+    if (!guide) return refuse(res, 400, "guide.chooseVillageGuideOutsideAgent", "Choose the village guide or the outside agent.");
     if (await overLimit(`guide-choice:${me.id}`, SAVES_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That's a lot of switching. Try again in a little while." });
+      return refuse(res, 429, "guide.sLotSwitchingTryAgain", "That's a lot of switching. Try again in a little while.");
     }
     const updated = await members.update(me.id, (u: any) => {
       u.prefs = { ...(u.prefs ?? {}), guide };
     });
-    if (!updated) return res.status(404).json({ error: "User not found" });
+    if (!updated) return refuse(res, 404, "common.userNotFound", "User not found");
     res.json(guideStateFor(me, updated.prefs?.guide, villageGuideName()));
   });
 }

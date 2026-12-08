@@ -14,6 +14,7 @@
 import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { completionsFor, recordCompletion, serverOwnedJourneyRefusal, withdrawCompletion } from "../lib/trainingRecord";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "isAdmin" | "trainingRepo" | "authedUser" | "getPool" | "members">;
 
@@ -47,7 +48,7 @@ export function register(app: Express, deps: Deps): void {
     // refused by name, because "that module does not exist" is a different
     // thing from "you have not done it" and a member is owed the difference.
     if (!trainingRepo.all().some((m: any) => String(m.id) === moduleId)) {
-      return res.status(404).json({ error: `No training module with id "${moduleId}".` });
+      return refuse(res, 404, "training.noTrainingModuleId", "No training module with id \"{moduleId}\".", { moduleId });
     }
     await recordCompletion(getPool(), user.id, moduleId);
     res.json({ completed: await completionsFor(getPool(), user.id) });
@@ -69,7 +70,7 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required" });
     const moduleId = String(req.params.moduleId ?? "");
     if (!trainingRepo.all().some((m: any) => String(m.id) === moduleId)) {
-      return res.status(404).json({ error: `No training module with id "${moduleId}".` });
+      return refuse(res, 404, "training.noTrainingModuleId", "No training module with id \"{moduleId}\".", { moduleId });
     }
     await withdrawCompletion(getPool(), user.id, moduleId);
     res.json({ completed: await completionsFor(getPool(), user.id) });
@@ -95,7 +96,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const { journeyId, steps } = req.body ?? {};
-    if (!journeyId || !Array.isArray(steps)) return res.status(400).json({ error: "Missing journeyId or steps" });
+    if (!journeyId || !Array.isArray(steps)) return refuse(res, 400, "training.missingJourneyidSteps", "Missing journeyId or steps");
     // Training is the server's record now; see `serverOwnedJourneyRefusal`.
     const journeyRefusal = serverOwnedJourneyRefusal(journeyId);
     if (journeyRefusal) return void res.status(409).json(journeyRefusal);
@@ -103,7 +104,7 @@ export function register(app: Express, deps: Deps): void {
       if (!u.journeys) u.journeys = {};
       u.journeys[journeyId] = steps.map(String);
     });
-    if (!updated) return res.status(404).json({ error: "User not found" });
+    if (!updated) return refuse(res, 404, "common.userNotFound", "User not found");
     res.json({ success: true, journeys: updated.journeys });
   });
 
@@ -121,7 +122,7 @@ export function register(app: Express, deps: Deps): void {
       return res.status(401).json({ error: "auth_required" });
     }
     const { title, description, type, url, order, mandatory } = req.body ?? {};
-    if (!title || !type) return res.status(400).json({ error: "Missing title or type" });
+    if (!title || !type) return refuse(res, 400, "training.missingTitleType", "Missing title or type");
     const mods: any[] = trainingRepo.all();
     const entry = {
       id: `mod-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -151,7 +152,7 @@ export function register(app: Express, deps: Deps): void {
     }
     const mods: any[] = trainingRepo.all();
     const idx = mods.findIndex((m) => m.id === req.params.id);
-    if (idx === -1) return res.status(404).json({ error: "Not found" });
+    if (idx === -1) return refuse(res, 404, "common.notFound", "Not found");
     // `mandatory` is editable: whether a module gates the climb is exactly the
     // kind of decision a village makes about its own training, and it is the
     // one lever that turns the Participant rung on and off.
@@ -172,7 +173,7 @@ export function register(app: Express, deps: Deps): void {
     // stamp, which the store reads as boot seeding, so deleting the last
     // module used to delete the table as it stood (store-db.ts, 0123).
     if (!(await trainingRepo.remove([String(req.params.id)]))) {
-      return res.status(404).json({ error: "Not found" });
+      return refuse(res, 404, "common.notFound", "Not found");
     }
     res.json({ success: true });
   });

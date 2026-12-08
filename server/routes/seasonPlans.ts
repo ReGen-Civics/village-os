@@ -82,6 +82,7 @@ import {
   type StoredPlan,
 } from "../repos/seasonPlans";
 import { applicationsInSeason, readApplications, type StoredApplication } from "../repos/seatApplications";
+import { refuse } from "../lib/refuse";
 
 /** Everything a member's plans hold, for `GET /api/profile/export`. */
 export { plansOfMember as seasonPlansForMember } from "../repos/seasonPlans";
@@ -306,7 +307,7 @@ export function register(app: Express, deps: Deps): void {
     if (handle) {
       const id = await userIdForHandle(pool, handle);
       people = people.filter((m) => String(m.id) === id);
-      if (!people.length) return res.status(404).json({ error: "There is no member by that name." });
+      if (!people.length) return refuse(res, 404, "common.thereNoMemberName", "There is no member by that name.");
     }
     const [seats, plans, apps, nameOf, consented] = await Promise.all([
       heldSeats(),
@@ -474,7 +475,7 @@ export function register(app: Express, deps: Deps): void {
     if (!parsed.ok) return res.status(400).json({ error: parsed.error, field: parsed.field });
     const held = new Set((await heldSeats()).get(userId)?.map((s) => s.id) ?? []);
     const stray = parsed.plan.handingBack.find((id) => !held.has(id));
-    if (stray) return res.status(400).json({ error: "You can only hand back a role you hold.", field: "handingBack", seatId: stray });
+    if (stray) return refuse(res, 400, "season.onlyHandBackRoleHold", "You can only hand back a role you hold.", undefined, { field: "handingBack", seatId: stray });
     const pool = getPool();
     const versions = await planVersions(pool, userId, target.season.id);
     const newest = versions.length ? versions[versions.length - 1] : null;
@@ -501,8 +502,8 @@ export function register(app: Express, deps: Deps): void {
     }
     const b = (req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {}) as Record<string, unknown>;
     const stray = Object.keys(b).find((k) => !(CARD_GROUPS as readonly string[]).includes(k));
-    if (stray) return res.status(400).json({ error: "The card saves goals served, seasonal goals and card words. The rest is saved on Your season.", field: stray });
-    if (!CARD_GROUPS.some((k) => b[k] !== undefined)) return res.status(400).json({ error: "Nothing to save.", field: "body" });
+    if (stray) return refuse(res, 400, "season.cardSavesGoalsServedSeasonal", "The card saves goals served, seasonal goals and card words. The rest is saved on Your season.", undefined, { field: stray });
+    if (!CARD_GROUPS.some((k) => b[k] !== undefined)) return refuse(res, 400, "season.nothingSave", "Nothing to save.", undefined, { field: "body" });
     const target = targetAt(now());
     if (!target) {
       return res.status(409).json({ error: "no_season", message: "There is no season to plan yet. Planning opens one moon before the next season starts." });
