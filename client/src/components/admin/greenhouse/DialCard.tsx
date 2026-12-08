@@ -31,9 +31,11 @@ export interface DialCardProps {
   words: GreenhouseWords;
   /** The way forward where the reader may not change it alone: the proposal slip (step 7). */
   propose?: { token: string; supportNeeded: string | null };
+  /** The server's refusal of this dial's last save, said beside the field until the value is typed again. */
+  refused?: string;
 }
 
-export default function DialCard({ dial: d, draft, onDraft, open, onToggle, path, owners, words, propose }: DialCardProps) {
+export default function DialCard({ dial: d, draft, onDraft, open, onToggle, path, owners, words, propose, refused }: DialCardProps) {
   const [proposing, setProposing] = useState(false);
   const village = path === "village" || path === "held";
   const w = words.dials;
@@ -96,6 +98,11 @@ export default function DialCard({ dial: d, draft, onDraft, open, onToggle, path
               </button>
             )}
           </div>
+          {refused && (
+            <p role="alert" data-greenhouse-dial-refused={d.key} className="rounded-lg border border-destructive/60 px-3 py-2 text-sm text-foreground">
+              {refused}
+            </p>
+          )}
           {village && propose && (
             <div className="flex flex-col gap-3">
               <button type="button" aria-expanded={proposing} onClick={() => setProposing((p) => !p)} className="min-h-[44px] self-start rounded-lg border border-notice px-4 text-sm font-semibold text-foreground hover:bg-muted" data-greenhouse-propose-door={d.key}>
