@@ -1,0 +1,49 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# needs-native-review: "Story" is "Timeline" on the Gate's card, 2026-12-08
+msgctxt "admin gate story, links to the open proposal the member arrived by"
+msgid "{name} came in through an open proposal, where this timeline began."
+msgstr "{name} llegó por una propuesta abierta, donde empezó esta cronología."
+
+# needs-native-review: "Story" is "Timeline" on the Gate's card, 2026-12-08
+msgctxt "admin gate story, did not load"
+msgid "The timeline did not load."
+msgstr "La cronología no cargó."
+
+# needs-native-review: "Story" is "Timeline" on the Gate's card, 2026-12-08
+msgctxt "admin gate card, a person's own letter, what became of it"
+msgid "Sent to {first}. It is in their timeline."
+msgstr "Enviada a {first}. Está en su cronología."
+
+# needs-native-review: "Story" is "Timeline" on the Gate's card, 2026-12-08
+msgctxt "admin gate card, a person's own letter, what became of it"
+msgid "It did not go. The timeline says why; try again later."
+msgstr "No salió. La cronología dice por qué; inténtalo de nuevo más tarde."
+
+# needs-native-review: "Story" is "Timeline" on the Gate's card, 2026-12-08
+msgctxt "admin gate card, a person's own letter, what became of it"
+msgid "Waiting to go to {first}. It is in their timeline."
+msgstr "Esperando para salir hacia {first}. Está en su cronología."
+
+# needs-native-review: "Story" is "Timeline" on the Gate's card, 2026-12-08
+msgctxt "admin gate inbound, said to a reader who may not move these forms"
+msgid "You can vote, comment and read each timeline here. Moving a form takes the power over the forms people send, which an admin can give."
+msgstr "Aquí puedes votar, comentar y leer cada cronología. Mover un formulario requiere el poder sobre los formularios que envía la gente, que un administrador puede dar."
+
+# needs-native-review: "Story" is "Timeline" on the Gate's card, 2026-12-08
+msgctxt "admin gate card, open the applicant's whole timeline"
+msgid "Timeline"
+msgstr "Cronología"
+
+# needs-native-review: "Story" is "Timeline" on the Gate's card, 2026-12-08
+msgctxt "admin gate story, not for this reader"
+msgid "This timeline is for the people who see the cards."
+msgstr "Esta cronología es para quienes ven las tarjetas."
+
+# needs-native-review: "Story" is "Timeline" on the Gate's card, 2026-12-08
+msgctxt "admin gate board, a card whose booking from the calendar was flagged"
+msgid "A booking from the calendar needs a look. The timeline says why."
+msgstr "Una reserva del calendario necesita una mirada. La cronología dice por qué."

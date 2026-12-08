@@ -939,7 +939,7 @@ describe("WRITE TO <NAME> from the card (the lead, 30 Nov 2026)", () => {
     const writes = posts.filter((p) => p.url === "/api/governance/applications/op-p3/write");
     expect(writes).toHaveLength(1);
     expect(writes[0].body).toMatchObject({ subject: "A question", body: "Could you say more?", nonce: expect.stringMatching(/^[0-9a-f]{24}$/) });
-    await waitFor(() => expect(box.querySelector("[data-gate-write-said]")?.textContent).toBe("Sent to Cy. It is in their story."));
+    await waitFor(() => expect(box.querySelector("[data-gate-write-said]")?.textContent).toBe("Sent to Cy. It is in their timeline."));
     // Sent, the box is empty again for the next letter.
     expect((box.querySelector("[data-gate-write-subject]") as HTMLInputElement).value).toBe("");
   });
@@ -1043,7 +1043,7 @@ describe("the story on a card", () => {
     const { container } = render(<Board token="t" />);
     await screen.findByText("Cy Late");
     const details = await openStory(container);
-    await waitFor(() => expect(details.textContent).toContain("This story is for the people who see the cards."));
+    await waitFor(() => expect(details.textContent).toContain("This timeline is for the people who see the cards."));
     expect(details.querySelector("[data-gate-story-event]")).toBeNull();
   });
 });
