@@ -58,3 +58,13 @@ msgstr "Corregir primero"
 msgctxt "approval inbox: the filters, as a group"
 msgid "Show"
 msgstr "Mostrar"
+
+# needs-native-review: approvals desk, a folded card's line, 2026-12-08
+msgctxt "approval inbox: a folded card's line"
+msgid "By {0}, {1}"
+msgstr "Por {0}, {1}"
+
+# needs-native-review: approvals desk, a folded card's line, 2026-12-08
+msgctxt "approval inbox: a folded card's line, no date"
+msgid "By {0}"
+msgstr "Por {0}"
