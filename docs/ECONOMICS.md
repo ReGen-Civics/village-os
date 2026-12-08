@@ -3255,6 +3255,13 @@ These are the exact sentences, quoted out of the functions that return them. The
 angle brackets are the code's own interpolations, so `<name>` is the token's
 display name as the member sees it.
 
+Refusals in the money and voting code (ballots, the economy, cash owed, redemption,
+payments, exchange, the ledger and mint rules) now also carry a `code` and, where the
+sentence names something, `values`, so the member reads the same sentence in their own
+language (docs/I18N.md, "Words the server sends"). The sentence, the HTTP status and
+every other field of the response are exactly as listed here; nothing about what
+refuses a member, or when, changed.
+
 <!-- generated:refusals start -->
 **Sending a token to another member** (`sendRefusal`, `server/lib/spending.ts`):
 
