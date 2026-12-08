@@ -80,9 +80,9 @@ export const STAGE_MSG: Record<SessionStage, StageMsg> = {
   close: {
     title: msg({ message: "Close", context: "live session room: the Close stage's title" }),
     short: msg({ message: "Close", context: "live session room: the Close stage's short name" }),
-    lede: msg({ message: "Gratitude, one word each, and how this session could flow better next time.", context: "live session room: the Close stage's lede" }),
+    lede: msg({ message: "Gratitude, one word each, and how this session could flow better next time.", context: "live session room: the Close stage's lede" }), // village-ok: mirrors STAGE_DEFS word for word; the shared table is the source
     cues: [
-      msg({ message: "Open a gratitude round.", context: "live session room: a cue for the facilitator, Close" }),
+      msg({ message: "Open a gratitude round.", context: "live session room: a cue for the facilitator, Close" }), // village-ok: mirrors STAGE_DEFS word for word; the shared table is the source
       msg({ message: "Ask for feedback on the facilitation and on this tool.", context: "live session room: a cue for the facilitator, Close" }),
       msg({ message: "Close the session to keep the record and send it to the admins.", context: "live session room: a cue for the facilitator, Close" }),
     ],
