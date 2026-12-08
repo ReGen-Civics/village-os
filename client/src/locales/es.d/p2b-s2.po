@@ -132,30 +132,6 @@ msgstr "No hay nada esperando su decisión."
 # needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
 msgctxt "server message: several places"
-msgid "bad signature"
-msgstr "firma inválida"
-
-# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "Choose a picture first."
-msgstr "Primero escoja una imagen."
-
-# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "Choose a skin tone"
-msgstr "Escoja un tono de piel"
-
-# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "Choose how this character presents"
-msgstr "Escoja cómo se presenta este personaje"
-
-# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
 msgid "Consenting to finished work is for stewards"
 msgstr "Dar el visto bueno a un trabajo terminado les corresponde a los custodios"
 
@@ -170,12 +146,6 @@ msgstr "¿Cuánto va a enviar?"
 msgctxt "server message: several places"
 msgid "no reader named {key}"
 msgstr "no hay ningún lector llamado {key}"
-
-# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "No such draft"
-msgstr "No existe ese borrador"
 
 # needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
@@ -218,24 +188,6 @@ msgstr "Son muchos cambios para una hora. Intente de nuevo un poco más tarde."
 msgctxt "server message: several places"
 msgid "That picture kept its hidden data through the strip, so it was not stored. Try another."
 msgstr "Esa imagen conservó datos ocultos después de limpiarla, así que no se guardó. Pruebe con otra."
-
-# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "There is no application by that id."
-msgstr "No hay ninguna solicitud con ese id."
-
-# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "There is no such path in this village"
-msgstr "No existe ese camino en esta aldea"
-
-# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "Too many attempts."
-msgstr "Demasiados intentos."
 
 # needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts

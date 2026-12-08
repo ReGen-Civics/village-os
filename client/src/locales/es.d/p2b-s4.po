@@ -534,26 +534,8 @@ msgstr "aim es uno de {ITEM_AIMS}."
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
 msgctxt "server message: several places"
-msgid "Body required"
-msgstr "Se necesita el cuerpo"
-
-# needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
 msgid "Images must come through the village's own upload"
 msgstr "Las imágenes deben llegar por la subida propia de la aldea"
-
-# needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "Keep the title to {title} characters."
-msgstr "Mantenga el título en {title} caracteres o menos."
-
-# needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "Member not found"
-msgstr "No se encontró al miembro"
 
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
@@ -582,26 +564,8 @@ msgstr "No existe ese rol."
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
 msgctxt "server message: several places"
-msgid "Open state must settle through its own domain first"
-msgstr "El estado abierto debe resolverse primero en su propio dominio"
-
-# needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
 msgid "Role not found"
 msgstr "No se encontró el rol"
-
-# needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "RSVPs are closed for this village"
-msgstr "Las confirmaciones de asistencia están cerradas en esta aldea"
-
-# needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "Say something"
-msgstr "Diga algo"
 
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
@@ -624,12 +588,6 @@ msgstr "Inicie sesión para ver esto."
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
 msgctxt "server message: several places"
-msgid "status must be resolved or dismissed"
-msgstr "status debe ser resolved o dismissed"
-
-# needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
 msgid "That file kept its metadata through the re-encode, so it was not stored."
 msgstr "Ese archivo conservó sus metadatos tras la recodificación, así que no se guardó."
 
@@ -642,32 +600,14 @@ msgstr "No hay ningún miembro con ese nombre."
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
 msgctxt "server message: several places"
-msgid "There is no role by that id."
-msgstr "No hay ningún rol con ese id."
-
-# needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
 msgid "This figure is outside the suggestion's band, so give a reason for it."
 msgstr "Esta cifra queda fuera del rango de la sugerencia, así que dé una razón para ella."
 
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
 msgctxt "server message: several places"
-msgid "Too many attempts."
-msgstr "Demasiados intentos."
-
-# needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
 msgid "User not found"
 msgstr "No se encontró a la persona usuaria"
-
-# needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "You cannot RSVP yet"
-msgstr "Todavía no puede confirmar asistencia"
 
 # needs-native-review: hard-coded English made translatable (p2b-s4), 7 Dec 2026
 #: client/src/lib/serverWords/families/confidentiality.ts

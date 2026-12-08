@@ -342,20 +342,8 @@ msgstr "Se necesita un nombre"
 # needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
 msgctxt "server message: several places"
-msgid "bad signature"
-msgstr "firma inválida"
-
-# needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
 msgid "Body required"
 msgstr "Se necesita el cuerpo del mensaje"
-
-# needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "Choose a picture first."
-msgstr "Elija primero una imagen."
 
 # needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
@@ -374,12 +362,6 @@ msgstr "Falta el archivo"
 msgctxt "server message: several places"
 msgid "No open report with that id"
 msgstr "No hay ningún reporte abierto con ese id"
-
-# needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "No such budget"
-msgstr "No existe ese presupuesto"
 
 # needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
@@ -426,26 +408,8 @@ msgstr "Son muchos guardados para una hora. Intente de nuevo un poco más tarde.
 # needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
 msgctxt "server message: several places"
-msgid "The town list is missing from this build."
-msgstr "La lista de ciudades falta en esta versión."
-
-# needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "There is no application by that id."
-msgstr "No hay ninguna solicitud con ese id."
-
-# needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
 msgid "There is no member by that name."
 msgstr "No hay ningún miembro con ese nombre."
-
-# needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "These words changed since this page was opened. Reload it to see them, then make your change again."
-msgstr "Estas palabras cambiaron desde que se abrió esta página. Vuelva a cargarla para verlas y luego haga su cambio de nuevo."
 
 # needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
@@ -458,12 +422,6 @@ msgstr "Intente de nuevo en un rato."
 msgctxt "server message: several places"
 msgid "User not found"
 msgstr "No se encontró a la persona usuaria"
-
-# needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "You have {OPEN_PROPOSALS_PER_MEMBER} suggestions open already. Once some are adopted or declined you can add more."
-msgstr "Ya tiene {OPEN_PROPOSALS_PER_MEMBER} sugerencias abiertas. Cuando se adopten o se rechacen algunas, podrá agregar más."
 
 # needs-native-review: hard-coded English made translatable (p2b-s3), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts

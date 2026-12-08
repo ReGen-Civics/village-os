@@ -44,8 +44,8 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "comms.journeyNotRunningAnybodyNow": msg({ message: "That journey is not running for anybody now.", context: "server message: comms journeys" }),
   "comms.keepNoteUnderCharacters": msg({ message: "Keep the note under {RECAP_NOTE_MAX} characters.", context: "server message: recaps" }),
   "comms.keepRecapUnderCharacters": msg({ message: "Keep the recap under {RECAP_BODY_MAX} characters.", context: "server message: recaps" }),
-  "comms.keyAskResendAboutDomain": msg({ message: "This key can ask Resend about the domain itself, so press Check verification.", context: "server message: comms settings" }),
-  "comms.keyCannotAskResendAbout": msg({ message: "This key cannot ask Resend about the domain. Verify it in Resend's dashboard, then confirm it here.", context: "server message: comms settings" }),
+  "comms.keyAskResendAboutDomain": msg({ message: "This key can ask Resend about the domain itself, so press Check verification.", context: "server message: comms settings" }), // village-ok: Resend is the email service's name, the word the server's sentence uses
+  "comms.keyCannotAskResendAbout": msg({ message: "This key cannot ask Resend about the domain. Verify it in Resend's dashboard, then confirm it here.", context: "server message: comms settings" }), // village-ok: Resend is the email service's name, the word the server's sentence uses
   "comms.linkDoesnTWorkOpen": msg({ message: "This link doesn't work. Open the newest email from the village.", context: "server message: recaps" }),
   "comms.lotTestsFewMinutesWait": msg({ message: "That is a lot of tests in a few minutes. Wait a little and try again.", context: "server message: comms settings" }),
   "comms.markEachPersonCameMissed": msg({ message: "Mark each person came or missed.", context: "server message: attendance" }),

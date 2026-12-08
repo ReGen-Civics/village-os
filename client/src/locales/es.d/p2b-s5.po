@@ -66,50 +66,8 @@ msgstr "falló la exportación de archivos subidos"
 # needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
 msgctxt "server message: several places"
-msgid "A co-sign is a second person, signed in with their own login. An agent cannot give one."
-msgstr "Una segunda firma es de otra persona, con su propio inicio de sesión. Un agente no puede darla."
-
-# needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "A name is required"
-msgstr "Se requiere un nombre"
-
-# needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "Body required"
-msgstr "Se requiere el cuerpo del mensaje"
-
-# needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "Consenting to finished work is for stewards"
-msgstr "Dar su consentimiento al trabajo terminado corresponde a los custodios"
-
-# needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "Images must come through the village's own upload"
-msgstr "Las imágenes deben llegar por la carga propia de la aldea"
-
-# needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "Keep it under {RECAP_ANSWER_MAX} characters."
-msgstr "Que sea de menos de {RECAP_ANSWER_MAX} caracteres."
-
-# needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
 msgid "Missing file"
 msgstr "Falta el archivo"
-
-# needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "No open report with that id"
-msgstr "No hay ningún reporte abierto con ese identificador"
 
 # needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
@@ -126,20 +84,8 @@ msgstr "Las confirmaciones de asistencia están cerradas para esta aldea"
 # needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
 msgctxt "server message: several places"
-msgid "Say the figure you are setting."
-msgstr "Indique la cifra que está fijando."
-
-# needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
 msgid "Slow down a moment, then keep going."
 msgstr "Vaya más despacio un momento y luego siga."
-
-# needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "status must be resolved or dismissed"
-msgstr "el estado debe ser resuelto o descartado"
 
 # needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
@@ -168,18 +114,6 @@ msgstr "No hay ningún rol con ese identificador."
 # needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
 #: client/src/lib/serverWords/families/common.ts
 msgctxt "server message: several places"
-msgid "This figure is outside the suggestion's band, so give a reason for it."
-msgstr "Esta cifra queda fuera de la banda de la sugerencia, así que dé una razón."
-
-# needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "Too many attempts."
-msgstr "Demasiados intentos."
-
-# needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
 msgid "Too many requests. Please try again shortly."
 msgstr "Demasiadas solicitudes. Intente de nuevo en un momento."
 
@@ -200,12 +134,6 @@ msgstr "No autorizado"
 msgctxt "server message: several places"
 msgid "You cannot RSVP yet"
 msgstr "Todavía no puede confirmar su asistencia"
-
-# needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
-#: client/src/lib/serverWords/families/common.ts
-msgctxt "server message: several places"
-msgid "Your account could not be found."
-msgstr "No se encontró su cuenta."
 
 # needs-native-review: hard-coded English made translatable (p2b-s5), 7 Dec 2026
 #: client/src/lib/serverWords/families/conflict.ts
