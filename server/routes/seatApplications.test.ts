@@ -325,6 +325,8 @@ describe.skipIf(!configured)("applying, adopting and seating, on a real schema",
       expect(a.status).toBe(201);
       const url = `/api/governance/role-applications/${a.body.id}`;
       expect((await h.call("GET", url)).body.application.readsSavedSplit).toBe(false);
+      // Nor a walkthrough: no reviewer, final call or interviewer reads one on an application with no steps.
+      expect((await h.call("GET", url)).body.application.readsWalkthrough).toBe(false);
       h.state.roleCaps = ["intake.moderate"];
       try {
         expect((await h.call("GET", url)).body.application.readsSavedSplit).toBe(true);

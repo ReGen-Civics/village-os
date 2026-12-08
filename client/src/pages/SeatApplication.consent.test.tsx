@@ -125,6 +125,21 @@ describe("the saved split, for deciders (TermsWeOffer HeldByThem)", () => {
     expect(splitAsks()).toEqual([]);
   });
 
+  it("a member with no walkthrough to read never asks for one, so their page carries no 404", async () => {
+    render(<SeatApplication />);
+    await heading();
+    // The walkthrough is a lazy chunk: give it time to load and ask, as it did before this change.
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(asked.filter((a) => a.includes("/walkthrough"))).toEqual([]);
+  });
+
+  it("a reader the server says has a walkthrough asks for it", async () => {
+    answer = () => json({ application: served("open", READER, undefined, { readsWalkthrough: true }) });
+    render(<SeatApplication />);
+    await heading();
+    await waitFor(() => expect(asked.some((a) => a.includes("/walkthrough"))).toBe(true));
+  });
+
   it("a reader the server says may read it asks once", async () => {
     answer = () => json({ application: served("open", READER, undefined, { readsSavedSplit: true }) });
     render(<SeatApplication />);

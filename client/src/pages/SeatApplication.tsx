@@ -515,7 +515,7 @@ function SeatApplication() {
             {app.status === "adopted" && app.startsOn && <p className="text-foreground">{i18n._(APPLICATION_WORDS.laterLine)}</p>}
 
             <Suspense fallback={null}>
-              {app.you?.isCandidate ? <OwnReferences applicationRef={app.id} /> : app.you ? <Walkthrough applicationRef={app.id} decideHref="#sa-holder-card" onChanged={() => void load()} /> : null}
+              {app.you?.isCandidate ? <OwnReferences applicationRef={app.id} /> : app.you && app.readsWalkthrough ? <Walkthrough applicationRef={app.id} decideHref="#sa-holder-card" onChanged={() => void load()} /> : null}
             </Suspense>
 
             {app.you && app.status === "awaiting-holder" && app.you.holdsThePower && (

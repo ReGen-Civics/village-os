@@ -81,7 +81,9 @@ import type { Express } from "express";
 import type { PoolConnection } from "mysql2/promise";
 import { hasCapability, isVillageHeld, type Capability } from "../../shared/capabilities";
 import { whoMayPutHandToVillage, type HandOpenerRule } from "../../shared/powerHands";
-import { readsApplicants } from "../lib/applicantReaders";
+import { readsApplicants, writesAsInterviewer } from "../lib/applicantReaders";
+import { walkthroughFor } from "../lib/applicantOnboarding";
+import type { ReviewDeps } from "../lib/applicationReview";
 import { applicantDeciderPeople, communityPeople, communityRoleId, deciderAuthority, onboardingPeople, onboardingRoleId, welcomesPeopleToRead, withOnboardingPeople } from "../lib/onboardingRole";
 import {
   ADOPTING_POWER,
@@ -1052,7 +1054,8 @@ export function register(app: Express, deps: Deps): void {
       whoAdopts = whoAdoptsWords({ ...(await adopterFacts(viewer, a.candidateUserId, changes)), changesRoles: changes });
     }
     // The welcome guide reads its substance, read only (server/lib/applicantReaders.ts); the acts stay with the rule.
-    const application = await served(a, String(viewer.id), await adoptionRule(viewer), undefined, whoAdopts, await readsApplicants(req, deps));
+    const readsAll = await readsApplicants(req, deps);
+    const application = await served(a, String(viewer.id), await adoptionRule(viewer), undefined, whoAdopts, readsAll);
     // Above the role's commitment limit (the lead, 20 Nov 2026): the confirm step, for whoever may adopt it only.
     let overLimit: { ask: string; roles: Array<OverLimitRole & { words: string }> } | null = null;
     if (a.status === "awaiting-holder" && (application as any)?.you?.mayAdopt) {
@@ -1063,7 +1066,15 @@ export function register(app: Express, deps: Deps): void {
     // `intake.moderate` or a holder of the role that welcomes people. Said here so the page asks it only for them.
     const readsSavedSplit =
       hasCapability("intake.moderate", await capabilityCtx(viewer)) || (!!onboardingRoleId() && (await welcomesPeopleToRead(getPool(), viewer)));
-    res.json({ application: { ...application, ...(overLimit ? { overLimit } : {}), readsSavedSplit } });
+    // The walkthrough (server/routes/applicantOnboarding.ts) answers this reader only when walkthroughFor draws them one:
+    // a reviewer, the final call, an interviewer or the welcome guide, on an application that has steps. Asked here
+    // by that same function, so the page asks the walkthrough only when it has one to show.
+    const work = { getPool, notify, notifyAdmins, liveHoldersOf: deps.liveHoldersOf, calendar: seatCalendar, now: () => new Date(), members } as unknown as ReviewDeps;
+    const viewerId = String(viewer.id);
+    const readsWalkthrough =
+      viewerId !== a.candidateUserId &&
+      (await walkthroughFor(work, a.id, viewerId, { guide: readsAll, interviewer: await writesAsInterviewer(req, { getPool, authedUser, mayAct: deps.mayAct }) })) !== null;
+    res.json({ application: { ...application, ...(overLimit ? { overLimit } : {}), readsSavedSplit, readsWalkthrough } });
   });
 
   /** The application a holder door acts on, or null after answering. */

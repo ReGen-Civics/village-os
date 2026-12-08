@@ -29,6 +29,8 @@ export interface ServedApplication {
    * the split only when it is true, so nobody else's page carries the route's 401.
    */
   readsSavedSplit?: boolean;
+  /** Whether this reader has a walkthrough to read (the walkthrough route's own test). Only the one-application read says it. */
+  readsWalkthrough?: boolean;
   candidate: { id: string; name: string | null };
   seats: Array<{ id: string; name: string; aim: string | null }>;
   note: string | null;
