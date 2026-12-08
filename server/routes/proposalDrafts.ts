@@ -38,6 +38,7 @@ import { OPEN_AIM_MAX, OPEN_WHY_MAX } from "@shared/openProposals";
 import { ABOUT_STORY_MAX, forAssistants } from "@shared/proposalAbout";
 import { GOAL_LIMITS } from "@shared/proposalGoals";
 import { DRAFT_KINDS, DRAFT_WORDS, type DraftKind, type DraftReply } from "@shared/seraDrafts";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "clientIp" | "overLimit" | "seasonState"> & {
   villageGuideName: () => string;
@@ -75,9 +76,9 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required" });
     const uid = String(user.id);
     const kind: DraftKind | null = DRAFT_KINDS.includes(req.body?.kind) ? req.body.kind : null;
-    if (!kind) return res.status(400).json({ error: "Ask for the aim, the goals or the story line." });
+    if (!kind) return refuse(res, 400, "proposal.askAimGoalsStoryLine", "Ask for the aim, the goals or the story line.");
     if (await overLimit(`proposal-drafts:${uid}`, TURNS_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of asking in an hour. The guide rests for a little while, and your form works without it." });
+      return refuse(res, 429, "proposal.lotAskingHourGuideRests", "That is a lot of asking in an hour. The guide rests for a little while, and your form works without it.");
     }
 
     const state = guideStateFor(user, user.prefs?.guide, villageGuideName());
@@ -88,7 +89,7 @@ export function register(app: Express, deps: Deps): void {
     const pool = getPool();
     const memberKey = await resolveMemberKey(pool, uid);
     if (!memberKey && (await overLimit(dayBucket(uid), TURNS_PER_DAY, 24 * HOUR_MS))) {
-      return res.status(429).json({ error: "You have asked the guide a lot today. It rests until tomorrow, and your form works without it." });
+      return refuse(res, 429, "proposal.askedGuideLotTodayRests", "You have asked the guide a lot today. It rests until tomorrow, and your form works without it.");
     }
 
     // THE ONE DOOR: of everything the page sent, only the allow-listed fields go on.
@@ -111,7 +112,7 @@ export function register(app: Express, deps: Deps): void {
         aim: r.aim ?? null,
         goals: Array.isArray(r.accountabilities) ? r.accountabilities.map((a: unknown) => String(a ?? "").trim()).filter(Boolean) : [],
       }));
-    if (roles.length === 0) return res.status(400).json({ error: "Pick the role you are proposing for first." });
+    if (roles.length === 0) return refuse(res, 400, "proposal.pickRoleProposingFirst", "Pick the role you are proposing for first.");
 
     const call = await callAssistant({
       mode: "roleGuide",

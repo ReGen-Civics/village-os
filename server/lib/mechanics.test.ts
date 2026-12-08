@@ -934,6 +934,6 @@ describe("a module switch inside a change set (Rye, 2026-10-09)", () => {
 
   it("labels the switch by the module's name, in lifecycle words", () => {
     expect(moduleChangeLabel("module:tools")).not.toBe("module:tools");
-    expect(displayChangeValue("module:tools", "members")).toBe("On for members");
+    expect(displayChangeValue("module:tools", "members")).toBe("On for members only");
   });
 });

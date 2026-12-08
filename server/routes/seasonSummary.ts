@@ -23,6 +23,7 @@ import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { seasonSummaryFor, type SummaryCalendar } from "../repos/seasonSummary";
 import { beyondOfSeason } from "../lib/beyondBack";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool"> & {
   /** The village's calendar: `seasonState` in server/index.ts. */
@@ -39,14 +40,14 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const raw = typeof req.query.season === "string" ? req.query.season.trim() : "";
-    if (raw.length > SEASON_ID_MAX) return res.status(400).json({ error: "That season id is too long." });
+    if (raw.length > SEASON_ID_MAX) return refuse(res, 400, "season.seasonIdTooLong", "That season id is too long.");
     const summary = await seasonSummaryFor(
       getPool(),
       { id: String(user.id), name: String(user.name ?? ""), handle: user.handle ? String(user.handle) : null },
       seasonState(),
       raw || null,
     );
-    if (!summary && raw) return res.status(404).json({ error: "No season by that id has begun." });
+    if (!summary && raw) return refuse(res, 404, "season.noSeasonIdBegun", "No season by that id has begun.");
     // Beyond the role, offered back: the asker's own words, never anybody else's (server/lib/beyondBack.ts).
     res.json({ summary: summary ? { ...summary, beyond: await beyondOfSeason(getPool(), String(user.id), summary.season.id) } : summary });
   });

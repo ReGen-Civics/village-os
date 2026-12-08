@@ -48,6 +48,7 @@ import { moduleConfig, requireModule } from "../lib/modules";
 import { LocationDataSurvived } from "../lib/placePhotos";
 import { boolVar, numberVar, stringVar } from "../lib/variables";
 import * as repo from "../repos/hiddenMap";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "capabilityCtx" | "guardCapability" | "getPool" | "overLimit" | "members" | "firstName"> & {
   /** Where this module's photos live. Never the public uploads directory. */
@@ -204,9 +205,9 @@ export function register(app: Express, deps: Deps): void {
   const photoFailure = (res: any, e: unknown) => {
     if (e instanceof LocationDataSurvived) {
       console.error("[hidden-map] refused a photo whose metadata survived the strip");
-      return res.status(500).json({ error: "That picture kept hidden details through the re-encode, so it was not stored." });
+      return refuse(res, 500, "hidden.pictureKeptHiddenDetailsThrough", "That picture kept hidden details through the re-encode, so it was not stored.");
     }
-    return res.status(400).json({ error: "That file could not be read as a picture." });
+    return refuse(res, 400, "common.fileCouldNotReadPicture", "That file could not be read as a picture.");
   };
 
   app.use("/api/hidden-map", requireModule(MODULE_ID));
@@ -266,18 +267,18 @@ export function register(app: Express, deps: Deps): void {
     const pool = getPool();
     const existing = await repo.pinIdByClient(pool, vid(), parsed.pin.clientId);
     if (existing) {
-      if (existing.ownerUserId !== uid) return res.status(409).json({ error: "That id is already used. Try again." });
+      if (existing.ownerUserId !== uid) return refuse(res, 409, "hidden.idAlreadyUsedTryAgain", "That id is already used. Try again.");
       const again = await repo.getPin(pool, vid(), uid, existing.id);
       return res.status(200).json({ pin: again && visiblePin({ userId: uid, open: false, keeper: false }, again, { openLayers: [], teaser: false }) });
     }
     if (await overLimit(`hidden-map-pin:${uid}`, PINS_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of pins for one hour. The rest can wait a little." });
+      return refuse(res, 429, "hidden.lotPinsOneHourRest", "That is a lot of pins for one hour. The rest can wait a little.");
     }
     const id = newId("hmp");
     await repo.insertPin(pool, vid(), id, uid, parsed.pin, new Date());
     const row = await repo.pinIdByClient(pool, vid(), parsed.pin.clientId);
     const pin = row ? await repo.getPin(pool, vid(), uid, row.id) : null;
-    if (!pin) return res.status(500).json({ error: "The pin was not saved. Try again." });
+    if (!pin) return refuse(res, 500, "hidden.pinNotSavedTryAgain", "The pin was not saved. Try again.");
     res.status(201).json({ pin: visiblePin({ userId: uid, open: false, keeper: false }, pin, { openLayers: [], teaser: false }) });
   });
 
@@ -286,7 +287,7 @@ export function register(app: Express, deps: Deps): void {
     if (!m) return res.status(401).json({ error: "auth_required" });
     const id = String(req.params?.id ?? "");
     const found = await readPin(getPool(), vid(), m.who.viewer, id, config(), dials());
-    if (!found) return res.status(404).json({ error: "No such pin." });
+    if (!found) return refuse(res, 404, "hidden.noSuchPin", "No such pin.");
     if (!found.view.mine) await repo.logAccess(getPool(), vid(), String(m.user.id), "pin.read", { pinId: id });
     const visits = await repo.visitsFor(getPool(), vid(), id, String(m.user.id));
     res.setHeader("Cache-Control", "private, no-store");
@@ -299,20 +300,20 @@ export function register(app: Express, deps: Deps): void {
     const uid = String(user.id);
     const id = String(req.params?.id ?? "");
     const pin = await repo.getPin(getPool(), vid(), uid, id);
-    if (!pin || pin.ownerUserId !== uid) return res.status(404).json({ error: "No such pin of yours." });
+    if (!pin || pin.ownerUserId !== uid) return refuse(res, 404, "hidden.noSuchPinYours", "No such pin of yours.");
     if (await overLimit(`hidden-map-photo:${uid}`, PHOTOS_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of photos for one hour. Try again a little later." });
+      return refuse(res, 429, "hidden.lotPhotosOneHourTry", "That is a lot of photos for one hour. Try again a little later.");
     }
     const held = await repo.countPhotos(getPool(), vid(), id);
-    if (held >= MAX_PHOTOS_PER_PIN) return res.status(409).json({ error: `A pin holds ${MAX_PHOTOS_PER_PIN} photos at most.` });
+    if (held >= MAX_PHOTOS_PER_PIN) return refuse(res, 409, "hidden.pinHoldsPhotosMost", "A pin holds {MAX_PHOTOS_PER_PIN} photos at most.", { MAX_PHOTOS_PER_PIN });
     upload()(req, res, async (err: any) => {
       if (err) {
         const tooBig = err?.code === "LIMIT_FILE_SIZE";
         return res.status(400).json({ error: tooBig ? `That picture is over ${numberVar("hiddenmap.photo_max_mb")} MB.` : err.message || "Upload failed" });
       }
       const files = uploadedFiles(req);
-      if (!files.length) return res.status(400).json({ error: "Add a photo." });
-      if (held + files.length > MAX_PHOTOS_PER_PIN) return res.status(409).json({ error: `A pin holds ${MAX_PHOTOS_PER_PIN} photos at most.` });
+      if (!files.length) return refuse(res, 400, "hidden.addPhoto", "Add a photo.");
+      if (held + files.length > MAX_PHOTOS_PER_PIN) return refuse(res, 409, "hidden.pinHoldsPhotosMost", "A pin holds {MAX_PHOTOS_PER_PIN} photos at most.", { MAX_PHOTOS_PER_PIN });
       try {
         const photoIds = await savePhotos(files, id, null, uid);
         res.status(201).json({ photoIds });
@@ -328,25 +329,25 @@ export function register(app: Express, deps: Deps): void {
     const uid = String(m.user.id);
     const id = String(req.params?.id ?? "");
     const pin = await repo.getPin(getPool(), vid(), uid, id);
-    if (!pin || !mayVisit(m.who.viewer, pin)) return res.status(404).json({ error: "No such pin." });
+    if (!pin || !mayVisit(m.who.viewer, pin)) return refuse(res, 404, "hidden.noSuchPin", "No such pin.");
     if (await overLimit(`hidden-map-photo:${uid}`, PHOTOS_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of photos for one hour. Try again a little later." });
+      return refuse(res, 429, "hidden.lotPhotosOneHourTry", "That is a lot of photos for one hour. Try again a little later.");
     }
     upload()(req, res, async (err: any) => {
       if (err) return res.status(400).json({ error: err?.code === "LIMIT_FILE_SIZE" ? "That picture is too large." : err.message || "Upload failed" });
       const body = req.body ?? {};
-      if (!isClientId(body.clientId)) return res.status(400).json({ error: "A visit needs the id the device made for it." });
+      if (!isClientId(body.clientId)) return refuse(res, 400, "hidden.visitNeedsIdDeviceMade", "A visit needs the id the device made for it.");
       const prior = await repo.visitIdByClient(getPool(), vid(), body.clientId);
       if (prior) {
-        if (prior.visitor !== uid) return res.status(409).json({ error: "That id is already used. Try again." });
+        if (prior.visitor !== uid) return refuse(res, 409, "hidden.idAlreadyUsedTryAgain", "That id is already used. Try again.");
         return res.status(200).json({ visitId: prior.id });
       }
       const stageSeen: Stage | null = body.stageSeen ? (isStage(body.stageSeen) ? body.stageSeen : null) : null;
-      if (body.stageSeen && !stageSeen) return res.status(400).json({ error: "The stage is seed, sprout, sapling, tree or lost." });
+      if (body.stageSeen && !stageSeen) return refuse(res, 400, "hidden.stageSeedSproutSaplingTree", "The stage is seed, sprout, sapling, tree or lost.");
       const files = uploadedFiles(req);
-      if (!files.length) return res.status(400).json({ error: "A return visit needs a photo." });
+      if (!files.length) return refuse(res, 400, "hidden.returnVisitNeedsPhoto", "A return visit needs a photo.");
       const held = await repo.countPhotos(getPool(), vid(), id);
-      if (held + files.length > MAX_PHOTOS_PER_PIN) return res.status(409).json({ error: `A pin holds ${MAX_PHOTOS_PER_PIN} photos at most.` });
+      if (held + files.length > MAX_PHOTOS_PER_PIN) return refuse(res, 409, "hidden.pinHoldsPhotosMost", "A pin holds {MAX_PHOTOS_PER_PIN} photos at most.", { MAX_PHOTOS_PER_PIN });
       const visitId = newId("hmv");
       const note = typeof body.note === "string" && body.note.trim() ? body.note.trim().slice(0, MAX_NOTES) : null;
       const now = new Date();
@@ -391,17 +392,17 @@ export function register(app: Express, deps: Deps): void {
     const uid = String(m.user.id);
     const id = String(req.params?.id ?? "");
     const found = await readPin(getPool(), vid(), m.who.viewer, id, config(), dials());
-    if (!found) return res.status(404).json({ error: "No such pin." });
+    if (!found) return refuse(res, 404, "hidden.noSuchPin", "No such pin.");
     const may = mayVouch(m.who.viewer, found.record);
     if (!may.ok) return res.status(may.status).json({ error: may.error });
     // How the voucher saw it, said with every vouch and kept beside it with no name.
     const seen = req.body?.seen;
     const ways = config().vouchWays;
     if (!isVouchWay(seen) || !ways.includes(seen)) {
-      return res.status(400).json({ error: `Say how you saw it: ${ways.join(", ")}.` });
+      return refuse(res, 400, "hidden.sayHowSaw", "Say how you saw it: {ways}.", { ways: ways.join(", ") });
     }
     if (await overLimit(`hidden-map-vouch:${uid}`, VOUCHES_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of vouches for one hour." });
+      return refuse(res, 429, "hidden.lotVouchesOneHour", "That is a lot of vouches for one hour.");
     }
     const now = new Date();
     await repo.upsertVouch(getPool(), vid(), id, uid, m.who.viewer.open ? "open" : "keeper", now, seen);
@@ -421,7 +422,7 @@ export function register(app: Express, deps: Deps): void {
     const uid = String(user.id);
     const id = String(req.params?.id ?? "");
     const withdrawn = await repo.withdrawVouch(getPool(), vid(), id, uid, new Date());
-    if (!withdrawn) return res.status(404).json({ error: "You have no vouch on that pin." });
+    if (!withdrawn) return refuse(res, 404, "hidden.noVouchPin", "You have no vouch on that pin.");
     await repo.logAccess(getPool(), vid(), uid, "vouch.withdraw", { pinId: id });
     res.json({ withdrawn: true });
   });
@@ -433,7 +434,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await guardCapability(req, res, "hiddenmap.keep"))) return;
     const id = String(req.params?.id ?? "");
     const hidden = await repo.hidePin(getPool(), vid(), id, String(user.id), new Date());
-    if (!hidden) return res.status(404).json({ error: "No such pin, or it is already hidden." });
+    if (!hidden) return refuse(res, 404, "hidden.noSuchPinAlreadyHidden", "No such pin, or it is already hidden.");
     await repo.logAccess(getPool(), vid(), String(user.id), "pin.hide", { pinId: id });
     res.json({ hidden: true });
   });
@@ -442,12 +443,12 @@ export function register(app: Express, deps: Deps): void {
     const m = await me(req);
     if (!m) return res.status(401).json({ error: "auth_required" });
     const photo = await repo.photoById(getPool(), vid(), String(req.params?.id ?? ""));
-    if (!photo) return res.status(404).json({ error: "No such photo." });
+    if (!photo) return refuse(res, 404, "hidden.noSuchPhoto", "No such photo.");
     // The same rule as the pin: a photo is never readable where its pin is not.
     const found = await readPin(getPool(), vid(), m.who.viewer, photo.pinId, config(), dials());
-    if (!found) return res.status(404).json({ error: "No such photo." });
+    if (!found) return refuse(res, 404, "hidden.noSuchPhoto", "No such photo.");
     const file = photoPath(photoDir, req.query?.size === "thumb" ? photo.thumbFilename : photo.filename);
-    if (!file || !fs.existsSync(file)) return res.status(404).json({ error: "No such photo." });
+    if (!file || !fs.existsSync(file)) return refuse(res, 404, "hidden.noSuchPhoto", "No such photo.");
     res.setHeader("Content-Type", "image/webp");
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -471,7 +472,7 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/hidden-map/exports", async (req, res) => {
     const m = await me(req);
     if (!m) return res.status(401).json({ error: "auth_required" });
-    if (!m.who.viewer.open) return res.status(403).json({ error: "This opens with your map." });
+    if (!m.who.viewer.open) return refuse(res, 403, "hidden.opensMap", "This opens with your map.");
     await repo.expireExports(getPool(), vid(), new Date());
     const rows = await repo.listExports(getPool(), vid());
     const uid = String(m.user.id);
@@ -491,12 +492,12 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/hidden-map/exports", async (req, res) => {
     const m = await me(req);
     if (!m) return res.status(401).json({ error: "auth_required" });
-    if (!m.who.viewer.open) return res.status(403).json({ error: "This opens with your map." });
+    if (!m.who.viewer.open) return refuse(res, 403, "hidden.opensMap", "This opens with your map.");
     const precision = req.body?.precision;
-    if (!isPrecision(precision)) return res.status(400).json({ error: `Choose how exactly: ${PRECISIONS.join(", ")}.` });
+    if (!isPrecision(precision)) return refuse(res, 400, "hidden.chooseHowExactly", "Choose how exactly: {PRECISIONS}.", { PRECISIONS: PRECISIONS.join(", ") });
     const uid = String(m.user.id);
     if (await overLimit(`hidden-map-export:${uid}`, EXPORT_ASKS_PER_DAY, 24 * HOUR_MS)) {
-      return res.status(429).json({ error: "Three asks for a copy a day is the most." });
+      return refuse(res, 429, "hidden.threeAsksCopyDayMost", "Three asks for a copy a day is the most.");
     }
     const id = newId("hmx");
     const now = new Date();
@@ -510,16 +511,16 @@ export function register(app: Express, deps: Deps): void {
     if (!m) return res.status(401).json({ error: "auth_required" });
     const uid = String(m.user.id);
     if (!m.who.viewer.open || !(await seated(m.user, "hiddenmap.export"))) {
-      return res.status(403).json({ error: "Approving a copy is for an open member who holds the power to approve one." });
+      return refuse(res, 403, "hidden.approvingCopyOpenMemberWho", "Approving a copy is for an open member who holds the power to approve one.");
     }
     const id = String(req.params?.id ?? "");
     await repo.expireExports(getPool(), vid(), new Date());
     const row = await repo.getExport(getPool(), vid(), id);
-    if (!row) return res.status(404).json({ error: "No such request." });
-    if (row.requestedBy === uid) return res.status(409).json({ error: "A copy takes two people. You asked for this one." });
+    if (!row) return refuse(res, 404, "hidden.noSuchRequest", "No such request.");
+    if (row.requestedBy === uid) return refuse(res, 409, "hidden.copyTakesTwoPeopleAsked", "A copy takes two people. You asked for this one.");
     const now = new Date();
     const moved = await repo.moveExport(getPool(), vid(), id, "pending", to, uid, now, to === "approved" ? new Date(now.getTime() + exportHours() * HOUR_MS) : undefined);
-    if (!moved) return res.status(409).json({ error: "Somebody already answered this one, or it expired." });
+    if (!moved) return refuse(res, 409, "hidden.somebodyAlreadyAnsweredOneExpired", "Somebody already answered this one, or it expired.");
     if (to === "approved") await repo.logAccess(getPool(), vid(), uid, "export.approve", { exportId: id });
     res.json({ id, status: to });
   };
@@ -531,7 +532,7 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required" });
     const id = String(req.params?.id ?? "");
     const row = await repo.getExport(getPool(), vid(), id);
-    if (!row || row.requestedBy !== String(user.id)) return res.status(404).json({ error: "No such request of yours." });
+    if (!row || row.requestedBy !== String(user.id)) return refuse(res, 404, "hidden.noSuchRequestYours", "No such request of yours.");
     const moved =
       (await repo.moveExport(getPool(), vid(), id, "pending", "withdrawn", null, new Date())) ||
       (await repo.moveExport(getPool(), vid(), id, "approved", "withdrawn", null, new Date()));
@@ -545,8 +546,8 @@ export function register(app: Express, deps: Deps): void {
     const id = String(req.params?.id ?? "");
     await repo.expireExports(getPool(), vid(), new Date());
     const row = await repo.getExport(getPool(), vid(), id);
-    if (!row || row.requestedBy !== uid) return res.status(404).json({ error: "No such request of yours." });
-    if (!m.who.viewer.open) return res.status(403).json({ error: "This opens with your map." });
+    if (!row || row.requestedBy !== uid) return refuse(res, 404, "hidden.noSuchRequestYours", "No such request of yours.");
+    if (!m.who.viewer.open) return refuse(res, 403, "hidden.opensMap", "This opens with your map.");
     // Once: the move from approved to downloaded is the lock.
     const moved = await repo.moveExport(getPool(), vid(), id, "approved", "downloaded", null, new Date());
     if (!moved) return res.status(409).json({ error: row.status === "pending" ? "This copy is waiting for a second person." : "This copy is no longer available." });

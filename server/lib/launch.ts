@@ -109,6 +109,7 @@ import { writeLaunchAnswer } from "../repos/launchStateAnswers";
 import { commsChecklist, commsLaunchRow, type SetupItem } from "./comms/setup";
 import { normalizeSeasonConfig } from "./seasonCalendar";
 import { governanceRowFor } from "./launchGovernance";
+import { refusalWords } from "./refuse";
 
 export type CheckState = "ok" | "missing" | "partial";
 
@@ -534,7 +535,7 @@ export async function confirmManual(
   done: unknown,
 ): Promise<{ ok: true; answer: "done" | "declined" | "retracted" } | { ok: false; error: string }> {
   const req = LAUNCH_REQUIREMENTS.find((r) => r.id === reqId);
-  if (!req) return { ok: false, error: `unknown requirement "${reqId}"` };
+  if (!req) return { ok: false, ...refusalWords("launch.unknownRequirement", "unknown requirement \"{reqId}\"", { reqId }) };
 
   // After the launch the checklist is history. Asked here for the plain
   // refusal, and again inside the write, which is the one that cannot race.
@@ -550,7 +551,7 @@ export async function confirmManual(
     if (!req.declinable) {
       return {
         ok: false,
-        error: `"${req.title}" has to be done, so declining it is not one of the answers`,
+        ...refusalWords("launch.doneDecliningNotOneAnswers", "\"{title}\" has to be done, so declining it is not one of the answers", { title: req.title }),
       };
     }
     /*
@@ -566,7 +567,7 @@ export async function confirmManual(
   }
 
   if (!req.checkKey.startsWith("manual:")) {
-    return { ok: false, error: `"${req.title}" is checked live by the server, so it cannot be hand-confirmed` };
+    return { ok: false, ...refusalWords("launch.checkedLiveServerCannotHand", "\"{title}\" is checked live by the server, so it cannot be hand-confirmed", { title: req.title }) };
   }
   if (!(await landed({ confirm: { by, at: new Date().toISOString() }, decline: null }))) {
     return { ok: false, error: LAUNCHED_CONFIRM_REFUSAL };

@@ -22,6 +22,7 @@ import { DEFAULT_ASSISTANT_MODEL, callAssistant, parseJsonReply, readReplyFields
 import { seraGuideAsk } from "../lib/seraGuideCall";
 import { guideStateFor } from "./guideChoice";
 import { POWER_REPLY_MAX, namedPowers, namedRoles, powerGuidePrompt, type PowerGuideAnswer, type PowerGuideRole, type PowerGuideRow } from "../../shared/powerGuide";
+import { refuse } from "../lib/refuse";
 
 export interface PowerGuideDeps extends Pick<AppDeps, "authedUser" | "clientIp" | "overLimit"> {
   villageName(): string;
@@ -98,7 +99,7 @@ export function register(app: Express, deps: PowerGuideDeps): void {
     if (!me) return res.status(401).json({ error: "auth_required" });
     const uid = String(me.id);
     if (await overLimit(`power-guide:${uid}`, TURNS_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That's a lot of asking for one hour. The powers page lists every power and how it opens." });
+      return refuse(res, 429, "power.sLotAskingOneHour", "That's a lot of asking for one hour. The powers page lists every power and how it opens.");
     }
     const clean = sanitizeMessages(req.body?.messages);
     if (!clean.ok) return res.status(400).json({ error: clean.error });

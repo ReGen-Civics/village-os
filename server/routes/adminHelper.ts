@@ -173,6 +173,7 @@ import {
   type HelperStatus,
   type HelperTab,
 } from "../../shared/adminHelper";
+import { refusalWords, refuse } from "../lib/refuse";
 
 export interface AdminHelperDeps extends Pick<AppDeps, "isAdmin" | "authedUser" | "clientIp" | "overLimit"> {
   villageName(): string;
@@ -379,7 +380,7 @@ export function helperToolRunner(input: {
     }
     const what = DENIED_READS[name];
     if (what) return { ok: false, error: `The helper does not read ${what}. It stays out of choosing people and out of member data.` };
-    return { ok: false, error: `no reader named ${name}` };
+    return { ok: false, ...refusalWords("common.noReaderNamed", "no reader named {key}", { key: name }) };
   };
 }
 
@@ -514,7 +515,7 @@ export function register(app: Express, deps: AdminHelperDeps): void {
     if (!actorUser) return res.status(401).json({ error: "auth_required" });
     const actor = String(actorUser.id);
     if (await overLimit(`admin-helper-minute:${actor}`, PER_MINUTE, 60_000)) {
-      return res.status(429).json({ error: "Slow down a moment, then keep going." });
+      return refuse(res, 429, "common.slowDownMomentThenKeep", "Slow down a moment, then keep going.");
     }
     if (!deps.switchOn()) return res.status(503).json({ error: "helper-off", off: "switch" });
     const p = provider(req.body?.provider);
@@ -592,10 +593,10 @@ export function register(app: Express, deps: AdminHelperDeps): void {
       if (!ask) return res.status(503).json({ error: "helper-off", off: "key" });
       const today = new Date().toISOString().slice(0, 10);
       if (await overLimit(`admin-helper-sera-day:${today}`, ASSISTANT_MODES.adminHelper.dailyBudget, 24 * 60 * 60 * 1000)) {
-        return res.status(503).json({ error: "The helper has answered all it can today. It starts again tomorrow." });
+        return refuse(res, 503, "admin.helperAnsweredAllTodayStarts", "The helper has answered all it can today. It starts again tomorrow.");
       }
       if (await overLimit(`admin-helper:${actor}`, PER_HOUR, 60 * 60 * 1000)) {
-        return res.status(429).json({ error: "Slow down a moment, then keep going." });
+        return refuse(res, 429, "common.slowDownMomentThenKeep", "Slow down a moment, then keep going.");
       }
       const readings: { key: string; data: unknown }[] = [];
       for (const name of asksAboutOrg(query) ? ["admin_find", "org_chart"] : ["admin_find"]) {
@@ -613,7 +614,7 @@ export function register(app: Express, deps: AdminHelperDeps): void {
         speaking,
       });
       const said = await ask(question);
-      if (!said.ok) return res.status(502).json({ error: "Sera could not answer just now. Try again in a moment." });
+      if (!said.ok) return refuse(res, 502, "admin.seraCouldNotAnswerJust", "Sera could not answer just now. Try again in a moment.");
       return res.json(await answerFrom(said.text, readings.map((r) => r.key)));
     }
 
@@ -661,7 +662,7 @@ export function register(app: Express, deps: AdminHelperDeps): void {
     // With the dock off this road does not exist.
     if (!dockOn()) return res.status(404).json({ error: "not_found" });
     if (await overLimit(`admin-helper-file:${actor}`, FILES_PER_HOUR, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "Slow down a moment, then keep going." });
+      return refuse(res, 429, "common.slowDownMomentThenKeep", "Slow down a moment, then keep going.");
     }
     const drafted = readGuideTicket(req.body?.ticket, actor);
     if (!drafted) return res.status(400).json({ error: GUIDE_FILING_WORDS.gone });
@@ -674,7 +675,7 @@ export function register(app: Express, deps: AdminHelperDeps): void {
     try {
       out = await (deps.fileForReview ? deps.fileForReview(req, { batch: title, items: [change] }) : fileThroughTheQueue(req, { batch: title, items: [change] }, clientIp(req)));
     } catch {
-      return res.status(502).json({ error: "The review page could not be reached just now. Try again in a moment." });
+      return refuse(res, 502, "admin.reviewPageCouldNotReached", "The review page could not be reached just now. Try again in a moment.");
     }
     const body = out.body ?? {};
     if (out.status >= 400) {

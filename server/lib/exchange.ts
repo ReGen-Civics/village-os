@@ -76,6 +76,7 @@ import { fromLedgerUnits, toLedgerUnits } from "./economy";
 import { numberVar, stringVar } from "./variables";
 import { moduleConfig } from "./modules";
 import { MODULES } from "../../shared/modules";
+import { refusalWords } from "./refuse";
 
 export interface ExchangeSettings {
   tokenSlug: string;
@@ -521,9 +522,9 @@ export async function setPrice(
   input: { slug: string; priceMinor: number; note: string; setBy: string | null },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const price = Math.floor(Number(input.priceMinor));
-  if (!(price > 0)) return { ok: false, error: "The price must be a positive amount in cents" };
+  if (!(price > 0)) return { ok: false, ...refusalWords("exchange.priceMustPositiveAmountCents", "The price must be a positive amount in cents") };
   if (!String(input.note ?? "").trim()) {
-    return { ok: false, error: "A note is required. Every price change must explain itself" };
+    return { ok: false, ...refusalWords("exchange.noteRequiredEveryPriceChange", "A note is required. Every price change must explain itself") };
   }
   const prev = await latestPrice(pool, input.slug);
   const maxPct = numberVar("exchange.price_change_max_pct");
@@ -532,7 +533,7 @@ export async function setPrice(
     if (movePct > maxPct + 1e-9) {
       return {
         ok: false,
-        error: `That is a ${movePct.toFixed(1)}% move; the bound is ${maxPct}% per change (exchange.price_change_max_pct). Step there in bounded changes, each with its note.`,
+        ...refusalWords("exchange.moveBoundPerChangeExchange", "That is a {movePct}% move; the bound is {maxPct}% per change (exchange.price_change_max_pct). Step there in bounded changes, each with its note.", { movePct: movePct.toFixed(1), maxPct }),
       };
     }
   }

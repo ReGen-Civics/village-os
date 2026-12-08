@@ -105,6 +105,7 @@ import {
   villageDayKey,
   type CompanionsPayload,
 } from "../../shared/companionItems";
+import { refusalWords, refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "guardCapability" | "overLimit" | "members"> & {
   getPool: () => import("mysql2/promise").Pool;
@@ -223,7 +224,7 @@ export function register(app: Express, deps: Deps): void {
   const ownCompanion = async (res: Response, userId: string, id: string): Promise<repo.CompanionRow | null> => {
     const c = await repo.companionById(getPool(), id);
     if (!c || c.ownerUserId !== userId || c.status === "retired") {
-      res.status(404).json({ error: "Not found" });
+      refuse(res, 404, "common.notFound", "Not found");
       return null;
     }
     return c;
@@ -312,10 +313,10 @@ export function register(app: Express, deps: Deps): void {
     const user = await member(req, res);
     if (!user) return;
     if (await overLimit(`companion-welcome:${user.id}`, EDITS_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "Try again in a little while." });
+      return refuse(res, 429, "common.tryAgainLittleWhile", "Try again in a little while.");
     }
     const w = writeWelcome(req.body, new Date().toISOString());
-    if (!w.ok) return res.status(400).json({ error: w.error });
+    if (!w.ok) return refuseWith(res, 400, w);
     // Read and decided inside the row lock, so two tabs saving at once cannot
     // slip an "open" in after a "done".
     let refused = false;
@@ -326,8 +327,8 @@ export function register(app: Express, deps: Deps): void {
       }
       u.prefs = { ...(u.prefs ?? {}), companionWelcome: w.state };
     });
-    if (!updated) return res.status(404).json({ error: "Your account could not be found." });
-    if (refused) return res.status(409).json({ error: "You already finished your welcome.", state: readWelcome(updated.prefs) });
+    if (!updated) return refuse(res, 404, "common.accountCouldNotFound", "Your account could not be found.");
+    if (refused) return refuse(res, 409, "companion.alreadyFinishedWelcome", "You already finished your welcome.", undefined, { state: readWelcome(updated.prefs) });
     res.json({ state: readWelcome(updated.prefs) });
   });
 
@@ -335,16 +336,16 @@ export function register(app: Express, deps: Deps): void {
     const user = await member(req, res);
     if (!user) return;
     const lens = String(req.params.lens);
-    if (!(LENS_IDS as readonly string[]).includes(lens)) return res.status(404).json({ error: "Not found" });
+    if (!(LENS_IDS as readonly string[]).includes(lens)) return refuse(res, 404, "common.notFound", "Not found");
     if (await overLimit(`companion-lens:${user.id}`, EDITS_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "Try again in a little while." });
+      return refuse(res, 429, "common.tryAgainLittleWhile", "Try again in a little while.");
     }
     // A lens is stored only with the member's own yes, said on the card that shows what it changes.
-    if (req.body?.consent !== true) return res.status(400).json({ error: "Tick the box to say yes first." });
+    if (req.body?.consent !== true) return refuse(res, 400, "companion.tickBoxSayYesFirst", "Tick the box to say yes first.");
     const read = readLens(lens as LensId, req.body?.data);
-    if (!read.ok) return res.status(400).json({ error: read.error });
+    if (!read.ok) return refuseWith(res, 400, read);
     if (lens === "own" && carriesContact((read.data as { text: string }).text)) {
-      return res.status(400).json({ error: "Leave out email addresses and phone numbers." });
+      return refuse(res, 400, "companion.leaveOutEmailAddressesPhone", "Leave out email addresses and phone numbers.");
     }
     await repo.putLens(getPool(), String(user.id), lens, read.data);
     res.json({ lenses: await lensViews(String(user.id)) });
@@ -354,7 +355,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await member(req, res);
     if (!user) return;
     const lens = String(req.params.lens);
-    if (!(LENS_IDS as readonly string[]).includes(lens)) return res.status(404).json({ error: "Not found" });
+    if (!(LENS_IDS as readonly string[]).includes(lens)) return refuse(res, 404, "common.notFound", "Not found");
     await repo.deleteLens(getPool(), String(user.id), lens);
     res.json({ lenses: await lensViews(String(user.id)) });
   });
@@ -396,7 +397,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await member(req, res);
     if (!user) return;
     if (await overLimit(`companion-edit:${user.id}`, EDITS_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of changes. Try again in a little while." });
+      return refuse(res, 429, "companion.lotChangesTryAgainLittle", "That is a lot of changes. Try again in a little while.");
     }
     const c = await ownCompanion(res, String(user.id), String(req.params.id));
     if (!c) return;
@@ -404,18 +405,18 @@ export function register(app: Express, deps: Deps): void {
     const patch: Parameters<typeof repo.updateCompanion>[2] = {};
     if (b.name !== undefined) {
       const name = String(b.name ?? "").trim();
-      if (!name) return res.status(400).json({ error: "Give your companion a name." });
-      if (name.length > MAX_COMPANION_NAME) return res.status(400).json({ error: `A name holds up to ${MAX_COMPANION_NAME} characters.` });
-      if (carriesContact(name)) return res.status(400).json({ error: "A name may not carry an email address or a phone number." });
+      if (!name) return refuse(res, 400, "companion.giveCompanionName", "Give your companion a name.");
+      if (name.length > MAX_COMPANION_NAME) return refuse(res, 400, "companion.nameHoldsUpCharacters", "A name holds up to {MAX_COMPANION_NAME} characters.", { MAX_COMPANION_NAME });
+      if (carriesContact(name)) return refuse(res, 400, "companion.nameMayNotCarryEmail", "A name may not carry an email address or a phone number.");
       patch.name = name;
     }
     if (b.look !== undefined) {
       const look = parseLook(b.look);
-      if (!look) return res.status(400).json({ error: "Choose a pet, a painted animal or plant, or one of your own portraits." });
+      if (!look) return refuse(res, 400, "companion.choosePetPaintedAnimalPlant", "Choose a pet, a painted animal or plant, or one of your own portraits.");
       if (look.source === "forge" || look.source === "upload") {
         const mine = await portraitsForMember(getPool(), String(user.id));
         if (!mine.some((p) => p.archetypeKey === look.portraitKey && p.fileName)) {
-          return res.status(400).json({ error: "Make that portrait in the portrait studio first, then choose it here." });
+          return refuse(res, 400, "companion.makePortraitPortraitStudioFirst", "Make that portrait in the portrait studio first, then choose it here.");
         }
       }
       patch.look = JSON.stringify(look);
@@ -423,31 +424,31 @@ export function register(app: Express, deps: Deps): void {
     if (b.dailyQuestionCap !== undefined) {
       const n = Number(b.dailyQuestionCap);
       if (!Number.isInteger(n) || n < 0 || n > MAX_QUESTIONS_PER_DAY) {
-        return res.status(400).json({ error: `Choose from 0 to ${MAX_QUESTIONS_PER_DAY} questions a day.` });
+        return refuse(res, 400, "companion.chooseQuestionsDay", "Choose from 0 to {MAX_QUESTIONS_PER_DAY} questions a day.", { MAX_QUESTIONS_PER_DAY });
       }
       patch.dailyQuestionCap = n;
     }
     if (b.sortOrder !== undefined) {
       const n = Number(b.sortOrder);
-      if (!Number.isInteger(n) || n < 0 || n > 1000) return res.status(400).json({ error: "sortOrder is a whole number from 0 to 1000." });
+      if (!Number.isInteger(n) || n < 0 || n > 1000) return refuse(res, 400, "companion.sortorderWholeNumber", "sortOrder is a whole number from 0 to 1000.");
       patch.sortOrder = n;
     }
     if (b.persona !== undefined) {
       // A persona shapes only how this companion talks to its own member (shared/companionPersona.ts).
       const persona = b.persona === null ? null : parsePersona(b.persona);
-      if (b.persona !== null && !persona) return res.status(400).json({ error: "Choose a character for your companion." });
+      if (b.persona !== null && !persona) return refuse(res, 400, "companion.chooseCharacterCompanion", "Choose a character for your companion.");
       patch.persona = persona ? JSON.stringify(persona) : null;
     }
     if (b.status !== undefined) {
-      if (b.status !== "active" && b.status !== "resting") return res.status(400).json({ error: "A companion is active or resting." });
+      if (b.status !== "active" && b.status !== "resting") return refuse(res, 400, "companion.companionActiveResting", "A companion is active or resting.");
       patch.status = b.status;
     }
     if (b.provider !== undefined) {
-      if (!(COMPANION_PROVIDERS as readonly string[]).includes(String(b.provider))) return res.status(400).json({ error: "That engine is not one this village knows." });
+      if (!(COMPANION_PROVIDERS as readonly string[]).includes(String(b.provider))) return refuse(res, 400, "companion.engineNotOneVillageKnows", "That engine is not one this village knows.");
       // A personal companion follows the member's own chosen guide (Rye, 2026-11-06), so it
       // moves with the guide chooser and never on its own: two places to set one thing would disagree.
       if (c.scope === "personal" && b.provider !== c.provider) {
-        return res.status(400).json({ error: "Your personal companion speaks through the guide you chose. Change who you talk to, and it follows." });
+        return refuse(res, 400, "companion.personalCompanionSpeaksThroughGuide", "Your personal companion speaks through the guide you chose. Change who you talk to, and it follows.");
       }
       patch.provider = b.provider;
     }
@@ -459,7 +460,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await member(req, res);
     if (!user) return;
     if (await overLimit(`companion-consent:${user.id}`, 30, HOUR_MS)) {
-      return res.status(429).json({ error: "Try again in a little while." });
+      return refuse(res, 429, "common.tryAgainLittleWhile", "Try again in a little while.");
     }
     const b = req.body ?? {};
     let d: CompanionDisclosure | null = null;
@@ -467,17 +468,17 @@ export function register(app: Express, deps: Deps): void {
       d = saberraDisclosure(String(b.companionName ?? ""));
     } else {
       const line = await villageLine(user);
-      if (!line) return res.status(409).json({ error: "No key answers here yet, so there is nothing to agree to." });
+      if (!line) return refuse(res, 409, "companion.noKeyAnswersHereYet", "No key answers here yet, so there is nothing to agree to.");
       d = line.disclosure;
     }
     if (b.provider !== d.provider || b.operator !== d.operator || b.source !== d.source) {
-      return res.status(409).json({ error: "Who answers changed since you read that line. Read it again.", disclosure: d });
+      return refuse(res, 409, "companion.whoAnswersChangedSinceRead", "Who answers changed since you read that line. Read it again.", undefined, { disclosure: d });
     }
     const at = new Date().toISOString();
     const updated = await members.update(String(user.id), (u: any) => {
       u.prefs = withConsent(u.prefs, d!, at);
     });
-    if (!updated) return res.status(404).json({ error: "Your account could not be found." });
+    if (!updated) return refuse(res, 404, "common.accountCouldNotFound", "Your account could not be found.");
     res.json({ consent: consentFor(updated.prefs, d), disclosure: d });
   });
 
@@ -496,10 +497,10 @@ export function register(app: Express, deps: Deps): void {
     const c = await ownCompanion(res, uid, String(req.params.id));
     if (!c) return;
     const text = String(req.body?.message ?? "").trim();
-    if (!text) return res.status(400).json({ error: "Say something first." });
-    if (text.length > MAX_CHAT_MESSAGE) return res.status(400).json({ error: `A message holds up to ${MAX_CHAT_MESSAGE} characters.` });
+    if (!text) return refuse(res, 400, "companion.saySomethingFirst", "Say something first.");
+    if (text.length > MAX_CHAT_MESSAGE) return refuse(res, 400, "companion.messageHoldsUpCharacters", "A message holds up to {MAX_CHAT_MESSAGE} characters.", { MAX_CHAT_MESSAGE });
     if (await overLimit(`companion-chat:${uid}`, CHAT_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of chat for one hour. Pick it up in a little while." });
+      return refuse(res, 429, "companion.lotChatOneHourPick", "That is a lot of chat for one hour. Pick it up in a little while.");
     }
     const e = env();
     // A role companion set to the outside service asks it first, under that service's own consent line,
@@ -520,7 +521,7 @@ export function register(app: Express, deps: Deps): void {
     const provider = sera ? ("saberra" as const) : ("village" as const);
     const engine = engineName(provider, e);
     const line = sera ? null : await villageLine(user);
-    if (!sera && !line) return res.status(409).json({ error: `${engine} has no key in this village yet, so companions cannot talk in their own words.`, engine });
+    if (!sera && !line) return refuse(res, 409, "companion.noKeyVillageYetCompanions", "{engine} has no key in this village yet, so companions cannot talk in their own words.", { engine }, { engine });
     const disclosure = sera ? saberraDisclosure(c.name) : line!.disclosure;
     if (!consentFor(user.prefs, disclosure)) {
       return res.status(409).json({ error: "consent_required", consent: { required: true, ...disclosure }, engine });
@@ -590,18 +591,18 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/me/companion-items/:id/answer", async (req, res) => {
     const user = await member(req, res);
     if (!user) return;
-    if (await overLimit(`companion-yes:${user.id}`, YES_PER_HOUR, HOUR_MS)) return res.status(429).json({ error: "Try again in a little while." });
+    if (await overLimit(`companion-yes:${user.id}`, YES_PER_HOUR, HOUR_MS)) return refuse(res, 429, "common.tryAgainLittleWhile", "Try again in a little while.");
     const out = await answerQuestion(getPool(), String(user.id), String(req.params.id), req.body?.answer);
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     res.json({ success: true, status: out.item.status });
   });
 
   app.post("/api/me/companion-items/:id/decline", async (req, res) => {
     const user = await member(req, res);
     if (!user) return;
-    if (await overLimit(`companion-yes:${user.id}`, YES_PER_HOUR, HOUR_MS)) return res.status(429).json({ error: "Try again in a little while." });
+    if (await overLimit(`companion-yes:${user.id}`, YES_PER_HOUR, HOUR_MS)) return refuse(res, 429, "common.tryAgainLittleWhile", "Try again in a little while.");
     const out = await declineItem(getPool(), String(user.id), String(req.params.id));
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     const md = out.item.draftKind === "rsvp" && typeof out.item.payload?.memberDraftId === "string" ? out.item.payload.memberDraftId : null;
     if (md) await decideMemberDraft(getPool(), String(user.id), md, "rejected");
     res.json({ success: true, status: out.item.status });
@@ -611,10 +612,10 @@ export function register(app: Express, deps: Deps): void {
     const user = await member(req, res);
     if (!user) return;
     const uid = String(user.id);
-    if (await overLimit(`companion-yes:${uid}`, YES_PER_HOUR, HOUR_MS)) return res.status(429).json({ error: "Try again in a little while." });
+    if (await overLimit(`companion-yes:${uid}`, YES_PER_HOUR, HOUR_MS)) return refuse(res, 429, "common.tryAgainLittleWhile", "Try again in a little while.");
     const planned = await planConfirm(getPool(), uid, String(req.params.id), req.body?.edits);
-    if (!planned.ok) return res.status(planned.status).json({ error: planned.error });
-    if (!(await claimForDoor(getPool(), planned))) return res.status(409).json({ error: "That draft was already decided." });
+    if (!planned.ok) return refuseWith(res, planned.status, planned);
+    if (!(await claimForDoor(getPool(), planned))) return refuse(res, 409, "companion.draftAlreadyDecided", "That draft was already decided.");
 
     const done = await openDoor(app, req, uid, planned);
     if (!done.ok) {
@@ -691,7 +692,7 @@ export function register(app: Express, deps: Deps): void {
         proposedByKind: "human",
       });
     });
-    if (out === "full") return { ok: false, status: 409, error: `You already have ${OPEN_IDEAS_PER_MEMBER} quest ideas waiting for review. One needs a decision first.` };
+    if (out === "full") return { ok: false, status: 409, ...refusalWords("companion.alreadyQuestIdeasWaitingReview", "You already have {OPEN_IDEAS_PER_MEMBER} quest ideas waiting for review. One needs a decision first.", { OPEN_IDEAS_PER_MEMBER }) };
     if (!out.ok) return { ok: false, status: 400, error: out.error };
     return { ok: true, outcomeRef: `quest_proposal:${out.id}` };
   }

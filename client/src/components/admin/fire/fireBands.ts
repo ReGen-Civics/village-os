@@ -74,15 +74,14 @@ export function fireBands(needs: readonly FireRow[], now: number): FireBands {
 }
 
 /** A room of the Fire, as Today draws it under the list. */
-export type FireRoom = "held" | "batches" | "approvals" | "decisions" | "decided" | "home";
-export const FIRE_ROOMS: readonly FireRoom[] = ["held", "batches", "approvals", "decisions", "decided", "home"];
+export type FireRoom = "batches" | "approvals" | "decisions" | "decided" | "home";
+export const FIRE_ROOMS: readonly FireRoom[] = ["batches", "approvals", "decisions", "decided", "home"];
 
 /**
  * The queues each room's work comes from, in the review list's one read. Home is Admin's own old tab: its queue is the
  * one read only for a person who can open Admin (`invite`, the review list's `adminDoor` queue).
  */
 const ROOM_SOURCES: Readonly<Record<FireRoom, readonly InboxSource[]>> = {
-  held: ["connector"],
   batches: ["connector"],
   approvals: ["approval"],
   decisions: ["vote", "consent"],

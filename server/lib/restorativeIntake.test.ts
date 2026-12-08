@@ -253,7 +253,7 @@ describe("sending an intake", () => {
     const { deps, notices } = intakeDeps({ roleHolders: () => soleHolder });
     expect(await sendRestorativeIntake(deps, SENDER, MESSAGE)).toEqual({
       status: 409,
-      body: { error: "You are the only person holding the intake role right now, so nobody else would read this. Write to the stewards directly" },
+      body: { error: "You are the only person holding the intake role right now, so nobody else would read this. Write to the stewards directly", code: "restorative.onlyPersonHoldingIntakeRole" },
     });
     expect(notices).toEqual([]);
   });
@@ -262,7 +262,7 @@ describe("sending an intake", () => {
     const { deps, notices } = intakeDeps({ roleHolders: () => [{ roleId: "care", userId: "u-lapsed", termEndsAt: PAST }] });
     expect(await sendRestorativeIntake(deps, SENDER, MESSAGE)).toEqual({
       status: 409,
-      body: { error: "The intake role has no holders right now. Write to the stewards directly" },
+      body: { error: "The intake role has no holders right now. Write to the stewards directly", code: "restorative.intakeRoleNoHoldersRight" },
     });
     expect(notices).toEqual([]);
   });
@@ -271,17 +271,17 @@ describe("sending an intake", () => {
     const unset = intakeDeps({ readExitPolicy: () => ({ restorative: { intakeContactRole: "" } }) });
     expect(await sendRestorativeIntake(unset.deps, SENDER, MESSAGE)).toEqual({
       status: 409,
-      body: { error: "No intake contact role is configured yet. Write to the stewards directly" },
+      body: { error: "No intake contact role is configured yet. Write to the stewards directly", code: "restorative.noIntakeContactRoleConfigured" },
     });
     const blank = intakeDeps();
     expect(await sendRestorativeIntake(blank.deps, SENDER, "   ")).toEqual({
       status: 400,
-      body: { error: "Say what happened, in your own words" },
+      body: { error: "Say what happened, in your own words", code: "restorative.sayWhatHappenedOwnWords" },
     });
     const limited = intakeDeps({ overLimit: async () => true });
     expect(await sendRestorativeIntake(limited.deps, SENDER, MESSAGE)).toEqual({
       status: 429,
-      body: { error: "Three intakes a day. The stewards are already listening" },
+      body: { error: "Three intakes a day. The stewards are already listening", code: "restorative.threeIntakesDayStewardsAlready" },
     });
     expect([...unset.notices, ...blank.notices, ...limited.notices]).toEqual([]);
   });

@@ -30,6 +30,7 @@ import { keyEnvProblem, keyFromEnv, openWith, sealWith, type Sealed } from "./se
 import { guardOutboundUrl } from "./toolcheck";
 import { whileSessionHolds } from "./sessionHold";
 import { upsertMemberKeyOn } from "../repos/memberAgent";
+import { refusalWords } from "./refuse";
 
 export type { Sealed };
 
@@ -109,10 +110,10 @@ export function cleanBaseUrl(raw: unknown): { ok: true; url: string | null } | {
   try {
     u = new URL(s);
   } catch {
-    return { ok: false, error: "The base URL is not a valid URL" };
+    return { ok: false, ...refusalWords("member.baseUrlNotValidUrl", "The base URL is not a valid URL") };
   }
-  if (u.protocol !== "https:") return { ok: false, error: "The base URL must start with https://" };
-  if (u.username || u.password) return { ok: false, error: "The base URL must not carry credentials" };
+  if (u.protocol !== "https:") return { ok: false, ...refusalWords("member.baseUrlMustStartHttps", "The base URL must start with https://") };
+  if (u.username || u.password) return { ok: false, ...refusalWords("member.baseUrlMustNotCarry", "The base URL must not carry credentials") };
   return { ok: true, url: u.toString().replace(/\/+$/, "") };
 }
 
@@ -142,24 +143,24 @@ export async function storeMemberKey(
   sessionVersion: number,
 ): Promise<{ ok: true; view: MemberKeyView } | { ok: false; status?: 401; error: string }> {
   if (!memberSecretsConfigured(env)) return { ok: false, error: NO_MEMBER_SECRETS_KEY_SENTENCE };
-  if (!MEMBER_KEY_PROVIDERS.includes(input.provider)) return { ok: false, error: "Unknown provider" };
+  if (!MEMBER_KEY_PROVIDERS.includes(input.provider)) return { ok: false, ...refusalWords("member.unknownProvider", "Unknown provider") };
   const key = String(input.key ?? "").trim();
-  if (key.length < 8 || key.length > 512) return { ok: false, error: "That does not look like an API key" };
+  if (key.length < 8 || key.length > 512) return { ok: false, ...refusalWords("member.doesNotLookLikeApi", "That does not look like an API key") };
   const base = cleanBaseUrl(input.baseUrl);
   if (!base.ok) return base;
   const model = String(input.model ?? "").trim().slice(0, 128) || null;
   if (input.provider === "openai_compatible" && !base.url) {
-    return { ok: false, error: "An OpenAI-compatible provider needs a base URL" };
+    return { ok: false, ...refusalWords("member.openaiCompatibleProviderNeedsBase", "An OpenAI-compatible provider needs a base URL") };
   }
   if (input.provider === "openai_compatible" && !model) {
-    return { ok: false, error: "An OpenAI-compatible provider needs a model name" };
+    return { ok: false, ...refusalWords("member.openaiCompatibleProviderNeedsModel", "An OpenAI-compatible provider needs a model name") };
   }
   if (input.provider === "openai_compatible" && base.url) {
     // The same guard every member- or admin-typed host meets: public ranges
     // only. The refusal is generic on purpose, so this route is not an oracle
     // for what an internal name resolves to.
     const guard = await guardOutboundUrl(base.url);
-    if (!guard.ok) return { ok: false, error: "That base URL is not reachable from here. It must be a public https host" };
+    if (!guard.ok) return { ok: false, ...refusalWords("member.baseUrlNotReachableHere", "That base URL is not reachable from here. It must be a public https host") };
   }
   const sealed = seal(key, env);
   const last4 = key.slice(-4);
@@ -185,10 +186,10 @@ export async function storeMemberKey(
   if (!held.ok) {
     // A tombstone keeps no third-party credential.
     await removeMemberKey(pool, userId);
-    return { ok: false, error: "This account can no longer hold an assistant key" };
+    return { ok: false, ...refusalWords("member.accountNoLongerHoldAssistant", "This account can no longer hold an assistant key") };
   }
   const view = await memberKeyView(pool, userId);
-  return view ? { ok: true, view } : { ok: false, error: "The key did not save" };
+  return view ? { ok: true, view } : { ok: false, ...refusalWords("member.keyDidNotSave", "The key did not save") };
 }
 
 /** The panel's read. Never the value. */

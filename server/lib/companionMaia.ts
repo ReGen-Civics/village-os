@@ -28,6 +28,7 @@ import { itemByDedupeKey, type CompanionRow } from "../repos/companions";
 import { landItem, type CompanionsEnv, type LandInput, type LandResult } from "./companions";
 import { DRAFT_DOORS, isDraftKind, MAX_QUOTE, MAX_TITLE, validateCompanionPayload, type DraftKind } from "../../shared/companionItems";
 import { fenceForPrompt } from "./villageReaders";
+import { refusalWords } from "./refuse";
 
 /** The guide drafts at most this many RSVPs from the record a day, so a busy week is not a wall. */
 export const RECORD_RSVPS_PER_FILL = 3;
@@ -197,7 +198,7 @@ export interface ReplyContext {
 export async function draftFromReply(env: CompanionsEnv, companion: CompanionRow, draft: unknown, ctx: ReplyContext): Promise<LandResult | null> {
   if (!draft || typeof draft !== "object" || Array.isArray(draft)) return null;
   const d = draft as Record<string, unknown>;
-  if (!isDraftKind(d.kind)) return { ok: false, error: `The guide drafted a kind this village does not know.` };
+  if (!isDraftKind(d.kind)) return { ok: false, ...refusalWords("companion.guideDraftedKindVillageDoes", "The guide drafted a kind this village does not know.") };
   const kind = d.kind;
   const raw = d.payload && typeof d.payload === "object" && !Array.isArray(d.payload) ? { ...(d.payload as Record<string, unknown>) } : {};
 
@@ -205,15 +206,15 @@ export async function draftFromReply(env: CompanionsEnv, companion: CompanionRow
   if (typeof raw.toHandle === "string") {
     const id = await ctx.userIdForHandle(raw.toHandle.replace(/^@+/, "").toLowerCase());
     delete raw.toHandle;
-    if (!id) return { ok: false, error: "No member here has that handle, so nothing was drafted." };
+    if (!id) return { ok: false, ...refusalWords("companion.noMemberHereHandleNothing", "No member here has that handle, so nothing was drafted.") };
     raw.toUserId = id;
   }
   if (typeof raw.toRoleId === "string" && !(await ctx.roleExists(raw.toRoleId))) {
-    return { ok: false, error: "That role is not in this village, so nothing was drafted." };
+    return { ok: false, ...refusalWords("companion.roleNotVillageNothingDrafted", "That role is not in this village, so nothing was drafted.") };
   }
   if (kind === "rsvp") {
     const eventId = String(raw.eventId ?? "");
-    if (!ctx.knownEventIds.has(eventId)) return { ok: false, error: "That gathering is not on your calendar this month, so nothing was drafted." };
+    if (!ctx.knownEventIds.has(eventId)) return { ok: false, ...refusalWords("companion.gatheringNotCalendarMonthNothing", "That gathering is not on your calendar this month, so nothing was drafted.") };
   }
 
   const input: LandInput = {

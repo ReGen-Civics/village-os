@@ -74,6 +74,7 @@ import {
   type FindIndex,
 } from "../../shared/findAnything";
 import { FIND_PAGES, audienceAdmits, lifecycleAdmits, pageEntry, type FindReader } from "../../shared/findPages";
+import { refuse } from "../lib/refuse";
 
 /**
  * An Admin search entry as Find anything draws it: a tab or a page beside Admin is a page, and a control, an act or
@@ -253,7 +254,7 @@ export function register(app: Express, deps: SearchDeps): void {
   app.get("/api/search/index", async (req, res) => {
     const { viewer, reader } = await readerOf(deps, req);
     if (await deps.overLimit(`find-index:${whoOf(viewer, deps, req)}`, INDEX_READS_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "Search is resting for a moment. Try again shortly." });
+      return refuse(res, 429, "search.searchRestingMomentTryAgain", "Search is resting for a moment. Try again shortly.");
     }
     const entries = await buildFindIndex(deps, req, viewer, reader, true);
     const body: FindIndex = {
@@ -280,7 +281,7 @@ export function register(app: Express, deps: SearchDeps): void {
     }
     const { viewer, reader } = await readerOf(deps, req);
     const query = clip(req.body?.query, FIND_QUERY_MAX);
-    if (!query) return res.status(400).json({ error: "Type what you are looking for first." });
+    if (!query) return refuse(res, 400, "search.typeWhatLookingFirst", "Type what you are looking for first.");
     const who = whoOf(viewer, deps, req);
     if (await deps.overLimit(`find-guide:${who}`, GUIDE_ASKS_PER_HOUR, HOUR_MS)) return res.status(429).json(HOUR_SPENT);
     const guide = guideName(deps.villageGuideName(), guideAudience(viewer)).name;

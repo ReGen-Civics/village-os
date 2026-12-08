@@ -53,6 +53,7 @@ import {
 import * as portraits from "../repos/characterPortraits";
 import { stringVar } from "../lib/variables";
 import { FORGE_STYLE_MAX } from "../../shared/gameVariables";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "uploadsDir">;
 
@@ -160,7 +161,7 @@ export function register(app: Express, deps: Deps): void {
     }
     const archetype = await knownArchetype(String(req.params.key ?? ""));
     if (!archetype) {
-      res.status(404).json({ error: "There is no such path in this village" });
+      refuse(res, 404, "common.thereNoSuchPathVillage", "There is no such path in this village");
       return null;
     }
     return { user, archetype };
@@ -202,7 +203,7 @@ export function register(app: Express, deps: Deps): void {
         });
       }
       const file = (req as any).file;
-      if (!file?.buffer?.length) return res.status(400).json({ error: "Choose a picture first." });
+      if (!file?.buffer?.length) return refuse(res, 400, "common.choosePictureFirst", "Choose a picture first.");
 
       try {
         const written = await writePortrait(file.buffer, uploadsDir);
@@ -230,9 +231,9 @@ export function register(app: Express, deps: Deps): void {
       } catch (e: any) {
         if (e instanceof CarriesLocationData) return res.status(400).json({ error: e.message });
         if (e instanceof LocationDataSurvived) {
-          return res.status(400).json({
-            error: "That picture kept its hidden data through the strip, so it was not stored. Try another.",
-          });
+          return refuse(res,
+            400,
+            "common.pictureKeptItsHiddenData", "That picture kept its hidden data through the strip, so it was not stored. Try another.");
         }
         // sharp missing is the one failure worth naming apart from the rest:
         // it is an operator problem and a member retrying will never fix it.
@@ -331,7 +332,7 @@ export function register(app: Express, deps: Deps): void {
     const pool = getPool();
     const existing = await portraits.portraitFor(pool, PORTRAIT_VILLAGE, who.user.id, who.archetype.key);
     if (!existing?.candidateFileName) {
-      return res.status(404).json({ error: "There is nothing waiting for you to decide on." });
+      return refuse(res, 404, "character.thereNothingWaitingDecide", "There is nothing waiting for you to decide on.");
     }
     const previous = existing.fileName;
     // The candidate was written by `writePortrait`, so it is already exactly
@@ -349,7 +350,7 @@ export function register(app: Express, deps: Deps): void {
     const kept = await portraits.keepCandidate(pool, PORTRAIT_VILLAGE, who.user.id, who.archetype.key, {
       width: PORTRAIT_WIDTH, height: PORTRAIT_HEIGHT, bytes,
     });
-    if (!kept) return res.status(409).json({ error: "That candidate is no longer waiting." });
+    if (!kept) return refuse(res, 409, "character.candidateNoLongerWaiting", "That candidate is no longer waiting.");
     forgetFile(uploadsDir, previous);
     res.json({ success: true, ...(await studioView(pool, PORTRAIT_VILLAGE, who.user.id)) });
   });

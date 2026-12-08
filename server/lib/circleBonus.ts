@@ -76,6 +76,7 @@ import {
 import { completionRefProblem } from "./circleBonusGate";
 import type { CircleStatus } from "../../shared/draftKinds";
 import type { BonusAward, VetoVerdict } from "../../shared/circleBonus";
+import { refusalWords } from "./refuse";
 
 /** What a bonus posting writes as its source. One word, auditable. */
 export const CIRCLE_BONUS_SOURCE = "circle_cap_bonus";
@@ -213,7 +214,7 @@ export async function payCircleBonus(pool: Pool, input: PayBonusInput): Promise<
   }
 
   const units = Math.trunc(Number(input.award.amountMinor) || 0);
-  if (units <= 0) return { ok: false, error: "A bonus is a positive number of minor units" };
+  if (units <= 0) return { ok: false, ...refusalWords("circle.bonusPositiveNumberMinorUnits", "A bonus is a positive number of minor units") };
 
   /*
    * THE KEY HAS TO FIT, AND A KEY THAT DOES NOT IS A PAYMENT THAT SILENTLY

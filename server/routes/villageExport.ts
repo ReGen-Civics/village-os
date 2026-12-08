@@ -58,6 +58,7 @@ import { STEWARD_ROLE_ID } from "../lib/capabilityHolding";
 import { holdingHasLapsed } from "../lib/stewardship";
 import { holdingsForRoles } from "../repos/permissionHoldings";
 import { estimateDumpBytes, streamVillageDump, type DumpOutcome } from "../repos/villageDump";
+import { refusalWords, refuse } from "../lib/refuse";
 
 export const EXPORT_PASSWORD_HEADER = "x-village-admin-password";
 
@@ -185,7 +186,7 @@ export async function serveVillageDump(res: Response, pool: Pool, takenAt: Date)
   } catch (e) {
     failure = e;
     console.error("[export] whole-village export failed", e);
-    if (!res.headersSent) res.status(500).json({ error: "export failed" });
+    if (!res.headersSent) refuse(res, 500, "village.exportFailed", "export failed");
     else res.destroy();
   }
   return { outcome, sentBytes, failure };
@@ -217,7 +218,7 @@ export function register(app: Express, deps: Deps): void {
     const ip = deps.clientIp(req);
     const counter = poolCounter(deps.getPool());
     if (await passwordDoorThrottled(counter, "village-export", ip)) {
-      return res.status(429).set("Retry-After", "3600").json({ error: "Too many attempts." });
+      return res.status(429).set("Retry-After", "3600").json({ ...refusalWords("common.tooManyAttempts", "Too many attempts.") });
     }
     const offered = req.headers[EXPORT_PASSWORD_HEADER];
     if (!deps.secretEquals(typeof offered === "string" ? offered : undefined, expected)) {
@@ -225,7 +226,7 @@ export function register(app: Express, deps: Deps): void {
       return res.status(401).json({ error: "auth_required" });
     }
     if (!takeExportSlot()) {
-      return res.status(409).json({ error: "An export is already running on this instance." });
+      return refuse(res, 409, "village.exportAlreadyRunningInstance", "An export is already running on this instance.");
     }
 
     const pool = deps.getPool();

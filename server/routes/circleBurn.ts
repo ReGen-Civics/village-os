@@ -38,6 +38,7 @@ import { circleStatusReader, treasuryTokenFor as tokenTypeFor } from "../lib/cir
 import { amountWords, listBudgets } from "../lib/resources";
 import { tokenDef } from "../lib/ledger";
 import { clockModeNow } from "../lib/circleBonusGate";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "getPool" | "authedUser"> & {
   /** The village's circles, for names. Read, never written here. */
@@ -51,7 +52,7 @@ export function register(app: Express, deps: Deps): void {
 
   app.get("/api/resources/burn", async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in to read what a circle has left" });
+    if (!user) return refuse(res, 401, "circle.signReadWhatCircleLeft", "Sign in to read what a circle has left");
 
     /*
      * THE INSTANT IS A PARAMETER AND THE DEFAULT IS ONLY A DEFAULT.
@@ -65,7 +66,7 @@ export function register(app: Express, deps: Deps): void {
      * arithmetic in server/lib/circleBurn.ts.
      */
     const at = parseInstant(req.query.at);
-    if (!at) return res.status(400).json({ error: "at must be an ISO instant" });
+    if (!at) return refuse(res, 400, "circle.mustIsoInstant", "at must be an ISO instant");
 
     const plus = Math.max(0, Math.trunc(Number(req.query.plus ?? 0) || 0));
     const unit = req.query.unit ? String(req.query.unit) : undefined;

@@ -319,14 +319,15 @@ export const ROOM_POLL_MS = 2500;
  * tab included, but a locked phone or a backgrounded phone browser stops every
  * timer, and somebody on the call with their phone in their pocket is still
  * here. Leaving says so at once: closing the page, leaving the room's page, or
- * "Leave the room" clears the person's last seen (`markLeft`), so the window
- * only holds somebody whose page went quiet without leaving.
+ * "Leave the room" marks the person as gone (`markLeft`, 0462 `left_at`), so the
+ * window only holds somebody whose page went quiet without leaving.
  *
  * What reads it: who is here on the room's page, the card reading, the
  * template's talking stick and rounds, and the consent tallies, which wait for
  * everybody here. A person who dropped off the call without closing the page
  * can hold a round open for up to 15 minutes, unless the facilitator answers
- * for them; the lead accepted that. The quiet-room close does not read it.
+ * for them; the lead accepted that. The quiet-room close does not read it, and
+ * reads when the person was really last seen, whether or not they left.
  */
 export const PRESENT_WINDOW_MS = 15 * 60_000;
 /** How often a page in the room says it is still here. */

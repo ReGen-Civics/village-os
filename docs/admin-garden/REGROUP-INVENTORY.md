@@ -19,7 +19,7 @@ New home words: FIRE = the Fire (where you decide), HALL = the new Hall (where y
 |---|---|---|---|---|---|
 | view | Today | Fire, `places` fire; `/admin?place=fire&view=today` | FIRE: Today (first view, keeps tasks, tensions, handoffs, recaps) | 1 | Only view of the Fire. Row doors leave to the page where the thing is decided (`fire/fireDoorOf.ts`). |
 | view | Waiting | Hall, `/admin?place=hall&view=waiting` (`hall/place.ts`, `hall/panel.tsx`) | FIRE: Waiting (woven into Today) | 1 (a lit Hall opens on its first waiting item, reading) | The review list drawn in place (`pages/AdminReview.tsx` AdminReviewBody), arranged in five groups (`hall/hallGroups.ts`: decide, needs, asked, applications, elsewhere). Carries the Hall count line and the rail (Find by code, ways in). |
-| view | Held | `/admin?place=hall&view=held` | FIRE: Held | 2 | Held suggestions (hall.review.held, hall.changes.release-held, clear-held). |
+| view | Held | `/admin?place=hall&view=held` | FIRE: the approvals desk (Held retired, 8 Dec 2026) | 2 | Held suggestions (hall.review.held, hall.changes.release-held, clear-held), pressed in the desk's connector group. |
 | view | Decided | `/admin?place=hall&view=decided` | FIRE: Decided | 2 | hall.review.decided; hall.changes.put-back. |
 | view | Batches | `/admin?place=hall&view=batches` | FIRE: Batches | 2 | Proposal batches (connector changes). |
 | view | Approvals | `/admin?place=hall&view=approvals`; page `/governance/work` | FIRE: Approvals | 2 | Outside page drawn whole in the Hall (`hall/panel.tsx` PAGE_OF_VIEW). |

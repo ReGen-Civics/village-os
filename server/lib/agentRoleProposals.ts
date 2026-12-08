@@ -27,6 +27,7 @@ import { agentKeySlug, endSeating, listOrgAssignments, seatHolder } from "./orgC
 import { resolveSeatTerm, type SeatCalendar } from "../../shared/seatTerms";
 import { proposalsForAgent, type StoredOpenProposal } from "../repos/openProposals";
 import type { Pool } from "mysql2/promise";
+import { refusalWords } from "./refuse";
 
 /**
  * WHO THE DATA SAYS KEEPS THIS AGENT (audit B8c, 11 Nov 2026). Nothing on the
@@ -97,7 +98,7 @@ export async function seatAdoptedAgent(
   p: { proposal: StoredOpenProposal; adopterId: string; calendar: SeatCalendar; now: Date },
 ): Promise<SeatedAgent> {
   const agent = p.proposal.body.agent;
-  if (!agent) return { ok: false, error: "This proposal is not an agent's." };
+  if (!agent) return { ok: false, ...refusalWords("agent.proposalNotAgentS", "This proposal is not an agent's.") };
   const slug = agentKeySlug(agent.name || agent.agentUserId);
   // The term: the moon it was proposed for, else the target season's end, else the running season's.
   const target = p.calendar.seasons.find((s) => s.id === p.proposal.targetSeasonId);

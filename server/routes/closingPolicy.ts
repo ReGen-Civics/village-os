@@ -79,6 +79,7 @@ import {
   closingPolicyDef,
   closingStatementProblem,
 } from "../../shared/closingPolicies";
+import { refuse } from "../lib/refuse";
 
 /** The one subject ref, so a second change cannot open while one is running (`open_key` is unique while open). */
 export const CLOSING_BALLOT_REF = "closing";
@@ -213,7 +214,7 @@ export function register(app: Express, deps: Deps): void {
     if (problem) return res.status(400).json({ error: "closing_policy_invalid", message: problem });
     const standing = deps.exitPolicy.get()?.closing;
     if (closingNamed(standing) && standing.policyId === policyId && String(standing.statement).trim() === statement) {
-      return res.status(409).json({ error: "That is what the closing section already says." });
+      return refuse(res, 409, "closing.whatClosingSectionAlreadySays", "That is what the closing section already says.");
     }
 
     const villageMethod = villageBallotMethod(stringVar("governance.default_method"));
