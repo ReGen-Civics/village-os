@@ -159,6 +159,7 @@ export function useGreenhouseWords() {
       every: t({ message: "Every kind", context: "greenhouse dials, clear the kind" }),
       nowDefault: (value: string, dflt: string) => say(t({ message: `Now ${value}. The platform starts at ${dflt}.`, context: "greenhouse dial card, now and default" }), t({ message: `Now ${value}. Default ${dflt}.`, context: "greenhouse dial card, now and default, brief" })),
       atDefault: (dflt: string) => say(t({ message: `Now the platform default, ${dflt}.`, context: "greenhouse dial card, at the default" }), t({ message: `Now ${dflt}. Default.`, context: "greenhouse dial card, at the default, brief" })),
+      rolesNamed: say(t({ message: "The roles this names, from the org chart:", context: "greenhouse dial card, a setting that holds role ids" }), t({ message: "Roles named:", context: "greenhouse dial card, a setting that holds role ids, brief" })),
       atOnce: say(t({ message: "Takes effect at once.", context: "greenhouse dial card, when it lands" }), t({ message: "Now.", context: "greenhouse dial card, when it lands, brief" })),
       atClose: say(t({ message: "Takes effect at the next cycle close.", context: "greenhouse dial card, when it lands" }), t({ message: "Next cycle close.", context: "greenhouse dial card, when it lands, brief" })),
       path: {

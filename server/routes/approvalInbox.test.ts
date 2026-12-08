@@ -508,4 +508,25 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
     expect(same.body.message).toMatch(/already say/);
     expect((await proposalById(pool, id))?.status).toBe("waiting");
   });
+
+  it("a setting that holds role ids reads with the roles' names, a card filed with ids included (the lead, 8 Dec 2026)", async () => {
+    const path = "/api/admin/variables/org.role_proposal_consent_roles";
+    const id = await addProposal(pool, {
+      kind: "setting",
+      proposedBy: ANA.id,
+      // As a card was filed before names were shown: the ids in its title and its words.
+      title: `Set The roles that consent to a member's role proposal to ${role},r-nobody`,
+      body: JSON.stringify({ words: { what: "The roles that consent", before: "", after: `${role},r-nobody` }, call: { method: "PUT", path, body: { value: `${role},r-nobody` } }, revert: { method: "PUT", path, body: { value: "" } } }),
+    });
+    const r = await call("GET", "/api/approval-inbox", undefined, ADMIN.id);
+    expect(r.status).toBe(200);
+    const c = r.body.waiting.find((w: any) => w.id === id);
+    expect(c.title).toBe("Set the roles that consent to a member's role proposal to the Gardener and 1 more");
+    expect(c.words).toMatchObject({ before: "No role named", after: "Gardener, unknown role" });
+    expect(c.roles.after.roles).toEqual([{ id: role, name: "Gardener" }, { id: "r-nobody", name: null }]);
+    expect(JSON.stringify(c.words)).not.toContain(role);
+    // Approve still runs the stored call, ids and all: only the reading changed.
+    await call("POST", `/api/approval-inbox/${id}/approve`, {}, ADMIN.id);
+    expect(hits.at(-1)).toMatchObject({ method: "PUT", path, body: { value: `${role},r-nobody` } });
+  });
 });
