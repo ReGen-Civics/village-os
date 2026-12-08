@@ -23,6 +23,7 @@ import Layout from "@/components/Layout";
 import { useAuth, useIsAdmin } from "@/contexts/AuthContext";
 import { authToken } from "@/lib/gameApi";
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, EYEBROW, H1, H2, HINT, LEDE, LINK, LINK_DOOR, TILE, WORLD } from "@/components/journey/look";
+import { scrollBehavior } from "@/components/natural/scrollBehavior";
 import AgentConfirmations from "@/components/governance/work/AgentConfirmations";
 import YourAgentPanel from "@/components/YourAgentPanel";
 
@@ -46,7 +47,7 @@ const ALL_PAGE = 200;
 function goTo(id: string) {
   const el = typeof document === "undefined" ? null : document.getElementById(id);
   if (!el) return;
-  el.scrollIntoView({ behavior: "smooth", block: "start" });
+  el.scrollIntoView({ behavior: scrollBehavior(), block: "start" }); // honours reduce motion (components/natural/scrollBehavior.ts)
   const first = el.querySelector<HTMLElement>("input, button, a, [tabindex]");
   window.setTimeout(() => first?.focus({ preventScroll: true }), 300);
 }
