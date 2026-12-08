@@ -61,6 +61,24 @@ async function send(path: string, method: string, body?: unknown): Promise<{ ok:
   return { ok: r.ok, status: r.status, json };
 }
 
+/** What a yes made, counted, in the member's language ("2 RSVPs", "1 thank-you sent"). One whole message per kind. */
+function doneCount(kind: string, n: number): string {
+  const ctx = "companions card, foot line: how many of one kind of thing a yes made this week";
+  switch (kind) {
+    case "rsvp": return i18n._(msg({ message: plural(n, { one: "# RSVP", other: "# RSVPs" }), context: ctx }));
+    case "token_payment": return i18n._(msg({ message: plural(n, { one: "# payment sent", other: "# payments sent" }), context: ctx }));
+    case "budget_spend": return i18n._(msg({ message: plural(n, { one: "# budget spend", other: "# budget spends" }), context: ctx }));
+    case "gratitude_note": return i18n._(msg({ message: plural(n, { one: "# thank-you sent", other: "# thank-yous sent" }), context: ctx }));
+    case "message": return i18n._(msg({ message: plural(n, { one: "# message sent", other: "# messages sent" }), context: ctx }));
+    case "quest": return i18n._(msg({ message: plural(n, { one: "# quest proposed", other: "# quests proposed" }), context: ctx }));
+    case "email": return i18n._(msg({ message: plural(n, { one: "# email opened", other: "# emails opened" }), context: ctx }));
+    case "cash_payment": return i18n._(msg({ message: plural(n, { one: "# cash line marked paid", other: "# cash lines marked paid" }), context: ctx }));
+    case "purchase": return i18n._(msg({ message: plural(n, { one: "# purchase", other: "# purchases" }), context: ctx }));
+    case "ask": return i18n._(msg({ message: plural(n, { one: "# ask", other: "# asks" }), context: ctx }));
+    default: return `${n} ${kind}`; // i18n-ok: a kind this build does not know, shown as its key so nothing is hidden
+  }
+}
+
 /**
  * Why a chat message did not send (the lead, 7 Dec 2026: "That did not send." and nothing else). The server's own
  * sentence when it sent one; its short codes named; and when no answer came back at all, whether it was the
@@ -82,23 +100,6 @@ export function chatFailure(r: { status: number; json: any }): ChatFailure {
   return { kind: "other", status: r.status };
 }
 
-/** What a yes made, counted, in the member's language ("2 RSVPs", "1 thank-you sent"). One whole message per kind. */
-function doneCount(kind: string, n: number): string {
-  const ctx = "companions card, foot line: how many of one kind of thing a yes made this week";
-  switch (kind) {
-    case "rsvp": return i18n._(msg({ message: plural(n, { one: "# RSVP", other: "# RSVPs" }), context: ctx }));
-    case "token_payment": return i18n._(msg({ message: plural(n, { one: "# payment sent", other: "# payments sent" }), context: ctx }));
-    case "budget_spend": return i18n._(msg({ message: plural(n, { one: "# budget spend", other: "# budget spends" }), context: ctx }));
-    case "gratitude_note": return i18n._(msg({ message: plural(n, { one: "# thank-you sent", other: "# thank-yous sent" }), context: ctx }));
-    case "message": return i18n._(msg({ message: plural(n, { one: "# message sent", other: "# messages sent" }), context: ctx }));
-    case "quest": return i18n._(msg({ message: plural(n, { one: "# quest proposed", other: "# quests proposed" }), context: ctx }));
-    case "email": return i18n._(msg({ message: plural(n, { one: "# email opened", other: "# emails opened" }), context: ctx }));
-    case "cash_payment": return i18n._(msg({ message: plural(n, { one: "# cash line marked paid", other: "# cash lines marked paid" }), context: ctx }));
-    case "purchase": return i18n._(msg({ message: plural(n, { one: "# purchase", other: "# purchases" }), context: ctx }));
-    case "ask": return i18n._(msg({ message: plural(n, { one: "# ask", other: "# asks" }), context: ctx }));
-    default: return `${n} ${kind}`; // i18n-ok: a kind this build does not know, shown as its key so nothing is hidden
-  }
-}
 
 function doneLine(c: CompanionView): string {
   if (c.doneThisWeek.length === 0) return i18n._(msg({ message: "Nothing done with your yes this week yet.", context: "companions card, foot line: nothing was done this week" }));
