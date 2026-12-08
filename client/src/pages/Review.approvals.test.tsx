@@ -83,8 +83,10 @@ describe("the Approvals section of Your work", () => {
     const section = document.getElementById("approvals")!;
     expect(section).toBeTruthy();
     expect(section.hidden).toBe(false);
-    expect(within(section).getByRole("heading", { level: 2, name: "Approvals" })).toBeTruthy();
-    expect(within(section).getByTestId("approvals-count").textContent).toBe("1 waiting");
+    // On the desk (option A), the group's bar names the section and counts it, so the card does not say it twice.
+    expect(screen.getByRole("heading", { level: 2, name: /^Approvals/ })).toBeTruthy();
+    expect(screen.getByTestId("desk-count-approvals").textContent).toBe("1");
+    expect(within(section).queryByTestId("approvals-count")).toBeNull();
     const line = await screen.findByText(/^Waiting for you:/);
     expect(within(line).getByRole("link", { name: "1 approval" }).getAttribute("href")).toBe("#approvals");
     // Something waits, so the page never says nothing does.

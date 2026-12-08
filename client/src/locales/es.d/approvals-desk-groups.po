@@ -1,0 +1,44 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: approvals desk, page groups, 2026-12-08
+msgctxt "approvals desk: a group"
+msgid "What an outside record says differs"
+msgstr "Lo que un registro externo dice distinto"
+
+# needs-native-review: approvals desk, page groups, 2026-12-08
+msgctxt "approvals desk: a group"
+msgid "Approvals"
+msgstr "Aprobaciones"
+
+# needs-native-review: approvals desk, page groups, 2026-12-08
+msgctxt "approvals desk: a group"
+msgid "The connector's changes"
+msgstr "Los cambios del conector"
+
+# needs-native-review: approvals desk, page groups, 2026-12-08
+msgctxt "approvals desk: a group"
+msgid "What your agent asks to do"
+msgstr "Lo que su agente pide hacer"
+
+# needs-native-review: approvals desk, page groups, 2026-12-08
+msgctxt "approvals desk: a group"
+msgid "Finished work to witness"
+msgstr "Trabajo terminado por atestiguar"
+
+# needs-native-review: approvals desk, page groups, 2026-12-08
+msgctxt "approvals desk: a group"
+msgid "Members who left"
+msgstr "Miembros que se fueron"
+
+# needs-native-review: approvals desk, page groups, 2026-12-08
+msgctxt "approvals desk: a group"
+msgid "Outside proposals and quests"
+msgstr "Propuestas externas y misiones"
+
+# needs-native-review: approvals desk, page groups, 2026-12-08
+msgctxt "approvals desk: a group with nothing waiting"
+msgid "Nothing here now"
+msgstr "Nada por ahora"
