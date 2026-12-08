@@ -39,11 +39,10 @@ import { QUORUM_FALLBACK_KEY, ADMIN_ROUTE_REFUSAL as QUORUM_FALLBACK_ADMIN_ROUTE
 import type { CapabilityVerdict } from "./appDeps";
 import { readGameStart } from "./gameStart";
 import { closedAtLaunchRefusal, closesAtLaunch, voteRuleDialClosed } from "./launchDoors";
-import { setVariable, stringVar } from "./variables";
+import { setVariable } from "./variables";
 import { SOURCE_CAP_KEYS, WEIGHT_CAP_ON_KEY, WEIGHT_CAP_PCT_KEY } from "./governanceWeights";
 import { refusalWords } from "./refuse";
-import { minYesesAboveAsked, minYesesWanted, ROLE_PROPOSAL_CONSENT_ROLES_KEY, ROLE_PROPOSAL_MIN_CONSENTS_KEY } from "../../shared/proposalAskedRoles";
-import { peopleAskable } from "./roleProposals";
+import { askedGroupRefusal } from "./minYesCheck";
 
 /** The dials a started Game answers for itself: the mode and token by a governance_mode ballot, the caps by a proposal. */
 export const WEIGHT_KEYS_AFTER_START = new Set<string>(["governance.weight_mode", "governance.weight_token", WEIGHT_CAP_ON_KEY, WEIGHT_CAP_PCT_KEY, ...SOURCE_CAP_KEYS]);
@@ -300,23 +299,10 @@ export async function writeDial(
     if (slug.length > 120) return { status: 400, body: { ...refusalWords("dial.hyphaSpaceSlugCannotLonger", "A Hypha space slug cannot be longer than 120 characters.") } };
   }
 
-  // A minimum of yeses above the most people a round can ask leaves every round open for good (the lead, 8 Dec 2026).
-  if (key === ROLE_PROPOSAL_MIN_CONSENTS_KEY && minYesesWanted(raw) !== null) {
-    const asked = await peopleAskable(getPool(), stringVar(ROLE_PROPOSAL_CONSENT_ROLES_KEY));
-    const above = minYesesAboveAsked(raw, asked.count, asked.byRole);
-    if (above) {
-      const v = above.values;
-      const words =
-        above.kind === "rolesOne"
-          ? refusalWords("dial.minYesesAboveAskedRolesOne", "Only 1 person holds the roles asked, so a round can never reach {value} yeses. Choose 1 or fewer, or ask more roles.", { asked: v.asked, value: v.value })
-          : above.kind === "roles"
-            ? refusalWords("dial.minYesesAboveAskedRoles", "Only {asked} people hold the roles asked, so a round can never reach {value} yeses. Choose {asked} or fewer, or ask more roles.", { asked: v.asked, value: v.value })
-            : above.kind === "circleOne"
-              ? refusalWords("dial.minYesesAboveCircleOne", "Only 1 person holds a role in the village's circles, so a round can never reach {value} yeses. Choose 1 or fewer, or give roles to more people.", { asked: v.asked, value: v.value })
-              : refusalWords("dial.minYesesAboveCircle", "Only {asked} people hold roles in the village's circles, so a round can never reach {value} yeses. Choose {asked} or fewer, or give roles to more people.", { asked: v.asked, value: v.value });
-      return { status: 400, body: { ...words, asked: asked.count } };
-    }
-  }
+  // A minimum of yeses no round can reach, or consenting roles that would leave the stored one unreachable, leaves
+  // every round open for good (the lead, 8 Dec 2026, #2389 and finding 57). The change set runs the same check.
+  const unreachable = await askedGroupRefusal(getPool(), { [key]: String(raw) });
+  if (unreachable) return { status: 400, body: { ...unreachable.words } };
 
   const result = await setVariable(getPool(), key, String(raw));
   if (!result.ok) return { status: 400, body: { error: result.error } };

@@ -127,6 +127,14 @@ export async function proposalsForApplications(db: Db, applicationIds: readonly 
   return out;
 }
 
+/** Every submitted proposal whose application still waits on the circle or a holder of the power: the open rounds. */
+export async function openRounds(db: Db): Promise<StoredProposal[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT ${COLUMNS} FROM role_proposals WHERE status = 'submitted' AND application_id IN (SELECT id FROM seat_applications WHERE status = 'awaiting-holder') ORDER BY submitted_at, id`,
+  );
+  return rows.map(rowToProposal);
+}
+
 /** Rewrite a draft's body and target. False when it is no longer a draft. */
 export async function writeDraft(db: Db, id: string, body: ProposalBody, targetSeasonId: string | null, now: Date): Promise<boolean> {
   const [r]: any = await db.query(
