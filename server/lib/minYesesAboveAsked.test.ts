@@ -90,7 +90,7 @@ describe.skipIf(!configured)("the dial write refuses a minimum above the people 
       values: { asked: 3, value: 4 },
       asked: 3,
     });
-    const [rows] = await pool.query<any[]>("SELECT value FROM game_variables WHERE config_key = ?", [ROLE_PROPOSAL_MIN_CONSENTS_KEY]);
+    const [rows] = await pool.query<any[]>("SELECT value FROM game_variables WHERE config_key = ?", [ROLE_PROPOSAL_MIN_CONSENTS_KEY]); // module-review-ok: fixture SQL on the scratch schema this suite provisioned
     expect(String(rows[0]?.value ?? "0")).toBe("0");
   });
 
