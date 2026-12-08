@@ -1,9 +1,0 @@
-msgid ""
-msgstr ""
-"Content-Type: text/plain; charset=utf-8\n"
-"Language: es\n"
-
-# needs-native-review: approval inbox, several refused at once, 2026-12-07
-msgctxt "approval inbox: several refused at once"
-msgid "{n} could not be approved. The first: {first}"
-msgstr "{n} no se pudieron aprobar. La primera razón: {first}"
