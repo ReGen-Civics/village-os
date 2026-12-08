@@ -9,6 +9,8 @@
  * route behind it from the gate that proves they have a door.
  */
 import type { CommsSettings, SetupItem } from "@shared/comms/settings";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 
 export interface DnsRecord {
@@ -102,7 +104,7 @@ export async function commsCall<T = any>(
     return { ok: res.ok, status: res.status, data };
   } catch {
     // A refusal body, read by `refusal()` on the caller's side like any other.
-    return { ok: false, status: 0, data: { error: "That did not reach the server, so nothing changed." } as unknown as T };
+    return { ok: false, status: 0, data: { error: i18n._(msg({ message: "That did not reach the server, so nothing changed.", context: "comms settings, error when a request never reached the server" })) } as unknown as T };
   }
 }
 

@@ -7,6 +7,8 @@
  * renders a picker from it. Leaving it in Admin.tsx would have forced the nav
  * to stay there too.
  */
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Coins, FileText, LayoutTemplate, ShieldCheck, Signpost, Users } from "lucide-react";
 
 /*
@@ -29,23 +31,27 @@ export const PAGES_TAB_KEY = "pages";
 /** The tab that edits the village's paths and stages (its own document, `village-paths`). */
 export const PATHS_STAGES_TAB_KEY = "paths-stages";
 
+/*
+ * Each label is a getter, so a reader that spreads or destructures an entry (the admin menu, the editor
+ * heading) gets the words in the reader's language at that moment, and the entry keeps its string type.
+ */
 export const CONTENT_SECTIONS = [
   // Every word the public pages say about this village (Rye, 2026-10-22).
   // Not one section but one per page (`page-home`, ...), edited by
   // components/admin/pages/PagesEditor.tsx from the specs in shared/pageContent.
-  { key: PAGES_TAB_KEY, label: "Pages", icon: LayoutTemplate },
+  { key: PAGES_TAB_KEY, get label() { return i18n._(msg({ message: "Pages", context: "admin content section name, the page words" })); }, icon: LayoutTemplate },
   // The four paths a newcomer picks when they join and the ladder of stages,
   // in the village's own words (shared/villagePaths.ts). They were fixed in
   // shared/gameConfig.ts, so every village joined people onto the first
   // village's four paths and climbed its ladder. Edited by
   // components/admin/PathsStagesEditor.tsx; ids stay fixed.
-  { key: PATHS_STAGES_TAB_KEY, label: "Paths & Stages", icon: Signpost },
-  { key: "team", label: "Team Page", icon: Users },
+  { key: PATHS_STAGES_TAB_KEY, get label() { return i18n._(msg({ message: "Paths & Stages", context: "admin content section name, the paths and stages" })); }, icon: Signpost },
+  { key: "team", get label() { return i18n._(msg({ message: "Team Page", context: "admin content section name, the team page cards" })); }, icon: Users },
   // Added for the brochure lane's legal-content extraction (fe3f3e1): 22
   // jurisdiction-specific claims moved out of compiled JSX into this section,
   // read through the same generic content routes. Without a registry entry
   // here a founder has no door to write their own jurisdiction's notices.
-  { key: "legal", label: "Legal & Jurisdiction Notices", icon: FileText },
+  { key: "legal", get label() { return i18n._(msg({ message: "Legal & Jurisdiction Notices", context: "admin content section name, the legal notices" })); }, icon: FileText },
   // S3 pages lane: the two paragraphs of the Love Letter covenant that
   // describe this village's own land and its own plan for forming a
   // governance council. They shipped compiled in, so every founder's members
@@ -53,7 +59,7 @@ export const CONTENT_SECTIONS = [
   // LoveLetter.tsx reads `covenant.opening` and `covenant.governance`; with
   // nothing saved it falls back to the same sentences minus the geography and
   // the number. Amora's own wording is in server/seeds/amora/pages-covenant-seed.json.
-  { key: "covenant", label: "Love Letter Covenant", icon: FileText },
+  { key: "covenant", get label() { return i18n._(msg({ message: "Love Letter Covenant", context: "admin content section name, the covenant paragraphs" })); }, icon: FileText },
   // Economics lane, 2026-09-03: the money figures a village publishes about
   // itself, plus its own words for what the value token converts to. A deposit
   // range, eight venture investment ranges and one conversion sentence shipped
@@ -61,11 +67,11 @@ export const CONTENT_SECTIONS = [
   // dollars on day one. Same treatment as `legal` directly above: the claims
   // move into this section, blank publishes NOTHING, and this entry is the
   // founder's only door to them. Shape and readers: client/src/lib/moneyClaims.ts.
-  { key: "money", label: "Money & Value Claims", icon: Coins },
+  { key: "money", get label() { return i18n._(msg({ message: "Money & Value Claims", context: "admin content section name, the money claims" })); }, icon: Coins },
   // Role journey L7: the village's confidentiality agreement, its words and the
   // PDF it is. Members align with it on /aligned before private records and
   // before a role starts; the PDF is uploaded here and read by nobody else.
-  { key: "confidentiality", label: "Confidentiality Agreement", icon: ShieldCheck },
+  { key: "confidentiality", get label() { return i18n._(msg({ message: "Confidentiality Agreement", context: "admin content section name, the confidentiality agreement" })); }, icon: ShieldCheck },
 ] as const;
 
 /**
