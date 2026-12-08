@@ -120,6 +120,9 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   "/housing": "Housing",
   "/opportunities": "Business opportunities",
   "/visit": "Plan a visit",
+  // A visitor's own pages (their profile, roots, lines and sign-in). Needed as a key of its own: "/visit" is a
+  // string prefix of "/visitor", so without it every one of them was named "Plan a visit".
+  "/visitor": "Your visit",
   "/work-with-us": "Work with us",
   "/team": "Our team", // the menu's word (one name per page, 27 Nov 2026)
   "/master-plan": "Master plan",

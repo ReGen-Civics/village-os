@@ -42,6 +42,47 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.66 (2026-12-08)
+
+### What changed for your village
+
+- **The admin helper never hands the AI an application's terms, references or Beyond the role.** When the helper reads applications to answer an admin, a member's own terms choice with its figures, the names and contacts of references, and the Beyond the role answers are taken out before anything reaches the AI provider.
+- **A module's setting decides what a visitor can reach on pages that mix modules.** "Public" means visitors and members, "members" means members only, "preview" means admins, "off" means nobody. The network feed and the apply form follow the setting; a link an admin makes still opens the apply form. The admin labels say "Visitors and members" and "Members only".
+- **Live Sessions: Resolve and Dismiss show only to people in the room.** An admin or the person who brought an item, if they have not joined the room, no longer sees buttons that would refuse them.
+- **The Nest updates when you make your first token.** The setup guide and the empty list give way to your token and its acts without a reload.
+- **Visitor pages say "Your visit"** in the browser tab, where they said "Plan a visit".
+- **A visitor's Gene Keys page no longer asks a members-only address** (it gave an error on every visit).
+- **A visitor in review sees "Follow your proposal"** on the path button that leads to their applications, where it said "Open the quests".
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.65 is safe.
+
+---
+
+## 1.4.65 (2026-12-08)
+
+### What changed for your village
+
+- **Scarlet's chat says why a message did not send.** In place of a bare "That did not send.", the chat now gives the reason: the village's own sentence, today's share of the guide's thinking used up, the thinking service not answering, no connection, the village taking too long, or being signed out. The words you typed stay in the box, and a dropped connection no longer leaves the panel stuck.
+- **Scarlet's message box comes first.** Opened from the corner, the companions open on the chat, then the companions and their cards, then the guide's doors.
+- **The companions stay put when you scroll** the profile.
+- **My moon and the corner moon agree on the day the moon turns.** Both now read the village's own day, so on the evening a moon turns they no longer show different moons.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.64 is safe.
+
+---
+
 ## 1.4.64 (2026-12-08)
 
 ### What changed for your village

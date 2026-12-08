@@ -74,12 +74,12 @@
  */
 import { canonicalJson } from "./canonicalJson";
 import { looksLikePaymentDetails, moneyWords, type PayKind, type SeatSettings } from "./seatSettings";
-import type { CycleBounds } from "./cycleClock";
+import type { ClockMode, CycleBounds } from "./cycleClock";
 import { splitForRoles, type RoleSplitShare } from "./commitment";
 import { payForTime, ROLE_PAY_CAP_PCT } from "./rolePayMath";
 import type { AccomplishedView, LineAdjust } from "./accomplishedReview";
 import { billedOfLine, cashOfLine, type LineReward } from "./rewardShare";
-import { civilDateKey } from "./lunar";
+import { civilDate, civilDateKey, zonedTimeToUtc } from "./lunar";
 import { circleDay, guideSheetLink, halfwayDay, walkthroughDay, type RhythmDoc } from "./moonRhythm";
 
 // ── Ids and limits ───────────────────────────────────────────────────────────
@@ -573,6 +573,21 @@ export function moonDays(bounds: Pick<CycleBounds, "id" | "clock" | "startsAt" |
   const firstDay = civilDateKey(bounds.startsAt, tz);
   const lastDay = addDays(civilDateKey(bounds.endsAt, tz), -1);
   return { cycleId: bounds.id, firstDay, lastDay, days: daysInclusive(firstDay, lastDay) };
+}
+
+/**
+ * THE INSTANT THAT STANDS FOR A VILLAGE DAY when choosing which moon is open: the last minute of `now`'s civil day
+ * in village time (UTC on the calendar clock, as `moonDays` reads it). Each day belongs to one moon, and the day a
+ * new moon falls on opens the moon it starts, so the moon open TODAY is the moon open at the end of today. It is the
+ * same instant the calendar's lunar summary reads (`lunarSummaryFor`, server/lib/lunarTable.ts), so My moon and the
+ * moon in the corner always name the same moon for the same day. Choosing by the bare instant instead put My moon
+ * on the old moon for the hours before an evening new moon, on a day that moon's own `lastDay` had already given to
+ * the next one (8 Dec 2026 on Costa Rica time).
+ */
+export function moonDayInstant(now: Date, clock: ClockMode, timeZone: string): Date {
+  const tz = clock === "calendar" ? "UTC" : timeZone || "UTC";
+  const c = civilDate(now, tz);
+  return zonedTimeToUtc(c.year, c.month, c.day, 23, 59, tz);
 }
 
 /**

@@ -129,7 +129,11 @@ function CopyLine({ value }: { value: string }) {
  * `startOpen`: the Macaw Nest (/nest) draws the panel unfolded, since the whole page is about agents. The connector's
  * card carries the id `connect-claude` and the mint `make-your-token`, which the Nest's two buttons reach.
  */
-export default function YourAgentPanel({ person, startOpen = false }: { person?: string; startOpen?: boolean } = {}) {
+/**
+ * `onTokensChange` hears every mint and revoke that the server accepted, so a page around the panel (the Macaw Nest's
+ * "Get your agent set up" and its list of acts) can read itself again instead of waiting for a reload.
+ */
+export default function YourAgentPanel({ person, startOpen = false, onTokensChange }: { person?: string; startOpen?: boolean; onTokensChange?: () => void } = {}) {
   const { t } = useLingui();
   // `isAdmin` draws the connector switch, which saves a game variable: the account's own role.
   const isAdmin = useIsAdmin("account-role");
@@ -218,6 +222,7 @@ export default function YourAgentPanel({ person, startOpen = false }: { person?:
     setRevealed({ token: r.data.token, name: tokenName });
     setTokenName("");
     void load();
+    onTokensChange?.();
   };
   /*
    * THE FOUR IN THIS FILE THAT DID NOT ASK (save honesty).
@@ -233,6 +238,7 @@ export default function YourAgentPanel({ person, startOpen = false }: { person?:
     const r = await gameFetch(`/api/agent/tokens/${id}`, { method: "DELETE" }).then(json<any>);
     if (!r.ok) { setError(r.data?.error ?? t({ message: "Could not revoke that token", context: "your agent, revoking a token failed" })); return; }
     void load();
+    onTokensChange?.();
   };
 
   const saveInbox = async () => {

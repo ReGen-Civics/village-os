@@ -103,7 +103,9 @@ export function GoLiveCard({
         toast.error(String(d?.message || d?.error || "That change was refused"));
       } else {
         toast.success(
-          lifecycle === "members" ? `${m.name} is live for members` : `${m.name} is live for everyone`,
+          lifecycle === "members"
+            ? t({ message: `${m.name} is live for members only`, context: "GoLiveCard, toast after going live" })
+            : t({ message: `${m.name} is live for visitors and members`, context: "GoLiveCard, toast after going live" }),
         );
         window.dispatchEvent(new Event("modules:changed"));
         onChanged?.();
@@ -141,10 +143,10 @@ export function GoLiveCard({
         <button
           disabled={busy || !everyoneAllowed}
           onClick={() => choose("public")}
-          title={everyoneAllowed ? undefined : t({ message: `${narrowDepsText} would need to reach everyone first`, context: "go-live card, why Everyone is unavailable, as a tooltip" })}
+          title={everyoneAllowed ? undefined : t({ message: `${narrowDepsText} would need to reach visitors first`, context: "go-live card, why Visitors and members is unavailable, as a tooltip" })}
           className={`${preferMembers ? secondary : primary} ${everyoneAllowed ? "" : "cursor-not-allowed"}`}
         >
-          <Trans context="GoLiveCard, button">Everyone
+          <Trans context="GoLiveCard, button">Visitors and members
         </Trans></button>
         <button
           disabled={busy}
@@ -159,7 +161,7 @@ export function GoLiveCard({
       </div>
       {!everyoneAllowed && narrowDeps.length > 0 && (
         <p className="text-xs text-gray-600 mt-2">
-          {t({ message: plural(narrowDeps.length, { one: `Everyone is out of reach for now: ${narrowDepsText} opens narrower than that. Widen it first.`, other: `Everyone is out of reach for now: ${narrowDepsText} opens narrower than that. Widen them first.` }), context: "go-live card, why Everyone is out of reach, naming the modules that open narrower" })}
+          {t({ message: plural(narrowDeps.length, { one: `Visitors are out of reach for now: ${narrowDepsText} opens narrower than that. Widen it first.`, other: `Visitors are out of reach for now: ${narrowDepsText} opens narrower than that. Widen them first.` }), context: "go-live card, why visitors are out of reach, naming the modules that open narrower" })}
         </p>
       )}
     </div>

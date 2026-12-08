@@ -22,19 +22,21 @@
 import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { recentEvents } from "../lib/events";
+import { modulesHiddenFrom, type ModuleReader } from "../lib/readerReach";
 import { numberVar } from "../lib/variables";
 
-type Deps = Pick<AppDeps, "getPool">;
+type Deps = Pick<AppDeps, "getPool" | "authedUser" | "isAdmin">;
 
 export function register(app: Express, deps: Deps): void {
-  const { getPool } = deps;
+  const { getPool, authedUser, isAdmin } = deps;
 
   // Village pulse: public activity feed (S11: reads the event spine; the
   // legacy {id, type, text, at} shape is preserved for the client).
-  app.get("/api/game/pulse", async (_req, res) => {
+  app.get("/api/game/pulse", async (req, res) => {
     // village.pulse_max_entries was an admin knob nothing read — the 30 here
     // was hard-coded, so the setting did exactly nothing however it was set.
-    const events = await recentEvents(getPool(), "public", Math.max(10, numberVar("village.pulse_max_entries")));
+    const reader: ModuleReader = !(await authedUser(req)) ? "visitor" : (await isAdmin(req)) ? "admin" : "member";
+    const events = await recentEvents(getPool(), "public", Math.max(10, numberVar("village.pulse_max_entries")), modulesHiddenFrom(reader));
     res.json(events.map((e) => ({ id: e.id, type: e.kind, text: e.text, at: e.at })));
   });
 }

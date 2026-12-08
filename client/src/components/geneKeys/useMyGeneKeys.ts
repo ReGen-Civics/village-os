@@ -39,11 +39,15 @@ function readOnce(): void {
     });
 }
 
-export function useMyGeneKeys(): { on: boolean; mine: State } {
+/**
+ * `skip`: read nothing. The visitor's own page (/visitor/gene-keys) mounts the same steps a member's does and has
+ * no member behind it, so the member's own read could only ever answer 401.
+ */
+export function useMyGeneKeys(opts: { skip?: boolean } = {}): { on: boolean; mine: State } {
   // `useModule`, the read every profile surface already makes (StartHereCard checks the map
   // the same way), so a page that mounts this hook needs nothing new from the provider.
   const mod = useModule("gene-keys");
-  const on = !!mod && mod.lifecycle !== "off";
+  const on = !opts.skip && !!mod && mod.lifecycle !== "off";
   const [mine, setMine] = useState<State>(current);
   useEffect(() => {
     if (!on) return;
