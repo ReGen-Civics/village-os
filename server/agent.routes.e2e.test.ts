@@ -549,7 +549,11 @@ describe.skipIf(!DB_CONFIGURED)("your agent over HTTP", () => {
     const acts = await call("GET", "/api/agent/nest/acts", undefined, ana.token);
     expect(acts.status, acts.text).toBe(200);
     expect(acts.json.acts.length).toBeGreaterThan(0);
-    expect(acts.json.acts.some((a: any) => a.kind === "agent_token" && /minted agent token/.test(a.text))).toBe(true);
+    const minted = acts.json.acts.find((a: any) => a.kind === "agent_token" && /^minted agent token/.test(a.text) && a.by?.name === "ana laptop");
+    expect(minted, "ana's first mint is in her list, naming its token").toBeTruthy();
+    // In plain words, and naming which of her tokens it was.
+    expect(minted.what).toMatch(/^Made a token \(vat_/);
+    expect(minted.by).toEqual({ kind: "token", name: "ana laptop", prefix: expect.stringMatching(/^vat_/) });
     const [mine] = await pool.query<any[]>("SELECT DISTINCT actor_user_id FROM health_events WHERE id IN (?)", [acts.json.acts.map((a: any) => a.id)]); // module-review-ok: the e2e harness reading its own scratch schema
     expect(mine.map((r: any) => r.actor_user_id)).toEqual([ana.id]);
     const carasIds = new Set(((await call("GET", "/api/agent/nest/acts", undefined, cara.token)).json.acts as any[]).map((a) => a.id));
@@ -558,10 +562,41 @@ describe.skipIf(!DB_CONFIGURED)("your agent over HTTP", () => {
     const summary = await call("GET", "/api/me/nest/summary", undefined, ana.token);
     expect(summary.status, summary.text).toBe(200);
     const [[live]] = await pool.query<any[]>("SELECT COUNT(*) AS n FROM agent_tokens WHERE user_id = ? AND revoked_at IS NULL AND expires_at > UTC_TIMESTAMP()", [ana.id]); // module-review-ok: the e2e harness reading its own scratch schema
-    expect(summary.json).toEqual({ connected: false, liveTokens: Number(live.n), waiting: 0, href: "/nest" });
+    expect(summary.json).toEqual({ setUp: Number(live.n) > 0, connected: false, liveTokens: Number(live.n), waiting: 0, href: "/nest" });
 
     expect((await call("GET", "/api/agent/nest/acts", undefined, "")).status).toBe(401);
     expect((await call("GET", "/api/me/nest/summary", undefined, "")).status).toBe(401);
+    expect((await call("GET", "/api/agent/nest/acts?before=not-a-cursor", undefined, ana.token)).status).toBe(400);
+  });
+
+  it("the Macaw Nest pages through the whole history, past the first page, in order and with nothing twice", async () => {
+    // Three more of ana's agent lines, two at the same moment, so the (at, id) cursor's tie-break is exercised too.
+    const at = new Date(Date.now() - 60_000);
+    for (const [id, when] of [["nest-page-a", at], ["nest-page-b", at], ["nest-page-c", new Date(at.getTime() - 1000)]] as const) {
+      await pool.query( // module-review-ok: the e2e harness seeding its own scratch schema
+        "INSERT INTO health_events (id, kind, text, actor_user_id, actor_kind, audience, at) VALUES (?, 'agent_mcp', ?, ?, 'agent', 'admin', ?)",
+        [id, "get_my_moon through the connector (vat_test...): written, echo 000000000000", ana.id, when],
+      );
+    }
+    const [[all]] = await pool.query<any[]>("SELECT COUNT(*) AS n FROM health_events WHERE actor_user_id = ? AND actor_kind = 'agent' AND is_example = 0", [ana.id]); // module-review-ok: the e2e harness reading its own scratch schema
+    expect(Number(all.n)).toBeGreaterThan(2);
+    const seen: any[] = [];
+    let before: string | null = null;
+    for (let pages = 0; pages < 50; pages++) {
+      const r = await call("GET", `/api/agent/nest/acts?limit=1${before ? `&before=${encodeURIComponent(before)}` : ""}`, undefined, ana.token);
+      expect(r.status, r.text).toBe(200);
+      expect(r.json.acts.length).toBeLessThanOrEqual(1);
+      seen.push(...r.json.acts);
+      before = r.json.next;
+      if (!before) break;
+    }
+    expect(seen.length, "every one of ana's agent lines, one page at a time").toBe(Number(all.n));
+    expect(new Set(seen.map((a) => a.id)).size, "nothing twice").toBe(seen.length);
+    for (let i = 1; i < seen.length; i++) expect(seen[i - 1].at >= seen[i].at, `newest first at ${i}`).toBe(true);
+    expect(seen.find((a) => a.id === "nest-page-a")?.what).toBe("Through the connector: get my moon, done.");
+    // The ceiling holds: a page never carries more than 200.
+    const big = await call("GET", "/api/agent/nest/acts?limit=100000", undefined, ana.token);
+    expect(big.json.acts.length).toBeLessThanOrEqual(200);
   });
 });
 

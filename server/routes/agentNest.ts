@@ -2,8 +2,12 @@
  * THE MACAW NEST, FOR EVERY MEMBER (the lead, 7 and 8 Dec 2026): "the macaws nest should be open to everyone to be able
  * to make their agent keys here", and the agent routes in one place "for everyone to easily access".
  *
- *   GET /api/agent/nest/acts      what this member's own agents did, newest first (`agentActsBy`, server/repos/agentNest.ts)
- *   GET /api/me/nest/summary      connected or not, live tokens, yeses waiting: the profile's door reads it
+ *   GET /api/agent/nest/acts      what this member's own agents did, the whole history, newest first, in pages
+ *                                 (`agentActsBy`, server/repos/agentNest.ts): ?limit=1..200 (50 by default) and
+ *                                 ?before=<the `next` a page returned>. Answers { acts, next }; `next` is null on the
+ *                                 last page. Each act: { id, kind, what (plain words), text, at, by }.
+ *   GET /api/me/nest/summary      { setUp, connected, liveTokens, waiting, href }: `setUp` is false while the member
+ *                                 holds no live token, so the profile and the Nest open on "Get your agent set up"
  *
  * Both read the signed-in member's own rows and nobody else's. Minting, revoking and the yes stay on their own routes
  * (server/index.ts, server/routes/agentConfirmations.ts); the admin's views of every agent stay admin-only
@@ -11,7 +15,7 @@
  */
 import type { Express, Request, Response } from "express";
 import type { AppDeps } from "../lib/appDeps";
-import { agentActsBy } from "../repos/agentNest";
+import { ACTS_PAGE_DEFAULT, agentActsBy, parseActsCursor } from "../repos/agentNest";
 import { listTokens } from "../lib/agentTokens";
 import { waitingConfirmations } from "../repos/agentWriteConfirmations";
 
@@ -36,9 +40,10 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/agent/nest/acts", async (req, res) => {
     const id = await me(req, res);
     if (!id) return;
-    const limit = Number(req.query.limit ?? 50);
-    const acts = await agentActsBy(getPool(), id, Number.isFinite(limit) ? limit : 50);
-    res.json({ acts });
+    const limit = Number(req.query.limit ?? ACTS_PAGE_DEFAULT);
+    const before = req.query.before === undefined ? null : parseActsCursor(req.query.before);
+    if (req.query.before !== undefined && !before) return res.status(400).json({ error: "bad_cursor", message: "Send back the next value a page returned." });
+    res.json(await agentActsBy(getPool(), id, { limit: Number.isFinite(limit) ? limit : ACTS_PAGE_DEFAULT, before }));
   });
 
   app.get("/api/me/nest/summary", async (req, res) => {
@@ -47,6 +52,8 @@ export function register(app: Express, deps: Deps): void {
     const live = (await listTokens(getPool(), id)).filter((t) => t.live);
     const waiting = await waitingConfirmations(getPool(), id);
     res.json({
+      // No live token means no agent set up yet: the guide comes first (the lead, 8 Dec 2026).
+      setUp: live.length > 0,
       connected: live.some((t) => t.name.startsWith(CONNECTOR_TOKEN_PREFIX)),
       liveTokens: live.length,
       waiting: waiting.length,

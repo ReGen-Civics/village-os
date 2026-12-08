@@ -22,11 +22,14 @@ vi.mock("@/lib/gameApi", async (orig) => ({ ...(await orig<object>()), authToken
 import Nest from "./Nest";
 
 const SETUP = { origin: "https://village.example.org", skillsUrl: "", openapiUrl: "", tokenEnvVar: "VILLAGE_AGENT_TOKEN", scopes: ["calendar.read", "me.read", "moon.read", "sessions.write"], readScopes: ["calendar.read", "me.read"], intentsOpen: false, memberSecrets: true, memberSecretsSentence: "", providers: [], signatureHeader: "" };
-const ACT = { id: "ev-1", kind: "agent_token", text: "minted agent token vat_ab12... (moon.read), expires 2027-03-08", at: "2026-12-08T10:00:00.000Z" };
+const ACT = { id: "ev-1", kind: "agent_token", what: "Made a token (vat_ab12) that may: moon.read. It lasts until 2027-03-08.", text: "minted agent token vat_ab12... (moon.read), expires 2027-03-08", at: "2026-12-08T10:00:00.000Z", by: { kind: "token", name: "laptop", prefix: "vat_ab12" } };
+const OLDER = { id: "ev-0", kind: "agent_mcp", what: "Through the connector: get my moon, done.", text: "get_my_moon through the connector (vat_ab12...): written, echo 0", at: "2026-12-01T10:00:00.000Z", by: null };
+const state = vi.hoisted(() => ({ setUp: true }));
 
 function answer(url: string) {
   const body = (b: unknown) => ({ ok: true, status: 200, json: async () => b }) as any;
-  if (url.startsWith("/api/agent/nest/acts")) return body({ acts: [ACT] });
+  if (url.startsWith("/api/agent/nest/acts")) return url.includes("before=") ? body({ acts: [OLDER], next: null }) : body({ acts: [ACT], next: `${ACT.at}|${ACT.id}` });
+  if (url === "/api/me/nest/summary") return body({ setUp: state.setUp, connected: false, liveTokens: state.setUp ? 1 : 0, waiting: 0, href: "/nest" });
   if (url === "/api/agent/setup") return body(SETUP);
   if (url === "/api/agent/tokens") return body({ tokens: [] });
   if (url === "/api/agent/inbox") return body({ inbox: null, deliveries: [] });
@@ -48,6 +51,7 @@ const show = () =>
 beforeEach(() => {
   who.user = { id: "u-1", name: "Member Example" };
   who.admin = false;
+  state.setUp = true;
   Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal("fetch", vi.fn(async (url: string) => answer(String(url))));
 });
@@ -76,13 +80,32 @@ describe("the Macaw Nest", () => {
     await waitFor(() => expect(within(card).getByTestId("connector-url").textContent).toBe("https://village.example.org/api/agent/v1/mcp"));
   });
 
-  it("lists what the member's own agents did", async () => {
+  it("lists what the member's own agents did, in plain words and by which token, and Show all loads the rest in place", async () => {
     show();
     const list = await screen.findByTestId("nest-acts");
-    expect(within(list).getByText(ACT.text)).toBeTruthy();
+    expect(within(list).getByText(ACT.what)).toBeTruthy();
+    expect(within(list).getByText(/By your token laptop \(vat_ab12\)/)).toBeTruthy();
+    expect(within(list).queryByText(OLDER.what)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Show all" }));
+    await waitFor(() => expect(within(screen.getByTestId("nest-acts")).getByText(OLDER.what)).toBeTruthy());
+    // The last page says so: no Show all left.
+    expect(screen.queryByRole("button", { name: "Show all" })).toBeNull();
     const calls = (fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.map((c) => String(c[0]));
     expect(calls.some((c) => c.startsWith("/api/agent/nest/acts"))).toBe(true);
     expect(calls.some((c) => c.startsWith("/api/admin/"))).toBe(false);
+  });
+
+  it("opens What your agents did on Get your agent set up while the member has no agent, and not once they do", async () => {
+    state.setUp = false;
+    show();
+    const guide = await screen.findByTestId("nest-setup-guide");
+    expect(within(guide).getByText("Get your agent set up")).toBeTruthy();
+    expect(within(document.getElementById("what-your-agents-did")!).getByTestId("nest-setup-guide")).toBe(guide);
+    cleanup();
+    state.setUp = true;
+    show();
+    await screen.findByTestId("nest-acts");
+    expect(screen.queryByTestId("nest-setup-guide")).toBeNull();
   });
 
   it("shows the admin doors to an admin only", async () => {
