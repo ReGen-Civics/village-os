@@ -49,7 +49,7 @@
  * the room's poll, and draws nothing for a session opened without a template.
  */
 import InfoTip from "@/components/InfoTip";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { Feather } from "lucide-react";
 import {
@@ -180,7 +180,21 @@ function StickControls({
   );
 }
 
-export default function TemplatePanel({ sessionId, agenda }: { sessionId: number; agenda: readonly SessionItem[] }) {
+export default function TemplatePanel({
+  sessionId,
+  agenda,
+  library,
+}: {
+  sessionId: number;
+  agenda: readonly SessionItem[];
+  /**
+   * The agenda library's card for this room (RoomBrought), drawn under the flow when the flow has an agenda section.
+   * The lead, 7 Dec 2026, running the Monday rhythm's own template: "the agenda library should have been here". A
+   * template's flow sits above every stage, and the library lived only on the Agenda stage, so a facilitator running
+   * the flow never met it. The room hands it in on every stage but Agenda, which shows it already.
+   */
+  library?: ReactNode;
+}) {
   const [view, setView] = useState<TemplateRoomView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -293,6 +307,8 @@ export default function TemplatePanel({ sessionId, agenda }: { sessionId: number
           ))}
         </ol>
       </div>
+
+      {library && flow.some((f) => f.kind === "agenda") && <div data-section="agenda-library">{library}</div>}
 
       {error && (
         <p role="alert" className="text-sm font-medium text-destructive">
