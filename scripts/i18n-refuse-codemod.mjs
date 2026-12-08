@@ -61,6 +61,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
+import { makeResolver } from "./lib/refuseConstants.mjs";
 
 export const ROOT = path.resolve(import.meta.dirname, "..");
 export const FAMILIES_DIR = path.join(ROOT, "client", "src", "lib", "serverWords", "families");
@@ -125,6 +126,8 @@ const STOP = new Set(["the", "a", "an", "to", "of", "is", "in", "on", "that", "t
 export function slugOf(english, words = 5) {
   const ws = english
     .replace(/\{(\w+)\}/g, " ")
+    .replace(/['’]/g, "") // "canvas's" is one word, not "canvas" and "s"
+    .replace(/\((s|es)\)/g, "$1") // "supporter(s)"
     .split(/[^A-Za-z]+/)
     .map((w) => w.toLowerCase())
     .filter((w) => w && !STOP.has(w));
@@ -149,12 +152,14 @@ function valueName(expr) {
   if (ts.isCallExpression(e)) {
     const callee = ts.isPropertyAccessExpression(e.expression) ? e.expression.name.text : ts.isIdentifier(e.expression) ? e.expression.text : "";
     // A wrapper (String(x), JSON.stringify(x), x.toFixed(1)) is named for what it wraps; any other call for what it is called.
-    if (/^(?:String|Number|stringify|toFixed|toString|round|floor|ceil|max|min|join|trim|toLowerCase|toUpperCase)$/.test(callee)) {
+    if (/^(?:String|Number|stringify|toFixed|toString|round|floor|ceil|max|min|join|trim|toLowerCase|toUpperCase|replace|slice|substring|replaceAll)$/.test(callee)) {
       const inner = ts.isPropertyAccessExpression(e.expression) && !/^(?:stringify|round|floor|ceil|max|min)$/.test(callee) ? e.expression.expression : e.arguments[0];
       return inner ? valueName(inner) : "value";
     }
     return callee || "value";
   }
+  // `err?.message ?? err` is named for what it reads first, so a message is seen to be one.
+  if (ts.isBinaryExpression(e) && (e.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken || e.operatorToken.kind === ts.SyntaxKind.BarBarToken)) return valueName(e.left);
   return "value";
 }
 
@@ -213,6 +218,16 @@ function refusalShaped(obj) {
   return false;
 }
 
+/** A status expression that only reads: a number, a name, a property, a ternary or a comparison of those. Never a call, an assignment or an await. */
+function pureExpr(e) {
+  if (ts.isNumericLiteral(e) || ts.isIdentifier(e) || ts.isStringLiteral(e)) return true;
+  if (ts.isParenthesizedExpression(e) || ts.isNonNullExpression(e) || ts.isAsExpression(e)) return pureExpr(e.expression);
+  if (ts.isPropertyAccessExpression(e)) return pureExpr(e.expression);
+  if (ts.isConditionalExpression(e)) return pureExpr(e.condition) && pureExpr(e.whenTrue) && pureExpr(e.whenFalse);
+  if (ts.isBinaryExpression(e)) return e.operatorToken.kind >= ts.SyntaxKind.FirstBinaryOperator && !(e.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && e.operatorToken.kind <= ts.SyntaxKind.LastAssignment) && pureExpr(e.left) && pureExpr(e.right);
+  return false;
+}
+
 function propNames(obj) {
   return obj.properties.map((p) => (ts.isSpreadAssignment(p) ? "..." : p.name ? (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name) ? p.name.text : p.name.getText()) : "?"));
 }
@@ -240,9 +255,9 @@ function helperClashes(sf) {
   const walk = (n) => {
     if ((ts.isFunctionDeclaration(n) || ts.isClassDeclaration(n) || ts.isParameter(n) || ts.isVariableDeclaration(n) || ts.isBindingElement(n)) && n.name && ts.isIdentifier(n.name) && HELPERS.includes(n.name.text)) {
       const sc = scopeOf(n);
-      ranges.push([sc.getStart(sf), sc.getEnd()]);
+      ranges.push([sc.getStart(sf), sc.getEnd(), n.name.text]);
     }
-    if (ts.isImportSpecifier(n) && HELPERS.includes(n.name.text) && !/(?:^|\/)refuse$/.test(n.parent.parent.parent.moduleSpecifier.text)) ranges.push([0, sf.getEnd()]);
+    if (ts.isImportSpecifier(n) && HELPERS.includes(n.name.text) && !/(?:^|\/)refuse$/.test(n.parent.parent.parent.moduleSpecifier.text)) ranges.push([0, sf.getEnd(), n.name.text]);
     ts.forEachChild(n, walk);
   };
   walk(sf);
@@ -313,9 +328,50 @@ export function scanSource(text, rel, opts = {}) {
     ts.forEachChild(n, visit);
   };
 
+  /** The sibling `.set(...)` calls of a `res` chain, as source text, or null when the chain holds anything but `.status(N)` and `.set(...)`. */
+  function resChain(call) {
+    // `call` is `<chain>.json(obj)`; walk the chain down to its base identifier.
+    const calls = [];
+    let cur = call.expression.expression;
+    while (ts.isCallExpression(cur) && ts.isPropertyAccessExpression(cur.expression)) {
+      calls.unshift(cur);
+      cur = cur.expression.expression;
+    }
+    if (!calls.length) return { reason: "json-no-status" };
+    if (!(ts.isIdentifier(cur) && cur.text === "res")) return { reason: "receiver-not-res" };
+    const statuses = calls.filter((c) => c.expression.name.text === "status");
+    const sets = calls.filter((c) => c.expression.name.text === "set");
+    if (statuses.length !== 1 || statuses.length + sets.length !== calls.length) return { reason: statuses.length ? "json-chain-unsupported" : "json-no-status" };
+    if (statuses[0].arguments.length !== 1 || !pureExpr(statuses[0].arguments[0])) return { reason: "status-not-literal" };
+    return { status: statuses[0].arguments[0].getText(sf), recv: sets.length ? "res" + sets.map((c) => `.set(${c.arguments.map((a) => a.getText(sf)).join(", ")})`).join("") : "res", start: cur.getStart(sf), end: call.getEnd() };
+  }
+
+  /** `error: CONSTANT` or `error: TABLE.key` that reads to a plain string: the English is the constant's, the call keeps naming it. */
+  function constantRead(init) {
+    if (!opts.resolve) return null;
+    const txt = init.getText(sf);
+    if (!/^[A-Z][A-Z0-9_]*(?:\.[A-Za-z_]\w*)*$/.test(txt)) return null;
+    const english = opts.resolve(rel, txt);
+    return english === null ? null : { english, values: [], literal: txt, constant: txt };
+  }
+
+  /** A ternary whose every branch is words (a literal, a template or a plain constant): its tree, or null. */
+  function treeOf(e) {
+    while (ts.isParenthesizedExpression(e)) e = e.expression;
+    if (ts.isConditionalExpression(e)) {
+      const yes = treeOf(e.whenTrue);
+      const no = yes && treeOf(e.whenFalse);
+      return yes && no ? { cond: e.condition.getText(sf), yes, no } : null;
+    }
+    const leaf = readEnglish(e, sf) ?? constantRead(e);
+    return leaf ? { leaf } : null;
+  }
+  const leavesOf = (t) => (t.leaf ? [t.leaf] : [...leavesOf(t.yes), ...leavesOf(t.no)]);
+
   function handle(prop) {
     const obj = prop.parent;
     const init = prop.initializer;
+    const allowed = opts.allow?.has(`${rel}:${lineOf(prop)}`) === true;
     // `error: r.error` is a refusal handed on, not words.
     if (ts.isPropertyAccessExpression(init) && init.name.text === "error" && ts.isIdentifier(init.expression)) {
       const call = obj.parent;
@@ -327,7 +383,13 @@ export function scanSource(text, rel, opts = {}) {
         }
       }
     }
-    const read = readEnglish(init, sf);
+    let read = readEnglish(init, sf) ?? constantRead(init);
+    let tree = null;
+    if (!read && ts.isConditionalExpression(init)) {
+      tree = treeOf(init);
+      if (tree && !leavesOf(tree).every((l) => isProse(l.english.replace(/\{\w+\}/g, "x")))) tree = null;
+      if (tree) read = { ...leavesOf(tree)[0], tree };
+    }
     if (!read) {
       // Not a literal. English from a ternary's branches, a constant or a function: listed.
       if (hasEnglish(init)) skip("ternary-english", prop, init.getText(sf).slice(0, 60));
@@ -336,7 +398,7 @@ export function scanSource(text, rel, opts = {}) {
       else skip("dynamic-error", prop, init.getText(sf).slice(0, 60));
       return;
     }
-    if (!isProse(read.english.replace(/\{\w+\}/g, "x"))) {
+    if (!tree && !isProse(read.english.replace(/\{\w+\}/g, "x"))) {
       machine++;
       return;
     }
@@ -346,20 +408,18 @@ export function scanSource(text, rel, opts = {}) {
     // The context the object sits in decides the kind.
     let kind = null;
     let status = null;
+    let recv = "res";
     let replaceStart = 0;
     let replaceEnd = 0;
     if (ts.isCallExpression(call) && call.arguments[0] === obj && ts.isPropertyAccessExpression(call.expression) && call.expression.name.text === "json") {
-      const inner = call.expression.expression;
-      if (!(ts.isCallExpression(inner) && ts.isPropertyAccessExpression(inner.expression) && inner.expression.name.text === "status")) return skip("json-no-status", prop, english);
-      const recv = inner.expression.expression;
-      if (!(ts.isIdentifier(recv) && recv.text === "res")) return skip("receiver-not-res", prop, english);
-      if (inner.arguments.length !== 1 || !ts.isNumericLiteral(inner.arguments[0])) return skip("status-not-literal", prop, english);
-      kind = "res";
-      status = inner.arguments[0].text;
-      replaceStart = recv.getStart(sf);
-      replaceEnd = call.getEnd();
+      const chain = resChain(call);
+      if (chain.reason) return skip(chain.reason, prop, english);
+      kind = tree ? "ternary" : "res";
+      ({ status, recv, start: replaceStart, end: replaceEnd } = chain);
+    } else if (tree) {
+      return skip("ternary-english", prop, english);
     } else if (ts.isReturnStatement(call) || (ts.isParenthesizedExpression(call) && ts.isArrowFunction(call.parent) && call.parent.body === call)) {
-      if (!refusalShaped(obj)) return skip("outcome-unclear/return-not-ok-false", prop, english);
+      if (!refusalShaped(obj) && !allowed) return skip("outcome-unclear/return-not-ok-false", prop, english);
       kind = "outcome";
       replaceStart = prop.getStart(sf);
       replaceEnd = prop.getEnd();
@@ -372,28 +432,43 @@ export function scanSource(text, rel, opts = {}) {
       return skip("as-cast", prop, english);
     } else {
       const holder = ts.isPropertyAssignment(call) ? `property-${call.name.getText(sf)}` : ts.SyntaxKind[call.kind].replace(/Expression$|Declaration$|Statement$/, "").toLowerCase();
-      return skip(`outcome-unclear/${holder.replace(/^property-(?!body$).*/, "property-other")}`, prop, english);
+      if (!allowed) return skip(`outcome-unclear/${holder.replace(/^property-(?!body$).*/, "property-other")}`, prop, english);
+      // A person read this object and says it is a refusal a member reads (--allow-file): its words take the spread, its other fields stay.
+      kind = "outcome";
+      replaceStart = prop.getStart(sf);
+      replaceEnd = prop.getEnd();
     }
-    if (clashes.some(([a, b]) => prop.getStart(sf) >= a && prop.getEnd() <= b)) return skip("name-clash", prop, english);
-    if (/[{}]/.test(english.replace(/\{\w+\}/g, "")) || /\{\w*\{|\}\w*\}/.test(english)) return skip("braces", prop, english);
-    if (/'\{|\}'/.test(english)) return skip("quote-brace", prop, english);
-    if (read.englishValue) return skip("english-in-value", prop, english);
-    if (read.wordy) return skip("value-may-be-english", prop, english);
-    if (names.includes("message") && kind === "res") return skip("message-field", prop, english);
+    // Only the helper this rewrite would call can clash: a file's own `refuse` does not stop an outcome from taking `refusalWords`.
+    const needs = kind === "outcome" ? "refusalWords" : "refuse";
+    if (clashes.some(([a, b, name]) => name === needs && prop.getStart(sf) >= a && prop.getEnd() <= b)) return skip("name-clash", prop, english);
+    const leaves = tree ? leavesOf(tree) : [read];
+    for (const leaf of leaves) {
+      if (/[{}]/.test(leaf.english.replace(/\{\w+\}/g, "")) || /\{\w*\{|\}\w*\}/.test(leaf.english)) return skip("braces", prop, leaf.english);
+      if (/'\{|\}'/.test(leaf.english)) return skip("quote-brace", prop, leaf.english);
+      if (leaf.englishValue && !allowed) return skip("english-in-value", prop, leaf.english);
+      if (leaf.wordy && !allowed) return skip("value-may-be-english", prop, leaf.english);
+    }
+    if (names.includes("message") && kind !== "outcome") return skip("message-field", prop, english);
     if (names.some((x) => x === "code" || x === "values" || x === "...")) return skip("code-field-present", prop, english);
     if (kind === "outcome" && typedCode(prop)) return skip("typed-code-collision", prop, english);
     const others = obj.properties.filter((p) => p !== prop);
     let extra = null;
-    if (kind === "res" && others.length) {
+    if (kind !== "outcome" && others.length) {
       if (!opts.extra) return skip("extra-fields", prop, english);
       extra = `{ ${others.map((p) => p.getText(sf)).join(", ")} }`;
     }
     // A comment inside the replaced range would be lost: leave the call to a person.
-    const range = text.slice(replaceStart, replaceEnd).replace(read.literal, "");
+    let range = text.slice(replaceStart, replaceEnd);
+    for (const leaf of leaves) range = range.replace(leaf.literal, "");
     if (/\/\/|\/\*/.test(range)) return skip("comment-inside", prop, english);
     const route = isIndex ? enclosingRoute(prop) : null;
     const area = isIndex ? (route ? routeArea(route) : "misc") : fileArea;
-    sites.push({ kind, start: replaceStart, end: replaceEnd, status, english, values: read.values, extra, area, line: lineOf(prop), where: isIndex && route ? route : rel });
+    const site = { kind, start: replaceStart, end: replaceEnd, status, recv, english, values: read.values, constant: read.constant ?? null, extra, area, line: lineOf(prop), where: isIndex && route ? route : rel };
+    if (tree) {
+      const parent = call.parent;
+      Object.assign(site, { tree, leaves, parens: !(ts.isReturnStatement(parent) || ts.isExpressionStatement(parent) || (ts.isArrowFunction(parent) && parent.body === call)) });
+    }
+    sites.push(site);
   }
   visit(sf);
   for (const st of sites) if (st.kind === "forward") st.origin = originOf(sf, st, st.carrier);
@@ -561,16 +636,59 @@ export function rewriteOf(site, code, text) {
   const lineStart = text.lastIndexOf("\n", site.start) + 1;
   const indent = /^[ \t]*/.exec(text.slice(lineStart))?.[0] ?? "";
   if (site.kind === "forward") return "refuseWith(" + lineNeutral(["res", site.status, site.carrier], old, indent) + ")";
-  const english = JSON.stringify(site.english);
+  const english = site.constant ?? JSON.stringify(site.english);
   if (site.kind === "outcome") {
     const args = [JSON.stringify(code), english, ...(site.values.length ? [valuesText(site.values)] : [])];
     return "...refusalWords(" + lineNeutral(args, old, indent) + ")";
   }
-  const args = ["res", site.status, JSON.stringify(code), english];
+  const args = [site.recv ?? "res", site.status, JSON.stringify(code), english];
   if (site.values.length || site.extra) args.push(site.values.length ? valuesText(site.values) : "undefined");
   if (site.extra) args.push(site.extra);
   return "refuse(" + lineNeutral(args, old, indent) + ")";
 }
+
+/**
+ * A ternary's refusal, one call per branch: `res.status(N).json({ error: c ? "A" : "B" })` becomes
+ * `c ? refuse(res, N, "x.a", "A") : refuse(res, N, "x.b", "B")` (in parentheses when it sits inside a larger expression). The condition is the
+ * same text, the status is the same on every branch, and the lines are kept as many as they were.
+ */
+export function rewriteTernary(site, codeOf, canonOf, text) {
+  const old = text.slice(site.start, site.end);
+  const lineStart = text.lastIndexOf("\n", site.start) + 1;
+  const indent = /^[ \t]*/.exec(text.slice(lineStart))?.[0] ?? "";
+  const SEP = "\u0001";
+  const newlines = (s) => (s.match(/\n/g) ?? []).length;
+  const lastOf = (n) => (n.leaf ? n.leaf : lastOf(n.no));
+  const last = lastOf(site.tree);
+  const leafCount = (n) => (n.leaf ? 1 : leafCount(n.yes) + leafCount(n.no));
+  const condLines = (n) => (n.leaf ? 0 : newlines(n.cond) + condLines(n.yes) + condLines(n.no));
+  // Lines the old text had that the new one keeps by itself: the conditions' own. The rest go where a break reads well: before each `?` and
+  // `:` first, and past those between the last call's arguments.
+  const k = newlines(old) - condLines(site.tree);
+  if (k < 0) throw new Error(`a ternary refusal would take more lines than it had (${old.slice(0, 40)})`);
+  const slots = 2 * (leafCount(site.tree) - 1);
+  const spare = Math.max(0, k - slots);
+  const leafCall = (leaf) => {
+    const canon = canonicalSite(leaf, canonOf.get(leaf.english));
+    const args = [site.recv, site.status, JSON.stringify(codeOf.get(leaf.english)), leaf.constant ?? JSON.stringify(canon.english)];
+    if (leaf.values.length || site.extra) args.push(leaf.values.length ? valuesText(canon.values) : "undefined");
+    if (site.extra) args.push(site.extra);
+    return "refuse(" + (leaf === last ? lineNeutral(args, "\n".repeat(spare), indent) : args.join(", ")) + ")";
+  };
+  const piece = (n) => {
+    if (n.leaf) return leafCall(n.leaf);
+    const yes = n.yes.leaf ? piece(n.yes) : `(${piece(n.yes)})`;
+    return `${n.cond}${SEP}? ${yes}${SEP}: ${piece(n.no)}`;
+  };
+  let body = piece(site.tree);
+  if (site.parens) body = `(${body})`;
+  let used = 0;
+  return body
+    .split(SEP)
+    .map((part, i) => (i === 0 ? part : (used++ < k ? "\n" + indent + "  " : " ") + part))
+    .join("");
+}
+
 
 /** The import of the helper, extended in place when the file has one (no new line), else added after the last import. */
 export function withImport(text, rel, names) {
@@ -602,16 +720,22 @@ export function applyEdits(text, rel, edits) {
   return withImport(out, rel, names);
 }
 
+/** The new text for one prose site: a ternary is one call per branch, anything else one call. */
+function editText(site, codeOf, canonOf, text) {
+  if (site.kind === "ternary") return rewriteTernary(site, codeOf, canonOf, text);
+  return rewriteOf(canonicalSite(site, canonOf.get(site.english)), codeOf.get(site.english), text);
+}
+
 /** One file on its own, for the tests: scan, mint among its own sentences, rewrite. */
-export function transformSource(text, rel, { known = new Map(), extra = false, forwarders = false, overrides = {} } = {}) {
-  const r = scanSource(text, rel, { extra, overrides });
-  const prose = r.sites.filter((s) => s.kind !== "forward").map((s) => ({ ...s, rel }));
+export function transformSource(text, rel, { known = new Map(), extra = false, forwarders = false, overrides = {}, resolve = null, allow = null } = {}) {
+  const r = scanSource(text, rel, { extra, overrides, resolve, allow });
+  const prose = r.sites.filter((s) => s.kind !== "forward").flatMap((s) => (s.leaves ?? [s]).map((l) => ({ ...l, area: s.area, where: s.where, rel })));
   const { codeOf, canonOf, fresh } = mint(prose, known);
   const edits = [];
   for (const s of r.sites) {
     if (s.kind === "forward") {
       if (forwarders) edits.push({ start: s.start, end: s.end, text: rewriteOf(s, null, text), helper: "refuseWith" });
-    } else edits.push({ start: s.start, end: s.end, text: rewriteOf(canonicalSite(s, canonOf.get(s.english)), codeOf.get(s.english), text), helper: s.kind === "outcome" ? "refusalWords" : "refuse" });
+    } else edits.push({ start: s.start, end: s.end, text: editText(s, codeOf, canonOf, text), helper: s.kind === "outcome" ? "refusalWords" : "refuse" });
   }
   return { text: edits.length ? applyEdits(text, rel, edits) : text, fresh, skipped: r.skipped, sites: r.sites, machine: r.machine };
 }
@@ -639,7 +763,17 @@ export function run(argv) {
   const values = (n) => argv.flatMap((a, i) => (a === n ? [argv[i + 1]] : []));
   const apply = flag("--apply");
   stringValues = flag("--string-values");
-  const opts = { extra: flag("--extra"), forwarders: flag("--forwarders"), forwardersFrom: values("--forwarders-from"), overrides: {} };
+  const resolver = makeResolver(ROOT);
+  const opts = {
+    extra: flag("--extra"),
+    forwarders: flag("--forwarders"),
+    forwardersFrom: values("--forwarders-from"),
+    overrides: {},
+    // `error: CONSTANT` is read from the source of the constant (scripts/lib/refuseConstants.mjs); a name it cannot read stays listed.
+    resolve: (rel, expr) => resolver.english(path.join(ROOT, rel), expr),
+    // `--allow-file x.json`: a JSON array of "server/file.ts:line" a person read and judged to be a refusal a member reads (see the header).
+    allow: new Set(values("--allow-file").flatMap((f) => JSON.parse(fs.readFileSync(f, "utf8")))),
+  };
   const overridesFile = path.join(ROOT, "scripts", "i18n-refuse-families.json");
   if (fs.existsSync(overridesFile)) opts.overrides = JSON.parse(fs.readFileSync(overridesFile, "utf8"));
   const onlyFamilies = values("--family");
@@ -661,7 +795,7 @@ export function run(argv) {
     if (!/error\s*:/.test(text)) continue;
     perFile.set(rel, { text, crlf: text !== raw, ...scanSource(text, rel, opts) });
   }
-  const all = [...perFile].flatMap(([rel, r]) => r.sites.filter((s) => s.kind !== "forward").map((s) => ({ ...s, rel })));
+  const all = [...perFile].flatMap(([rel, r]) => r.sites.filter((s) => s.kind !== "forward").flatMap((s) => (s.leaves ?? [s]).map((l) => ({ ...l, area: s.area, where: s.where, rel }))));
   const table = readTable();
   const known = new Map();
   for (const entries of table.values()) for (const [code, e] of entries) known.set(e.message, code);
@@ -683,22 +817,24 @@ export function run(argv) {
         continue;
       }
       if (flag("--only-forwarders") || !inScope(rel, s.area)) continue;
-      const code = codeOf.get(s.english);
-      const site = canonicalSite(s, canonOf.get(s.english));
-      const family = code.split(".")[0];
-      const fam = (report.families[family] ??= { sites: 0, sentences: new Set(), withValues: 0 });
-      fam.sites++;
-      fam.sentences.add(site.english);
-      if (s.values.length) fam.withValues++;
+      // A ternary says one sentence per branch, each under its own code; any other site says one.
+      for (const part of s.leaves ?? [s]) {
+        const code = codeOf.get(part.english);
+        const family = code.split(".")[0];
+        const fam = (report.families[family] ??= { sites: 0, sentences: new Set(), withValues: 0 });
+        fam.sites++;
+        fam.sentences.add(canonOf.get(part.english));
+        if (part.values.length) fam.withValues++;
+        if (!seen.has(canonOf.get(part.english))) {
+          seen.add(canonOf.get(part.english));
+          report.totals.sentences++;
+        }
+        if (fresh.has(code)) (newEntries.get(family) ?? newEntries.set(family, new Map()).get(family)).set(code, fresh.get(code));
+      }
       report.files[rel] = (report.files[rel] ?? 0) + 1;
       report.totals.sites++;
-      if (s.values.length) report.totals.withValues++;
-      if (!seen.has(site.english)) {
-        seen.add(site.english);
-        report.totals.sentences++;
-      }
-      if (fresh.has(code)) (newEntries.get(family) ?? newEntries.set(family, new Map()).get(family)).set(code, fresh.get(code));
-      (edits.get(rel) ?? edits.set(rel, []).get(rel)).push({ start: s.start, end: s.end, text: rewriteOf(site, code, r.text), helper: s.kind === "outcome" ? "refusalWords" : "refuse" });
+      if ((s.leaves ?? [s]).some((p) => p.values.length)) report.totals.withValues++;
+      (edits.get(rel) ?? edits.set(rel, []).get(rel)).push({ start: s.start, end: s.end, text: editText(s, codeOf, canonOf, r.text), helper: s.kind === "outcome" ? "refusalWords" : "refuse" });
     }
     if (inScope(rel, areaOfFile(rel, opts.overrides)) || (rel === "server/index.ts" && !onlyFamilies.length)) {
       report.machine += r.machine;

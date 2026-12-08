@@ -4,6 +4,7 @@ import { setupI18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 import { ACCOUNT_WORDS } from "../../../../shared/accountRules";
 import { OPEN_WORDS } from "../../../../shared/openProposals";
+import { makeResolver } from "../../../../scripts/lib/refuseConstants.mjs";
 import { worded } from "./install";
 import { SERVER_FAMILIES, SERVER_WORDS, serverWord } from "./words";
 
@@ -21,8 +22,14 @@ import { SERVER_FAMILIES, SERVER_WORDS, serverWord } from "./words";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..", "..", "..");
 
-/** The constant tables a call may take its English from, by name. A new one is added here and nowhere else. */
+/**
+ * The constant tables a call may take its English from, by name, when the call names a table the gate cannot read from source. (A constant a
+ * call names is normally READ from the source it is declared in, below; this is the older route, kept for the two shared tables 2a used.)
+ */
 const CONSTANT_TABLES: Record<string, Record<string, unknown>> = { OPEN_WORDS, ACCOUNT_WORDS };
+
+/** Reads the English a named constant comes to, from its declaration in the source (scripts/lib/refuseConstants.mjs). It never runs the server. */
+const resolver = makeResolver(ROOT);
 
 interface Call {
   file: string;
@@ -33,10 +40,7 @@ interface Call {
   rest: string;
 }
 
-const STRING = String.raw`"((?:[^"\\\n]|\\.)*)"`;
-const REFUSE = new RegExp(String.raw`\brefuse\(\s*res\s*,\s*(\d{3})\s*,\s*"([A-Za-z][\w.]*)"\s*,\s*(?:${STRING}|([A-Z][A-Z_]*)\.(\w+))`, "g");
-const WORDS = new RegExp(String.raw`\brefusalWords\(\s*"([A-Za-z][\w.]*)"\s*,\s*(?:${STRING}|([A-Z][A-Z_]*)\.(\w+))`, "g");
-const ANY_CALL = /\b(?:refuse\(\s*res\s*,|refusalWords\()/g;
+const HELPER_CALL = /\b(refuse|refusalWords)\(/g;
 /** Only a file that imports the helper is read: three routes keep a `refuse` of their own with another meaning. */
 const IMPORTS_HELPER = /from "[./]+\/(?:lib\/)?refuse"/;
 
@@ -54,22 +58,58 @@ function lineOf(text: string, index: number): number {
   return text.slice(0, index).split("\n").length;
 }
 
-/** The text after `from` up to the parenthesis that closes the call that opened just before it. */
-function callRest(text: string, from: number): string {
-  let depth = 1;
-  for (let i = from; i < text.length; i++) {
+/**
+ * The top-level arguments of the call whose `(` sits at `open`, as source text, and where its `)` is. Brackets, strings and template literals
+ * are skipped over, so a comma inside `{ a, b }`, `f(x, y)` or "a, b" does not split.
+ */
+export function callArguments(text: string, open: number): { args: string[]; close: number } {
+  const args: string[] = [];
+  let depth = 0;
+  let start = open + 1;
+  for (let i = open; i < text.length; i++) {
     const c = text[i];
-    if (c === "(") depth++;
-    else if (c === ")" && --depth === 0) return text.slice(from, i);
+    if (c === '"' || c === "'") {
+      for (i++; i < text.length && text[i] !== c; i++) if (text[i] === "\\") i++;
+    } else if (c === "`") {
+      let nest = 0;
+      for (i++; i < text.length; i++) {
+        if (text[i] === "\\") i++;
+        else if (text[i] === "$" && text[i + 1] === "{") {
+          nest++;
+          i++;
+        } else if (text[i] === "}" && nest > 0) nest--;
+        else if (text[i] === "`" && nest === 0) break;
+      }
+    } else if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") {
+      depth--;
+      if (depth === 0) {
+        args.push(text.slice(start, i));
+        return { args: args.map((a) => a.trim()), close: i };
+      }
+    } else if (c === "," && depth === 1) {
+      args.push(text.slice(start, i));
+      start = i + 1;
+    }
   }
-  return text.slice(from);
+  return { args: args.map((a) => a.trim()), close: text.length };
 }
 
-function englishOf(literal: string | undefined, table: string | undefined, key: string | undefined, where: string): string {
-  if (literal !== undefined) return JSON.parse(`"${literal}"`) as string;
-  const value = CONSTANT_TABLES[table ?? ""]?.[key ?? ""];
-  if (typeof value !== "string") throw new Error(`${where}: ${table}.${key} is not a string in a table this test knows (CONSTANT_TABLES)`);
-  return value;
+/** `"Some words"` as the string it is, or null when the argument is anything else. */
+function stringLiteral(arg: string): string | null {
+  if (!/^"(?:[^"\\\n]|\\.)*"$/.test(arg)) return null;
+  return JSON.parse(arg) as string;
+}
+
+/** The English an argument comes to: a literal, a constant read from source, or a table this test knows. Null when it is none of them. */
+function englishOf(arg: string, file: string): string | null {
+  const literal = stringLiteral(arg);
+  if (literal !== null) return literal;
+  const read = resolver.english(path.join(ROOT, file), arg);
+  if (read !== null) return read;
+  const m = /^([A-Z][A-Z_]*)\.(\w+)$/.exec(arg);
+  const value = m ? CONSTANT_TABLES[m[1]]?.[m[2]] : undefined;
+  return typeof value === "string" ? value : null;
 }
 
 function serverCalls(): { calls: Call[]; unreadable: string[] } {
@@ -79,18 +119,21 @@ function serverCalls(): { calls: Call[]; unreadable: string[] } {
     const text = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
     if (!IMPORTS_HELPER.test(text)) continue;
     const rel = path.relative(ROOT, file).replace(/\\/g, "/");
-    const read = new Set<number>();
-    for (const m of text.matchAll(REFUSE)) {
-      read.add(m.index);
-      const where = `${rel}:${lineOf(text, m.index)}`;
-      calls.push({ file: rel, line: lineOf(text, m.index), code: m[2], english: englishOf(m[3], m[4], m[5], where), rest: callRest(text, m.index + m[0].length) });
+    for (const m of text.matchAll(HELPER_CALL)) {
+      const open = m.index + m[0].length - 1;
+      const { args } = callArguments(text, open);
+      const at = `${rel}:${lineOf(text, m.index)}`;
+      // refuse(res, status, "code", english, values?, extra?) | refusalWords("code", english, values?)
+      const first = m[1] === "refuse" ? 2 : 0;
+      if (m[1] === "refuse" && !/^res(?:\.set\(.*\))*$/s.test(args[0] ?? "")) continue; // a `refuse` that is not this helper's (its first argument is not the response)
+      const code = stringLiteral(args[first] ?? "");
+      const english = args[first + 1] === undefined ? null : englishOf(args[first + 1], rel);
+      if (code === null || english === null) {
+        unreadable.push(at);
+        continue;
+      }
+      calls.push({ file: rel, line: lineOf(text, m.index), code, english, rest: args.slice(first + 2).join(", ") });
     }
-    for (const m of text.matchAll(WORDS)) {
-      read.add(m.index);
-      const where = `${rel}:${lineOf(text, m.index)}`;
-      calls.push({ file: rel, line: lineOf(text, m.index), code: m[1], english: englishOf(m[2], m[3], m[4], where), rest: callRest(text, m.index + m[0].length) });
-    }
-    for (const m of text.matchAll(ANY_CALL)) if (!read.has(m.index)) unreadable.push(`${rel}:${lineOf(text, m.index)}`);
   }
   return { calls, unreadable };
 }

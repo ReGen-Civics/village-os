@@ -60,7 +60,7 @@ check("a machine word is not prose and is left alone, and is counted", () => {
 check("what it will not guess is listed by kind and never rewritten", () => {
   assert.deepEqual(reasons(`res.status(400).json({ error: "Missing it", field: "name" });`), ["extra-fields"]);
   assert.deepEqual(reasons(`res.status(400).json({ error: "Not found", message: "Posting is not open yet." });`), ["message-field"]);
-  assert.deepEqual(reasons(`res.status(code).json({ error: "Missing it" });`), ["status-not-literal"]);
+  assert.deepEqual(reasons(`res.status(pick()).json({ error: "Missing it" });`), ["status-not-literal"]);
   assert.deepEqual(reasons(`reply.status(400).json({ error: "Missing it" });`), ["receiver-not-res"]);
   assert.deepEqual(reasons(`res.json({ error: "Missing it" });`), ["json-no-status"]);
   assert.deepEqual(reasons(`res.status(400).json({ error: "Send { keys } please" });`), ["braces"]);
@@ -68,7 +68,7 @@ check("what it will not guess is listed by kind and never rewritten", () => {
   assert.deepEqual(reasons("res.status(409).json({ error: `That was already ${row.status}` });"), ["value-may-be-english"]);
   assert.deepEqual(reasons("res.status(409).json({ error: `Sent ${n} vote${n === 1 ? \"\" : \"s\"}` });"), ["english-in-value"]);
   assert.deepEqual(reasons(`res.status(403).json({ code: "FORBIDDEN", error: "Swapping opens at the member stage" });`), ["code-field-present"]);
-  assert.deepEqual(reasons(`res.status(400).json({ error: ok ? "One thing" : "Another thing" });`), ["ternary-english"]);
+  assert.deepEqual(reasons(`res.status(400).json({ error: ok ? "One thing" : describe(why) });`), ["ternary-english"]);
   assert.deepEqual(reasons(`res.status(400).json({ error: DESK_ERRORS.busy });`), ["constant-english"]);
   assert.deepEqual(reasons(`const r = { error: "Only a note" };`), ["outcome-unclear/variable"]);
   assert.deepEqual(reasons(`function f() { return { error: "Only a note" }; }`), ["outcome-unclear/return-not-ok-false"]);
@@ -169,6 +169,66 @@ check("a family file reads back what it wrote, sorted by code, one entry per cod
   assert.deepEqual([...back.keys()], ["quest.a", "quest.b"]);
   assert.deepEqual(back.get("quest.b"), entries.get("quest.b"));
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+check("a constant that reads to a plain string keeps naming the constant; one it cannot read stays listed", () => {
+  const resolve = (rel, expr) => ({ NO_KEY: "This deployment has no key.", "WORDS.gone": "That one is gone." })[expr] ?? null;
+  const src = IMPORT + `if (a) return res.status(503).json({ error: NO_KEY });\nif (b) return res.status(404).json({ error: WORDS.gone });\nif (c) return res.status(400).json({ error: WORDS.fn(x) });\n`;
+  const out = transformSource(src, "server/routes/x.ts", { resolve });
+  assert.match(out.text, /return refuse\(res, 503, "x\.deploymentNoKey", NO_KEY\);/);
+  assert.match(out.text, /return refuse\(res, 404, "x\.oneGone", WORDS\.gone\);/);
+  assert.match(out.text, /error: WORDS\.fn\(x\)/);
+  assert.deepEqual([...out.fresh.values()].map((e) => e.message), ["This deployment has no key.", "That one is gone."]);
+  assert.deepEqual(transformSource(src, "server/routes/x.ts").sites.length, 0, "without a resolver nothing is read");
+});
+
+check("a ternary becomes one call per branch under its own code, the condition and the status unchanged", () => {
+  const src = IMPORT + `app.get("/api/x", (req, res) => {\n  if (bad) return res.status(403).json({ error: held ? "Held for members" : "Held for founders" });\n});\n`;
+  const out = transformSource(src, "server/routes/x.ts");
+  assert.match(out.text, /return held \? refuse\(res, 403, "x\.heldMembers", "Held for members"\) : refuse\(res, 403, "x\.heldFounders", "Held for founders"\);/);
+  assert.equal(out.fresh.size, 2);
+  // Inside a larger expression it is parenthesised; a template branch carries its values; the lines stay as many as they were.
+  const inner = IMPORT + "const f = async (res) => void res.status(400).json({\n  error: big\n    ? `Over ${max} bytes`\n    : \"Too short\",\n});\n";
+  const o2 = transformSource(inner, "server/routes/x.ts");
+  assert.match(o2.text, /void \(big/);
+  assert.match(o2.text, /refuse\(res, 400, "x\.overBytes", "Over \{max\} bytes", \{ max \}\)/);
+  assert.equal(o2.text.split("\n").length, inner.split("\n").length);
+  // A branch that is not words (a call, or a machine word beside a sentence) leaves the whole ternary listed.
+  assert.deepEqual(reasons(`res.status(400).json({ error: ok ? "One thing" : describe(why) });`), ["ternary-english"]);
+  assert.deepEqual(reasons(`res.status(400).json({ error: ok ? "One thing" : "already_answered" });`), ["ternary-english"]);
+});
+
+check("a status that only reads (a name, a property, a ternary) is kept as written; one that calls is listed", () => {
+  const out = transformSource(IMPORT + `res.status(tooBig ? 413 : 400).json({ error: "Too big to keep" });\nres.status(r.status).json({ error: "Not ours to say" });\n`, "server/routes/x.ts");
+  assert.match(out.text, /refuse\(res, tooBig \? 413 : 400, "x\.tooBigKeep", "Too big to keep"\);/);
+  assert.match(out.text, /refuse\(res, r\.status, "x\.notOursSay", "Not ours to say"\);/);
+  assert.deepEqual(reasons(`res.status(pick()).json({ error: "Missing it" });`), ["status-not-literal"]);
+});
+
+check("headers set in the chain stay: `res.status(N).set(h, v).json(...)` becomes `refuse(res.set(h, v), N, ...)`", () => {
+  const out = transformSource(IMPORT + `return res.status(429).set("Retry-After", "600").json({ error: "Too many tries." });\nres.set("Allow", "POST").status(405).json({ error: "Use POST." });\n`, "server/routes/x.ts");
+  assert.match(out.text, /return refuse\(res\.set\("Retry-After", "600"\), 429, "x\.tooManyTries", "Too many tries\."\);/);
+  assert.match(out.text, /refuse\(res\.set\("Allow", "POST"\), 405, "x\.usePost", "Use POST\."\);/);
+  assert.deepEqual(reasons(`res.status(429).type("text").json({ error: "Too many tries." });`), ["json-chain-unsupported"]);
+});
+
+check("an object a person read and allowed takes the spread, whatever held it; without the allowance it stays listed", () => {
+  const src = IMPORT + `export const a = () => {\n  return { error: "No such ballot" };\n};\nexport const b = cond ? { error: "Not here" } : null;\n`;
+  assert.deepEqual(reasons(src.slice(IMPORT.length)).sort(), ["outcome-unclear/conditional", "outcome-unclear/return-not-ok-false"]);
+  const out = transformSource(src, "server/lib/ballots.ts", { allow: new Set(["server/lib/ballots.ts:3", "server/lib/ballots.ts:5"]) });
+  assert.match(out.text, /return \{ \.\.\.refusalWords\("ballot\.noSuchBallot", "No such ballot"\) \};/);
+  assert.match(out.text, /\{ \.\.\.refusalWords\("ballot\.notHere", "Not here"\) \}/);
+});
+
+check("a file's own `refuse` hides only `refuse`: an outcome in it still takes `refusalWords`", () => {
+  const src = IMPORT + `const refuse = (s) => s;\nexport const f = () => { return { ok: false, status: 404, error: "Gone for good." }; };\nres.status(400).json({ error: "Missing it" });\n`;
+  const out = transformSource(src, "server/lib/x.ts");
+  assert.match(out.text, /\.\.\.refusalWords\("x\.goneGood", "Gone for good\."\)/);
+  assert.match(out.text, /res\.status\(400\)\.json\(\{ error: "Missing it" \}\)/);
+});
+
+check("an apostrophe is not a word break in a code", () => {
+  assert.equal(slugOf("The village's own act"), "villagesOwnAct");
 });
 
 console.log(`\n  ${run} check(s) passed.`);
