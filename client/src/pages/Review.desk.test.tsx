@@ -19,6 +19,17 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 import Review from "./Review";
 
 const QUEUE = { batches: [], quests: [], drops: [], counts: { proposals: 0, quests: 0 } };
+const CHANGE = {
+  draft: null, status: "proposed", error: null, by: "Sera Companion", byKind: "agent", labels: {},
+  id: "pc_3", code: "B-3.1", batchId: "pcb_3", batchCode: "B-3", position: 0, kind: "page_content", target: { section: "page-home" },
+  targetLabel: "Home page", route: { method: "PUT", path: "/api/admin/content/page-home" }, summary: "Reword the headline.",
+  body: { hero: { headline: "A home for families" } }, live: { hero: { headline: "Welcome home" } },
+  where: { label: "Home page", href: "/" }, at: "2026-11-14T10:00:00.000Z",
+};
+const RECONSIDER = {
+  id: "sg_1", kind: "page_content", where: { label: "Home page", href: "/" }, code: "reconsider_waits", fields: { discarded: "B-9.1" },
+  receivedAt: "2026-12-05T10:00:00.000Z", filerKind: "agent", reconsider: { code: "B-9.1" }, released: false,
+};
 const HELD = {
   id: "st_1",
   kind: "dial",
@@ -31,20 +42,28 @@ const HELD = {
   released: false,
 };
 
-function serve(connector: "reader" | "refused") {
+function serve(connector: "reader" | "refused", stock: { changes?: unknown[]; held?: unknown[]; erasure?: unknown } = {}) {
+  const calls: Array<{ url: string; method: string; body: any }> = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string) => {
+    vi.fn(async (url: string, init?: RequestInit) => {
       const path = String(url);
+      const method = init?.method ?? "GET";
+      calls.push({ url: path, method, body: init?.body ? JSON.parse(String(init.body)) : null });
       const answer = (status: number, body: unknown) => ({ ok: status < 300, status, json: async () => body });
-      if (path.startsWith("/api/admin/proposals/held")) return connector === "reader" ? answer(200, { held: [HELD] }) : answer(403, { error: "forbidden" });
-      if (path.startsWith("/api/admin/proposals")) return connector === "reader" ? answer(200, { timezone: "UTC", changes: [], decided: [] }) : answer(403, { error: "forbidden" });
+      if (method === "POST" && path === "/api/review/erasure/retry") return answer(200, { success: true });
+      if (path === "/api/review/erasure") return stock.erasure ? answer(200, stock.erasure) : answer(403, { error: "forbidden" });
+      if (method === "POST" && path === "/api/admin/proposals/accept") return answer(200, { results: [{ id: "pc_3", ok: true }] });
+      if (method === "POST" && path.startsWith("/api/admin/proposals/held/")) return answer(200, { success: true });
+      if (path.startsWith("/api/admin/proposals/held")) return connector === "reader" ? answer(200, { held: stock.held ?? [HELD] }) : answer(403, { error: "forbidden" });
+      if (path.startsWith("/api/admin/proposals")) return connector === "reader" ? answer(200, { timezone: "UTC", changes: stock.changes ?? [], decided: [] }) : answer(403, { error: "forbidden" });
       if (path.startsWith("/api/admin/quest-claims/owed")) return answer(200, []);
       if (path.startsWith("/api/admin/quest-claims")) return answer(403, { error: "stewards only" });
       if (path.startsWith("/api/review/queue")) return answer(200, QUEUE);
       return answer(403, { error: "not for you" });
     }),
   );
+  return calls;
 }
 
 afterEach(() => {
@@ -70,5 +89,33 @@ describe("the approvals desk on the review page", () => {
     renderReview();
     await screen.findByTestId("desk-group-outside");
     await waitFor(() => expect(screen.queryByTestId("desk-group-connector")).toBeNull());
+  });
+  it("accepts a connector change from the desk, through the same route the Waiting room uses", async () => {
+    const calls = serve("reader", { changes: [CHANGE], held: [] });
+    renderReview();
+    const group = await screen.findByTestId("desk-group-connector");
+    fireEvent.click(await within(group).findByTestId("accept-pc_3"));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url === "/api/admin/proposals/accept")).toBe(true));
+    expect(calls.find((c) => c.url === "/api/admin/proposals/accept")?.body.items[0].id).toBe("pc_3");
+  });
+
+  it("lets a held suggestion through, or clears it, from the desk, through the same routes the Held room uses", async () => {
+    const calls = serve("reader", { held: [RECONSIDER, HELD] });
+    renderReview();
+    const group = await screen.findByTestId("desk-group-connector");
+    fireEvent.click(await within(group).findByTestId("held-release-sg_1"));
+    fireEvent.click(within(group).getByTestId("held-clear-st_1"));
+    await waitFor(() =>
+      expect(calls.filter((c) => c.method === "POST").map((c) => c.url)).toEqual(["/api/admin/proposals/held/sg_1/release", "/api/admin/proposals/held/st_1/clear"]),
+    );
+  });
+  it("finishes a stopped erasure from the desk's Members who left group, through its own route", async () => {
+    const erasure = { count: 0, waitingOn: {}, oldestSince: null, local: { count: 1, stoppedAt: { "the ledger": 1 }, oldestSince: null } };
+    const calls = serve("refused", { erasure });
+    renderReview();
+    const group = await screen.findByTestId("desk-group-left");
+    await waitFor(() => expect(group.hidden).toBe(false));
+    fireEvent.click(within(group).getByText("Finish them"));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url === "/api/review/erasure/retry")).toBe(true));
   });
 });
