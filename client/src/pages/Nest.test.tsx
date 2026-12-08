@@ -108,6 +108,20 @@ describe("the Macaw Nest", () => {
     expect(screen.queryByTestId("nest-setup-guide")).toBeNull();
   });
 
+  it("words each act from its parts, naming scopes by what they let a token do, never by their ids", async () => {
+    const parted = { ...ACT, id: "ev-9", parts: { form: "minted", prefix: "vat_ab12", scopes: ["moon.read", "sessions.write"], until: "2027-03-08" } };
+    const tool = { ...OLDER, id: "ev-8", parts: { form: "tool", tool: "mark_my_task", outcome: "asked" } };
+    const base = answer;
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => (String(url).startsWith("/api/agent/nest/acts") ? ({ ok: true, status: 200, json: async () => ({ acts: [parted, tool], next: null }) } as any) : base(String(url)))));
+    show();
+    const list = await screen.findByTestId("nest-acts");
+    const text = list.textContent ?? "";
+    expect(text).toContain("read your moon, your roles, the season and your task board; add items to the agenda library for a circle's sessions, after your yes");
+    expect(text).not.toContain("moon.read");
+    expect(text).toContain("It lasts until March 8, 2027.");
+    expect(text).toContain("Through the connector: mark my task, it asked for your yes first.");
+  });
+
   it("shows the admin doors to an admin only", async () => {
     show();
     expect(screen.queryByTestId("nest-admin")).toBeNull();

@@ -26,6 +26,8 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD, EYEBROW, H1, H2, HINT, LEDE, LINK, LI
 import { scrollBehavior } from "@/components/natural/scrollBehavior";
 import AgentConfirmations from "@/components/governance/work/AgentConfirmations";
 import YourAgentPanel from "@/components/YourAgentPanel";
+import type { AgentActParts } from "@shared/agentActWords";
+import { actWords } from "./nestActWords";
 
 export const NEST_PATH = "/nest";
 
@@ -35,6 +37,8 @@ interface Act {
   /** What was done, in plain words (shared/agentActWords.ts). */
   what: string;
   text: string;
+  /** What it was, in parts, worded here in the reader's language (./nestActWords.ts); absent from an older server. */
+  parts?: AgentActParts | null;
   at: string;
   by: { kind: "token"; name: string; prefix: string } | { kind: "connector"; name: string } | null;
 }
@@ -155,7 +159,7 @@ function YourAgentsActs({ setUp }: { setUp: boolean | null }) {
           <ul className="space-y-2" data-testid="nest-acts">
             {acts.map((a) => (
               <li key={a.id} className={`${TILE} space-y-1`}>
-                <p className="break-words text-sm text-foreground">{a.what}</p>
+                <p className="break-words text-sm text-foreground">{actWords(i18n, a.parts) ?? a.what}</p>
                 <p className="text-xs text-muted-foreground">
                   {when(a.at)}
                   {byWords(a) ? ` · ${byWords(a)}` : ""}
