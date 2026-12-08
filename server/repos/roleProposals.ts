@@ -214,6 +214,12 @@ export async function commentsOn(db: Db, proposalId: string, authorId?: string):
   return rows.map(toComment);
 }
 
+/** The live roles seated in one circle, by id: what the word "anchor" names in the consenting roles' dial. */
+export async function rolesInCircle(db: Db, circleId: string): Promise<string[]> {
+  const [rows] = await db.query<RowDataPacket[]>("SELECT id FROM org_roles WHERE circle_id = ? AND active = 1 AND is_example = 0 ORDER BY id", [circleId]);
+  return rows.map((r: any) => String(r.id));
+}
+
 /**
  * An adviser's comment on a SUBMITTED proposal (shared/proposalAskedRoles.ts) lives beside the draft feedback in the
  * same table, told apart by its id: advice is `rpa-`, draft feedback `rpc-`. No column, no migration.

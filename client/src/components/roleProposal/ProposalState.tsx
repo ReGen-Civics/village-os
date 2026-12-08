@@ -34,7 +34,7 @@ export default function ProposalState({ proposal }: { proposal: ProposalOut }) {
         <p className="text-foreground">{proposal.decided}</p>
       ) : consent ? (
         <>
-          <p className="text-foreground">{stateLine(consent.state, consent.closesOn, CW)}</p>
+          <p className="text-foreground">{stateLine(consent.state, consent.closesOn, CW, consent.needs)}</p>
           {/* Who was asked, who consented, who objected: counts and role titles, never a name (PR D). */}
           <ConsentTally consent={consent} />
           {consent.objections.length > 0 && (

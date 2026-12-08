@@ -5,7 +5,8 @@
  * is the one each proposed role sits in. A village can name the ROLES that consent instead, and the roles that
  * advise, with two dials:
  *
- *   org.role_proposal_consent_roles  the roles whose live holders are asked to consent or object. Blank keeps the
+ *   org.role_proposal_consent_roles  the roles whose live holders are asked to consent or object, by id, or the
+ *                                    word "anchor" for every role seated in the anchor circle. Blank keeps the
  *                                    default: the holders of the circles the proposed roles sit in.
  *   org.role_proposal_advise_roles   the roles whose live holders are sent the proposal to advise on. Advice is
  *                                    a comment: it never counts toward consent and never blocks.
@@ -22,6 +23,16 @@
 
 export const ROLE_PROPOSAL_CONSENT_ROLES_KEY = "org.role_proposal_consent_roles";
 export const ROLE_PROPOSAL_ADVISE_ROLES_KEY = "org.role_proposal_advise_roles";
+/**
+ * The fewest yeses that consent a member's role proposal (the lead, 7 Dec 2026: "a minimum of 2 yesses (nobody can
+ * vote on their own) and no no's"). 0 keeps today's rule: everyone asked says yes, or the window closes with no
+ * objection and at least one yes. Above 0: consented the moment that many asked have said yes and nobody has
+ * objected; any objection blocks it; silence never counts and no window closes it, so the circle can answer at its
+ * meeting (shared/roleProposalConsent.ts `consentState`).
+ */
+export const ROLE_PROPOSAL_MIN_CONSENTS_KEY = "org.role_proposal_min_consents";
+/** The word that names every role seated in the village's anchor circle, in the consenting roles' dial. */
+export const ANCHOR_WORD = "anchor";
 
 /** How many roles one dial may list: a consenting circle, never a roster. */
 export const ASKED_ROLES_MAX = 20;

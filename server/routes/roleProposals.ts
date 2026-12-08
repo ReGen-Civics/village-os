@@ -109,6 +109,7 @@ import {
   answerConsent,
   askRolesFor,
   circleAsksFor,
+  consentRolesFrom,
   consentView, readableConsent,
   holdsAdvisingRole,
   NUDGE_EVERY_MS,
@@ -119,8 +120,8 @@ import {
   type AskRoles,
 } from "../lib/roleProposals";
 import { registerJob } from "../lib/scheduler";
-import { stringVar } from "../lib/variables";
-import { ADVICE_WORDS, parseAdvice, ROLE_PROPOSAL_ADVISE_ROLES_KEY, ROLE_PROPOSAL_CONSENT_ROLES_KEY, roleIdsOf } from "../../shared/proposalAskedRoles";
+import { numberVar, stringVar } from "../lib/variables";
+import { ADVICE_WORDS, parseAdvice, ROLE_PROPOSAL_ADVISE_ROLES_KEY, ROLE_PROPOSAL_CONSENT_ROLES_KEY, ROLE_PROPOSAL_MIN_CONSENTS_KEY, roleIdsOf } from "../../shared/proposalAskedRoles";
 import { villageClock } from "../lib/stewardship";
 import { buildPlayerCards, type CardLevel, type CardProposal } from "../lib/playerCardData";
 import { cardForReader } from "../lib/platformSpeech";
@@ -317,7 +318,7 @@ export function register(app: Express, deps: Deps): void {
       application: p.applicationId ? { id: p.applicationId, href: applicationHref(p.applicationId) } : null,
       // Where the circle's consent stands, and the decision in words once adopted (PR B).
       // The reasons for holders in an asked circle and the applicant only (the lead, 27 Nov 2026); the count for everybody.
-      consent: p.status === "submitted" && membersUp ? readableConsent(consentView(asks, now(), tz(), viewerId, askRoles), asks, viewerId, askRoles ?? (() => []), p.userId === viewerId) : null,
+      consent: p.status === "submitted" && membersUp ? readableConsent(consentView(asks, now(), tz(), viewerId, askRoles, numberVar(ROLE_PROPOSAL_MIN_CONSENTS_KEY)), asks, viewerId, askRoles ?? (() => []), p.userId === viewerId) : null,
       decided: p.decidedWords,
       createdAt: p.createdAt.toISOString(),
       updatedAt: p.updatedAt.toISOString(),
@@ -829,7 +830,7 @@ export function register(app: Express, deps: Deps): void {
     // The circle: every live holder of a role in the proposed roles' circles, the member excluded (PR B), or the
     // holders of the roles the village names to consent, and the advisers it names (shared/proposalAskedRoles.ts).
     const k = await known(pool);
-    const asked = await circleAsksFor(pool, p.body, userId, (id) => k.posted.get(id)?.circleId ?? null, roleIdsOf(stringVar(ROLE_PROPOSAL_CONSENT_ROLES_KEY)));
+    const asked = await circleAsksFor(pool, p.body, userId, (id) => k.posted.get(id)?.circleId ?? null, await consentRolesFrom(pool, roleIdsOf(stringVar(ROLE_PROPOSAL_CONSENT_ROLES_KEY))));
     const advisers = await advisersFor(pool, roleIdsOf(stringVar(ROLE_PROPOSAL_ADVISE_ROLES_KEY)), userId, asked);
     const closesAt = consentClosesAt(at, tz());
     const out = await applyDoor(
@@ -918,7 +919,7 @@ export function register(app: Express, deps: Deps): void {
     if (!p) return res.status(404).json({ error: "not_asked", message: CONSENT_WORDS.notAsked });
     const k = await known(pool);
     const out = await answerConsent(
-      { pool, notify, timeZone: tz(), sessionsOn: (deps.sessionsOn ?? (() => effectiveLifecycle("sessions") !== "off"))(), now: now() },
+      { pool, notify, timeZone: tz(), sessionsOn: (deps.sessionsOn ?? (() => effectiveLifecycle("sessions") !== "off"))(), now: now(), minYes: numberVar(ROLE_PROPOSAL_MIN_CONSENTS_KEY) },
       p,
       userId,
       namesOf(p.body, k),
@@ -927,7 +928,7 @@ export function register(app: Express, deps: Deps): void {
     if (!out.ok) return res.status(out.status).json({ error: out.error, ...(out.field ? { field: out.field } : {}) });
     const asks = (await store.asksFor(pool, [p.id])).get(p.id) ?? [];
     const askRoles = await askRolesFor(pool, asks);
-    res.json({ answer: out.answer, carried: out.carried, carriedWords: out.carriedWords, consent: readableConsent(consentView(asks, now(), tz(), userId, askRoles), asks, userId, askRoles, p.userId === userId) });
+    res.json({ answer: out.answer, carried: out.carried, carriedWords: out.carriedWords, consent: readableConsent(consentView(asks, now(), tz(), userId, askRoles, numberVar(ROLE_PROPOSAL_MIN_CONSENTS_KEY)), asks, userId, askRoles, p.userId === userId) });
   });
 
   // ── An adviser advises (shared/proposalAskedRoles.ts) ─────────────────────

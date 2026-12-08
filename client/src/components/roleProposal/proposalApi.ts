@@ -95,6 +95,8 @@ export interface NewRoleOut {
 
 export interface ConsentOut {
   state: ConsentState;
+  /** The village's minimum of yeses when it sets one, else null or absent: today's rule (shared/proposalAskedRoles.ts). */
+  needs?: number | null;
   words: string;
   closesAt: string | null;
   closesOn: string | null;

@@ -84,6 +84,8 @@ import {
 import { applicationsInSeason, readApplications, type StoredApplication } from "../repos/seatApplications";
 import { asksFor, proposalsForApplications } from "../repos/roleProposals";
 import { consentView } from "../lib/roleProposals";
+import { numberVar } from "../lib/variables";
+import { ROLE_PROPOSAL_MIN_CONSENTS_KEY } from "../../shared/proposalAskedRoles";
 import type { ConsentState } from "../../shared/roleProposalConsent";
 
 /** Where a role proposal's consent stands, on the village page: counts and a state, never a name or a reason. */
@@ -286,7 +288,7 @@ export function register(app: Express, deps: Deps): void {
     if (!proposals.size) return out;
     const asks = await asksFor(pool, Array.from(proposals.values()).map((p) => p.id));
     for (const [appId, p] of Array.from(proposals.entries())) {
-      const v = consentView(asks.get(p.id) ?? [], at, tz, null);
+      const v = consentView(asks.get(p.id) ?? [], at, tz, null, undefined, numberVar(ROLE_PROPOSAL_MIN_CONSENTS_KEY));
       out.set(appId, { state: v.state, words: v.words, asked: v.asked, consented: v.consented, objected: v.objected, closesOn: v.closesOn });
     }
     return out;

@@ -86,3 +86,9 @@ msgstr "Enviar consejo"
 msgctxt "season roster, a role proposal's consent counts"
 msgid "{consented} of {asked} consented, {objected} objected"
 msgstr "{consented} de {asked} dieron su consentimiento, {objected} objetaron"
+
+# needs-native-review: a village's minimum of yeses on a role proposal, 7 Dec 2026
+#: client/src/components/roleProposal/consentWords.ts
+msgctxt "circle consent: openNeeds"
+msgid "The circle is asked to consent or object. It is consented once {n} say yes and nobody objects."
+msgstr "Se pide al círculo que dé su consentimiento u objete. Queda consentida cuando {n} dicen que sí y nadie objeta."

@@ -42,7 +42,7 @@ import { emptyBody } from "../../shared/roleProposals";
 import { harness, HOLDER, OWNER, P, PEOPLE, READER, SEASONS } from "../testkit/roleProposalHarness";
 import { pathFactsFor, type PathEnv } from "../lib/pathFacts";
 import { loadVariables } from "../lib/variables";
-import { ROLE_PROPOSAL_ADVISE_ROLES_KEY, ROLE_PROPOSAL_CONSENT_ROLES_KEY } from "../../shared/proposalAskedRoles";
+import { ROLE_PROPOSAL_ADVISE_ROLES_KEY, ROLE_PROPOSAL_CONSENT_ROLES_KEY, ROLE_PROPOSAL_MIN_CONSENTS_KEY } from "../../shared/proposalAskedRoles";
 
 const FOURTH = "u-four";
 const configured = testDbConfigured();
@@ -349,6 +349,50 @@ describe.skipIf(!configured)("the circle consents to a role proposal, on a real 
       expect((await h.call("POST", `/api/governance/role-applications/${s.applicationId}/advice`, { text: "Late." })).status).toBe(409);
     } finally {
       await q("DELETE FROM game_variables WHERE config_key IN (?, ?)", [ROLE_PROPOSAL_CONSENT_ROLES_KEY, ROLE_PROPOSAL_ADVISE_ROLES_KEY]);
+      await loadVariables(pool);
+    }
+  });
+
+  it("the anchor circle with a minimum of two yeses: consented at once by two, blocked by any no, open past the old window", async () => {
+    // Five seated in the anchor circle; the proposer is one of them.
+    const mine = await role("Hearth Keeper", "c-people", [OWNER]);
+    await role("Record Keeper", "c-people", [READER]);
+    await role("Ledger Keeper", "c-people", [FOURTH]);
+    await role("Gate Keeper", "c-people", [HOLDER]);
+    await q("UPDATE circles SET is_anchor = 1 WHERE id = 'c-people'");
+    const setDial = (key: string, value: string) =>
+      q("INSERT INTO game_variables (config_key, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [key, value]);
+    await setDial(ROLE_PROPOSAL_CONSENT_ROLES_KEY, "anchor");
+    await setDial(ROLE_PROPOSAL_MIN_CONSENTS_KEY, "2");
+    await loadVariables(pool);
+    try {
+      // 1 yes: open, and still open with the old window long past; the proposer is never asked.
+      const s = await submit(OWNER, [mine]);
+      const asked = await q("SELECT user_id FROM role_proposal_asks WHERE proposal_id = ? ORDER BY user_id", [s.proposalId]);
+      expect(asked.map((a: any) => a.user_id).sort()).toEqual([FOURTH, HOLDER, READER].sort());
+      expect((await answer(OWNER, s.applicationId, { answer: "consent" })).body.error).toBe(CONSENT_WORDS.notAsked);
+      expect((await answer(READER, s.applicationId, { answer: "consent" })).status).toBe(200);
+      await closeWindow(s.proposalId);
+      const one = (await page(s.applicationId)).proposal.consent;
+      expect(one).toMatchObject({ state: "open", needs: 2, consented: 1, closesOn: null });
+      expect(one.words).toBe(CONSENT_WORDS.openNeeds(2));
+      // The second yes, after the old window: consented at once, with one asked still silent.
+      expect((await answer(FOURTH, s.applicationId, { answer: "consent" })).status).toBe(200);
+      expect((await page(s.applicationId)).proposal.consent).toMatchObject({ state: "consented", consented: 2, asked: 3 });
+      h.as(OWNER);
+      await h.call("POST", `/api/governance/role-applications/${s.applicationId}/withdraw`);
+
+      // 2 yes and 1 no: not consented.
+      const t = await submit(OWNER, [mine]);
+      expect((await answer(READER, t.applicationId, { answer: "consent" })).status).toBe(200);
+      expect((await answer(HOLDER, t.applicationId, { answer: "object", reason: "Two roles is enough for one season." })).status).toBe(200);
+      expect((await answer(FOURTH, t.applicationId, { answer: "consent" })).status).toBe(200);
+      expect((await page(t.applicationId)).proposal.consent).toMatchObject({ state: "objected", consented: 2, objected: 1 });
+      h.as(OWNER);
+      await h.call("POST", `/api/governance/role-applications/${t.applicationId}/withdraw`);
+    } finally {
+      await q("DELETE FROM game_variables WHERE config_key IN (?, ?)", [ROLE_PROPOSAL_CONSENT_ROLES_KEY, ROLE_PROPOSAL_MIN_CONSENTS_KEY]);
+      await q("UPDATE circles SET is_anchor = 0 WHERE id = 'c-people'");
       await loadVariables(pool);
     }
   });

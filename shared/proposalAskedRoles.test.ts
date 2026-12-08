@@ -6,10 +6,12 @@ import {
   parseAdvice,
   ROLE_PROPOSAL_ADVISE_ROLES_KEY,
   ROLE_PROPOSAL_CONSENT_ROLES_KEY,
+  ROLE_PROPOSAL_MIN_CONSENTS_KEY,
   roleIdsOf,
   type Holding,
 } from "./proposalAskedRoles";
 import { validateVariable, VARIABLES_BY_KEY } from "./gameVariables";
+import { consentState, consentStateWords, CONSENT_WORDS } from "./roleProposalConsent";
 
 // Three consenting roles held by three people, one of whom holds three of them, and one advising role.
 const H: Holding[] = [
@@ -78,5 +80,38 @@ describe("who a role proposal asks, by role", () => {
       expect(validateVariable(def!, "r-a, r-b")).toBeNull();
       expect(validateVariable(def!, "r-a; drop")).toMatch(/is not a role id/);
     }
+  });
+});
+
+describe("a village's minimum of yeses (the lead, 7 Dec 2026)", () => {
+  const T0 = new Date("2026-12-14T15:00:00Z");
+  const CLOSED = new Date("2026-12-16T15:00:00Z"); // the 2 business days long past by the meeting
+  const LATER = new Date("2026-12-22T15:00:00Z");
+  const ask = (answer: "consent" | "object" | null) => ({ answer, closesAt: CLOSED });
+  const five = (...answers: Array<"consent" | "object" | null>) => [...answers, ...Array(5 - answers.length).fill(null)].map(ask);
+
+  it("2 yes and 0 no: consented at once, with three asked still silent", () => {
+    expect(consentState(five("consent", "consent"), T0, 2)).toBe("consented");
+  });
+  it("2 yes and 1 no: not consented; an objection blocks", () => {
+    expect(consentState(five("consent", "consent", "object"), T0, 2)).toBe("objected");
+  });
+  it("1 yes: still open, before and after the old window; silence never counts", () => {
+    expect(consentState(five("consent"), T0, 2)).toBe("open");
+    expect(consentState(five("consent"), LATER, 2)).toBe("open");
+    expect(consentState(five(), LATER, 2)).toBe("open");
+  });
+  it("control, today's rule (0): one yes and the window closed consents", () => {
+    expect(consentState(five("consent"), LATER, 0)).toBe("consented");
+    expect(consentState(five("consent"), LATER)).toBe("consented");
+  });
+  it("names the yeses and no day while open", () => {
+    expect(consentStateWords("open", "2026-12-16", 2)).toBe(CONSENT_WORDS.openNeeds(2));
+    expect(CONSENT_WORDS.openNeeds(2)).toBe("The circle is asked to consent or object. It is consented once 2 say yes and nobody objects.");
+  });
+  it("the minimum is a registered whole number, 0 by default", () => {
+    const def = VARIABLES_BY_KEY[ROLE_PROPOSAL_MIN_CONSENTS_KEY];
+    expect(def?.type).toBe("integer");
+    expect(def?.default).toBe("0");
   });
 });

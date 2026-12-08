@@ -162,7 +162,7 @@ import { asksFor, proposalsForApplications, setDecidedWords, type StoredAsk, typ
 import { changesRoles } from "../../shared/roleProposals";
 import { CONSENT_WORDS, consentState } from "../../shared/roleProposalConsent";
 import { adviceFor, applyProposalChanges, askRolesFor, consentAsksWaitingOn, consentView, readableConsent, decisionFor, holdsAdvisingRole, type AskRoles } from "../lib/roleProposals";
-import { ROLE_PROPOSAL_ADVISE_ROLES_KEY, roleIdsOf } from "../../shared/proposalAskedRoles";
+import { ROLE_PROPOSAL_ADVISE_ROLES_KEY, ROLE_PROPOSAL_MIN_CONSENTS_KEY, roleIdsOf } from "../../shared/proposalAskedRoles";
 import { revertDraft } from "../lib/orgDrafts";
 import { groupApplications, groupingContext, PAST_SEATING_WORDS } from "../../shared/applicationGroups";
 import { registerJob } from "../lib/scheduler";
@@ -509,7 +509,7 @@ export function register(app: Express, deps: Deps): void {
         ? {
             id: proposal.id,
             changesRoles: changes,
-            consent: answersCloseWith(readableConsent(consentView(asks, new Date(), tz, viewerId, askRoles), asks, viewerId, askRoles, isCandidate), awaiting),
+            consent: answersCloseWith(readableConsent(consentView(asks, new Date(), tz, viewerId, askRoles, numberVar(ROLE_PROPOSAL_MIN_CONSENTS_KEY)), asks, viewerId, askRoles, isCandidate), awaiting),
             decided: proposal.decidedWords,
             // The advice (never counted toward consent): to the people who read about them and the candidate, on the one read.
             advice: !known && (aboutThem || isCandidate) ? await adviceFor(pool, proposal.id, roleIdsOf(stringVar(ROLE_PROPOSAL_ADVISE_ROLES_KEY)), tz) : null,
@@ -1024,7 +1024,7 @@ export function register(app: Express, deps: Deps): void {
       raisedWithYou: await tensionsWaitingOn(viewerId),
       // Role proposals the reader's circle is asked about and they have not answered (role proposals PR B).
       toConsent: await consentAsksWaitingOn(
-        { pool, allMembers: () => members.all(), firstName, timezone: seatCalendar().timezone || "UTC", now: new Date() },
+        { pool, allMembers: () => members.all(), firstName, timezone: seatCalendar().timezone || "UTC", now: new Date(), minYes: numberVar(ROLE_PROPOSAL_MIN_CONSENTS_KEY) },
         viewerId,
       ),
       // Proposals from somebody with no account yet: asked of the reader's circle, or the reader's to decide (open proposals part B).
@@ -1224,7 +1224,7 @@ export function register(app: Express, deps: Deps): void {
     if (textId) await settleText(settleDeps, textId);
     let decided: string | null = null;
     if (proposal && outcome.kind !== "cannot") {
-      const state = consentState((await asksFor(pool, [proposal.id])).get(proposal.id) ?? [], now);
+      const state = consentState((await asksFor(pool, [proposal.id])).get(proposal.id) ?? [], now, numberVar(ROLE_PROPOSAL_MIN_CONSENTS_KEY));
       decided = decisionFor(state, now, tz, welcoming ? welcoming.roleName : (carrying.find((r) => r.id === seatedIn)?.name ?? null));
       await setDecidedWords(pool, proposal.id, decided);
     }
