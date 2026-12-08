@@ -1539,3 +1539,55 @@ describe("a vote is for one role application (the lead, 8 Dec 2026, 2.2)", () =>
     expect(cy.querySelector("[data-gate-vote-for]")).toBeNull();
   });
 });
+
+describe("votes are hard to mis-tap (the lead, 8 Dec 2026, 2.3)", () => {
+  it("says what was recorded after a press, and Undo puts back exactly the vote from before (a down that was meant up)", async () => {
+    // Cy (op-p3, Operations Steward) already has this reader's Up.
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: { "op-p3": { rank: 0, mine: "none", comments: 0, roles: { "r-ops": { rank: 1, mine: "up" } } } } });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const cy = () => container.querySelector('[data-gate-role-section="Operations Steward"] [data-gate-card="op-p3"]') as HTMLElement;
+    // The vote given is ticked; the other is not.
+    expect(cy().querySelector('[data-gate-vote="up"]')?.textContent).toContain("✓");
+    expect(cy().querySelector('[data-gate-vote="down"]')?.textContent).not.toContain("✓");
+    await act(async () => {
+      fireEvent.click(cy().querySelector('[data-gate-vote="down"]') as HTMLElement);
+    });
+    await waitFor(() => expect(cy().querySelector("[data-gate-vote-said]")?.textContent).toContain("Your vote: Down."));
+    await act(async () => {
+      fireEvent.click(cy().querySelector("[data-gate-vote-undo]") as HTMLElement);
+    });
+    await waitFor(() =>
+      expect(posts).toEqual([
+        { url: "/api/admin/gate-cards/op-p3/vote", body: { vote: "down", role: "r-ops" } },
+        { url: "/api/admin/gate-cards/op-p3/vote", body: { vote: "up", role: "r-ops" } },
+      ]),
+    );
+    await waitFor(() => expect(cy().querySelector("[data-gate-vote-said]")).toBeNull());
+    expect(cy().querySelector("[data-gate-live]")?.textContent ?? cy().textContent).toContain("Undone. Your vote is as it was.");
+  });
+
+  it("taking a vote back says so, and Undo gives it back", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: { "op-p3": { rank: 0, mine: "none", comments: 0, roles: { "r-ops": { rank: 1, mine: "up" } } } } });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const cy = () => container.querySelector('[data-gate-role-section="Operations Steward"] [data-gate-card="op-p3"]') as HTMLElement;
+    await act(async () => {
+      fireEvent.click(cy().querySelector('[data-gate-vote="up"]') as HTMLElement);
+    });
+    await waitFor(() => expect(cy().querySelector("[data-gate-vote-said]")?.textContent).toContain("Your vote is taken back."));
+    await act(async () => {
+      fireEvent.click(cy().querySelector("[data-gate-vote-undo]") as HTMLElement);
+    });
+    await waitFor(() => expect(posts.map((p) => (p.body as { vote: string }).vote)).toEqual(["none", "up"]));
+  });
+
+  it("names nobody: the card's votes say no voter's name", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: true, cards: { "op-p3": { rank: 1, mine: "none", up: 2, down: 0, comments: 0 } } });
+    const { container } = render(<Board token="t" />);
+    await screen.findByText("Cy Late");
+    const row = container.querySelector('[data-gate-card="op-p3"] [data-gate-vote-role]') as HTMLElement;
+    expect(row.textContent).toContain("2 up, 0 down");
+    expect(row.textContent).not.toMatch(/Mara|Ops|by /);
+  });
+});

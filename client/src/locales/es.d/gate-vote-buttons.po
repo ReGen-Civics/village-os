@@ -1,0 +1,29 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+# needs-native-review: votes hard to mis-tap on the Gate's card, 2026-12-08
+msgctxt "admin gate card, said after Undo on a vote"
+msgid "Undone. Your vote is as it was."
+msgstr "Deshecho. Tu voto quedó como estaba."
+
+# needs-native-review: votes hard to mis-tap on the Gate's card, 2026-12-08
+msgctxt "admin gate card, what was recorded after a vote up"
+msgid "Your vote: Up."
+msgstr "Tu voto: A favor."
+
+# needs-native-review: votes hard to mis-tap on the Gate's card, 2026-12-08
+msgctxt "admin gate card, what was recorded after a vote down"
+msgid "Your vote: Down."
+msgstr "Tu voto: En contra."
+
+# needs-native-review: votes hard to mis-tap on the Gate's card, 2026-12-08
+msgctxt "admin gate card, what was recorded after taking a vote back"
+msgid "Your vote is taken back."
+msgstr "Tu voto quedó retirado."
+
+# needs-native-review: votes hard to mis-tap on the Gate's card, 2026-12-08
+msgctxt "admin gate card, undo the vote just given"
+msgid "Undo"
+msgstr "Deshacer"
