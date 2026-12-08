@@ -15,13 +15,14 @@
  * gets no link: there is no card to open.
  */
 import { Link } from "wouter";
+import { plural, t } from "@lingui/core/macro";
 import type { HealthDot } from "@shared/playerCardHealth";
 
 export const ROLE_HOLDER_WORDS = {
-  health: "How the role is going",
-  seeCard: "See their card",
-  seeCardOf: (name: string) => `See the card of ${name}`,
-  openTensions: (n: number) => (n === 1 ? "1 open tension" : `${n} open tensions`),
+  get health() { return t({ message: "How the role is going", context: "roles page, label above a role's health facts" }); },
+  get seeCard() { return t({ message: "See their card", context: "roles page, link to a holder's player card" }); },
+  seeCardOf: (name: string) => t({ message: `See the card of ${name}`, context: "roles page, link to a holder's player card, read aloud" }),
+  openTensions: (n: number) => t({ message: plural(n, { one: "# open tension", other: "# open tensions" }), context: "roles page, how many tensions are open on a role" }),
 } as const;
 
 interface HealthRow {

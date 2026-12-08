@@ -9,14 +9,27 @@ import { History } from "lucide-react";
 import { lifecycleWords } from "@shared/moduleSwitch";
 import type { HistoryEvent } from "./catalog";
 import { Trans } from "@lingui/react/macro";
+import { t } from "@lingui/core/macro";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en", { year: "numeric", month: "long", day: "numeric" });
 
 export function historySentence(e: HistoryEvent): string {
   const to = lifecycleWords(e.to).toLowerCase();
-  const reach: Record<string, string> = { preview: "in preview", members: "for members", public: "for everyone" };
-  const what = e.to === "off" ? "Turned off" : e.from === "off" ? `Turned on ${reach[e.to] ?? ""}`.trim() : `Moved to ${to}`;
-  return e.ballot ? `${what}, by the village's vote` : e.by ? `${what} by ${e.by}` : what;
+  const reach: Record<string, string> = {
+    preview: t({ message: "in preview", context: "module history, where a module was turned on" }),
+    members: t({ message: "for members", context: "module history, where a module was turned on" }),
+    public: t({ message: "for everyone", context: "module history, where a module was turned on" }),
+  };
+  const reachWords = reach[e.to] ?? "";
+  const what = e.to === "off"
+    ? t({ message: "Turned off", context: "module history, a module was turned off" })
+    : e.from === "off"
+      ? t({ message: `Turned on ${reachWords}`, context: "module history, a module was turned on, with where" }).trim()
+      : t({ message: `Moved to ${to}`, context: "module history, a module moved to another setting" });
+  const by = e.by;
+  return e.ballot
+    ? t({ message: `${what}, by the village's vote`, context: "module history, who did it: a vote" })
+    : by ? t({ message: `${what} by ${by}`, context: "module history, who did it: a person" }) : what;
 }
 
 export default function ModuleHistoryStrip({ events }: { events: HistoryEvent[] }) {

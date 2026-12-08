@@ -58,6 +58,7 @@ import {
 } from "@shared/moduleSwitch";
 import type { ModuleTier } from "@shared/modules";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
 
 export default function ModuleStewardPanel({
   m,
@@ -212,17 +213,17 @@ export default function ModuleStewardPanel({
                 disabled={busy || barred}
                 aria-pressed={lifecycle === lc}
                 onClick={() => press(lc)}
-                title={LIFECYCLE_HINT[lc]}
+                title={i18n._(LIFECYCLE_HINT[lc])}
                 className={`min-h-[44px] px-4 text-sm font-medium ${
                   lifecycle === lc ? "bg-teal-deep text-white" : "bg-white text-gray-700 hover:bg-gray-50"
                 } ${barred ? "opacity-40 cursor-not-allowed" : ""}`}
               >
-                {LIFECYCLE_LABEL[lc]}
+                {i18n._(LIFECYCLE_LABEL[lc])}
               </button>
             );
           })}
         </div>
-        <p className="mt-1.5 text-sm text-gray-600">{LIFECYCLE_HINT[lifecycle]}</p>
+        <p className="mt-1.5 text-sm text-gray-600">{i18n._(LIFECYCLE_HINT[lifecycle])}</p>
         {viewer.launched && !viewer.canSwitch && (
           <p className="mt-1 text-sm text-gray-600">
             <Trans context="ModuleStewardPanel, p">Since the launch, widening this is the village's call. You can still pause it or turn it off, and the village is told.
@@ -256,7 +257,7 @@ export default function ModuleStewardPanel({
 
       {m.demotedBecause?.length > 0 && (
         <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-          Set to {LIFECYCLE_LABEL[lifecycle].toLowerCase()}, and resting as off until{" "}
+          Set to {i18n._(LIFECYCLE_LABEL[lifecycle]).toLowerCase()}, and resting as off until{" "}
           {m.demotedBecause.map((id: string) => names[id] ?? id).join(" and ")} {m.demotedBecause.length === 1 ? "is" : "are"} on again.
         </p>
       )}

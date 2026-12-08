@@ -52,7 +52,7 @@ import { scrollBehavior } from "@/components/natural/scrollBehavior";
 import { ArrowRight, Check, Plus } from "lucide-react";
 import type { PathLadder as PathLadderPayload } from "@shared/pathLadders";
 import PathLadder from "./PathLadder";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 export interface PathTile {
   id: string;
@@ -90,6 +90,7 @@ export default function PathsPanel({
    */
   ladders?: PathLadderPayload[] | null;
 }) {
+  const { t } = useLingui();
   const walked = tiles.filter((t) => claimedIds.includes(t.id)).length;
 
   // THE PATH SLOT's door (config/mobileNav.ts, pathProgressHref): /profile#path-<id>
@@ -187,7 +188,7 @@ export default function PathsPanel({
               </div>
 
               <p className="mt-2 text-sm text-muted-foreground">
-                {claimed ? "You walk this path." : "You don't walk this path."}
+                {claimed ? t({ message: "You walk this path.", context: "profile paths, standing line on a path the member walks" }) : t({ message: "You don't walk this path.", context: "profile paths, standing line on a path the member does not walk" })}
               </p>
 
               {/* Only once the offer has actually ARRIVED. Until then the offer
@@ -218,7 +219,7 @@ export default function PathsPanel({
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-60"
                 >
                   {claimed ? null : <Plus className="h-4 w-4" aria-hidden="true" />}
-                  {busy ? "Saving" : claimed ? "Put this path down" : "Walk this path"}
+                  {busy ? t({ message: "Saving", context: "profile paths, button while a path change saves" }) : claimed ? t({ message: "Put this path down", context: "profile paths, button on a path the member walks" }) : t({ message: "Walk this path", context: "profile paths, button on a path the member does not walk" })}
                 </button>
                 {/* The door this path's own deleted card used to hold. A wouter
                     Link, never a raw anchor: six of those on this page were
@@ -248,7 +249,7 @@ export default function PathsPanel({
         pressed a button and heard nothing either way.
       */}
       <p aria-live="polite" role="status" className="sr-only">
-        {saving ? "Saving your paths." : ""}
+        {saving ? t({ message: "Saving your paths.", context: "profile paths, read aloud while a change saves" }) : ""}
       </p>
       {error ? (
         <p role="alert" className="mt-4 text-sm font-medium text-destructive">

@@ -48,6 +48,9 @@ import { useModule } from "@/modules/ModuleProvider";
 import { useMyGeneKeys } from "@/components/geneKeys/useMyGeneKeys";
 import { memberDoorShown } from "@/lib/brochure";
 import { Trans, useLingui } from "@lingui/react/macro";
+// A value import of the runtime: the build compiles the English of a file that imports it.
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 
 /**
  * The rung whose rule is being admitted. The server names it `ADMISSION_RUNG`
@@ -112,10 +115,6 @@ interface OwnVouches {
  * only an admin adds a seat to the org chart. A door here would lead nowhere,
  * so it waits for the kind that makes it real.
  */
-const QUEST_AFTER = "A steward reads it, and if it goes on the board, they set what it pays.";
-const LETTER_AFTER = "The people who look after joining read it and answer. You get a notice when they do.";
-const HAND_AFTER = "The people who seat roles read your offer and answer. You get a notice when they do.";
-const LINES_AFTER = "Your Gene Keys show how you work best, so the roles and teams we suggest fit you.";
 
 /** A date the member reads, in their own locale, or nothing if the instant is unreadable. */
 function dayOf(at: string): string {
@@ -142,9 +141,10 @@ export function opensAtMembership(catalogue: readonly ProgressionCapability[] | 
   );
   if (!rows.length) return "";
   const named = rows.slice(0, 3).map((c) => c.label.trim().replace(/^./, (ch) => ch.toLowerCase()));
-  const list = rows.length > 3 ? `${named.join(", ")}, and more` : named.join(", ");
-  const count = rows.length === 1 ? "one power" : `${rows.length} powers`;
-  return `Membership opens ${count} for you here: ${list}.`;
+  const joined = named.join(", ");
+  const list = rows.length > 3 ? i18n._(msg({ message: `${joined}, and more`, context: "start here card, the powers membership opens, more than three" })) : joined;
+  const count = i18n._(msg({ message: plural(rows.length, { one: "one power", other: "# powers" }), context: "start here card, how many powers membership opens" }));
+  return i18n._(msg({ message: `Membership opens ${count} for you here: ${list}.`, context: "start here card, what membership would open" }));
 }
 
 /** `/api/me/vouches`, asked once and only when `ask` is true. Null while unknown or unreadable. */
@@ -184,6 +184,10 @@ export interface StartHereCardProps {
 
 export default function StartHereCard({ ownerId, me, signing, config, catalogue }: StartHereCardProps) {
   const { t } = useLingui();
+  const questAfter = t({ message: "A steward reads it, and if it goes on the board, they set what it pays.", context: "start here card, what happens after a quest is proposed" });
+  const letterAfter = t({ message: "The people who look after joining read it and answer. You get a notice when they do.", context: "start here card, what happens after the letter is signed" });
+  const handAfter = t({ message: "The people who seat roles read your offer and answer. You get a notice when they do.", context: "start here card, what happens after a role proposal" });
+  const linesAfter = t({ message: "Your Gene Keys show how you work best, so the roles and teams we suggest fit you.", context: "start here card, why to find the Gene Key lines" });
   const { user } = useAuth();
   // The seat card offers a hand only while the map module is on for this
   // reader, read exactly the way Roles.tsx reads it, so this door never leads
@@ -199,7 +203,7 @@ export default function StartHereCard({ ownerId, me, signing, config, catalogue 
 
   if (!isOwner || !me || admitted === null) return null;
 
-  const questDoor: Door = { href: "/propose-quest", label: "Propose a quest", after: QUEST_AFTER };
+  const questDoor: Door = { href: "/propose-quest", label: t({ message: "Propose a quest", context: "start here card, door to propose a quest" }), after: questAfter };
 
   let step: string;
   let lines: string[] = [];
@@ -207,10 +211,10 @@ export default function StartHereCard({ ownerId, me, signing, config, catalogue 
   let others: Door[];
 
   if (admitted) {
-    step = "Bring the village a quest";
-    lines = ["Say what you want to do and what you would need, in a few lines."];
+    step = t({ message: "Bring the village a quest", context: "start here card, the next step for a member" });
+    lines = [t({ message: "Say what you want to do and what you would need, in a few lines.", context: "start here card, what to write in a quest" })];
     primary = questDoor;
-    others = handsOpen ? [{ href: "/roles", label: "Make a proposal for a role", after: HAND_AFTER }] : [];
+    others = handsOpen ? [{ href: "/roles", label: t({ message: "Make a proposal for a role", context: "start here card, door to propose for a role" }), after: handAfter }] : [];
   } else {
     // Which door a guest has, and whether they already went through it, are
     // both facts the card waits for. Guessing either one is how a person who
@@ -221,16 +225,16 @@ export default function StartHereCard({ ownerId, me, signing, config, catalogue 
     const commitment = config.project?.commitmentName?.trim() ?? "";
     const letterDoor: Door = {
       href: "/love-letter",
-      label: commitment ? `Sign the ${commitment}` : "Sign to join",
-      after: LETTER_AFTER,
+      label: commitment ? t({ message: `Sign the ${commitment}`, context: "start here card, door to sign the village letter" }) : t({ message: "Sign to join", context: "start here card, door to sign the village letter" }),
+      after: letterAfter,
     };
     const handle = user?.handle?.trim() ?? "";
     const vouchDoor: Door | null =
       vouches && !vouches.off && !vouches.met && handle
         ? {
             href: `/profile/${encodeURIComponent(handle)}`,
-            label: "Open your page",
-            after: `${vouches.sentence} Members who know you can vouch for you there.`,
+            label: t({ message: "Open your page", context: "start here card, door to your own profile page" }),
+            after: t({ message: `${vouches.sentence} Members who know you can vouch for you there.`, context: "start here card, what vouching on your page means" }),
           }
         : null;
 
@@ -238,21 +242,29 @@ export default function StartHereCard({ ownerId, me, signing, config, catalogue 
     // today: the village switching its pages off does not answer the request.
     if (signing && signing.answer !== "left") {
       const day = dayOf(signing.at);
-      const what = commitment ? `the ${commitment}` : "to join";
-      step = signing.answer === "welcomed" ? "The village said yes" : "Your request is with the village";
+      step = signing.answer === "welcomed" ? t({ message: "The village said yes", context: "start here card, the village answered a signed request" }) : t({ message: "Your request is with the village", context: "start here card, a signed request is waiting" });
+      const signed = day
+        ? commitment
+          ? t({ message: `You signed the ${commitment} on ${day}.`, context: "start here card, when the member signed" })
+          : t({ message: `You signed to join on ${day}.`, context: "start here card, when the member signed" })
+        : commitment
+          ? t({ message: `You signed the ${commitment}.`, context: "start here card, the member signed" })
+          : t({ message: "You signed to join.", context: "start here card, the member signed" });
       lines = [
-        day ? `You signed ${what} on ${day}.` : `You signed ${what}.`,
+        signed,
         signing.answer === "welcomed"
-          ? "Your membership shows here the next time this page loads."
-          : "The people who look after joining read it and answer. You get a notice when they do, and this card changes when you are in.",
+          ? t({ message: "Your membership shows here the next time this page loads.", context: "start here card, a welcome that has not loaded yet" })
+          : t({ message: "The people who look after joining read it and answer. You get a notice when they do, and this card changes when you are in.", context: "start here card, a signed request is waiting" }),
       ];
       primary = null;
     } else {
       // The village's own word for a member (Admin, Make This Yours).
       const member = pageVarsFrom(config).member;
-      step = `Become ${articleFor(member)} ${member}`;
+      // The English article ("a", "an") is an English habit; another language words the line without one.
+      const article = (i18n.locale || "en").startsWith("en") ? `${articleFor(member)} ` : "";
+      step = t({ message: `Become ${article}${member}`, context: "start here card, the next step for a guest" });
       if (signing?.answer === "left") {
-        lines.push("The village left your last request where it is for now. You are welcome to ask again.");
+        lines.push(t({ message: "The village left your last request where it is for now. You are welcome to ask again.", context: "start here card, a request the village left" }));
       }
       const opens = opensAtMembership(catalogue);
       if (opens) lines.push(opens);
@@ -263,7 +275,7 @@ export default function StartHereCard({ ownerId, me, signing, config, catalogue 
     others = [...(vouchDoor && primary !== vouchDoor ? [vouchDoor] : []), questDoor];
   }
   // Last among the other doors: a member may skip Gene Keys, so this door never stands above a step of the game.
-  if (linesOn && myLines === null) others = [...others, { href: "/profile/gene-keys", label: "Find your Gene Key lines", after: LINES_AFTER }];
+  if (linesOn && myLines === null) others = [...others, { href: "/profile/gene-keys", label: t({ message: "Find your Gene Key lines", context: "start here card, door to the Gene Keys" }), after: linesAfter }];
 
   return (
     <section
