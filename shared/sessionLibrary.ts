@@ -67,7 +67,7 @@ import {
   isItemAim,
   type ItemAim,
 } from "./sessions";
-import { maySettleRoomItem, roomRights } from "./capabilities";
+import { mayDismissRoomItem, maySettleRoomItem, roomRights } from "./capabilities";
 import { circleWords } from "./sessionTasks";
 import { readRhythmKey } from "./sessionRhythm";
 
@@ -319,6 +319,8 @@ export interface LibraryCard {
   resolution?: string | null;
   /** Resolve or dismiss it here: only on an open room's own list (GET /api/sessions/:id/library). */
   canSettle?: boolean;
+  /** Dismiss it here: as `canSettle`, except an item for no circle, which only whoever brought it dismisses (QA finding 39). */
+  canDismiss?: boolean;
 }
 
 export interface LibraryPayload {
@@ -472,6 +474,20 @@ export function maySettleIn(
   if (!mayTakeInto(item, viewer, room.circleId)) return false;
   // Who settles is the gate's rule (shared/capabilities.ts, `maySettleRoomItem`); whether the item fits the room is ours.
   return maySettleRoomItem(roomRights(room, viewer), brought(item, viewer));
+}
+
+/**
+ * May this person dismiss a waiting item from this open room (QA finding 39): `maySettleIn`, and the gate's dismiss rule
+ * (`mayDismissRoomItem`). An item that waits is on no session's agenda, so an item for no circle is dismissed here only
+ * by whoever brought it.
+ */
+export function mayDismissIn(
+  item: LibrarySubject,
+  viewer: LibraryViewer,
+  room: { circleId: string | null; facilitatorNo: number; secretaryNo: number | null },
+): boolean {
+  if (!maySettleIn(item, viewer, room)) return false;
+  return mayDismissRoomItem(roomRights(room, viewer), { broughtIt: brought(item, viewer), hasCircle: item.circleId != null, onThisAgenda: item.status === "on_agenda" });
 }
 
 /**

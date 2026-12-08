@@ -42,6 +42,24 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
+## 1.4.71 (2026-12-08)
+
+### What changed for your village
+
+- **The Live Sessions room reads in Spanish.** Stage names, the next-step bar, building the agenda, the add form and its words, and dates in the page's own language. The new Spanish is marked for a native speaker's review.
+- **An agenda item with no circle is dismissed only by whoever added it.** The host of a session that has the item on its agenda may dismiss it there too. A facilitator of another room, a secretary or an admin can no longer dismiss it for the whole village. Resolve is unchanged.
+- **A minimum of yeses no round can reach is refused.** When the season proposal's minimum yeses is higher than the number of people holding the roles asked, the setting is refused and the page says why, so no proposal is left open for ever.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.70 is safe.
+
+---
+
 ## 1.4.70 (2026-12-08)
 
 ### What changed for your village

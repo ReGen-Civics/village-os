@@ -34,26 +34,28 @@ import GrowingText from "./GrowingText";
 import { BTN_DANGER, BTN_QUIET, BTN_SECONDARY, CARD, CHIP, EYEBROW, H3, HINT, LABEL, type StageProps } from "./roomUi";
 import { useRoomWords } from "@/components/sessions/roomWords";
 import { AIM_DEFS, LIBRARY_COPY, broughtFor } from "./libraryCopy";
+import { formatDate } from "@/i18n/format";
 
 /** How often a screen on the agenda stage reads the library again while its tab is in front. */
 export const LIBRARY_REREAD_MS = 15_000;
 
 /** "14 October", in the reader's own locale. */
-function shortDay(iso: string): string {
+export function shortDay(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { day: "numeric", month: "long" });
+  return Number.isNaN(d.getTime()) ? "" : formatDate(d, { day: "numeric", month: "long" });
 }
 
 /** A YYYY-MM-DD day as "14 December", read as that calendar day wherever the reader is. */
-function dayWords(day: string): string {
+export function dayWords(day: string): string {
   const d = new Date(`${day}T12:00:00Z`);
-  return Number.isNaN(d.getTime()) ? day : d.toLocaleDateString(undefined, { day: "numeric", month: "long", timeZone: "UTC" });
+  return Number.isNaN(d.getTime()) ? day : formatDate(d, { day: "numeric", month: "long", timeZone: "UTC" });
 }
 
 /**
  * Resolve or dismiss, on one row (0460, the lead, 7 Dec 2026). Each asks once, inline: Resolve opens one short line
  * for the record, Dismiss asks whether. Only for the room's hosts, whoever brought it, and admins (`canSettle`), and only
- * once they have joined the room, as Add.
+ * once they have joined the room, as Add. Dismiss shows only where `canDismiss` says so: an item for no circle is
+ * dismissed only by whoever brought it (QA finding 39).
  */
 function SettleControls({ card, busy, onSettle }: { card: LibraryCard; busy: boolean; onSettle: (input: SettleInput) => Promise<boolean> }) {
   const [mode, setMode] = useState<"resolve" | "dismiss" | null>(null);
@@ -122,9 +124,11 @@ function SettleControls({ card, busy, onSettle }: { card: LibraryCard; busy: boo
       <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => setMode("resolve")}>
         {LIBRARY_COPY.resolve}
       </button>
-      <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => setMode("dismiss")}>
-        {LIBRARY_COPY.dismiss}
-      </button>
+      {card.canDismiss && (
+        <button type="button" className={BTN_QUIET} disabled={busy} onClick={() => setMode("dismiss")}>
+          {LIBRARY_COPY.dismiss}
+        </button>
+      )}
     </div>
   );
 }

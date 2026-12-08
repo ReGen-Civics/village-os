@@ -39,7 +39,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
 import { m } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
-import { SESSION_DISCARD_COPY, STAGE_DEFS, type SessionStage } from "@shared/sessions";
+import { type SessionStage } from "@shared/sessions";
+import { stageDefs, useDiscardWords, useStageDefs } from "@/components/sessions/roomStageWords";
 import Layout from "@/components/Layout";
 import BreathingLoader from "@/components/natural/BreathingLoader";
 import { useReducedMotion } from "@/components/natural/useReducedMotion";
@@ -96,6 +97,8 @@ function Notice({ children, busy = false }: { children: string; busy?: boolean }
 export default function SessionRoom() {
   const SC = useSessionWords();
   const RC = useRoomWords();
+  const STAGE_DEFS = useStageDefs();
+  const SESSION_DISCARD_COPY = useDiscardWords();
   const params = useParams<{ id: string }>();
   const id = roomId(params.id);
   const { user } = useAuth();
@@ -139,7 +142,7 @@ export default function SessionRoom() {
     const prev = lastStage.current;
     lastStage.current = liveStage;
     if (prev == null || prev === liveStage) return;
-    setMoved(RC.roomMovedTo(STAGE_DEFS[liveStage].title));
+    setMoved(RC.roomMovedTo(stageDefs()[liveStage].title));
     if (browsing != null) return;
     const at = document.activeElement;
     if (!at || at === document.body || !at.isConnected) stageHeading.current?.focus();

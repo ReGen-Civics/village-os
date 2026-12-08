@@ -195,7 +195,7 @@ describe("the room's card in the agenda stage", () => {
   // 0460, the lead, 7 Dec 2026: "show which library items are suggested for this meeting, with two buttons on each".
   it("offers the room's hosts Resolve and Dismiss on an item, and nobody else", async () => {
     offered = [
-      card({ id: 41, title: "Ratify the new hire policies", canSettle: true, outcomeWanted: "The circle consents", neededBy: "2026-12-14", alsoCircles: [{ id: "kitchen", name: "Kitchen circle" }] }),
+      card({ id: 41, title: "Ratify the new hire policies", canSettle: true, canDismiss: true, outcomeWanted: "The circle consents", neededBy: "2026-12-14", alsoCircles: [{ id: "kitchen", name: "Kitchen circle" }] }),
       card({ id: 42, title: "Tool shed lock", canSettle: false }),
     ];
     render(<RoomBrought view={makeView()} actions={doors()} />);
@@ -231,6 +231,16 @@ describe("the room's card in the agenda stage", () => {
     expect(within(row).queryByRole("button", { name: LIBRARY_COPY.dismiss })).toBeNull();
   });
 
+  // QA finding 39 (the lead, 8 Dec 2026): a room's host may resolve an item for no circle, and only whoever added it dismisses it.
+  it("offers Dismiss only where the room's list says this person may dismiss", async () => {
+    offered = [card({ id: 44, title: "Village potluck date", circleId: null, canSettle: true, canDismiss: false })];
+    render(<RoomBrought view={makeView()} actions={doors()} />);
+    const section = await screen.findByRole("region", { name: broughtFor("Water") });
+    const row = within(section).getByText("Village potluck date").closest("li")!;
+    expect(within(row).getByRole("button", { name: LIBRARY_COPY.resolve })).toBeInTheDocument();
+    expect(within(row).queryByRole("button", { name: LIBRARY_COPY.dismiss })).toBeNull();
+  });
+
   // Seen in the 1440 screenshot (8 Dec 2026): an item with no other circles drew a bare "0" under its title.
   it("draws no stray number for an item with no other circles and no date", async () => {
     offered = [card({ id: 71, title: "Water tank repair budget", alsoCircles: [], neededBy: null })];
@@ -244,7 +254,7 @@ describe("the room's card in the agenda stage", () => {
   });
 
   it("asks once before it dismisses", async () => {
-    offered = [card({ id: 51, title: "Paint the gate", canSettle: true })];
+    offered = [card({ id: 51, title: "Paint the gate", canSettle: true, canDismiss: true })];
     render(<RoomBrought view={makeView()} actions={doors()} />);
     const row = (await screen.findByText("Paint the gate")).closest("li")!;
     fireEvent.click(within(row).getByRole("button", { name: LIBRARY_COPY.dismiss }));

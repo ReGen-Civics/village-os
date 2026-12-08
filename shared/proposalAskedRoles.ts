@@ -31,6 +31,33 @@ export const ROLE_PROPOSAL_ADVISE_ROLES_KEY = "org.role_proposal_advise_roles";
  * meeting (shared/roleProposalConsent.ts `consentState`).
  */
 export const ROLE_PROPOSAL_MIN_CONSENTS_KEY = "org.role_proposal_min_consents";
+/**
+ * WHY A MINIMUM OF YESES CANNOT BE STORED, or null when it can (the lead, 8 Dec 2026: "when a role proposal's minimum
+ * yeses is set higher than the number of people asked, the settings page refuses the number and says why"). PURE.
+ *
+ * `asked` is the most people a round can ask now: the distinct live holders of the consenting roles (`byRole`), or,
+ * with that dial blank, of every role seated in a circle, since a round asks the circles its proposed roles sit in. A
+ * minimum above it is a round that can never be consented. 0 stays allowed (today's rule), and so does any number
+ * while nobody is asked at all: such a round has nobody to answer whatever the minimum says, and refusing would only
+ * stop a village setting the number before it seats anybody. A value that is not a whole number is left to the
+ * variable's own validation. The sentences are written at the dial write (server/lib/dialWrite.ts), one code each,
+ * so the client's words (client/src/lib/serverWords/families/dial.ts) can be held to them.
+ */
+export type MinYesesRefusal = "roles" | "rolesOne" | "circle" | "circleOne";
+
+/** The whole number a minimum of yeses asks for, or null when it asks for none (0, blank, or not a whole number). PURE. */
+export function minYesesWanted(value: unknown): number | null {
+  const n = Number(String(value ?? "").trim());
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+export function minYesesAboveAsked(value: unknown, asked: number, byRole: boolean): { kind: MinYesesRefusal; values: { asked: number; value: number } } | null {
+  const n = minYesesWanted(value);
+  if (n === null || asked <= 0 || n <= asked) return null;
+  const kind: MinYesesRefusal = byRole ? (asked === 1 ? "rolesOne" : "roles") : asked === 1 ? "circleOne" : "circle";
+  return { kind, values: { asked, value: n } };
+}
+
 /** The word that names every role seated in the village's anchor circle, in the consenting roles' dial. */
 export const ANCHOR_WORD = "anchor";
 
