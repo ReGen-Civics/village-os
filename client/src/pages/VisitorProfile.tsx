@@ -3,8 +3,8 @@
  * server/routes/visitorProfile.ts).
  *
  * Clearly a visitor's: none of a member's pages, only what this person gave the village and did
- * here. Their details and keep-in-touch answer, their applications (withdraw, or edit, which
- * withdraws it and reopens the form with their answers), the forms they sent, the pages we noted,
+ * here. Their details and keep-in-touch answer, their applications (withdraw, or change it in place
+ * on its own form, every change noted: the lead, 8 Dec 2026), the forms they sent, the pages we noted,
  * a download of all of it, and delete. And the one way further: request an invitation to full
  * membership, which a steward answers in Admin, Portal visitors.
  */
@@ -17,6 +17,7 @@ import { BTN_PRIMARY, BTN_SECONDARY, CARD, CARD_FEATURED, EYEBROW, FIELD, H1, H2
 import { INTERESTS, type Interest } from "@shared/entrance";
 import { DELETE_WORD, INVITE_NOTE_MAX, mayRequestInvite, type VisitorApplication, type VisitorProfile as Profile } from "@shared/visitorProfile";
 import GrowingTextField from "@/components/form/GrowingTextField";
+import { editPath } from "@/components/fireflyPath/applyEdit";
 import MicInput from "@/components/form/MicInput";
 import VisitorAboutYou from "@/components/visitor/VisitorAboutYou";
 
@@ -139,20 +140,6 @@ export default function VisitorProfile() {
     if (r) setNote({ tone: "status", text: t({ message: "Your application is withdrawn.", context: "visitor profile: withdrawn" }) });
   };
 
-  const edit = async (a: VisitorApplication) => {
-    if (
-      !window.confirm(
-        t({
-          message: "Editing withdraws this application and opens the form with your answers, so you can change them and send it again. Any files you attached need attaching again. Go ahead?",
-          context: "visitor profile: confirm editing an application, which withdraws and resubmits",
-        }),
-      )
-    )
-      return;
-    const r = await send(`/api/visitor/me/applications/${encodeURIComponent(a.id)}/edit`, "POST");
-    if (r && typeof r.resume === "string") window.location.assign(r.resume);
-  };
-
   return (
     <Layout>
       <div className={WORLD}>
@@ -248,9 +235,12 @@ export default function VisitorProfile() {
                     )}
                     {a.open && (
                       <div className="flex flex-wrap gap-2">
-                        <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void edit(a)} data-visitor-edit="">
-                          {t({ message: "Edit and send again", context: "visitor profile: edit an application" })}
-                        </button>
+                        {/* Changed in place on its own form, every change noted (the lead, 8 Dec 2026); a confirmed one only. */}
+                        {a.status === "confirmed" && (
+                          <a className={BTN_SECONDARY} href={editPath(a.id)} data-visitor-edit="">
+                            {t({ message: "Change your application", context: "visitor profile: change an application in place" })}
+                          </a>
+                        )}
                         <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void withdraw(a)} data-visitor-withdraw="">
                           {t({ message: "Withdraw", context: "visitor profile: withdraw an application" })}
                         </button>

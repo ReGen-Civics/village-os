@@ -1,0 +1,212 @@
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the note at the top"
+msgid "You are changing the application you sent. Every change you save is noted, and the people reviewing it see what changed."
+msgstr "Está cambiando la solicitud que envió. Cada cambio que guarde queda anotado, y las personas que la revisan ven qué cambió."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the note at the top"
+msgid "You can change it until it goes to the anchor circle. The roles and your email address stay as they are."
+msgstr "Puede cambiarla hasta que pase al círculo ancla. Los roles y su correo electrónico se mantienen como están."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: a conversation becomes a full proposal"
+msgid "You started with a short conversation. Saving here makes it a full proposal, so every step needs its answers."
+msgstr "Empezó con una conversación corta. Al guardar aquí se convierte en una propuesta completa, así que cada paso necesita sus respuestas."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the terms are in a counter-offer"
+msgid "We have made you a counter-offer, so your pay and terms now change through it, on your status page."
+msgstr "Le hicimos una contraoferta, así que su pago y sus condiciones ahora cambian a través de ella, en su página de estado."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: files already sent"
+msgid "Files you sent"
+msgstr "Archivos que envió"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: files already sent"
+msgid "A file you take off is deleted once you save."
+msgstr "Un archivo que quite se borra cuando guarde."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#. placeholder {0}: f.name
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: take a sent file off"
+msgid "Take off {0}"
+msgstr "Quitar {0}"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#. placeholder {0}: f.name
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: keep a sent file after all"
+msgid "Keep {0}"
+msgstr "Conservar {0}"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the voice note already sent"
+msgid "Your voice note"
+msgstr "Su nota de voz"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the voice note already sent"
+msgid "What you record now replaces the voice note you sent, once you save."
+msgstr "Lo que grabe ahora reemplaza la nota de voz que envió, cuando guarde."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the voice note already sent"
+msgid "Your voice note stays with your application. Record again below to replace it."
+msgstr "Su nota de voz se queda con su solicitud. Grabe de nuevo abajo para reemplazarla."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: the voice note already sent"
+msgid "Your voice note will be deleted when you save."
+msgstr "Su nota de voz se borrará cuando guarde."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: take the voice note off"
+msgid "Take off my voice note"
+msgstr "Quitar mi nota de voz"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: keep the voice note after all"
+msgid "Keep my voice note"
+msgstr "Conservar mi nota de voz"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: saved"
+msgid "Your changes are saved"
+msgstr "Sus cambios están guardados"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: saved"
+msgid "What you changed"
+msgstr "Lo que cambió"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: saved"
+msgid "The people reviewing your application see what changed. Your earlier answers are kept in its record."
+msgstr "Las personas que revisan su solicitud ven qué cambió. Sus respuestas anteriores quedan en su registro."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: saved"
+msgid "Back to your application"
+msgstr "Volver a su solicitud"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: saved"
+msgid "Change something else"
+msgstr "Cambiar algo más"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "Your application can no longer be changed here: it has been decided, or it has gone to the anchor circle for review."
+msgstr "Su solicitud ya no se puede cambiar aquí: ya se decidió, o pasó al círculo ancla para su revisión."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "We could not open this application for changes. Open it again from your profile or from the link in your email."
+msgstr "No pudimos abrir esta solicitud para cambiarla. Ábrala de nuevo desde su perfil o desde el enlace en su correo."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "The role you applied for is not open on this form right now, so your application cannot be changed here. It is still with us, and you can still withdraw it."
+msgstr "El rol al que aplicó no está abierto en este formulario ahora, así que su solicitud no se puede cambiar aquí. Sigue con nosotros, y todavía puede retirarla."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "Change your application"
+msgstr "Cambiar su solicitud"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: cannot open"
+msgid "Back to your application"
+msgstr "Volver a su solicitud"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#. placeholder {0}: role.name
+#: client/src/pages/ProposeARole.tsx
+msgctxt "application edit: title"
+msgid "Change your proposal: {0}"
+msgstr "Cambiar su propuesta: {0}"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/EditBits.tsx
+msgctxt "application edit: back"
+msgid "Back to your application"
+msgstr "Volver a su solicitud"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/pages/ProposeARole.tsx
+msgctxt "application edit: the address"
+msgid "Your email address stays as it is. We'll only write to you about this proposal."
+msgstr "Su correo electrónico se mantiene como está. Solo le escribiremos sobre esta propuesta."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/StoneBar.tsx
+msgctxt "application edit: save"
+msgid "Save my changes"
+msgstr "Guardar mis cambios"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/fireflyPath/StoneBar.tsx
+msgctxt "application edit: save"
+msgid "Saving..."
+msgstr "Guardando..."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/openProposal/OwnChanges.tsx
+msgctxt "applicant's status page: change the application"
+msgid "Change your application"
+msgstr "Cambiar su solicitud"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/openProposal/OwnChanges.tsx
+msgctxt "applicant's status page: change the application"
+msgid "Anything on your application can still change: your answers, files, links and voice note. Each change is noted for the people reviewing it."
+msgstr "Todo en su solicitud todavía puede cambiar: sus respuestas, archivos, enlaces y nota de voz. Cada cambio queda anotado para las personas que la revisan."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: the heading, the applicant's own"
+msgid "Your changes"
+msgstr "Sus cambios"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/openProposal/ProposalEdits.tsx
+msgctxt "proposal edits: what this is, the applicant's own"
+msgid "Every save that changed something, newest first, with what each answer said before. The people reviewing your application see this too."
+msgstr "Cada guardado que cambió algo, el más reciente primero, con lo que decía antes cada respuesta. Las personas que revisan su solicitud también lo ven."
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/pages/VisitorProfile.tsx
+msgctxt "visitor profile: change an application in place"
+msgid "Change your application"
+msgstr "Cambiar su solicitud"
+
+# needs-native-review: changing a sent application on its own form, 8 Dec 2026
+#: client/src/components/profile/ApplicationNextCard.tsx
+msgctxt "profile: the applicant's next-step card, change the application in place"
+msgid "Change your application"
+msgstr "Cambiar su solicitud"

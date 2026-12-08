@@ -29,6 +29,8 @@
  * The status doors answer the step, who acts next and by when, by role. The
  * scorecard door answers 404 to the applicant, as to anyone who is not on it.
  */
+import multer from "multer";
+import { PROPOSAL_JSON_MAX_BYTES } from "../../shared/applyLimits";
 import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard } from "../lib/applicantDoorGuard";
 import type { Express } from "express";
 import { kindOfRef, REVIEW_WORDS } from "../../shared/applicationReview";
@@ -67,7 +69,7 @@ import { wordsIn } from "../../shared/applicantWords";
 import { languageOf } from "../lib/applicantLanguage";
 import { applicantOffer, replyOffer } from "../lib/counterOffer";
 import { registerApplicantOnboarding } from "./applicantOnboarding";
-import { applicantStagesOf, bookedByApplicant, editProposal, refineProposal, sendToCircle, withdrawApplication, type EditPlan, type EditRefused } from "../lib/applicantOnboarding";
+import { applicantStagesOf, bookedByApplicant, editProposal, ownAnswersOf, refineProposal, sendToCircle, withdrawApplication, type EditPlan, type EditRefused } from "../lib/applicantOnboarding";
 import type { StoredOpenProposal } from "../repos/openProposals";
 import { emailKeyOf } from "../../shared/comms/address";
 import { REFINE_ERRORS } from "../../shared/proposalRefine";
@@ -158,42 +160,99 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     out.ok ? res.json({ success: true, versions: out.versions }) : res.status(out.status).json({ error: out.error, message: REFINE_ERRORS[out.error] });
   });
 
+  /**
+   * A LONG APPLICATION, as the form sends one past the ordinary JSON limit: the answers as the multipart post's one
+   * field, the files already sent ahead as parts (client/src/components/voice/VoiceInvite.tsx). Read only after the
+   * applicant is proved. Null when the post is not that shape, with the refusal answered.
+   */
+  const longAnswers = (req: any, res: any): Promise<Record<string, unknown> | null> =>
+    new Promise((resolve) => {
+      multer({ limits: { files: 0, fields: 1, fieldSize: PROPOSAL_JSON_MAX_BYTES } }).none()(req, res, (err: unknown) => {
+        let body: unknown = null;
+        try {
+          body = err ? null : JSON.parse(String(req.body?.proposal ?? ""));
+        } catch {
+          body = null;
+        }
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          res.status(400).json({ error: "unreadable", message: "Your changes could not be read. Try saving again." });
+          return resolve(null);
+        }
+        resolve(body as Record<string, unknown>);
+      });
+    });
+
   // ── The applicant edits their whole application (the lead, 8 Dec 2026) ───────────
   /* "Can we change it that they can edit EVERYTHING and this is accessible in their profile - and that any edits are
      noted." (shared/proposalEdits.ts). By the emailed link or a verified visit here; signed in as a member below, under
      the guarded prefix. The body is the form's own answers; a key it does not carry keeps what is kept. */
   const editAnswer = async (req: any, res: any, ref: string) => {
     if (!deps.prepareEdit || !deps.discardEditParts) return res.status(404).json(NOT_HERE);
-    const raw = req.body && typeof req.body === "object" ? (req.body as Record<string, unknown>) : {};
+    const raw = req.is?.("multipart/form-data") ? await longAnswers(req, res) : req.body && typeof req.body === "object" ? (req.body as Record<string, unknown>) : {};
+    if (!raw) return;
     const out = await editProposal(work, ref, (stored) => deps.prepareEdit!(req, raw, stored), (parts) => deps.discardEditParts!(ref, parts));
     if (out.ok) return res.json({ success: true, changed: out.changed, edits: out.edits });
     if (out.answer) return out.answer(res);
     res.status(out.status).json({ error: out.error, ...(out.field ? { field: out.field } : {}), ...(out.message ? { message: out.message } : {}) });
   };
 
-  app.post("/api/application-status/:ref/edit", async (req, res) => {
+  /**
+   * The applicant, by the emailed link or this device's verified visit at the application's own address: the ref when
+   * either proves it, else null with nothing here answered. The same proof for reading their answers and changing them.
+   */
+  const ownByLinkOrVisit = async (req: any, res: any): Promise<string | null> => {
     const ref = refOf(req);
     const token = typeof req.query.token === "string" ? req.query.token.slice(0, TOKEN_MAX) : "";
-    if (await overLimit(`application-edit:${deps.clientIp ? deps.clientIp(req) : "x"}`, 30, 10 * MINUTE)) return res.status(429).json({ error: "too_many", message: EDIT_REFUSALS.too_many });
-    if (!ref || kindOfRef(ref) !== "open") return res.status(404).json(NOT_HERE);
+    if (!ref || kindOfRef(ref) !== "open") {
+      res.status(404).json(NOT_HERE);
+      return null;
+    }
     // The link proves who edits, as it does for the status page; else this device's verified visit at the same address.
     if (token) {
-      if (!(await statusByToken(work, ref, token))) return res.status(404).json(NOT_HERE);
-    } else {
-      const proved = deps.verifiedAddress ? await deps.verifiedAddress(req).catch(() => null) : null;
-      const own = proved ? await store.readOpenProposal(getPool(), ref) : null;
-      if (!proved || !own?.email || emailKeyOf(own.email) !== proved) return res.status(404).json(NOT_HERE);
+      if (!(await statusByToken(work, ref, token))) { res.status(404).json(NOT_HERE); return null; }
+      return ref;
     }
-    await editAnswer(req, res, ref);
+    const proved = deps.verifiedAddress ? await deps.verifiedAddress(req).catch(() => null) : null;
+    const own = proved ? await store.readOpenProposal(getPool(), ref) : null;
+    if (!proved || !own?.email || emailKeyOf(own.email) !== proved) { res.status(404).json(NOT_HERE); return null; }
+    return ref;
+  };
+  /** The applicant signed in, on their own application: the ref, else null with the refusal answered. */
+  const ownSignedIn = async (req: any, res: any, bucket: string, max: number): Promise<string | null> => {
+    const viewer = await authedUser(req);
+    if (!viewer) { res.status(401).json({ error: "auth_required" }); return null; }
+    if (await overLimit(`${bucket}:${String(viewer.id)}`, max, 10 * MINUTE)) { res.status(429).json({ error: "too_many", message: EDIT_REFUSALS.too_many }); return null; }
+    const ref = refOf(req);
+    if (!ref || kindOfRef(ref) !== "open" || !(await isApplicant(work, ref, String(viewer.id)))) { res.status(404).json(NOT_HERE); return null; }
+    return ref;
+  };
+  /** Their own answers for the form to open on, and their own record of edits (OwnAnswers). Never cached. */
+  const answerOwn = async (res: any, ref: string) => {
+    res.setHeader("Cache-Control", "no-store");
+    const own = await ownAnswersOf(work, ref);
+    return own ? res.json({ success: true, ...own }) : res.status(404).json(NOT_HERE);
+  };
+
+  app.post("/api/application-status/:ref/edit", async (req, res) => {
+    if (await overLimit(`application-edit:${deps.clientIp ? deps.clientIp(req) : "x"}`, 30, 10 * MINUTE)) return res.status(429).json({ error: "too_many", message: EDIT_REFUSALS.too_many });
+    const ref = await ownByLinkOrVisit(req, res);
+    if (ref) await editAnswer(req, res, ref);
   });
 
   app.post("/api/governance/applications/:ref/edit", async (req, res) => {
-    const viewer = await authedUser(req);
-    if (!viewer) return res.status(401).json({ error: "auth_required" });
-    if (await overLimit(`application-edit:${String(viewer.id)}`, 30, 10 * MINUTE)) return res.status(429).json({ error: "too_many", message: EDIT_REFUSALS.too_many });
-    const ref = refOf(req);
-    if (!ref || kindOfRef(ref) !== "open" || !(await isApplicant(work, ref, String(viewer.id)))) return res.status(404).json(NOT_HERE);
-    await editAnswer(req, res, ref);
+    const ref = await ownSignedIn(req, res, "application-edit", 30);
+    if (ref) await editAnswer(req, res, ref);
+  });
+
+  app.get("/api/application-status/:ref/answers", async (req, res) => {
+    if (await overLimit(`application-answers:${deps.clientIp ? deps.clientIp(req) : "x"}`, 60, 10 * MINUTE)) return res.status(429).json({ error: "too_many", message: EDIT_REFUSALS.too_many });
+    const ref = await ownByLinkOrVisit(req, res);
+    if (ref) await answerOwn(res, ref);
+  });
+
+  app.get("/api/governance/applications/:ref/answers", async (req, res) => {
+    const ref = await ownSignedIn(req, res, "application-answers", 60);
+    if (ref) await answerOwn(res, ref);
   });
 
   // ── The applicant withdraws (the lead, 27 Nov 2026) ────────────────────────

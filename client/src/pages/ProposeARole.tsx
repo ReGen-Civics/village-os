@@ -45,7 +45,7 @@ import { LimitsAtTop } from "@/components/form/LimitSigns";
 import { attachedBytes, attachmentRoom } from "@/components/openProposal/uploadSize";
 import { sendApplication } from "@/components/openProposal/sendParts";
 import { limitProblems } from "@/components/fireflyPath/limitProblems";
-import { EMPTY_VOICE, useAskBeforeLeaving, VoiceClipsProvider, VoiceInvite, applicationClipLimits, type VoiceClipLimits, type VoiceState } from "@/components/voice/VoiceInvite";
+import { EMPTY_VOICE, useAskBeforeLeaving, VoiceClipsProvider, VoiceInvite, applicationClipLimits, type VoiceState } from "@/components/voice/VoiceInvite";
 import type { PieceSuggestion } from "@/components/roleCard/ShapeTheRole";
 import { MembershipAtApplication, type MembershipChoice } from "@/components/openProposal/MembershipAtApplication";
 import { AttachmentFields, linksToSend } from "@/components/openProposal/ProposalAttachments";
@@ -58,7 +58,7 @@ import { CARD_LIMITS } from "@shared/openProposalCard";
 import { BreathingLoader } from "@/components/natural";
 import { AboutYouFacts, ReferencesBlock, EMPTY_ABOUT_YOU, aboutYouBody, aboutYouOf, aboutYouProblem, placeGaps, type AboutYouValue } from "@/components/openProposal/AboutYou";
 import { civilDayWords } from "@shared/seasonPlans";
-import { termOf, type OpenProposalTerm } from "@shared/openProposalTerm";
+import { termOf } from "@shared/openProposalTerm";
 import { useLingui } from "@lingui/react/macro";
 import { i18n } from "@/i18n/i18n";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -77,9 +77,9 @@ import { useFocusedFieldInView, useKeyboardInset } from "@/lib/keyboardInset";
 import { IKIGAI_KEY, ikigaiFromStored, whyFromIkigai } from "@shared/roleDiscover";
 import { OPEN_AIM_MAX, OPEN_ANONYMISE_DAYS, OPEN_APPLY_ROLES, OPEN_CONFIRM_HOURS, OPEN_WHY_MAX, OPEN_WORDS, SELF_KNOWLEDGE_MAX } from "@shared/openProposals";
 import { addressProblem } from "@shared/comms/address";
-import { foundingSetupOf, type FoundingSetup } from "@shared/foundingApplication";
+import { foundingSetupOf } from "@shared/foundingApplication";
 import TermsEight, { draftTerms, EMPTY_TERMS_STEP, splitBody, splitOfDraft, withCardChoice, type TermsStepValue } from "@/components/governance/TermsEight";
-import { judgeTermsStep, writtenKeys, type TermsWords } from "@shared/termsWords";
+import { judgeTermsStep, writtenKeys } from "@shared/termsWords";
 import { termsRefusal } from "@/components/governance/parsedChecks";
 import { Practicalities, SeasonServes, browserTimeZone, goalsToFirstMoon, type Practical } from "@/components/openProposal/RoleCardBridge";
 import { MoonText } from "@/components/MoonWord";
@@ -101,6 +101,9 @@ import { RememberOnDevice } from "@/components/fireflyPath/RememberOnDevice";
 import { remembersByDefault } from "@/components/fireflyPath/applyRemember";
 import { needsSafetyNet, type SendFailure } from "@/components/fireflyPath/applySendFailure";
 import MicInput from "@/components/form/MicInput";
+import { EditBackLink, EditCannotOpen, EditingNote, KeptFiles, KeptVoice } from "@/components/fireflyPath/EditBits";
+import { useEditSent } from "@/components/fireflyPath/useEditSent";
+import type { FormRole, FormState } from "@/components/fireflyPath/applyFormTypes";
 export { ConfirmProposal } from "@/components/fireflyPath/Thresholds"; // The confirmation link lives with the other threshold; App.tsx and the tests still find it here.
 export { firstUnanswered } from "@/components/fireflyPath/applyPage";
 // Roles added to one application (the lead, 17 Nov 2026): loaded with The terms, off the first view.
@@ -119,29 +122,6 @@ const ResumedNote = lazy(() => import("@/components/fireflyPath/SaveLater").then
 const FIELD = `${LOOK_FIELD} py-3`;
 /** Nothing a season goal does not have: the "serves" list a card sends is at most this long (shared/openProposalCard.ts). */
 const SERVES_MAX = CARD_LIMITS.serves;
-
-interface FormRole {
-  id: string;
-  name: string;
-  circle: string;
-  aim: string | null;
-  accountabilities?: string[];
-  timeCommitment?: string | null;
-  /** The role's suggested wording for the eight settings and the commitment it asks (joining lane PR 3). */
-  terms?: { words?: TermsWords; commitmentPct?: number | null }; commitmentMin?: number | null; payCeiling?: import("@shared/roleCardSections").PayCeiling | null; payShape?: import("@shared/proposalSplit").ShapeShare[]; // the commitment range (Rye, 14 Nov 2026) and the split in force (17 Nov)
-  conversations?: Array<{ role: string; minutes: number; finalApproval?: boolean }>; held?: boolean; stillRecruiting?: boolean;
-  bookingUrl?: string | null;
-  /** A check happens for this role whatever the references say (0370). */
-  alwaysChecked?: boolean;
-  opensLater?: boolean; // opens after the founding team (Rye, 14 Nov 2026): OpensLaterNote
-  comingSoon?: boolean; futureVenture?: boolean; // 16 Nov 2026: StateNote in place of OpensLaterNote
-}
-
-type FormState =
-  | { kind: "loading" }
-  | { kind: "closed"; message: string }
-  | { kind: "open"; village: string; season: { id: string; name: string | null; startsOn: string } | null; term: OpenProposalTerm | null; goals: Array<{ id: string; text: string }>; roles: FormRole[]; setup: FoundingSetup; clips: VoiceClipLimits; lettersTick: string | null }
-  | { kind: "failed" };
 
 /** The form's page: the sheet's night ground, wide enough on a desk for the role beside the step. */
 function Shell({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
@@ -221,6 +201,11 @@ export default function ProposeARole() {
   const keyboard = useKeyboardInset();
   useFocusedFieldInView(formRef);
   const me = useOptionalAuth()?.user ?? null;
+  /** Changing a sent application (the lead, 8 Dec 2026; fireflyPath/useEditSent.tsx): `?edit=<ref>` opens it on its own answers. */
+  const edit = useEditSent(!!me, LAST_STONE);
+  const editing = edit.editing;
+  /** The draft the form opens on: the sent application being changed, else the one a resume link opened. */
+  const resumed = edit.resumed ?? later.opened;
   const { t, i18n } = useLingui();
 
   // Recordings live only on this page until Send (never in the draft), so leaving or reloading asks first.
@@ -250,10 +235,10 @@ export default function ProposeARole() {
 
   // A resume link names its own role: the form opens on it once both have arrived, early when it was applied for early.
   useEffect(() => {
-    const o = later.opened?.opened;
+    const o = resumed?.opened;
     if (form.kind !== "open" || !o || !form.roles.some((r) => r.id === o.roleId) || roleId === o.roleId || draftFor === o.roleId) return;
-    setRoleId(o.roleId); setExtras([]); setGone(false); if (later.opened?.extras.early) setEarly(true);
-  }, [form, later.opened, roleId, draftFor]);
+    setRoleId(o.roleId); setExtras([]); setGone(false); if (resumed?.extras.early) setEarly(true);
+  }, [form, resumed, roleId, draftFor]);
 
   // R-Ikigai answers the person ticked on the draft board become their own words in "Why you", once, and only into an empty field.
   useEffect(() => {
@@ -268,12 +253,13 @@ export default function ProposeARole() {
   // THE SAVED DRAFT, read back once the role is known: the words, the step they were on. Never references or files.
   useEffect(() => {
     if (form.kind !== "open" || !roleId || draftFor === roleId || later.opening) return;
-    const server = later.opened && later.opened.opened.roleId === roleId ? later.opened : null; // a resume link's draft comes before this device's
+    if (editing && !edit.own) return; // a sent application being changed opens only on its own answers
+    const server = resumed && resumed.opened.roleId === roleId ? resumed : null; // a resume link's draft (or the sent one) comes before this device's
     if (!early && !server && form.roles.some((r) => r.id === roleId && r.comingSoon === true)) return; // a coming-soon role's draft is untouched until they apply early
-    const read = server ? { status: "value" as const, value: server.opened.draft } : readStoredJson("local", draftKey(roleId, link));
+    const read = server ? { status: "value" as const, value: server.opened.draft } : editing ? { status: "absent" as const } : readStoredJson("local", draftKey(roleId, link));
     const own = fromDraft(read.status === "value" ? read.value : null, new Date(), LAST_STONE);
     // No draft of its own: what they wrote in an earlier application, with this role's own answers blank (fireflyPath/applyCarry.ts).
-    const stored = own ? null : readCarry(link, roleId, LAST_STONE);
+    const stored = own || editing ? null : readCarry(link, roleId, LAST_STONE);
     const carry = own ? null : (stored ?? (carriedHere.current ? carryAsDraft(carriedHere.current, roleId, new Date(), LAST_STONE) : null));
     // Something this device already keeps reads as ticked, so they see what is kept and can forget it.
     if ((own && !server) || stored) setRemember(true);
@@ -306,7 +292,7 @@ export default function ProposeARole() {
       if (server) { const x = server.extras; setFiles(server.files); setAbout((a) => ({ ...a, references: x.references, consent: x.consent })); setAgreed(x.agreed); setStone(Math.min(LAST_STONE, server.opened.step)); }
     }
     if (!d) setRampUp(false); setTermsStep((s) => withCardChoice(s, window.location.search, form.roles.find((r) => r.id === roleId))); setDraftFor(roleId); // the box starts as remembersByDefault set it (19 Nov 2026); the card's slider and split (17 Nov 2026)
-  }, [form, roleId, link, draftFor, early, later.opening, later.opened]);
+  }, [form, roleId, link, draftFor, early, later.opening, resumed, editing, edit.own]);
 
   /** The draft as toDraft writes it, from what the page holds now. */
   const draftNow = () => toDraft({ step: stone, reached, knowUs, why, name, email, about: { based: about.based, languages: about.languages, story: about.story, location: about.location, experienceYears: about.experienceYears, wouldLive: about.wouldLive }, selfKnowledge, links, aim, items, marks, terms: draftTerms(termsStep), rampUp, practical, pieceSuggestions, extras: extras.map((x) => ({ roleId: x.roleId, terms: draftTerms(x.terms) })) }, new Date());
@@ -322,7 +308,7 @@ export default function ProposeARole() {
 
   // THE DRAFT, saved as they go. Only the fields toDraft names: references, consent, files and agreements cannot reach it.
   useEffect(() => {
-    if (!roleId || draftFor !== roleId || sent || !remember) return;
+    if (!roleId || draftFor !== roleId || sent || !remember || editing) return;
     writeStoredJson("local", draftKey(roleId, link), draftNow());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roleId, draftFor, link, sent, remember, stone, reached, knowUs, why, name, email, about.based, about.languages, about.story, about.location, about.experienceYears, about.wouldLive, selfKnowledge, links, aim, items, marks, termsStep, rampUp, practical, pieceSuggestions, extras]);
@@ -502,6 +488,9 @@ export default function ProposeARole() {
         ...(linksToSend(links).length ? { links: linksToSend(links) } : {}),
         ...aboutYouBody(about, anyAlwaysChecked), ...(pieceSuggestions.length ? { pieceSuggestions } : {}), ...splitBody(termsStep), ...(termsStep.payAsk && (termsStep.payAsk.kind === "negotiate" || termsStep.payAsk.monthly > 0) ? { payAsk: termsStep.payAsk } : {}),
       };
+      const refused = editing ? await edit.save(proposal, files, voice, stop.signal) : undefined; // changing a sent one (fireflyPath/useEditSent.tsx)
+      if (refused) { const p = { field: refused.field, message: refused.message ?? notSentWords(), target: targetFor(refused.field) }; setProblems([p]); show(p); }
+      if (editing) return;
       // Each file, take and clip goes first in a request of its own, inside the host's five minutes, and then the
       // application naming them; every request has its own window for its size (components/openProposal/sendParts.ts).
       const res = await sendApplication(proposal, files, voice, { link: link || undefined, signal: stop.signal });
@@ -591,7 +580,7 @@ export default function ProposeARole() {
     else if (step === -1 && stone > 0) back();
   };
 
-  if (form.kind === "loading" || later.opening) {
+  if (form.kind === "loading" || later.opening || edit.loading) {
     return (
       <Shell>
         <BreathingLoader label={t({ message: "Opening the proposal", context: "founding application" })} showLabel />
@@ -614,6 +603,7 @@ export default function ProposeARole() {
       </Shell>
     );
   }
+  if (edit.screen) return <Shell>{edit.screen}</Shell>;
   if (sent) {
     // Another role: back to the open roles; the next one starts from what they wrote here (fireflyPath/applyCarry.ts).
     const another = form.roles.length > 1 ? () => { setSent(null); setRoleId(null); setStone(0); setReached(0); setRestored(false); showRoleInAddress(null); window.scrollTo?.({ top: 0 }); } : undefined;
@@ -622,7 +612,7 @@ export default function ProposeARole() {
 
   // Only when a door sent the visitor here with `from`; a shared link stands on its own.
   const cameFrom = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("from") ? doorBackOf(window.location.search, "", window.location.origin) : null;
-  const backDoor = cameFrom && (
+  const backDoor = editing ? <EditBackLink href={edit.back} /> : cameFrom && (
     <Link
       href={cameFrom.href}
       className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
@@ -648,6 +638,11 @@ export default function ProposeARole() {
   // "START A CONVERSATION" (the lead, 20 Nov 2026): the short way in, through the same door; the sent page follows as for any application.
   if (talk && form.season) return <Shell>{backDoor}<Suspense fallback={<BreathingLoader label={t({ message: "Opening the proposal", context: "founding application" })} showLabel />}><StartConversation village={form.village} roles={form.roles} first={roleId} link={link} lettersTick={form.lettersTick} me={me ? { name: String(me.name ?? ""), email: String(me.email ?? "") } : null} onSent={(s, ids) => { setRoleId(ids[0] ?? null); setExtras(ids.slice(1).map((id) => ({ roleId: id, terms: EMPTY_TERMS_STEP }))); setSent(s); }} onFull={() => setTalk(false)} /></Suspense></Shell>;
 
+  // Changing a sent application: its own role, or the plain reason it cannot open here (the role is no longer offered).
+  if (editing && !role) {
+    const gone = !!edit.resumed && !form.roles.some((r) => r.id === edit.resumed!.opened.roleId);
+    return <Shell>{gone ? <EditCannotOpen why="role" back={edit.back} /> : <BreathingLoader label={t({ message: "Opening the proposal", context: "founding application" })} showLabel />}</Shell>;
+  }
   // NO ROLE NAMED: the open roles, one door each. One application is for one role.
   if (!role) {
     return (
@@ -747,24 +742,25 @@ export default function ProposeARole() {
       <header className="mb-8 max-w-3xl">
         {backDoor}
         <p className={EYEBROW}>{role.circle}</p>
-        <h1 className="mt-2 break-words font-display text-4xl leading-tight text-foreground sm:text-5xl">{t({ message: `Make a proposal: ${role.name}`, context: "founding application title" })}</h1>
+        <h1 className="mt-2 break-words font-display text-4xl leading-tight text-foreground sm:text-5xl">{editing ? t({ message: `Change your proposal: ${role.name}`, context: "application edit: title" }) : t({ message: `Make a proposal: ${role.name}`, context: "founding application title" })}</h1>
+        {edit.own && <EditingNote termsFixed={edit.own.termsFixed} conversation={edit.own.answers.kind === "conversation"} />}
         {/* The real count, from the steps themselves, and the time (idea 7); with the notes below, said once, on the first step. */}
-        {stone === 0 && <p className="mt-4 text-base leading-relaxed text-muted-foreground" data-apply-lede="">{t({ message: `${stepCount} steps. About ${APPLY_MINUTES} minutes. You can answer by voice.`, context: "founding application lede" })} {me ? t({ message: "Your name and email come from your account.", context: "founding application lede" }) : t({ message: "No account needed.", context: "founding application lede" })}</p>}
+        {stone === 0 && !editing && <p className="mt-4 text-base leading-relaxed text-muted-foreground" data-apply-lede="">{t({ message: `${stepCount} steps. About ${APPLY_MINUTES} minutes. You can answer by voice.`, context: "founding application lede" })} {me ? t({ message: "Your name and email come from your account.", context: "founding application lede" }) : t({ message: "No account needed.", context: "founding application lede" })}</p>}
         {/* The cycle's dates are not named here (QA2-05): a founding role's first cycle is one paid month from
             the day it starts, said on the Your first moon step, and an internal moon has no plain meaning here. */}
         {/* Coming soon or a future venture (16 Nov 2026): its own note says the later start, so the founding-team note steps aside. */}
-        {stone > 0 ? null : role.comingSoon ? <p className={`mt-4 ${TILE} text-sm text-foreground`} data-early-application=""><EarlyWords /></p> : role.futureVenture ? <LazyStateNote role={role} className={`mt-4 ${TILE}`} /> : <OpensLaterNote show={role.opensLater} />}
+        {stone > 0 || editing ? null : role.comingSoon ? <p className={`mt-4 ${TILE} text-sm text-foreground`} data-early-application=""><EarlyWords /></p> : role.futureVenture ? <LazyStateNote role={role} className={`mt-4 ${TILE}`} /> : <OpensLaterNote show={role.opensLater} />}
         {/* The village's note when the application changes (QA2-14, org.founding_updated_note): empty, no note. */}
         {setup.updatedNote && (
           <p className="mt-2 text-sm text-foreground" data-updated-note="">
             {setup.updatedNote}
           </p>
         )}
-        <RememberOnDevice on={remember} onChange={setRemember} onForgotten={() => setRestored(false)} brief={stone > 0} />
+        {!editing && <RememberOnDevice on={remember} onChange={setRemember} onForgotten={() => setRestored(false)} brief={stone > 0} />}
         {stone === 0 && <LimitsAtTop className="mt-3" />}
-        {restored === "server" ? <Suspense fallback={null}><ResumedNote /></Suspense> : restored && <RestoredNote kind={restored} />}
-        {stone === 0 && form.roles.length > 1 && <OtherRole onChoose={() => choose(null)} />}
-        {stone === 0 && <button type="button" onClick={() => setTalk(true)} className="ml-4 min-h-11 text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" data-start-conversation-door="">{t({ message: "Short on time? Start a conversation", context: "founding application: the short way in" })}</button>}
+        {editing ? null : restored === "server" ? <Suspense fallback={null}><ResumedNote /></Suspense> : restored && <RestoredNote kind={restored} />}
+        {stone === 0 && !editing && form.roles.length > 1 && <OtherRole onChoose={() => choose(null)} />}
+        {stone === 0 && !editing && <button type="button" onClick={() => setTalk(true)} className="ml-4 min-h-11 text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" data-start-conversation-door="">{t({ message: "Short on time? Start a conversation", context: "founding application: the short way in" })}</button>}
       </header>
 
       {!form.season ? (
@@ -820,6 +816,7 @@ export default function ProposeARole() {
               {heading(1)}
               <AboutPanes names={paneNames} now={pane} />
               <div hidden={pane !== 0} data-about-pane="0" className="grid gap-8">
+              {edit.own && <KeptVoice voice={edit.own.voice} keep={edit.keepVoice} onKeep={edit.setKeepVoice} recordingAgain={voice.takes.length + voice.clips.length > 0} />}
               <VoiceInvite value={voice} onChange={setVoice} talks={role.conversations?.length ?? 0} drafting={{ roleId: role.id, link: link || undefined, empty: { why: !why.trim(), aim: !aim.trim(), story: !about.story.trim(), items: filledItems.length === 0 },
                 onUse: (d) => { if (d.why) setWhy(d.why); if (d.aim) setAim(d.aim); if (d.story) setAbout((a) => ({ ...a, story: d.story! })); if (d.items) setItems((now) => placeDraftGoals(now, d.items!.map((g) => ({ ...BLANK_GOAL, ...g })), GOAL_LIMITS.max)); } }} />
               <div className="grid gap-5 sm:grid-cols-2">
@@ -834,11 +831,11 @@ export default function ProposeARole() {
                   <label htmlFor="propose-email" className={`mb-2 block ${LABEL}`}>
                     {t({ message: "Your email", context: "open proposal field" })}
                   </label>
-                  <input id="propose-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={FIELD} {...invalid("email")} />
+                  <input id="propose-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} readOnly={!!editing} aria-readonly={editing ? true : undefined} className={FIELD} {...invalid("email")} />
                   <Beside id="propose-problem-email" message={problemOn("email")} />
                 </div>
               </div>
-              <p className={`-mt-4 ${HINT}`}>{t({ message: "We'll only write to you about this proposal.", context: "founding application" })}</p>
+              <p className={`-mt-4 ${HINT}`}>{editing ? t({ message: "Your email address stays as it is. We'll only write to you about this proposal.", context: "application edit: the address" }) : t({ message: "We'll only write to you about this proposal.", context: "founding application" })}</p>
               <div className="grid gap-3">
                 <label htmlFor="propose-why" className={LABEL}>
                   {t`Why you, and why now`}
@@ -875,6 +872,7 @@ export default function ProposeARole() {
                   <p className={`mt-2 ${HINT}`}>{t({ message: "For your own profile once you join. The people who decide never see it.", context: "founding application about" })}</p>
                   <Beside id="propose-problem-selfKnowledge" message={problemOn("selfKnowledge")} />
                 </div>
+                {edit.own && <KeptFiles files={edit.own.files} keep={edit.keepFiles} onKeep={edit.setKeepFiles} />}
                 <AttachmentFields
                   links={links}
                   onLinks={setLinks}
@@ -937,9 +935,11 @@ export default function ProposeARole() {
                   idPrefix="propose-terms"
                 />
                 {/* More roles in this one application, each on its own terms, and the total across them (the lead, 17 Nov 2026). */}
-                <Suspense fallback={null}>
-                  <MoreRoles offered={form.roles.map(asTerms)} first={asTerms(role)} firstTerms={termsStep} extras={extras} onChange={setExtras} max={OPEN_APPLY_ROLES} problemOf={(i) => problemOn(`roles.${i}`)} />
-                </Suspense>
+                {(!editing || extras.length > 0) && (
+                  <Suspense fallback={null}>
+                    <MoreRoles offered={form.roles.map(asTerms)} first={asTerms(role)} firstTerms={termsStep} extras={extras} onChange={setExtras} max={OPEN_APPLY_ROLES} problemOf={(i) => problemOn(`roles.${i}`)} fixed={!!editing} />
+                  </Suspense>
+                )}
               </section>
               <div className={`${TILE} flex min-h-11 items-start gap-3`} data-ramp-up="">{/* Only the box and its words tick it, never a tap on the tile (1.3.22 check). */}
                 <input id="propose-ramp" type="checkbox" className="mt-0.5 size-5 shrink-0 accent-notice" checked={rampUp} onChange={(e) => setRampUp(e.target.checked)} aria-describedby="propose-ramp-hint" />
@@ -968,10 +968,10 @@ export default function ProposeARole() {
               {heading(5)}
               <ReviewLines review={review} labels={labels} onChange={(i) => goTo(i)} extras={[...reviewExtras(i18n, { termsStep: STONES.indexOf("terms"), valueStep: STONES.indexOf("value"), ceiling: role?.payCeiling, pct: commitment, ask: termsStep.payAsk, notes: pieceSuggestions, split: termsStep.paySplitView ?? null, roles: reviewRoles }), ...voiceReview]} />
               <div data-agreements="" className="scroll-mt-24">
-                <SeasonServes goals={form.goals} serves={{}} onServes={() => {}} showGoals={false} agreed={agreed} onAgreed={setAgreed} membership={<MembershipAtApplication signedIn={!!me} choice={membership} onChoice={setMembership} refreshKey={letterRead} />} />
+                <SeasonServes goals={form.goals} serves={{}} onServes={() => {}} showGoals={false} agreed={agreed} onAgreed={setAgreed} membership={editing ? null : <MembershipAtApplication signedIn={!!me} choice={membership} onChoice={setMembership} refreshKey={letterRead} />} />
                 <Beside id="propose-problem-agreed" message={problemOn("agreed") ?? problemOn("membership")} />
               </div>
-              <ReviewPromises talks={role.conversations?.length ?? 0} letters={{ words: form.lettersTick, checked: lettersYes, onChange: setLettersYes }} />
+              <ReviewPromises talks={role.conversations?.length ?? 0} letters={editing ? undefined : { words: form.lettersTick, checked: lettersYes, onChange: setLettersYes }} />
             </section>
 
             {/* The honeypot. Named `hp` so no autofill heuristic fills it; see ReserveHome.tsx. */}
@@ -979,9 +979,9 @@ export default function ProposeARole() {
               <input type="text" name="hp" tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} />
             </div>
 
-            <Suspense fallback={null}><SaveLater state={later.state} email={email} onSave={() => void later.save({ roleId: role.id, step: stone, draft: { ...draftNow(), server: { references: about.references, consent: about.consent, agreed, early } }, email, name, locale: i18n.locale, files })} /></Suspense>
+            {!editing && <Suspense fallback={null}><SaveLater state={later.state} email={email} onSave={() => void later.save({ roleId: role.id, step: stone, draft: { ...draftNow(), server: { references: about.references, consent: about.consent, agreed, early } }, email, name, locale: i18n.locale, files })} /></Suspense>}
             {stone < LAST_STONE && <ProblemsList atButton problems={problems} labels={labels} stone={stone} onShow={show} />}
-            <StoneBar close={stone < LAST_STONE && problems.length > 0} keyboard={keyboard} stone={stone} last={LAST_STONE} nextName={nextName} sending={sending} onBack={back} onNext={next} />
+            <StoneBar close={stone < LAST_STONE && problems.length > 0} keyboard={keyboard} stone={stone} last={LAST_STONE} nextName={nextName} sending={sending} onBack={back} onNext={next} saving={!!editing} />
           </form>
           </VoiceClipsProvider>
 

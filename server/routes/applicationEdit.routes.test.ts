@@ -12,6 +12,7 @@
  *   - files kept, added and taken off, the taken ones deleted from disk
  *   - the team reads what changed since they last read it, once
  *   - erasing the application erases the record of edits
+ *   - the applicant reads back their own answers to change them, by the same proofs, never what the village keeps
  */
 import fs from "node:fs";
 import http from "node:http";
@@ -331,6 +332,52 @@ describe.skipIf(!configured)("the applicant edits their whole application, on a 
     const mine = await call("POST", `/api/governance/applications/${id}/edit`, { why: "From my account." }, "u-ae-applicant");
     expect(mine.status, mine.text).toBe(200);
     expect((await bodyOf(id)).body.why).toBe("From my account.");
+  });
+
+  it("the applicant reads back their own answers to change them: by the same proofs, never what the village keeps", async () => {
+    const id = await confirmed("own-answers@example.test");
+    const link = `/api/application-status/${id}/answers?token=${encodeURIComponent(signLink("application_status", { ref: id }, 1))}`;
+    // What the village keeps on the application is never part of the answers: the decider's note, the counter-offer.
+    await q("UPDATE open_role_proposals SET body_json = JSON_SET(body_json, '$.note', 'TEST a note for the applicant') WHERE id = ?", [id]);
+    const first = await call("GET", link);
+    expect(first.status, first.text).toBe(200);
+    expect(first.headers.get("cache-control")).toBe("no-store");
+    expect(first.body).toMatchObject({ open: true, name: "Rowan Field", email: "own-answers@example.test", termsFixed: false, files: [], voice: null, edits: [] });
+    expect(first.body.answers).toMatchObject({ why: "I want to hold the money well.", aim: "A clear budget.", roles: [{ roleId: gate }], checkConsent: false });
+    expect(first.body.answers.note).toBeUndefined();
+    expect(first.body.answers.counterOffer).toBeUndefined();
+    // Their own record comes back with their answers.
+    expect((await call("POST", `/api/application-status/${id}/edit?token=${encodeURIComponent(signLink("application_status", { ref: id }, 1))}`, { why: "TEST better words." })).status).toBe(200);
+    const after = await call("GET", link);
+    expect(after.body.edits.map((e: any) => e.keys)).toEqual([["why"]]);
+    expect(after.body.edits[0].before.why).toBe("I want to hold the money well.");
+    // Who may read: the link, a verified visit at the same address, the applicant's own account; nobody else.
+    expect((await call("GET", `/api/application-status/${id}/answers?token=nope`)).status).toBe(404);
+    expect((await call("GET", `/api/application-status/${id}/answers`)).status).toBe(404);
+    expect((await call("GET", `/api/application-status/${id}/answers`, undefined, null, emailKeyOf("someone@example.test"))).status).toBe(404);
+    expect((await call("GET", `/api/application-status/${id}/answers`, undefined, null, emailKeyOf("own-answers@example.test"))).status).toBe(200);
+    expect((await call("GET", `/api/governance/applications/${id}/answers`, undefined, OUTSIDER.id)).status).toBe(404);
+    expect((await call("GET", `/api/governance/applications/${id}/answers`)).status).toBe(401);
+    await usersRepo(pool).add({ id: "u-ae-own-answers", name: "Rowan Field", email: "own-answers@example.test", passwordHash: "x", emailVerifiedAt: "2026-01-01T00:00:00.000Z", paths: [] } as any);
+    expect((await call("GET", `/api/governance/applications/${id}/answers`, undefined, "u-ae-own-answers")).status).toBe(200);
+    // A counter-offer on the table: the terms are fixed, said to the form. Sent to the anchor circle: closed.
+    await q("UPDATE open_role_proposals SET body_json = JSON_SET(body_json, '$.counterOffer', JSON_EXTRACT(?, '$')) WHERE id = ?", [JSON.stringify({ revisions: [{ at: "2026-12-01T00:00:00Z", byId: FOUNDER.id, by: "Fern", changes: [{ key: "rhythm", from: "weekly", to: "monthly" }] }], replies: {} }), id]);
+    expect((await call("GET", link)).body.termsFixed).toBe(true);
+    await q("INSERT INTO application_steps (application_ref, kind, detail_json) VALUES (?, 'to_circle', '{}')", [id]);
+    expect((await call("GET", link)).body.open).toBe(false);
+  });
+
+  it("a long application's edit comes as the multipart post's one field, as the form sends one past the JSON limit", async () => {
+    const id = await confirmed("edit-long@example.test");
+    const url = `${base}/api/application-status/${id}/edit?token=${encodeURIComponent(signLink("application_status", { ref: id }, 1))}`;
+    const one = new FormData();
+    one.append("proposal", JSON.stringify({ why: "TEST long words, sent as one field." }));
+    const sent = await fetch(url, { method: "POST", body: one }); // module-review-ok: a test calling its own local server, never an outside host
+    expect(sent.status, await sent.clone().text()).toBe(200);
+    expect((await bodyOf(id)).body.why).toBe("TEST long words, sent as one field.");
+    const bad = new FormData();
+    bad.append("proposal", "not json");
+    expect((await fetch(url, { method: "POST", body: bad })).status).toBe(400); // module-review-ok: a test calling its own local server, never an outside host
   });
 
   it("files are kept, added and taken off, and a taken file is deleted from disk", async () => {

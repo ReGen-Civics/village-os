@@ -72,7 +72,17 @@ export async function sendApplication(
   proposal: Record<string, unknown>,
   files: readonly File[],
   voice: VoiceState,
-  opts: { link?: string; signal?: AbortSignal; fetchImpl?: Fetch; onPart?: (sent: number, of: number) => void } = {},
+  opts: {
+    link?: string;
+    signal?: AbortSignal;
+    fetchImpl?: Fetch;
+    onPart?: (sent: number, of: number) => void;
+    /**
+     * An EDIT of a sent application (the lead, 8 Dec 2026; shared/proposalEdits.ts): its own door, and what it keeps
+     * (`keepFiles`, `keepVoice`) beside the answers. The answers then always go as JSON naming the parts sent ahead.
+     */
+    edit?: { path: string; keep: Record<string, unknown> };
+  } = {},
 ): Promise<Response> {
   const fetchImpl: Fetch = opts.fetchImpl ?? ((url, init) => fetch(url, init));
   const parts = partsToSend(files, voice);
@@ -92,7 +102,11 @@ export async function sendApplication(
     staged[p.kind].push(data.id);
   }
   opts.onPart?.(parts.length, parts.length);
-  const request = parts.length ? applicationRequest(proposal, files, voice, staged) : applicationRequest(proposal, files, voice);
+  const request = opts.edit
+    ? applicationRequest({ ...proposal, ...opts.edit.keep }, files, voice, staged)
+    : parts.length
+      ? applicationRequest(proposal, files, voice, staged)
+      : applicationRequest(proposal, files, voice);
   const bytes = request.body instanceof FormData ? new Blob([JSON.stringify(proposal)]).size : 0;
-  return withWindow(fetchImpl, APPLICATION_PATH, request, sendTimeoutMs(request.body instanceof FormData, bytes), opts.signal);
+  return withWindow(fetchImpl, opts.edit?.path ?? APPLICATION_PATH, request, sendTimeoutMs(request.body instanceof FormData, bytes), opts.signal);
 }

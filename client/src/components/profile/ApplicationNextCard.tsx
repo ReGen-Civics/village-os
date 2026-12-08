@@ -14,6 +14,7 @@ import { authToken, gameFetch } from "@/lib/gameApi";
 import { BTN_NOTICE, BTN_PRIMARY, CARD_FEATURED, DOOR, EYEBROW } from "@/components/journey/look";
 import { chooseApplicantLanguage } from "@shared/applicantLanguage";
 import { sayOnProfile, statusView, type StatusServedForView } from "@shared/applicantWords";
+import { editPath } from "@/components/fireflyPath/applyEdit";
 import BookedIt from "@/components/openProposal/BookedIt";
 
 type Next = { ref: string; status: StatusServedForView & { locale?: string } };
@@ -98,6 +99,13 @@ export default function ApplicationNextCard() {
             </li>
           ))}
         </ul>
+      )}
+      {/* Anything on it can still change, in place on its own form (the lead, 8 Dec 2026), until it goes to the anchor circle. */}
+      {next.status.sixStages?.refine.open && next.status.outcome == null && (
+        <a href={editPath(next.ref)} className={`mt-4 ${DOOR}`} data-application-next-change="">
+          {t({ message: "Change your application", context: "profile: the applicant's next-step card, change the application in place" })}
+          <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+        </a>
       )}
       <a href={page} className={`mt-4 ${DOOR}`} data-application-next-open="">
         {t({ message: "Open your proposal", context: "profile: the applicant's next-step card, link to the status page" })}

@@ -25,6 +25,7 @@ import { useModuleOn } from "@/modules/ModuleProvider";
 import { sayPath, tokenFacts, yourPath } from "@shared/yourPath";
 import { BreathingLoader, useReducedMotion } from "@/components/natural";
 import { gameFetch } from "@/lib/gameApi";
+import OwnChanges from "@/components/openProposal/OwnChanges";
 import RoleArtBeside from "@/components/roleCard/RoleArtBeside";
 import { DECLINED_PAGE_WORDS } from "@shared/openProposalDecide";
 import { chooseApplicantLanguage } from "@shared/applicantLanguage";
@@ -729,6 +730,8 @@ export default function ApplicationStatus() {
                 onSaved={(versions) => setS((cur) => (cur?.sixStages ? { ...cur, sixStages: { ...cur.sixStages, refine: { ...cur.sixStages.refine, versions } } } : cur))}
               />
             )}
+            {/* Change anything on it, in place on its own form, and read back what you changed (the lead, 8 Dec 2026). */}
+            {view.refine && <OwnChanges applicationRef={ref} token={token} open={view.refine.open} />}
             {s.outcome == null && !view.applicantActs && (
               <section aria-labelledby="while-you-wait" className={CARD} data-while-you-wait="">
                 <h2 id="while-you-wait" className={H2}>{w.status.wait.heading}</h2>
