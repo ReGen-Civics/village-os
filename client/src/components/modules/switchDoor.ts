@@ -28,8 +28,10 @@
  * The old `/propose?module=<id>` address still arrives somewhere useful:
  * `askedModuleId` reads it and the Propose page sends the reader here.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import type { LibraryViewer } from "@shared/moduleSwitch";
 import type { OpenProposal } from "./catalog";
+import { t } from "@lingui/core/macro";
 
 export interface DoorModule {
   id: string;
@@ -79,13 +81,13 @@ export function runningLine(p: OpenProposal, now: Date = new Date()): string {
     const days = (closes.getTime() - now.getTime()) / 86_400_000;
     const when =
       days >= 0 && days < 6
-        ? closes.toLocaleDateString("en", { weekday: "long" })
-        : closes.toLocaleDateString("en", { month: "long", day: "numeric" });
-    return `A vote to turn this on closes ${when}.`;
+        ? closes.toLocaleDateString(displayLocale("en"), { weekday: "long" })
+        : closes.toLocaleDateString(displayLocale("en"), { month: "long", day: "numeric" });
+    return t({ message: `A vote to turn this on closes ${when}.`, context: "module switch door, a vote on turning a module on is running" });
   }
-  if (p.status === "draft") return "Somebody proposed turning this on, and it is waiting for a sponsor.";
-  if (p.status === "open") return "Somebody proposed turning this on, and it is gathering support before the vote.";
-  return "The village voted to turn this on, and it comes on when the vote lands.";
+  if (p.status === "draft") return t({ message: "Somebody proposed turning this on, and it is waiting for a sponsor.", context: "module switch door, a draft proposal to turn a module on" });
+  if (p.status === "open") return t({ message: "Somebody proposed turning this on, and it is gathering support before the vote.", context: "module switch door, an open proposal to turn a module on" });
+  return t({ message: "The village voted to turn this on, and it comes on when the vote lands.", context: "module switch door, a vote to turn a module on has passed" });
 }
 
 /**

@@ -36,6 +36,7 @@ import { m } from "framer-motion";
 
 import Figure from "@/components/sheet/Figure";
 import { useTokenName } from "@/hooks/useTokenNames";
+import { useLingui } from "@lingui/react/macro";
 import { formatTokenAmount } from "@/lib/tokenAmount";
 
 export interface Standing {
@@ -57,6 +58,7 @@ export interface Standing {
 
 export default function StandingRow({ standing }: { standing: Standing }) {
   const tokenName = useTokenName();
+  const { t } = useLingui();
   const { held, powersOpen, pathsWalked, questsDone } = standing;
 
   // Null means "not read yet", which is a different thing from zero and must
@@ -89,11 +91,11 @@ export default function StandingRow({ standing }: { standing: Standing }) {
       className="mt-6 flex flex-wrap gap-x-6 gap-y-4"
     >
       {held ? (
-        <Figure value={formatTokenAmount(held.units, held.decimals)} label={`${tokenName} held`} tone="gold" />
+        <Figure value={formatTokenAmount(held.units, held.decimals)} label={t({ message: `${tokenName} held`, context: "profile standing row, what the token figure counts" })} tone="gold" />
       ) : null}
-      {n(powersOpen) !== null ? <Figure value={String(n(powersOpen))} label="Powers open" tone="living" /> : null}
-      {n(pathsWalked) !== null ? <Figure value={String(n(pathsWalked))} label="Paths walked" /> : null}
-      {n(questsDone) !== null ? <Figure value={String(n(questsDone))} label="Quests done" /> : null}
+      {n(powersOpen) !== null ? <Figure value={String(n(powersOpen))} label={t({ message: "Powers open", context: "profile standing row, figure label" })} tone="living" /> : null}
+      {n(pathsWalked) !== null ? <Figure value={String(n(pathsWalked))} label={t({ message: "Paths walked", context: "profile standing row, figure label" })} /> : null}
+      {n(questsDone) !== null ? <Figure value={String(n(questsDone))} label={t({ message: "Quests done", context: "profile standing row, figure label" })} /> : null}
     </m.div>
   );
 }

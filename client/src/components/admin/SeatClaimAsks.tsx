@@ -23,7 +23,7 @@
  * Light-only, like the rest of the admin panel.
  */
 import { useState } from "react";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 export interface SeatClaimAsk {
   claimId: string;
@@ -46,6 +46,7 @@ export interface SeatClaimAsksProps {
 }
 
 export function SeatClaimAsks({ asks, call, onDone }: SeatClaimAsksProps) {
+  const { t } = useLingui();
   const [busy, setBusy] = useState("");
   if (!asks.length) return null;
 
@@ -59,10 +60,12 @@ export function SeatClaimAsks({ asks, call, onDone }: SeatClaimAsksProps) {
       // `call` has already shown the server's own sentence on a refusal. Saying
       // anything here would be a second, vaguer version of it.
       if (!done) return;
+      const userName = ask.userName;
+      const roleName = ask.roleName;
       onDone(
         how === "confirm"
-          ? `${ask.userName} holds ${ask.roleName}. The seating kept its history.`
-          : `Declined. ${ask.roleName} stays as it was recorded.`,
+          ? t({ message: `${userName} holds ${roleName}. The seating kept its history.`, context: "role claim asks, said after confirming" })
+          : t({ message: `Declined. ${roleName} stays as it was recorded.`, context: "role claim asks, said after declining" }),
       );
     } finally {
       setBusy("");
@@ -72,7 +75,7 @@ export function SeatClaimAsks({ asks, call, onDone }: SeatClaimAsksProps) {
   return (
     <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3" data-seat-claim-asks>
       <p className="text-xs font-semibold text-gray-900">
-        {asks.length === 1 ? "Someone asks to be confirmed in this role" : "People ask to be confirmed in this role"}
+        {asks.length === 1 ? t({ message: "Someone asks to be confirmed in this role", context: "role claim asks, heading, one ask" }) : t({ message: "People ask to be confirmed in this role", context: "role claim asks, heading, several asks" })}
       </p>
       <p className="text-[11px] text-gray-600 mt-0.5">
         <Trans context="SeatClaimAsks, p">A name on an account is typed by whoever holds it, so this is a question
@@ -83,21 +86,21 @@ export function SeatClaimAsks({ asks, call, onDone }: SeatClaimAsksProps) {
           <li key={ask.claimId} className="flex flex-wrap items-center gap-2 justify-between">
             <span className="text-xs text-gray-800">
               <span className="font-medium">{ask.userName}</span>
-              {", recorded on this role as "}
-              <span className="font-medium">{ask.recordedName || "no name"}</span>
+              {t({ message: ", recorded on this role as ", context: "role claim asks, between the asker's name and the recorded name" })}
+              <span className="font-medium">{ask.recordedName || t({ message: "no name", context: "role claim asks, when the role has no recorded name" })}</span>
             </span>
             <span className="flex gap-2">
               <button
                 type="button"
                 disabled={busy === ask.claimId}
-                aria-label={`Confirm ${ask.userName} as ${ask.roleName}`}
+                aria-label={t({ message: `Confirm ${ask.userName} as ${ask.roleName}`, context: "role claim asks, confirm button, spoken name" })}
                 className="text-xs bg-teal-deep text-white rounded-lg px-3 py-2 font-medium disabled:opacity-40"
                 onClick={() => void answer(ask, "confirm")}
               ><Trans context="SeatClaimAsks, button">Confirm</Trans></button>
               <button
                 type="button"
                 disabled={busy === ask.claimId}
-                aria-label={`Decline ${ask.userName}'s ask for ${ask.roleName}`}
+                aria-label={t({ message: `Decline ${ask.userName}'s ask for ${ask.roleName}`, context: "role claim asks, decline button, spoken name" })}
                 className="text-xs border border-gray-300 text-gray-700 rounded-lg px-3 py-2 disabled:opacity-40"
                 onClick={() => void answer(ask, "decline")}
               ><Trans context="SeatClaimAsks, button">Decline</Trans></button>

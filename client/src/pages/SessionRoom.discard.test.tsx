@@ -78,7 +78,8 @@ async function openRoom() {
 describe("who is offered the control, and where", () => {
   it("the facilitator sees it on the bar without opening anything, and never beside the forward button", async () => {
     render(<SessionRoom />);
-    const forward = await screen.findByRole("button", { name: new RegExp(ROOM_COPY.beginSession) });
+    const bar = await screen.findByRole("region", { name: ROOM_COPY.youFacilitate });
+    const forward = within(bar).getByRole("button", { name: new RegExp(ROOM_COPY.beginSession) });
     const hosting = screen.getByRole("button", { name: ROOM_COPY.hostsTitle });
     const cues = screen.getByRole("button", { name: ROOM_COPY.showCues });
     // Both toggles are shut, and the control is already there.

@@ -44,7 +44,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 /** One class as the server names it today. */
 interface ClassName {
@@ -77,10 +77,10 @@ const quietBtnCls =
   "mt-1 min-h-[44px] px-2.5 text-xs rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-deep";
 
 /** The server's sentence, or an honest line naming the status. Same reasoning as ArchetypesPanel. */
-async function sentenceFor(res: Response, fallback: string): Promise<string> {
+async function sentenceFor(res: Response, fallback: string, withStatus: (said: string, status: number) => string): Promise<string> {
   const body = await res.json().catch(() => null);
-  if (body && typeof body === "object") return refusal(body, `${fallback} (status ${res.status})`);
-  return `${fallback} (status ${res.status})`;
+  if (body && typeof body === "object") return refusal(body, withStatus(fallback, res.status));
+  return withStatus(fallback, res.status);
 }
 
 /** "The Architect", "The Architect and The Storyteller", "A, B and C". */
@@ -125,6 +125,8 @@ export default function PowerAffinityPanel({
   /** The class keys in the order the classes panel shows them right now. */
   castOrder?: readonly string[];
 }) {
+  const { t } = useLingui();
+  const withStatus = (said: string, status: number) => t({ message: `${said} (status ${status})`, context: "power affinity, a failed call with its status" });
   const [data, setData] = useState<Affinity | null>(null);
   const [order, setOrder] = useState<string[]>([]);
   const [loadError, setLoadError] = useState("");
@@ -136,21 +138,21 @@ export default function PowerAffinityPanel({
     try {
       const res = await fetch(`${API_BASE}/admin/power-affinity`, { headers: authHeaders(password) });
       if (!res.ok) {
-        setLoadError(await sentenceFor(res, "The powers did not load"));
+        setLoadError(await sentenceFor(res, t({ message: "The powers did not load", context: "power affinity, the table would not load" }), withStatus));
         return;
       }
       const d = await res.json().catch(() => null);
       if (!readable(d)) {
-        setLoadError("The powers did not load. The server sent something this panel cannot read.");
+        setLoadError(t({ message: "The powers did not load. The server sent something this panel cannot read.", context: "power affinity, the table came back unreadable" }));
         return;
       }
       setLoadError("");
       setData({ classes: d.classes, powers: d.powers });
       setOrder(orderOf(d.powers));
     } catch {
-      setLoadError("The powers did not load. The server did not answer.");
+      setLoadError(t({ message: "The powers did not load. The server did not answer.", context: "power affinity, the table never arrived" }));
     }
-  }, [password]);
+  }, [password, t]);
 
   // `castKey` changes when a class is added, renamed or moved in the panel
   // above, so the table follows the cast without a page reload.
@@ -183,7 +185,7 @@ export default function PowerAffinityPanel({
       });
       if (!res.ok) {
         putRow(power);
-        const sentence = await sentenceFor(res, `${power.label} did not save`);
+        const sentence = await sentenceFor(res, t({ message: `${power.label} did not save`, context: "power affinity, a save that was refused" }), withStatus);
         toast.error(sentence);
         setSaid(sentence);
         return;
@@ -198,12 +200,16 @@ export default function PowerAffinityPanel({
       setData({ classes: d.classes, powers: d.powers });
       if (classes === null) setFocusRow(power.key);
       const now = d.powers.find((p) => p.key === power.key)?.classes ?? [];
+      const powerName = power.label;
+      const suitedTo = namesOf(now, d.classes);
       setSaid(
-        now.length ? `${power.label} now suits ${namesOf(now, d.classes)}.` : `${power.label} now suits no class.`,
+        now.length
+          ? t({ message: `${powerName} now suits ${suitedTo}.`, context: "power affinity, said after a save" })
+          : t({ message: `${powerName} now suits no class.`, context: "power affinity, said after a save" }),
       );
     } catch {
       putRow(power);
-      const sentence = `${power.label} did not save. The server did not answer.`;
+      const sentence = t({ message: `${power.label} did not save. The server did not answer.`, context: "power affinity, a save that never arrived" });
       toast.error(sentence);
       setSaid(sentence);
     } finally {
@@ -280,18 +286,18 @@ export default function PowerAffinityPanel({
                     <span className="block text-gray-900">{p.label}</span>
                     <span className="block text-[11px] text-gray-500">
                       {p.decided
-                        ? "Your village's choice."
+                        ? t({ message: "Your village's choice.", context: "power affinity, a power this village decided" })
                         : p.suggested.length
-                          ? `The platform suggests ${namesOf(p.suggested, data.classes)}.`
-                          : "No suggestion from the platform."}
-                      {p.live ? "" : " Its module is off here, so no member sees this yet."}
+                          ? t({ message: `The platform suggests ${namesOf(p.suggested, data.classes)}.`, context: "power affinity, a power the platform suggested for" })
+                          : t({ message: "No suggestion from the platform.", context: "power affinity, a power with no platform suggestion" })}
+                      {p.live ? "" : ` ${t({ message: "Its module is off here, so no member sees this yet.", context: "power affinity, a power whose module is off" })}`}
                       {p.live && p.entrusted === false
-                        ? " This village's ladder opens it, so no member is recommended it."
+                        ? ` ${t({ message: "This village's ladder opens it, so no member is recommended it.", context: "power affinity, a power the ladder opens" })}`
                         : ""}
                     </span>
                     {p.decided ? (
                       <button type="button" className={quietBtnCls} onClick={() => void send(p, null)}>
-                        {p.suggested.length ? "Use the platform's suggestion" : "Clear your choice"}
+                        {p.suggested.length ? t({ message: "Use the platform's suggestion", context: "power affinity, button that hands a power back to the platform" }) : t({ message: "Clear your choice", context: "power affinity, button that clears this village's choice" })}
                       </button>
                     ) : null}
                   </th>
@@ -303,7 +309,7 @@ export default function PowerAffinityPanel({
                           type="checkbox"
                           checked={p.classes.includes(c.key)}
                           onChange={() => toggle(p, c.key)}
-                          aria-label={`${p.label}: suits ${c.name}`}
+                          aria-label={t({ message: `${p.label}: suits ${c.name}`, context: "power affinity, checkbox: a power suits a class" })}
                           className="h-4 w-4 accent-teal-deep"
                         />
                       </label>

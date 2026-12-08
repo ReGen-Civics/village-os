@@ -203,8 +203,10 @@ export default function FeedbackGive({ onSent }: { onSent: () => void }) {
       {message !== null && (
         <div className={`${CARD} space-y-3 border-teal-deep/40`}>
           <label htmlFor="fb-message" className={LABEL}>
-            <Trans context="FeedbackGive, label">Exactly what {person?.name ?? "they"} will read
-          </Trans></label>
+            {person?.name
+              ? <Trans context="FeedbackGive, label above the message, naming the person it goes to">Exactly what {person.name} will read</Trans>
+              : <Trans context="FeedbackGive, label above the message when no person is named">Exactly what they will read</Trans>}
+          </label>
           {shapedByHand && (
             <p className={HINT}><Trans context="FeedbackGive, p">The guide could not shape this one, so here are your own four parts. Shape them by hand.</Trans></p>
           )}

@@ -14,7 +14,7 @@ import type { ProposalGoal } from "@shared/proposalGoals";
 import { authToken } from "@/lib/gameApi";
 import type { ApplicationStatus } from "@shared/seatApplications";
 import type { ServedAlignment } from "@/components/alignment/alignmentsApi";
-import type { ConsentOut } from "@/components/roleProposal/proposalApi";
+import type { AdviceOut, ConsentOut } from "@/components/roleProposal/proposalApi";
 
 export interface ServedApplication {
   id: string;
@@ -60,7 +60,16 @@ export interface ServedApplication {
    * consent stands for this reader, and the decision record in words once
    * adopted. Null for an ordinary application; absent from an older server.
    */
-  proposal?: { id: string; changesRoles: boolean; consent: ConsentOut | null; decided: string | null } | null;
+  proposal?: {
+    id: string;
+    changesRoles: boolean;
+    consent: ConsentOut | null;
+    decided: string | null;
+    /** The advice on it, never counted toward consent (shared/proposalAskedRoles.ts). Null for a reader it is not for. */
+    advice?: AdviceOut[] | null;
+    /** This reader holds an advising role and may still advise. */
+    mayAdvise?: boolean;
+  } | null;
   /** Who adopts it in this village, in words, while it waits (E8); null once decided, absent from the list. */
   whoAdopts?: string | null;
   you?: {

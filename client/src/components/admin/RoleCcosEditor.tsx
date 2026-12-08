@@ -17,6 +17,9 @@
  * LIGHT ONLY, by ruling: the admin panel is a light workspace.
  */
 import { useState } from "react";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
@@ -33,15 +36,15 @@ import { parseRoleCcosField } from "@shared/roleCcosParse";
 type Call = (path: string, body?: any, method?: string) => Promise<any>;
 
 export const CCOS_EDITOR_WORDS = {
-  open: "When it exists, what it decides alone, its regular work and holding it well",
-  sub: "These words belong to the role, so they stay when whoever holds it changes. A change goes through a draft, like the aim and domain. A role with none of them written shows nothing extra on its card.",
-  holdingWell: "Holding this role well",
-  save: "Save through a draft",
-  saved: "Saved through a draft",
-  written: (n: number, of: number) => `${n} of ${of} written`,
-  draftTitle: (role: string) => `Role words: ${role}`,
-  what: (role: string) => `the role words for ${role}`,
-  fix: "Fix the role words marked above first.",
+  open: msg({ message: "When it exists, what it decides alone, its regular work and holding it well", context: "role words editor, section heading" }),
+  sub: msg({ message: "These words belong to the role, so they stay when whoever holds it changes. A change goes through a draft, like the aim and domain. A role with none of them written shows nothing extra on its card.", context: "role words editor, note under the heading" }),
+  holdingWell: msg({ message: "Holding this role well", context: "role words editor, group heading" }),
+  save: msg({ message: "Save through a draft", context: "role words editor, save button" }),
+  saved: msg({ message: "Saved through a draft", context: "role words editor, saved note" }),
+  written: (n: number, total: number) => i18n._(msg({ message: `${n} of ${total} written`, context: "role words editor, how many are written" })),
+  draftTitle: (role: string) => i18n._(msg({ message: `Role words: ${role}`, context: "role words editor, title of the draft it makes" })),
+  what: (role: string) => i18n._(msg({ message: `the role words for ${role}`, context: "role words editor, what the save bar saves" })),
+  fix: msg({ message: "Fix the role words marked above first.", context: "role words editor, refusal while a box has a problem" }),
 } as const;
 
 const HINTS: Record<RoleCcosField, string> = {
@@ -87,6 +90,7 @@ export default function RoleCcosEditor({
   call: Call;
   onSaved: () => void;
 }) {
+  const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const [boxes, setBoxes] = useState<Record<RoleCcosField, string>>(
     () => Object.fromEntries(ROLE_CCOS_FIELDS.map((f) => [f, asBox(role, f)])) as Record<RoleCcosField, string>,
@@ -102,10 +106,10 @@ export default function RoleCcosEditor({
   /** Saved from the page's one save bar (components/SaveBar.tsx), through a one-change draft. */
   const save = async (): Promise<SaveResult> => {
     if (!changed.length) return { ok: true };
-    if (!ok) return { ok: false, reason: CCOS_EDITOR_WORDS.fix };
+    if (!ok) return { ok: false, reason: i18n._(CCOS_EDITOR_WORDS.fix) };
     // Only the words that changed, so the draft says exactly what moved.
     const payload = Object.fromEntries(changed.map((f) => [f, (parsed[f] as { ok: true; value: unknown }).value]));
-    if (!(await publishWords(call, String(role.id), String(role.name ?? role.id), payload))) return { ok: false, reason: "That did not save. The reason is in the note above." };
+    if (!(await publishWords(call, String(role.id), String(role.name ?? role.id), payload))) return { ok: false, reason: t({ message: "That did not save. The reason is in the note above.", context: "role words editor, refused" }) };
     onSaved();
     return { ok: true };
   };
@@ -115,7 +119,9 @@ export default function RoleCcosEditor({
     const id = `${role.id}-ccos-${f}`;
     const r = parsed[f];
     const problem = r.ok ? null : r.problem;
-    const limit = isRoleCcosListField(f) ? `Up to ${CCOS_LIST_MAX_ITEMS}.` : `Up to ${ROLE_CCOS_TEXT_MAX[f]} characters.`;
+    const maxItems = CCOS_LIST_MAX_ITEMS;
+    const maxChars = isRoleCcosListField(f) ? 0 : ROLE_CCOS_TEXT_MAX[f];
+    const limit = isRoleCcosListField(f) ? t({ message: `Up to ${maxItems}.`, context: "role words editor, limit under a list box" }) : t({ message: `Up to ${maxChars} characters.`, context: "role words editor, limit under a text box" });
     const set = (v: string) => setBoxes((b) => ({ ...b, [f]: v }));
     return (
       <label key={f} className="text-xs text-gray-500 block min-w-0" htmlFor={id}>
@@ -163,20 +169,20 @@ export default function RoleCcosEditor({
         className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3 text-left text-sm font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-teal-deep"
       >
         <span>
-          {CCOS_EDITOR_WORDS.open}
+          {i18n._(CCOS_EDITOR_WORDS.open)}
           <span className="ml-2 text-xs font-normal text-gray-500">{CCOS_EDITOR_WORDS.written(written, ROLE_CCOS_FIELDS.length)}</span>
         </span>
         <ChevronDown aria-hidden="true" className={`size-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
         <div className="border-t border-gray-100 p-3 grid gap-2">
-          <p className="text-xs text-gray-500">{CCOS_EDITOR_WORDS.sub}</p>
+          <p className="text-xs text-gray-500">{i18n._(CCOS_EDITOR_WORDS.sub)}</p>
           {field("existsWhile", 1)}
           <div className="grid sm:grid-cols-2 gap-2">
             {field("authorities", 4)}
             {field("responsibilities", 4)}
           </div>
-          <p className="text-xs font-semibold text-gray-700 mt-1">{CCOS_EDITOR_WORDS.holdingWell}</p>
+          <p className="text-xs font-semibold text-gray-700 mt-1">{i18n._(CCOS_EDITOR_WORDS.holdingWell)}</p>
           <div className="grid sm:grid-cols-3 gap-2">
             {field("signsStretched", 3)}
             {field("flowsBack", 3)}

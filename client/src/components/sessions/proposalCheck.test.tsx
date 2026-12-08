@@ -35,8 +35,10 @@ function doors(): RoomActions {
     close: ok,
     toolFeedback: ok,
     discard: ok,
+    leave: async () => true,
     library: async () => [],
     bringFromLibrary: ok,
+    settleLibrary: ok,
     sendTension: ok,
     checkEntry: async (entryId) => {
       checked.push(entryId);

@@ -99,7 +99,7 @@ export default function SubmissionHandling({
       }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(refusal(data, "That reason did not save. Nothing was changed."));
+    if (!res.ok) throw new Error(refusal(data, t({ message: "That reason did not save. Nothing was changed.", context: "submission handling, reason did not save" })));
     return data as { sentence?: string };
   };
 
@@ -114,12 +114,12 @@ export default function SubmissionHandling({
         const res = await fetch(`${API_BASE}/admin/submissions/${encodeURIComponent(submission.id)}`, { method: "DELETE", headers: authHeaders(password) });
         if (!res.ok) {
           const body = await res.json().catch(() => null);
-          throw new Error(refusal(body, "The reason was kept, and the request is still here."));
+          throw new Error(refusal(body, t({ message: "The reason was kept, and the request is still here.", context: "submission handling, reason kept, request still here" })));
         }
       } else {
         const status = action === "done" ? "accepted" : "in-conversation";
         const moved = await putSubmissionStatus(password, submission.id, status, submission.type, {}, submission as any);
-        if (!moved) throw new Error("The reason was kept, and the request is still here.");
+        if (!moved) throw new Error(t({ message: "The reason was kept, and the request is still here.", context: "submission handling, reason kept, request still here" }));
       }
       rememberHandled();
       setMode(null);
@@ -127,7 +127,7 @@ export default function SubmissionHandling({
       if (saved.sentence) setProblem(saved.sentence);
       onChanged();
     } catch (err) {
-      setProblem(err instanceof Error ? err.message : "That did not save. Nothing was changed.");
+      setProblem(err instanceof Error ? err.message : t({ message: "That did not save. Nothing was changed.", context: "submission handling, save did not go through" }));
     }
     setBusy(false);
   };
@@ -142,14 +142,14 @@ export default function SubmissionHandling({
       const saved = effect.handling === "done" ? await postReason("done") : {};
       if (effect.status && !statusAlready(submission.status, act)) {
         const moved = await putSubmissionStatus(password, submission.id, effect.status, submission.type, {}, submission as any);
-        if (!moved) throw new Error(effect.handling ? "The reason was kept, and the request is still here." : "That did not save. Nothing was changed.");
+        if (!moved) throw new Error(effect.handling ? t({ message: "The reason was kept, and the request is still here.", context: "submission handling, reason kept, request still here" }) : t({ message: "That did not save. Nothing was changed.", context: "submission handling, save did not go through" }));
       }
       if (effect.snooze) snoozeUntil(submission.id, effect.snooze === "tomorrow" ? tomorrow() : nextWeek());
       if (effect.handling === "done") rememberHandled();
       if (saved.sentence) setProblem(saved.sentence);
       onChanged();
     } catch (err) {
-      setProblem(err instanceof Error ? err.message : "That did not save. Nothing was changed.");
+      setProblem(err instanceof Error ? err.message : t({ message: "That did not save. Nothing was changed.", context: "submission handling, save did not go through" }));
     }
     setBusy(false);
   };
@@ -165,10 +165,10 @@ export default function SubmissionHandling({
         body: JSON.stringify({ on: next }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(refusal(data, "That switch did not save."));
+      if (!res.ok) throw new Error(refusal(data, t({ message: "That switch did not save.", context: "submission handling, tell Sera switch did not save" })));
       setShare(Boolean(data.on));
     } catch (err) {
-      setProblem(err instanceof Error ? err.message : "That switch did not save.");
+      setProblem(err instanceof Error ? err.message : t({ message: "That switch did not save.", context: "submission handling, tell Sera switch did not save" }));
     }
     setBusy(false);
   };
@@ -189,7 +189,7 @@ export default function SubmissionHandling({
         </>
       ) : (
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={`${TAP} bg-teal-deep text-white`} disabled={busy} onClick={() => holdUndo("Marking this done.", () => { void finish("done"); }, `submission:${submission.id}`)}><Trans context="SubmissionHandling, button">Done</Trans></button>
+        <button type="button" className={`${TAP} bg-teal-deep text-white`} disabled={busy} onClick={() => holdUndo(t({ message: "Marking this done.", context: "submission handling, undo line while done waits" }), () => { void finish("done"); }, `submission:${submission.id}`)}><Trans context="SubmissionHandling, button">Done</Trans></button>
         <button type="button" className={`${TAP} border border-border bg-card text-foreground`} aria-expanded={mode === "remove"} disabled={busy} onClick={() => { setMode(mode === "remove" ? null : "remove"); setReason("already_done"); }}><Trans context="SubmissionHandling, button">Remove</Trans></button>
         <button type="button" className={`${TAP} border border-border bg-card text-foreground`} aria-expanded={mode === "redirect"} disabled={busy} onClick={() => { setMode(mode === "redirect" ? null : "redirect"); setReason("better_for_someone_else"); }}><Trans context="SubmissionHandling, button">Redirect</Trans></button>
         <button type="button" className={`${TAP} border border-border bg-card text-foreground`} disabled={busy} onClick={() => { snoozeUntil(submission.id, tomorrow()); onChanged(); }}><Trans context="SubmissionHandling, button">Tomorrow</Trans></button>
@@ -199,7 +199,7 @@ export default function SubmissionHandling({
       {mode && (
         <div className="mt-3 rounded-xl border border-gray-200 bg-gray-50 p-3 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-50 max-sm:mt-0 max-sm:rounded-b-none max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
           <fieldset>
-            <legend className="text-sm font-medium text-gray-900">{mode === "remove" ? "Why remove it?" : "Why hand it on?"}</legend>
+            <legend className="text-sm font-medium text-gray-900">{mode === "remove" ? t({ message: "Why remove it?", context: "submission handling, question when removing" }) : t({ message: "Why hand it on?", context: "submission handling, question when handing on" })}</legend>
             <div className="mt-2 flex flex-wrap gap-1">
               {choices.map((c) => (
                 <label key={c} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-900">
@@ -211,15 +211,15 @@ export default function SubmissionHandling({
           </fieldset>
           {mode === "redirect" && (
             <label className="mt-2 block text-sm text-gray-700">
-              Who should have this?
+              <Trans context="submission handling, hand on field">Who should have this?</Trans>
               {targets.people.length === 0 && targets.roles.length === 0 && (
                 <p className="mt-1 text-sm text-gray-700"><Trans context="SubmissionHandling, p">No one is available to hand this to yet.</Trans></p>
               )}
               <select className={FIELD} value={to} onChange={(e) => setTo(e.target.value)}>
-                <option value="">Choose a person or a role</option>
+                <option value=""><Trans context="submission handling, hand on picker placeholder">Choose a person or a role</Trans></option>
                 {targets.people.length > 0 && (
                   <optgroup label={t({ message: "A person", context: "SubmissionHandling, label" })}>
-                    {targets.people.map((p) => <option key={p.id} value={`p:${p.id}`}>{p.name || "A member"}</option>)}
+                    {targets.people.map((p) => <option key={p.id} value={`p:${p.id}`}>{p.name || t({ message: "A member", context: "submission handling, a person with no name in the picker" })}</option>)}
                   </optgroup>
                 )}
                 {targets.roles.length > 0 && (
@@ -231,24 +231,24 @@ export default function SubmissionHandling({
             </label>
           )}
           <label className="mt-2 block text-sm text-gray-700">
-            A note, if you want one
+            <Trans context="submission handling, note field">A note, if you want one</Trans>
             <textarea className={`${FIELD} min-h-20 py-2`} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
           <p className="mt-2 text-sm text-gray-700">
             {mode === "remove"
-              ? "This takes the request out of the list. The reason stays here."
-              : "This keeps the request and marks it in conversation. Nothing is deleted."}
+              ? t({ message: "This takes the request out of the list. The reason stays here.", context: "submission handling, what removing does" })
+              : t({ message: "This keeps the request and marks it in conversation. Nothing is deleted.", context: "submission handling, what handing on does" })}
             {" "}
-            {share ? "Sera is told when this is one of Sera's tasks." : "Sera is not told."}
+            {share ? t({ message: "Sera is told when this is one of Sera's tasks.", context: "submission handling, whether Sera is told" }) : t({ message: "Sera is not told.", context: "submission handling, whether Sera is told" })}
           </p>
           <label className="mt-2 flex min-h-[44px] items-center gap-2 text-sm text-gray-900">
             <input type="checkbox" checked={share} disabled={busy} onChange={() => void flipShare()} />
-            Tell Sera, so it can learn from this reason
+            <Trans context="submission handling, tell Sera switch">Tell Sera, so it can learn from this reason</Trans>
           </label>
           {problem && <p role="status" className="mt-2 text-sm text-gray-900">{problem}</p>}
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className={`${TAP} bg-teal-deep text-white disabled:opacity-40`} disabled={busy || !ready} onClick={() => holdUndo(mode === "remove" ? "Removing this request." : "Handing this on.", () => { void finish(mode); }, `submission:${submission.id}`)}>
-              {mode === "remove" ? "Remove it" : "Hand it on"}
+            <button type="button" className={`${TAP} bg-teal-deep text-white disabled:opacity-40`} disabled={busy || !ready} onClick={() => holdUndo(mode === "remove" ? t({ message: "Removing this request.", context: "submission handling, undo line while remove waits" }) : t({ message: "Handing this on.", context: "submission handling, undo line while hand on waits" }), () => { void finish(mode); }, `submission:${submission.id}`)}>
+              {mode === "remove" ? t({ message: "Remove it", context: "submission handling, apply button" }) : t({ message: "Hand it on", context: "submission handling, apply button" })}
             </button>
             <button type="button" className={`${TAP} border border-border bg-card text-foreground`} onClick={() => setMode(null)}><Trans context="SubmissionHandling, button">Cancel</Trans></button>
           </div>

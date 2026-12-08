@@ -450,15 +450,17 @@ export default function Mint() {
                     <p className={ruleLine}>
                       {r.trigger === "role.cycle" && r.amount !== null
                         ? flatRoleAmountLine(formatTokenAmount(r.pays.units ?? 0, r.pays.decimals), r.tokenName)
-                        : <>
-                            {r.amount === null
+                        : (() => {
+                            const amount = formatTokenAmount(r.pays.units ?? 0, r.pays.decimals);
+                            const ceiling = formatTokenAmount(r.pays.ceilingUnits, r.pays.decimals);
+                            const token = r.tokenName;
+                            const recipient = r.recipient;
+                            return r.amount === null
                               ? ceilingBinds(r.trigger)
-                                ? `up to ${formatTokenAmount(r.pays.ceilingUnits, r.pays.decimals)} ${r.tokenName}, as much as the work was posted for`
-                                : `as much ${r.tokenName} as each piece of work names`
-                              : `${formatTokenAmount(r.pays.units ?? 0, r.pays.decimals)} ${r.tokenName}`}
-                            {" to each "}
-                            {r.recipient}
-                          </>}
+                                ? t({ message: `up to ${ceiling} ${token}, as much as the work was posted for to each ${recipient}`, context: "mint, a rule, what it pays when the work posts its own amount under a ceiling" })
+                                : t({ message: `as much ${token} as each piece of work names to each ${recipient}`, context: "mint, a rule, what it pays when each piece of work names its own amount" })
+                              : t({ message: `${amount} ${token} to each ${recipient}`, context: "mint, a rule, what it pays as a fixed amount" });
+                          })()}
                     </p>
                     {r.trigger === "role.cycle" ? <p className={ruleLine}>{ROLE_FLAT_AMOUNT_EXPLAINED}</p> : null}
                     {ceilingBinds(r.trigger) ? (
@@ -479,9 +481,17 @@ export default function Mint() {
 
                     {r.pending ? (
                       <p className={ruleWarn}>
-                        <Trans context="Mint, p">Queued for the next moon:{" "}
-                        {r.pending.amount === null ? "read from the source" : `${r.pending.amount} ${r.tokenName}`}
-                        {r.pending.enabled ? "" : ", paused"}</Trans>
+                        {((pending) => {
+                          const token = r.tokenName;
+                          const amount = pending.amount;
+                          return pending.amount === null
+                            ? pending.enabled
+                              ? t({ message: "Queued for the next moon: read from the source", context: "mint, a rule, a change queued for the next moon, amount read from the source" })
+                              : t({ message: "Queued for the next moon: read from the source, paused", context: "mint, a rule, a change queued for the next moon, amount read from the source, switched off" })
+                            : pending.enabled
+                              ? t({ message: `Queued for the next moon: ${amount} ${token}`, context: "mint, a rule, a change queued for the next moon, with its amount" })
+                              : t({ message: `Queued for the next moon: ${amount} ${token}, paused`, context: "mint, a rule, a change queued for the next moon, with its amount, switched off" });
+                        })(r.pending)}
                       </p>
                     ) : null}
 
@@ -584,7 +594,7 @@ export default function Mint() {
                             }}
                             className="min-h-11 rounded-lg border border-teal-deep px-4 py-2 text-sm font-semibold text-teal-deep"
                           >
-                            <Trans context="Mint, button">Back to {d.default || "blank"}</Trans>
+                            {d.default ? <Trans context="Mint, button">Back to {d.default}</Trans> : <Trans context="Mint, button">Back to blank</Trans>}
                           </button>
                         )}
                       </div>
@@ -598,7 +608,7 @@ export default function Mint() {
                           <Trans context="Mint, p">Anything from {d.min} to {d.max}. The platform default is {d.default}.
                         </Trans></p>
                       ) : (
-                        <p className="mt-2 text-xs text-gray-700"><Trans context="Mint, p">The platform default is {d.default || "blank"}.</Trans></p>
+                        <p className="mt-2 text-xs text-gray-700">{d.default ? <Trans context="Mint, p">The platform default is {d.default}.</Trans> : <Trans context="Mint, p">The platform default is blank.</Trans>}</p>
                       )}
                     </li>
                   ))}

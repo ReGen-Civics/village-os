@@ -130,9 +130,9 @@ export default function MapVocabularyPanel() {
       </Trans></p>
 
       <div className="grid sm:grid-cols-3 gap-3">
-        {box("Paths and roads", "Track, lane, camino. The first is the default.", road, setRoad)}
-        {box("Water", "Creek, spring, quebrada.", water, setWater)}
-        {box("Areas and zones", "Zone one, food forest, the flats.", zone, setZone)}
+        {box(t({ message: "Paths and roads", context: "MapVocabularyPanel, label of the paths words box" }), t({ message: "Track, lane, camino. The first is the default.", context: "MapVocabularyPanel, hint under the paths words box" }), road, setRoad)}
+        {box(t({ message: "Water", context: "MapVocabularyPanel, label of the water words box" }), t({ message: "Creek, spring, quebrada.", context: "MapVocabularyPanel, hint under the water words box" }), water, setWater)}
+        {box(t({ message: "Areas and zones", context: "MapVocabularyPanel, label of the areas words box" }), t({ message: "Zone one, food forest, the flats.", context: "MapVocabularyPanel, hint under the areas words box" }), zone, setZone)}
       </div>
 
       <fieldset className="mt-4 border-0 p-0 m-0">
@@ -144,12 +144,12 @@ export default function MapVocabularyPanel() {
           {phases.map(([k, v], i) => (
             <div key={i} className="grid sm:grid-cols-12 gap-2 items-end">
               <label className="text-xs text-gray-500 sm:col-span-3">
-                Phase number
+                <Trans context="MapVocabularyPanel, label of the phase number box">Phase number</Trans>
                 <input value={k} inputMode="numeric" className={`${inputCls} mt-1`}
                   onChange={(e) => setPhases(phases.map((p, j) => (j === i ? [e.target.value, p[1]] : p)))} />
               </label>
               <label className="text-xs text-gray-500 sm:col-span-7">
-                What it is called
+                <Trans context="MapVocabularyPanel, label of the phase name box">What it is called</Trans>
                 <input value={v} className={`${inputCls} mt-1`}
                   onChange={(e) => setPhases(phases.map((p, j) => (j === i ? [p[0], e.target.value] : p)))} />
               </label>
@@ -167,13 +167,13 @@ export default function MapVocabularyPanel() {
 
       <p className="text-[11px] text-muted-foreground mt-4">
         {Array.isArray(vocab.media) && vocab.media.length
-          ? `${vocab.media.length} named medium(s) travel with this document and are edited on the map itself. Saving here keeps them.`
-          : "Media types are named on the map itself and travel with this document."}
+          ? t({ message: `${vocab.media.length} named medium(s) travel with this document and are edited on the map itself. Saving here keeps them.`, context: "MapVocabularyPanel, note when media types are already named" })
+          : t({ message: "Media types are named on the map itself and travel with this document.", context: "MapVocabularyPanel, note when no media types are named" })}
       </p>
 
       <button type="button" onClick={save} disabled={saving}
         className="mt-3 min-h-[44px] px-4 text-sm rounded-lg bg-teal-deep text-white font-medium focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-teal-deep disabled:opacity-40">
-        {saving ? "Saving…" : "Save the words"}
+        {saving ? t({ message: "Saving…", context: "MapVocabularyPanel, save button while it works" }) : t({ message: "Save the words", context: "MapVocabularyPanel, save button" })}
       </button>
     </div>
   );

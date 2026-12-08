@@ -15,8 +15,11 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { i18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 import { GATE_LINES, PAGE_GATE_LINES, gateLine, nameList } from "./gateCopy";
+
+i18n.loadAndActivate({ locale: "en", messages: {} });
 
 const CLIENT_SRC = path.resolve(__dirname, "..", "..");
 
@@ -79,7 +82,8 @@ describe("gateCopy", () => {
   });
 
   it("holds every line to the house shape", () => {
-    for (const [id, line] of [...Object.entries(GATE_LINES), ...Object.entries(PAGE_GATE_LINES)]) {
+    for (const [id, descriptor] of [...Object.entries(GATE_LINES), ...Object.entries(PAGE_GATE_LINES)]) {
+      const line = i18n._(descriptor);
       expect(line, id).not.toMatch(/[–—]/); // no en or em dash
       expect(line, id).toMatch(/\.$/);
       expect(line.length, id).toBeLessThanOrEqual(140);

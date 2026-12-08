@@ -54,6 +54,7 @@
  */
 import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard, notTheTeam } from "../lib/applicantDoorGuard";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
+import { refuse } from "../lib/refuse";
 import { isSmokeSubmission, SMOKE_HEADER } from "../lib/smokeTest";
 import crypto from "node:crypto";
 import type { Express, Request, Response } from "express";
@@ -200,6 +201,12 @@ type Deps = Pick<
   voiceTranscribe?: Pick<VoiceTranscribeDeps, "enabled" | "transcribe" | "providers">;
   /** Bytes free on the volume uploads stream to; a suite hands in its own to fill the disk (server/lib/uploadDisk.ts). */
   freeBytes?: (dir: string) => Promise<number | null>;
+  /**
+   * The address this device has already proved at the entrance, as its key, or null (EntranceHandle.verifiedAddress).
+   * An application from that same address is confirmed as it is sent, with no confirmation email (the lead's Q4, 7 Dec
+   * 2026). Absent: every application waits for its link, as before.
+   */
+  verifiedAddress?: (req: Request) => Promise<string | null>;
 };
 
 /** The admin's switch for the public link (sheet 19i: on unless switched off). */
@@ -284,7 +291,7 @@ export function register(app: Express, deps: Deps): void {
     if (!kept) {
       // The row it names is gone: there is nothing to keep, so say so as before.
       if (deps.proposalFileDir) await removeProposalFiles(deps.proposalFileDir, k.id);
-      return res.status(503).json({ error: OPEN_WORDS.notSent });
+      return refuse(res, 503, "apply.notSent", OPEN_WORDS.notSent);
     }
     try {
       await tellTheCircle(decide, kept);
@@ -640,7 +647,7 @@ export function register(app: Express, deps: Deps): void {
    */
   app.post("/api/open-proposals/parts", async (req, res) => {
     if (!req.is("multipart/form-data")) return res.status(400).json({ error: ATTACHMENT_WORDS.fileUnreadable, field: "files" });
-    if (await overLimit(`open-proposal:part:ip:${ipBucket(clientIp(req))}`, PART_UPLOADS_HOURLY, 60 * 60_000)) return res.status(429).json({ error: OPEN_WORDS.tooManyTries });
+    if (await overLimit(`open-proposal:part:ip:${ipBucket(clientIp(req))}`, PART_UPLOADS_HOURLY, 60 * 60_000)) return refuse(res, 429, "apply.tooManyTries", OPEN_WORDS.tooManyTries);
     const length = Number(req.headers["content-length"] ?? NaN);
     const largest = Math.max(FILE_MAX_BYTES, VOICE_NOTE_MAX_BYTES) + 64 * 1024;
     if (!Number.isFinite(length) || length > largest) {
@@ -665,7 +672,7 @@ export function register(app: Express, deps: Deps): void {
         return void res.status(big ? 413 : 400).json({ error, field });
       }
       try {
-        if (!(await door(body.link)).open) return void res.status(403).json({ error: OPEN_WORDS.closed });
+        if (!(await door(body.link)).open) return void refuse(res, 403, "apply.closed", OPEN_WORDS.closed);
         const file = (req as Request & { file?: DiskFile }).file;
         if (!isPartKind(kind) || !file) return void res.status(400).json({ error: field === "voice" ? VOICE_WORDS.wrongType : ATTACHMENT_WORDS.fileUnreadable, field });
         const one = [{ originalname: file.originalname, path: file.path, size: file.size }];
@@ -675,7 +682,7 @@ export function register(app: Express, deps: Deps): void {
         res.json({ id, size: file.size });
       } catch (e) {
         console.error("[open-proposals] a part was not kept", e);
-        if (!res.headersSent) res.status(500).json({ error: OPEN_WORDS.notSent });
+        if (!res.headersSent) refuse(res, 500, "apply.notSent", OPEN_WORDS.notSent);
       }
     });
   });
@@ -684,7 +691,7 @@ export function register(app: Express, deps: Deps): void {
     if (!req.is("multipart/form-data")) return intake(req, res, req.body ?? {}, []);
     // Before any file is read: the per-connection cap on posts that carry files.
     // Generous on purpose: this counts every post that carries files, refused or not. The strict five an hour is counted in `intake`, on accepted proposals only.
-    if (await overLimit(`open-proposal:upload:ip:${ipBucket(clientIp(req))}`, OPEN_UPLOAD_TRIES_HOURLY, 60 * 60_000)) return res.status(429).json({ error: OPEN_WORDS.tooManyTries });
+    if (await overLimit(`open-proposal:upload:ip:${ipBucket(clientIp(req))}`, OPEN_UPLOAD_TRIES_HOURLY, 60 * 60_000)) return refuse(res, 429, "apply.tooManyTries", OPEN_WORDS.tooManyTries);
     // Node reads exactly Content-Length bytes of a body that names one, so the header is the total. No length (chunked) is refused.
     const clipsMax = clipLimits().max;
     const length = Number(req.headers["content-length"] ?? NaN);
@@ -709,7 +716,7 @@ export function register(app: Express, deps: Deps): void {
       try {
         body = JSON.parse(String((req.body as Record<string, unknown> | undefined)?.proposal ?? ""));
       } catch {
-        return void res.status(400).json({ error: OPEN_WORDS.notSent });
+        return void refuse(res, 400, "apply.notSent", OPEN_WORDS.notSent);
       }
       // On disk, never in memory: each part is read from its file by the checks and copied into the proposal's folder.
       const sent = (req as Request & { files?: Record<string, DiskFile[] | undefined> }).files ?? {};
@@ -719,7 +726,7 @@ export function register(app: Express, deps: Deps): void {
       const clips = onDisk(sent.clips);
       void intake(req, res, body && typeof body === "object" ? (body as Record<string, any>) : {}, files, voiceNotes, clips).catch((e) => {
         console.error("[open-proposals] a proposal with files was not taken", e);
-        if (!res.headersSent) res.status(500).json({ error: OPEN_WORDS.notSent });
+        if (!res.headersSent) refuse(res, 500, "apply.notSent", OPEN_WORDS.notSent);
       });
     });
   });
@@ -738,12 +745,12 @@ export function register(app: Express, deps: Deps): void {
     // Two buckets per connection. This one counts every try, refused or not, and is generous: it only stops a flood.
     // The strict five an hour is counted below, once the proposal has been judged and would be accepted, so a person
     // who meets three honest mistakes is never locked out for them (audit B1).
-    if (await overLimit(`open-proposal:tries:ip:${ipBucket(clientIp(req))}`, OPEN_TRIES_HOURLY, 60 * 60_000)) return res.status(429).json({ error: OPEN_WORDS.tooManyTries });
+    if (await overLimit(`open-proposal:tries:ip:${ipBucket(clientIp(req))}`, OPEN_TRIES_HOURLY, 60 * 60_000)) return refuse(res, 429, "apply.tooManyTries", OPEN_WORDS.tooManyTries);
     const d = await door(body.link);
-    if (!d.open) return res.status(403).json({ error: OPEN_WORDS.closed });
+    if (!d.open) return refuse(res, 403, "apply.closed", OPEN_WORDS.closed);
     const mode = (await settings()).term;
     const t = target(mode);
-    if (!t) return res.status(409).json({ error: mode === "moon" ? OPEN_WORDS.noCurrentSeason : OPEN_WORDS.noSeason });
+    if (!t) return mode === "moon" ? refuse(res, 409, "apply.noCurrentSeason", OPEN_WORDS.noCurrentSeason) : refuse(res, 409, "apply.noSeason", OPEN_WORDS.noSeason);
     const season = t.season;
     const roles = await offered();
     const outcomes = new Map(roles.map((r) => [r.id, r.accountabilities]));
@@ -864,10 +871,10 @@ export function register(app: Express, deps: Deps): void {
       return res.json({ sent: true, test: true, email, message: OPEN_WORDS.sent(email), replyMoons: null, afterFounding: false });
     }
     // Every refusal above has been given. Only now, with the proposal acceptable, does this connection spend one of its five an hour.
-    if (await overLimit(`open-proposal:ip:${ipBucket(clientIp(req))}`, 5, 60 * 60_000)) return res.status(429).json({ error: OPEN_WORDS.tooMany });
-    if (await overLimit(`open-proposal:email:${limiterAddressKey(emailKey)}`, 3, 24 * 60 * 60_000)) return res.status(429).json({ error: OPEN_WORDS.tooManyForAddress });
+    if (await overLimit(`open-proposal:ip:${ipBucket(clientIp(req))}`, 5, 60 * 60_000)) return refuse(res, 429, "apply.tooMany", OPEN_WORDS.tooMany);
+    if (await overLimit(`open-proposal:email:${limiterAddressKey(emailKey)}`, 3, 24 * 60 * 60_000)) return refuse(res, 429, "apply.tooManyForAddress", OPEN_WORDS.tooManyForAddress);
     // The last gate before an email goes: the village's overall hourly cap on confirmations.
-    if (await overLimit("open-proposal:global", OPEN_GLOBAL_HOURLY, 60 * 60_000)) return res.status(429).json({ error: OPEN_WORDS.tooBusy });
+    if (await overLimit("open-proposal:global", OPEN_GLOBAL_HOURLY, 60 * 60_000)) return refuse(res, 429, "apply.tooBusy", OPEN_WORDS.tooBusy);
 
     const pool = getPool();
     // The same application again while one for the same role waits (shared/applicationAgain.ts): nothing new is kept,
@@ -891,6 +898,16 @@ export function register(app: Express, deps: Deps): void {
       throw e;
     }
 
+    // THE ADDRESS IS ALREADY PROVED (the lead's Q4, 7 Dec 2026): this device confirmed a code sent to this same address at
+    // the entrance, so the application is confirmed now, with the same transaction and the same follow-on as the link,
+    // and no confirmation email goes. Any other address, or a device with no proved entry, waits for its link as before.
+    const proved = deps.verifiedAddress ? await deps.verifiedAddress(req).catch(() => null) : null;
+    if (proved && proved === emailKey) {
+      const at = now();
+      const confirmed = await confirmAndAsk(decide, hashOf(token), new Date(at.getTime() - OPEN_CONFIRM_HOURS * 60 * 60_000), at);
+      if (confirmed) return res.json({ sent: true, confirmed: true, email, message: OPEN_WORDS.confirmed, ...(await afterConfirmed(confirmed, at)) });
+    }
+
     const byId = new Map(roles.map((r) => [r.id, r.name]));
     const roleNames = proposal.roles.map((r) => byId.get(r.roleId) ?? "").filter(Boolean);
     // A mail door that throws is a send that did not go: the application is kept all the same.
@@ -903,7 +920,7 @@ export function register(app: Express, deps: Deps): void {
       console.error(`[open-proposals] the confirmation email for ${id} was refused (${sent.status}${sent.reason ? `: ${sent.reason}` : ""}); the application is not kept`);
       await store.deleteOpenProposal(pool, id);
       if (fileDir) await removeProposalFiles(fileDir, id);
-      return res.status(503).json({ error: OPEN_WORDS.notSent });
+      return refuse(res, 503, "apply.notSent", OPEN_WORDS.notSent);
     }
     // The same days dated the "sent" page's next steps (the firefly path).
     res.json({ sent: true, email, message: OPEN_WORDS.sent(email), replyMoons, afterFounding: replyMoons === null });
@@ -968,21 +985,13 @@ export function register(app: Express, deps: Deps): void {
     }
   }
 
-  app.post("/api/open-proposals/confirm", async (req, res) => {
-    if (await overLimit(`open-proposal:confirm:${clientIp(req)}`, 30, 60 * 60_000)) return res.status(429).json({ error: OPEN_WORDS.tooManyOpens });
-    const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
-    const at = now();
-    // Confirmed, and the circle asked, in one transaction (part B). A used, old or unknown token asks nobody.
-    const confirmed = token && token.length <= 100 ? await confirmAndAsk(decide, hashOf(token), new Date(at.getTime() - OPEN_CONFIRM_HOURS * 60 * 60_000), at) : null;
-    if (!confirmed) {
-      // A kept application's later link (server/lib/openProposalKept.ts): the address is confirmed, the application was already in.
-      const kept = token && token.length <= 100 ? await keptAddressAnswers(hashOf(token), at) : null;
-      if (!kept) return res.status(410).json({ error: OPEN_WORDS.confirmGone });
-      const lang = languageOf(kept);
-      const replyMoons = await replyMoonsFor(getPool(), kept.body.roles.map((r) => r.roleId));
-      const steps = stepsAfterSubmit(lang, replyMoons);
-      return res.json({ confirmed: true, message: OPEN_WORDS.addressConfirmed, statusPath: null, locale: lang, replyMoons, afterFounding: replyMoons === null, ...(steps.length ? { steps } : {}) });
-    }
+  /**
+   * WHAT FOLLOWS A CONFIRMED ADDRESS, wherever it was confirmed: by the emailed link (POST /api/open-proposals/confirm)
+   * or as it was sent, from an address this device had already proved at the entrance (intake). The alignment and
+   * the letters yes are recorded, the circle told, the status link made and mailed, and an account holder told. Returns
+   * what the confirmed page reads.
+   */
+  async function afterConfirmed(confirmed: NonNullable<Awaited<ReturnType<typeof confirmAndAsk>>>, at: Date) {
     await alignedAtApplication(confirmed.proposal, at);
     await lettersYesAtConfirm(confirmed.proposal, at);
     try {
@@ -1036,7 +1045,25 @@ export function register(app: Express, deps: Deps): void {
     await tellApplicant(confirmed.proposal.id, "confirmed");
     // The language the applicant proposed in, so the confirmed page can speak it, and the first-reply window to date the next step.
     const steps = stepsAfterSubmit(languageOf(confirmed.proposal), replyMoons);
-    res.json({ confirmed: true, message: OPEN_WORDS.confirmed, statusPath, locale: languageOf(confirmed.proposal), replyMoons, afterFounding: replyMoons === null, ...(steps.length ? { steps } : {}) });
+    return { statusPath, locale: languageOf(confirmed.proposal), replyMoons, afterFounding: replyMoons === null, ...(steps.length ? { steps } : {}) };
+  }
+
+  app.post("/api/open-proposals/confirm", async (req, res) => {
+    if (await overLimit(`open-proposal:confirm:${clientIp(req)}`, 30, 60 * 60_000)) return refuse(res, 429, "apply.tooManyOpens", OPEN_WORDS.tooManyOpens);
+    const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
+    const at = now();
+    // Confirmed, and the circle asked, in one transaction (part B). A used, old or unknown token asks nobody.
+    const confirmed = token && token.length <= 100 ? await confirmAndAsk(decide, hashOf(token), new Date(at.getTime() - OPEN_CONFIRM_HOURS * 60 * 60_000), at) : null;
+    if (!confirmed) {
+      // A kept application's later link (server/lib/openProposalKept.ts): the address is confirmed, the application was already in.
+      const kept = token && token.length <= 100 ? await keptAddressAnswers(hashOf(token), at) : null;
+      if (!kept) return refuse(res, 410, "apply.confirmGone", OPEN_WORDS.confirmGone);
+      const lang = languageOf(kept);
+      const replyMoons = await replyMoonsFor(getPool(), kept.body.roles.map((r) => r.roleId));
+      const steps = stepsAfterSubmit(lang, replyMoons);
+      return res.json({ confirmed: true, message: OPEN_WORDS.addressConfirmed, statusPath: null, locale: lang, replyMoons, afterFounding: replyMoons === null, ...(steps.length ? { steps } : {}) });
+    }
+    res.json({ confirmed: true, message: OPEN_WORDS.confirmed, ...(await afterConfirmed(confirmed, at)) });
   });
 
   // ── The desk ──────────────────────────────────────────────────────────────

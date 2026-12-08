@@ -214,6 +214,7 @@ const Team = brochurePage(() => import("./pages/Team"));
 const Admin = lazyPage(() => import("./pages/Admin"));
 const Profile = lazyPage(() => import("./pages/Profile"));
 const ProfileSettings = lazyPage(() => import("./pages/ProfileSettings"));
+const Nest = lazyPage(() => import("./pages/Nest"));
 const Characters = lazyPage(() => import("./pages/Characters"));
 const GeneKeys = lazyPage(() => import("./pages/GeneKeys"));
 const TodayCardPage = lazyPage(() => import("./pages/TodayCard"));
@@ -320,6 +321,8 @@ const SessionSeason = lazyPage(() => import("./pages/SessionSeason"));
 // A fresh start for one device, by a link we hand to a stuck member (lib/deviceReset.ts).
 const Reset = lazyPage(() => import("./pages/Reset"));
 const VisitorProfile = lazyPage(() => import("./pages/VisitorProfile"));
+const VisitorCharacters = lazyPage(() => import("./pages/Characters").then((m) => ({ default: m.VisitorCharacters })));
+const VisitorGeneKeys = lazyPage(() => import("./pages/GeneKeys").then((m) => ({ default: m.VisitorGeneKeys })));
 const VisitorSignIn = lazyPage(() => import("./pages/VisitorSignIn"));
 
 /**
@@ -511,6 +514,7 @@ function Router() {
       <Route path="/profile/today-card" component={TodayCardPage} />
       {/* Profile settings (Direction D). Before /profile/:handle, which would otherwise take "settings" as a handle. */}
       <Route path="/profile/settings" component={ProfileSettings} />
+      <Route path="/nest" component={Nest} />
       <Route path="/welcome" component={RitesWelcome} />
       <Route path="/aboard" component={RitesComeAboard} />
       <Route path="/aboard/welcome" component={RitesArrived} />
@@ -527,6 +531,8 @@ function Router() {
       <Route path="/login" component={Login} />
       {/* A visitor's own profile and their way back in (shared/visitorProfile.ts). The sign-in is open; the profile stands behind the entrance. */}
       <Route path="/visitor/sign-in" component={VisitorSignIn} />
+      <Route path="/visitor/characters" component={VisitorCharacters} />
+      <Route path="/visitor/gene-keys" component={VisitorGeneKeys} />
       <Route path="/visitor" component={VisitorProfile} />
       {/* A connector's sign-in (addendum v6, B4): the member allows or refuses. */}
       <Route path="/oauth/authorize" component={OAuthAuthorize} />

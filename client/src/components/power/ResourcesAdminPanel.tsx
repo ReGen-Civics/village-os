@@ -19,6 +19,8 @@ import { finerThanScale } from "@shared/tokenScale";
 import { formatTokenAmount } from "@/lib/tokenAmount";
 import { ResourcesRoutingEditor } from "@/components/admin/ModuleConfigPanels";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 
 interface Rule {
   id: string;
@@ -127,7 +129,7 @@ function moneyAt(amountMinor: number, unit: string, tokens: TokenScale[] | undef
   if (isIso(unit)) return formatMoney(amountMinor, unit);
   const slug = unit.replace(/^token:/, "");
   const digits = digitsFor(unit, tokens);
-  if (digits === null) return `${amountMinor} ${slug} in its smallest unit, because this page could not read its scale`;
+  if (digits === null) return i18n._(msg({ message: `${amountMinor} ${slug} in its smallest unit, because this page could not read its scale`, context: "resources admin, an amount shown raw when the token's scale is unknown" }));
   return `${formatTokenAmount(amountMinor, digits)} ${slug}`;
 }
 
@@ -147,7 +149,7 @@ function newRequestId(): string {
 }
 
 /** What a steward reads when the server already had this exact submission. */
-const ALREADY_RECORDED = "This exact request was already recorded, so nothing new moved.";
+const ALREADY_RECORDED = msg({ message: "This exact request was already recorded, so nothing new moved.", context: "resources admin, answer when the server already had this submission" });
 
 const EMPTY_RULE = {
   scope: "circle",
@@ -203,7 +205,7 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
       return;
     }
     if (!res.ok) {
-      setProblem("The resources surface did not answer. Check the admin password.");
+      setProblem(t({ message: "The resources surface did not answer. Check the admin password.", context: "resources admin, error when the surface did not answer" }));
       return;
     }
     const d = (await res.json()) as AdminPayload;
@@ -241,7 +243,7 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
     });
     const json = await res.json().catch(() => null);
     if (!res.ok) {
-      setProblem(String(json?.error ?? "That did not go through"));
+      setProblem(String(json?.error ?? t({ message: "That did not go through", context: "resources admin, refusal when the server gave no reason" })));
       return null;
     }
     await load();
@@ -257,14 +259,14 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
     const digits = digitsFor(unit, data?.tokens);
     if (digits === null) {
       setNote(null);
-      setProblem(`This page could not read how many decimal places ${unit} carries, so it sent nothing. Reload the page. If this stays, that token is missing from the registry.`);
+      setProblem(t({ message: `This page could not read how many decimal places ${unit} carries, so it sent nothing. Reload the page. If this stays, that token is missing from the registry.`, context: "resources admin, refusal when a unit's decimal places are unknown" }));
       return null;
     }
     const major = Number(text);
     if (!Number.isFinite(major) || major <= 0) return 0;
     if (finerThanScale(major, digits)) {
       setNote(null);
-      setProblem(`${unit} goes to ${digits} decimal places, so ${text} cannot be sent exactly. Nothing was sent.`);
+      setProblem(t({ message: `${unit} goes to ${digits} decimal places, so ${text} cannot be sent exactly. Nothing was sent.`, context: "resources admin, refusal when an amount has too many decimals" }));
       return null;
     }
     return Math.round(major * 10 ** digits);
@@ -288,7 +290,7 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
     if (ok) {
       setRule({ ...EMPTY_RULE, unit: data?.defaultUnit ?? "", scopeId: data?.circles?.[0]?.id ?? "" });
       setEditingRuleId(null);
-      setNote("The rule is written.");
+      setNote(t({ message: "The rule is written.", context: "resources admin, note after a spending rule is saved" }));
     }
   };
 
@@ -306,7 +308,7 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
     });
     if (ok) {
       setSource({ ...EMPTY_SOURCE, unit: data?.defaultUnit ?? "" });
-      setNote("The source is written.");
+      setNote(t({ message: "The source is written.", context: "resources admin, note after a funding source is saved" }));
     }
   };
 
@@ -330,7 +332,7 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
     });
     if (ok) {
       setBudget({ ...EMPTY_BUDGET, unit: data?.defaultUnit ?? "", circleId: data?.circles?.[0]?.id ?? "" });
-      setNote("The budget is written.");
+      setNote(t({ message: "The budget is written.", context: "resources admin, note after a circle budget is saved" }));
     }
   };
 
@@ -372,10 +374,10 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
     });
     const json = await res.json().catch(() => null);
     if (!res.ok) {
-      setProblem(String(json?.error ?? json?.message ?? "That did not go through"));
+      setProblem(String(json?.error ?? json?.message ?? t({ message: "That did not go through", context: "resources admin, refusal when the server gave no reason" })));
       return;
     }
-    setNote(String(json?.message ?? "The change is queued."));
+    setNote(String(json?.message ?? t({ message: "The change is queued.", context: "resources admin, note after a mode change is scheduled" })));
     await load();
   };
 
@@ -386,14 +388,15 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
     if (amountMinor === null) return;
     const answer = await act(`/api/admin/resources/budgets/${b.id}/fund`, "POST", {
       amountMinor,
+      // i18n-ok: the default note written into the ledger, kept in English whoever presses the button
       note: d.note.trim() || "Funding the circle's treasury",
       requestId: idFor(b.id),
     });
     if (answer) {
       setDraft(b.id, { amount: "" });
       setNote(answer.duplicate
-        ? ALREADY_RECORDED
-        : "The treasury is funded. Those tokens are minted, so they spent the village's issuance room for this cycle.");
+        ? i18n._(ALREADY_RECORDED)
+        : t({ message: "The treasury is funded. Those tokens are minted, so they spent the village's issuance room for this cycle.", context: "resources admin, note after a treasury is funded" }));
     }
   };
 
@@ -405,14 +408,15 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
     const answer = await act(`/api/admin/resources/budgets/${b.id}/spend`, "POST", {
       toUserId: d.toUserId.trim(),
       amountMinor,
+      // i18n-ok: the default note written into the ledger, kept in English whoever presses the button
       note: d.note.trim() || "Paid from the circle's treasury",
       requestId: idFor(b.id),
     });
     if (answer) {
       setDraft(b.id, { amount: "", toUserId: "" });
       setNote(answer.duplicate
-        ? ALREADY_RECORDED
-        : "Paid. A treasury spend moves tokens the circle already holds, so the village's issuance cap did not move.");
+        ? i18n._(ALREADY_RECORDED)
+        : t({ message: "Paid. A treasury spend moves tokens the circle already holds, so the village's issuance cap did not move.", context: "resources admin, note after a treasury spend" }));
     }
   };
 
@@ -426,6 +430,7 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
       headers: { "Content-Type": "application/json", ...auth },
       body: JSON.stringify({
         amountMinor: asked,
+        // i18n-ok: the default note written into the ledger, kept in English whoever presses the button
         note: d.note.trim() || "Handed back to the village",
         // The same one-request-per-submission id as fund and spend. It sent
         // none, so the server keyed each press on the clock and a double click
@@ -435,11 +440,11 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
     });
     const json = await res.json().catch(() => null);
     if (!res.ok) {
-      setProblem(String(json?.error ?? "That did not go through"));
+      setProblem(String(json?.error ?? t({ message: "That did not go through", context: "resources admin, refusal when the server gave no reason" })));
       return;
     }
     setDraft(b.id, { amount: "" });
-    setNote(json?.duplicate ? ALREADY_RECORDED : String(json?.message ?? "Handed back."));
+    setNote(json?.duplicate ? i18n._(ALREADY_RECORDED) : String(json?.message ?? t({ message: "Handed back.", context: "resources admin, note after a treasury is handed back" })));
     await load();
   };
 
@@ -450,7 +455,7 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
     const ok = await act("/api/admin/modules/resources/config", "PUT", {
       config: { ...data.config, labels },
     });
-    if (ok) setNote("The labels are yours now.");
+    if (ok) setNote(t({ message: "The labels are yours now.", context: "resources admin, note after the vocabulary labels are saved" }));
   };
 
   if (moduleOff) {
@@ -467,7 +472,7 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
   }
 
   if (!data) {
-    return <p className="text-sm text-muted-foreground">{problem ?? "Reading the declarations…"}</p>;
+    return <p className="text-sm text-muted-foreground">{problem ?? t({ message: "Reading the declarations…", context: "resources admin, shown while the declarations load" })}</p>;
   }
 
   /** Minor units at the unit's real scale, into what a steward reads. */
@@ -479,6 +484,9 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
   const paidFromLabel = (id: string) => data.vocab.paidFrom.find((p) => p.id === id)?.label ?? id;
 
   const empty = data.rules.length + data.sources.length + data.budgets.length === 0;
+  /** What a treasury holds, or why this page cannot say. */
+  const heldWords = (b: Budget): string =>
+    treasuries[b.id] ? money(treasuries[b.id]!.balanceMinor, b.unit) : t({ message: "an amount this page could not read", context: "resources admin, a treasury balance that could not be read" });
 
   const input = "mt-1 w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-background text-foreground";
   const label = "block text-xs text-muted-foreground";
@@ -511,9 +519,9 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
             {data.rules.map((r) => (
               <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-sm bg-muted/40 rounded-lg px-3 py-2">
                 <span className="text-foreground/90">
-                  <Trans context="ResourcesAdminPanel, span"><span className="font-semibold">{scopeName(r)}</span>: up to {money(r.amountMinor, r.unit)},{" "}
-                  {approvalLabel(r.approval).toLowerCase()}, paid from {paidFromLabel(r.paidFrom).toLowerCase()}
-                  {r.visibility === "holders" ? ", holders only" : ""}</Trans>
+                  {r.visibility === "holders"
+                    ? <Trans context="ResourcesAdminPanel, spending rule line, visible to holders only"><span className="font-semibold">{scopeName(r)}</span>: up to {money(r.amountMinor, r.unit)}, {approvalLabel(r.approval).toLowerCase()}, paid from {paidFromLabel(r.paidFrom).toLowerCase()}, holders only</Trans>
+                    : <Trans context="ResourcesAdminPanel, spending rule line"><span className="font-semibold">{scopeName(r)}</span>: up to {money(r.amountMinor, r.unit)}, {approvalLabel(r.approval).toLowerCase()}, paid from {paidFromLabel(r.paidFrom).toLowerCase()}</Trans>}
                 </span>
                 <span className="flex gap-2 shrink-0 max-w-full">
                   <button
@@ -553,16 +561,16 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
         )}
         <div className="grid grid-cols-2 gap-2">
           <label className={label}>
-            Scope
+            <Trans context="ResourcesAdminPanel, spending rule form label">Scope</Trans>
             <select className={input} value={rule.scope} onChange={(e) => setRule({ ...rule, scope: e.target.value, scopeId: "" })}>
-              <option value="circle">A circle</option>
-              <option value="role">A role</option>
+              <option value="circle"><Trans context="ResourcesAdminPanel, spending rule scope option">A circle</Trans></option>
+              <option value="role"><Trans context="ResourcesAdminPanel, spending rule scope option">A role</Trans></option>
             </select>
           </label>
           <label className={label}>
-            {rule.scope === "circle" ? "Which circle" : "Which role"}
+            {rule.scope === "circle" ? t({ message: "Which circle", context: "resources admin, spending rule form label" }) : t({ message: "Which role", context: "resources admin, spending rule form label" })}
             <select className={input} value={rule.scopeId} onChange={(e) => setRule({ ...rule, scopeId: e.target.value })}>
-              <option value="">Pick one</option>
+              <option value=""><Trans context="ResourcesAdminPanel, select option asking for a choice">Pick one</Trans></option>
               {(rule.scope === "circle"
                 ? data.circles.map((c) => ({ id: c.id, label: c.name }))
                 : data.seats.map((s) => ({ id: s.id, label: s.circleId ? `${s.name} (${circleName(s.circleId)})` : s.name }))
@@ -572,15 +580,15 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
             </select>
           </label>
           <label className={label}>
-            Up to (major units)
+            <Trans context="ResourcesAdminPanel, spending rule form label">Up to (major units)</Trans>
             <input className={input} type="number" min="0" step="any" value={rule.amount} onChange={(e) => setRule({ ...rule, amount: e.target.value })} />
           </label>
           <label className={label}>
-            Unit (CHF, CRC, or token:slug)
+            <Trans context="ResourcesAdminPanel, spending rule form label">Unit (CHF, CRC, or token:slug)</Trans>
             <input className={input} value={rule.unit} onChange={(e) => setRule({ ...rule, unit: e.target.value })} />
           </label>
           <label className={label}>
-            Approval
+            <Trans context="ResourcesAdminPanel, spending rule form label">Approval</Trans>
             <select className={input} value={rule.approval} onChange={(e) => setRule({ ...rule, approval: e.target.value })}>
               {data.vocab.approvals.map((a) => (
                 <option key={a.id} value={a.id}>{a.label}</option>
@@ -589,12 +597,12 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
           </label>
           {rule.approval === "other" && (
             <label className={label}>
-              Who says yes, in your words
+              <Trans context="ResourcesAdminPanel, spending rule form label">Who says yes, in your words</Trans>
               <input className={input} value={rule.approvalNote} onChange={(e) => setRule({ ...rule, approvalNote: e.target.value })} />
             </label>
           )}
           <label className={label}>
-            Paid from
+            <Trans context="ResourcesAdminPanel, spending rule form label">Paid from</Trans>
             <select className={input} value={rule.paidFrom} onChange={(e) => setRule({ ...rule, paidFrom: e.target.value })}>
               {data.vocab.paidFrom.map((p) => (
                 <option key={p.id} value={p.id}>{p.label}</option>
@@ -602,19 +610,19 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
             </select>
           </label>
           <label className={label}>
-            Who sees it
+            <Trans context="ResourcesAdminPanel, spending rule form label">Who sees it</Trans>
             <select className={input} value={rule.visibility} onChange={(e) => setRule({ ...rule, visibility: e.target.value })}>
-              <option value="village">The whole village</option>
-              <option value="holders">Holders of this scope only</option>
+              <option value="village"><Trans context="ResourcesAdminPanel, spending rule visibility option">The whole village</Trans></option>
+              <option value="holders"><Trans context="ResourcesAdminPanel, spending rule visibility option">Holders of this scope only</Trans></option>
             </select>
           </label>
           <label className={`${label} col-span-2`}>
-            Note{rule.paidFrom === "other" ? " (required: which pot is this)" : ""}
+            {rule.paidFrom === "other" ? t({ message: "Note (required: which pot is this)", context: "resources admin, spending rule note label when the pot is other" }) : t({ message: "Note", context: "resources admin, spending rule note label" })}
             <input className={input} value={rule.note} onChange={(e) => setRule({ ...rule, note: e.target.value })} />
           </label>
         </div>
         <button type="button" className={button} disabled={!rule.scopeId || !rule.amount} onClick={saveRule}>
-          {editingRuleId ? "Save the rule" : "Declare the rule"}
+          {editingRuleId ? t({ message: "Save the rule", context: "resources admin, spending rule button when editing" }) : t({ message: "Declare the rule", context: "resources admin, spending rule button" })}
         </button>
         {editingRuleId && (
           <button
@@ -653,11 +661,11 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
         )}
         <div className="grid grid-cols-2 gap-2">
           <label className={label}>
-            Name
+            <Trans context="ResourcesAdminPanel, funding source form label">Name</Trans>
             <input className={input} value={source.name} onChange={(e) => setSource({ ...source, name: e.target.value })} />
           </label>
           <label className={label}>
-            Kind
+            <Trans context="ResourcesAdminPanel, funding source form label">Kind</Trans>
             <select className={input} value={source.kind} onChange={(e) => setSource({ ...source, kind: e.target.value })}>
               {data.vocab.sourceKinds.map((k) => (
                 <option key={k.id} value={k.id}>{k.label}</option>
@@ -665,19 +673,19 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
             </select>
           </label>
           <label className={label}>
-            Share of the whole (%, optional)
+            <Trans context="ResourcesAdminPanel, funding source form label">Share of the whole (%, optional)</Trans>
             <input className={input} type="number" min="0" max="100" step="any" value={source.sharePct} onChange={(e) => setSource({ ...source, sharePct: e.target.value })} />
           </label>
           <label className={label}>
-            Or an amount a year (major units, optional)
+            <Trans context="ResourcesAdminPanel, funding source form label">Or an amount a year (major units, optional)</Trans>
             <input className={input} type="number" min="0" step="any" value={source.amountPerYear} onChange={(e) => setSource({ ...source, amountPerYear: e.target.value })} />
           </label>
           <label className={label}>
-            Unit for that amount
+            <Trans context="ResourcesAdminPanel, funding source form label">Unit for that amount</Trans>
             <input className={input} value={source.unit} onChange={(e) => setSource({ ...source, unit: e.target.value })} />
           </label>
           <label className={label}>
-            Note{source.kind === "other" ? " (required: what is this source)" : ""}
+            {source.kind === "other" ? t({ message: "Note (required: what is this source)", context: "resources admin, funding source note label when the kind is other" }) : t({ message: "Note", context: "resources admin, funding source note label" })}
             <input className={input} value={source.note} onChange={(e) => setSource({ ...source, note: e.target.value })} />
           </label>
         </div>
@@ -697,17 +705,17 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
                   <span className="text-foreground/90">
                     {b.mode === "treasury" ? (
                       <>
-                        <span className="font-semibold">{circleName(b.circleId)}</span> holds a treasury of{" "}
-                        {treasuries[b.id] ? money(treasuries[b.id]!.balanceMinor, b.unit) : "an amount this page could not read"}.
-                        It keeps whatever it does not spend.
+                        <Trans context="ResourcesAdminPanel, circle budget line for a treasury"><span className="font-semibold">{circleName(b.circleId)}</span> holds a treasury of{" "}
+                        {heldWords(b)}.
+                        It keeps whatever it does not spend.</Trans>
                       </>
                     ) : (
                       <>
-                        <span className="font-semibold">{circleName(b.circleId)}</span> may issue up to {money(b.amountMinor, b.unit)}
-                        {b.seasonId ? ` in season ${b.seasonId}` : " a season"}
+                        <span className="font-semibold">{circleName(b.circleId)}</span> <Trans context="ResourcesAdminPanel, circle budget line for a spending cap">may issue up to</Trans> {money(b.amountMinor, b.unit)}
+                        {b.seasonId ? ` ${t({ message: `in season ${b.seasonId}`, context: "resources admin, circle budget line, the season it covers" })}` : ` ${t({ message: "a season", context: "resources admin, circle budget line, no season named" })}`}
                         {b.cycleAmountMinor === null
-                          ? ", with no cap on any one cycle"
-                          : `, and up to ${money(b.cycleAmountMinor, b.unit)} in any one cycle`}
+                          ? t({ message: ", with no cap on any one cycle", context: "resources admin, circle budget line, no cycle cap" })
+                          : t({ message: `, and up to ${money(b.cycleAmountMinor, b.unit)} in any one cycle`, context: "resources admin, circle budget line, cycle cap" })}
                       </>
                     )}
                   </span>
@@ -718,24 +726,24 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
 
                 {b.dormant && (
                   <p className="text-xs text-muted-foreground">
-                    <Trans context="ResourcesAdminPanel, p">This circle went dormant on {b.dormant.at.slice(0, 10)} and its treasury of{" "}
-                    {money(b.dormant.heldMinor, b.unit)} was{" "}
-                    {b.dormant.destination === "retired" ? "retired, so those tokens are gone" : "returned to the village treasury"}.
-                    Funding it again is a new mint, so it meets the village's issuance cap for the cycle it happens in.
-                  </Trans></p>
+                    {b.dormant.destination === "retired"
+                      ? <Trans context="ResourcesAdminPanel, a dormant circle whose treasury was retired">This circle went dormant on {b.dormant.at.slice(0, 10)} and its treasury of {money(b.dormant.heldMinor, b.unit)} was retired, so those tokens are gone. Funding it again is a new mint, so it meets the village's issuance cap for the cycle it happens in.</Trans>
+                      : <Trans context="ResourcesAdminPanel, a dormant circle whose treasury went back to the village">This circle went dormant on {b.dormant.at.slice(0, 10)} and its treasury of {money(b.dormant.heldMinor, b.unit)} was returned to the village treasury. Funding it again is a new mint, so it meets the village's issuance cap for the cycle it happens in.</Trans>}
+                  </p>
                 )}
 
                 {b.pending ? (
                   <p className="text-xs text-muted-foreground">
-                    Queued: this circle moves to a {b.pending.mode === "treasury" ? "treasury" : "spending cap"} on{" "}
-                    {b.pending.from.slice(0, 10)}. It finishes this period on the model it started with.{" "}
+                    {b.pending.mode === "treasury"
+                      ? t({ message: `Queued: this circle moves to a treasury on ${b.pending.from.slice(0, 10)}. It finishes this period on the model it started with.`, context: "resources admin, a queued change to a treasury" })
+                      : t({ message: `Queued: this circle moves to a spending cap on ${b.pending.from.slice(0, 10)}. It finishes this period on the model it started with.`, context: "resources admin, a queued change to a spending cap" })}{" "}
                     <button type="button" className="underline font-medium" onClick={() => act(`/api/admin/resources/budgets/${b.id}/mode`, "DELETE")}>
                       <Trans context="ResourcesAdminPanel, button">Withdraw that
                     </Trans></button>
                   </p>
                 ) : (
                   <button type="button" className="text-xs underline font-medium text-foreground/80" onClick={() => scheduleMode(b)}>
-                    {b.mode === "treasury" ? "Move to a spending cap next period" : "Move to a treasury next period"}
+                    {b.mode === "treasury" ? t({ message: "Move to a spending cap next period", context: "resources admin, button that schedules a change to a spending cap" }) : t({ message: "Move to a treasury next period", context: "resources admin, button that schedules a change to a treasury" })}
                   </button>
                 )}
 
@@ -746,7 +754,7 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
                       type="number"
                       min="0"
                       step="any"
-                      placeholder={`Amount in ${b.unit}`}
+                      placeholder={t({ message: `Amount in ${b.unit}`, context: "resources admin, treasury amount box" })}
                       value={draft(b.id).amount}
                       onChange={(e) => setDraft(b.id, { amount: e.target.value })}
                     />
@@ -784,7 +792,7 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
         )}
         <div className="grid grid-cols-2 gap-2">
           <label className={label}>
-            Circle
+            <Trans context="ResourcesAdminPanel, circle budget form label">Circle</Trans>
             <select className={input} value={budget.circleId} onChange={(e) => setBudget({ ...budget, circleId: e.target.value })}>
               {data.circles.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
@@ -792,26 +800,26 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
             </select>
           </label>
           <label className={label}>
-            Season id (blank for a standing envelope)
+            <Trans context="ResourcesAdminPanel, circle budget form label">Season id (blank for a standing envelope)</Trans>
             <input className={input} value={budget.seasonId} onChange={(e) => setBudget({ ...budget, seasonId: e.target.value })} />
           </label>
           <label className={label}>
-            Most it may issue in a season (major units)
+            <Trans context="ResourcesAdminPanel, circle budget form label">Most it may issue in a season (major units)</Trans>
             <input className={input} type="number" min="0" step="any" value={budget.amount} onChange={(e) => setBudget({ ...budget, amount: e.target.value })} />
           </label>
           <label className={label}>
-            Most it may issue in one cycle (blank for no cycle cap, 0 for none at all)
+            <Trans context="ResourcesAdminPanel, circle budget form label">Most it may issue in one cycle (blank for no cycle cap, 0 for none at all)</Trans>
             <input className={input} type="number" min="0" step="any" value={budget.cycleAmount} onChange={(e) => setBudget({ ...budget, cycleAmount: e.target.value })} />
           </label>
           <label className={label}>
-            Unit
+            <Trans context="ResourcesAdminPanel, circle budget form label">Unit</Trans>
             <input className={input} value={budget.unit} onChange={(e) => setBudget({ ...budget, unit: e.target.value })} />
           </label>
           <label className={label}>
-            How this circle runs
+            <Trans context="ResourcesAdminPanel, circle budget form label">How this circle runs</Trans>
             <select className={input} value={budget.mode} onChange={(e) => setBudget({ ...budget, mode: e.target.value })}>
-              <option value="cap">A spending cap: it may issue up to the amounts above and holds nothing</option>
-              <option value="treasury">A treasury: mint it tokens up front and it keeps what it does not spend</option>
+              <option value="cap"><Trans context="ResourcesAdminPanel, circle budget mode option">A spending cap: it may issue up to the amounts above and holds nothing</Trans></option>
+              <option value="treasury"><Trans context="ResourcesAdminPanel, circle budget mode option">A treasury: mint it tokens up front and it keeps what it does not spend</Trans></option>
             </select>
           </label>
         </div>
@@ -866,16 +874,16 @@ export default function ResourcesAdminPanel({ password }: { password: string }) 
           <div className="text-sm text-foreground/90 space-y-1">
             {data.measured.fiat.map((f) => (
               <p key={`${f.module}-${f.currency}`}>
-                <Trans context="ResourcesAdminPanel, p">{f.module}: {money(f.totalMinor, f.currency)} across {f.count} payment{f.count === 1 ? "" : "s"}</Trans>
+                {t({ message: `${f.module}: ${money(f.totalMinor, f.currency)} across ${plural(f.count, { one: "# payment", other: "# payments" })}`, context: "resources admin, measured inflow in money" })}
               </p>
             ))}
             {data.measured.tokens
-              .filter((t) => t.direction === "in")
-              .map((t) => (
-                <p key={`${t.account}-${t.tokenType}`}>
+              .filter((row) => row.direction === "in")
+              .map((row) => (
+                <p key={`${row.account}-${row.tokenType}`}>
                   {/* `total` is SUM(token_ledger.amount), MINOR units, so it
                       reads at the token's scale like every other amount here. */}
-                  {t.account.replace(/^sys:/, "")}: {money(t.total, `token:${t.tokenType}`)} across {t.count} move{t.count === 1 ? "" : "s"}
+                  {t({ message: `${row.account.replace(/^sys:/, "")}: ${money(row.total, `token:${row.tokenType}`)} across ${plural(row.count, { one: "# move", other: "# moves" })}`, context: "resources admin, measured inflow in tokens" })}
                 </p>
               ))}
           </div>

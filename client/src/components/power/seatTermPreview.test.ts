@@ -8,6 +8,7 @@
  * thirteen moons, and a caution never refuses.
  */
 import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import { pickerBounds, previewSeatTerm, voteStartsAt, type SeasonPayload } from "./seatTermPreview";
 
 const NOW = new Date("2026-09-14T12:00:00Z");
@@ -30,6 +31,10 @@ const FOUR_SEASONS: SeasonPayload = {
   timezone: "UTC",
   today: "2026-09-14",
 };
+
+// The code under test draws its words through i18n._, which needs an active locale (English is the source).
+i18n.load("en", {});
+i18n.activate("en");
 
 describe("previewSeatTerm", () => {
   it("says a seat with no date asked ends with the season, on the season's date", () => {

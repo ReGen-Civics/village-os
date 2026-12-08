@@ -54,21 +54,72 @@ const none = <T>(list: readonly T[]): boolean => list.length === 0;
 
 const LIBRARY_COLUMNS =
   "`id`, `circle_id`, `title`, `aim`, `note`, `note_by_no`, `brought_by_no`, `status`, `session_id`, `session_item_id`, " +
-  "`edited_by_no`, `created_at`, `updated_at`, `settled_at`, `rhythm_key`";
+  "`edited_by_no`, `created_at`, `updated_at`, `settled_at`, `rhythm_key`, `outcome_wanted`, `needed_by`, `settled_as`, `resolution`, `settled_by_no`";
 
 // ── One item ────────────────────────────────────────────────────────────────
 
 export async function insertItemRow(
   q: Queryable,
-  row: { circleId: string | null; title: string; aim: string | null; note: string | null; broughtByNo: number; now: Date; rhythmKey?: string | null },
+  row: {
+    circleId: string | null;
+    title: string;
+    aim: string | null;
+    note: string | null;
+    broughtByNo: number;
+    now: Date;
+    rhythmKey?: string | null;
+    outcomeWanted?: string | null;
+    neededBy?: string | null;
+  },
 ): Promise<number> {
   const [r] = await q.query<any>(
     "INSERT INTO `live_session_library` (`circle_id`, `title`, `aim`, `note`, `note_by_no`, `brought_by_no`, `status`, `session_id`, " +
-      "`session_item_id`, `edited_by_no`, `created_at`, `updated_at`, `settled_at`, `rhythm_key`) VALUES (?, ?, ?, ?, NULL, ?, 'waiting', NULL, NULL, NULL, ?, ?, NULL, ?)",
+      "`session_item_id`, `edited_by_no`, `created_at`, `updated_at`, `settled_at`, `rhythm_key`, `outcome_wanted`, `needed_by`) " +
+      "VALUES (?, ?, ?, ?, NULL, ?, 'waiting', NULL, NULL, NULL, ?, ?, NULL, ?, ?, ?)",
     // '' is "the circle's next meeting, whichever rhythm" (0401): the column is NOT NULL.
-    [row.circleId, row.title, row.aim, row.note, row.broughtByNo, row.now, row.now, row.rhythmKey ?? ""],
+    [row.circleId, row.title, row.aim, row.note, row.broughtByNo, row.now, row.now, row.rhythmKey ?? "", row.outcomeWanted ?? null, row.neededBy ?? null],
   );
   return Number(r.insertId);
+}
+
+// ── The other circles an item is suggested for (0460) ───────────────────────
+
+/** Its other circles, replaced whole: the ones it had go, these come. */
+export async function writeAlsoCircles(q: Queryable, libraryId: number, circleIds: readonly string[]): Promise<void> {
+  await q.query("DELETE FROM `live_session_library_circles` WHERE `library_id` = ?", [libraryId]);
+  if (none(circleIds)) return;
+  await q.query("INSERT INTO `live_session_library_circles` (`library_id`, `circle_id`) VALUES ?", [circleIds.map((c) => [libraryId, c])]);
+}
+
+export async function alsoCircleRows(q: Queryable, libraryIds: readonly number[]): Promise<RowDataPacket[]> {
+  if (none(libraryIds)) return [];
+  return rowsOf(q, "SELECT `library_id`, `circle_id` FROM `live_session_library_circles` WHERE `library_id` IN (?) ORDER BY `circle_id`", [libraryIds]);
+}
+
+/** The two questions asked when it was added (0460), changed while it waits. */
+export async function writeAsked(q: Queryable, id: number, row: { outcomeWanted: string | null; neededBy: string | null; now: Date }): Promise<number> {
+  return affected(q, "UPDATE `live_session_library` SET `outcome_wanted` = ?, `needed_by` = ?, `updated_at` = ? WHERE `id` = ? AND `status` = 'waiting'", [
+    row.outcomeWanted,
+    row.neededBy,
+    row.now,
+    id,
+  ]);
+}
+
+/**
+ * A room settles a waiting item without its agenda (0460): resolved with a short answer, or dismissed. It keeps the
+ * status taken_up, so the previous release reads it as taken up and "Add it again" undoes it. Hands back 1 or 0.
+ */
+export async function settleItem(
+  q: Queryable,
+  row: { id: number; as: string; answer: string | null; byNo: number; sessionId: number; now: Date },
+): Promise<number> {
+  return affected(
+    q,
+    "UPDATE `live_session_library` SET `status` = 'taken_up', `settled_as` = ?, `resolution` = ?, `settled_by_no` = ?, `session_id` = ?, " +
+      "`session_item_id` = NULL, `settled_at` = ?, `updated_at` = ? WHERE `id` = ? AND `status` = 'waiting'",
+    [row.as, row.answer, row.byNo, row.sessionId, row.now, row.now, row.id],
+  );
 }
 
 // ── Where an item came from (0279) ──────────────────────────────────────────
@@ -151,14 +202,17 @@ export async function deleteItems(q: Queryable, ids: readonly number[]): Promise
   await q.query("DELETE FROM `live_session_library` WHERE `id` IN (?)", [ids]);
   // Where it came from goes with it (0279), so a withdrawn tension can be sent on again, and the room says it can.
   await q.query("DELETE FROM `live_session_library_sources` WHERE `library_id` IN (?)", [ids]);
+  // And the other circles it was suggested for (0460).
+  await q.query("DELETE FROM `live_session_library_circles` WHERE `library_id` IN (?)", [ids]);
 }
 
 /** A taken-up item waits again. Its takes stay as history. Hands back 1 or 0. */
 export async function bringAgain(q: Queryable, id: number, now: Date): Promise<number> {
   return affected(
     q,
+    // A settled item (0460) comes back unsettled: what the room answered was for that time.
     "UPDATE `live_session_library` SET `status` = 'waiting', `session_id` = NULL, `session_item_id` = NULL, `settled_at` = NULL, " +
-      "`updated_at` = ? WHERE `id` = ? AND `status` = 'taken_up'",
+      "`settled_as` = NULL, `resolution` = NULL, `settled_by_no` = NULL, `updated_at` = ? WHERE `id` = ? AND `status` = 'taken_up'",
     [now, id],
   );
 }
@@ -181,6 +235,9 @@ export async function liveRows(
   const params: unknown[] = [];
   if (!none(v.standing)) {
     clauses.push("`circle_id` IN (?)");
+    params.push(v.standing);
+    // Suggested for one of their circles too (0460).
+    clauses.push("`id` IN (SELECT `library_id` FROM `live_session_library_circles` WHERE `circle_id` IN (?))");
     params.push(v.standing);
   }
   if (v.no != null && v.no > 0) {
@@ -412,6 +469,9 @@ export async function forgetMember(q: PoolConnection, no: number): Promise<void>
   await deleteItems(q, own);
   const took = (await rowsOf(q, "SELECT `id` FROM `live_session_library_takes` WHERE `taken_by_no` = ?", [no])).map((r) => Number(r.id));
   if (!none(took)) await q.query("UPDATE `live_session_library_takes` SET `taken_by_no` = 0 WHERE `id` IN (?)", [took]);
+  // Who resolved or dismissed an item in a room (0460) becomes "a member who has left".
+  const settled = (await rowsOf(q, "SELECT `id` FROM `live_session_library` WHERE `settled_by_no` = ?", [no])).map((r) => Number(r.id));
+  if (!none(settled)) await q.query("UPDATE `live_session_library` SET `settled_by_no` = 0 WHERE `id` IN (?)", [settled]);
   const edited = (await rowsOf(q, "SELECT `id` FROM `live_session_library` WHERE `edited_by_no` = ?", [no])).map((r) => Number(r.id));
   if (!none(edited)) await q.query("UPDATE `live_session_library` SET `edited_by_no` = NULL WHERE `id` IN (?)", [edited]);
   const noted = (await rowsOf(q, "SELECT `id` FROM `live_session_library` WHERE `note_by_no` = ?", [no])).map((r) => Number(r.id));

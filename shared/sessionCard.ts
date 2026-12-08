@@ -290,6 +290,51 @@ export const CENTER_WORDS: Record<Center, { name: string; carries: string }> = {
   Root: { name: "Root", carries: "the pressure to get going" },
 };
 
+/**
+ * WHAT THE DAY ASKS OF US (the lead, 7 Dec 2026: "We just need the meaning", "How does this apply to us?").
+ * Amora's words for what a room can do with each centre when today's Sun lights it. The card leads with
+ * this, in plain words; the gate and line numbers sit behind the card's details for those who want them.
+ */
+export const CENTER_ASKS: Record<Center, string> = {
+  Head: "bring the real questions out, and let them stay open a while before anyone answers.",
+  Ajna: "make sense of things together: say what you think and how you got there.",
+  Throat: "say things plainly, and get one thing moving before we leave.",
+  G: "check our direction: are we still going where we said we would?",
+  Heart: "promise only what we can keep, and keep what we already promised.",
+  Spleen: "trust the quiet hunch in the room, and look after each other's wellbeing.",
+  SolarPlexus: "let feelings be named before anything is decided.",
+  Sacral: "put our energy into the work in front of us, and say yes only to what we can carry.",
+  Root: "use the push to finish something, without rushing each other.",
+};
+
+const upperFirst = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The day's meaning, from where today's Sun and Earth stand: a short theme for the card's head, and the lead sentence. */
+export interface DayMeaning {
+  /** A few words for the card's heading: "Steady energy for the work". */
+  theme: string;
+  /** The reading's first paragraph: what the day is about and what it asks of the group. No numbers. */
+  lead: string;
+}
+
+export function dayMeaning(sky: { gates: Pick<Activations, "Sun" | "Earth"> }): DayMeaning {
+  const sun = centerOf(sky.gates.Sun.gate) ?? "G";
+  const earth = centerOf(sky.gates.Earth.gate);
+  const grounded = earth && earth !== sun ? `, grounded by ${CENTER_WORDS[earth].carries}` : "";
+  return {
+    theme: upperFirst(CENTER_WORDS[sun].carries),
+    lead: `Today is about ${CENTER_WORDS[sun].carries}${grounded}. What it asks of us: ${CENTER_ASKS[sun]}`,
+  };
+}
+
+/** What a channel links, in Amora's words for its two centres: "speaking up and getting things moving with feeling and mood". */
+export function channelWords(channel: string): string {
+  const [a, b] = channel.split("-").map(Number);
+  const x = centerOf(a), y = centerOf(b);
+  if (!x || !y || x === y) return x ? CENTER_WORDS[x].carries : "two parts of a design";
+  return `${CENTER_WORDS[x].carries} with ${CENTER_WORDS[y].carries}`;
+}
+
 /** The plural each type takes in "two Projectors". */
 const TYPE_PLURAL: Record<HdType, string> = {
   Generator: "Generators",
@@ -392,19 +437,18 @@ function roomLine(f: RoomFacts): string | null {
   }
   // One pair is enough for the shared screen; each person's own line names theirs.
   const pair = f.people.flatMap((p) => p.together.map((t) => ({ a: p.name, b: t.withName, channel: t.channel }))).find((x) => x.a < x.b);
-  if (pair) parts.push(`${pair.a} and ${pair.b} make channel ${pair.channel} only together, something neither carries alone.`);
+  if (pair) parts.push(`${pair.a} and ${pair.b} complete something together that neither carries alone, linking ${channelWords(pair.channel)}.`);
   return parts.join(" ");
 }
 
 /** One person's own words: what today switches on for them, then how they decide. */
 export function personLine(p: PersonFacts, f: RoomFacts): string {
   const parts: string[] = [];
-  if (p.sunInTheirGate) parts.push(`Today's Sun stands in your gate ${f.sky.sun.gate}: a day when that part of you is easy to see. Let it be seen.`);
+  if (p.sunInTheirGate) parts.push("Today's Sun lights a part of your own design: a day when that part of you is easy to see. Let it be seen.");
   else if (p.lit.length) {
-    const l = p.lit[0];
-    parts.push(`Today's sky lends you gate ${l.skyGate} and completes your channel ${l.channel}: something usually half open in you is switched on today.`);
+    parts.push(`Today's sky completes something usually half open in you, linking ${channelWords(p.lit[0].channel)}. It is switched on today.`);
   }
-  if (p.together.length) parts.push(`With ${p.together[0].withName} you make channel ${p.together[0].channel}; notice what moves when you two work on something.`);
+  if (p.together.length) parts.push(`With ${p.together[0].withName} you complete something neither of you carries alone; notice what moves when you two work on something.`);
   if (parts.length < 2) parts.push(`As ${withArticle(p.type)}, ${lowerFirst(STRATEGY_WORDS[p.type].line)}`);
   if (parts.length < 2 || p.authority === "Emotional") parts.push(`Your authority: ${AUTHORITY_WORDS[p.authority].line}`);
   return parts.slice(0, 3).join(" ");
@@ -447,17 +491,18 @@ export function suggestionsFor(f: RoomFacts): CardSuggestion[] {
  * The whole card in plain words, from the facts alone. Always available; Maia's
  * weaving falls back to it.
  *
- * EACH THING SAID ONCE, as the room asks of its own stages. The card's two sky
- * panels already list the gates, the signs, the phase and what is retrograde,
- * so the plain reading does not repeat them: it says what the panels cannot,
- * who is here and how the day leans. Maia is handed the sky facts all the same
+ * MEANING FIRST, NO NUMBERS (the lead, 7 Dec 2026). The reading opens with what
+ * the day is about and what it asks of the group (`dayMeaning`), then how the
+ * day leans, then who is here. It names no gate, line or channel number: those
+ * sit in the card's details fold, for those who want them. Maia is handed the sky facts all the same
  * (`skyLines` among them), to weave from.
  */
 export function plainReading(f: RoomFacts): CardReading {
-  const collective: CardLine[] = [];
+  // The meaning leads, then the day's lean, then who is here.
+  const collective: CardLine[] = [{ system: "human-design", text: dayMeaning({ gates: { Sun: f.sky.sun, Earth: f.sky.earth } }).lead }];
+  collective.push({ system: "western", text: moodLine(f.mood) });
   const room = roomLine(f);
   if (room) collective.push({ system: "human-design", text: room });
-  collective.push({ system: "western", text: moodLine(f.mood) });
   const lines: Record<string, string> = {};
   for (const p of f.people) lines[p.userId] = personLine(p, f);
   return { collective, lines, suggestions: suggestionsFor(f), welcomed: f.welcomed.map((w) => w.name), source: "plain" };

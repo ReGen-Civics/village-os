@@ -16,10 +16,10 @@ import { FileEdit, Trash2 } from "lucide-react";
 import { typeConfig, type WizardType } from "./wizardConfig";
 import { walkFor } from "./wizardWalk";
 import type { ProposalDraft } from "./governanceApi";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useWizardWords } from "@/components/governance/wizardWords";
 import { i18n } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
+import { msg, plural } from "@lingui/core/macro";
 
 /** The best name this draft has, from whichever field carries one. */
 export function draftTitle(draft: ProposalDraft): string {
@@ -46,20 +46,21 @@ export default function DraftCards({
   onDiscard: (draft: ProposalDraft) => void;
 }) {
   const ww = useWizardWords();
+  const { t } = useLingui();
   if (drafts.length === 0) return null;
 
   return (
     <section>
       <h2 className="text-base font-bold text-foreground"><Trans context="DraftCards, h2">Pick up where you left off</Trans></h2>
       <p className="mt-0.5 text-sm text-muted-foreground">
-        <Trans context="DraftCards, p">{drafts.length === 1 ? "One proposal is" : `${drafts.length} proposals are`} half written. They are yours alone
-        until you publish.
-      </Trans></p>
+        {t({ message: `${plural(drafts.length, { one: "One proposal is", other: "# proposals are" })} half written. They are yours alone until you publish.`, context: "DraftCards, how many drafts are waiting" })}
+      </p>
       <ul className="mt-3 space-y-2">
         {drafts.map((d) => {
           const cfg = typeConfig(d.wizardType);
           const walk = walkFor(d.wizardType);
           const at = Math.min(Math.max(0, d.stepIndex), walk.length - 1);
+          const stepLabel = walk[at]?.label;
           return (
             <li
               key={d.id}
@@ -81,8 +82,10 @@ export default function DraftCards({
               </div>
               <p className="mt-1.5 text-sm font-semibold text-foreground">{draftTitle(d)}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                <Trans context="DraftCards, p">You stopped at {walk[at]?.label ?? "the beginning"}, step {at + 1} of {walk.length}.
-              </Trans></p>
+                {stepLabel
+                  ? <Trans context="DraftCards, where a saved draft was left, at a named step">You stopped at {stepLabel}, step {at + 1} of {walk.length}.</Trans>
+                  : <Trans context="DraftCards, where a saved draft was left, at the first step">You stopped at the beginning, step {at + 1} of {walk.length}.</Trans>}
+              </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"

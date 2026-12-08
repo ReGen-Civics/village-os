@@ -26,6 +26,14 @@
  * "Its next meeting", which is what every item meant before; a circle with one
  * rhythm never shows it.
  *
+ * A FEW MORE QUESTIONS (0460, the lead, 7 Dec 2026: "ask a few basic
+ * questions, such as which circles it should be suggested for, and anything
+ * else to help the library be more effective"). Once a circle is chosen, the
+ * other circles it should be suggested for, as boxes to tick; then "What would
+ * settle it?" and "Needed by", both optional. The room's card shows them and
+ * puts what is needed soonest first. Only whoever may change its circle may
+ * change its other circles.
+ *
  * Enter in the title saves; Escape puts the form away. Words come from
  * shared/sessionLibrary.ts.
  */
@@ -49,6 +57,11 @@ export interface BroughtValues {
   circleId: string | null;
   /** One of the circle's rhythms, or null for its next meeting, whichever rhythm. */
   rhythmKey?: string | null;
+  /** The other circles it is suggested for (0460). */
+  alsoCircleIds?: string[];
+  outcomeWanted?: string | null;
+  /** YYYY-MM-DD, or null. */
+  neededBy?: string | null;
 }
 
 /** A circle's meetings, as the "Which meeting?" select offers them. */
@@ -83,6 +96,9 @@ export default function BroughtForm({ idBase, circles, myCircleIds, initial, ini
   const [circle, setCircle] = useState<string>(initial ? (initial.circleId ?? NO_CIRCLE) : only.length === 1 ? only[0] : "");
   const [asked, setAsked] = useState(false);
   const [meeting, setMeeting] = useState<string>(initial?.rhythmKey ?? "");
+  const [also, setAlso] = useState<string[]>(initial?.alsoCircleIds ?? []);
+  const [outcome, setOutcome] = useState(initial?.outcomeWanted ?? "");
+  const [neededBy, setNeededBy] = useState(initial?.neededBy ?? "");
 
   const clean = cleanLine(title, LIBRARY_LIMITS.title);
   // The item's own circle, when it is no longer a live one: shown, never offered again.
@@ -97,8 +113,21 @@ export default function BroughtForm({ idBase, circles, myCircleIds, initial, ini
     e?.preventDefault();
     setAsked(true);
     if (!clean || circleMissing || busy) return;
-    onSubmit({ title: clean, aim: aim || null, note: note.trim() ? note : null, circleId: circle === NO_CIRCLE ? null : circle, rhythmKey: chosenMeeting });
+    const own = circle === NO_CIRCLE ? null : circle;
+    onSubmit({
+      title: clean,
+      aim: aim || null,
+      note: note.trim() ? note : null,
+      circleId: own,
+      rhythmKey: chosenMeeting,
+      // Only the boxes still offered: a circle that became the item's own, or went away, is not one of its others.
+      alsoCircleIds: own ? also.filter((c) => c !== own && others.some((o) => o.id === c)) : [],
+      outcomeWanted: cleanLine(outcome, LIBRARY_LIMITS.outcomeWanted) || null,
+      neededBy: neededBy || null,
+    });
   };
+  // The circles it may also be suggested for: every live circle but its own, once it has one.
+  const others = circle && circle !== NO_CIRCLE ? circles.filter((c) => c.id !== circle) : [];
 
   return (
     <form className="space-y-4" onSubmit={submit} noValidate>
@@ -201,6 +230,64 @@ export default function BroughtForm({ idBase, circles, myCircleIds, initial, ini
           </select>
         </div>
       )}
+      {others.length > 0 && !circleLocked && (
+        <fieldset>
+          <legend className={LABEL}>{LIBRARY_COPY.alsoCirclesLabel}</legend>
+          <p id={`${idBase}-also-hint`} className={`${HINT} mt-1`}>
+            {LIBRARY_COPY.alsoCirclesHint}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1" aria-describedby={`${idBase}-also-hint`}>
+            {others.map((c) => (
+              <label key={c.id} className="flex min-h-11 items-center gap-2 text-sm text-foreground">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4"
+                  checked={also.includes(c.id)}
+                  disabled={!also.includes(c.id) && also.length >= LIBRARY_LIMITS.circles - 1}
+                  onChange={(e) => setAlso((prev) => (e.target.checked ? [...prev, c.id] : prev.filter((x) => x !== c.id)))}
+                />
+                {c.name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      <div>
+        <label htmlFor={`${idBase}-outcome`} className={LABEL}>
+          {LIBRARY_COPY.outcomeLabel}
+        </label>
+        <div className="mt-1">
+          <GrowingText
+            id={`${idBase}-outcome`}
+            value={outcome}
+            onValue={setOutcome}
+            onSubmit={() => submit()}
+            onCancel={onCancel}
+            label={LIBRARY_COPY.outcomeLabel}
+            placeholder={LIBRARY_COPY.outcomePlaceholder}
+            max={LIBRARY_LIMITS.outcomeWanted}
+            minRows={1}
+            singleLine
+            mic
+          />
+        </div>
+      </div>
+      <div>
+        <label htmlFor={`${idBase}-needed`} className={LABEL}>
+          {LIBRARY_COPY.neededByLabel}
+        </label>
+        <input
+          id={`${idBase}-needed`}
+          type="date"
+          className={`mt-1 ${INPUT} w-auto`}
+          value={neededBy}
+          aria-describedby={`${idBase}-needed-hint`}
+          onChange={(e) => setNeededBy(e.target.value)}
+        />
+        <p id={`${idBase}-needed-hint`} className={`${HINT} mt-1`}>
+          {LIBRARY_COPY.neededByHint}
+        </p>
+      </div>
       {(error || (asked && circleMissing)) && (
         <p role="alert" className="text-sm font-medium text-destructive">
           {error ?? LIBRARY_COPY.circleNeeded}

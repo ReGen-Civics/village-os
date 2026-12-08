@@ -42,6 +42,10 @@
  */
 
 /** How far along the journey a section sits. Lower reads first. */
+// A value import of the runtime: the build compiles the English of a file that imports it.
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+
 export type Band =
   /** Act on it today, with nothing required first. */
   | "now"
@@ -53,6 +57,9 @@ export type Band =
   | "path"
   /** Always available, rarely wanted. Last for frequency, not for maturity. */
   | "settings";
+
+/** A section's line in the reader's language, with `{path}` filled where it has one. Empty when the section has none. */
+export const sectionLine = (d: MessageDescriptor | "" | undefined, values?: Record<string, string>): string => (d ? i18n._(values ? { ...d, values } : d) : "");
 
 export const BAND_ORDER: Band[] = ["now", "open", "record", "path", "settings"];
 
@@ -72,7 +79,9 @@ export interface SheetSection {
    * `{path}` is the path's name as this village gives it (Admin, Paths &
    * Stages); Profile fills it from `/api/game/config`.
    */
-  quiet: string;
+  quiet: MessageDescriptor | "";
+  /** The same line without its "once you walk" clause, for the banner that says what newly opened. */
+  because?: MessageDescriptor;
 }
 
 /**
@@ -122,25 +131,29 @@ export const SHEET_SECTIONS: SheetSection[] = [
     id: "investorFacts",
     band: "path",
     path: "investor",
-    quiet: "What you've put in, and what came back, once you walk the {path} path.",
+    quiet: msg({ message: "What you've put in, and what came back, once you walk the {path} path.", context: "profile sheet, quiet line for a path not walked" }),
+    because: msg({ message: "What you've put in, and what came back.", context: "profile sheet, what newly opened for a path just walked" }),
   },
   {
     id: "ventures",
     band: "path",
     path: "prosperity-creator",
-    quiet: "The ventures you open here, once you walk the {path} path.",
+    quiet: msg({ message: "The ventures you open here, once you walk the {path} path.", context: "profile sheet, quiet line for a path not walked" }),
+    because: msg({ message: "The ventures you open here.", context: "profile sheet, what newly opened for a path just walked" }),
   },
   {
     id: "reservations",
     band: "path",
     path: "resident",
-    quiet: "Where you're staying and what you've reserved, once you walk the {path} path.",
+    quiet: msg({ message: "Where you're staying and what you've reserved, once you walk the {path} path.", context: "profile sheet, quiet line for a path not walked" }),
+    because: msg({ message: "Where you're staying and what you've reserved.", context: "profile sheet, what newly opened for a path just walked" }),
   },
   {
     id: "seats",
     band: "path",
     path: "steward",
-    quiet: "The positions you hold and when each began, once you walk the {path} path.",
+    quiet: msg({ message: "The positions you hold and when each began, once you walk the {path} path.", context: "profile sheet, quiet line for a path not walked" }),
+    because: msg({ message: "The positions you hold and when each began.", context: "profile sheet, what newly opened for a path just walked" }),
   },
 
   // ── SETTINGS: always available, rarely wanted ──────────────────────────

@@ -15,9 +15,14 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { i18n } from "@lingui/core";
 import CirclePeek, { PEEK_SWIPE_PX, peekSummary } from "./CirclePeek";
 import SeatSheet from "./SeatSheet";
 import type { PowerCircle, PowerData, PowerSeat } from "./types";
+
+// peekSummary draws its words through i18n._, which needs an active locale (English is the source).
+i18n.load("en", {});
+i18n.activate("en");
 
 afterEach(cleanup);
 

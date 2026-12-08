@@ -23,6 +23,7 @@
  *     shut;
  *   - the one way the setter talks to the server from here.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { authToken } from "@/lib/gameApi";
@@ -73,7 +74,7 @@ export function seraFigure(sera: SeraPay | null, currency: string): { minor: num
   if (!sera || sera.monthlyUsd === null) return null;
   return {
     minor: currency === SERA_CURRENCY ? Math.round(sera.monthlyUsd * 100) : null,
-    usd: `US$${sera.monthlyUsd.toLocaleString("en-US", { maximumFractionDigits: 2 })}`,
+    usd: `US$${sera.monthlyUsd.toLocaleString(displayLocale("en-US"), { maximumFractionDigits: 2 })}`,
   };
 }
 

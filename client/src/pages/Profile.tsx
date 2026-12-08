@@ -23,7 +23,7 @@ import RoleStartSteps from "@/components/profile/RoleStartSteps";
 import type { MembershipSigning } from "@shared/membershipSigning";
 import PathFacts from "@/components/profile/PathFacts";
 import InventoryCard from "@/components/profile/InventoryCard";
-import { SHEET_SECTIONS } from "@/components/profile/sheetSections";
+import { SHEET_SECTIONS, sectionLine } from "@/components/profile/sheetSections";
 import SeasonPlanSection from "@/components/profile/SeasonPlanSection";
 import JoiningWordsSection from "@/components/profile/JoiningWordsSection";
 import MyRoleCards, { RoleJumpLine, useHeldSeats } from "@/components/profileDash/MyRoleCards";
@@ -716,7 +716,7 @@ export default function Profile() {
               {surfacedSection && surfacedLabel ? (
                 <SurfacedBanner
                   title={surfacedLabel}
-                  because={surfacedSection.quiet.replace(/, once you walk.*$/, ".")}
+                  because={sectionLine(surfacedSection.because)}
                   onGo={() => {
                     surfaced.acknowledge(surfacedSection.id);
                     setTab("road");

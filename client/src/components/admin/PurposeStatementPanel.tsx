@@ -105,11 +105,9 @@ export default function PurposeStatementPanel({ password }: { password: string }
         {handed && (
           <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 mb-3 text-sm text-gray-900">
             <p>
-              <Trans context="PurposeStatementPanel, p">{handed.fromFirstLine
-                ? "This box now holds your first line from ReGen Civics. A purpose statement says more: who it serves, what they are up against, the move, the means, and what becomes true."
-                : "This box now holds the purpose statement from your ReGen Civics profile."}{" "}
-              Nothing is saved until you press Save.
-            </Trans></p>
+              {handed.fromFirstLine
+              ? <Trans context="PurposeStatementPanel, box filled from the first line of the profile">This box now holds your first line from ReGen Civics. A purpose statement says more: who it serves, what they are up against, the move, the means, and what becomes true. Nothing is saved until you press Save.</Trans>
+              : <Trans context="PurposeStatementPanel, box filled from the purpose statement of the profile">This box now holds the purpose statement from your ReGen Civics profile. Nothing is saved until you press Save.</Trans>}</p>
             <button
               type="button"
               className="mt-1 text-xs font-medium text-teal-deep underline"

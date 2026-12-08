@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { CheckCircle2, Download, ExternalLink, TriangleAlert } from "lucide-react";
 import ConnectorSetupPanel from "@/components/agent/ConnectorSetupPanel";
 import { useIsAdmin } from "@/contexts/AuthContext";
@@ -39,12 +40,13 @@ import {
  */
 
 function PrereqRow({ id }: { id: string }) {
+  const { i18n } = useLingui();
   const p = GO_LIVE_PREREQS.find((entry) => entry.id === id);
   if (!p) return null;
   return (
     <li className="border border-gray-200 rounded-lg px-4 py-3">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium text-foreground">{p.name}</p>
+        <p className="text-sm font-medium text-foreground">{i18n._(p.name)}</p>
         <span
           className={`shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-full ${
             p.need === "required"
@@ -58,13 +60,13 @@ function PrereqRow({ id }: { id: string }) {
       {p.when ? (
         <p className="text-xs text-muted-foreground mt-1">
           <span className="font-medium text-foreground">{needWord(p.need)} </span>
-          {p.when}.
+          {i18n._(p.when)}.
         </p>
       ) : null}
-      <p className="text-xs text-muted-foreground mt-1.5">{p.what}</p>
+      <p className="text-xs text-muted-foreground mt-1.5">{i18n._(p.what)}</p>
       <p className="text-xs text-muted-foreground mt-1">
-        <span className="font-medium text-foreground">Cost: </span>
-        {p.cost}
+        <span className="font-medium text-foreground"><Trans context="go-live package, label before a prerequisite's cost">Cost:</Trans>{" "}</span>
+        {i18n._(p.cost)}
       </p>
       {p.where ? (
         <p className="text-xs text-muted-foreground mt-1">
@@ -75,34 +77,35 @@ function PrereqRow({ id }: { id: string }) {
       {p.certainty === "unverified" ? (
         <p className="text-xs text-amber-700 mt-1.5 flex items-start gap-1.5">
           <TriangleAlert className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-          <span>Unverified. {p.note}</span>
+          <span><Trans context="go-live package, a prerequisite the repository could not confirm, with its note">Unverified. {p.note ? i18n._(p.note) : ""}</Trans></span>
         </p>
       ) : p.note ? (
-        <p className="text-xs text-muted-foreground mt-1.5 italic">{p.note}</p>
+        <p className="text-xs text-muted-foreground mt-1.5 italic">{i18n._(p.note)}</p>
       ) : null}
     </li>
   );
 }
 
 function StepBlock({ id }: { id: string }) {
+  const { i18n } = useLingui();
   const s = GO_LIVE_STEPS.find((entry) => entry.id === id);
   if (!s) return null;
   return (
     <li className="border-l-2 border-gray-200 pl-4">
       <p className="text-sm font-semibold text-foreground">
-        {s.n}. {s.title}
+        {s.n}. {i18n._(s.title)}
         {s.humanOnly ? (
           <span className="ml-2 text-[11px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-muted-foreground align-middle">
-            Only you can do this one
+            <Trans context="go-live package, badge on a step only a person can do">Only you can do this one</Trans>
           </span>
         ) : null}
       </p>
-      <p className="text-xs text-muted-foreground mt-1">{s.why}</p>
+      <p className="text-xs text-muted-foreground mt-1">{i18n._(s.why)}</p>
       <ul className="mt-2 space-y-1">
-        {s.points.map((point) => (
-          <li key={point} className="text-xs text-muted-foreground flex items-start gap-1.5">
+        {s.points.map((point, i) => (
+          <li key={i} className="text-xs text-muted-foreground flex items-start gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5 opacity-40" />
-            <span>{point}</span>
+            <span>{i18n._(point)}</span>
           </li>
         ))}
       </ul>
@@ -115,8 +118,8 @@ function StepBlock({ id }: { id: string }) {
             <p
               className={`text-xs mt-1 ${c.unverified ? "text-amber-700" : "text-muted-foreground"}`}
             >
-              {c.unverified ? "Unverified. " : ""}
-              {c.note}
+              {c.unverified ? <><Trans context="go-live package, a command the repository could not confirm">Unverified.</Trans>{" "}</> : ""}
+              {i18n._(c.note)}
             </p>
           ) : null}
         </div>
@@ -131,6 +134,7 @@ export default function GoLivePackagePanel({
   /** The village's own name, when the caller has the brand record loaded. */
   villageName?: string;
 }) {
+  const { i18n } = useLingui();
   const [saved, setSaved] = useState(false);
   // `isAdmin` draws the connector switch, which saves a game variable: the account's own role.
   const isAdmin = useIsAdmin("account-role");
@@ -157,12 +161,12 @@ export default function GoLivePackagePanel({
   return (
     <div className="space-y-6">
       <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-        <p className="text-sm font-semibold text-foreground">Take this with you</p>
+        <p className="text-sm font-semibold text-foreground"><Trans context="go-live package, heading above the download button">Take this with you</Trans></p>
         <p className="text-xs text-muted-foreground mt-1">
-          One markdown file with every step below, the commands, the variables and the
+          <Trans context="go-live package, what the download holds">One markdown file with every step below, the commands, the variables and the
           repository references. Save it, hand it to a developer, or give it to your own AI
           assistant, which explains each step and runs a command only after you say yes. It
-          carries none of your secrets: every value in it is a placeholder.
+          carries none of your secrets: every value in it is a placeholder.</Trans>
         </p>
         <button
           type="button"
@@ -170,11 +174,11 @@ export default function GoLivePackagePanel({
           className="mt-3 inline-flex items-center gap-2 px-4 py-2 bg-teal-deep text-white rounded-lg text-sm font-medium"
         >
           <Download className="w-4 h-4" />
-          Download the go-live package
+          <Trans context="go-live package, download button">Download the go-live package</Trans>
         </button>
         {saved ? (
           <p className="text-xs text-muted-foreground mt-2">
-            Saved as {goLivePackageFilename(villageName)}. Check your downloads folder.
+            <Trans context="go-live package, note after the download">Saved as {goLivePackageFilename(villageName)}. Check your downloads folder.</Trans>
           </p>
         ) : null}
       </div>
@@ -184,12 +188,12 @@ export default function GoLivePackagePanel({
 
       <div>
         <h4 className="text-sm font-semibold text-foreground">
-          Before any command here can run
+          <Trans context="go-live package, heading of the prerequisites">Before any command here can run</Trans>
         </h4>
         <p className="text-xs text-muted-foreground mt-1 mb-3">
-          Accounts and access, in the order you need them. Each one says what it is for and
+          <Trans context="go-live package, intro of the prerequisites">Accounts and access, in the order you need them. Each one says what it is for and
           what it costs. Where this platform's own repository could not confirm something, the
-          entry says so instead of guessing.
+          entry says so instead of guessing.</Trans>
         </p>
         <ul className="space-y-2">
           {GO_LIVE_PREREQS.map((p) => (
@@ -199,7 +203,7 @@ export default function GoLivePackagePanel({
       </div>
 
       <div>
-        <h4 className="text-sm font-semibold text-foreground">The steps</h4>
+        <h4 className="text-sm font-semibold text-foreground"><Trans context="go-live package, heading of the steps">The steps</Trans></h4>
         <ul className="mt-3 space-y-5">
           {GO_LIVE_STEPS.map((s) => (
             <StepBlock key={s.id} id={s.id} />
@@ -208,19 +212,19 @@ export default function GoLivePackagePanel({
       </div>
 
       <div>
-        <h4 className="text-sm font-semibold text-foreground">The variables</h4>
+        <h4 className="text-sm font-semibold text-foreground"><Trans context="go-live package, heading of the variables table">The variables</Trans></h4>
         <p className="text-xs text-muted-foreground mt-1 mb-3">
-          What each one is, and what breaks without it. The full list, with the reasoning, is
-          in .env.example.
+          <Trans context="go-live package, intro of the variables table">What each one is, and what breaks without it. The full list, with the reasoning, is
+          in .env.example.</Trans>
         </p>
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
               <tr className="text-left text-muted-foreground border-b border-gray-200">
-                <th className="py-1.5 pr-3 font-medium">Variable</th>
-                <th className="py-1.5 pr-3 font-medium">Needed</th>
-                <th className="py-1.5 pr-3 font-medium">What breaks without it</th>
-                <th className="py-1.5 font-medium">Where it is set</th>
+                <th className="py-1.5 pr-3 font-medium"><Trans context="go-live package, variables table column head">Variable</Trans></th>
+                <th className="py-1.5 pr-3 font-medium"><Trans context="go-live package, variables table column head">Needed</Trans></th>
+                <th className="py-1.5 pr-3 font-medium"><Trans context="go-live package, variables table column head">What breaks without it</Trans></th>
+                <th className="py-1.5 font-medium"><Trans context="go-live package, variables table column head">Where it is set</Trans></th>
               </tr>
             </thead>
             <tbody>
@@ -230,8 +234,8 @@ export default function GoLivePackagePanel({
                     <code className="text-foreground">{v.name}</code>
                   </td>
                   <td className="py-1.5 pr-3 text-muted-foreground">{needLabel(v)}</td>
-                  <td className="py-1.5 pr-3 text-muted-foreground">{v.breaks}</td>
-                  <td className="py-1.5 text-muted-foreground">{v.where}</td>
+                  <td className="py-1.5 pr-3 text-muted-foreground">{i18n._(v.breaks)}</td>
+                  <td className="py-1.5 text-muted-foreground">{i18n._(v.where)}</td>
                 </tr>
               ))}
             </tbody>
@@ -241,12 +245,12 @@ export default function GoLivePackagePanel({
 
       <div>
         <h4 className="text-sm font-semibold text-foreground">
-          Where the detail lives in the repository
+          <Trans context="go-live package, heading of the repository references">Where the detail lives in the repository</Trans>
         </h4>
         <ul className="mt-2 space-y-1">
           {GO_LIVE_REFERENCES.map((r) => (
             <li key={r.path} className="text-xs text-muted-foreground">
-              <code className="text-foreground">{r.path}</code> {r.what}
+              <code className="text-foreground">{r.path}</code> {i18n._(r.what)}
             </li>
           ))}
         </ul>

@@ -24,29 +24,13 @@ import {
 import { useState, useEffect, FormEvent, type ComponentType, type ReactNode, type TextareaHTMLAttributes } from "react";
 import Layout from "@/components/Layout";
 import { Link } from "wouter";
+import { useLingui, Trans } from "@lingui/react/macro"; import { msg } from "@lingui/core/macro"; import type { MessageDescriptor } from "@lingui/core";
 // The economics view lives with the Journey components now, because this page
 // is a shopfront page a fork replaces wholesale. Re-exported under its old
 // name so an import from this page keeps working.
 import { EconomicsView } from "@/components/journey/EconomicsView";
 export { EconomicsView };
-import {
-  CheckSquare,
-  XSquare,
-  Square,
-  ExternalLink,
-  CheckCircle2,
-  ChevronRight,
-  ChevronDown,
-  FileText,
-  Calendar,
-  TreePine,
-  Lock,
-  Edit2,
-  Save,
-  LayoutGrid,
-  StickyNote,
-  ClipboardList,
-} from "lucide-react";
+import { CheckSquare, XSquare, Square, ExternalLink, CheckCircle2, ChevronRight, ChevronDown, FileText, Calendar, TreePine, Lock, Edit2, Save, LayoutGrid, StickyNote, ClipboardList } from "lucide-react";
 import { Pines } from "@/components/sacred/living";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput from "@/components/form/MicInput";
@@ -120,26 +104,27 @@ interface ResourceLink {
  * The membership page's link reads the village's own commitment name, the
  * word its page and its journeys use, rather than one village's.
  */
-const buildQuickLinks = (villageName: string, commitmentName: string): { emoji: string; title: string; url: string }[] => [
-  { emoji: "🏠", title: "Home", url: "/" },
+type T = (d: MessageDescriptor) => string; // the page's t, handed to the helpers below, which write each message as msg(...)
+const buildQuickLinks = (villageName: string, commitmentName: string, t: T): { emoji: string; title: string; url: string }[] => [
+  { emoji: "🏠", title: t(msg({ message: "Home", context: "Command Centre, sidebar quick links: the link to the Home page" })), url: "/" },
   { emoji: "💌", title: commitmentName.charAt(0).toUpperCase() + commitmentName.slice(1), url: "/love-letter" },
-  { emoji: "📖", title: `${villageName} Game Guide`, url: "/co-creators-guide" },
-  { emoji: "🤝", title: "Good Neighbor", url: "/rights#good-neighbor" },
-  { emoji: "💰", title: "Investor Journey", url: "/investor" },
-  { emoji: "🌿", title: "Village Steward", url: "/steward" },
-  { emoji: "⚖️", title: "Steward Rights & Responsibilities", url: "/rights#steward-rights" },
-  { emoji: "🏡", title: "Resident Journey", url: "/resident" },
-  { emoji: "🛡️", title: "Resident Rights & Responsibilities", url: "/rights#resident-rights" },
-  { emoji: "⚙️", title: "How We Create", url: "/how-we-create" },
-  { emoji: "⚔️", title: "Community Quests", url: "/quests" },
-  { emoji: "🎉", title: "Seasonal Festivals", url: "/seasonal-festivals" },
-  { emoji: "🌱", title: "Prosperity Journey", url: "/prosperity" },
-  { emoji: "📋", title: "Governance Roles", url: "/roles" },
-  { emoji: "🔵", title: "Circles", url: "/circles" },
-  { emoji: "👥", title: "Team", url: "/team" },
-  { emoji: "🗺️", title: "Master Plan", url: "/master-plan" },
-  { emoji: "💼", title: "Opportunities", url: "/opportunities" },
-  { emoji: "🏘️", title: "Housing", url: "/housing" },
+  { emoji: "📖", title: t(msg({ message: `${villageName} Game Guide`, context: "Command Centre, sidebar quick links: the link to the game guide page" })), url: "/co-creators-guide" },
+  { emoji: "🤝", title: t(msg({ message: "Good Neighbor", context: "Command Centre, sidebar quick links: the link to the Good Neighbor page" })), url: "/rights#good-neighbor" },
+  { emoji: "💰", title: t(msg({ message: "Investor Journey", context: "Command Centre, sidebar quick links: the link to the Investor Journey page" })), url: "/investor" },
+  { emoji: "🌿", title: t(msg({ message: "Village Steward", context: "Command Centre, sidebar quick links: the link to the Village Steward page" })), url: "/steward" },
+  { emoji: "⚖️", title: t(msg({ message: "Steward Rights & Responsibilities", context: "Command Centre, sidebar quick links: the link to the Steward Rights & Responsibilities page" })), url: "/rights#steward-rights" },
+  { emoji: "🏡", title: t(msg({ message: "Resident Journey", context: "Command Centre, sidebar quick links: the link to the Resident Journey page" })), url: "/resident" },
+  { emoji: "🛡️", title: t(msg({ message: "Resident Rights & Responsibilities", context: "Command Centre, sidebar quick links: the link to the Resident Rights & Responsibilities page" })), url: "/rights#resident-rights" },
+  { emoji: "⚙️", title: t(msg({ message: "How We Create", context: "Command Centre, sidebar quick links: the link to the How We Create page" })), url: "/how-we-create" },
+  { emoji: "⚔️", title: t(msg({ message: "Community Quests", context: "Command Centre, sidebar quick links: the link to the Community Quests page" })), url: "/quests" },
+  { emoji: "🎉", title: t(msg({ message: "Seasonal Festivals", context: "Command Centre, sidebar quick links: the link to the Seasonal Festivals page" })), url: "/seasonal-festivals" },
+  { emoji: "🌱", title: t(msg({ message: "Prosperity Journey", context: "Command Centre, sidebar quick links: the link to the Prosperity Journey page" })), url: "/prosperity" },
+  { emoji: "📋", title: t(msg({ message: "Governance Roles", context: "Command Centre, sidebar quick links: the link to the Governance Roles page" })), url: "/roles" },
+  { emoji: "🔵", title: t(msg({ message: "Circles", context: "Command Centre, sidebar quick links: the link to the Circles page" })), url: "/circles" },
+  { emoji: "👥", title: t(msg({ message: "Team", context: "Command Centre, sidebar quick links: the link to the Team page" })), url: "/team" },
+  { emoji: "🗺️", title: t(msg({ message: "Master Plan", context: "Command Centre, sidebar quick links: the link to the Master Plan page" })), url: "/master-plan" },
+  { emoji: "💼", title: t(msg({ message: "Opportunities", context: "Command Centre, sidebar quick links: the link to the Opportunities page" })), url: "/opportunities" },
+  { emoji: "🏘️", title: t(msg({ message: "Housing", context: "Command Centre, sidebar quick links: the link to the Housing page" })), url: "/housing" },
 ];
 
 /**
@@ -215,25 +200,25 @@ function getBucket(
   return "urgent";
 }
 
-const buildBuckets = (villageName: string): { id: BucketId; dot: string; label: string; goal: string; tone: string }[] => [
-  { id: "urgent", dot: "bg-destructive", label: "Urgent", goal: "Pending items that need attention now.", tone: "bg-destructive/10 border-destructive text-foreground" },
-  { id: "in-motion", dot: "bg-amber", label: "In Motion", goal: `Currently in progress. Delivered, awaiting ${villageName}.`, tone: "bg-amber/15 border-amber/40 text-amber-ink" },
-  { id: "completed", dot: "bg-open", label: "Completed", goal: `Done and confirmed by ${villageName}.`, tone: "bg-open/10 border-open/40 text-open" },
-  { id: "amora-call", dot: "bg-notice", label: `${villageName}'s Call`, goal: `Decisions or actions for the ${villageName} team to lead.`, tone: "bg-notice/10 border-notice/40 text-notice" },
+const buildBuckets = (villageName: string, t: T): { id: BucketId; dot: string; label: string; goal: string; tone: string }[] => [
+  { id: "urgent", dot: "bg-destructive", label: t(msg({ message: "Urgent", context: "Command Centre, timeline bucket: items that need attention now" })), goal: t(msg({ message: "Pending items that need attention now.", context: "Command Centre, timeline bucket: what the Urgent group holds" })), tone: "bg-destructive/10 border-destructive text-foreground" },
+  { id: "in-motion", dot: "bg-amber", label: t(msg({ message: "In Motion", context: "Command Centre, timeline bucket: items in progress" })), goal: t(msg({ message: `Currently in progress. Delivered, awaiting ${villageName}.`, context: "Command Centre, timeline bucket: what the In Motion group holds" })), tone: "bg-amber/15 border-amber/40 text-amber-ink" },
+  { id: "completed", dot: "bg-open", label: t(msg({ message: "Completed", context: "Command Centre, timeline bucket: items that are done" })), goal: t(msg({ message: `Done and confirmed by ${villageName}.`, context: "Command Centre, timeline bucket: what the Completed group holds" })), tone: "bg-open/10 border-open/40 text-open" },
+  { id: "amora-call", dot: "bg-notice", label: t(msg({ message: `${villageName}'s Call`, context: "Command Centre, timeline bucket: items the village decides" })), goal: t(msg({ message: `Decisions or actions for the ${villageName} team to lead.`, context: "Command Centre, timeline bucket: what the village's call group holds" })), tone: "bg-notice/10 border-notice/40 text-notice" },
 ];
 
 // Two axes, read at a glance: WHO owns an item (from the status dropdown) and
 // WHAT STAGE it's at (from the checkbox). The pills below derive from those.
 // The build side is named by the plan's `partnerName`, which an admin edits.
-function ownerMeta(status: DeliveryStatus, villageName: string, partnerName: string): { label: string; cls: string } {
+function ownerMeta(status: DeliveryStatus, villageName: string, partnerName: string, t: T): { label: string; cls: string } {
   if (status === VILLAGE_OWNED) return { label: villageName, cls: "bg-amber/20 text-amber-ink border-amber/40" };
-  if (status === "collab") return { label: "Both", cls: "bg-notice/10 text-notice border-notice/40" };
+  if (status === "collab") return { label: t(msg({ message: "Both", context: "Command Centre, owner pill: shared between the build side and the village" })), cls: "bg-notice/10 text-notice border-notice/40" };
   return { label: partnerName, cls: "bg-teal-deep/10 text-teal-deep border-teal-deep/20" };
 }
-function stageMeta(state: 0 | 1 | 2, status: DeliveryStatus): { label: string; cls: string } {
-  if (state === 2) return { label: "Confirmed", cls: "bg-open/10 text-open border-open/40" };
-  if (state === 1 || status === "done") return { label: "In progress", cls: "bg-teal/10 text-notice border-teal/20" };
-  return { label: "To do", cls: "bg-muted text-muted-foreground border-border" };
+function stageMeta(state: 0 | 1 | 2, status: DeliveryStatus, t: T): { label: string; cls: string } {
+  if (state === 2) return { label: t(msg({ message: "Confirmed", context: "Command Centre, stage pill: the village confirmed it" })), cls: "bg-open/10 text-open border-open/40" };
+  if (state === 1 || status === "done") return { label: t(msg({ message: "In progress", context: "Command Centre, stage pill: delivered, waiting for the village" })), cls: "bg-teal/10 text-notice border-teal/20" };
+  return { label: t(msg({ message: "To do", context: "Command Centre, stage pill: not started" })), cls: "bg-muted text-muted-foreground border-border" };
 }
 
 interface DiscussionTopic {
@@ -268,7 +253,7 @@ interface DiscussionTopic {
  * says where they actually are.
  */
 function PasswordGate({ onUnlock }: { onUnlock: (pw: string) => void }) {
-  const { user, loading } = useAuth();
+  const { user, loading } = useAuth(); const { t } = useLingui();
   const isAdmin = hasAdminAccess(user);
 
   useEffect(() => {
@@ -289,13 +274,13 @@ function PasswordGate({ onUnlock }: { onUnlock: (pw: string) => void }) {
             <div className="text-center">
               {/* The name the page gives itself once it opens, so the gate and the page behind it agree.
                   The gate's own h1, so a signed-out page still has its heading (QA P1-16). */}
-              <h1 className="font-display text-xl font-bold text-teal-deep">Command Centre</h1>
+              <h1 className="font-display text-xl font-bold text-teal-deep"><Trans context="Command Centre, the name the page gives itself">Command Centre</Trans></h1>
               <p className="text-muted-foreground text-sm mt-1">
                 {loading || isAdmin
-                  ? "Checking your access…"
+                  ? t({ message: "Checking your access…", context: "Command Centre sign-in gate, waiting for the session" })
                   : user
-                  ? `Signed in as ${user.name}, but this area is for the founding team.`
-                  : "The Command Centre is for the founding team."}
+                  ? t({ message: `Signed in as ${user.name}, but this area is for the founding team.`, context: "Command Centre sign-in gate, a signed-in person who is not on the founding team" })
+                  : t({ message: "The Command Centre is for the founding team.", context: "Command Centre sign-in gate, a visitor who is not signed in" })}
               </p>
             </div>
           </div>
@@ -304,7 +289,7 @@ function PasswordGate({ onUnlock }: { onUnlock: (pw: string) => void }) {
               href="/admin"
               className="block w-full bg-teal-deep text-white py-3 rounded-xl font-semibold text-sm hover:bg-teal-deep-dark transition-colors text-center"
             >
-              Sign in with an admin account
+              <Trans context="Command Centre sign-in gate, the link to the admin sign-in">Sign in with an admin account</Trans>
             </a>
           )}
         </div>
@@ -374,13 +359,13 @@ export interface VillageBoardBodyProps {
 
 /** The board itself: its state, its writes and its views. The page above is this, inside the site's shell. */
 export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTextField, arrange }: VillageBoardBodyProps) {
-  const catalyst = useCatalyst();
+  const catalyst = useCatalyst(); const { t } = useLingui(); const who = catalyst.aName;
   const villageName = useVillageName();
   const pageVars = usePageVars();
   /** `{village}` and the other words, filled for reading. The editor shows them raw. */
   const fill = (text: string) => fillVars(text, pageVars ?? { village: villageName });
-  const buckets = buildBuckets(villageName);
-  const pageOff = useStoryPageOffAlone(); /* a story page switched off on its own leaves the quick links */ const QUICK_LINKS = buildQuickLinks(villageName, pageVars?.commitment ?? "membership agreement").filter((l) => !pageOff(l.url));
+  const buckets = buildBuckets(villageName, t);
+  const pageOff = useStoryPageOffAlone(); /* a story page switched off on its own leaves the quick links */ const QUICK_LINKS = buildQuickLinks(villageName, pageVars?.commitment ?? "membership agreement", t).filter((l) => !pageOff(l.url));
   const journeyHeaders = (extra: Record<string, string> = {}): Record<string, string> => ({
     "Content-Type": "application/json",
     Authorization: `Bearer ${journeyPassword}`,
@@ -438,11 +423,11 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
   };
 
   const toggleTopicResolved = (id: string) => {
-    saveDiscussions(discussions.map((t) => (t.id === id ? { ...t, resolved: !t.resolved } : t)));
+    saveDiscussions(discussions.map((topic) => (topic.id === id ? { ...topic, resolved: !topic.resolved } : topic)));
   };
 
   const deleteTopic = (id: string) => {
-    saveDiscussions(discussions.filter((t) => t.id !== id));
+    saveDiscussions(discussions.filter((topic) => topic.id !== id));
   };
 
   // S2: no stored secret to restore — the gate auto-unlocks for admins.
@@ -470,7 +455,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
         void importLocalOwners(owners);
       })
       .catch(() => {
-        setWriteNote("The tracker could not load from the server. Reload the page to try again.");
+        setWriteNote(t({ message: "The tracker could not load from the server. Reload the page to try again.", context: "Command Centre, the line above the board when the first load fails" }));
         setLoadingState(false);
       });
     // The body is drawn once the gate opens, with the token it opened with, so
@@ -541,13 +526,13 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
       const said = String(answer?.error ?? "").trim();
       setWriteNote(
         res.status === 401
-          ? "The tracker did not save that. Your journey password is no longer accepted, so reload the page and sign in again."
+          ? t({ message: "The tracker did not save that. Your journey password is no longer accepted, so reload the page and sign in again.", context: "Command Centre, the line above the board when a save is refused for sign-in" })
           : said
-          ? `The tracker did not save that: ${said}`
-          : `The tracker did not save that (${res.status}). What you see is back to what the server holds.`,
+          ? t({ message: `The tracker did not save that: ${said}`, context: "Command Centre, the line above the board when a save is refused with a reason" })
+          : t({ message: `The tracker did not save that (${res.status}). What you see is back to what the server holds.`, context: "Command Centre, the line above the board when a save is refused with a status number" }),
       );
     } catch {
-      setWriteNote("The tracker did not reach the server. What you see is back to what the server holds.");
+      setWriteNote(t({ message: "The tracker did not reach the server. What you see is back to what the server holds.", context: "Command Centre, the line above the board when a save cannot reach the server" }));
     }
     return { ok: false, body: null };
   };
@@ -595,7 +580,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
     const problems = planProblems(draft, serverState.plan);
     if (problems.length > 0) {
       setPlanDraft(draft);
-      setWriteNote(`The plan was not saved: ${problems[0]}`);
+      setWriteNote(t({ message: `The plan was not saved: ${problems[0]}`, context: "Command Centre, the line above the board when the plan fails its own check" }));
       return;
     }
     setSavingPlan(true);
@@ -817,7 +802,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
               <button
                 onClick={() => setWriteNote("")}
                 className="shrink-0 text-destructive hover:text-destructive"
-                aria-label="Dismiss this message"
+                aria-label={t({ message: "Dismiss this message", context: "Command Centre, the button that clears the line above the board" })}
               >
                 ×
               </button>
@@ -828,7 +813,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
           )}
           {loadingState ? (
             <div className="flex items-center justify-center h-64">
-              <div className="text-muted-foreground text-sm">Loading...</div>
+              <div className="text-muted-foreground text-sm"><Trans context="Command Centre, shown while the board loads">Loading...</Trans></div>
             </div>
           ) : (
             <>
@@ -853,21 +838,21 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                   <div className="bg-card rounded-xl border border-border shadow-sm p-4 mb-6 text-xs text-muted-foreground">
                     <div className="flex flex-col sm:flex-row sm:items-start gap-4">
                       <div className="flex-1">
-                        <p className="font-semibold text-muted-foreground uppercase tracking-wide mb-2">Who owns it</p>
+                        <p className="font-semibold text-muted-foreground uppercase tracking-wide mb-2"><Trans context="Command Centre, timeline legend: heading for the owner pills">Who owns it</Trans></p>
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="px-2 py-0.5 rounded-full border font-semibold bg-teal-deep/10 text-teal-deep border-teal-deep/20 break-all">{serverState.plan.partnerName}</span>
                           <span className="px-2 py-0.5 rounded-full border font-semibold bg-amber/20 text-amber-ink border-amber/40">{villageName}</span>
-                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-notice/10 text-notice border-notice/40">Both</span>
-                          <span className="text-muted-foreground">(set with the dropdown on each row)</span>
+                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-notice/10 text-notice border-notice/40"><Trans context="Command Centre, owner pill: shared between the build side and the village">Both</Trans></span>
+                          <span className="text-muted-foreground"><Trans context="Command Centre, timeline legend: how the owner is set">(set with the dropdown on each row)</Trans></span>
                         </div>
                       </div>
                       <div className="flex-1">
-                        <p className="font-semibold text-muted-foreground uppercase tracking-wide mb-2">What stage</p>
+                        <p className="font-semibold text-muted-foreground uppercase tracking-wide mb-2"><Trans context="Command Centre, timeline legend: heading for the stage pills">What stage</Trans></p>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-muted text-muted-foreground border-border">To do</span>
-                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-teal/10 text-notice border-teal/20">In progress</span>
-                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-open/10 text-open border-open/40">Confirmed</span>
-                          <span className="text-muted-foreground">(advance with the checkbox)</span>
+                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-muted text-muted-foreground border-border"><Trans context="Command Centre, stage pill: not started">To do</Trans></span>
+                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-teal/10 text-notice border-teal/20"><Trans context="Command Centre, stage pill: delivered, waiting for the village">In progress</Trans></span>
+                          <span className="px-2 py-0.5 rounded-full border font-semibold bg-open/10 text-open border-open/40"><Trans context="Command Centre, stage pill: the village confirmed it">Confirmed</Trans></span>
+                          <span className="text-muted-foreground"><Trans context="Command Centre, timeline legend: how the stage advances">(advance with the checkbox)</Trans></span>
                         </div>
                       </div>
                     </div>
@@ -897,7 +882,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                             </div>
                             <div className="shrink-0 text-right">
                               <span className="text-foreground font-bold text-sm">{bucketItems.length}</span>
-                              <p className="text-muted-foreground text-xs">items</p>
+                              <p className="text-muted-foreground text-xs"><Trans context="Command Centre, timeline bucket: the word under the count of items">items</Trans></p>
                             </div>
                           </div>
                         </div>
@@ -905,7 +890,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                         {/* Deliverables */}
                         <div className="divide-y divide-border">
                           {bucketItems.length === 0 && (
-                            <p className="text-center text-xs text-muted-foreground py-6 italic">Nothing here right now.</p>
+                            <p className="text-center text-xs text-muted-foreground py-6 italic"><Trans context="Command Centre, timeline bucket: nothing in it">Nothing here right now.</Trans></p>
                           )}
                           {bucketItems.map((d) => {
                             const effStatus = getEffectiveStatus(d, serverState.owners);
@@ -938,10 +923,10 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                                     className="mt-0.5 shrink-0"
                                     title={
                                       state === 0
-                                        ? "Click to advance to In progress"
+                                        ? t({ message: "Click to advance to In progress", context: "Command Centre, timeline checkbox tooltip: not started" })
                                         : state === 1
-                                        ? "Click to mark Confirmed"
-                                        : "Click to reset to To do"
+                                        ? t({ message: "Click to mark Confirmed", context: "Command Centre, timeline checkbox tooltip: in progress" })
+                                        : t({ message: "Click to reset to To do", context: "Command Centre, timeline checkbox tooltip: confirmed" })
                                     }
                                   >
                                     {state === 2 ? (
@@ -979,14 +964,14 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                                   <div className="flex flex-wrap items-center gap-1.5 min-w-0 lg:justify-end lg:max-w-[50%]">
                                   {/* At-a-glance: who owns it + what stage it's at */}
                                   {(() => {
-                                    const owner = ownerMeta(effStatus, villageName, serverState.plan.partnerName);
-                                    const stage = stageMeta(state, effStatus);
+                                    const owner = ownerMeta(effStatus, villageName, serverState.plan.partnerName, t);
+                                    const stage = stageMeta(state, effStatus, t);
                                     return (
                                       <>
-                                        <span className={`hidden sm:inline-block max-w-full break-words text-xs font-semibold px-2 py-0.5 rounded-full border ${owner.cls}`} title="Who owns this item">
+                                        <span className={`hidden sm:inline-block max-w-full break-words text-xs font-semibold px-2 py-0.5 rounded-full border ${owner.cls}`} title={t({ message: "Who owns this item", context: "Command Centre, tooltip on the owner pill of a row" })}>
                                           {owner.label}
                                         </span>
-                                        <span className={`hidden sm:inline-block text-xs font-semibold px-2 py-0.5 rounded-full border ${stage.cls}`} title="What stage this item is at">
+                                        <span className={`hidden sm:inline-block text-xs font-semibold px-2 py-0.5 rounded-full border ${stage.cls}`} title={t({ message: "What stage this item is at", context: "Command Centre, tooltip on the stage pill of a row" })}>
                                           {stage.label}
                                         </span>
                                       </>
@@ -997,8 +982,8 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                                   <select
                                     value={effStatus}
                                     onChange={(e) => setItemStatus(d.id, e.target.value as DeliveryStatus)}
-                                    title="Set who owns this item"
-                                    aria-label="Who owns this item"
+                                    title={t({ message: "Set who owns this item", context: "Command Centre, tooltip on the owner dropdown of a row" })}
+                                    aria-label={t({ message: "Who owns this item", context: "Command Centre, the owner dropdown of a row" })}
                                     className={`max-w-full min-w-0 text-xs font-semibold px-2 py-0.5 rounded border outline-none cursor-pointer ${
                                       isVillageOwned
                                         ? "bg-amber text-foreground border-amber"
@@ -1009,10 +994,10 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                                         : "bg-muted text-muted-foreground border-border"
                                     }`}
                                   >
-                                    <option value="pending">{serverState.plan.partnerName} · to do</option>
-                                    <option value="done">{serverState.plan.partnerName} · in motion</option>
-                                    <option value={VILLAGE_OWNED}>{villageName}'s call</option>
-                                    <option value="collab">Collab (both)</option>
+                                    <option value="pending">{t({ message: `${serverState.plan.partnerName} · to do`, context: "Command Centre, owner dropdown option: the build side owns it, not started" })}</option>
+                                    <option value="done">{t({ message: `${serverState.plan.partnerName} · in motion`, context: "Command Centre, owner dropdown option: the build side owns it, delivered" })}</option>
+                                    <option value={VILLAGE_OWNED}>{t({ message: `${villageName}'s call`, context: "Command Centre, owner dropdown option: the village decides" })}</option>
+                                    <option value="collab">{t({ message: "Collab (both)", context: "Command Centre, owner dropdown option: shared" })}</option>
                                   </select>
                                   {assigneeName && (
                                     <span className="max-w-full truncate text-xs bg-muted text-muted-foreground font-medium px-2 py-0.5 rounded-full border border-border">
@@ -1026,7 +1011,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                                   <button
                                     onClick={() => toggleExpanded(d.id)}
                                     className="shrink-0 text-muted-foreground hover:text-foreground transition-colors ml-1"
-                                    title={isExpanded ? "Collapse" : "Expand notes"}
+                                    title={isExpanded ? t({ message: "Collapse", context: "Command Centre, the arrow that opens a row's notes: close them" }) : t({ message: "Expand notes", context: "Command Centre, the arrow that opens a row's notes: open them" })}
                                   >
                                     <ChevronDown className={`w-4 h-4 transition-transform duration-150 ${isExpanded ? "rotate-180" : ""}`} />
                                   </button>
@@ -1037,7 +1022,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                                   <div className="px-5 py-3 bg-muted border-t border-border">
                                     <div className="flex items-center gap-2 mb-2">
                                       <StickyNote className="w-3.5 h-3.5 text-muted-foreground" />
-                                      <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Notes</span>
+                                      <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide"><Trans context="Command Centre, a row's notes panel: heading">Notes</Trans></span>
                                     </div>
 
                                     {isEditingThisNote ? (
@@ -1046,7 +1031,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                                           value={noteDraft}
                                           onChange={(e) => setNoteDraft(e.target.value)}
                                           autoFocus
-                                          placeholder="Add notes, decisions, or context here..."
+                                          placeholder={t({ message: "Add notes, decisions, or context here...", context: "Command Centre, a row's notes box: placeholder" })}
                                           className="w-full px-3 py-2 text-sm border border-border rounded-lg outline-none resize-y min-h-20 focus:border-teal-deep font-sans"
                                         />
                                         <div className="flex gap-2">
@@ -1055,27 +1040,27 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                                             className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-teal-deep text-white hover:bg-teal-deep-dark transition-colors"
                                           >
                                             <Save className="w-3 h-3" />
-                                            Save
+                                            <Trans context="Command Centre, a row's notes box: save button">Save</Trans>
                                           </button>
                                           <button
                                             onClick={() => setEditingNote(null)}
                                             className="text-xs px-3 py-1.5 rounded-lg border border-border bg-card text-foreground hover:bg-muted transition-colors"
                                           >
-                                            Cancel
+                                            <Trans context="Command Centre, a row's notes box: cancel button">Cancel</Trans>
                                           </button>
                                         </div>
                                       </div>
                                     ) : (
                                       <div>
                                         <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed min-h-8">
-                                          {noteContent || <span className="italic text-muted-foreground">No notes yet.</span>}
+                                          {noteContent || <span className="italic text-muted-foreground"><Trans context="Command Centre, a row's notes panel: no notes">No notes yet.</Trans></span>}
                                         </p>
                                         <button
                                           onClick={() => startEditNote(d.id)}
                                           className="flex items-center gap-1.5 text-xs mt-2 px-2.5 py-1 rounded-md border border-border bg-card text-foreground hover:bg-muted transition-colors"
                                         >
                                           <Edit2 className="w-3 h-3" />
-                                          {noteContent ? "Edit notes" : "Add notes"}
+                                          {noteContent ? t({ message: "Edit notes", context: "Command Centre, a row's notes panel: button when notes exist" }) : t({ message: "Add notes", context: "Command Centre, a row's notes panel: button when there are none" })}
                                         </button>
                                       </div>
                                     )}
@@ -1091,7 +1076,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                   })()}
 
                   <p className="text-muted-foreground text-xs text-center mt-4">
-                    The <strong>checkbox</strong> advances the stage: To do → In progress → Confirmed → back to To do. The <strong>dropdown</strong> sets who owns it (the build side, {villageName}, or both), which sorts it into the buckets above. Both are saved to the server and shared with everyone who opens this page.
+                    <Trans context="Command Centre, timeline footnote: how the checkbox and the dropdown work">The <strong>checkbox</strong> advances the stage: To do → In progress → Confirmed → back to To do. The <strong>dropdown</strong> sets who owns it (the build side, {villageName}, or both), which sorts it into the buckets above. Both are saved to the server and shared with everyone who opens this page.</Trans>
                   </p>
                 </div>
               )}
@@ -1099,17 +1084,17 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
               {/* ── KANBAN VIEW ─────────────────────────────────────────── */}
               {activeView === "kanban" && (() => {
                 const kanbanCols: { id: KanbanColumn; label: string; color: string; headerColor: string }[] = [
-                  { id: "assigned", label: "Assigned", color: "bg-muted", headerColor: "bg-muted text-foreground" },
-                  { id: "actioning", label: "Actioning", color: "bg-muted", headerColor: "bg-muted text-foreground" },
-                  { id: "needs-support", label: "Needs Support", color: "bg-destructive/10", headerColor: "bg-destructive/20 text-foreground" },
-                  { id: "completed", label: "Completed", color: "bg-open/10", headerColor: "bg-open/10 text-open" },
+                  { id: "assigned", label: t({ message: "Assigned", context: "Command Centre, kanban column name: not picked up yet" }), color: "bg-muted", headerColor: "bg-muted text-foreground" },
+                  { id: "actioning", label: t({ message: "Actioning", context: "Command Centre, kanban column name: being worked on" }), color: "bg-muted", headerColor: "bg-muted text-foreground" },
+                  { id: "needs-support", label: t({ message: "Needs Support", context: "Command Centre, kanban column name: stuck and needs help" }), color: "bg-destructive/10", headerColor: "bg-destructive/20 text-foreground" },
+                  { id: "completed", label: t({ message: "Completed", context: "Command Centre, kanban column name: finished" }), color: "bg-open/10", headerColor: "bg-open/10 text-open" },
                 ];
                 return (
                   <div className="max-w-full">
                     <div className="mb-6">
-                      <h2 className="font-display text-2xl font-bold text-teal-deep">Kanban Board</h2>
+                      <h2 className="font-display text-2xl font-bold text-teal-deep"><Trans context="Command Centre, kanban view: heading">Kanban Board</Trans></h2>
                       <p className="text-muted-foreground text-sm mt-1">
-                        Assign tasks to team members and track progress. Moving a card to Completed auto-marks the timeline item as confirmed.
+                        <Trans context="Command Centre, kanban view: what it is for">Assign tasks to team members and track progress. Moving a card to Completed auto-marks the timeline item as confirmed.</Trans>
                       </p>
                     </div>
                     <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
@@ -1126,7 +1111,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                             </div>
                             <div className="p-3 space-y-2 flex-1 overflow-y-auto max-h-screen">
                               {colCards.length === 0 && (
-                                <p className="text-center text-xs text-muted-foreground py-4 italic">No tasks here</p>
+                                <p className="text-center text-xs text-muted-foreground py-4 italic"><Trans context="Command Centre, kanban view: an empty column">No tasks here</Trans></p>
                               )}
                               {colCards.map((d) => {
                                 const entry = serverState.kanban[d.id];
@@ -1157,14 +1142,14 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                                     )}
                                     {isCollab && (
                                       <span className="inline-block text-xs bg-notice/10 text-notice font-semibold px-1.5 py-0.5 rounded mb-2">
-                                        Collab
+                                        <Trans context="Command Centre, kanban card: the label on a shared task">Collab</Trans>
                                       </span>
                                     )}
                                     <div className="flex flex-col gap-1.5 mt-1">
                                       <MicInput
                                         type="text"
                                         list="assignee-suggestions"
-                                        placeholder="Assignee name"
+                                        placeholder={t({ message: "Assignee name", context: "Command Centre, kanban card: who it is assigned to" })}
                                         value={entry?.assignee ?? ""}
                                         onChange={(e) =>
                                           updateKanban(d.id, entry?.column ?? "assigned", e.target.value)
@@ -1178,10 +1163,10 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                                         }
                                         className="text-xs px-2 py-1 border border-border rounded-md w-full outline-none focus:border-teal-deep bg-card"
                                       >
-                                        <option value="assigned">Assigned</option>
-                                        <option value="actioning">Actioning</option>
-                                        <option value="needs-support">Needs Support</option>
-                                        <option value="completed">Completed</option>
+                                        <option value="assigned">{t({ message: "Assigned", context: "Command Centre, kanban column name: not picked up yet" })}</option>
+                                        <option value="actioning">{t({ message: "Actioning", context: "Command Centre, kanban column name: being worked on" })}</option>
+                                        <option value="needs-support">{t({ message: "Needs Support", context: "Command Centre, kanban column name: stuck and needs help" })}</option>
+                                        <option value="completed">{t({ message: "Completed", context: "Command Centre, kanban column name: finished" })}</option>
                                       </select>
                                     </div>
                                   </div>
@@ -1206,9 +1191,9 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
               {activeView === "decisions" && !planDraft && (
                 <div className="max-w-3xl mx-auto">
                   <div className="mb-6">
-                    <h2 className="font-display text-2xl font-bold text-teal-deep">Decision Log</h2>
+                    <h2 className="font-display text-2xl font-bold text-teal-deep"><Trans context="Command Centre, decision log: heading">Decision Log</Trans></h2>
                     <p className="text-muted-foreground text-sm mt-1">
-                      Track key decisions for the {villageName} launch. Marking a decision as decided will reflect on the timeline.
+                      <Trans context="Command Centre, decision log: what it is for">Track key decisions for the {villageName} launch. Marking a decision as decided will reflect on the timeline.</Trans>
                     </p>
                   </div>
 
@@ -1218,17 +1203,17 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                       <p className="text-2xl font-bold text-teal-deep">
                         {DECISIONS.filter((dec) => serverState.decisions[dec.id]?.status === "decided").length}
                       </p>
-                      <p className="text-muted-foreground text-xs mt-0.5">Decided</p>
+                      <p className="text-muted-foreground text-xs mt-0.5"><Trans context="Command Centre, decision log: count of decided decisions">Decided</Trans></p>
                     </div>
                     <div className="bg-card border border-border rounded-xl px-3 sm:px-5 py-4 flex-1 min-w-0 text-center shadow-sm">
                       <p className="text-2xl font-bold text-amber-ink">
                         {DECISIONS.filter((dec) => !serverState.decisions[dec.id] || serverState.decisions[dec.id]?.status === "open").length}
                       </p>
-                      <p className="text-muted-foreground text-xs mt-0.5">Open</p>
+                      <p className="text-muted-foreground text-xs mt-0.5"><Trans context="Command Centre, decision log: count of open decisions">Open</Trans></p>
                     </div>
                     <div className="bg-card border border-border rounded-xl px-3 sm:px-5 py-4 flex-1 min-w-0 text-center shadow-sm">
                       <p className="text-2xl font-bold text-muted-foreground">{DECISIONS.length}</p>
-                      <p className="text-muted-foreground text-xs mt-0.5">Total</p>
+                      <p className="text-muted-foreground text-xs mt-0.5"><Trans context="Command Centre, decision log: count of all decisions">Total</Trans></p>
                     </div>
                   </div>
 
@@ -1260,7 +1245,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                                       ? "bg-open/10 text-open"
                                       : "bg-amber/15 text-amber-ink"
                                   }`}>
-                                    {isDecided ? "Decided" : "Open"}
+                                    {isDecided ? t({ message: "Decided", context: "Command Centre, decision log: a decision's state, decided" }) : t({ message: "Open", context: "Command Centre, decision log: a decision's state, still open" })}
                                   </span>
                                   {linkedDeliverable && (
                                     <span className={`text-xs px-2 py-0.5 rounded ${
@@ -1270,7 +1255,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                                         ? "bg-teal-deep/10 text-teal-deep"
                                         : "bg-muted text-muted-foreground"
                                     }`}>
-                                      Timeline: {fill(linkedDeliverable.text).slice(0, 40)}{fill(linkedDeliverable.text).length > 40 ? "..." : ""}
+                                      <Trans context="Command Centre, decision log: label before the timeline item a decision is linked to">Timeline:</Trans> {fill(linkedDeliverable.text).slice(0, 40)}{fill(linkedDeliverable.text).length > 40 ? "..." : ""}
                                     </span>
                                   )}
                                 </div>
@@ -1294,7 +1279,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                                     : "bg-teal-deep text-white hover:bg-teal-deep-dark"
                                 }`}
                               >
-                                {isEditing ? "Cancel" : isDecided ? "Edit" : "Resolve"}
+                                {isEditing ? t({ message: "Cancel", context: "Command Centre, decision log: the button that closes the editor" }) : isDecided ? t({ message: "Edit", context: "Command Centre, decision log: the button that edits a decided decision" }) : t({ message: "Resolve", context: "Command Centre, decision log: the button that decides an open decision" })}
                               </button>
                             </div>
                           </div>
@@ -1304,7 +1289,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
 
                             {dec.options.length > 0 && (
                               <div className="mb-3">
-                                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">Suggested options</p>
+                                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5"><Trans context="Command Centre, decision log: heading above the suggested answers">Suggested options</Trans></p>
                                 <div className="flex flex-wrap gap-1.5">
                                   {dec.options.map((opt) => (
                                     <button
@@ -1336,22 +1321,22 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                             {isEditing ? (
                               <div className="space-y-3">
                                 <div>
-                                  <label className="text-xs font-semibold text-muted-foreground block mb-1">Decision chosen</label>
+                                  <label className="text-xs font-semibold text-muted-foreground block mb-1"><Trans context="Command Centre, decision log: label of the box for the answer">Decision chosen</Trans></label>
                                   <MicInput
                                     type="text"
                                     value={decisionDraft.chosen}
                                     onChange={(e) => setDecisionDraft((prev) => ({ ...prev, chosen: e.target.value }))}
-                                    placeholder="What was decided?"
+                                    placeholder={t({ message: "What was decided?", context: "Command Centre, decision log: placeholder in the answer box" })}
                                     autoFocus
                                     className="w-full text-sm px-3 py-2 border border-border rounded-lg outline-none focus:border-teal-deep"
                                   />
                                 </div>
                                 <div>
-                                  <label className="text-xs font-semibold text-muted-foreground block mb-1">Notes / rationale</label>
+                                  <label className="text-xs font-semibold text-muted-foreground block mb-1"><Trans context="Command Centre, decision log: label of the box for the reasons">Notes / rationale</Trans></label>
                                   <TextArea
                                     value={decisionDraft.notes}
                                     onChange={(e) => setDecisionDraft((prev) => ({ ...prev, notes: e.target.value }))}
-                                    placeholder="Context, rationale, or next steps..."
+                                    placeholder={t({ message: "Context, rationale, or next steps...", context: "Command Centre, decision log: placeholder in the reasons box" })}
                                     className="w-full text-sm px-3 py-2 border border-border rounded-lg outline-none resize-y min-h-20 focus:border-teal-deep font-sans"
                                   />
                                 </div>
@@ -1361,20 +1346,20 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                                     className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-teal-deep text-white hover:bg-teal-deep-dark transition-colors"
                                   >
                                     <CheckCircle2 className="w-3 h-3" />
-                                    Mark as Decided
+                                    <Trans context="Command Centre, decision log: the button that records the decision as decided">Mark as Decided</Trans>
                                   </button>
                                   <button
                                     onClick={() => updateDecision(dec.id, "open", decisionDraft.chosen, decisionDraft.notes)}
                                     className="text-xs px-3 py-1.5 rounded-lg border border-border bg-card text-foreground hover:bg-muted transition-colors"
                                   >
-                                    Save as Open
+                                    <Trans context="Command Centre, decision log: the button that saves the text and leaves the decision open">Save as Open</Trans>
                                   </button>
                                 </div>
                               </div>
                             ) : isDecided ? (
                               <div className="bg-open/10 border border-open/40 rounded-lg p-3">
-                                <p className="text-xs font-semibold text-open mb-0.5">Decision</p>
-                                <p className="text-sm text-open font-medium">{entry.chosen || "No decision text recorded"}</p>
+                                <p className="text-xs font-semibold text-open mb-0.5"><Trans context="Command Centre, decision log: label above the recorded answer">Decision</Trans></p>
+                                <p className="text-sm text-open font-medium">{entry.chosen || t({ message: "No decision text recorded", context: "Command Centre, decision log: a decision marked decided with no answer written" })}</p>
                                 {entry.notes && (
                                   <p className="text-xs text-open mt-1.5 whitespace-pre-wrap">{entry.notes}</p>
                                 )}
@@ -1401,23 +1386,22 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                     return (
                       <div className="mt-6 bg-card border border-border rounded-xl p-5">
                         <h3 className="text-sm font-bold text-foreground uppercase tracking-wide mb-1">
-                          Carried over
+                          <Trans context="Command Centre, decision log: heading for answers kept from a renamed decision">Carried over</Trans>
                         </h3>
                         <p className="text-xs text-muted-foreground mb-3">
-                          Written against a decision that has since been renamed. Kept here so
-                          nothing anyone recorded is lost.
+                          <Trans context="Command Centre, decision log: why the carried-over answers are shown">Written against a decision that has since been renamed. Kept here so nothing anyone recorded is lost.</Trans>
                         </p>
                         <div className="space-y-3">
                           {carried.map(([id, entry]) => (
                             <div key={`carried-${id}`} className="border-t border-border pt-3 first:border-0 first:pt-0">
                               <p className="text-sm text-foreground font-medium">
-                                {entry.chosen || "No decision text recorded"}
+                                {entry.chosen || t({ message: "No decision text recorded", context: "Command Centre, decision log: a decision marked decided with no answer written" })}
                               </p>
                               {entry.notes && (
                                 <p className="text-xs text-muted-foreground mt-1 whitespace-pre-wrap">{entry.notes}</p>
                               )}
                               <p className="text-xs text-muted-foreground mt-1">
-                                Recorded as {entry.status === "decided" ? "decided" : "open"}
+                                {entry.status === "decided" ? t({ message: "Recorded as decided", context: "Command Centre, decision log: a carried-over answer that was decided" }) : t({ message: "Recorded as open", context: "Command Centre, decision log: a carried-over answer that was still open" })}
                                 {" · "}
                                 {/* The stored key, which is data rather than
                                     code: it reaches this screen through the
@@ -1437,18 +1421,18 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
               {activeView === "discussion" && (
                 <div className="max-w-3xl mx-auto">
                   <div className="mb-6">
-                    <h2 className="font-display text-2xl font-bold text-teal-deep">Your Discussion Topics</h2>
+                    <h2 className="font-display text-2xl font-bold text-teal-deep"><Trans context="Command Centre, discussion view: heading">Your Discussion Topics</Trans></h2>
                     <p className="text-muted-foreground text-sm mt-1">
-                      Topics you add here stay in this browser only: nobody else on the team sees them, and another device starts without them. Put anything the team needs to see in the Decision Log, which is saved on the server for every admin.
+                      <Trans context="Command Centre, discussion view: where the topics are kept">Topics you add here stay in this browser only: nobody else on the team sees them, and another device starts without them. Put anything the team needs to see in the Decision Log, which is saved on the server for every admin.</Trans>
                     </p>
                   </div>
 
                   <div className="bg-card rounded-xl border border-border shadow-sm p-5 mb-6">
-                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block">Add a topic</label>
+                    <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 block"><Trans context="Command Centre, discussion view: label of the new topic box">Add a topic</Trans></label>
                     <TextArea
                       value={newTopic}
                       onChange={(e) => setNewTopic(e.target.value)}
-                      placeholder="What needs to be discussed?"
+                      placeholder={t({ message: "What needs to be discussed?", context: "Command Centre, discussion view: placeholder in the new topic box" })}
                       rows={3}
                       className="w-full px-3 py-2 text-sm border border-border rounded-lg outline-none focus:border-teal-deep resize-y"
                     />
@@ -1458,36 +1442,36 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                         disabled={!newTopic.trim()}
                         className="px-4 py-2 bg-teal-deep text-white rounded-lg text-sm font-medium hover:bg-teal-deep-dark disabled:opacity-50 transition-colors"
                       >
-                        Add Topic
+                        <Trans context="Command Centre, discussion view: the button that adds a topic">Add Topic</Trans>
                       </button>
                     </div>
                   </div>
 
                   {(() => {
-                    const open = discussions.filter((t) => !t.resolved);
-                    const resolved = discussions.filter((t) => t.resolved);
+                    const open = discussions.filter((topic) => !topic.resolved);
+                    const resolved = discussions.filter((topic) => topic.resolved);
                     return (
                       <>
                         <div className="space-y-2 mb-6">
                           {open.length === 0 && (
-                            <p className="text-center text-sm text-muted-foreground italic py-6">No open topics. Add one above.</p>
+                            <p className="text-center text-sm text-muted-foreground italic py-6"><Trans context="Command Centre, discussion view: no open topics">No open topics. Add one above.</Trans></p>
                           )}
-                          {open.map((t) => (
-                            <div key={t.id} className="bg-card rounded-xl border border-border shadow-sm px-5 py-3 flex items-start gap-3">
+                          {open.map((topic) => (
+                            <div key={topic.id} className="bg-card rounded-xl border border-border shadow-sm px-5 py-3 flex items-start gap-3">
                               <div className="flex-1 min-w-0">
-                                <p className="text-sm text-foreground whitespace-pre-wrap">{t.text}</p>
-                                <p className="text-xs text-muted-foreground mt-1">{new Date(t.createdAt).toLocaleString()}</p>
+                                <p className="text-sm text-foreground whitespace-pre-wrap">{topic.text}</p>
+                                <p className="text-xs text-muted-foreground mt-1">{new Date(topic.createdAt).toLocaleString()}</p>
                               </div>
                               <button
-                                onClick={() => toggleTopicResolved(t.id)}
+                                onClick={() => toggleTopicResolved(topic.id)}
                                 className="shrink-0 px-3 py-1.5 text-xs rounded-lg bg-teal-deep/10 text-teal-deep hover:bg-teal-deep hover:text-white transition-colors font-medium"
                               >
-                                Resolve
+                                <Trans context="Command Centre, discussion view: the button that marks a topic resolved">Resolve</Trans>
                               </button>
                               <button
-                                onClick={() => deleteTopic(t.id)}
+                                onClick={() => deleteTopic(topic.id)}
                                 className="shrink-0 text-muted-foreground hover:text-destructive transition-colors text-xs"
-                                title="Delete"
+                                title={t({ message: "Delete", context: "Command Centre, discussion: delete a topic" })}
                               >
                                 ×
                               </button>
@@ -1498,24 +1482,24 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                         {resolved.length > 0 && (
                           <details className="bg-muted rounded-xl border border-border px-5 py-3">
                             <summary className="cursor-pointer text-sm font-semibold text-muted-foreground select-none">
-                              Resolved ({resolved.length})
+                              <Trans context="Command Centre, discussion view: the fold that holds resolved topics, with their count">Resolved ({resolved.length})</Trans>
                             </summary>
                             <div className="space-y-2 mt-3">
-                              {resolved.map((t) => (
-                                <div key={t.id} className="flex items-start gap-3 py-1">
+                              {resolved.map((topic) => (
+                                <div key={topic.id} className="flex items-start gap-3 py-1">
                                   <CheckCircle2 className="w-4 h-4 text-open shrink-0 mt-0.5" />
                                   <div className="flex-1 min-w-0">
-                                    <p className="text-sm text-muted-foreground line-through whitespace-pre-wrap">{t.text}</p>
-                                    <p className="text-xs text-muted-foreground mt-0.5">{new Date(t.createdAt).toLocaleString()}</p>
+                                    <p className="text-sm text-muted-foreground line-through whitespace-pre-wrap">{topic.text}</p>
+                                    <p className="text-xs text-muted-foreground mt-0.5">{new Date(topic.createdAt).toLocaleString()}</p>
                                   </div>
                                   <button
-                                    onClick={() => toggleTopicResolved(t.id)}
+                                    onClick={() => toggleTopicResolved(topic.id)}
                                     className="shrink-0 text-xs text-muted-foreground hover:text-teal-deep"
                                   >
-                                    Reopen
+                                    <Trans context="Command Centre, discussion view: the button that reopens a resolved topic">Reopen</Trans>
                                   </button>
                                   <button
-                                    onClick={() => deleteTopic(t.id)}
+                                    onClick={() => deleteTopic(topic.id)}
                                     className="shrink-0 text-muted-foreground hover:text-destructive transition-colors text-xs"
                                   >
                                     ×
@@ -1555,7 +1539,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
           activeView,
           setActiveView,
           mainContent,
-          counts: { tasks: allDeliverables.length, confirmed: confirmedCount, delivered: deliveredCount, openDecisions, decisions: DECISIONS.length, openTopics: discussions.filter((t) => !t.resolved).length },
+          counts: { tasks: allDeliverables.length, confirmed: confirmedCount, delivered: deliveredCount, openDecisions, decisions: DECISIONS.length, openTopics: discussions.filter((topic) => !topic.resolved).length },
           resources: serverState.resources,
           editingResources,
           setEditingResources,
@@ -1575,10 +1559,10 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
         <div className="container">
           <div className="flex items-center gap-3 mb-2">
             <TreePine className="w-6 h-6 text-amber-on-band" />
-            <span className="text-amber-on-band font-medium text-sm tracking-widest uppercase">Internal Tool</span>
+            <span className="text-amber-on-band font-medium text-sm tracking-widest uppercase"><Trans context="Command Centre, page header: the small label above the title">Internal Tool</Trans></span>
           </div>
           <h1 className="font-display text-3xl md:text-4xl font-bold mb-2">
-            Command Centre
+            <Trans context="Command Centre, the name the page gives itself">Command Centre</Trans>
           </h1>
           {/* The intro line is the plan's own, so an admin edits it here with
               the rest of the plan. The pointer to Journey to Launch is
@@ -1586,7 +1570,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
           {planDraft ? (
             <div className="max-w-2xl mb-3">
               <label className="block text-amber-on-band text-xs font-semibold uppercase tracking-wide mb-1" htmlFor="plan-intro">
-                Intro line
+                <Trans context="Command Centre, page header: label of the box where an admin edits the intro">Intro line</Trans>
               </label>
               <GrowingTextField
                 id="plan-intro"
@@ -1601,8 +1585,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
           ) : null}
           <p className="text-white text-sm max-w-2xl mb-6 break-words">
             {!planDraft && serverState.plan.intro ? `${fill(serverState.plan.intro)} ` : ""}
-            For what's left before launch, see{" "}
-            <Link href="/journey-to-launch" className="text-amber-on-band underline">Journey to Launch</Link>.
+            <Trans context="Command Centre, page header: points to the Journey to Launch page">For what's left before launch, see <Link href="/journey-to-launch" className="text-amber-on-band underline">Journey to Launch</Link>.</Trans>
           </p>
           {planLoaded && !planDraft && <EmptyPlanNote plan={serverState.plan} />}
 
@@ -1613,11 +1596,10 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
             {editingResources ? (
               <div className="bg-card rounded-xl p-4 max-w-2xl">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
-                  Working documents
+                  <Trans context="Command Centre, working documents: heading of the editor">Working documents</Trans>
                 </p>
                 <p className="text-xs text-muted-foreground mb-3">
-                  Sheets, docs and boards this team works from. They are stored with the rest of this tracker and shown
-                  only to whoever is signed in as {catalyst.aName}. Nothing here is built into the site, so a village that clones this platform starts with an empty list.
+                  <Trans context="Command Centre, working documents: what the list is and who sees it">Sheets, docs and boards this team works from. They are stored with the rest of this tracker and shown only to whoever is signed in as {who}. Nothing here is built into the site, so a village that clones this platform starts with an empty list.</Trans>
                 </p>
                 <div className="space-y-2">
                   {resourceDraft.map((r, i) => (
@@ -1625,8 +1607,8 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                       <MicInput
                         type="text"
                         value={r.label}
-                        placeholder="What it is"
-                        aria-label={`Name for link ${i + 1}`}
+                        placeholder={t({ message: "What it is", context: "Command Centre, working documents: placeholder for a link's name" })}
+                        aria-label={t({ message: `Name for link ${i + 1}`, context: "Command Centre, working documents: the name box of a numbered link" })}
                         onChange={(e) =>
                           setResourceDraft((prev) =>
                             prev.map((row, j) => (j === i ? { ...row, label: e.target.value } : row)),
@@ -1637,8 +1619,8 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                       <input
                         type="url"
                         value={r.url}
-                        placeholder="https://"
-                        aria-label={`Web address for link ${i + 1}`}
+                        placeholder="https://" // i18n-ok: a URL scheme, not words
+                        aria-label={t({ message: `Web address for link ${i + 1}`, context: "Command Centre, working documents: the address box of a numbered link" })}
                         onChange={(e) =>
                           setResourceDraft((prev) =>
                             prev.map((row, j) => (j === i ? { ...row, url: e.target.value } : row)),
@@ -1649,9 +1631,9 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                       <button
                         onClick={() => setResourceDraft((prev) => prev.filter((_, j) => j !== i))}
                         className="shrink-0 px-3 py-2 text-xs rounded-lg bg-muted text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
-                        aria-label={`Remove ${r.label || "this link"}`}
+                        aria-label={r.label ? t({ message: `Remove ${r.label}`, context: "Command Centre, working documents: the button that removes a named link" }) : t({ message: "Remove this link", context: "Command Centre, working documents: the button that removes a link with no name" })}
                       >
-                        Remove
+                        <Trans context="Command Centre, working documents: the button that removes a link">Remove</Trans>
                       </button>
                     </div>
                   ))}
@@ -1661,20 +1643,20 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                     onClick={() => setResourceDraft((prev) => [...prev, { label: "", url: "" }])}
                     className="text-xs px-3 py-1.5 rounded-lg border border-border bg-card text-foreground hover:bg-muted transition-colors"
                   >
-                    Add a link
+                    <Trans context="Command Centre, working documents: the button that adds a row">Add a link</Trans>
                   </button>
                   <button
                     onClick={saveResources}
                     className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-teal-deep text-white hover:bg-teal-deep-dark transition-colors"
                   >
                     <Save className="w-3 h-3" />
-                    Save links
+                    <Trans context="Command Centre, working documents: the button that saves the rows">Save links</Trans>
                   </button>
                   <button
                     onClick={() => setEditingResources(false)}
                     className="text-xs px-3 py-1.5 rounded-lg border border-border bg-card text-foreground hover:bg-muted transition-colors"
                   >
-                    Cancel
+                    <Trans context="Command Centre, working documents: the button that closes the editor">Cancel</Trans>
                   </button>
                 </div>
               </div>
@@ -1709,7 +1691,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
                     className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium border border-white/40 text-white hover:bg-white/15 transition-colors"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
-                    {serverState.resources.length > 0 ? "Edit links" : "Add the documents this team works from"}
+                    {serverState.resources.length > 0 ? t({ message: "Edit links", context: "Command Centre, working documents: the button when links exist" }) : t({ message: "Add the documents this team works from", context: "Command Centre, working documents: the button when there are no links" })}
                   </button>
                 )}
               </div>
@@ -1718,7 +1700,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
 
           {/* Progress Bar - weighted: delivered=50%, confirmed=100% */}
           <div className="flex items-center gap-3 flex-wrap">
-            <span className="text-white text-xs">Launch progress</span>
+            <span className="text-white text-xs"><Trans context="Command Centre, page header: label of the progress bar">Launch progress</Trans></span>
             <div className="flex-1 max-w-xs bg-white/20 rounded-full h-2 min-w-24">
               <div
                 className="bg-amber h-2 rounded-full transition-all duration-500"
@@ -1727,7 +1709,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
             </div>
             <span className="text-amber-on-band text-sm font-semibold">{progressPct}%</span>
             <span className="text-white text-xs">
-              {deliveredCount} with {villageName} · {confirmedCount} confirmed
+              <Trans context="Command Centre, page header: counts beside the progress bar">{deliveredCount} with {villageName} · {confirmedCount} confirmed</Trans>
             </span>
           </div>
         </div>
@@ -1755,7 +1737,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
               }`}
             >
               <Calendar className="w-4 h-4 shrink-0" />
-              <span>Timeline</span>
+              <span><Trans context="Command Centre, sidebar: the Timeline view">Timeline</Trans></span>
               {activeView === "timeline" && <ChevronRight className="w-3 h-3 ml-auto" />}
             </button>
             <button
@@ -1767,7 +1749,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
               }`}
             >
               <LayoutGrid className="w-4 h-4 shrink-0" />
-              <span>Kanban</span>
+              <span><Trans context="Command Centre, sidebar: the Kanban view">Kanban</Trans></span>
               {activeView === "kanban" && <ChevronRight className="w-3 h-3 ml-auto" />}
             </button>
             <button
@@ -1779,7 +1761,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
               }`}
             >
               <ClipboardList className="w-4 h-4 shrink-0" />
-              <span>Decisions</span>
+              <span><Trans context="Command Centre, sidebar: the Decisions view">Decisions</Trans></span>
               {activeView === "decisions" ? (
                 <ChevronRight className="w-3 h-3 ml-auto" />
               ) : (
@@ -1804,12 +1786,12 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
               }`}
             >
               <StickyNote className="w-4 h-4 shrink-0" />
-              <span>Discussion</span>
+              <span><Trans context="Command Centre, sidebar: the Discussion view">Discussion</Trans></span>
               {activeView === "discussion" ? (
                 <ChevronRight className="w-3 h-3 ml-auto" />
               ) : (
                 (() => {
-                  const openCount = discussions.filter((t) => !t.resolved).length;
+                  const openCount = discussions.filter((topic) => !topic.resolved).length;
                   return openCount > 0 ? (
                     <span className="ml-auto text-xs bg-teal-deep text-white font-bold px-1.5 py-0.5 rounded-full">
                       {openCount}
@@ -1827,7 +1809,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
               }`}
             >
               <Pines className="w-4 h-4 shrink-0" />
-              <span>Economics</span>
+              <span><Trans context="Command Centre, sidebar: the Economics view">Economics</Trans></span>
               {activeView === "economics" && <ChevronRight className="w-3 h-3 ml-auto" />}
             </button>
           </div>
@@ -1835,7 +1817,7 @@ export function VillageBoardBody({ token: journeyPassword, TextArea = GrowingTex
           {/* Quick Links to live pages */}
           <div className="px-3 pb-1 mt-2">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest px-1 mb-2">
-              Quick Links
+              <Trans context="Command Centre, sidebar: heading above the links to live pages">Quick Links</Trans>
             </p>
           </div>
           <div className="px-3 mb-4 space-y-0.5">

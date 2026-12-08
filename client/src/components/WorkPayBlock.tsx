@@ -16,6 +16,7 @@
  * `pay` ABSENT draws nothing: an older server, or a role payload below the
  * terms tier, where a reader may not know what a role pays.
  */
+import { andList } from "@/lib/andList";
 import { Bloom, OfferingHands, SeedPod } from "@/components/sacred/living";
 import { useLingui, Trans } from "@lingui/react/macro";
 import type { WorkPay } from "@shared/workValue";
@@ -57,6 +58,7 @@ export default function WorkPayBlock({
     : t({ message: "Paid as", context: "work pay block, the start of the pay line" });
   const badges = pay.badges ?? [];
   const voices = voiceNames(pay);
+  const voicesText = andList(voices);
 
   if (variant === "card") {
     // Valued at zero and paying nothing else: there is nothing to put on a chip.
@@ -152,7 +154,7 @@ export default function WorkPayBlock({
           ))}
           {voices.length > 0 && (
             <p data-work-pay-voice="" className="text-xs text-muted-foreground">
-              <Trans context="WorkPayBlock, p">{voices.join(" and ")} is your say in the village&apos;s decisions.
+              <Trans context="WorkPayBlock, p">{voicesText} is your say in the village&apos;s decisions.
             </Trans></p>
           )}
           {badges.length > 0 && (

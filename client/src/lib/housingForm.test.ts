@@ -414,12 +414,12 @@ describe("the panel still routes every decision through housingForm", () => {
     expect(panel).not.toMatch(/\btakenSource:\s/);
     expect(panel).not.toMatch(/\btotal:\s/);
     /*
-     * `label:` is allowed only as a plain quoted string, which is what the
-     * status dropdown holds. The lookahead has to swallow the whitespace
+     * `label:` is allowed only as a plain quoted string or a `msg(` descriptor,
+     * which is what the status dropdown holds. The lookahead has to swallow the whitespace
      * itself: `\s*(?!")` lets `\s*` match nothing and then reads the space as
      * "not a quote", so it fires on every well-behaved line.
      */
-    expect(panel).not.toMatch(/\blabel:(?!\s*")/);
+    expect(panel).not.toMatch(/\blabel:(?!\s*(?:"|msg\())/);
   });
 
   it("imports the decisions instead of restating them", () => {

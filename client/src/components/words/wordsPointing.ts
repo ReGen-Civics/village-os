@@ -32,11 +32,12 @@ const CHROME =
   "header, nav, [role='navigation'], [role='menu'], [data-mobile-tabbar], [data-more-sheet], [data-radix-popper-content-wrapper]";
 
 /**
- * Left alone: a form field, anything Edit words draws, and a library pop-up that is not a menu of links (a tooltip
+ * Left alone: a form field, anything Edit words draws, the switch's own row in the menus (the way to turn Edit words off is
+ * never taken as words), and a library pop-up that is not a menu of links (a tooltip
  * vanishes as the pointer leaves it). A dropdown of links is navigation, handled like the bars.
  */
 export function isLeftAlone(el: Element): boolean {
-  if (el.closest(FIELD) || el.closest("[data-words-ui]")) return true;
+  if (el.closest(FIELD) || el.closest("[data-words-ui]") || el.closest("[data-edit-words-row]")) return true;
   const popper = el.closest(POPPER);
   return !!popper && !popper.querySelector("a[href], [role='menuitem']");
 }

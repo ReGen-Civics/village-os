@@ -20,7 +20,7 @@
  * on "live", where step four reads as next.
  */
 import type { ReactNode } from "react";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 export type StructureStage = "review" | "draft" | "live" | "carry";
 
@@ -42,30 +42,35 @@ export default function StructureSteps({
   /** The current step's action, rendered under its sentence. */
   action?: ReactNode;
 }) {
+  const { t } = useLingui();
   const at = ORDER.indexOf(stage);
   const steps: Array<{ title: string; body: string }> = [
     {
-      title: "Accept into a draft",
-      body: `One draft holds every change you keep. ${source} can suggest, and only people decide.`,
+      title: t({ message: "Accept into a draft", context: "structure steps, step one title" }),
+      body: t({ message: `One draft holds every change you keep. ${source} can suggest, and only people decide.`, context: "structure steps, step one text" }),
     },
     {
-      title: "Waiting to publish",
-      body: "Nothing is live until the draft is published. Until then you can withdraw it, and its proposals go back to the review queue.",
+      title: t({ message: "Waiting to publish", context: "structure steps, step two title" }),
+      body: t({ message: "Nothing is live until the draft is published. Until then you can withdraw it, and its proposals go back to the review queue.", context: "structure steps, step two text" }),
     },
     {
-      title: "Live",
-      body: "Circles and roles publish together. People keep their roles, and a role somebody holds is never retired.",
+      title: t({ message: "Live", context: "structure steps, step three title" }),
+      body: t({ message: "Circles and roles publish together. People keep their roles, and a role somebody holds is never retired.", context: "structure steps, step three text" }),
     },
     {
-      title: "Carry people across",
-      body: "Each person on the old chart gets a role on the new one, one at a time. The old chart retires once nobody is left in it.",
+      title: t({ message: "Carry people across", context: "structure steps, step four title" }),
+      body: t({ message: "Each person on the old chart gets a role on the new one, one at a time. The old chart retires once nobody is left in it.", context: "structure steps, step four text" }),
     },
   ];
   const stateOf = (i: number): "done" | "now" | "next" =>
     i < at || (stage === "live" && i === at) || (stage === "carry" && complete && i === at) ? "done" : i === at ? "now" : "next";
   // Step three reads "Live now" from the moment the change is live, whichever step the page is on.
   const liveNow = (i: number) => i === 2 && at >= 2;
-  const WORD = { done: "Done", now: "Now", next: "Next" } as const;
+  const WORD = {
+    done: t({ message: "Done", context: "structure steps, a step that is finished" }),
+    now: t({ message: "Now", context: "structure steps, the step the change is on" }),
+    next: t({ message: "Next", context: "structure steps, a step that has not started" }),
+  } as const;
 
   return (
     <section className="grid gap-2.5" aria-labelledby="h-steps">
@@ -75,7 +80,7 @@ export default function StructureSteps({
           const state = stateOf(i);
           return (
             <li
-              key={s.title}
+              key={i}
               data-testid={`step-${i + 1}`}
               data-state={state}
               aria-current={state === "now" || (stage === "live" && i === 2) || (complete && i === at) ? "step" : undefined}
@@ -101,7 +106,7 @@ export default function StructureSteps({
                       state === "done" ? "text-open" : state === "now" ? "text-notice" : "text-muted-foreground"
                     }`}
                   >
-                    {liveNow(i) ? "Live now" : WORD[state]}
+                    {liveNow(i) ? t({ message: "Live now", context: "structure steps, status of step three once the change is live" }) : WORD[state]}
                   </span>
                 </p>
                 <span className="text-[13px] text-muted-foreground">{s.body}</span>

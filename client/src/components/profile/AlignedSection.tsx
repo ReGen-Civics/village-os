@@ -29,6 +29,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "wouter";
 import { ScrollText } from "lucide-react";
+import { t } from "@lingui/core/macro";
 import { ALIGN_WORDS, MEMBERSHIP, type AlignmentState } from "@shared/alignments";
 import { ALIGNED_WORDS } from "@shared/alignedRegister";
 import AlignmentCard from "@/components/alignment/AlignmentCard";
@@ -38,10 +39,10 @@ import { fetchMyAlignments, fetchTheirAlignments, type ServedAlignment } from "@
 export const ALIGNED_SECTION_WORDS = {
   heading: ALIGN_WORDS.sectionHeading,
   theirs: ALIGN_WORDS.theirHeading,
-  empty: "Nothing yet. When you align with the village's letter or propose for roles, the words you align with are kept here.",
-  readWords: "Read the proposal",
+  get empty() { return t({ message: "Nothing yet. When you align with the village's letter or propose for roles, the words you align with are kept here.", context: "profile, aligned words section, nothing aligned yet" }); },
+  get readWords() { return t({ message: "Read the proposal", context: "profile, aligned words section, link to a role proposal" }); },
   /** A membership letter has no application page: its words open in place (PR9). */
-  readLetter: "Read the words you aligned with",
+  get readLetter() { return t({ message: "Read the words you aligned with", context: "profile, aligned words section, link that opens the letter in place" }); },
   confirmed: ALIGN_WORDS.reconfirmed,
   register: ALIGNED_WORDS.profileDoor,
 } as const;

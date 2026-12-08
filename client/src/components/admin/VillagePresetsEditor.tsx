@@ -28,20 +28,23 @@ import { forgetVillagePresets } from "@/lib/seatPresetsRead";
 import { gameFetch } from "@/lib/gameApi";
 import { settingsWords } from "@shared/seatSettings";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 
+/** Each line is a message descriptor: the panel says it with `i18n._` where it draws it. */
 export const PRESET_EDITOR_WORDS = {
-  title: "Village role presets",
-  sub: "Starting points for a role's terms, with this village's own figures. Members pick them after the platform's shapes. Retired presets leave the picker and stay on record.",
-  add: "Add a preset",
-  group: "Group",
-  label: "Name",
-  blurb: "One line a member reads",
-  save: "Save preset",
-  retire: "Retire",
-  retired: "retired",
-  none: "No village presets yet.",
-  unread: "The village's presets could not be read just now. Nothing here was changed.",
-} as const;
+  title: msg({ message: "Village role presets", context: "village presets panel, heading" }),
+  sub: msg({ message: "Starting points for a role's terms, with this village's own figures. Members pick them after the platform's shapes. Retired presets leave the picker and stay on record.", context: "village presets panel, line under the heading" }),
+  add: msg({ message: "Add a preset", context: "village presets panel, sub-heading of the add form" }),
+  group: msg({ message: "Group", context: "village presets panel, add form: which group of a role's terms the preset sets" }),
+  label: msg({ message: "Name", context: "village presets panel, add form: the preset's name" }),
+  blurb: msg({ message: "One line a member reads", context: "village presets panel, add form: the line a member reads about the preset" }),
+  save: msg({ message: "Save preset", context: "village presets panel, add form: save button" }),
+  retire: msg({ message: "Retire", context: "village presets panel, button that takes a preset out of the picker" }),
+  retired: msg({ message: "retired", context: "village presets panel, tag before the date a preset was retired" }),
+  none: msg({ message: "No village presets yet.", context: "village presets panel, empty list" }),
+  unread: msg({ message: "The village's presets could not be read just now. Nothing here was changed.", context: "village presets panel, the list could not be read" }),
+} as const satisfies Record<string, MessageDescriptor>;
 
 const slug = (s: string) =>
   s
@@ -51,7 +54,7 @@ const slug = (s: string) =>
     .slice(0, 60);
 
 export default function VillagePresetsEditor({ password }: { password: string }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [rows, setRows] = useState<VillagePresetRow[] | null>(null);
   const [group, setGroup] = useState<SettingsGroup>("pay");
   const [label, setLabel] = useState("");
@@ -92,7 +95,7 @@ export default function VillagePresetsEditor({ password }: { password: string })
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(refusal(body, "That did not save"));
+        toast.error(refusal(body, t({ message: "That did not save", context: "VillagePresetsEditor, toast" })));
         return false;
       }
       toast.success(said);
@@ -110,7 +113,7 @@ export default function VillagePresetsEditor({ password }: { password: string })
   const add = async () => {
     const id = `custom:${slug(label)}`;
     const row: VillagePresetRow = { id, group, label: label.trim(), blurb: blurb.trim(), version: 1, values: draft[group] ?? null, retiredAt: null };
-    if (await put([...(rows ?? []), row], "Preset saved")) {
+    if (await put([...(rows ?? []), row], t({ message: "Preset saved", context: "VillagePresetsEditor, toast after a preset was saved" }))) {
       setLabel("");
       setBlurb("");
       setDraft({ v: 1 });
@@ -120,7 +123,7 @@ export default function VillagePresetsEditor({ password }: { password: string })
   const retire = (id: string) =>
     void put(
       (rows ?? []).map((r) => (r.id === id ? { ...r, retiredAt: new Date().toISOString().slice(0, 10) } : r)),
-      "Preset retired",
+      t({ message: "Preset retired", context: "VillagePresetsEditor, toast after a preset was retired" }),
     );
 
   const readable = new Map(villagePresetsFrom({ presets: rows ?? [] }).map((p) => [p.id, p]));
@@ -128,12 +131,12 @@ export default function VillagePresetsEditor({ password }: { password: string })
 
   return (
     <div className="rounded-xl border border-gray-200 bg-white p-5" data-village-presets-editor="">
-      <h3 className="font-semibold text-gray-900">{PRESET_EDITOR_WORDS.title}</h3>
-      <p className="mt-1 text-xs text-gray-500">{PRESET_EDITOR_WORDS.sub}</p>
+      <h3 className="font-semibold text-gray-900">{i18n._(PRESET_EDITOR_WORDS.title)}</h3>
+      <p className="mt-1 text-xs text-gray-500">{i18n._(PRESET_EDITOR_WORDS.sub)}</p>
 
       <ul className="mt-3 space-y-2">
-        {unread && <li className="text-xs text-amber-800">{PRESET_EDITOR_WORDS.unread}</li>}
-        {!unread && rows !== null && rows.length === 0 && <li className="text-xs text-muted-foreground">{PRESET_EDITOR_WORDS.none}</li>}
+        {unread && <li className="text-xs text-amber-800">{i18n._(PRESET_EDITOR_WORDS.unread)}</li>}
+        {!unread && rows !== null && rows.length === 0 && <li className="text-xs text-muted-foreground">{i18n._(PRESET_EDITOR_WORDS.none)}</li>}
         {(rows ?? []).map((r) => {
           const p = readable.get(r.id);
           const headline = p ? settingsWords({ v: 1, [p.group]: p.values } as SeatSettings).find((w) => w.group === p.group)?.headline : null;
@@ -145,7 +148,7 @@ export default function VillagePresetsEditor({ password }: { password: string })
               </span>
               {headline && <span className="text-xs text-gray-600">{headline}</span>}
               {r.retiredAt ? (
-                <span className="ml-auto text-xs text-muted-foreground">{PRESET_EDITOR_WORDS.retired} {r.retiredAt}</span>
+                <span className="ml-auto text-xs text-muted-foreground">{i18n._(PRESET_EDITOR_WORDS.retired)} {r.retiredAt}</span>
               ) : (
                 <button
                   type="button"
@@ -153,7 +156,7 @@ export default function VillagePresetsEditor({ password }: { password: string })
                   onClick={() => retire(r.id)}
                   className="ml-auto min-h-[44px] rounded-lg px-3 text-xs text-gray-600 hover:bg-gray-100 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-teal-deep"
                 >
-                  {PRESET_EDITOR_WORDS.retire}
+                  {i18n._(PRESET_EDITOR_WORDS.retire)}
                 </button>
               )}
             </li>
@@ -162,10 +165,10 @@ export default function VillagePresetsEditor({ password }: { password: string })
       </ul>
 
       <div className="mt-4 border-t border-gray-100 pt-3">
-        <p className="text-sm font-medium text-gray-800">{PRESET_EDITOR_WORDS.add}</p>
+        <p className="text-sm font-medium text-gray-800">{i18n._(PRESET_EDITOR_WORDS.add)}</p>
         <div className="mt-2 grid gap-2 sm:grid-cols-3">
           <label className="text-xs text-gray-500">
-            {PRESET_EDITOR_WORDS.group}
+            {i18n._(PRESET_EDITOR_WORDS.group)}
             <select value={group} onChange={(e) => setGroup(e.target.value as SettingsGroup)} className={inputCls}>
               {SETTINGS_GROUPS.map((g) => (
                 <option key={g} value={g}>
@@ -175,11 +178,11 @@ export default function VillagePresetsEditor({ password }: { password: string })
             </select>
           </label>
           <label className="text-xs text-gray-500">
-            {PRESET_EDITOR_WORDS.label}
+            {i18n._(PRESET_EDITOR_WORDS.label)}
             <input value={label} maxLength={60} onChange={(e) => setLabel(e.target.value)} className={inputCls} />
           </label>
           <label className="text-xs text-gray-500">
-            {PRESET_EDITOR_WORDS.blurb}
+            {i18n._(PRESET_EDITOR_WORDS.blurb)}
             <input value={blurb} maxLength={200} onChange={(e) => setBlurb(e.target.value)} className={inputCls} />
           </label>
         </div>
@@ -192,7 +195,7 @@ export default function VillagePresetsEditor({ password }: { password: string })
           onClick={() => void add()}
           className="mt-3 min-h-[44px] rounded-lg border border-gray-200 px-3 text-sm disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-teal-deep"
         >
-          {PRESET_EDITOR_WORDS.save}
+          {i18n._(PRESET_EDITOR_WORDS.save)}
         </button>
       </div>
     </div>

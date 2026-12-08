@@ -5,8 +5,9 @@
  * they draw it; then it turns over, the seed of life behind it opens its petals once, focus moves to the day's
  * focus line, and the reading sits beside it:
  *
- *   1. the card: the sphere drawn with its glyph, its gate and line, the line's word, and how today's sky
- *      touches it;
+ *   1. the card: the sphere drawn with its glyph, what the sphere is about, the line's word, and how today's
+ *      sky touches it. No gate or line number on its face (the lead, 7 Dec 2026: "We just need the meaning"):
+ *      those wait in the sky fold;
  *   2. today's focus, in a line written for the day;
  *   3. the reading, three labelled rows of two sentences at most (the lead: bullets, not paragraphs): the sky
  *      and your card, your design today, what waits on you. In the platform's plain words, or the village
@@ -104,16 +105,13 @@ function TheCard({ card, up, drawing, dim = false, onDraw, dateWords }: { card: 
         <span aria-hidden="true" className="pointer-events-none absolute inset-2 rounded-xl border border-notice/30" />
         <div className="relative flex items-center justify-between gap-2">
           <span className={lit ? CHIP : CHIP_SOFT}>{touchWords[card.touch ?? "none"]}</span>
-          <span className="font-display text-sm lining-nums text-muted-foreground">
-            {card.gate}.{card.line}
-          </span>
         </div>
-        <div className="relative flex flex-1 flex-col items-center justify-center gap-1 text-center">
-          <Glyph className="size-11 text-notice" />
-          <span className="font-display text-6xl leading-none lining-nums text-notice">{card.gate}</span>
-          <LineBars line={card.line} className="h-10 w-9" label={t({ message: `Line ${card.line} of 6`, context: "today's card: the line bars on the card, read aloud" })} />
-          <span className="font-display text-3xl leading-tight text-foreground">{card.name}</span>
-          {card.word ? <span className="text-sm italic text-muted-foreground">{card.word}</span> : null}
+        {/* Meaning first (the lead, 7 Dec 2026): the sphere and what it is about; its gate and line wait in the sky fold. */}
+        <div className="relative flex flex-1 flex-col items-center justify-center gap-2 text-center">
+          <Glyph className="size-14 text-notice" />
+          <span className="font-display text-4xl leading-tight text-foreground">{card.name}</span>
+          <span className="text-base text-muted-foreground">{card.focus}</span>
+          {card.word ? <span className="text-sm italic text-notice">{card.word}</span> : null}
         </div>
         <p className="relative text-center text-xs uppercase tracking-widest text-muted-foreground">{dateWords}</p>
       </div>
@@ -614,6 +612,12 @@ export default function TodayCardPage() {
                         <Trans context="today's card: the fold with the day's sky">Today's sky</Trans>
                       </summary>
                       <p className={`mt-1 ${HINT}`}>{card.lean}</p>
+                      <div className="mt-1 flex items-center gap-2">
+                        <LineBars line={card.card.line} className="h-7 w-6" label={t({ message: `Line ${card.card.line} of 6`, context: "today's card: the line bars on the card, read aloud" })} />
+                        <p className={HINT}>
+                          <Trans context="today's card: the sky fold, the drawn card's numbers">Your card: gate {card.card.gate}, line {card.card.line}.</Trans>
+                        </p>
+                      </div>
                       <p className={`mt-1 ${HINT}`}>{card.skyLines["human-design"]}</p>
                       <p className={`mt-1 ${HINT}`}>{card.skyLines.western}</p>
                     </details>
