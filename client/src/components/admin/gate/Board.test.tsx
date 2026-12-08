@@ -672,8 +672,8 @@ describe("people's votes, comments and the step's tag", () => {
     });
     await waitFor(() =>
       expect(posts).toEqual([
-        { url: "/api/admin/gate-cards/op-p3/vote", body: { vote: "down" } },
-        { url: "/api/admin/gate-cards/op-p2/vote", body: { vote: "none" } },
+        { url: "/api/admin/gate-cards/op-p3/vote", body: { vote: "down", role: "r-ops" } },
+        { url: "/api/admin/gate-cards/op-p2/vote", body: { vote: "none", role: "r-com" } },
       ]),
     );
     expect(container.querySelector('[data-gate-card="op-p2"] [data-gate-vote="up"]')?.getAttribute("aria-pressed")).toBe("true");
@@ -1486,5 +1486,56 @@ describe("the desk's links and voice on the Gate's board (the coordinator's audi
     answers["/api/admin/open-proposals"] = () => json(WITH_TOOLS({ transcribeOn: false }));
     const again = await opened();
     expect(again.container.querySelector("[data-gate-transcribe-waiting]")).toBeNull();
+  });
+});
+
+describe("a vote is for one role application (the lead, 8 Dec 2026, 2.2)", () => {
+  // Ana Early (op-p1) proposes for both Operations Steward and Community Steward.
+  it("votes for the section's own role, and reads its pressed state from that role", async () => {
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: { "op-p1": { rank: 0, mine: "none", comments: 0, roles: { "r-ops": { rank: 1, mine: "up" } } } } });
+    const { container } = render(<Board token="t" />);
+    await screen.findAllByText("Ana Early");
+    const inOps = container.querySelector('[data-gate-role-section="Operations Steward"] [data-gate-card="op-p1"]') as HTMLElement;
+    const inCom = container.querySelector('[data-gate-role-section="Community Steward"] [data-gate-card="op-p1"]') as HTMLElement;
+    // One vote row each, unnamed: the section's heading names the role.
+    expect(inOps.querySelectorAll("[data-gate-vote-role]")).toHaveLength(1);
+    expect(inOps.querySelector("[data-gate-vote-for]")).toBeNull();
+    expect(inOps.querySelector('[data-gate-vote="up"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect(inCom.querySelector('[data-gate-vote="up"]')?.getAttribute("aria-pressed")).toBe("false");
+    await act(async () => {
+      fireEvent.click(inCom.querySelector('[data-gate-vote="down"]') as HTMLElement);
+    });
+    await act(async () => {
+      fireEvent.click(inOps.querySelector('[data-gate-vote="up"]') as HTMLElement);
+    });
+    await waitFor(() =>
+      expect(posts).toEqual([
+        { url: "/api/admin/gate-cards/op-p1/vote", body: { vote: "down", role: "r-com" } },
+        { url: "/api/admin/gate-cards/op-p1/vote", body: { vote: "none", role: "r-ops" } },
+      ]),
+    );
+  });
+
+  it("orders each role's section by that role's votes alone", async () => {
+    // Ana is ahead for Operations and behind for Community.
+    answers["/api/admin/gate-cards"] = () => json({ totals: false, cards: { "op-p1": { rank: 0, mine: "none", comments: 0, roles: { "r-ops": { rank: 2, mine: "none" }, "r-com": { rank: -1, mine: "none" } } } } });
+    const { container } = render(<Board token="t" />);
+    await screen.findAllByText("Ana Early");
+    expect(sectionNames(container, "Operations Steward")[0]).toBe("Ana Early");
+    const com = sectionNames(container, "Community Steward");
+    expect(com[com.length - 1]).toBe("Ana Early");
+  });
+
+  it("gives a card standing once for two roles one named vote row per role (the kanban)", async () => {
+    const { container } = render(<Board token="t" />);
+    await screen.findAllByText("Ana Early");
+    kanban(container);
+    const ana = container.querySelector('[data-gate-board] [data-gate-card="op-p1"]') as HTMLElement;
+    expect(Array.from(ana.querySelectorAll("[data-gate-vote-role]")).map((r) => r.getAttribute("data-gate-vote-role"))).toEqual(["r-ops", "r-com"]);
+    expect(Array.from(ana.querySelectorAll("[data-gate-vote-for]")).map((r) => r.textContent)).toEqual(["Operations Steward", "Community Steward"]);
+    // A card naming one role has its one row, unnamed.
+    const cy = container.querySelector('[data-gate-board] [data-gate-card="op-p3"]') as HTMLElement;
+    expect(cy.querySelectorAll("[data-gate-vote-role]")).toHaveLength(1);
+    expect(cy.querySelector("[data-gate-vote-for]")).toBeNull();
   });
 });

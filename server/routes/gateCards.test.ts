@@ -20,6 +20,7 @@ import { escapeHtml } from "../lib/comms/mailer";
 import { createOrgRole } from "../lib/orgChart";
 import { usersRepo } from "../repos/users";
 import { clearReviewOf, forgetMemberReview } from "../repos/applicationReview";
+import { votesForRole } from "../../shared/gateCards";
 import { register } from "./openProposals";
 
 const configured = testDbConfigured();
@@ -44,6 +45,7 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
   let server: http.Server;
   let base = "";
   let gate = "";
+  let second = "";
 
   const state = {
     viewer: null as string | null,
@@ -60,6 +62,7 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     await q("UPDATE users SET is_agent = 1 WHERE id = ?", [AGENT.id]);
     await q("INSERT INTO circles (id, name, aliases, is_example) VALUES ('c-gc', 'Core Circle', '[]', 0)");
     gate = await createOrgRole(pool, { id: "gc-role-lead", name: "Lead Steward", seats: 1, circleId: "c-gc", aim: "Hold the money." });
+    second = await createOrgRole(pool, { id: "gc-role-garden", name: "Garden Keeper", seats: 1, circleId: "c-gc", aim: "Tend the beds." });
 
     const app = express();
     app.use(express.json());
@@ -153,7 +156,8 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
   };
 
   const cards = (as: string) => call("GET", "/api/admin/gate-cards", undefined, as);
-  const vote = (ref: string, v: string, as: string, headers: Record<string, string> = {}) => call("POST", `/api/admin/gate-cards/${ref}/vote`, { vote: v }, as, headers);
+  // A vote is for one role application (0464): a test proposal's one role, or '' for a card that names none.
+  const vote = (ref: string, v: string, as: string, headers: Record<string, string> = {}, role: string = ref.startsWith("op-") ? gate : "") => call("POST", `/api/admin/gate-cards/${ref}/vote`, { vote: v, role }, as, headers);
   const comment = (ref: string, body: string, as: string, headers: Record<string, string> = {}) => call("POST", `/api/admin/gate-cards/${ref}/comments`, { body }, as, headers);
 
   it("an agent account sees no cards, cannot vote, cannot comment and sees no count", async () => {
@@ -165,7 +169,7 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     expect((await vote(id, "up", AGENT.id)).status).toBe(403);
     expect((await comment(id, "A note.", AGENT.id)).status).toBe(403);
     expect((await call("GET", `/api/admin/gate-cards/${id}/comments`, undefined, AGENT.id)).status).toBe(403);
-    expect(await q("SELECT user_id FROM gate_card_votes WHERE application_ref = ?", [id])).toEqual([{ user_id: FOUNDER.id }]);
+    expect(await q("SELECT user_id FROM gate_card_role_votes WHERE application_ref = ?", [id])).toEqual([{ user_id: FOUNDER.id }]);
     expect(await q("SELECT id FROM gate_card_comments WHERE application_ref = ?", [id])).toEqual([]);
     // A person's own agent through the connector may not write either: a vote and a comment are a person's.
     expect((await vote(id, "down", MOD.id, { "x-village-connector": "1" })).status).toBe(403);
@@ -191,7 +195,7 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     expect((await vote(b, "up", MOD.id)).status).toBe(200);
     expect((await vote(a, "down", MOD.id)).status).toBe(200);
     const r1 = (await cards(FOUNDER.id)).body.cards;
-    expect(r1[b].rank).toBeGreaterThan(r1[a].rank);
+    expect(votesForRole(r1[b], gate)!.rank).toBeGreaterThan(votesForRole(r1[a], gate)!.rank);
     // Nothing else moved.
     expect(await snapshot()).toEqual(before);
     expect(state.sent).toEqual([]);
@@ -200,14 +204,77 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
 
   it("one person's second vote replaces their first, and none takes it away", async () => {
     const id = await confirmed("gc-twice@example.test");
-    expect((await vote(id, "up", MOD.id)).body).toEqual({ success: true, vote: "up" });
-    expect((await vote(id, "down", MOD.id)).body).toEqual({ success: true, vote: "down" });
-    expect(await q("SELECT vote FROM gate_card_votes WHERE application_ref = ? AND user_id = ?", [id, MOD.id])).toEqual([{ vote: -1 }]);
-    expect((await cards(FOUNDER.id)).body.cards[id]).toMatchObject({ up: 0, down: 1 });
-    expect((await cards(MOD.id)).body.cards[id].mine).toBe("down");
+    expect((await vote(id, "up", MOD.id)).body).toEqual({ success: true, vote: "up", role: gate });
+    expect((await vote(id, "down", MOD.id)).body).toEqual({ success: true, vote: "down", role: gate });
+    expect(await q("SELECT vote FROM gate_card_role_votes WHERE application_ref = ? AND user_id = ?", [id, MOD.id])).toEqual([{ vote: -1 }]);
+    expect(votesForRole((await cards(FOUNDER.id)).body.cards[id], gate)).toMatchObject({ up: 0, down: 1 });
+    expect(votesForRole((await cards(MOD.id)).body.cards[id], gate)!.mine).toBe("down");
     expect((await vote(id, "none", MOD.id)).status).toBe(200);
-    expect(await q("SELECT vote FROM gate_card_votes WHERE application_ref = ?", [id])).toEqual([]);
+    expect(await q("SELECT vote FROM gate_card_role_votes WHERE application_ref = ?", [id])).toEqual([]);
     expect((await vote(id, "sideways", MOD.id)).status).toBe(400);
+  });
+
+  describe("A VOTE IS FOR ONE ROLE APPLICATION (the lead, 8 Dec 2026, 2.2)", () => {
+    /** A proposal for both roles, confirmed, as the public form sends one. */
+    const forBoth = async (email: string) => {
+      const before = state.sent.length;
+      const r = await call("POST", "/api/open-proposals", { name: "Tam Two", email, locale: "en", roles: [{ roleId: gate, note: "Books.", commitmentPct: 50 }, { roleId: second, note: "Beds.", commitmentPct: 50 }], why: "I want to help.", aim: "Both, gladly." }, null);
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      const mail = state.sent[before];
+      const id = mail.idempotencyKey.split(":")[1];
+      expect((await call("POST", "/api/open-proposals/confirm", { token: tokenOf(mail) }, null)).status).toBe(200);
+      state.sent.length = 0;
+      state.notices.length = 0;
+      return id;
+    };
+
+    it("counts a vote on one role for that role alone", async () => {
+      const id = await forBoth("gc-two-roles@example.test");
+      expect((await vote(id, "up", MOD.id, {}, gate)).status).toBe(200);
+      expect((await vote(id, "down", FOUNDER.id, {}, second)).status).toBe(200);
+      const read = (await cards(FOUNDER.id)).body.cards[id];
+      expect(votesForRole(read, gate)).toMatchObject({ up: 1, down: 0, mine: "none" });
+      expect(votesForRole(read, second)).toMatchObject({ up: 0, down: 1, mine: "down" });
+      expect(votesForRole(read, gate)!.rank).toBeGreaterThan(votesForRole(read, second)!.rank);
+      // The same person may vote each role differently, and each stays its own.
+      expect((await vote(id, "down", MOD.id, {}, second)).status).toBe(200);
+      const again = (await cards(MOD.id)).body.cards[id];
+      expect(votesForRole(again, gate)!.mine).toBe("up");
+      expect(votesForRole(again, second)!.mine).toBe("down");
+    });
+
+    it("refuses a role the application is not for, and a vote with no role on a card that names roles", async () => {
+      const id = await forBoth("gc-wrong-role@example.test");
+      expect((await vote(id, "up", MOD.id, {}, "gc-role-not-asked")).body).toMatchObject({ error: "role" });
+      expect((await vote(id, "up", MOD.id, {}, "")).status).toBe(400);
+      expect((await vote(id, "up", MOD.id, {}, "../bad")).status).toBe(400);
+      expect(await q("SELECT id FROM gate_card_role_votes WHERE application_ref = ?", [id])).toEqual([]);
+    });
+
+    it("lets a vote from before count for every role until that person votes on a role, and keeps a none there", async () => {
+      const id = await forBoth("gc-from-before@example.test");
+      await q("INSERT INTO gate_card_votes (application_ref, user_id, vote, updated_at) VALUES (?, ?, 1, NOW(3))", [id, MOD.id]);
+      let read = (await cards(FOUNDER.id)).body.cards[id];
+      expect(votesForRole(read, gate)).toMatchObject({ up: 1 });
+      expect(votesForRole(read, second)).toMatchObject({ up: 1 });
+      // A vote on one role stands in front of it there, and only there.
+      expect((await vote(id, "down", MOD.id, {}, gate)).status).toBe(200);
+      read = (await cards(FOUNDER.id)).body.cards[id];
+      expect(votesForRole(read, gate)).toMatchObject({ up: 0, down: 1 });
+      expect(votesForRole(read, second)).toMatchObject({ up: 1, down: 0 });
+      // None on a role is kept as a 0, so the vote from before does not come back there.
+      expect((await vote(id, "none", MOD.id, {}, gate)).status).toBe(200);
+      read = (await cards(FOUNDER.id)).body.cards[id];
+      expect(votesForRole(read, gate)).toMatchObject({ up: 0, down: 0 });
+      expect(await q("SELECT vote FROM gate_card_role_votes WHERE application_ref = ? AND role_id = ?", [id, gate])).toEqual([{ vote: 0 }]);
+      // The vote from before itself is never moved or rewritten.
+      expect(await q("SELECT vote FROM gate_card_votes WHERE application_ref = ?", [id])).toEqual([{ vote: 1 }]);
+      // The history names the role each change was for.
+      expect(await q("SELECT role_id, action FROM gate_card_vote_history WHERE application_ref = ? ORDER BY id", [id])).toEqual([
+        { role_id: gate, action: "changed" },
+        { role_id: gate, action: "withdrawn" },
+      ]);
+    });
   });
 
   it("only the onboarding team sees totals; another reader of the cards sees the order alone", async () => {
@@ -215,10 +282,10 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     await vote(id, "up", FOUNDER.id);
     const team = await cards(FOUNDER.id);
     expect(team.body.totals).toBe(true);
-    expect(team.body.cards[id]).toMatchObject({ up: 1, down: 0, mine: "up" });
+    expect(votesForRole(team.body.cards[id], gate)).toMatchObject({ up: 1, down: 0, mine: "up" });
     const other = await cards(MOD.id);
     expect(other.body.totals).toBe(false);
-    expect(other.body.cards[id].rank).toBeGreaterThan(0);
+    expect(votesForRole(other.body.cards[id], gate)!.rank).toBeGreaterThan(0);
     expect(other.body.cards[id]).not.toHaveProperty("up");
     expect(other.body.cards[id]).not.toHaveProperty("down");
     expect(JSON.stringify(other.body)).not.toMatch(/"(up|down)":/);
@@ -536,11 +603,11 @@ describe.skipIf(!configured)("the Gate's cards: votes and comments, on a real sc
     await comment(id, "A note.", MOD.id);
     await vote(id, "up", FOUNDER.id);
     await forgetMemberReview(pool, MOD.id, new Date());
-    expect(await q("SELECT user_id FROM gate_card_votes WHERE application_ref = ?", [id])).toEqual([{ user_id: FOUNDER.id }]);
+    expect(await q("SELECT user_id FROM gate_card_role_votes WHERE application_ref = ?", [id])).toEqual([{ user_id: FOUNDER.id }]);
     expect(await q("SELECT id FROM gate_card_comments WHERE application_ref = ?", [id])).toEqual([]);
     await comment(id, "Another.", FOUNDER.id);
     await clearReviewOf(pool, [id], new Date());
-    expect(await q("SELECT id FROM gate_card_votes WHERE application_ref = ?", [id])).toEqual([]);
+    expect(await q("SELECT id FROM gate_card_role_votes WHERE application_ref = ?", [id])).toEqual([]);
     expect(await q("SELECT id FROM gate_card_comments WHERE application_ref = ?", [id])).toEqual([]);
   });
 
