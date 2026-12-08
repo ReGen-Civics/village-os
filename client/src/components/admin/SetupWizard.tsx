@@ -79,6 +79,7 @@ import VocabularyPanel from "@/components/admin/VocabularyPanel";
 import NoticeWordsPanel from "@/components/admin/NoticeWordsPanel";
 import LookPanel from "@/components/LookPanel";
 import IdentityPackPanel from "@/components/IdentityPackPanel";
+import GuidePdfsField from "@/components/admin/GuidePdfsField";
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import FeedbackShot from "@/components/admin/FeedbackShot";
 import BrevoListNumber from "@/components/admin/BrevoListNumber";
@@ -489,6 +490,8 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
           )}
         </div>
         <p className="text-xs text-muted-foreground mt-2"><Trans context="Admin, p">The logo, footer mark and tab icon apply live, no deploy. Alt text ships with the pictures and is what a screen reader reads aloud in place of the image. What a shared link shows (its sentence and picture) is set in Make it yours, Pages, Whole site, and falls back to your Tagline and homepage picture.</Trans></p>
+        {/* The two how-to PDFs members can download beside Fixes & features and Edit words (GuidePdfsField.tsx). */}
+        <GuidePdfsField images={brand.images} password={password} onChange={(k, v) => setField("images", k, v)} />
         {/* Typography lives with Pictures: both are "how the village looks".
             Self-contained component — see client/src/components/TypographyPanel.tsx. */}
         <LookPanel password={password} />

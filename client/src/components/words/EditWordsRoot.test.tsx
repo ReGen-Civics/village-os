@@ -38,6 +38,7 @@ const asked = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock("@/lib/gameApi", () => ({
   gameFetch: (...a: unknown[]) => asked.fetch(...a),
   authToken: () => who.auth?.token ?? null,
+  useGameConfig: () => null, // the how-to guide's download link reads the village's config (feedback/GuideDownload.tsx)
 }));
 
 import EditWordsRoot from "./EditWordsRoot";
