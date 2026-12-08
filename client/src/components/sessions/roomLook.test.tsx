@@ -80,6 +80,7 @@ function doors(): RoomActions {
     close: (...a) => ok("close", ...a),
     toolFeedback: (...a) => ok("toolFeedback", ...a),
     discard: (...a) => ok("discard", ...a),
+    leave: async () => true,
     library: async () => [],
     bringFromLibrary: (...a) => ok("bringFromLibrary", ...a),
     sendTension: (...a) => ok("sendTension", ...a),
@@ -396,7 +397,8 @@ describe("the room is a world while it is open", () => {
     serve(makeView({ me: FACILITATOR, state: started("agenda") }));
     try {
       const { container, unmount } = render(<SessionRoom />);
-      await screen.findByRole("button", { name: `${ROOM_COPY.nextStage}: ${STAGE_DEFS.items.short}` });
+      // The facilitator's bar and the next step bar both offer the move (7 Dec 2026); only one is gold.
+      expect(await screen.findAllByRole("button", { name: `${ROOM_COPY.nextStage}: ${STAGE_DEFS.items.short}` })).toHaveLength(2);
       expect(container.querySelectorAll("[data-forward]")).toHaveLength(1);
       unmount();
     } finally {

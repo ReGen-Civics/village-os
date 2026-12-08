@@ -13,18 +13,25 @@
  *            start it (or wrap it up, on the last); with none on: start the
  *            next; with every item done: on to the actions
  *   close    the last step, which takes them to the close button
+ *   any other stage, an agenda with nothing waiting, and a room not yet
+ *            begun: the next stage by name, with "Next stage" (or "Begin
+ *            the session") as its button
  *
+ * EVERY STAGE HAS IT. The lead, 7 Dec 2026: "I want that again where the
+ * next stage button is anywhere on the page where I'm at." The facilitator's
+ * bar at the top already holds the gold forward button, but it scrolls away
+ * with the page, so this bar says the same move on every stage, held where
+ * the facilitator is. It still speaks only for the room's own stage, never a
+ * stage they are only looking at.
  * WHEN THE TIME IS UP the bar says so, in the room's notice colour, and offers
  * five more minutes beside the wrap up, so the prompt is where their thumb
  * already is. Its line is a polite live region, so the change is heard.
  *
- * The other stages have the facilitator's bar and its one gold button, which
- * already names the next stage. This bar's button is the plain strong one, so
- * the gold stays one per screen.
+ * This bar's button is the plain strong one, so the gold stays one per screen.
  */
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { SESSION_LIMITS, STAGE_DEFS, timebox, type SessionAction, type SessionStage, type SessionView } from "@shared/sessions";
+import { SESSION_LIMITS, SESSION_STAGES, STAGE_DEFS, timebox, type SessionAction, type SessionStage, type SessionView } from "@shared/sessions";
 import { BTN_PRIMARY, BTN_SECONDARY, agendaOrder, leads } from "./roomUi";
 import type { RoomActions } from "./useSessionRoom";
 import { roomWords, useRoomWords } from "@/components/sessions/roomWords";
@@ -43,14 +50,28 @@ export interface NextStep {
 /** Where the close stage's button lives, for the bar to take the facilitator to. */
 export const CLOSE_TARGET = "close-session";
 
-/** The one next thing on the stage the room is on, for whoever leads it. Null where the facilitator's bar already says it. */
+/** On to the stage after this one, by name: what every stage without a nearer next thing offers. */
+function onToNext(stage: SessionStage): NextStep | null {
+  const next = SESSION_STAGES[SESSION_STAGES.indexOf(stage) + 1];
+  if (!next) return null;
+  return {
+    line: roomWords().upNext(STAGE_DEFS[next].title),
+    over: false,
+    primary: { label: `${roomWords().nextStage}: ${STAGE_DEFS[next].short}`, move: { acts: [{ type: "go", stage: next }] } },
+  };
+}
+
+/** The one next thing on the stage the room is on, for whoever leads it, on every stage. Null for anybody else. */
 export function nextStep(view: Pick<SessionView, "state" | "items" | "status" | "me">, now: number): NextStep | null {
-  if (!leads(view) || view.state.startedAt == null) return null;
-  const order = agendaOrder(view.items);
+  if (!leads(view)) return null;
   const stage = view.state.stage;
+  if (view.state.startedAt == null) {
+    return { line: roomWords().upNext(STAGE_DEFS[stage].title), over: false, primary: { label: roomWords().beginSession, move: { acts: [{ type: "start" }] } } };
+  }
+  const order = agendaOrder(view.items);
   if (stage === "agenda") {
     const first = order.find((i) => i.status === "waiting");
-    if (!first) return null;
+    if (!first) return onToNext(stage);
     return {
       line: roomWords().upNext(first.title),
       over: false,
@@ -86,7 +107,7 @@ export function nextStep(view: Pick<SessionView, "state" | "items" | "status" | 
   if (stage === "close") {
     return { line: roomWords().closeLast, over: false, primary: { label: roomWords().goToClose, move: { focus: CLOSE_TARGET } } };
   }
-  return null;
+  return onToNext(stage);
 }
 
 export default function NextStepBar({
@@ -132,18 +153,19 @@ export default function NextStepBar({
     <section
       aria-label={RC.nextStepLabel}
       data-next-step=""
-      className={`sticky bottom-[calc(var(--tabbar-h)+0.75rem)] z-30 flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3 shadow-lg backdrop-blur ${
+      className={`sticky bottom-[calc(var(--tabbar-h)+0.75rem)] z-30 flex items-center gap-3 rounded-2xl border px-3 py-2 shadow-lg backdrop-blur sm:flex-wrap sm:px-4 sm:py-3 ${
         step.over ? "border-destructive/60 bg-muted/95" : "border-notice/60 bg-card/95"
       }`}
     >
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{RC.nextStepLabel}</p>
-        <p role="status" aria-live="polite" aria-atomic="true" className="mt-0.5 font-semibold text-foreground">
+        {/* On a phone the bar stays two lines at most, so it covers as little of the stage as it can (7 Dec 2026). */}
+        <p className="hidden text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:block">{RC.nextStepLabel}</p>
+        <p role="status" aria-live="polite" aria-atomic="true" className="line-clamp-2 text-sm font-semibold text-foreground sm:mt-0.5 sm:line-clamp-none sm:text-base">
           {step.line}
           {step.over && <span className="sr-only"> {SC.overChoices}</span>}
         </p>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex shrink-0 flex-wrap justify-end gap-2">
         {step.secondary && (
           <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => void run(step.secondary!.move)}>
             {step.secondary.label}

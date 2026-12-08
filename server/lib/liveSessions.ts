@@ -991,6 +991,19 @@ export async function markHere(pool: Pool, sessionId: number, no: number | null,
   return done(null);
 }
 
+/**
+ * "I have left." The page says it when it closes or the person leaves the
+ * room's page, so they read as away at once and the presence window holds only
+ * somebody whose page went quiet without leaving (a locked phone). No version
+ * moves; the ETag's presence bucket carries it, as it carries `markHere`. A
+ * closed or missing session, or somebody not in it, is a quiet yes: there is
+ * nothing to undo, and a page closing asks no answer.
+ */
+export async function markLeft(pool: Pool, sessionId: number, no: number | null): Promise<Outcome<null>> {
+  if (no != null) await repo.clearSeen(pool, sessionId, no);
+  return done(null);
+}
+
 export async function saveArrival(pool: Pool, sessionId: number, actor: Actor, raw: unknown, now = new Date()): Promise<Outcome<null>> {
   const b = bodyOf(raw);
   if (!isArrivalScore(b.score)) return refuse(400, R.arrivalScore);
