@@ -20,7 +20,7 @@ export interface HistoryEvent {
 
 export function historySentence(e: HistoryEvent): string {
   const to = lifecycleWords(e.to).toLowerCase();
-  const reach: Record<string, string> = { preview: "in preview", members: "for members", public: "for everyone" };
+  const reach: Record<string, string> = { preview: "in preview", members: "for members only", public: "for visitors and members" };
   const what = e.to === "off" ? "Turned off" : e.from === "off" ? `Turned on ${reach[e.to] ?? ""}`.trim() : `Moved to ${to}`;
   return e.ballot ? `${what}, by the village's vote` : e.by ? `${what} by ${e.by}` : what;
 }

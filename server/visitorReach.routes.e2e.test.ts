@@ -4,6 +4,7 @@
  *
  *   GET /api/events/who-is-here   stays rows on the events page
  *   GET /api/profiles/:handle     library loans on a member's sheet (with "show my inventory" on)
+ *   GET /api/network/published    what the village shares with peers (a plain 404 when closed, item 56)
  *
  * At `members` a visitor is refused (401, as `requireModule` answers) or the rows are left out; at `public`
  * a visitor gets them. A signed-in member gets them at both. The village's entrance dial is left off here,
@@ -163,5 +164,25 @@ describe.skipIf(!DB_CONFIGURED)("GET /api/profiles/:handle shows loans only to a
     await setLifecycle("library", "preview");
     expect(await loans(anaToken)).toEqual(["TEST ladder"]);
     expect(await loans(benToken)).toEqual([]);
+  });
+});
+
+describe.skipIf(!DB_CONFIGURED)("GET /api/network/published opens to a visitor or a peer only while the network is public", () => {
+  it("members: a visitor gets a plain 404, a member gets the feed", async () => {
+    await setLifecycle("network", "members");
+    const visitor = await call("GET", "/api/network/published", undefined, "");
+    expect([visitor.status, visitor.json?.error]).toEqual([404, "Not found"]);
+    expect((await call("GET", "/api/network/published", undefined, benToken)).status).toBe(200);
+  });
+
+  it("public: a visitor gets the feed", async () => {
+    await setLifecycle("network", "public");
+    expect((await call("GET", "/api/network/published", undefined, "")).status).toBe(200);
+  });
+
+  it("preview: a member gets a plain 404", async () => {
+    await setLifecycle("network", "preview");
+    const member = await call("GET", "/api/network/published", undefined, benToken);
+    expect([member.status, member.json?.error]).toEqual([404, "Not found"]);
   });
 });

@@ -12376,7 +12376,7 @@ async function startServer() {
       instanceId: instanceIdentity().instanceId,
       version: PLATFORM_VERSION,
       build: BUILD_MARKER,
-      // Same rank floor as /api/network/published: the public handshake
+      // The members floor (the catalogue's named exception, the lead, 7 Dec 2026, item 58): the public handshake
       // announces what this village RUNS, and a module in `preview` is one a
       // founder is still looking at. Announcing it to peers and the open
       // internet is exactly what preview is supposed to avoid.
@@ -13026,33 +13026,24 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
   // ── S67: the village network — federation, RSS-posture ───────────────────
 
   /**
-   * What THIS village shares, as public JSON. Mounted BEFORE the module
-   * gate on purpose: peers read it unauthenticated whenever the module is
-   * on at all, whatever audience the village chose for its own /network
-   * page — "published to the network" means public, or it means nothing.
+   * What THIS village shares, as public JSON. Mounted BEFORE the module gate on
+   * purpose, because it has its own shape of the rule.
    */
-  app.get("/api/network/published", async (_req, res) => {
+  app.get("/api/network/published", async (req, res) => {
     /*
-     * `preview` is not `on`. This tested `!== "off"`, which let a village that
-     * had only PREVIEWED the network module already publish its needs and
-     * offers to every peer and to the open internet. Preview exists so a
-     * founder can look at a module before the village lives with it; a
-     * lifecycle that leaks the moment it is opened is not a preview.
+     * A visitor or an anonymous peer reads it only while the network is public
+     * (the lead, 7 Dec 2026, item 56): the lifecycle decides a visitor's reach,
+     * and a peer is indistinguishable from a visitor here. A signed-in member
+     * reads it at members too. Preview and off reach nobody: a lifecycle that
+     * leaks the moment a founder opens it to look is not a preview. Peer
+     * villages will need their own access later.
      *
-     * `members` is the first rank that means "this village is actually running
-     * this", so that is the floor for anything that leaves the instance.
-     *
-     * NOT A COPY OF `requireModule`, and a round of QA read it as one. That
-     * gate admits everything above `off`, which includes `preview`; this floor
-     * is `members`, which is the whole point, and the same floor guards
-     * /api/platform/info and village.json. Replacing this with the framework
-     * gate reopens the preview leak described above. The body stays the
-     * generic `Not found` for the same reason the floor is stricter: this
-     * answer goes to anonymous peers on the open internet, and
-     * `module_disabled` would name the module and confirm that this village
-     * has one it is not running.
+     * The closed answer stays the generic `Not found`, never 401 or
+     * `module_disabled`: this goes to the open internet, and naming the module
+     * would confirm that this village has one it is not running.
      */
-    if (LIFECYCLE_RANK[effectiveLifecycle("network")] < LIFECYCLE_RANK.members) {
+    const network = effectiveLifecycle("network");
+    if (network !== "public" && !(network === "members" && (await authedUser(req)))) {
       return res.status(404).json({ error: "Not found" });
     }
     const [rows] = await getPool().query<any[]>(

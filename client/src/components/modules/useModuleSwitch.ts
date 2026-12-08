@@ -7,6 +7,8 @@
  * routes it went through before (`switchInOrder`, `saveMenuChoices`), as the person.
  */
 import { useCallback, useState } from "react";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { toast } from "sonner";
 import { useLingui } from "@lingui/react/macro";
 import { switchInOrder } from "@/components/modules/switchModules";
@@ -21,8 +23,15 @@ export const LIFECYCLE_HINT: Record<ModuleLifecycle, string> = {
   off: "Nobody sees it. Its pages and menu items are gone.",
   preview: "Only the people who run this village see it.",
   members: "Signed-in members see it. Visitors do not.",
-  public: "Visitors and signed-in members see it.",
+  public: "Verified visitors and signed-in members see it.",
 };
+/** Said after the public hint only while the village keeps an entrance, because only then is it true. */
+export const ENTRANCE_LINE = msg({ message: "Nobody reaches it without passing the entrance.", context: "module switch hint, while the village keeps an entrance" });
+
+/** The hint for a rung, with the entrance line on public while the village keeps one (the lead, 7 Dec 2026). */
+export function lifecycleHint(lc: ModuleLifecycle, entranceKept: boolean): string {
+  return lc === "public" && entranceKept ? `${LIFECYCLE_HINT.public} ${i18n._(ENTRANCE_LINE)}` : LIFECYCLE_HINT[lc];
+}
 export const LIFECYCLE_LABEL: Record<ModuleLifecycle, string> = {
   off: "Off",
   preview: "Preview",

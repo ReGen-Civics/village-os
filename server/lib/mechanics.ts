@@ -952,7 +952,7 @@ async function moduleSwitchProblem(
   const def = MODULES_BY_ID[moduleId];
   if (!def) return "There is no module by that name";
   if (def.core) return `${def.name} is always on`;
-  if (!isLifecycle(to)) return "A module can be off, in preview, on for members, or on for everyone";
+  if (!isLifecycle(to)) return "A module can be off, in preview, on for members only, or on for visitors and members";
   if (seen.has(key)) return "The same module appears twice in this proposal";
   seen.add(key);
   if (!options?.moduleLifecycleOf) return "This build cannot read where a module stands from here";

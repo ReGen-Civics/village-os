@@ -56,3 +56,21 @@ msgstr "Visitantes y miembros: lo ven los visitantes y también cada miembro con
 msgctxt "greenhouse leaf rung line, brief"
 msgid "Visitors and members: visitors too."
 msgstr "Visitantes y miembros: también visitantes."
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse tile state"
+msgid "On for members only"
+msgstr "Activo solo para miembros"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse tile state"
+msgid "On for visitors and members"
+msgstr "Activo para visitantes y miembros"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/modules/useModuleSwitch.ts
+msgctxt "module switch hint, while the village keeps an entrance"
+msgid "Nobody reaches it without passing the entrance."
+msgstr "Nadie llega sin pasar por la entrada."

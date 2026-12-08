@@ -64,8 +64,8 @@ export function useGreenhouseWords() {
       },
       state: {
         core: t({ message: "Always on", context: "greenhouse tile state" }),
-        members: t({ message: "On for members", context: "greenhouse tile state" }),
-        public: t({ message: "On for everyone", context: "greenhouse tile state" }),
+        members: t({ message: "On for members only", context: "greenhouse tile state" }),
+        public: t({ message: "On for visitors and members", context: "greenhouse tile state" }),
         preview: t({ message: "Preview", context: "greenhouse tile state" }),
         needs: t({ message: "Needs answers first", context: "greenhouse tile state" }),
         off: t({ message: "Off", context: "greenhouse tile state" }),
