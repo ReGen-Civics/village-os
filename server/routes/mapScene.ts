@@ -161,7 +161,7 @@ export function register(app: Express, deps: Deps): void {
   function readScene(body: any): { scene: string } | { error: string } {
     const raw = body?.scene;
     if (typeof raw !== "string") {
-      return refusalWords("map.sendSceneJsonTextStored", "Send the scene as JSON text, so it can be stored exactly as the map wrote it.");
+      return { ...refusalWords("map.sendSceneJsonTextStored", "Send the scene as JSON text, so it can be stored exactly as the map wrote it.") };
     }
     const sizeProblem = sceneSizeProblem(Buffer.byteLength(raw, "utf8"));
     if (sizeProblem) return { error: sizeProblem };
@@ -169,7 +169,7 @@ export function register(app: Express, deps: Deps): void {
     try {
       parsed = JSON.parse(raw);
     } catch {
-      return refusalWords("map.sceneNotValidJson", "That scene is not valid JSON.");
+      return { ...refusalWords("map.sceneNotValidJson", "That scene is not valid JSON.") };
     }
     const problem = sceneProblem(parsed);
     if (problem) return { error: problem };

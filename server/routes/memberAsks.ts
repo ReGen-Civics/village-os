@@ -59,8 +59,8 @@ const HOUR_MS = 60 * 60 * 1000;
 
 const newId = (): string => `ask-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-const NOT_FOUND = refusalWords("member.thereNoAskHere", "There is no ask here for you.");
-const MEMBERS_ONLY = refusalWords("member.askingOpensOnceVillageLet", "Asking opens once the village has let you in.");
+const NOT_FOUND = { ...refusalWords("member.thereNoAskHere", "There is no ask here for you.") };
+const MEMBERS_ONLY = { ...refusalWords("member.askingOpensOnceVillageLet", "Asking opens once the village has let you in.") };
 
 export function register(app: Express, deps: Deps): void {
   const { authedUser, getPool, members, notify, overLimit, firstName } = deps;
