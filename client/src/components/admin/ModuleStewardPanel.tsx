@@ -88,7 +88,7 @@ export default function ModuleStewardPanel({
   const lookup = Object.fromEntries(all.map((x: any) => [x.id, { name: x.name, lifecycle: x.lifecycle }]));
   const demotedCount: number = m.demotedBecause?.length ?? 0;
   const demotedList = (m.demotedBecause ?? []).map((id: string) => names[id] ?? id).join(" and ");
-  const lifecycleWord = demotedCount > 0 ? LIFECYCLE_LABEL[lifecycle].toLowerCase() : "";
+  const lifecycleWord = demotedCount > 0 ? i18n._(LIFECYCLE_LABEL[lifecycle]).toLowerCase() : "";
 
   const clearExamples = async () => {
     setClearAsk(false);
