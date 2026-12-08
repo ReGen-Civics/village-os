@@ -18,7 +18,7 @@
  * It is a real tablist (WAI-ARIA: arrow keys, Home and End move between tabs and select them), sticky under the site
  * header on a phone, where the page is long.
  */
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
@@ -70,6 +70,10 @@ export const TAB_OF_ANCHOR: Record<string, ProfileTab> = {
   "sheet-roles": "roles",
   "my-moon": "roles",
   powers: "powers",
+  // A tab's own name, which the strip writes into the address so a reload, a Back or a shared link opens it again.
+  road: "road",
+  inventory: "inventory",
+  party: "party",
   // The path's own doors (shared/yourPath.ts): each opens the tab its section lives on.
   "your-path": "road",
   "before-you-start": "road",
@@ -237,6 +241,37 @@ export function cameBack(): boolean {
 export default function ProfileTabs({ tab, onTab, counts }: { tab: SheetTab; onTab: (t: ProfileTab) => void; counts?: Partial<Record<SheetTab, number | null>> }) {
   const { t, i18n } = useLingui();
   const listRef = useRef<HTMLDivElement | null>(null);
+  /** More tabs wait past the strip's right edge (a phone): the edge fades, so the reader knows to swipe. */
+  const [more, setMore] = useState(false);
+  const measure = useCallback(() => {
+    const l = listRef.current;
+    if (l) setMore(l.scrollLeft + l.clientWidth < l.scrollWidth - 4);
+  }, []);
+  // The chosen tab is always in sight: /profile#agents on a phone used to select a tab off the strip's edge.
+  useEffect(() => {
+    const l = listRef.current;
+    const b = l?.querySelector<HTMLElement>(`#${tabButtonId(tab)}`);
+    if (l && b) {
+      const left = b.offsetLeft - l.offsetLeft;
+      if (left < l.scrollLeft) l.scrollLeft = left - 16;
+      else if (left + b.offsetWidth > l.scrollLeft + l.clientWidth) l.scrollLeft = left + b.offsetWidth - l.clientWidth + 16;
+    }
+    measure();
+  }, [tab, measure]);
+  useEffect(() => {
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [measure]);
+  /** Choose a tab, and say it in the address (replaced, never pushed: a tab is a view of this page, not a page). */
+  const choose = (k: SheetTab) => {
+    onTab(k);
+    try {
+      const url = k === "today" ? window.location.pathname + window.location.search : `${window.location.pathname}${window.location.search}#${k}`;
+      history.replaceState(history.state, "", url);
+    } catch {
+      /* the address keeps its old hash; the tab still opens */
+    }
+  };
   // A hash that names a section on another tab opens that tab first.
   useEffect(() => {
     let settling: (() => void) | null = null;
@@ -314,7 +349,7 @@ export default function ProfileTabs({ tab, onTab, counts }: { tab: SheetTab; onT
     if (to < 0) return;
     e.preventDefault();
     const next = PROFILE_TABS[to];
-    onTab(next);
+    choose(next);
     listRef.current?.querySelector<HTMLButtonElement>(`#${tabButtonId(next)}`)?.focus();
   };
 
@@ -324,7 +359,9 @@ export default function ProfileTabs({ tab, onTab, counts }: { tab: SheetTab; onT
         ref={listRef}
         role="tablist"
         aria-label={t({ message: "Your sheet", context: "ProfileTabs, the tablist's name" })}
-        className="flex gap-1 overflow-x-auto py-2 sm:gap-2 sm:py-3 [scrollbar-width:none]"
+        onScroll={measure}
+        data-more={more ? "" : undefined}
+        className={`flex gap-1 overflow-x-auto py-2 sm:gap-2 sm:py-3 [scrollbar-width:none] ${more ? "[mask-image:linear-gradient(to_right,black_80%,transparent)]" : ""}`}
       >
         {PROFILE_TABS.map((k) => {
           const on = tab === k;
@@ -339,7 +376,7 @@ export default function ProfileTabs({ tab, onTab, counts }: { tab: SheetTab; onT
               aria-controls={panelId(k)}
               tabIndex={on ? 0 : -1}
               onKeyDown={onKey}
-              onClick={() => onTab(k)}
+              onClick={() => choose(k)}
               className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
                 on ? "bg-dash-gold text-dash-gold-ink" : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}

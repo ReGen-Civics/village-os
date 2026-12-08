@@ -78,6 +78,7 @@ import { AlsoWaiting } from "@/components/profileDash/TodayStrip";
 import LevelUpMoment from "@/components/profileDash/LevelUpMoment";
 import ProfileTabs, { panelId, tabButtonId, type ProfileTab, type SheetTab } from "@/components/profileDash/ProfileTabs";
 import { SheetFoot, SheetTopRow } from "@/components/profileSheet/SheetDoors";
+import NextOnRoad from "@/components/profileSheet/NextOnRoad";
 import SheetHorizon, { HorizonSky } from "@/components/profileSheet/SheetHorizon";
 import { PlateKeys, PlateStats } from "@/components/profileSheet/PlateParts";
 import { useMyCommitment } from "@/lib/useMyCommitment";
@@ -664,7 +665,8 @@ export default function Profile() {
       <div className="relative sheet-night min-h-screen bg-background pb-32 md:pb-28 [&_[id]]:scroll-mt-28 max-sm:[&_[id]]:scroll-mt-40" data-profile-sheet="">
         <HorizonSky />
         <NightMotes />
-        <div className="relative mx-auto max-w-[1300px] px-4 sm:px-10">
+        {/* Every place a link can land clears the header and the tab strip, which stick together (about 165px). */}
+        <div className="relative mx-auto max-w-[1300px] px-4 sm:px-10 [&_[id]]:scroll-mt-44">
           {/* THE TABS, AT THE TOP, AT EVERY WIDTH (the lead, 8 Dec 2026: "do we lose the top tabs"; tabs at the top,
               and "desktop could also have those pages"). Today is the first page: the search, the horizon, the plate
               and the quest log. The others are one panel each. */}
@@ -713,6 +715,7 @@ export default function Profile() {
             {/* THE QUEST LOG: what waits on you, drawn once, with this week on its edge and the whole log one press away. */}
             <div className="flex min-w-0 flex-col gap-6 sm:gap-8 lg:pt-16" data-quest-log="">
               <div className="empty:hidden"><ApplicantCards /></div>
+              <NextOnRoad path={path} onRoad={() => onTab("road")} />
               <p aria-live="polite" className="sr-only">
                 {surfacedSection && surfacedLabel ? t({ message: `${surfacedLabel} is newly open to you.`, context: "profile, announced to screen readers when a section has opened" }) : ""}
               </p>
