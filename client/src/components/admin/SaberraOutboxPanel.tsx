@@ -104,6 +104,7 @@ export default function SaberraOutboxPanel({ password }: { password: string }) {
   const journalCount = view?.byKind.journal_entry ?? 0;
   const signalCount = view?.byKind.team_signal ?? 0;
   const pendingDeletes = view?.pendingVendorDelete ?? 0;
+  const leaversLabel = <span className="font-medium text-gray-900"><Trans context="SaberraOutboxPanel, span">Members who left: </Trans></span>;
   return (
     <section className="border-t border-gray-100 pt-4" aria-labelledby="saberra-outbox-heading">
       <h3 id="saberra-outbox-heading" className="font-semibold text-gray-900 mb-1">
@@ -148,11 +149,12 @@ export default function SaberraOutboxPanel({ password }: { password: string }) {
               {t({ message: `${plural(journalCount, { one: "# journal entry", other: "# journal entries" })} and ${plural(signalCount, { one: "# team signal", other: "# team signals" })}.`, context: "sera outbox, by kind line" })}
             </li>
             <li>
+              {leaversLabel}
               {pendingDeletes === 0
-                ? <><span className="font-medium text-gray-900"><Trans context="SaberraOutboxPanel, span">Members who left: </Trans></span><Trans context="SaberraOutboxPanel, li, no leavers waiting">none waiting. When a member leaves, their items here are cleared and their code-name waits for Saberra
+                ? <><Trans context="SaberraOutboxPanel, li, no leavers waiting">none waiting. When a member leaves, their items here are cleared and their code-name waits for Saberra
                   to confirm a delete. Saberra has no delete endpoint yet, so it stays pending.
                 </Trans></>
-                : <><span className="font-medium text-gray-900"><Trans context="SaberraOutboxPanel, span">Members who left: </Trans></span>{t({ message: `${plural(pendingDeletes, { one: "# code-name kept, marked pending.", other: "# code-names kept, marked pending." })} When a member leaves, their items here are cleared and their code-name waits for Saberra to confirm a delete. Saberra has no delete endpoint yet, so it stays pending.`, context: "sera outbox, members who left line, with code-names waiting" })}</>}</li>
+                : <>{t({ message: `${plural(pendingDeletes, { one: "# code-name kept, marked pending.", other: "# code-names kept, marked pending." })} When a member leaves, their items here are cleared and their code-name waits for Saberra to confirm a delete. Saberra has no delete endpoint yet, so it stays pending.`, context: "sera outbox, members who left line, with code-names waiting" })}</>}</li>
           </ul>
 
           {view.items.length === 0 ? (
