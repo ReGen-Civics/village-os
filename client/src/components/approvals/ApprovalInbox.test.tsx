@@ -37,12 +37,20 @@ function stub(opts: { status?: number; waiting?: unknown[]; postStatus?: number;
   return calls;
 }
 
+/** Open every folded card, the way a person reads them: a card opens to its line's button. */
+const openAll = () => {
+  for (const b of screen.getAllByTestId(/^open-/)) if (b.getAttribute("aria-expanded") === "false") fireEvent.click(b);
+};
+
 describe("the approval inbox", () => {
   it("shows who, the before and the after, and posts nothing by opening", async () => {
     const calls = stub();
     render(<ApprovalInbox headers={() => ({})} />);
     expect(await screen.findByText("Set Start after open to 14")).toBeTruthy();
-    expect(screen.getAllByText(/Proposed by Ana/)).toHaveLength(2);
+    expect(screen.getAllByText(/By Ana/)).toHaveLength(2);
+    // Folded, a card is its line: what changes is one press away.
+    expect(screen.queryByText("Welcome back")).toBeNull();
+    openAll();
     expect(screen.getByText("Welcome back")).toBeTruthy();
     expect(calls.filter((c) => c.method !== "GET")).toEqual([]);
   });
@@ -51,10 +59,12 @@ describe("the approval inbox", () => {
     const calls = stub();
     render(<ApprovalInbox headers={() => ({})} />);
     await screen.findByText("Set Start after open to 14");
-    const card = screen.getByTestId("inbox-prop_a");
-    fireEvent.click(card.querySelectorAll("button")[0]);
+    openAll();
+    fireEvent.click(screen.getByTestId("approve-prop_a"));
     await waitFor(() => expect(calls.some((c) => c.url === "/api/approval-inbox/prop_a/approve")).toBe(true));
-    fireEvent.click(screen.getByTestId("inbox-prop_b").querySelectorAll("button")[1]);
+    await screen.findByText("Set Start after open to 14");
+    openAll();
+    fireEvent.click(screen.getByTestId("decline-prop_b"));
     await waitFor(() => expect(calls.some((c) => c.url === "/api/approval-inbox/prop_b/decline")).toBe(true));
   });
 
@@ -73,7 +83,8 @@ describe("the approval inbox", () => {
     stub({ postStatus: 409, postBody: { message: "That needs a power you do not hold." } });
     render(<ApprovalInbox headers={() => ({})} />);
     await screen.findByText("Set Start after open to 14");
-    fireEvent.click(screen.getByTestId("inbox-prop_a").querySelectorAll("button")[0]);
+    openAll();
+    fireEvent.click(screen.getByTestId("approve-prop_a"));
     // It stays on screen until read: a refusal that left in four seconds read as "nothing happened" (7 Dec 2026).
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("That needs a power you do not hold.", expect.objectContaining({ duration: expect.any(Number) })));
   });
@@ -83,6 +94,9 @@ describe("the approval inbox", () => {
     stub({ waiting: [A, R] });
     render(<ApprovalInbox headers={() => ({})} />);
     const card = await screen.findByTestId("inbox-draft:d1");
+    // Folded, it says "Fix first" on its line.
+    expect(within(card).getByTestId("fix-draft:d1").textContent).toBe("Fix first");
+    openAll();
     expect(within(card).getByTestId("blocked-draft:d1").textContent).toContain("A role answers for 3 to 6 things");
     expect(within(card).queryByText("Approve")).toBeNull();
     expect(within(card).queryByRole("checkbox")).toBeNull();
@@ -140,6 +154,7 @@ describe("the approval inbox", () => {
     }));
     render(<ApprovalInbox headers={() => ({})} />);
     await screen.findByText("Seat Ana in Kitchen from 2026-12-01");
+    openAll();
     // Only a seating offers it.
     expect(screen.getAllByRole("button", { name: "Already seated by hand" })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Already seated by hand" }));
@@ -158,15 +173,16 @@ describe("the approval inbox", () => {
     stub({ waiting: [full, empty] });
     render(<ApprovalInbox headers={() => ({})} />);
     await screen.findByText("Kitchen Steward, new words");
+    openAll();
     const one = screen.getByTestId("inbox-draft:d1");
     expect(within(one).getByTestId("draft-changes-draft:d1").textContent).toBe("2 changes");
     expect(within(one).getByRole("link", { name: /Read the draft/ }).getAttribute("href")).toBe("/governance/decisions/drafts/d1");
     expect(within(one).getByRole("button", { name: "Approve" })).toBeTruthy();
     const two = screen.getByTestId("inbox-draft:d2");
     expect(within(two).queryByRole("button", { name: "Approve" })).toBeNull();
-    // Nothing to approve, so nothing to tick; the full draft keeps its box.
+    // Nothing to approve, so nothing to tick; and a group with one card that can be approved needs no tick either.
     expect(within(two).queryByRole("checkbox")).toBeNull();
-    expect(within(one).getByRole("checkbox")).toBeTruthy();
+    expect(within(one).queryByRole("checkbox")).toBeNull();
     expect(within(two).getByRole("button", { name: "Decline" })).toBeTruthy();
   });
 
@@ -174,11 +190,74 @@ describe("the approval inbox", () => {
     stub();
     const { unmount } = render(<ApprovalInbox headers={() => ({})} />);
     await screen.findByText("Set Start after open to 14");
+    openAll();
     for (const b of screen.getAllByRole("button", { name: "Approve" })) expect(b.className).toContain("border-notice");
     unmount();
     stub({ waiting: [A] });
     render(<ApprovalInbox headers={() => ({})} />);
     await screen.findByText("Set Start after open to 14");
     expect(screen.getByRole("button", { name: "Approve" }).className).toContain("bg-notice");
+  });
+  // ── The desk, folded by kind (the lead, 8 Dec 2026: option A) ─────────────────
+
+  const R1 = { ...A, id: "draft:r1", kind: "role_change", title: "Gardener, new purpose", expiresAt: null, canRevert: false, changes: 1 };
+  const R2 = { ...R1, id: "draft:r2", title: "Water keeper, new purpose" };
+  const RX = { ...R1, id: "draft:rx", title: "Local Liaison, eight lines", blocked: "This cannot be published as it is: A role answers for 3 to 6 things." };
+  const SEAT = { ...A, id: "prop_s", kind: "seating", title: "Seat Ana in Kitchen" };
+
+  it("groups what waits by kind, in one order, each with its count", async () => {
+    stub({ waiting: [A, SEAT, R1, B, RX] });
+    render(<ApprovalInbox headers={() => ({})} />);
+    await screen.findByText("Gardener, new purpose");
+    const names = screen.getAllByTestId(/^group-toggle-/).map((b) => b.getAttribute("data-testid"));
+    expect(names).toEqual(["group-toggle-roles", "group-toggle-settings", "group-toggle-seatings"]);
+    expect(screen.getByTestId("group-count-roles").textContent).toBe("2");
+    expect(screen.getByTestId("group-count-settings").textContent).toBe("2");
+    expect(within(screen.getByTestId("group-roles")).getByText("1 to fix first")).toBeTruthy();
+  });
+
+  it("folds a group away, and opens it again", async () => {
+    stub({ waiting: [A, R1] });
+    render(<ApprovalInbox headers={() => ({})} />);
+    await screen.findByText("Gardener, new purpose");
+    fireEvent.click(screen.getByTestId("group-toggle-roles"));
+    expect(screen.queryByText("Gardener, new purpose")).toBeNull();
+    expect(screen.getByTestId("group-toggle-roles").getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByText("Set Start after open to 14")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("group-toggle-roles"));
+    expect(screen.getByText("Gardener, new purpose")).toBeTruthy();
+  });
+
+  it("keeps ticks inside one group: one press never approves two kinds", async () => {
+    const calls = stub({ waiting: [A, B, R1, R2], postBody: { results: [{ id: "draft:r1", ok: true }, { id: "draft:r2", ok: true }] } });
+    render(<ApprovalInbox headers={() => ({})} />);
+    await screen.findByText("Gardener, new purpose");
+    fireEvent.click(screen.getByLabelText("Set Start after open to 14"));
+    expect(screen.getByTestId("approve-picked-settings")).toBeTruthy();
+    // Ticking in another group starts over there.
+    fireEvent.click(screen.getByLabelText("Gardener, new purpose"));
+    fireEvent.click(screen.getByLabelText("Water keeper, new purpose"));
+    expect((screen.getByLabelText("Set Start after open to 14") as HTMLInputElement).checked).toBe(false);
+    expect(screen.queryByTestId("approve-picked-settings")).toBeNull();
+    fireEvent.click(screen.getByTestId("approve-picked-roles"));
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith("approve-batch"))).toBe(true));
+    expect(calls.find((c) => c.url.endsWith("approve-batch"))?.body.ids).toEqual(["draft:r1", "draft:r2"]);
+  });
+
+  it("filters by state: Fix first keeps what cannot be approved as it is, Ready for you keeps the rest", async () => {
+    stub({ waiting: [A, R1, RX] });
+    render(<ApprovalInbox headers={() => ({})} />);
+    await screen.findByText("Gardener, new purpose");
+    expect(screen.getByTestId("filter-fix").textContent).toBe("Fix first1");
+    fireEvent.click(screen.getByTestId("filter-fix"));
+    expect(screen.getByTestId("filter-fix").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("Local Liaison, eight lines")).toBeTruthy();
+    expect(screen.queryByText("Gardener, new purpose")).toBeNull();
+    expect(screen.queryByText("Set Start after open to 14")).toBeNull();
+    fireEvent.click(screen.getByTestId("filter-ready"));
+    expect(screen.queryByText("Local Liaison, eight lines")).toBeNull();
+    expect(screen.getByText("Gardener, new purpose")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("filter-all"));
+    expect(screen.getByText("Local Liaison, eight lines")).toBeTruthy();
   });
 });

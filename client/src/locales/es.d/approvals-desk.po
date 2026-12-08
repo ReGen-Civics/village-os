@@ -1,0 +1,64 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: approvals desk, 2026-12-08
+msgctxt "approval inbox: a group of proposals"
+msgid "Roles and structure"
+msgstr "Roles y estructura"
+
+# needs-native-review: approvals desk, 2026-12-08
+msgctxt "approval inbox: a group of proposals"
+msgid "Settings and page words"
+msgstr "Ajustes y textos de páginas"
+
+# needs-native-review: approvals desk, 2026-12-08
+msgctxt "approval inbox: a group of proposals"
+msgid "Seatings"
+msgstr "Asignaciones de roles"
+
+# needs-native-review: approvals desk, 2026-12-08
+msgctxt "approval inbox: a group of proposals"
+msgid "The village map"
+msgstr "El mapa de la aldea"
+
+# needs-native-review: approvals desk, 2026-12-08
+msgctxt "approval inbox: a group of proposals"
+msgid "Other proposals"
+msgstr "Otras propuestas"
+
+# needs-native-review: approvals desk, 2026-12-08
+msgctxt "approval inbox: a filter"
+msgid "All"
+msgstr "Todo"
+
+# needs-native-review: approvals desk, 2026-12-08
+msgctxt "approval inbox: a filter"
+msgid "Ready for you"
+msgstr "Listo para usted"
+
+# needs-native-review: approvals desk, 2026-12-08
+msgctxt "approval inbox: a filter"
+msgid "Fix first"
+msgstr "Corregir primero"
+
+# needs-native-review: approvals desk, 2026-12-08
+msgctxt "approval inbox: a filter"
+msgid "Lapses soon"
+msgstr "Vence pronto"
+
+# needs-native-review: approvals desk, 2026-12-08
+msgctxt "approval inbox: a card that cannot be approved as it is"
+msgid "Fix first"
+msgstr "Corregir primero"
+
+# needs-native-review: approvals desk, 2026-12-08
+msgctxt "approval inbox: a filter that keeps nothing"
+msgid "Nothing waiting is in this state."
+msgstr "Nada de lo que espera está en este estado."
+
+# needs-native-review: approvals desk, 2026-12-08
+msgctxt "approval inbox: the filters, as a group"
+msgid "Show"
+msgstr "Mostrar"
