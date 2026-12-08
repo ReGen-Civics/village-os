@@ -182,7 +182,7 @@ describe.skipIf(!configured)("the canvas in public", () => {
       rosterBroken = true;
       const r = await call("GET", CANVAS_PUBLIC_PATH, null);
       expect(r.status).toBe(503);
-      expect(r.body).toEqual({ error: PUBLIC_LINES_UNREADABLE });
+      expect(r.body).toEqual({ error: PUBLIC_LINES_UNREADABLE, code: "canvas.canvassPublicLinesCouldNot" });
       expect(r.text).not.toContain("watershed");
     });
   });
@@ -198,7 +198,7 @@ describe.skipIf(!configured)("the canvas in public", () => {
       for (const as of ["member", "stranger"] as const) {
         const r = await put("purpose", "We restore the watershed.", as);
         expect(r.status, as).toBe(403);
-        expect(r.body).toEqual({ error: PUBLIC_LINE_PEN_REFUSAL });
+        expect(r.body).toEqual({ error: PUBLIC_LINE_PEN_REFUSAL, code: "canvas.writingCanvassPublicLinesWhoever" });
       }
       expect((await storedContent()).canvas).toBeUndefined();
     });

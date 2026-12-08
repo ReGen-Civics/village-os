@@ -16,7 +16,7 @@ describe("the privacy connection", () => {
   it("never falls back to the sync key", async () => {
     expect(privacyClient()).toBeNull();
     const r = await callPrivacyTool("hard_delete_person_tasks", { owner_id: "o" });
-    expect(r).toEqual({ ok: false, needsFullScope: true, error: NEEDS_FULL_SCOPE });
+    expect(r).toEqual({ ok: false, needsFullScope: true, error: NEEDS_FULL_SCOPE, code: "saberra.needsFullScopeConnectionSera" });
     expect(seen).toEqual([]);
   });
   it("uses only the privacy token, and a dry run sends no confirm", async () => {

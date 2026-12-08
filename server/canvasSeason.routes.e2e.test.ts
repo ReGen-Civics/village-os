@@ -192,7 +192,7 @@ describe.skipIf(!DB_CONFIGURED)("the canvas season, through the real gate", () =
   it("refuses a member without the pen with 403 and the route's own sentence", async () => {
     const r = await call("PUT", "/api/canvas/season", TEMPLATE, people.member.token);
     expect(r.status, r.text).toBe(403);
-    expect(r.json).toEqual({ error: SEASON_PEN_REFUSAL });
+    expect(r.json).toEqual({ error: SEASON_PEN_REFUSAL, code: "canvas.loadingRemovingSeasonWhoeverHolds" });
   });
 
   it("refuses a bad file from the founder in the validator's words, and stores nothing", async () => {
@@ -236,7 +236,7 @@ describe.skipIf(!DB_CONFIGURED)("the canvas season, through the real gate", () =
     expect((await call("GET", "/api/canvas/season", undefined, people.member.token)).json.savedBy.name).toBe("Wren");
     const r = await call("GET", "/api/canvas/season", undefined, people.stranger.token);
     expect(r.status, r.text).toBe(403);
-    expect(r.json).toEqual({ error: CANVAS_MEMBERS_ONLY });
+    expect(r.json).toEqual({ error: CANVAS_MEMBERS_ONLY, code: "common.canvasItsSeasonVillagesMembers" });
     expect(r.text).not.toContain("Wren");
     expect(r.text).not.toContain(people.pen.id);
     expect((await call("PUT", "/api/canvas/season", TEMPLATE, people.stranger.token)).status).toBe(403);

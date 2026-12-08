@@ -644,7 +644,7 @@ describe("a press beside the schedule", () => {
     state.lockHeld = true;
     const r = await post("/api/saberra/sync");
     expect(r.status).toBe(409);
-    expect(r.body).toEqual({ error: "A sync is already running. Its report appears under Sync now when it finishes.", state: "busy" });
+    expect(r.body).toEqual({ error: "A sync is already running. Its report appears under Sync now when it finishes.", code: "saberra.syncAlreadyRunningItsReport", state: "busy" });
     expect(state.asked).toEqual([]);
     expect(state.landed).toBe(0);
     expect(state.logDoc).toBeNull();

@@ -337,7 +337,7 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
         if (!got.ok && got.reason === "off") return refuse(res, 404, "open.writingRecordingsDownIsntSwitched", TRANSCRIBE_WORDS.off);
         if (!got.ok) {
           notWritten(`${said} why=provider reason=${got.reason} tried=${triedField(got.tried)}`);
-          return res.status(503).json({ error: TRANSCRIBE_WORDS.unavailable, ...withTake });
+          return refuse(res, 503, "open.couldntWriteRecordingDownJust", TRANSCRIBE_WORDS.unavailable, undefined, { ...withTake });
         }
         // No sound at all: said as such, never as a word nobody said (server/lib/voiceTranscription.ts SILENT_MAX_DB).
         if (got.silent) {

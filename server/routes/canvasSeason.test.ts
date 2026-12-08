@@ -185,7 +185,7 @@ describe.skipIf(!configured)("the canvas season routes", () => {
       expect((await call("PUT", "/api/canvas/season", "pen", season())).status).toBe(200);
       const r = await call("GET", "/api/canvas/season", "stranger");
       expect(r.status).toBe(403);
-      expect(r.body).toEqual({ error: CANVAS_MEMBERS_ONLY });
+      expect(r.body).toEqual({ error: CANVAS_MEMBERS_ONLY, code: "common.canvasItsSeasonVillagesMembers" });
       expect(JSON.stringify(r.body)).not.toContain("Wren");
       // The same season, to an admitted member and to an admin who was never admitted: both read who loaded it.
       for (const as of ["member", "admin"] as const) {
@@ -261,7 +261,7 @@ describe.skipIf(!configured)("the canvas season routes", () => {
     it("is refused with 403 and the route's own sentence, and cannot load a season", async () => {
       const r = await call("PUT", "/api/canvas/season", "member", season());
       expect(r.status).toBe(403);
-      expect(r.body).toEqual({ error: SEASON_PEN_REFUSAL });
+      expect(r.body).toEqual({ error: SEASON_PEN_REFUSAL, code: "canvas.loadingRemovingSeasonWhoeverHolds" });
       expect(await stored()).toBeNull();
     });
 
@@ -269,7 +269,7 @@ describe.skipIf(!configured)("the canvas season routes", () => {
       await call("PUT", "/api/canvas/season", "pen", season());
       const r = await call("DELETE", "/api/canvas/season", "member");
       expect(r.status).toBe(403);
-      expect(r.body).toEqual({ error: SEASON_PEN_REFUSAL });
+      expect(r.body).toEqual({ error: SEASON_PEN_REFUSAL, code: "canvas.loadingRemovingSeasonWhoeverHolds" });
       expect((await stored())?.season?.id).toBe("test-season");
     });
   });

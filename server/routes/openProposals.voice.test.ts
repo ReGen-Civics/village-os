@@ -226,13 +226,13 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
     const wordsOnly = await postJson(proposal({ voice: { consent: false, seconds: [], transcript: "Not ticked." } }));
     expect(wordsOnly).toEqual({ status: 400, body: { error: VOICE_WORDS.needConsent, field: "voice" } });
     const html = await postVoice(proposal(ticked([10])), [{ name: "voice-1.webm", bytes: HTML, type: "audio/webm" }]);
-    expect(html).toEqual({ status: 400, body: { error: VOICE_WORDS.wrongType, field: "voice" } });
+    expect(html).toEqual({ status: 400, body: { error: VOICE_WORDS.wrongType, code: "common.couldntReadOneRecordingsRecord", field: "voice" } });
     const tooLong = await postVoice(proposal(ticked([VOICE_NOTE_MAX_SECONDS + 6])), [{ name: "voice-1.webm", bytes: WEBM }]);
     expect(tooLong).toEqual({ status: 400, body: { error: VOICE_WORDS.tooLong, field: "voice" } });
     // One past the six takes one application carries (doubled by the lead, 19 Nov 2026).
     const seven = [1, 2, 3, 4, 5, 6, 7];
     const four = await postVoice(proposal(ticked(seven)), seven.map((i) => ({ name: `voice-${i}.webm`, bytes: WEBM })));
-    expect(four).toEqual({ status: 400, body: { error: VOICE_WORDS.tooMany, field: "voice" } });
+    expect(four).toEqual({ status: 400, body: { error: VOICE_WORDS.tooMany, code: "common.sendUpRecordings", field: "voice" } });
     expect(state.sent.length).toBe(sent);
     expect(await folders()).toEqual(before);
   });
@@ -362,7 +362,7 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
     const big = Buffer.concat([WEBM, Buffer.alloc(VOICE_NOTE_MAX_BYTES, 1)]);
     const r = await postVoice(proposal(ticked([300])), [{ name: "voice-1.webm", bytes: big, type: "audio/webm" }]);
     expect(r.status).toBe(413);
-    expect(r.body).toEqual({ error: VOICE_WORDS.tooBig, field: "voice" });
+    expect(r.body).toEqual({ error: VOICE_WORDS.tooBig, code: "common.oneRecordingTooLargeRecord", field: "voice" });
     expect(await folders()).toEqual(before);
   });
 
@@ -606,7 +606,7 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
       const slow = Array.from({ length: OPEN_UPLOADS_AT_ONCE }, () => rawPost(5000, PART));
       await new Promise((r) => setTimeout(r, 300));
       const next = rawPost(5000, PART);
-      expect(await next.answer).toEqual({ status: 503, body: { error: ATTACHMENT_WORDS.uploadBusy } });
+      expect(await next.answer).toEqual({ status: 503, body: { error: ATTACHMENT_WORDS.uploadBusy, code: "open.receivingLotUploadsRightNow" } });
       next.req.destroy();
       for (const s of slow) {
         s.answer.catch(() => undefined);
@@ -630,7 +630,7 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
       const odd = await postClips(proposal({ voice: { consent: true, seconds: [], transcript: "", clips: [{ field: "email", seconds: 5, words: "" }] } }), [], [{ name: "email.webm", bytes: WEBM }]);
       expect(odd.status).toBe(400);
       const html = await postClips(proposal({ voice: { consent: true, seconds: [], transcript: "", clips: [{ field: "aim", seconds: 5, words: "" }] } }), [], [{ name: "aim.webm", bytes: HTML }]);
-      expect(html).toEqual({ status: 400, body: { error: VOICE_WORDS.wrongType, field: "voice" } });
+      expect(html).toEqual({ status: 400, body: { error: VOICE_WORDS.wrongType, code: "common.couldntReadOneRecordingsRecord", field: "voice" } });
       expect(await folders()).toEqual(before);
     });
 
@@ -748,7 +748,7 @@ describe.skipIf(!configured)("a voice note at the intake, on a real schema", () 
       stored.hits.set("voice-written:day", 10_000);
       expect(await writeDown(id, note.id)).toEqual({ status: 429, body: { error: STORED_TRANSCRIBE_WORDS.dayFull } });
       stored.limiter = "unavailable";
-      expect(await writeDown(id, note.id)).toEqual({ status: 503, body: { error: STORED_TRANSCRIBE_WORDS.unavailable } });
+      expect(await writeDown(id, note.id)).toEqual({ status: 503, body: { error: STORED_TRANSCRIBE_WORDS.unavailable, code: "open.couldntWriteRecordingDownJustNowRecordin" } });
       expect(stored.calls).toEqual([]);
       expect(stored.logs.every((l) => l.endsWith("result=capped"))).toBe(true);
       stored.limiter = "counting";

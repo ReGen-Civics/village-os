@@ -332,7 +332,7 @@ describe.skipIf(!configured)("resolve and They're staying take turns on one exit
     const out = await resolve(exitId, id);
     expect(out.outcome).toBe("former");
 
-    expect(await door.resolve(token)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked });
+    expect(await door.resolve(token)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked, code: "invite.invitationWithdrawnAskPersonWho" });
     const newcomer = `newcomer-${id}`;
     await q("INSERT INTO `users` (`id`, `name`, `email`, `password_hash`) VALUES (?,?,?,'x')", [newcomer, "Pip Arden", `${newcomer}@example.test`]);
     // As both sign-up doors run it: the take, then the welcome only for a link that was taken.
@@ -367,7 +367,7 @@ describe.skipIf(!configured)("resolve and They're staying take turns on one exit
     await door.welcome(id, first);
     // Its account write fails and the link is given back, open again by the row alone.
     await door.release(inviteId, first);
-    expect(await door.resolve(token)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked });
+    expect(await door.resolve(token)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked, code: "invite.invitationWithdrawnAskPersonWho" });
     expect(await door.claim(inviteId, second), "the given-back link of a member who left was taken").toBeNull();
     expect(await q("SELECT `id` FROM `member_vouches` WHERE `voucher_user_id` = ?", [id]), "an arrival vouch from someone who left").toEqual([]);
     expect(await q("SELECT `revoked_at` FROM `member_invites` WHERE `id` = ?", [inviteId]).then((r) => r[0]?.revoked_at)).not.toBeNull();

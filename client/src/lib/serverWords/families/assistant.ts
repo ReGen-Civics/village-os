@@ -23,4 +23,5 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "assistant.rolesPeopleAskHerPrioritize": msg({ message: "That is {roleCount} roles for {memberCount} people. Ask her to prioritize, or send overrideBatchCap to accept the batch anyway.", context: "server message: assistant" }),
   "assistant.tooManyQuestionsHourTake": msg({ message: "Too many questions this hour. Take a breath", context: "server message: assistant" }),
   "assistant.unknownProposalKind": msg({ message: "unknown proposal kind", context: "server message: assistant" }),
+  "assistant.usedShareGuideTodayRests": msg({ message: "You have used your share of the guide for today. It rests until tomorrow.", context: "server message: assistant" }),
 };

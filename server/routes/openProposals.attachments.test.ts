@@ -161,7 +161,7 @@ describe.skipIf(!configured)("a proposal's links and files at the intake, on a r
     expect(onDisk).toEqual(row!.body.files!.map((f) => `${f.id}.${f.kind}`).sort());
     // CONTROL: the same bytes under the browser's other words are still read by their bytes.
     const lied = await postFiles(proposal(), [{ name: "cv.pdf", bytes: PNG, type: "application/pdf" }]);
-    expect(lied).toEqual({ status: 400, body: { error: ATTACHMENT_WORDS.fileWrongType, field: "files" } });
+    expect(lied).toEqual({ status: 400, body: { error: ATTACHMENT_WORDS.fileWrongType, code: "proposal.attachPdfWordDocxPng", field: "files" } });
   });
 
   it("keeps nothing when a file is refused: no row, no folder", async () => {
@@ -178,7 +178,7 @@ describe.skipIf(!configured)("a proposal's links and files at the intake, on a r
       expect(r.body.field).toBe("files");
     }
     const big = await postFiles(proposal(), [{ name: "big.pdf", bytes: Buffer.concat([PDF, Buffer.alloc(PROPOSAL_FILE_MAX_BYTES)]) }]);
-    expect(big).toEqual({ status: 413, body: { error: ATTACHMENT_WORDS.fileTooBig, field: "files" } });
+    expect(big).toEqual({ status: 413, body: { error: ATTACHMENT_WORDS.fileTooBig, code: "proposal.eachFileMbLess", field: "files" } });
     expect(state.sent.length).toBe(sent);
     expect(await folders()).toEqual(before);
   });

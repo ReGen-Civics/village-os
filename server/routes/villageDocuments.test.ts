@@ -172,7 +172,7 @@ describe.skipIf(!configured)("a member's notebook, the picks and the export", ()
         ["GET", "/api/canvas/resource-picks"],
       ] as const) {
         expect(await call(method, route, null, method === "POST" ? {} : undefined), `${method} ${route}`).toEqual({ status: 401, body: { error: "auth_required" } });
-        expect(await call(method, route, "stranger", method === "POST" ? {} : undefined), `${method} ${route}`).toEqual({ status: 403, body: { error: CANVAS_MEMBERS_ONLY } });
+        expect(await call(method, route, "stranger", method === "POST" ? {} : undefined), `${method} ${route}`).toEqual({ status: 403, body: { error: CANVAS_MEMBERS_ONLY, code: "common.canvasItsSeasonVillagesMembers" } });
       }
       // And the stranger's refused add left nothing behind.
       expect(await q("SELECT id FROM village_documents WHERE owner_user_id = ?", [PEOPLE.stranger.id])).toHaveLength(0);
@@ -192,7 +192,7 @@ describe.skipIf(!configured)("a member's notebook, the picks and the export", ()
 
     it("answers another member, an admin and the story pen exactly as for a document that does not exist", async () => {
       const missing = await call("GET", "/api/documents/999999", "other");
-      expect(missing).toEqual({ status: 404, body: { error: DOCUMENT_WORDS.notFound } });
+      expect(missing).toEqual({ status: 404, body: { error: DOCUMENT_WORDS.notFound, code: "village.thereNoDocumentNumberRead" } });
       for (const as of ["other", "admin", "teller"] as const) {
         expect(await call("GET", `/api/documents/${docId}`, as), as).toEqual(missing);
       }
@@ -241,7 +241,7 @@ describe.skipIf(!configured)("a member's notebook, the picks and the export", ()
       const before = (await q("SELECT COUNT(*) AS n FROM village_documents"))[0].n;
       expect(await upload("owner", "renamed.pdf", Buffer.from("just some text"))).toEqual({ status: 400, body: { error: DOCUMENT_WORDS.fileNotPdf } });
       expect(await upload("owner", "renamed.docx", PDF)).toEqual({ status: 400, body: { error: DOCUMENT_WORDS.fileNotDocx } });
-      expect(await upload("owner", "notes.exe", PDF)).toEqual({ status: 400, body: { error: DOCUMENT_WORDS.kindUnknown } });
+      expect(await upload("owner", "notes.exe", PDF)).toEqual({ status: 400, body: { error: DOCUMENT_WORDS.kindUnknown, code: "village.documentMarkdownPlainTextPasted" } });
       expect((await q("SELECT COUNT(*) AS n FROM village_documents"))[0].n).toBe(before);
     });
 
@@ -255,7 +255,7 @@ describe.skipIf(!configured)("a member's notebook, the picks and the export", ()
 
     it("refuses a file over the limit before storing any of it", async () => {
       const big = await upload("owner", "big.pdf", Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(8 * 1024 * 1024)]));
-      expect(big).toEqual({ status: 413, body: { error: DOCUMENT_WORDS.fileTooBig } });
+      expect(big).toEqual({ status: 413, body: { error: DOCUMENT_WORDS.fileTooBig, code: "village.fileUpMb" } });
     });
 
     it("keeps a title taken from a file's name as the member wrote it, accents and all", async () => {
@@ -273,7 +273,7 @@ describe.skipIf(!configured)("a member's notebook, the picks and the export", ()
       );
       const count = async () => Number((await q("SELECT COUNT(*) AS n FROM village_documents WHERE owner_user_id = ?", [PEOPLE.other.id]))[0].n);
       const before = await count();
-      expect(await upload("other", "One more.pdf", PDF)).toEqual({ status: 409, body: { error: DOCUMENT_WORDS.storedFull } });
+      expect(await upload("other", "One more.pdf", PDF)).toEqual({ status: 409, body: { error: DOCUMENT_WORDS.storedFull, code: "village.pdfWordFilesComeMb" } });
       expect(await count()).toBe(before);
       // Text is not a stored file, and is not weighed against it.
       const md = await upload("other", "fits.md", Buffer.from("# Still fits\n\nText is kept as text."), "Still fits");
@@ -290,7 +290,7 @@ describe.skipIf(!configured)("a member's notebook, the picks and the export", ()
       );
       const sent = await Promise.all([1, 2, 3, 4].map((n) => upload("other", `At once ${n}.pdf`, PDF)));
       expect(sent.map((r) => r.status).sort()).toEqual([201, 409, 409, 409]);
-      for (const r of sent.filter((r) => r.status === 409)) expect(r.body).toEqual({ error: DOCUMENT_WORDS.storedFull });
+      for (const r of sent.filter((r) => r.status === 409)) expect(r.body).toEqual({ error: DOCUMENT_WORDS.storedFull, code: "village.pdfWordFilesComeMb" });
       const held = await q("SELECT COALESCE(SUM(file_size), 0) AS bytes FROM village_documents WHERE owner_user_id = ?", [PEOPLE.other.id]);
       expect(Number(held[0].bytes)).toBe(DOCUMENT_STORED_BYTES_PER_MEMBER);
       await q("DELETE FROM village_documents WHERE owner_user_id = ? AND (title = 'Files kept before' OR title LIKE 'At once %')", [PEOPLE.other.id]);
@@ -359,8 +359,8 @@ describe.skipIf(!configured)("a member's notebook, the picks and the export", ()
       // pen that could draft here would publish the text before the village said yes.
       const everyBlock = CANVAS_ORDER.map((b) => b.id);
       for (const as of ["teller", "admin"] as const) {
-        expect(await call("POST", `/api/documents/${docId}/draft`, as, { mode: "words" }), as).toEqual({ status: 403, body: { error: DRAFT_AFTER_ADOPTION } });
-        expect(await call("POST", `/api/documents/${docId}/draft/file`, as, { blocks: everyBlock }), as).toEqual({ status: 403, body: { error: DRAFT_AFTER_ADOPTION } });
+        expect(await call("POST", `/api/documents/${docId}/draft`, as, { mode: "words" }), as).toEqual({ status: 403, body: { error: DRAFT_AFTER_ADOPTION, code: "village.documentWaitingVillagesDecisionOnce" } });
+        expect(await call("POST", `/api/documents/${docId}/draft/file`, as, { blocks: everyBlock }), as).toEqual({ status: 403, body: { error: DRAFT_AFTER_ADOPTION, code: "village.documentWaitingVillagesDecisionOnce" } });
       }
       expect(await q("SELECT id FROM canvas_proposals WHERE body LIKE ?", ["%SHARE-ASKED-TEXT%"])).toHaveLength(0);
       expect(await q("SELECT id FROM canvas_proposals WHERE source = 'import' AND proposed_by IN (?, ?)", [PEOPLE.teller.id, PEOPLE.admin.id])).toHaveLength(0);
@@ -409,7 +409,7 @@ describe.skipIf(!configured)("a member's notebook, the picks and the export", ()
     it("says there is no model when no key is set, and sends nothing", async () => {
       MEMBER_KEY = null;
       const before = MODEL_CALLS.length;
-      expect(await call("POST", `/api/documents/${docId}/draft`, "owner", { mode: "model" })).toEqual({ status: 409, body: { error: NO_MODEL } });
+      expect(await call("POST", `/api/documents/${docId}/draft`, "owner", { mode: "model" })).toEqual({ status: 409, body: { error: NO_MODEL, code: "village.noModelConnectedHereWords" } });
       expect(MODEL_CALLS.length).toBe(before);
     });
 
@@ -447,7 +447,7 @@ describe.skipIf(!configured)("a member's notebook, the picks and the export", ()
       MEMBER_KEY = { provider: "anthropic", key: "sk-member-test" };
       await markDocumentShared(pool, docId, PEOPLE.owner.id);
       const before = MODEL_CALLS.length;
-      expect(await call("POST", `/api/documents/${docId}/draft`, "other", { mode: "model", consent: true })).toEqual({ status: 403, body: { error: MODEL_OWNER_ONLY } });
+      expect(await call("POST", `/api/documents/${docId}/draft`, "other", { mode: "model", consent: true })).toEqual({ status: 403, body: { error: MODEL_OWNER_ONLY, code: "village.onlyMemberWhoAddedDocumentSendModel" } });
       expect(MODEL_CALLS.length).toBe(before);
       // The splitter sends nothing anywhere, so any reader may use it.
       expect((await call("POST", `/api/documents/${docId}/draft`, "other", { mode: "words" })).status).toBe(200);
@@ -467,10 +467,10 @@ describe.skipIf(!configured)("a member's notebook, the picks and the export", ()
         // The caps are village dials, 6 an hour and 12 a day by default.
         expect(LIMIT_MAX.slice(-2)).toEqual([6, 12]);
         LIMITED.push("documents-model-draft-day:");
-        expect(await call("POST", `/api/documents/${docId}/draft`, "owner", { mode: "model", consent: true })).toEqual({ status: 429, body: { error: MODEL_DRAFTS_DAY_SPENT } });
+        expect(await call("POST", `/api/documents/${docId}/draft`, "owner", { mode: "model", consent: true })).toEqual({ status: 429, body: { error: MODEL_DRAFTS_DAY_SPENT, code: "village.askedModelLotDraftsToday" } });
         LIMITED.length = 0;
         LIMITED.push("documents-model-draft:");
-        expect(await call("POST", `/api/documents/${docId}/draft`, "owner", { mode: "model", consent: true })).toEqual({ status: 429, body: { error: MODEL_DRAFTS_HOUR_SPENT } });
+        expect(await call("POST", `/api/documents/${docId}/draft`, "owner", { mode: "model", consent: true })).toEqual({ status: 429, body: { error: MODEL_DRAFTS_HOUR_SPENT, code: "village.lotModelDraftsOneHour" } });
         expect(MODEL_CALLS.length).toBe(before + 1);
         // A member's own key pays its own allowance, so these caps are not asked.
         LIMITED.length = 0;
@@ -503,7 +503,7 @@ describe.skipIf(!configured)("a member's notebook, the picks and the export", ()
     it("keeps a member's own list, and the village's only under the story pen", async () => {
       expect((await call("POST", "/api/canvas/resource-picks", "owner", { resourceKey: "sociocracy-basics" })).status).toBe(201);
       expect((await call("POST", "/api/canvas/resource-picks", "owner", { resourceKey: "sociocracy-basics" })).body.added).toBe(false);
-      expect(await call("POST", "/api/canvas/resource-picks", "other", { resourceKey: "nvc-intro", forVillage: true })).toEqual({ status: 403, body: { error: VILLAGE_PICK_REFUSAL } });
+      expect(await call("POST", "/api/canvas/resource-picks", "other", { resourceKey: "nvc-intro", forVillage: true })).toEqual({ status: 403, body: { error: VILLAGE_PICK_REFUSAL, code: "village.villagesOwnPicksKeptWhoever" } });
       expect((await q("SELECT id FROM canvas_resource_picks WHERE user_id = '' AND resource_key = 'nvc-intro'"))).toHaveLength(0);
       expect((await call("POST", "/api/canvas/resource-picks", "teller", { resourceKey: "governance-canvas", forVillage: true })).status).toBe(201);
       expect((await call("GET", "/api/canvas/resource-picks", "owner")).body).toEqual({ village: ["governance-canvas"], mine: ["sociocracy-basics"] });

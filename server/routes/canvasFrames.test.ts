@@ -287,7 +287,7 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
   describe("who may read a block", () => {
     it("asks a visitor with no session to sign in, and tells an account the village has not admitted whose it is", async () => {
       expect(await block(null, "team")).toEqual({ status: 401, body: { error: "auth_required" } });
-      expect(await block("stranger", "team")).toEqual({ status: 403, body: { error: CANVAS_MEMBERS_ONLY } });
+      expect(await block("stranger", "team")).toEqual({ status: 403, body: { error: CANVAS_MEMBERS_ONLY, code: "common.canvasItsSeasonVillagesMembers" } });
       expect((await block("member", "vibes")).status).toBe(404);
     });
 
@@ -565,7 +565,7 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
       expect(card).toMatchObject({ target: "document", change: { documentId, title: "Circle notes" }, pen: { pen: "prose", youMayAdopt: true } });
       expect("servesPurpose" in card).toBe(false);
 
-      expect(await adopt("member", proposalId)).toEqual({ status: 403, body: { error: PEN_REFUSALS.prose } });
+      expect(await adopt("member", proposalId)).toEqual({ status: 403, body: { error: PEN_REFUSALS.prose, code: "canvas.adoptingCanvasWordsWhoeverHolds" } });
       expect(await sharedFlag(documentId)).toBe(0);
 
       const r = await adopt("teller", proposalId, "Useful for everyone.");
@@ -607,7 +607,7 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
       const p = (await propose("member", { blockId: "team", sectionId: "membership", body: "Two vouches, a shared meal, then a moon of visiting." })).body.proposal;
 
       const refused = await adopt("member", p.id);
-      expect(refused).toEqual({ status: 403, body: { error: PEN_REFUSALS.prose } });
+      expect(refused).toEqual({ status: 403, body: { error: PEN_REFUSALS.prose, code: "canvas.adoptingCanvasWordsWhoeverHolds" } });
       expect((await briefGet(pool, "membership", "admin"))?.body).toBe("Old words.");
 
       const r = await adopt("teller", p.id, "Agreed at the moon.");
@@ -633,7 +633,7 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
     it("an administrators' section: the story's holder is refused, an administrator adopts", async () => {
       const p = (await propose("member", { blockId: "legal", sectionId: "land", body: "The land is leased for ninety-nine years." })).body.proposal;
       expect(p.pen.pen).toBe("admin");
-      expect(await adopt("teller", p.id)).toEqual({ status: 403, body: { error: PEN_REFUSALS.admin } });
+      expect(await adopt("teller", p.id)).toEqual({ status: 403, body: { error: PEN_REFUSALS.admin, code: "canvas.sectionStaysAdministratorsUntilPower" } });
       expect((await adopt("admin", p.id)).status).toBe(200);
       expect((await briefGet(pool, "land", "admin"))?.body).toBe("The land is leased for ninety-nine years.");
     });
@@ -642,7 +642,7 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
       const statement = PURPOSE_EXAMPLE.replace("This village exists", "Our village exists");
       const p = (await propose("member", { blockId: "purpose", target: "purpose", body: statement })).body.proposal;
       expect(p.pen).toMatchObject({ pen: "purpose", how: "act", who: "founders" });
-      expect(await adopt("member", p.id)).toEqual({ status: 403, body: { error: PEN_REFUSALS.purpose } });
+      expect(await adopt("member", p.id)).toEqual({ status: 403, body: { error: PEN_REFUSALS.purpose, code: "canvas.foundersWritePurposeStatementUntil" } });
       expect((await adopt("teller", p.id)).status).toBe(403);
       expect((await governingPurpose(pool)).statement).toBe(PURPOSE_EXAMPLE);
       const r = await adopt("founder", p.id);
@@ -654,7 +654,7 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
       const p = (await propose("member", {
         blockId: "team", target: "setting", door: "dial:membership.vouches_required", change: { value: "4" }, body: "Four people should know a newcomer.",
       })).body.proposal;
-      expect(await adopt("member", p.id)).toEqual({ status: 403, body: { error: PEN_REFUSALS.dial } });
+      expect(await adopt("member", p.id)).toEqual({ status: 403, body: { error: PEN_REFUSALS.dial, code: "canvas.adoptingChangesOneVillagesDials" } });
       expect(numberVar("membership.vouches_required")).toBe(3);
       const r = await adopt("admin", p.id);
       expect(r.status).toBe(200);
@@ -698,7 +698,7 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
         change: { steps: ["Talk to the care holder first", "Meet with a facilitator"], intakeContactRole: "cf-care", coverRole: "cf-cover", replyHours: 48 },
         body: "Our own two steps, a care holder and a cover.",
       })).body.proposal;
-      expect(await adopt("teller", p.id)).toEqual({ status: 403, body: { error: PEN_REFUSALS.consequence } });
+      expect(await adopt("teller", p.id)).toEqual({ status: 403, body: { error: PEN_REFUSALS.consequence, code: "canvas.foundersAdoptBeforeGameStarts" } });
       const r = await adopt("admin", p.id);
       expect(r.status).toBe(200);
       await exitPolicyRepo().load();
@@ -804,7 +804,7 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
       const dial = (await propose("teller", {
         blockId: "team", target: "setting", door: "dial:membership.vouches_required", change: { value: "1" }, body: "One vouch is enough.",
       })).body.proposal;
-      expect(await decline("member", dial.id, "No.")).toEqual({ status: 403, body: { error: PEN_REFUSALS.dial } });
+      expect(await decline("member", dial.id, "No.")).toEqual({ status: 403, body: { error: PEN_REFUSALS.dial, code: "canvas.adoptingChangesOneVillagesDials" } });
       const withdrawn = await decline("teller", dial.id);
       expect(withdrawn.status).toBe(200);
       expect(withdrawn.body.proposal).toMatchObject({ status: "declined", outcome: { withdrawn: true } });
@@ -843,8 +843,8 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
       expect(bad.status).toBe(400);
       expect(bad.body.error).toMatch(/at least 8 words/);
 
-      expect(await adopt("member", p.id)).toEqual({ status: 403, body: { error: PEN_REFUSALS.consequence } });
-      expect(await adopt("teller", p.id)).toEqual({ status: 403, body: { error: PEN_REFUSALS.consequence } });
+      expect(await adopt("member", p.id)).toEqual({ status: 403, body: { error: PEN_REFUSALS.consequence, code: "canvas.foundersAdoptBeforeGameStarts" } });
+      expect(await adopt("teller", p.id)).toEqual({ status: 403, body: { error: PEN_REFUSALS.consequence, code: "canvas.foundersAdoptBeforeGameStarts" } });
       const adopted = await adopt("admin", p.id);
       expect(adopted.status, JSON.stringify(adopted.body)).toBe(200);
       expect(adopted.body.outcome).toMatchObject({ wrote: "exit-policy", door: "exit:closing", fields: ["closing"] });
@@ -921,7 +921,7 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
       expect((await seenBy("admin")).pen).toMatchObject({ pen: "dial", how: "ballot", youMayAdopt: false });
       expect((await seenBy("member")).pen).toMatchObject({ pen: "dial", how: "ballot", youMayAdopt: true });
       for (const as of ["teller", "admin"] as const) {
-        expect(await adopt(as, p.id)).toEqual({ status: 403, body: { error: FILED_BY_PROPOSER } });
+        expect(await adopt(as, p.id)).toEqual({ status: 403, body: { error: FILED_BY_PROPOSER, code: "canvas.gameStartedFiledProposalName" } });
         expect(await proposalsOpenedSince(pool, PEOPLE[as].id, new Date(0))).toBe(0);
       }
       expect((await seenBy("member")).status).toBe("open");
@@ -956,10 +956,10 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
         const asAdmin = (await block("admin", "legal")).body;
         expect(asAdmin.answer.sections.find((s: any) => s.id === "legal").readable).toBe(false);
         expect(asAdmin.proposals.map((x: any) => x.id)).not.toContain(p.id);
-        expect(await adopt("admin", p.id)).toEqual({ status: 403, body: { error: PEN_REFUSALS.admin } });
+        expect(await adopt("admin", p.id)).toEqual({ status: 403, body: { error: PEN_REFUSALS.admin, code: "canvas.sectionStaysAdministratorsUntilPower" } });
         expect(PEN_REFUSALS.admin).toContain("a power_grant vote gives brief.private to a role");
         // The story's holder is still refused there.
-        expect(await adopt("teller", p.id)).toEqual({ status: 403, body: { error: PEN_REFUSALS.admin } });
+        expect(await adopt("teller", p.id)).toEqual({ status: 403, body: { error: PEN_REFUSALS.admin, code: "canvas.sectionStaysAdministratorsUntilPower" } });
         const r = await adopt("member", p.id);
         expect(r.status, JSON.stringify(r.body)).toBe(200);
         expect((await briefGet(pool, "legal", "admin"))?.body).toBe("The trust holds the title, and the members hold the trust.");
@@ -978,7 +978,7 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
         change: { policyId: "own-words", statement: `${CLOSING_WORDS} And the orchard stays.` }, body: "Keep the orchard.",
       })).body.proposal;
       expect(p.pen).toMatchObject({ pen: "consequence", how: "ballot" });
-      expect(await adopt("admin", p.id)).toEqual({ status: 409, body: { error: CLOSING_DOOR_IS_THE_CLOSING_VOTE, door: CLOSING_CHANGE_DOOR } });
+      expect(await adopt("admin", p.id)).toEqual({ status: 409, body: { error: CLOSING_DOOR_IS_THE_CLOSING_VOTE, code: "canvas.gameStartedWhatClosingVillage", door: CLOSING_CHANGE_DOOR } });
       expect(CLOSING_DOOR_IS_THE_CLOSING_VOTE).toContain("closing policy vote");
       await exitPolicyRepo().load();
       expect(JSON.stringify((exitPolicyRepo().get() as any).closing ?? null)).toBe(before);
@@ -999,8 +999,8 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
         change: { replyHours: 24 }, body: "A day, not two.",
       })).body.proposal;
       expect(p.pen).toMatchObject({ pen: "consequence", how: "ballot", ballotBuilt: false, youMayAdopt: false });
-      expect(await adopt("admin", p.id)).toEqual({ status: 409, body: { error: CARE_DOOR_IS_THE_AGREEMENT_VOTE } });
-      expect(await adopt("member", p.id)).toEqual({ status: 409, body: { error: CARE_DOOR_IS_THE_AGREEMENT_VOTE } });
+      expect(await adopt("admin", p.id)).toEqual({ status: 409, body: { error: CARE_DOOR_IS_THE_AGREEMENT_VOTE, code: "canvas.gameStartedCareDoorChanges" } });
+      expect(await adopt("member", p.id)).toEqual({ status: 409, body: { error: CARE_DOOR_IS_THE_AGREEMENT_VOTE, code: "canvas.gameStartedCareDoorChanges" } });
       await exitPolicyRepo().load();
       expect((exitPolicyRepo().get() as any).restorative.replyHours).toBe(48);
       expect((await block("admin", "conflict")).body.proposals.map((x: any) => x.id)).toContain(p.id);
@@ -1023,7 +1023,7 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
       })).body.proposal;
       expect(p.pen).toMatchObject({ pen: "consequence", how: "ballot", ballotBuilt: true, youMayAdopt: true });
       expect((await block("admin", "team")).body.proposals.find((x: any) => x.id === p.id).pen).toMatchObject({ youMayAdopt: false });
-      expect(await adopt("admin", p.id)).toEqual({ status: 403, body: { error: FILED_BY_PROPOSER } });
+      expect(await adopt("admin", p.id)).toEqual({ status: 403, body: { error: FILED_BY_PROPOSER, code: "canvas.gameStartedFiledProposalName" } });
       const r = await adopt("member", p.id);
       expect(r.status, JSON.stringify(r.body)).toBe(200);
       expect(r.body.outcome).toMatchObject({ filed: "mechanics-proposal", status: "open" });
@@ -1082,7 +1082,7 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
         blockId: "power", target: "setting", door: "module:governance", change: { to: "public" }, servesPurpose: LINE, body: "Open governance to everyone.",
       })).body.proposal;
       expect(p.pen).toMatchObject({ pen: "module", how: "ballot", who: "any-member", ballotBuilt: true, youMayAdopt: true });
-      expect(await adopt("admin", p.id)).toEqual({ status: 403, body: { error: FILED_BY_PROPOSER } });
+      expect(await adopt("admin", p.id)).toEqual({ status: 403, body: { error: FILED_BY_PROPOSER, code: "canvas.gameStartedFiledProposalName" } });
       const r = await adopt("teller", p.id);
       expect(r.status, JSON.stringify(r.body)).toBe(200);
       const filed = await proposalById(pool, String(r.body.outcome.id));
@@ -1128,10 +1128,10 @@ describe.skipIf(!configured)("the canvas's five frames", () => {
       expect((await seen("member")).youMaySetAside).toBe(false);
       expect((await seen("switcher")).youMaySetAside).toBe(false);
       const setAside = (as: Who, note?: string) => call("POST", `/api/canvas/proposals/${p.id}/set-aside`, as, note ? { note } : {});
-      expect(await setAside("switcher", "Not now.")).toEqual({ status: 403, body: { error: SET_ASIDE_REFUSAL } });
-      expect(await setAside("member", "Not now.")).toEqual({ status: 409, body: { error: SET_ASIDE_OWN } });
-      expect(await setAside("teller")).toEqual({ status: 400, body: { error: SET_ASIDE_NEEDS_A_NOTE } });
-      expect(await setAside("teller", "x")).toEqual({ status: 400, body: { error: SET_ASIDE_NEEDS_A_NOTE } });
+      expect(await setAside("switcher", "Not now.")).toEqual({ status: 403, body: { error: SET_ASIDE_REFUSAL, code: "canvas.settingSuggestionAsideWhoeverHolds" } });
+      expect(await setAside("member", "Not now.")).toEqual({ status: 409, body: { error: SET_ASIDE_OWN, code: "canvas.ownSuggestionWithdrawInstead" } });
+      expect(await setAside("teller")).toEqual({ status: 400, body: { error: SET_ASIDE_NEEDS_A_NOTE, code: "canvas.saySentenceWhySetAside" } });
+      expect(await setAside("teller", "x")).toEqual({ status: 400, body: { error: SET_ASIDE_NEEDS_A_NOTE, code: "canvas.saySentenceWhySetAside" } });
       expect((await seen("teller")).status).toBe("open");
       expect(NOTICES.some((n) => n.dedupeKey === `canvas-proposal:${p.id}:set-aside`)).toBe(false);
 

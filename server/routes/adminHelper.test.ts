@@ -704,7 +704,7 @@ describe("the guide's dock", () => {
       const ticket = await drafted(s);
       for (const bad of [undefined, "", "not-a-ticket", `${ticket}x`, JSON.stringify(FAQ)]) {
         const out = await s.call("POST", "/api/admin/helper/file", { ticket: bad });
-        expect(out).toEqual({ status: 400, body: { error: GUIDE_FILING_WORDS.gone } });
+        expect(out).toEqual({ status: 400, body: { error: GUIDE_FILING_WORDS.gone, code: "admin.draftNoLongerHereAsk" } });
       }
       // Another admin cannot file a draft made for this one.
       const other = setup({ dock: true, user: "u-2" });

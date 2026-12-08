@@ -45,8 +45,8 @@ describe("what Scarlet may tell the asker", () => {
   });
 
   it("a desk that refuses the asker gives no count and no member's application", () => {
-    for (const status of [401, 403]) expect(guideApplicationsOf({ status, body: null }, members)).toEqual({ ok: false, error: GUIDE_APPLICATION_WORDS.refused });
-    expect(guideApplicationsOf({ status: 504, body: null }, members)).toEqual({ ok: false, error: GUIDE_APPLICATION_WORDS.failed });
+    for (const status of [401, 403]) expect(guideApplicationsOf({ status, body: null }, members)).toEqual({ ok: false, error: GUIDE_APPLICATION_WORDS.refused, code: "guide.doNotOpenApplicantProcess" });
+    expect(guideApplicationsOf({ status: 504, body: null }, members)).toEqual({ ok: false, error: GUIDE_APPLICATION_WORDS.failed, code: "common.applicationsCouldNotReadJust" });
   });
 
   it("lists what waits on the asker that the desk did not carry, apart from the board's total, stripped the same way", () => {
@@ -62,7 +62,7 @@ describe("what Scarlet may tell the asker", () => {
     expect(mine.total).toBe(0);
     expect(mine.members.applications).toEqual([]);
     expect(mine.waitingOnYou.total).toBe(2);
-    expect(guideApplicationsOf({ status: 403, body: null }, members, { status: 200, body: { openProposals: [] } })).toEqual({ ok: false, error: GUIDE_APPLICATION_WORDS.refused });
+    expect(guideApplicationsOf({ status: 403, body: null }, members, { status: 200, body: { openProposals: [] } })).toEqual({ ok: false, error: GUIDE_APPLICATION_WORDS.refused, code: "guide.doNotOpenApplicantProcess" });
   });
 
   it("reads exactly the Gate's three reads", async () => {

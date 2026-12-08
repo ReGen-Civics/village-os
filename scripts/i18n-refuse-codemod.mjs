@@ -453,7 +453,8 @@ export function scanSource(text, rel, opts = {}) {
       if (leaf.wordy && !allowed) return skip("value-may-be-english", prop, leaf.english);
     }
     if (names.includes("message") && kind !== "outcome") return skip("message-field", prop, english);
-    if (names.some((x) => x === "code" || x === "values" || x === "...")) return skip("code-field-present", prop, english);
+    // A spread may hold a `code`: only a person who read what it spreads (--allow-file) lets it stay beside the words.
+    if (names.some((x) => x === "code" || x === "values" || (x === "..." && !allowed))) return skip("code-field-present", prop, english);
     if (kind === "outcome" && typedCode(prop)) return skip("typed-code-collision", prop, english);
     const others = obj.properties.filter((p) => p !== prop);
     let extra = null;

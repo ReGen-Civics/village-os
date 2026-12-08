@@ -159,11 +159,11 @@ describe.skipIf(!configured)("ballots (MySQL)", () => {
 
     // Then they leave: a changed vote is refused with the sentence, on the roll or off it.
     const changed = await castVote(pool, id, "u-a", "no", "I changed my mind", left);
-    expect(changed).toEqual({ ok: false, error: LEFT_THE_VILLAGE_VOTE });
+    expect(changed).toEqual({ ok: false, error: LEFT_THE_VILLAGE_VOTE, code: "ballot.leftVillageCannotCastVote" });
     const offRoll = await castVote(pool, id, "u-nobody", "yes", undefined, left);
-    expect(offRoll).toEqual({ ok: false, error: LEFT_THE_VILLAGE_VOTE });
+    expect(offRoll).toEqual({ ok: false, error: LEFT_THE_VILLAGE_VOTE, code: "ballot.leftVillageCannotCastVote" });
     // An objection filed directly is the consent ballot's no, and is refused the same way.
-    expect(await fileObjection(pool, id, "u-a", "A risk I see", { leftTheVillage: true })).toEqual({ ok: false, error: LEFT_THE_VILLAGE_OBJECTION });
+    expect(await fileObjection(pool, id, "u-a", "A risk I see", { leftTheVillage: true })).toEqual({ ok: false, error: LEFT_THE_VILLAGE_OBJECTION, code: "ballot.leftVillageCannotFileObjection" });
 
     const [votes] = await pool.query<any[]>("SELECT user_id, choice FROM ballot_votes WHERE ballot_id = ?", [id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
     expect(votes, "the vote cast before leaving stands, unchanged").toEqual([{ user_id: "u-a", choice: "yes" }]);

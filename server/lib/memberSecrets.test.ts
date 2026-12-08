@@ -79,7 +79,7 @@ describe("absent key refuses, with the sentence (harm metric 6)", () => {
     let touched = 0;
     const pool = { query: async () => { touched += 1; return [[]]; } } as any;
     const r = await storeMemberKey(pool, "u-1", { provider: "anthropic", key: "sk-ant-example-0000" }, without, 0);
-    expect(r).toEqual({ ok: false, error: NO_MEMBER_SECRETS_KEY_SENTENCE });
+    expect(r).toEqual({ ok: false, error: NO_MEMBER_SECRETS_KEY_SENTENCE, code: "common.deploymentNoMemberSecretsKey" });
     expect(touched).toBe(0);
     expect(NO_MEMBER_SECRETS_KEY_SENTENCE).toBe("this deployment has no member-secrets key; ask your operator");
   });

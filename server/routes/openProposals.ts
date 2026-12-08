@@ -677,7 +677,7 @@ export function register(app: Express, deps: Deps): void {
         if (!isPartKind(kind) || !file) return void (field === "voice" ? refuse(res, 400, "common.couldntReadOneRecordingsRecord", VOICE_WORDS.wrongType, undefined, { field }) : refuse(res, 400, "common.couldntReadOneThoseFiles", ATTACHMENT_WORDS.fileUnreadable, undefined, { field }));
         const one = [{ originalname: file.originalname, path: file.path, size: file.size }];
         const checked = kind === "files" ? await checkProposalFiles(one) : kind === "voice" ? await checkVoiceNotes(one) : await checkVoiceClips(one);
-        if (!checked.ok) return void res.status(checked.error === ATTACHMENT_WORDS.fileTooBig || checked.error === VOICE_WORDS.tooBig ? 413 : 400).json({ error: checked.error, field });
+        if (!checked.ok) return void refuseWith(res, checked.error === ATTACHMENT_WORDS.fileTooBig || checked.error === VOICE_WORDS.tooBig ? 413 : 400, checked, { field });
         const id = await stagePart(incoming, file, kind);
         res.json({ id, size: file.size });
       } catch (e) {

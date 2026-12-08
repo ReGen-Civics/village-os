@@ -67,7 +67,7 @@ describe.skipIf(!configured)("a checklist answer and the launch close", () => {
     await confirmManual(pool, MANUAL, "usr-founder", true);
     await recordLaunchCarried(pool, { ballotId: "bal-launch", closedBy: "usr-closer" });
     const r = await confirmManual(pool, MANUAL, "usr-founder", false);
-    expect(r).toEqual({ ok: false, error: LAUNCHED_CONFIRM_REFUSAL });
+    expect(r).toEqual({ ok: false, error: LAUNCHED_CONFIRM_REFUSAL, code: "launch.villageAlreadyLaunchedLaunchChecklist" });
     expect(await launchedByBallotIdOf(pool)).toBe("bal-launch");
     expect((await doc()).manualConfirms[MANUAL].by, "the record of the answer stays").toBe("usr-founder");
   });
@@ -89,7 +89,7 @@ describe.skipIf(!configured)("a checklist answer and the launch close", () => {
     }) as mysql.Pool;
     const r = await confirmManual(racing, MANUAL, "usr-founder", true);
     expect(fired).toBe(true);
-    expect(r).toEqual({ ok: false, error: LAUNCHED_CONFIRM_REFUSAL });
+    expect(r).toEqual({ ok: false, error: LAUNCHED_CONFIRM_REFUSAL, code: "launch.villageAlreadyLaunchedLaunchChecklist" });
     expect(await launchedAtOf(pool)).not.toBeNull();
     expect(await launchedByBallotIdOf(pool)).toBe("bal-launch");
   });

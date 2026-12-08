@@ -148,7 +148,7 @@ describe.skipIf(!configured)("an erased member's invitation links", () => {
     for (const l of [open, late!]) {
       expect((await row(l.id)).revoked_at, `link ${l.id} is withdrawn`).not.toBeNull();
       expect(inviteStanding((await inviteByHash(pool, hashInviteToken(l.token)))!)).toBe("revoked");
-      expect(await door().resolve(l.token)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked });
+      expect(await door().resolve(l.token)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked, code: "invite.invitationWithdrawnAskPersonWho" });
     }
     // A used link made an account. It is the record of that, and the sweep leaves it alone.
     expect(await row(used.id)).toEqual(usedBefore);
@@ -207,7 +207,7 @@ describe.skipIf(!configured)("an erased member's invitation links", () => {
     expect(after.revoked_at, "the refused link is withdrawn, as the sweep withdraws it").not.toBeNull();
     // So a sweep that resumes later has nothing left to withdraw, and the link stays shut.
     expect(await revokeOpenInvitesOf(pool, gone.id)).toBe(0);
-    expect(await door().resolve(taken.token)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked });
+    expect(await door().resolve(taken.token)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked, code: "invite.invitationWithdrawnAskPersonWho" });
 
     // A maker with no user row at all is refused the same way.
     const orphan = await link("inv-er-claim-nobody");
@@ -247,12 +247,12 @@ describe.skipIf(!configured)("an erased member's invitation links", () => {
     expect(inviteStanding((await inviteByHash(pool, hashInviteToken(pending.token)))!)).toBe("open");
 
     const refused = await door().resolve(pending.token);
-    expect(refused).toEqual({ ok: false, error: INVITE_REFUSALS.revoked });
+    expect(refused).toEqual({ ok: false, error: INVITE_REFUSALS.revoked, code: "invite.invitationWithdrawnAskPersonWho" });
     expect(JSON.stringify(refused)).not.toContain("departed");
 
     // A maker with no user row at all is refused the same way.
     const orphan = await link("inv-er-nobody");
-    expect(await door().resolve(orphan.token)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked });
+    expect(await door().resolve(orphan.token)).toEqual({ ok: false, error: INVITE_REFUSALS.revoked, code: "invite.invitationWithdrawnAskPersonWho" });
   });
 
   it("records no arrival vouch from a tombstone, and records one from a member who stays", async () => {
