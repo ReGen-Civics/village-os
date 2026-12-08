@@ -1,0 +1,83 @@
+/**
+ * The words of the "agent" family of the server's refusals (client/src/lib/serverWords/words.ts merges every family).
+ * One message per code; the server's `refuse(...)` call names the code and carries the same English, and
+ * serverWords.test.ts fails when the two differ. Appended by scripts/i18n-refuse-codemod.mjs; the English is edited
+ * together with the server call, never alone.
+ */
+// A value import of the runtime: precompileEnglish compiles the messages of a file that imports it, and skips one that
+// only has the type (words.ts says the same). "compiledBy" is what keeps the import a value; nothing reads it.
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+
+export const compiledBy = i18n;
+
+export const words: Readonly<Record<string, MessageDescriptor>> = {
+  "agent.accountHoldsRolePowerAgent": msg({ message: "This account holds a role or a power. An agent account holds neither, so end them first.", context: "server message: agent accounts" }),
+  "agent.actionAcceptDiscard": msg({ message: "action is accept or discard.", context: "server message: agent mcp proposals" }),
+  "agent.actionOne": msg({ message: "action is one of {BOARD_ACTIONS}.", context: "server message: agent mcp" }),
+  "agent.adminToolNotOpenServer": msg({ message: "The admin tool is not open on this server.", context: "server message: agent mcp" }),
+  "agent.agendaLibraryNotOpenHere": msg({ message: "The agenda library is not open here: the sessions module is off in this village.", context: "server message: agent mcp" }),
+  "agent.answerOne": msg({ message: "answer is one of {CONSENT_ANSWERS}.", context: "server message: agent mcp consent" }),
+  "agent.circleidCircleSIdGet": msg({ message: "circleId is a circle's id, from get_roles.", context: "server message: agent mcp" }),
+  "agent.connectorDidNotRegisterReturn": msg({ message: "This connector did not register that return address.", context: "server message: agent oauth" }),
+  "agent.connectorNotRegisteredHere": msg({ message: "This connector is not registered here.", context: "server message: agent oauth" }),
+  "agent.consentBetweenMeetingsNotOpen": msg({ message: "Consent between meetings is not open here: the governance module is off in this village.", context: "server message: agent mcp consent" }),
+  "agent.conversationsNotOpenVillageYet": msg({ message: "Conversations are not open in this village yet.", context: "server message: agent mcp tier b" }),
+  "agent.dueonRealDayYyyyMm": msg({ message: "dueOn is a real day as YYYY-MM-DD.", context: "server message: agent mcp" }),
+  "agent.eachIdAgendaItemS": msg({ message: "Each id is an agenda item's number, from library.items.", context: "server message: agent mcp" }),
+  "agent.fiveTestDeliveriesHourPlenty": msg({ message: "Five test deliveries an hour is plenty", context: "server message: agent" }),
+  "agent.giveItemTitle": msg({ message: "Give the item a title.", context: "server message: agent mcp" }),
+  "agent.giveTokenNameTellApart": msg({ message: "Give this token a name so you can tell it apart later", context: "server message: agent tokens" }),
+  "agent.giveUrlAgentListens": msg({ message: "Give the URL your agent listens on", context: "server message: agent inbox" }),
+  "agent.keepCommentCharacters": msg({ message: "Keep the comment to {COMMENT_MAX} characters.", context: "server message: agent mcp consent" }),
+  "agent.keepNoteCharacters": msg({ message: "Keep the note to {note} characters.", context: "server message: agent mcp" }),
+  "agent.keepNoteUnderCharacters": msg({ message: "Keep the note under {ABOUT_MAX_CHARS} characters", context: "server message: agent profile" }),
+  "agent.liveViewAdminTokenCarries": msg({ message: "A live.view.admin token carries that scope alone. Make a second token for anything else", context: "server message: agent tokens" }),
+  "agent.liveViewTokenCarriesScope": msg({ message: "A live.view token carries that scope alone. Make a second token for anything else", context: "server message: agent tokens" }),
+  "agent.markAnotherAccountNeverOwn": msg({ message: "Mark another account, never your own.", context: "server message: agent accounts" }),
+  "agent.nameActionActionid": msg({ message: "Name the action: actionId.", context: "server message: agent mcp" }),
+  "agent.nameBatchBatchidItsCode": msg({ message: "Name a batch (batchId, or its code such as B-66) or the changes (itemIds).", context: "server message: agent mcp proposals" }),
+  "agent.nameChangesPutAsideIds": msg({ message: "Name the changes to put aside: ids or codes, from read_proposal_queue.", context: "server message: agent mcp proposals" }),
+  "agent.nameItemItemidWhatChanges": msg({ message: "Name the item (itemId) and what changes (fields).", context: "server message: agent mcp" }),
+  "agent.nameItemsItemidsLibraryItems": msg({ message: "Name the items: itemIds, from library.items on GET /api/sessions.", context: "server message: agent mcp" }),
+  "agent.nameLiveRoleStandingExample": msg({ message: "Name a live role. A standing example or a retired role cannot carry full access.", context: "server message: agent accounts" }),
+  "agent.nameMoonCycleidGoals": msg({ message: "Name the moon (cycleId) and the goals.", context: "server message: agent mcp" }),
+  "agent.namePathItemPathidItemkey": msg({ message: "Name the path and the item: pathId and itemKey, from the read.", context: "server message: agent mcp tier b" }),
+  "agent.nameRoleRoleidOneRoles": msg({ message: "Name the role: roleId, one of the roles listed here.", context: "server message: agent mcp" }),
+  "agent.nameTaskTaskidGetMy": msg({ message: "Name the task: taskId, from get_my_moon.", context: "server message: agent mcp" }),
+  "agent.noneTheseItemHolderMay": msg({ message: "None of these is an item the holder may withdraw, so nothing would be withdrawn.", context: "server message: agent mcp" }),
+  "agent.noneTheseYoursWaitingNothing": msg({ message: "None of these is yours and waiting, so nothing would be put aside. A person puts aside the others on the review page.", context: "server message: agent mcp proposals" }),
+  "agent.notRouteToolMayCall": msg({ message: "not a route a tool may call", context: "server message: agent mcp" }),
+  "agent.nothingWithdrawn": msg({ message: "Nothing was withdrawn.", context: "server message: agent mcp" }),
+  "agent.onlyAdminGiveTokenAdmin": msg({ message: "Only an admin can give a token the admin scope", context: "server message: agent tokens" }),
+  "agent.onlyAdminWhoseRoleCarries": msg({ message: "Only an admin whose role carries the live view for QA can make a live.view.admin token", context: "server message: agent tokens" }),
+  "agent.onlyMemberWhoseRoleCarries": msg({ message: "Only a member whose role carries the live view for QA can make a live.view token", context: "server message: agent tokens" }),
+  "agent.onlySeraSAgentAccount": msg({ message: "Only Sera's agent account can hold the sera.undoable scope", context: "server message: agent tokens" }),
+  "agent.personAcceptsReviewPageAdmin": msg({ message: "{notOn} A person accepts on the review page, /admin/proposals.", context: "server message: agent mcp proposals" }),
+  "agent.pickLeastOneScope": msg({ message: "Pick at least one scope", context: "server message: agent tokens" }),
+  "agent.pickLeastOneThingConnector": msg({ message: "Pick at least one thing the connector may do.", context: "server message: agent oauth" }),
+  "agent.postingIntentsNotOpenDeployment": msg({ message: "Posting intents is not open on this deployment yet", context: "server message: agent tokens" }),
+  "agent.proposalNotAgentS": msg({ message: "This proposal is not an agent's.", context: "server message: agent role proposals" }),
+  "agent.proposalidProposalSIdList": msg({ message: "proposalId is a proposal's id, from list_my_consent_asks.", context: "server message: agent mcp consent" }),
+  "agent.recordChangeCouldNotKept": msg({ message: "The record of this change could not be kept, so nothing was written. Try again in a moment.", context: "server message: agent mcp" }),
+  "agent.roleNotOneTaskGo": msg({ message: "That role is not one a task can go to now. Pick one listed here.", context: "server message: agent mcp" }),
+  "agent.roleidRoleSId": msg({ message: "roleId is a role's id.", context: "server message: agent mcp" }),
+  "agent.sayWhatDoesOnePlain": msg({ message: "Say what this does in one plain sentence, naming the people and roles, in summary or, if your connector has no summary argument yet, in body.summary. The person sees it before they approve.", context: "server message: agent mcp" }),
+  "agent.sayWhatTaskTitle": msg({ message: "Say what the task is: a title.", context: "server message: agent mcp" }),
+  "agent.sayWhatTrueInstead": msg({ message: "Say what is true instead", context: "server message: agent profile" }),
+  "agent.sendRoleidRoleSId": msg({ message: "Send roleId: a role's id, or null to turn full access off.", context: "server message: agent accounts" }),
+  "agent.sendTrueOpenReadsFalse": msg({ message: "Send on: true to open reads, or on: false to close them.", context: "server message: agent accounts" }),
+  "agent.seraSToolsNotOpen": msg({ message: "Sera's tools are not open on this server.", context: "server message: agent mcp" }),
+  "agent.stopTrueFalse": msg({ message: "stop is true or false.", context: "server message: agent accounts" }),
+  "agent.taskNotHanded": msg({ message: "The task was not handed on. {listOff}", context: "server message: agent mcp" }),
+  "agent.taskNotHolderSBoard": msg({ message: "That task is not on the holder's board.", context: "server message: agent mcp" }),
+  "agent.tasksCannotHandedHere": msg({ message: "Tasks cannot be handed on from here. {listOff}", context: "server message: agent mcp" }),
+  "agent.tierMustPrivateAssistantMembers": msg({ message: "The tier must be private, assistant, or members", context: "server message: agent profile" }),
+  "agent.tokenDidNotSave": msg({ message: "The token did not save", context: "server message: agent tokens" }),
+  "agent.tooManySignInsHour": msg({ message: "Too many sign-ins this hour. Wait a while.", context: "server message: agent oauth" }),
+  "agent.unknownDraftKind": msg({ message: "Unknown draft kind", context: "server message: agent" }),
+  "agent.unknownScope": msg({ message: "Unknown scope: {slice}", context: "server message: agent tokens" }),
+  "agent.upItemsOnce": msg({ message: "Up to {WITHDRAW_MAX} items at once.", context: "server message: agent mcp" }),
+  "agent.urlNotReachableHereMust": msg({ message: "That URL is not reachable from here. It must be a public https host", context: "server message: agent inbox" }),
+  "agent.whichAccount": msg({ message: "Which account?", context: "server message: agent accounts" }),
+};

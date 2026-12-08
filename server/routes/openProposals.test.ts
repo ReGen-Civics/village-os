@@ -312,6 +312,27 @@ describe.skipIf(!configured)("open role proposals, the intake, on a real schema"
       expect((await call("GET", `/api/open-proposals/form?link=${encodeURIComponent(token)}`)).body.open).toBe(false);
       expect((await call("GET", "/api/open-proposals/form?link=not-a-real-link")).body.open).toBe(false);
     });
+
+    it("a plain visit opens only while governance is public, and a link an admin made still opens it at members and preview (the lead, 7 Dec 2026)", async () => {
+      state.viewer = ADMIN;
+      const made = await call("POST", "/api/admin/open-proposals/links", { label: "TEST one person" });
+      expect(made.status).toBe(200);
+      const token = decodeURIComponent(made.body.url.split("/propose-a-role/")[1]);
+      state.viewer = null;
+
+      for (const lifecycle of ["members", "preview"] as const) {
+        state.governance = lifecycle;
+        expect((await call("GET", "/api/open-proposals/form")).body, `a plain visit at ${lifecycle}`).toEqual({ open: false, message: OPEN_WORDS.closed });
+        expect((await call("POST", "/api/open-proposals", proposal())).status, `a plain post at ${lifecycle}`).toBe(403);
+        expect((await call("GET", `/api/open-proposals/form?link=${encodeURIComponent(token)}`)).body.open, `the made link at ${lifecycle}`).toBe(true);
+      }
+
+      state.governance = "public";
+      expect((await call("GET", "/api/open-proposals/form")).body.open).toBe(true);
+      state.governance = "off";
+      expect((await call("GET", `/api/open-proposals/form?link=${encodeURIComponent(token)}`)).body.open, "off closes even the made link").toBe(false);
+      state.governance = "public";
+    });
   });
 
   describe("the founding-team application (Phase A, 11 Nov 2026)", () => {

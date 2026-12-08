@@ -99,6 +99,7 @@ import {
   type OrgRedemptionRow,
 } from "../repos/orgRedemptions";
 import { operatesOrg } from "./orgAccounts";
+import { refusalWords } from "./refuse";
 
 // ── The dials ───────────────────────────────────────────────────────────────
 
@@ -325,7 +326,7 @@ export async function requestOrgRedemption(pool: Pool, input: OrgRedeemInput): P
     }
   }
   const row = await orgRedemptionRow(pool, id);
-  if (!row) return { ok: false, status: 500, error: "The redemption was written and could not be read back" };
+  if (!row) return { ok: false, status: 500, ...refusalWords("org.redemptionWrittenCouldNotRead", "The redemption was written and could not be read back") };
   return { ok: true, row };
 }
 
@@ -366,7 +367,7 @@ export type OrgDecideOutcome = { ok: true; row: OrgRedemptionRow } | { ok: false
  */
 export async function decideOrgRedemption(pool: Pool, input: OrgDecideInput): Promise<OrgDecideOutcome> {
   const row = await orgRedemptionRow(pool, input.id);
-  if (!row) return { ok: false, status: 404, error: "No such redemption" };
+  if (!row) return { ok: false, status: 404, ...refusalWords("org.noSuchRedemption", "No such redemption") };
   const moved = orgRedemptionMoveRefusal(row.state as OrgRedemptionState, input.to);
   if (moved) return { ok: false, status: 409, error: moved };
   const runsIt = await operatesOrg(pool, input.actorUserId, row.orgRoleId);
@@ -389,7 +390,7 @@ export async function decideOrgRedemption(pool: Pool, input: OrgDecideInput): Pr
     }
   }
   if (input.to === "cancelled") {
-    if (!runsIt && !asked) return { ok: false, status: 403, error: "Only the people who run this venture can cancel its redemption" };
+    if (!runsIt && !asked) return { ok: false, status: 403, ...refusalWords("org.onlyPeopleWhoRunVenture", "Only the people who run this venture can cancel its redemption") };
   } else {
     const refusal = orgDecideRefusal({
       to: input.to,
@@ -419,7 +420,7 @@ export async function decideOrgRedemption(pool: Pool, input: OrgDecideInput): Pr
       });
       if (!won) {
         await conn.rollback();
-        return { ok: false, status: 409, error: "This redemption has just been decided by somebody else" };
+        return { ok: false, status: 409, ...refusalWords("common.redemptionJustBeenDecidedSomebody", "This redemption has just been decided by somebody else") };
       }
       const posted = burns
         ? await postTransferOn(conn, {
@@ -458,7 +459,7 @@ export async function decideOrgRedemption(pool: Pool, input: OrgDecideInput): Pr
     }
   }
   const after = await orgRedemptionRow(pool, row.id);
-  return after ? { ok: true, row: after } : { ok: false, status: 500, error: "The decision was written and could not be read back" };
+  return after ? { ok: true, row: after } : { ok: false, status: 500, ...refusalWords("org.decisionWrittenCouldNotRead", "The decision was written and could not be read back") };
 }
 
 // ── Reading ─────────────────────────────────────────────────────────────────

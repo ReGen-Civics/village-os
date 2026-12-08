@@ -49,18 +49,18 @@
  * No route in this file calls `publishDraft`, writes `org_roles`, or writes
  * `org_role_assignments`. Accepting produces a draft and stops.
  *
- * That is not tidiness, it is where a governance line falls. Under the model
- * landing in this release, every change to the live Game after the Birthing is
- * a proposal with a veto window, and roles and seats are Game changes.
- * Accepting INTO a draft is a capability holder's act and stays here.
- * PUBLISHING a draft into the live chart once `readGameStart().started` is
- * true has to go through the proposal path, and the direct route has to
- * refuse and redirect the way `PATCH /api/admin/economy/rules/:id` already
- * does after launch.
+ * That boundary is where a governance line falls. Accepting INTO a draft is
+ * an intake moderator's act and stays here. PUBLISHING a draft is a separate
+ * act with exactly three doors (server/lib/orgDraftDecide.ts): a live holder
+ * of `org.decide` publishes it straight onto the chart, with no window (the
+ * founder's ruling of 2026-09-14); an admin publishes it before a launch vote
+ * has carried; or anybody with standing puts it to the village, which opens
+ * an `org_draft` ballot. Each door asks the gate and refuses an agent
+ * (server/lib/publishIsAPerson.ts).
  *
- * So: if a later change adds a publish call to this file, it needs that
- * launch-state refusal in the same commit. A quest is a different matter and
- * needs none of this, because a quest is activity rather than structure.
+ * So: a later change that adds a publish call to this file goes through one
+ * of those doors, never around them. A quest is a different matter and needs
+ * none of this, because a quest is activity rather than structure.
  *
  * ── EDIT BEFORE ACCEPT IS THE CENTRE OF THIS, NOT A CONVENIENCE ──────────
  *
@@ -113,6 +113,7 @@ import { defaultDisplayCurrency } from "../../shared/money";
 import { readWorkValueInput } from "../../shared/workValue";
 import { register as registerStructureReview } from "./structureReview";
 import { archivedRefusal, circleIdFor, proposedCircleName, seatIdFor } from "../../shared/structurePlan";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -609,7 +610,7 @@ export function register(app: Express, deps: Deps): void {
     const actor = await actorId(req);
     if (!actor) return res.status(401).json({ error: "auth_required", message: "Accepting a proposal needs a named person" });
     const proposal = await proposalById(getPool(), String(req.params.id));
-    if (!proposal) return res.status(404).json({ error: "No such proposal" });
+    if (!proposal) return refuse(res, 404, "review.noSuchProposal", "No such proposal");
     if (proposal.status !== "proposed") {
       return res.status(409).json({ error: `That proposal was already ${proposal.status}` });
     }
@@ -641,7 +642,7 @@ export function register(app: Express, deps: Deps): void {
       // outside service cannot get from anywhere else.
       note: String(req.body?.note ?? "").slice(0, 2000),
     });
-    if (!ok) return res.status(409).json({ error: "That proposal was already decided" });
+    if (!ok) return refuse(res, 409, "review.proposalAlreadyDecided", "That proposal was already decided");
     res.json({ success: true });
   });
 
@@ -729,7 +730,7 @@ export function register(app: Express, deps: Deps): void {
     if (!actor) return res.status(401).json({ error: "auth_required", message: "Accepting a batch needs a named person" });
     const batchId = String(req.params.batchId);
     const rows = (await proposalsInBatch(getPool(), batchId)).filter((p) => p.status === "proposed");
-    if (!rows.length) return res.status(404).json({ error: "Nothing in that batch is waiting for a decision" });
+    if (!rows.length) return refuse(res, 404, "common.nothingBatchWaitingDecision", "Nothing in that batch is waiting for a decision");
 
     // Per-item edits, keyed by proposal id. An item the steward did not touch
     // is accepted exactly as it arrived.
@@ -780,7 +781,7 @@ export function register(app: Express, deps: Deps): void {
     if (!actor) return res.status(401).json({ error: "auth_required", message: "Putting a quest on the board needs a named person" });
     const rules = await questPayRules(getPool());
     const typed = readWorkValueInput(req.body?.reward ?? {}, (slug) => payLineProblem(rules, slug));
-    if (!typed.ok) return res.status(400).json({ error: typed.error });
+    if (!typed.ok) return refuseWith(res, 400, typed);
     const reward: HumanReward = {
       valueMinor: typed.valueMinor ?? null,
       valueCurrency: defaultDisplayCurrency({ fiatCurrency: projectCurrency() }),
@@ -811,7 +812,7 @@ export function register(app: Express, deps: Deps): void {
       decidedBy: actor,
       note: String(req.body?.note ?? "").slice(0, 2000),
     }, notify); // and hears the no, with the steward's reason when one was typed
-    if (!ok) return res.status(409).json({ error: "That proposal was already decided" });
+    if (!ok) return refuse(res, 409, "review.proposalAlreadyDecided", "That proposal was already decided");
     res.json({ success: true });
   });
 }

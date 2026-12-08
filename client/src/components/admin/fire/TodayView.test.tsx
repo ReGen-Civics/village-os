@@ -157,9 +157,10 @@ describe("the Fire as one list (6B step 5)", () => {
     expect(container.querySelector('[data-fire-chip="due"]')?.getAttribute("aria-pressed")).toBe("true");
     expect(Array.from(container.querySelectorAll("[data-fire-band] [data-fire-row]")).map((e) => e.getAttribute("data-fire-row"))).toEqual(["approval:2"]);
     expect(container.querySelector("[data-fire-next]")).toBeNull();
-    // The rooms open the Fire's own views.
-    fireEvent.click(container.querySelector('[data-fire-room="held"]')!);
-    expect(views).toEqual(["held"]);
+    // The rooms open the Fire's own views. Held is not one of them any more: it retired into the approvals desk (8 Dec 2026).
+    expect(container.querySelector('[data-fire-room="held"]')).toBeNull();
+    fireEvent.click(container.querySelector('[data-fire-room="batches"]')!);
+    expect(views).toEqual(["batches"]);
   });
 });
 

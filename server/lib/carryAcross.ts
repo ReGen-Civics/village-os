@@ -44,6 +44,7 @@ import {
 import { proposalsInBatch } from "./externalProposals";
 import { liveSeatingIn, lockSeating } from "../repos/carryAcross";
 import type { RepoCircle } from "./structureReview";
+import { refusalWords } from "./refuse";
 
 const truthy = (v: unknown): boolean => v === true || v === 1 || v === "1";
 
@@ -179,11 +180,11 @@ export async function carryOne(
 ): Promise<MoveOutcome> {
   const draft = await getDraft(pool, input.draftId);
   if (!draft || draft.status !== "published") {
-    return { ok: false, status: 409, error: "This structure is not live yet. Publish it first." };
+    return { ok: false, status: 409, ...refusalWords("carry.structureNotLiveYetPublish", "This structure is not live yet. Publish it first.") };
   }
   const plan = await planFor(pool, input.circles, draft, input.personOf);
   const target = plan.newSeats.find((s) => s.id === input.toSeatId);
-  if (!target) return { ok: false, status: 409, error: "That role is not part of the new chart." };
+  if (!target) return { ok: false, status: 409, ...refusalWords("carry.roleNotPartNewChart", "That role is not part of the new chart.") };
   const roles = await listOrgRoles(pool);
   const seat = roles.find((r) => r.id === input.toSeatId)!;
 
@@ -193,18 +194,18 @@ export async function carryOne(
     const row = await lockSeating(conn, input.seatingId);
     if (!row || row.isExample) {
       await conn.rollback();
-      return { ok: false, status: 404, error: "That seating is not on the chart." };
+      return { ok: false, status: 404, ...refusalWords("carry.seatingNotChart", "That seating is not on the chart.") };
     }
     if (row.ended) {
       // Asked again after it worked: the person already sits in the new seat.
       const there = await liveSeatingIn(conn, input.toSeatId, row.holderKey);
       await conn.rollback();
       if (there) return { ok: true, already: true, assignmentId: null, userId: row.userId, seatName: seat.name, seatAim: seat.aim };
-      return { ok: false, status: 409, error: "That seating has already ended." };
+      return { ok: false, status: 409, ...refusalWords("carry.seatingAlreadyEnded", "That seating has already ended.") };
     }
     if (!plan.rows.some((r) => r.seatingId === row.id)) {
       await conn.rollback();
-      return { ok: false, status: 409, error: "This person already sits on the new chart." };
+      return { ok: false, status: 409, ...refusalWords("carry.personAlreadySitsNewChart", "This person already sits on the new chart.") };
     }
     // The season's term, the same rule the seating door uses when no date is asked.
     const term = resolveSeatTerm({ requestedEndsOn: null, calendar: input.calendar, capAtSeasonEnd: false, now: input.now });
@@ -233,7 +234,7 @@ export async function carryOne(
     }
     if (!(await endSeating(conn, row.id, "Carried across to the new chart"))) {
       await conn.rollback();
-      return { ok: false, status: 409, error: "That seating changed while this was being saved. Read the list again." };
+      return { ok: false, status: 409, ...refusalWords("carry.seatingChangedWhileBeingSaved", "That seating changed while this was being saved. Read the list again.") };
     }
     await conn.commit();
     return { ok: true, already: false, assignmentId, userId: row.isAgent ? null : row.userId, seatName: seat.name, seatAim: seat.aim };
@@ -268,7 +269,7 @@ export async function retireEmptyOldChart(
 ): Promise<RetireOutcome> {
   const draft = await getDraft(pool, input.draftId);
   if (!draft || draft.status !== "published") {
-    return { ok: false, status: 409, error: "This structure is not live yet. Publish it first." };
+    return { ok: false, status: 409, ...refusalWords("carry.structureNotLiveYetPublish", "This structure is not live yet. Publish it first.") };
   }
   const open = await retireDraftFor(pool, input.draftId);
   if (open && open.status === "open") {
@@ -285,7 +286,7 @@ export async function retireEmptyOldChart(
   }
   const plan = await planFor(pool, input.circles, draft, input.personOf);
   const changes = retireChanges(plan.retire, input.actor, input.draftId);
-  if (!changes.length) return { ok: false, status: 409, error: "Nothing on the old chart is empty yet." };
+  if (!changes.length) return { ok: false, status: 409, ...refusalWords("carry.nothingOldChartEmptyYet", "Nothing on the old chart is empty yet.") };
   const title = "Retire the empty old chart";
 
   if (input.dryRun) {

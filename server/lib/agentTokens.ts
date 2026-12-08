@@ -34,6 +34,7 @@ import { removeMemberKey } from "./memberSecrets";
 import { insertNotification } from "./notify";
 import { stopAddress } from "./sessionCalendar";
 import { whileSessionHolds } from "./sessionHold";
+import { refusalWords } from "./refuse";
 
 /*
  * The session lock and the tombstone test live in server/lib/sessionHold.ts,
@@ -158,22 +159,22 @@ export function isAgentBearer(header: string | undefined): boolean {
 
 /** The scope list a member asked for, or a sentence saying why not. */
 export function cleanScopes(raw: unknown, opts: { intentsAllowed: boolean; adminAllowed?: boolean; seraAllowed?: boolean; liveViewAllowed?: boolean; liveViewAdminAllowed?: boolean }): { ok: true; scopes: AgentScope[] } | { ok: false; error: string } {
-  if (!Array.isArray(raw) || raw.length === 0) return { ok: false, error: "Pick at least one scope" };
+  if (!Array.isArray(raw) || raw.length === 0) return { ok: false, ...refusalWords("agent.pickLeastOneScope", "Pick at least one scope") };
   const seen = new Set<string>();
   const scopes: AgentScope[] = [];
   for (const s of raw) {
     const v = String(s);
-    if (!(AGENT_SCOPES as readonly string[]).includes(v)) return { ok: false, error: `Unknown scope: ${v.slice(0, 40)}` };
-    if (v === "intents.write" && !opts.intentsAllowed) return { ok: false, error: "Posting intents is not open on this deployment yet" };
-    if (v === "admin" && !opts.adminAllowed) return { ok: false, error: "Only an admin can give a token the admin scope" };
-    if (v === "sera.undoable" && !opts.seraAllowed) return { ok: false, error: "Only Sera's agent account can hold the sera.undoable scope" };
-    if (v === LIVE_VIEW_SCOPE && !opts.liveViewAllowed) return { ok: false, error: "Only a member whose role carries the live view for QA can make a live.view token" };
-    if (v === LIVE_VIEW_ADMIN_SCOPE && !opts.liveViewAdminAllowed) return { ok: false, error: "Only an admin whose role carries the live view for QA can make a live.view.admin token" };
+    if (!(AGENT_SCOPES as readonly string[]).includes(v)) return { ok: false, ...refusalWords("agent.unknownScope", "Unknown scope: {slice}", { slice: v.slice(0, 40) }) };
+    if (v === "intents.write" && !opts.intentsAllowed) return { ok: false, ...refusalWords("agent.postingIntentsNotOpenDeployment", "Posting intents is not open on this deployment yet") };
+    if (v === "admin" && !opts.adminAllowed) return { ok: false, ...refusalWords("agent.onlyAdminGiveTokenAdmin", "Only an admin can give a token the admin scope") };
+    if (v === "sera.undoable" && !opts.seraAllowed) return { ok: false, ...refusalWords("agent.onlySeraSAgentAccount", "Only Sera's agent account can hold the sera.undoable scope") };
+    if (v === LIVE_VIEW_SCOPE && !opts.liveViewAllowed) return { ok: false, ...refusalWords("agent.onlyMemberWhoseRoleCarries", "Only a member whose role carries the live view for QA can make a live.view token") };
+    if (v === LIVE_VIEW_ADMIN_SCOPE && !opts.liveViewAdminAllowed) return { ok: false, ...refusalWords("agent.onlyAdminWhoseRoleCarries", "Only an admin whose role carries the live view for QA can make a live.view.admin token") };
     if (!seen.has(v)) { seen.add(v); scopes.push(v as AgentScope); }
   }
   // Alone, so a live view token can only ever read: it opens no agent path and adds to no other scope.
-  if (scopes.includes(LIVE_VIEW_SCOPE) && scopes.length > 1) return { ok: false, error: "A live.view token carries that scope alone. Make a second token for anything else" };
-  if (scopes.includes(LIVE_VIEW_ADMIN_SCOPE) && scopes.length > 1) return { ok: false, error: "A live.view.admin token carries that scope alone. Make a second token for anything else" };
+  if (scopes.includes(LIVE_VIEW_SCOPE) && scopes.length > 1) return { ok: false, ...refusalWords("agent.liveViewTokenCarriesScope", "A live.view token carries that scope alone. Make a second token for anything else") };
+  if (scopes.includes(LIVE_VIEW_ADMIN_SCOPE) && scopes.length > 1) return { ok: false, ...refusalWords("agent.liveViewAdminTokenCarries", "A live.view.admin token carries that scope alone. Make a second token for anything else") };
   return { ok: true, scopes };
 }
 
@@ -236,8 +237,8 @@ export type MintResult =
  */
 export async function mintToken(pool: Pool, userId: string, input: MintInput, sessionVersion?: number): Promise<MintResult> {
   const name = String(input.name ?? "").trim().slice(0, 80);
-  if (!name) return { ok: false, status: 400, error: "Give this token a name so you can tell it apart later" };
-  if (!input.scopes.length) return { ok: false, status: 400, error: "Pick at least one scope" };
+  if (!name) return { ok: false, status: 400, ...refusalWords("agent.giveTokenNameTellApart", "Give this token a name so you can tell it apart later") };
+  if (!input.scopes.length) return { ok: false, status: 400, ...refusalWords("agent.pickLeastOneScope", "Pick at least one scope") };
   const ttl = tokenTtlDays(input.scopes, input.ttlDays);
 
   const cap = await mintCapProblem(pool, userId);
@@ -256,7 +257,7 @@ export async function mintToken(pool: Pool, userId: string, input: MintInput, se
     if (!held.ok) return { ok: false, status: 401, error: "auth_required" };
   }
   const row = await tokenById(pool, id);
-  if (!row) return { ok: false, status: 400, error: "The token did not save" };
+  if (!row) return { ok: false, status: 400, ...refusalWords("agent.tokenDidNotSave", "The token did not save") };
   await recordEvent(pool, {
     kind: "agent_token",
     text: `minted agent token ${prefix}... (${input.scopes.join(", ")}), expires ${expiresAt.toISOString().slice(0, 10)}`,

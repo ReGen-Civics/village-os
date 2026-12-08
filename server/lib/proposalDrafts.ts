@@ -34,6 +34,7 @@
 import { randomUUID } from "crypto";
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import { looksLikePaymentDetails, PAYMENT_DETAIL_MESSAGE, parseSeatSettings } from "../../shared/seatSettings";
+import { refusalWords } from "./refuse";
 
 /**
  * The proposal types a wizard draft may belong to (GOV_DESIGN section 4).
@@ -418,7 +419,7 @@ export async function saveDraft(pool: Pool, input: SaveDraftInput): Promise<Save
   if (mine.length >= DRAFT_CAP) {
     return {
       ok: false,
-      error: `You are holding ${mine.length} unfinished proposals, which is the limit. Publish one or discard one to start another`,
+      ...refusalWords("proposal.holdingUnfinishedProposalsWhichLimit", "You are holding {length} unfinished proposals, which is the limit. Publish one or discard one to start another", { length: mine.length }),
     };
   }
   const id = `pdr-${randomUUID().slice(0, 12)}`;
@@ -427,7 +428,7 @@ export async function saveDraft(pool: Pool, input: SaveDraftInput): Promise<Save
     [id, input.userId, input.wizardType, JSON.stringify(input.payload), input.stepIndex],
   );
   const draft = await draftFor(pool, id, input.userId);
-  if (!draft) return { ok: false, error: "The draft did not save" };
+  if (!draft) return { ok: false, ...refusalWords("proposal.draftDidNotSave", "The draft did not save") };
   return { ok: true, draft, created: true };
 }
 

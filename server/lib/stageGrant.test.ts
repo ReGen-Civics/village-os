@@ -40,8 +40,8 @@ describe("granting a stage", () => {
 
   it("refuses an unknown stage, a missing member and an example identity, as the route did", async () => {
     const w = world({ ex: { id: "ex", isExample: true, email: "x@example.test" } });
-    expect(await grantStage(w.deps, "ex", "nope", "x")).toEqual({ ok: false, status: 400, body: { error: "Unknown stage" } });
-    expect(await grantStage(w.deps, "missing", "member", "x")).toEqual({ ok: false, status: 404, body: { error: "Not found" } });
+    expect(await grantStage(w.deps, "ex", "nope", "x")).toEqual({ ok: false, status: 400, body: { error: "Unknown stage", code: "stage.unknownStage" } });
+    expect(await grantStage(w.deps, "missing", "member", "x")).toEqual({ ok: false, status: 404, body: { error: "Not found", code: "common.notFound" } });
     expect(await grantStage(w.deps, "ex", "member", "x")).toMatchObject({ ok: false, status: 409 });
     expect(w.people.ex.stageGranted).toBeUndefined();
   });

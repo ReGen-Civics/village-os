@@ -31,6 +31,7 @@ import { recordEvent } from "../lib/events";
 import { holdingHasLapsed } from "../lib/stewardship";
 import { EXAMPLE_REFUSAL_BODY, isExampleUser } from "../lib/examples";
 import { accountsWithReach, LAST_ADMIN_REFUSAL, type AdminGroup, type GroupHolding } from "../lib/groupAdmin";
+import { refuse } from "../lib/refuse";
 
 interface GroupStore {
   all(): any[];
@@ -52,13 +53,13 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const actor = (req as any).adminUser;
     const on = req.body?.on;
-    if (typeof on !== "boolean") return res.status(400).json({ error: "Send on: true or on: false" });
+    if (typeof on !== "boolean") return refuse(res, 400, "group.sendTrueFalse", "Send on: true or on: false");
     if ((await founderPowerStands(getPool())) && !(await actsAsFounder(getPool(), actor))) {
-      return res.status(403).json({ error: "Until the village starts its Game, only a founder decides which groups can open the admin panel" });
+      return refuse(res, 403, "group.untilVillageStartsItsGame", "Until the village starts its Game, only a founder decides which groups can open the admin panel");
     }
     const all = rolesRepo.all();
     const idx = all.findIndex((r: any) => r.id === req.params.id);
-    if (idx === -1) return res.status(404).json({ error: "Group not found" });
+    if (idx === -1) return refuse(res, 404, "common.groupNotFound", "Group not found");
     if (all[idx].isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
 
     if (!on) {

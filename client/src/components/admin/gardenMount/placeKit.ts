@@ -187,7 +187,8 @@ export function viewFromSearch(search: string): OpenView | null {
   if (!view || !VIEW_KEY.test(view)) return null;
   // A view that changed place opens where it lives now (shared/gardenHomes.ts), so every address ever shared lands.
   const home = homeOf(place as GardenPlaceKey, view);
-  return { place: home.place, view: home.view, params: restOf(q, ["place", "view"]) };
+  // What the move carries (Held's `focus` on the desk's connector group) comes first; the address's own words win.
+  return { place: home.place, view: home.view, params: { ...(home.params ?? {}), ...restOf(q, ["place", "view"]) } };
 }
 
 /**
@@ -217,9 +218,9 @@ export function askedView(search: string): OpenView | null {
  * Where a place's view lives now: the regroup's one table (shared/gardenHomes.ts), followed only once the new place
  * declares the view, and only to a place the garden has. A view that never moved comes back as it was asked.
  */
-export function homeOf(place: GardenPlaceKey, view: string): { place: GardenPlaceKey; view: string } {
+export function homeOf(place: GardenPlaceKey, view: string): { place: GardenPlaceKey; view: string; params?: Readonly<Record<string, string>> } {
   const to = homeOfView(place, view, (p, v) => (PLACE_KEYS as readonly string[]).includes(p) && hasView(p as GardenPlaceKey, v));
-  return { place: to.place as GardenPlaceKey, view: to.view };
+  return { place: to.place as GardenPlaceKey, view: to.view, ...(to.params ? { params: to.params } : {}) };
 }
 
 /**
@@ -262,7 +263,7 @@ export function hallFromReview(search: string): string {
   }
   // The review views' home (the Hall today; the Fire once it declares them, 6B step 4).
   const home = homeOf("hall", view);
-  return viewAddress(home.place, home.view, params).replace(/%2C/g, ",");
+  return viewAddress(home.place, home.view, { ...(home.params ?? {}), ...params }).replace(/%2C/g, ",");
 }
 
 /** Every old tab a place now draws as one of its views (PlaceMeta.serves), by tab key. A view the place does not declare is left out. */

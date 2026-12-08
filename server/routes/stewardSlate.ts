@@ -50,6 +50,7 @@ import { VILLAGE_LAUNCH } from "../../shared/ballotSubjects";
 import { ballotById } from "../lib/ballots";
 import { catalystRoster } from "../repos/users";
 import { answerNomination, slateFor } from "../repos/stewardSlate";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "isAdmin" | "getPool" | "members" | "firstName">;
 
@@ -104,7 +105,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const ballot = await ballotById(getPool(), req.params.id);
-    if (!ballot) return res.status(404).json({ error: "Not found" });
+    if (!ballot) return refuse(res, 404, "common.notFound", "Not found");
     const rows = await slateFor(getPool(), ballot.id);
     const nameOf = async (id: string) => {
       const u = await members.byId(id);
@@ -173,22 +174,22 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required" });
     const accept = req.body?.accept === true;
     const ballot = await ballotById(getPool(), req.params.id);
-    if (!ballot) return res.status(404).json({ error: "Not found" });
+    if (!ballot) return refuse(res, 404, "common.notFound", "Not found");
     if (ballot.subjectType !== VILLAGE_LAUNCH) {
-      return res.status(409).json({ error: "This vote has no steward role to accept or decline." });
+      return refuse(res, 409, "steward.voteNoStewardRoleAccept", "This vote has no steward role to accept or decline.");
     }
     if (!(ballot.status === "open" && Date.parse(ballot.closesAt) > Date.now())) {
-      return res.status(409).json({
-        error:
-          "This vote has closed, so the answers it carries are the record of what was decided and cannot change now.",
-      });
+      return refuse(res,
+        409,
+        "steward.voteClosedAnswersCarriesRecord",
+        "This vote has closed, so the answers it carries are the record of what was decided and cannot change now.");
     }
     const row = await answerNomination(getPool(), ballot.id, user.id, accept);
     if (!row) {
-      return res.status(409).json({
-        error:
-          "This proposal did not name you for the steward role, so there is nothing here for you to accept or decline.",
-      });
+      return refuse(res,
+        409,
+        "steward.proposalDidNotNameSteward",
+        "This proposal did not name you for the steward role, so there is nothing here for you to accept or decline.");
     }
     res.json({ success: true, answer: answerOf(row.declinedAt, row.accepted) });
   });

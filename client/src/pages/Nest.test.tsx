@@ -26,11 +26,16 @@ const ACT = { id: "ev-1", kind: "agent_token", what: "Made a token (vat_ab12) th
 const OLDER = { id: "ev-0", kind: "agent_mcp", what: "Through the connector: get my moon, done.", text: "get_my_moon through the connector (vat_ab12...): written, echo 0", at: "2026-12-01T10:00:00.000Z", by: null };
 const state = vi.hoisted(() => ({ setUp: true }));
 
-function answer(url: string) {
+function answer(url: string, init?: { method?: string }) {
   const body = (b: unknown) => ({ ok: true, status: 200, json: async () => b }) as any;
+  if (url.startsWith("/api/agent/nest/acts") && !state.setUp) return body({ acts: [], next: null });
   if (url.startsWith("/api/agent/nest/acts")) return url.includes("before=") ? body({ acts: [OLDER], next: null }) : body({ acts: [ACT], next: `${ACT.at}|${ACT.id}` });
   if (url === "/api/me/nest/summary") return body({ setUp: state.setUp, connected: false, liveTokens: state.setUp ? 1 : 0, waiting: 0, href: "/nest" });
   if (url === "/api/agent/setup") return body(SETUP);
+  if (url === "/api/agent/tokens" && init?.method === "POST") {
+    state.setUp = true;
+    return body({ token: "vat_ab12_secret", prefix: "vat_ab12" });
+  }
   if (url === "/api/agent/tokens") return body({ tokens: [] });
   if (url === "/api/agent/inbox") return body({ inbox: null, deliveries: [] });
   if (url === "/api/agent/key") return body({ key: null });
@@ -53,7 +58,7 @@ beforeEach(() => {
   who.admin = false;
   state.setUp = true;
   Element.prototype.scrollIntoView = vi.fn();
-  vi.stubGlobal("fetch", vi.fn(async (url: string) => answer(String(url))));
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: { method?: string }) => answer(String(url), init)));
 });
 afterEach(() => {
   cleanup();
@@ -106,6 +111,18 @@ describe("the Macaw Nest", () => {
     show();
     await screen.findByTestId("nest-acts");
     expect(screen.queryByTestId("nest-setup-guide")).toBeNull();
+  });
+
+  it("leaves Get your agent set up and lists the new token as soon as the member mints one, with no reload", async () => {
+    state.setUp = false;
+    show();
+    await screen.findByTestId("nest-setup-guide");
+    await screen.findByTestId("nest-acts-empty");
+    await userEvent.type(document.getElementById("agent-token-name") as HTMLInputElement, "laptop");
+    await userEvent.click(screen.getByRole("button", { name: "Mint token" }));
+    await waitFor(() => expect(screen.queryByTestId("nest-setup-guide")).toBeNull());
+    expect(within(await screen.findByTestId("nest-acts")).getByText(ACT.what)).toBeTruthy();
+    expect(screen.queryByTestId("nest-acts-empty")).toBeNull();
   });
 
   it("shows the admin doors to an admin only", async () => {

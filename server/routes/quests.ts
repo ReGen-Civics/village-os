@@ -62,7 +62,7 @@ import type { Express } from "express";
 import fs from "fs";
 import path from "path";
 import type { AppDeps } from "../lib/appDeps";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 import type { LimitState } from "../repos/rateHits";
 import { stageIndex } from "../../shared/gameConfig";
 import { stageName } from "../lib/villagePaths";
@@ -291,12 +291,12 @@ export function register(app: Express, deps: Deps): void {
     // received it must not have the projection written onto the row.
     delete body.pay;
     if (!input.ok) {
-      res.status(400).json({ error: input.error });
+      refuseWith(res, 400, input);
       return null;
     }
     // Every quest carries a value from the moment it is created (Rye, 2026-10-21).
     if (opts.required && (input.valueMinor === undefined || input.valueMinor === null)) {
-      res.status(400).json({ error: "Every quest says what it is worth. Set a value before you publish it." });
+      refuse(res, 400, "quest.everyQuestSaysWhatWorth", "Every quest says what it is worth. Set a value before you publish it.");
       return null;
     }
     const out: Record<string, unknown> = {};
@@ -374,7 +374,7 @@ export function register(app: Express, deps: Deps): void {
     const id = String(req.params.id);
     const all = await questsRepo.all();
     const quest = all.find((q) => q.id === id) ?? null;
-    if (!quest) return res.status(404).json({ error: "No such quest" });
+    if (!quest) return refuse(res, 404, "quest.noSuchQuest", "No such quest");
     // Three more from the same circle, resolved here so the page never ships
     // the whole board to show a strip of three. A quest only sits beside its
     // own kind: an example never poses as real work, and a closed quest is not
@@ -450,7 +450,7 @@ export function register(app: Express, deps: Deps): void {
 
   app.get("/api/og/quest/:id", async (req, res) => {
     const quest = await questsRepo.byId(String(req.params.id));
-    if (!quest) return res.status(404).json({ error: "No such quest" });
+    if (!quest) return refuse(res, 404, "quest.noSuchQuest", "No such quest");
     const cacheKey = `${quest.id}|${quest.imageUrl ?? ""}|${quest.circle ?? ""}`;
     const hit = ogCache.get(cacheKey);
     if (hit) {
@@ -656,12 +656,12 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to form a crew" });
     const quest: any = await questsRepo.byId(String(req.params.id));
-    if (!quest) return res.status(404).json({ error: "Quest not found" });
+    if (!quest) return refuse(res, 404, "quest.notFound", "Quest not found");
     if (quest.isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     const gated = await crewGateRefusal(quest.id, user);
     if (gated) return res.status(403).json(gated);
     const name = cleanCrewName(req.body?.name);
-    if (!name) return res.status(400).json({ error: "Give the crew a name" });
+    if (!name) return refuse(res, 400, "quest.giveCrewName", "Give the crew a name");
     const maxSize = Math.max(2, Math.min(CREW_MAX_SIZE, Number(req.body?.maxSize) || 5));
     const crew = await crewsRepo.create({
       id: `crew-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -680,13 +680,13 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to join a crew" });
     const crew = await crewsRepo.byInvite(String(req.params.code));
     if (!crew || crew.status === "disbanded") {
-      return res.status(404).json({ error: "That invite is no longer open" });
+      return refuse(res, 404, "quest.inviteNoLongerOpen", "That invite is no longer open");
     }
     const gated = await crewGateRefusal(crew.questId, user);
     if (gated) return res.status(403).json(gated);
     const outcome = await crewsRepo.join(crew.id, user.id);
-    if (outcome === "full") return res.status(409).json({ error: "That crew is full" });
-    if (outcome === "gone") return res.status(404).json({ error: "That invite is no longer open" });
+    if (outcome === "full") return refuse(res, 409, "quest.crewFull", "That crew is full");
+    if (outcome === "gone") return refuse(res, 404, "quest.inviteNoLongerOpen", "That invite is no longer open");
     if (outcome === "joined") await addToCrewThread(crew.conversationId, user.id);
     const fresh = await crewsRepo.byId(crew.id);
     res.json({
@@ -713,7 +713,7 @@ export function register(app: Express, deps: Deps): void {
       }
     }
     if (outcome === "not-a-member") {
-      return res.status(404).json({ error: "You are not in that crew" });
+      return refuse(res, 404, "quest.notCrew", "You are not in that crew");
     }
     res.json({ left: true, disbanded: outcome === "disbanded" });
   });
@@ -730,7 +730,7 @@ export function register(app: Express, deps: Deps): void {
     if (value == null) return false;
     const url = String(value).trim();
     if (url === "" || url.startsWith("/api/uploads/")) return false;
-    res.status(400).json({ error: "Images must come through the village's own upload" });
+    refuse(res, 400, "common.imagesMustComeThroughVillage", "Images must come through the village's own upload");
     return true;
   };
 
@@ -754,7 +754,7 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/admin/quests", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const { title } = req.body ?? {};
-    if (!title) return res.status(400).json({ error: "Missing title" });
+    if (!title) return refuse(res, 400, "quest.missingTitle", "Missing title");
     if (rejectOffsiteImage(req.body?.imageUrl, res)) return;
     const body: Record<string, unknown> = { ...(req.body ?? {}) };
     if (!commitmentIsFine(body, res)) return;
@@ -810,20 +810,20 @@ export function register(app: Express, deps: Deps): void {
     });
     if (want) {
       const marked = await markQuestExample(getPool(), id);
-      if (!marked.ok && marked.reason === "missing") return res.status(404).json({ error: "Not found" });
+      if (!marked.ok && marked.reason === "missing") return refuse(res, 404, "common.notFound", "Not found");
       if (!marked.ok && marked.reason === "already_example") return res.json(await questsRepo.byId(id));
       if (!marked.ok && marked.reason === "in_flight") {
-        return res.status(409).json({
-          error: `${marked.count} member(s) have this quest in flight. Consent or decline those claims first. An example cannot take their work.`,
-          openClaims: marked.count,
-        });
+        return refuse(res,
+          409,
+          "quest.memberSQuestFlightConsent",
+          "{count} member(s) have this quest in flight. Consent or decline those claims first. An example cannot take their work.", { count: marked.count }, { openClaims: marked.count });
       }
-      if (!marked.ok) return res.status(409).json({ error: "That did not change" });
+      if (!marked.ok) return refuse(res, 409, "quest.didNotChange", "That did not change");
       await audit(`quest:marked-example:${id}`);
       return res.json(marked.quest);
     }
     const quest = await questsRepo.byId(id);
-    if (!quest) return res.status(404).json({ error: "Not found" });
+    if (!quest) return refuse(res, 404, "common.notFound", "Not found");
     if (!quest.isExample) return res.json(quest);
     if (quest.valueMinor === undefined || quest.valueMinor === null) {
       return res.status(400).json({
@@ -832,7 +832,7 @@ export function register(app: Express, deps: Deps): void {
       });
     }
     const kept = await keepExampleQuest(getPool(), id, () => {});
-    if (!kept.ok && kept.reason === "missing") return res.status(404).json({ error: "Not found" });
+    if (!kept.ok && kept.reason === "missing") return refuse(res, 404, "common.notFound", "Not found");
     if (!kept.ok) return res.json(await questsRepo.byId(id));
     const { stillShowing } = await afterExampleKept(getPool(), "quests", actor);
     await captureIntoCurrentPattern(getPool(), currentPatternId(), "quest", id);
@@ -847,7 +847,7 @@ export function register(app: Express, deps: Deps): void {
       const alone = Object.keys(raw).every((k) => k === "isExample");
       if (alone) {
         if (typeof raw.isExample !== "boolean") {
-          return res.status(400).json({ error: "isExample is true or false." });
+          return refuse(res, 400, "quest.isexampleTrueFalse", "isExample is true or false.");
         }
         return switchExample(req, res, raw.isExample);
       }
@@ -857,9 +857,9 @@ export function register(app: Express, deps: Deps): void {
       // moves alone.
       const current = await questsRepo.byId(String(req.params.id));
       if (current && typeof raw.isExample === "boolean" && raw.isExample !== Boolean(current.isExample)) {
-        return res.status(400).json({
-          error: "Change the example switch on its own, then save the quest's words separately.",
-        });
+        return refuse(res,
+          400,
+          "quest.changeExampleSwitchItsOwn", "Change the example switch on its own, then save the quest's words separately.");
       }
     }
     // Editing an example into a real quest would launder it: the row keeps
@@ -878,7 +878,7 @@ export function register(app: Express, deps: Deps): void {
     const updated = await questsRepo.update(req.params.id, (q: any) => {
       Object.assign(q, body, valued, { id: q.id });
     });
-    if (!updated) return res.status(404).json({ error: "Not found" });
+    if (!updated) return refuse(res, 404, "common.notFound", "Not found");
     res.json(updated);
   });
 
@@ -911,9 +911,9 @@ export function register(app: Express, deps: Deps): void {
     const kept = await keepExampleQuest(getPool(), String(req.params.id), (q: any) => {
       Object.assign(q, body, valued, { id: q.id });
     });
-    if (!kept.ok && kept.reason === "missing") return res.status(404).json({ error: "Not found" });
+    if (!kept.ok && kept.reason === "missing") return refuse(res, 404, "common.notFound", "Not found");
     if (!kept.ok) {
-      return res.status(409).json({ error: "This quest is already the village's own. Edit it with Save." });
+      return refuse(res, 409, "quest.questAlreadyVillageSOwn", "This quest is already the village's own. Edit it with Save.");
     }
     const actor = adminActor(req)?.id ?? null;
     const { stillShowing } = await afterExampleKept(getPool(), "quests", actor);
@@ -975,12 +975,12 @@ export function register(app: Express, deps: Deps): void {
     // delete, a claim landing in between was left pointing at nothing.
     const removed = await questsRepo.remove(req.params.id);
     if (!removed.ok && removed.reason === "in_flight") {
-      return res.status(409).json({
-        error: `${removed.count} member(s) have this quest in flight. Consent or decline those claims first. Deleting it now would strand their work.`,
-        openClaims: removed.count,
-      });
+      return refuse(res,
+        409,
+        "quest.memberSQuestFlightConsentDeclineThose",
+        "{count} member(s) have this quest in flight. Consent or decline those claims first. Deleting it now would strand their work.", { count: removed.count }, { openClaims: removed.count });
     }
-    if (!removed.ok) return res.status(404).json({ error: "Not found" });
+    if (!removed.ok) return refuse(res, 404, "common.notFound", "Not found");
     /*
      * THE TAGS GO WITH IT. `need_links` carries no foreign key, because this
      * schema has none anywhere, so the domain that owns the subject is the
@@ -1083,7 +1083,7 @@ export function register(app: Express, deps: Deps): void {
     const cast = (await listArchetypeRows(getPool(), villageId())).map((a) => a.key);
     const checked = rootsForWork(req.body?.roots, cast);
     if (!checked.ok) return res.status(400).json({ error: checked.error, field: "roots" });
-    if (!(await setQuestRoots(getPool(), id, checked.roots))) return res.status(404).json({ error: "Not found" });
+    if (!(await setQuestRoots(getPool(), id, checked.roots))) return refuse(res, 404, "common.notFound", "Not found");
     res.json({ id, roots: checked.roots });
   });
 
@@ -1098,7 +1098,7 @@ export function register(app: Express, deps: Deps): void {
     const id = String(req.params.id);
     if (await isExampleRow(getPool(), "quests", id)) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     const quest = await questsRepo.byId(id);
-    if (!quest) return res.status(404).json({ error: "Not found" });
+    if (!quest) return refuse(res, 404, "common.notFound", "Not found");
     const checked = checkThread(req.body, seasonGoals().map((g) => g.id));
     if (!checked.ok) return res.status(400).json({ error: checked.error, field: checked.field });
     const doc = threadsDoc();
@@ -1115,18 +1115,18 @@ export function register(app: Express, deps: Deps): void {
   app.put("/api/admin/quests/:id/safety", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const quest = await questsRepo.byId(String(req.params.id));
-    if (!quest) return res.status(404).json({ error: "Not found" });
+    if (!quest) return refuse(res, 404, "common.notFound", "Not found");
     const b = req.body ?? {};
     const physical = b.physical === true;
     const minAgeRaw = b.minAge == null || b.minAge === "" ? null : Number(b.minAge);
     if (minAgeRaw != null && !isMinimumAgeChoice(minAgeRaw)) {
-      return res.status(400).json({ error: "A quest can ask 16 or 18, or no age at all." });
+      return refuse(res, 400, "quest.questAskNoAgeAll", "A quest can ask 16 or 18, or no age at all.");
     }
     const asked: string[] = Array.isArray(b.requiredBadges) ? b.requiredBadges.map(String).filter((x: string) => x.trim() !== "") : [];
     const gateable = await gateableBadgeIds(getPool(), asked);
     const refused = asked.filter((x) => !gateable.includes(x));
     if (refused.length) {
-      return res.status(400).json({ error: "Only an earned or granted badge can gate a quest. A badge members give themselves gates nothing.", refused });
+      return refuse(res, 400, "quest.onlyEarnedGrantedBadgeGate", "Only an earned or granted badge can gate a quest. A badge members give themselves gates nothing.", undefined, { refused });
     }
     const note = b.safetyNote == null ? null : String(b.safetyNote).trim().slice(0, 2000) || null;
     const hoursRaw = b.estimateHours == null || b.estimateHours === "" ? null : Number(b.estimateHours);
@@ -1157,10 +1157,10 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const band = req.body?.band;
-    if (!isAgeBand(band)) return res.status(400).json({ error: "Choose under 16, 16 to 17, or 18 or older." });
+    if (!isAgeBand(band)) return refuse(res, 400, "quest.chooseUnderOlder", "Choose under 16, 16 to 17, or 18 or older.");
     const set = await setAgeBand(getPool(), user.id, band, null);
     if (!set) {
-      return res.status(409).json({ error: "Your age band is already set. To change it, ask an admin to confirm the change." });
+      return refuse(res, 409, "quest.ageBandAlreadySetChange", "Your age band is already set. To change it, ask an admin to confirm the change.");
     }
     res.json({ band });
   });
@@ -1169,7 +1169,7 @@ export function register(app: Express, deps: Deps): void {
   app.put("/api/admin/members/:id/age-band", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const band = req.body?.band;
-    if (!isAgeBand(band)) return res.status(400).json({ error: "Choose under16, 16to17 or 18plus." });
+    if (!isAgeBand(band)) return refuse(res, 400, "quest.chooseUnderPlus", "Choose under16, 16to17 or 18plus.");
     const actor = (await authedUser(req))?.id ?? adminActor(req)?.id ?? "admin";
     await setAgeBand(getPool(), String(req.params.id), band, actor);
     await recordEvent(getPool(), {
@@ -1261,10 +1261,10 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const quest = await questsRepo.byId(req.params.id);
-    if (!quest) return res.status(404).json({ error: "Quest not found" });
+    if (!quest) return refuse(res, 404, "quest.notFound", "Quest not found");
     const mine = await claimsRepo.forUser(user.id);
     const active = mine.find((c) => c.questId === quest.id && (c.status === "claimed" || c.status === "submitted"));
-    if (!active) return res.status(404).json({ error: "No active claim for this quest" });
+    if (!active) return refuse(res, 404, "quest.submit.noClaim", "No active claim for this quest");
     const next = await nextStepOrNull(quest, user.id, active.id);
     if (!next) return res.status(503).json({ error: "next_step_unavailable" });
     res.json({ claimId: active.id, next });
@@ -1410,7 +1410,7 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required" });
     const mine = await claimsRepo.forUser(user.id);
     const active = mine.find((c) => c.questId === req.params.id && (c.status === "claimed" || c.status === "submitted"));
-    if (!active) return res.status(404).json({ error: "No active claim for this quest" });
+    if (!active) return refuse(res, 404, "quest.submit.noClaim", "No active claim for this quest");
     const turnedIn = {
       error: "You already turned this in, so a steward is reading it. Ask the steward if you want it handed back.",
       status: "submitted",

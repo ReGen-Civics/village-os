@@ -30,6 +30,7 @@ import { LIVE_EVENT, SIGNED_REFUSAL, TEST_EVENT, UNSIGNED_REFUSAL } from "../rep
 import { reportError } from "./errors";
 import { isTombstone } from "./oauthAccounts";
 import type { RefusedSubscription } from "./owedCancels";
+import { refusalWords } from "./refuse";
 
 // ── Configuration ────────────────────────────────────────────────────────────
 // S63: keys resolve through the secrets store — admin-typed first, env
@@ -328,21 +329,21 @@ export async function handleStripeEvent(
       "Stripe webhook rejected: STRIPE_WEBHOOK_SECRET is not configured",
       `payments-nosecret:${new Date().toISOString().slice(0, 13)}`,
     );
-    return { status: 400, body: { error: "webhook signing secret is not configured" } };
+    return { status: 400, body: { ...refusalWords("payment.webhookSigningSecretNotConfigured", "webhook signing secret is not configured") } };
   }
   if (!verifyStripeSignature(rawBody, sigHeader, secret)) {
     // Which refusal it was: server/repos/stripeDeliveries.ts reads a signed one
     // back for the launch journey, and an unsigned call is never Stripe.
     await logPayment(pool, { type: "signature", outcome: "sig_fail", detail: sigHeader ? SIGNED_REFUSAL : UNSIGNED_REFUSAL });
     await alertAdmins("Stripe webhook signature verification FAILED", `payments-sigfail:${new Date().toISOString().slice(0, 13)}`);
-    return { status: 400, body: { error: "signature verification failed" } };
+    return { status: 400, body: { ...refusalWords("payment.signatureVerificationFailed", "signature verification failed") } };
   }
 
   let event: any;
   try {
     event = JSON.parse(typeof rawBody === "string" ? rawBody : rawBody.toString("utf8"));
   } catch {
-    return { status: 400, body: { error: "unparseable event" } };
+    return { status: 400, body: { ...refusalWords("payment.unparseableEvent", "unparseable event") } };
   }
   const eventId = String(event?.id ?? "");
   const type = String(event?.type ?? "unknown");
@@ -525,7 +526,7 @@ export async function handleStripeEvent(
     // they actually watch — not only inside the app they may not be in.
     await reportError(e, { where: "a payment settlement", detail: { module: moduleId, order: orderId, event: type } });
     // 500 so Stripe retries — the ledger keys make retries safe.
-    return { status: 500, body: { error: "settle failed; will retry" } };
+    return { status: 500, body: { ...refusalWords("payment.settleFailedRetry", "settle failed; will retry") } };
   }
 }
 
@@ -620,11 +621,11 @@ export type PurchaseCheck = { ok: true } | { ok: false; error: string };
  */
 export async function assertCanPurchase(pool: Pool, userId: string, amountMinor: number): Promise<PurchaseCheck> {
   if (await isSuspended(pool, userId)) {
-    return { ok: false, error: "Purchasing is paused on your account pending a payment review. Talk to the stewards" };
+    return { ok: false, ...refusalWords("payment.purchasingPausedAccountPendingPayment", "Purchasing is paused on your account pending a payment review. Talk to the stewards") };
   }
   const perOrder = numberVar("payments.purchase_limit_per_order_usd") * 100;
   if (perOrder > 0 && amountMinor > perOrder) {
-    return { ok: false, error: `That exceeds the per-order limit (payments.purchase_limit_per_order_usd)` };
+    return { ok: false, ...refusalWords("payment.exceedsPerOrderLimitPayments", "That exceeds the per-order limit (payments.purchase_limit_per_order_usd)") };
   }
   const [[m30]] = await pool.query<any[]>(
     "SELECT COALESCE(SUM(amount_minor),0) AS s FROM fiat_charges WHERE user_id = ? AND status = 'paid' AND paid_at >= (NOW() - INTERVAL 30 DAY)",
@@ -632,7 +633,7 @@ export async function assertCanPurchase(pool: Pool, userId: string, amountMinor:
   );
   const cap30 = numberVar("payments.purchase_limit_30d_usd") * 100;
   if (cap30 > 0 && Number(m30.s) + amountMinor > cap30) {
-    return { ok: false, error: "That would exceed your 30-day purchase limit (payments.purchase_limit_30d_usd)" };
+    return { ok: false, ...refusalWords("payment.wouldExceedDayPurchaseLimit", "That would exceed your 30-day purchase limit (payments.purchase_limit_30d_usd)") };
   }
   const [[my]] = await pool.query<any[]>(
     "SELECT COALESCE(SUM(amount_minor),0) AS s FROM fiat_charges WHERE user_id = ? AND status = 'paid' AND paid_at >= (NOW() - INTERVAL 365 DAY)",
@@ -640,7 +641,7 @@ export async function assertCanPurchase(pool: Pool, userId: string, amountMinor:
   );
   const capY = numberVar("payments.purchase_limit_annual_usd") * 100;
   if (capY > 0 && Number(my.s) + amountMinor > capY) {
-    return { ok: false, error: "That would exceed your annual purchase limit (payments.purchase_limit_annual_usd)" };
+    return { ok: false, ...refusalWords("payment.wouldExceedAnnualPurchaseLimit", "That would exceed your annual purchase limit (payments.purchase_limit_annual_usd)") };
   }
   return { ok: true };
 }

@@ -46,6 +46,7 @@ import {
   purposePenState,
   writeGoverningPurpose,
 } from "../lib/governingPurpose";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -192,7 +193,7 @@ export function register(app: Express, deps: Deps): void {
 
     const standing = await governingPurpose(pool);
     if (standing.statement.trim() === statement) {
-      return res.status(409).json({ error: "That is what the statement already says." });
+      return refuse(res, 409, "governing.whatStatementAlreadySays", "That is what the statement already says.");
     }
 
     const villageMethod = villageBallotMethod(stringVar("governance.default_method"));
@@ -285,9 +286,9 @@ export function register(app: Express, deps: Deps): void {
           "This build could not record the statement the village would adopt, so the question was called off before anybody voted.",
         withdrawerMayDiscardVotes: true,
       });
-      return res.status(500).json({
-        error: "The vote could not be recorded and has been called off. Nothing was changed. Try again, and tell an administrator if it happens twice.",
-      });
+      return refuse(res,
+        500,
+        "governing.voteCouldNotRecordedBeen", "The vote could not be recorded and has been called off. Nothing was changed. Try again, and tell an administrator if it happens twice.");
     }
 
     await addActivity("governance", "The village is deciding whether to change what it is for.", {

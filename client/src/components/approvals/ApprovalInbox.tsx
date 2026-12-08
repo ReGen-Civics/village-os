@@ -1,8 +1,16 @@
 /**
- * THE APPROVAL INBOX (role journey L13, part A): one list of everything the
- * connector proposed and a person alone may do. Each card says who proposed
- * it, when, when it lapses, and what changes in plain words (before, after).
- * Approve or Decline one, or tick several and approve them together.
+ * THE APPROVAL INBOX (role journey L13, part A): everything the connector
+ * proposed and a person alone may do. Each card says who proposed it, when,
+ * when it lapses, and what changes in plain words (before, after). Approve or
+ * Decline one, or tick several and approve them together.
+ *
+ * ONE DESK, FOLDED BY KIND (the lead, 8 Dec 2026: option A). Cards sit in
+ * groups by kind (roles and structure, settings and page words, seatings, the
+ * map), each group folds, and each card folds to one line (title, who, when,
+ * "Fix first" when it cannot be approved as it is) that opens to its words and
+ * acts. Filters show what is ready, what needs a fix first, and what lapses
+ * soon. Ticks stay inside one group, so one press never approves two kinds.
+ * The shape is `./inboxGroups.ts`; who may approve is still the route's.
  *
  * Approving runs that thing's own admin route as THE PERSON PRESSING IT, so a
  * person without the power is told no by the route and the card stays. One
@@ -21,12 +29,13 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "wouter";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight } from "lucide-react";
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CHIP_SOFT, HINT, LINK, TICK, TILE } from "@/components/journey/look";
 import { byArrival } from "@/components/governance/deciderOrder";
 import { draftPageHref } from "@shared/orgDraftView";
 import type { PlainChanges } from "@shared/approvalChanges";
 import ApprovalChanges from "./ApprovalChanges";
+import { FILTERS, filterCounts, grouped, keeps, lapsesSoon, needsFix, tickable, type Filter, type GroupKey } from "./inboxGroups";
 
 interface Card {
   id: string;
@@ -51,9 +60,13 @@ interface Card {
   today?: PlainChanges | null;
   /** A proposal closed by filing it again: the one that took its place. */
   refiledAs?: string;
+  /** A connector's role change that publishing would refuse as it is: why, in publishing's own words. */
+  blocked?: string | null;
 }
 
 const DRAFT_PREFIX = "draft:";
+/** How long a refusal stays on screen. */
+const REFUSAL_MS = 12_000;
 
 /** What the read found, for the page around the inbox. `waiting` is 0 unless the read answered. */
 export interface InboxRead {
@@ -70,9 +83,27 @@ const DECIDED_WORDS: Record<string, MessageDescriptor> = {
   // A seating somebody filled by hand in Admin, closed with "Already seated by hand" (agentProposals.ts `/resolve`).
   taken: msg({ message: "Done by hand", context: "approval inbox: a decided proposal" }),
   dismissed: msg({ message: "Dismissed", context: "approval inbox: a decided proposal" }),
+  // A draft published through another door: its own page, the role editor, the circles map, a vote.
+  published: msg({ message: "Published", context: "approval inbox: a decided proposal" }),
 };
 
-const DAY_MS = 86_400_000;
+/** Each group's name. */
+const GROUP_WORDS: Record<GroupKey, MessageDescriptor> = {
+  roles: msg({ message: "Roles and structure", context: "approval inbox: a group of proposals" }),
+  settings: msg({ message: "Settings and page words", context: "approval inbox: a group of proposals" }),
+  seatings: msg({ message: "Seatings", context: "approval inbox: a group of proposals" }),
+  map: msg({ message: "The village map", context: "approval inbox: a group of proposals" }),
+  other: msg({ message: "Other proposals", context: "approval inbox: a group of proposals" }),
+};
+
+/** Each filter's name. */
+const FILTER_WORDS: Record<Filter, MessageDescriptor> = {
+  all: msg({ message: "All", context: "approval inbox: a filter" }),
+  ready: msg({ message: "Ready for you", context: "approval inbox: a filter" }),
+  fix: msg({ message: "Fix first", context: "approval inbox: a filter" }),
+  soon: msg({ message: "Lapses soon", context: "approval inbox: a filter" }),
+};
+
 
 /** Now and If you approve, set into the card's tile on the panel's own surface (a tile is never inside a tile). */
 const INSET = "rounded-lg border border-border bg-card px-3 py-2";
@@ -93,6 +124,13 @@ export default function ApprovalInbox({
   const [decided, setDecided] = useState<Card[]>([]);
   const [state, setState] = useState<"ok" | "refused" | "failed">("ok");
   const [picked, setPicked] = useState<Record<string, boolean>>({});
+  /** The one group whose cards are ticked: approving several together never mixes kinds. */
+  const [pickedGroup, setPickedGroup] = useState<GroupKey | null>(null);
+  const [filter, setFilter] = useState<Filter>("all");
+  /** Cards a person opened or closed; a card nobody touched is folded to its line. */
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
+  /** Groups a person folded; every group starts open. */
+  const [folded, setFolded] = useState<Partial<Record<GroupKey, boolean>>>({});
   const [busy, setBusy] = useState<string | null>(null);
   // Held in a ref, so a page passing a fresh function each render never makes the inbox read again.
   const told = useRef(onRead);
@@ -114,6 +152,7 @@ export default function ApprovalInbox({
       setWaiting(byArrival(rows, (c) => c.at));
       setDecided(Array.isArray(d?.decided) ? d.decided : []);
       setPicked({});
+      setPickedGroup(null);
       setState("ok");
       told.current?.({ state: "ok", waiting: rows.length });
     } catch {
@@ -145,7 +184,8 @@ export default function ApprovalInbox({
     try {
       const r = await fetch(`/api/approval-inbox/${encodeURIComponent(id)}/${action}`, { method: "POST", headers: headers(), body: "{}" });
       const d = (await r.json().catch(() => ({}))) as { message?: string };
-      if (!r.ok) toast.error(d.message ?? t`That could not be done`);
+      // A refusal stays on screen until read: a toast that left in four seconds read as "nothing happened" (7 Dec 2026).
+      if (!r.ok) toast.error(d.message ?? t`That could not be done`, { duration: REFUSAL_MS });
       else toast.success(action === "approve" ? t({ message: `Approved`, context: "approval inbox" }) : action === "decline" ? t({ message: `Declined`, context: "approval inbox" }) : t({ message: `Put back`, context: "approval inbox" }));
     } finally {
       setBusy(null);
@@ -181,12 +221,111 @@ export default function ApprovalInbox({
       const d = (await r.json().catch(() => ({}))) as { results?: Array<{ id: string; ok: boolean; message?: string }> };
       const failed = (d.results ?? []).filter((x) => !x.ok);
       if (!r.ok) toast.error(t`That could not be done`);
-      else if (failed.length) toast.error(failed[0].message || t`Some could not be approved`);
+      else if (failed.length > 1) {
+        const n = failed.length;
+        const first = failed[0].message || "";
+        toast.error(t({ message: `${n} could not be approved. The first: ${first}`, context: "approval inbox: several refused at once" }), { duration: REFUSAL_MS });
+      } else if (failed.length) toast.error(failed[0].message || t`Some could not be approved`, { duration: REFUSAL_MS });
       else toast.success(t({ message: `Approved`, context: "approval inbox" }));
     } finally {
       setBusy(null);
       void load();
     }
+  };
+
+  /** What a card shows when it is open: what changes, why it cannot be approved yet, and its acts. */
+  const cardBody = (c: Card) => {
+    const isDraft = c.id.startsWith(DRAFT_PREFIX);
+    const changes = typeof c.changes === "number" ? c.changes : 0;
+    return (
+      <>
+        {c.plain ? (
+          <div className="space-y-3">
+            <div className={INSET}>
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                <Trans context="approval inbox: page words, field by field">What changes</Trans>
+              </p>
+              <ApprovalChanges plain={c.plain} testId={`plain-${c.id}`} />
+            </div>
+            {c.moved ? (
+              <div className={`${INSET} border-notice/60`} data-testid={`moved-${c.id}`}>
+                <p className="text-sm text-foreground">
+                  <Trans context="approval inbox: page words moved since filing">The page's words changed after this was filed, so it cannot be approved as it is.</Trans>
+                </p>
+                {c.today && c.today.changes.length ? (
+                  <>
+                    <p className="mt-2 text-xs font-semibold uppercase tracking-widest text-notice">
+                      <Trans context="approval inbox: page words moved since filing">Filed again on today's words, it would change</Trans>
+                    </p>
+                    <ApprovalChanges plain={c.today} testId={`today-${c.id}`} />
+                    <p className={`${HINT} mt-2`}>
+                      <Trans context="approval inbox: page words moved since filing">Filing again makes a new proposal that waits here. Nothing changes on the page until somebody approves it.</Trans>
+                    </p>
+                  </>
+                ) : (
+                  <p className={`${HINT} mt-2`}>
+                    <Trans context="approval inbox: page words moved since filing">Today's words already say this. Decline it: nothing is left to change.</Trans>
+                  </p>
+                )}
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <dl className="grid gap-2 text-sm sm:grid-cols-2">
+            <div className={INSET}>
+              <dt className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                <Trans context="approval inbox">Now</Trans>
+              </dt>
+              <dd className="whitespace-pre-line break-words text-foreground">{c.words.before}</dd>
+            </div>
+            <div className={`${INSET} border-notice/60`}>
+              <dt className="text-xs font-semibold uppercase tracking-widest text-notice">
+                <Trans context="approval inbox">If you approve</Trans>
+              </dt>
+              <dd className="whitespace-pre-line break-words text-foreground">{c.words.after}</dd>
+            </div>
+          </dl>
+        )}
+        {c.blocked ? (
+          <div className={`${INSET} mt-3 border-notice/60`} data-testid={`blocked-${c.id}`}>
+            <p className="text-sm text-foreground">{c.blocked}</p>
+          </div>
+        ) : null}
+        {isDraft ? (
+          <p className={`${HINT} mt-2 flex flex-wrap items-center gap-x-3 gap-y-1`}>
+            <span data-testid={`draft-changes-${c.id}`}>
+              <Plural value={changes} one="# change" other="# changes" />
+            </span>
+            <Link href={draftPageHref(c.id.slice(DRAFT_PREFIX.length))} className={`${LINK} group inline-flex min-h-11 items-center gap-1`}>
+              <Trans context="approval inbox: a connector's role change">Read the draft</Trans>
+              <ArrowRight className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden="true" />
+            </Link>
+          </p>
+        ) : null}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {/* A draft with no change in it has nothing to publish: only Decline, as the connector card had. */}
+          {c.moved ? (
+            c.today && c.today.changes.length ? (
+              <button type="button" className={BTN_PRIMARY} disabled={busy !== null} onClick={() => void refile(c.id)} data-testid={`refile-${c.id}`}>
+                <Trans context="approval inbox: page words moved since filing">File again on today's words</Trans>
+              </button>
+            ) : null
+          ) : (isDraft && changes === 0) || c.blocked ? null : (
+            <button type="button" className={(waiting?.length ?? 0) === 1 ? BTN_PRIMARY : BTN_NOTICE} disabled={busy !== null} onClick={() => void post(c.id, "approve")} data-testid={`approve-${c.id}`}>
+              <Trans context="approval inbox">Approve</Trans>
+            </button>
+          )}
+          {c.kind === "seating" ? (
+            <button type="button" className={BTN_SECONDARY} disabled={busy !== null} onClick={() => void seatedByHand(c.id)}>
+              <Trans context="approval inbox: a seating made by hand">Already seated by hand</Trans>
+            </button>
+          ) : null}
+          <button type="button" className={BTN_SECONDARY} disabled={busy !== null} onClick={() => void post(c.id, "decline")} data-testid={`decline-${c.id}`}>
+            <Trans context="approval inbox">Decline</Trans>
+          </button>
+        </div>
+      </>
+    );
   };
 
   if (state === "refused") {
@@ -210,8 +349,24 @@ export default function ApprovalInbox({
     );
   }
   if (!waiting) return null;
-  const count = Object.values(picked).filter(Boolean).length;
   const now = Date.now();
+  const counts = filterCounts(waiting, now);
+  // The filter in force: a chosen filter whose last card left (declined, approved, lapsed) falls back to All, so the desk
+  // never shows "nothing in this state" with its filter bar gone and no way back (Night QA 2, 8 Dec 2026).
+  const active: Filter = filter !== "all" && counts[filter] === 0 ? "all" : filter;
+  const shown = waiting.filter((c) => keeps(active, c, now));
+  const groups = grouped(shown);
+  // Alone, a card opens by itself: there is nothing to fold it away from.
+  const isOpen = (id: string) => opened[id] ?? waiting.length === 1;
+  const groupOpen = (k: GroupKey) => !folded[k];
+  const pickedIds = Object.keys(picked).filter((id) => picked[id]);
+  /** Tick a card. Ticks stay inside one group, so ticking in another group starts over there. */
+  const tick = (g: GroupKey, id: string, on: boolean) => {
+    if (pickedGroup !== g) {
+      setPickedGroup(g);
+      setPicked(on ? { [id]: true } : {});
+    } else setPicked((p) => ({ ...p, [id]: on }));
+  };
 
   return (
     <div className="space-y-4" data-testid="approval-inbox">
@@ -231,120 +386,123 @@ export default function ApprovalInbox({
           <Trans context="approval inbox">Nothing is waiting.</Trans>
         </p>
       )}
-      {/* Approving several together appears once one is ticked, so an untouched list carries no gold act it cannot use. */}
-      {waiting.length > 1 && count > 0 && (
-        <button type="button" className={BTN_PRIMARY} disabled={busy !== null} onClick={() => void approvePicked()}>
-          <Trans context="approval inbox">Approve {count} selected</Trans>
-        </button>
+      {waiting.length > 1 && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t({ message: "Show", context: "approval inbox: the filters, as a group" })} data-testid="inbox-filters">
+          {FILTERS.filter((f) => f === "all" || counts[f] > 0).map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={active === f}
+              data-testid={`filter-${f}`}
+              className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active === f ? "border-notice bg-notice text-background" : "border-border bg-card text-foreground hover:bg-muted"}`}
+              onClick={() => {
+                setFilter(f);
+                setPicked({});
+              }}
+            >
+              {i18n._(FILTER_WORDS[f])}
+              <span className="tabular-nums">{counts[f]}</span>
+            </button>
+          ))}
+        </div>
       )}
-      <ul className="space-y-4">
-        {waiting.map((c) => {
-          const lapses = c.expiresAt ? Date.parse(c.expiresAt) : Number.NaN;
-          // Inside two days of lapsing is said in gold, the one light a card carries.
-          const soon = Number.isFinite(lapses) && lapses - now < 2 * DAY_MS;
-          const isDraft = c.id.startsWith(DRAFT_PREFIX);
-          const changes = typeof c.changes === "number" ? c.changes : 0;
-          return (
-            <li key={c.id} className={`${TILE} sm:p-5 ${soon ? "border-notice/60" : ""}`} data-testid={`inbox-${c.id}`}>
-              <label className="flex min-h-11 items-start gap-3">
-                {/* A draft with no change has nothing to approve, so nothing to tick either. */}
-                {waiting.length > 1 && !(isDraft && changes === 0) && !c.moved && (
-                  <input type="checkbox" className={`${TICK} mt-1`} checked={!!picked[c.id]} onChange={(e) => setPicked((p) => ({ ...p, [c.id]: e.target.checked }))} aria-label={c.title} />
-                )}
-                <span className="font-display text-lg font-bold text-card-foreground">{c.title}</span>
-              </label>
-              <p className={`${HINT} mt-1`}>
-                {c.at ? <Trans>Proposed by {c.by} on {day(c.at)}.</Trans> : <Trans context="approval inbox">Proposed by {c.by}.</Trans>}{" "}
-                {c.expiresAt ? (
-                  <span className={soon ? "font-semibold text-notice" : undefined}>
-                    <Trans context="approval inbox: when an undecided proposal lapses">Lapses {day(c.expiresAt)}.</Trans>
+      {groups.map((g) => {
+        const open = groupOpen(g.key);
+        const fixes = g.cards.filter(needsFix).length;
+        const tickables = g.cards.filter(tickable);
+        const mine = pickedGroup === g.key ? pickedIds.filter((id) => g.cards.some((c) => c.id === id)) : [];
+        const headId = `inbox-group-${g.key}`;
+        const count = mine.length;
+        return (
+          <section key={g.key} className="rounded-xl border border-border" aria-labelledby={headId} data-testid={`group-${g.key}`}>
+            <h3 id={headId} className="m-0">
+              <button
+                type="button"
+                aria-expanded={open}
+                data-testid={`group-toggle-${g.key}`}
+                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-4 py-3 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={() => setFolded((f) => ({ ...f, [g.key]: open }))}
+              >
+                <ChevronRight className={`size-5 shrink-0 text-muted-foreground motion-safe:transition-transform ${open ? "rotate-90" : ""}`} aria-hidden="true" />
+                <span className="flex-1 font-display text-lg font-bold text-card-foreground">{i18n._(GROUP_WORDS[g.key])}</span>
+                {fixes > 0 ? (
+                  <span className={`${CHIP_SOFT} border-notice/60 text-foreground`}>
+                    <Plural context="approval inbox: a group's cards that cannot be approved as they are" value={fixes} one="# to fix first" other="# to fix first" />
                   </span>
                 ) : null}
-              </p>
-              {c.plain ? (
-                <div className="mt-3 space-y-3">
-                  <div className={INSET}>
-                    <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                      <Trans context="approval inbox: page words, field by field">What changes</Trans>
-                    </p>
-                    <ApprovalChanges plain={c.plain} testId={`plain-${c.id}`} />
-                  </div>
-                  {c.moved ? (
-                    <div className={`${INSET} border-notice/60`} data-testid={`moved-${c.id}`}>
-                      <p className="text-sm text-foreground">
-                        <Trans context="approval inbox: page words moved since filing">The page's words changed after this was filed, so it cannot be approved as it is.</Trans>
-                      </p>
-                      {c.today && c.today.changes.length ? (
-                        <>
-                          <p className="mt-2 text-xs font-semibold uppercase tracking-widest text-notice">
-                            <Trans context="approval inbox: page words moved since filing">Filed again on today's words, it would change</Trans>
-                          </p>
-                          <ApprovalChanges plain={c.today} testId={`today-${c.id}`} />
-                          <p className={`${HINT} mt-2`}>
-                            <Trans context="approval inbox: page words moved since filing">Filing again makes a new proposal that waits here. Nothing changes on the page until somebody approves it.</Trans>
-                          </p>
-                        </>
-                      ) : (
-                        <p className={`${HINT} mt-2`}>
-                          <Trans context="approval inbox: page words moved since filing">Today's words already say this. Decline it: nothing is left to change.</Trans>
-                        </p>
-                      )}
-                    </div>
-                  ) : null}
-                </div>
-              ) : (
-                <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-                  <div className={INSET}>
-                    <dt className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                      <Trans context="approval inbox">Now</Trans>
-                    </dt>
-                    <dd className="whitespace-pre-line break-words text-foreground">{c.words.before}</dd>
-                  </div>
-                  <div className={`${INSET} border-notice/60`}>
-                    <dt className="text-xs font-semibold uppercase tracking-widest text-notice">
-                      <Trans context="approval inbox">If you approve</Trans>
-                    </dt>
-                    <dd className="whitespace-pre-line break-words text-foreground">{c.words.after}</dd>
-                  </div>
-                </dl>
-              )}
-              {isDraft ? (
-                <p className={`${HINT} mt-2 flex flex-wrap items-center gap-x-3 gap-y-1`}>
-                  <span data-testid={`draft-changes-${c.id}`}>
-                    <Plural value={changes} one="# change" other="# changes" />
-                  </span>
-                  <Link href={draftPageHref(c.id.slice(DRAFT_PREFIX.length))} className={`${LINK} group inline-flex min-h-11 items-center gap-1`}>
-                    <Trans context="approval inbox: a connector's role change">Read the draft</Trans>
-                    <ArrowRight className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden="true" />
-                  </Link>
-                </p>
-              ) : null}
-              <div className="mt-3 flex flex-wrap gap-2">
-                {/* A draft with no change in it has nothing to publish: only Decline, as the connector card had. */}
-                {c.moved ? (
-                  c.today && c.today.changes.length ? (
-                    <button type="button" className={BTN_PRIMARY} disabled={busy !== null} onClick={() => void refile(c.id)} data-testid={`refile-${c.id}`}>
-                      <Trans context="approval inbox: page words moved since filing">File again on today's words</Trans>
-                    </button>
-                  ) : null
-                ) : isDraft && changes === 0 ? null : (
-                  <button type="button" className={waiting.length === 1 ? BTN_PRIMARY : BTN_NOTICE} disabled={busy !== null} onClick={() => void post(c.id, "approve")}>
-                    <Trans context="approval inbox">Approve</Trans>
+                <span className={CHIP_SOFT} data-testid={`group-count-${g.key}`}>
+                  {g.cards.length}
+                </span>
+              </button>
+            </h3>
+            {open && (
+              <div className="space-y-3 px-3 pb-3 sm:px-4 sm:pb-4">
+                {/* Approving several together appears once one is ticked, and only for this group. */}
+                {mine.length > 0 && (
+                  <button type="button" className={BTN_PRIMARY} disabled={busy !== null} onClick={() => void approvePicked()} data-testid={`approve-picked-${g.key}`}>
+                    <Trans context="approval inbox">Approve {count} selected</Trans>
                   </button>
                 )}
-                {c.kind === "seating" ? (
-                  <button type="button" className={BTN_SECONDARY} disabled={busy !== null} onClick={() => void seatedByHand(c.id)}>
-                    <Trans context="approval inbox: a seating made by hand">Already seated by hand</Trans>
-                  </button>
-                ) : null}
-                <button type="button" className={BTN_SECONDARY} disabled={busy !== null} onClick={() => void post(c.id, "decline")}>
-                  <Trans context="approval inbox">Decline</Trans>
-                </button>
+                <ul className="space-y-3">
+                  {g.cards.map((c) => {
+                    const soon = lapsesSoon(c, now);
+                    const fix = needsFix(c);
+                    const cardOpen = isOpen(c.id);
+                    const bodyId = `inbox-body-${c.id}`;
+                    return (
+                      <li key={c.id} className={`${TILE} p-3 sm:p-4 ${soon || fix ? "border-notice/60" : ""}`} data-testid={`inbox-${c.id}`}>
+                        <div className="flex items-start gap-3">
+                          {tickables.length > 1 && tickable(c) ? (
+                            <input
+                              type="checkbox"
+                              className={`${TICK} mt-2.5`}
+                              checked={pickedGroup === g.key && !!picked[c.id]}
+                              onChange={(e) => tick(g.key, c.id, e.target.checked)}
+                              aria-label={c.title}
+                            />
+                          ) : null}
+                          <button
+                            type="button"
+                            aria-expanded={cardOpen}
+                            aria-controls={bodyId}
+                            data-testid={`open-${c.id}`}
+                            className="flex min-h-11 min-w-0 flex-1 items-start gap-2 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            onClick={() => setOpened((o) => ({ ...o, [c.id]: !cardOpen }))}
+                          >
+                            <span className="min-w-0 flex-1">
+                              <span className="block break-words font-display text-base font-bold text-card-foreground sm:text-lg">{c.title}</span>
+                              <span className={`${HINT} block`}>
+                                {c.at ? <Trans context="approval inbox: a folded card's line">By {c.by}, {day(c.at)}</Trans> : <Trans context="approval inbox: a folded card's line, no date">By {c.by}</Trans>}
+                                {c.expiresAt ? (
+                                  <span className={soon ? "font-semibold text-notice" : undefined}>
+                                    {" · "}
+                                    <Trans context="approval inbox: when an undecided proposal lapses">Lapses {day(c.expiresAt)}.</Trans>
+                                  </span>
+                                ) : null}
+                              </span>
+                            </span>
+                            {fix ? (
+                              <span className={`${CHIP_SOFT} shrink-0 border-notice/60 text-foreground`} data-testid={`fix-${c.id}`}>
+                                <Trans context="approval inbox: a card that cannot be approved as it is">Fix first</Trans>
+                              </span>
+                            ) : null}
+                            <ChevronDown className={`mt-1 size-5 shrink-0 text-muted-foreground motion-safe:transition-transform ${cardOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+                          </button>
+                        </div>
+                        {cardOpen && (
+                          <div id={bodyId} className="mt-2">
+                            {cardBody(c)}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
-            </li>
-          );
-        })}
-      </ul>
+            )}
+          </section>
+        );
+      })}
       {decided.length > 0 && (
         <details className="group rounded-xl border border-border/60 px-4 py-3">
           <summary className="flex min-h-11 cursor-pointer items-center font-display text-lg font-bold text-card-foreground">

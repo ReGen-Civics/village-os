@@ -1160,8 +1160,8 @@ const AUTH_SHAPES = [
   {
     name: "signed in",
     test: (b) =>
-      /if\s*\(\s*!\s*(?:user|viewer|actor)\s*\)\s*\{?\s*return\s+res\s*\.\s*status\(401\)/.test(b) ||
-      /if\s*\(\s*!\s*(?:user|viewer|actor)\s*\)\s*\{[\s\S]{0,200}?res\s*\.\s*status\(401\)/.test(b),
+      /if\s*\(\s*!\s*(?:user|viewer|actor)\s*\)\s*\{?\s*return\s+(?:res\s*\.\s*status\(401\)|refuse\(res\s*,\s*401\b)/.test(b) ||
+      /if\s*\(\s*!\s*(?:user|viewer|actor)\s*\)\s*\{[\s\S]{0,200}?(?:res\s*\.\s*status\(401\)|refuse\(res\s*,\s*401\b)/.test(b),
   },
   { name: "anyone, including a stranger", test: (b) => /\bauthedUser\s*\(\s*req\b/.test(b) },
 ];

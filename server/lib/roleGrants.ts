@@ -68,6 +68,7 @@ import {
   type Capability,
 } from "../../shared/capabilities";
 import { STEWARD_VETO, holdingHasLapsed, roleCapabilityList } from "./stewardship";
+import { refusalWords } from "./refuse";
 
 /**
  * How many people hold a role right now, counted the way the gate counts.
@@ -323,7 +324,7 @@ export function decideRoleCapabilities(input: {
   const unknown = requested.filter((c) => !ALL_CAPABILITIES.includes(c as Capability));
   if (unknown.length) {
     return {
-      refusal: { status: 400, body: { error: `Not capabilities this platform knows about: ${unknown.join(", ")}` } },
+      refusal: { status: 400, body: { ...refusalWords("role.notCapabilitiesPlatformKnowsAbout", "Not capabilities this platform knows about: {unknown}", { unknown: unknown.join(", ") }) } },
       granted: [],
       refused: [],
     };

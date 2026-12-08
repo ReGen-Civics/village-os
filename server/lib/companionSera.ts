@@ -32,6 +32,7 @@ import { carriesContact, isDraftKind, MEMBER_ADDRESS, outsideAddressesOf, refusa
 const ONE_ADDRESS = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
 import type { LandInput } from "./companions";
 import { callToolJson, openSession, type ClientOptions } from "./saberraClient";
+import { refusalWords } from "./refuse";
 
 /** One `companion_item` record as the service would serve it. Flat, because its store cannot nest. */
 export interface SeraCompanionItemRecord {
@@ -236,32 +237,32 @@ export function recordToLandInput(
   /** Every member's address, lower-cased (the sync reads them once per batch). */
   memberAddresses: ReadonlySet<string> = new Set(),
 ): MappedRecord {
-  if (!rec || typeof rec !== "object" || typeof rec.id !== "string" || !rec.id) return { ok: false, error: "A record needs a stable id." };
-  if (!rec.source_quote || !rec.source_ref) return { ok: false, error: "A record with no source is refused whole." };
+  if (!rec || typeof rec !== "object" || typeof rec.id !== "string" || !rec.id) return { ok: false, ...refusalWords("companion.recordNeedsStableId", "A record needs a stable id.") };
+  if (!rec.source_quote || !rec.source_ref) return { ok: false, ...refusalWords("companion.recordNoSourceRefusedWhole", "A record with no source is refused whole.") };
   if (rec.amount !== undefined && rec.amount !== null && (!Number.isFinite(rec.amount) || !Number.isInteger(rec.amount))) {
-    return { ok: false, error: "A fractional amount is refused whole." };
+    return { ok: false, ...refusalWords("companion.fractionalAmountRefusedWhole", "A fractional amount is refused whole.") };
   }
   const words = [rec.title, rec.body, rec.draft_text, rec.subject, rec.source_quote, rec.budget_note, rec.confidence];
-  if (carriesContact(words)) return { ok: false, error: "A record carrying an email address or a phone number is refused whole." };
+  if (carriesContact(words)) return { ok: false, ...refusalWords("companion.recordCarryingEmailAddressPhone", "A record carrying an email address or a phone number is refused whole.") };
   const outside = typeof rec.to_outside === "string" && rec.to_outside.trim() ? rec.to_outside.trim() : null;
   if (outside) {
-    if (rec.draft_kind !== "email" && rec.draft_kind !== "purchase") return { ok: false, error: "to_outside is for an email or a purchase, and this record is neither." };
-    if (rec.draft_kind === "email" && !ONE_ADDRESS.test(outside)) return { ok: false, error: "to_outside on an email holds one address, the vendor's." };
+    if (rec.draft_kind !== "email" && rec.draft_kind !== "purchase") return { ok: false, ...refusalWords("companion.outsideEmailPurchaseRecordNeither", "to_outside is for an email or a purchase, and this record is neither.") };
+    if (rec.draft_kind === "email" && !ONE_ADDRESS.test(outside)) return { ok: false, ...refusalWords("companion.outsideEmailHoldsOneAddress", "to_outside on an email holds one address, the vendor's.") };
     if (outsideAddressesOf({ toOutside: outside }).some((a) => memberAddresses.has(a))) return { ok: false, error: MEMBER_ADDRESS };
   }
   const type = rec.item_type === "Question" ? "question" : rec.item_type === "Draft" ? "draft" : null;
-  if (!type) return { ok: false, error: "item_type must be Question or Draft." };
+  if (!type) return { ok: false, ...refusalWords("companion.itemTypeMustQuestionDraft", "item_type must be Question or Draft.") };
 
   let kind: DraftKind | null = null;
   let payload: Record<string, unknown> | null = null;
   if (type === "draft") {
     const k = KIND_MAP[String(rec.draft_kind ?? "")];
-    if (!k || !isDraftKind(k)) return { ok: false, error: "An unknown kind is refused whole." };
+    if (!k || !isDraftKind(k)) return { ok: false, ...refusalWords("companion.unknownKindRefusedWhole", "An unknown kind is refused whole.") };
     const refused = refusalFor(k);
     if (refused) return { ok: false, error: refused };
     kind = k;
     const toRole = rec.to_role_ref ? roleId(rec.to_role_ref) : null;
-    if (rec.to_role_ref && !toRole) return { ok: false, error: "The record names a role this village does not know." };
+    if (rec.to_role_ref && !toRole) return { ok: false, ...refusalWords("companion.recordNamesRoleVillageDoes", "The record names a role this village does not know.") };
     switch (k) {
       case "token_payment":
         payload = { tokenType: rec.currency_or_token ?? "", amountMinor: rec.amount ?? 0, toRoleId: toRole };
@@ -284,7 +285,7 @@ export function recordToLandInput(
       case "budget_spend":
         // The service names a project, and a budget is this village's own record. Until the
         // contract's question 6 is answered there is no mapping, so the draft cannot land.
-        return { ok: false, error: "A budget spend from the outside service needs a project-to-budget mapping this village does not have yet." };
+        return { ok: false, ...refusalWords("companion.budgetSpendOutsideServiceNeeds", "A budget spend from the outside service needs a project-to-budget mapping this village does not have yet.") };
     }
   }
 

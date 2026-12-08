@@ -37,6 +37,7 @@ import { listBudgets } from "../lib/resources";
 import { CIRCLE_STATUSES } from "../../shared/draftKinds";
 import { parentingRefusal, CIRCLE_LAYERS, isCircleLayer } from "../../shared/circleView";
 import { raiseCanvasRevisit } from "../lib/canvasRevisit";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "isAdmin" | "adminActor" | "circlesRepo" | "getPool" | "loadRoles">;
 
@@ -70,8 +71,8 @@ export function register(app: Express, deps: Deps): void {
     const slug =
       String(id ?? name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").split("-").filter(Boolean).join("-").slice(0, 64) ||
       `circle-${Date.now().toString(36)}`;
-    if (!String(name ?? "").trim()) return res.status(400).json({ error: "A name is required" });
-    if (circlesRepo.all().some((c: any) => c.id === slug)) return res.status(409).json({ error: "That circle already exists" });
+    if (!String(name ?? "").trim()) return refuse(res, 400, "common.nameRequired", "A name is required");
+    if (circlesRepo.all().some((c: any) => c.id === slug)) return refuse(res, 409, "common.circleAlreadyExists", "That circle already exists");
     // A new circle may be created INSIDE another. It has no children yet, so
     // it cannot close a loop; a parent can still be missing or a standing
     // example, and those are refused in words (shared/circleView.ts).
@@ -104,7 +105,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const all = circlesRepo.all();
     const idx = all.findIndex((c: any) => c.id === req.params.id);
-    if (idx === -1) return res.status(404).json({ error: "Not found" });
+    if (idx === -1) return refuse(res, 404, "common.notFound", "Not found");
     // Pinning the flag stops laundering but not the edit itself: the row stays
     // an example, so retirement deletes the founder's own words the moment
     // they publish a real circle. Refuse, like every sibling module.
@@ -170,7 +171,7 @@ export function register(app: Express, deps: Deps): void {
           (String(c.name).toLowerCase() === lower ||
             (c.aliases ?? []).some((x: string) => String(x).toLowerCase() === lower)),
       );
-      if (clash) return res.status(409).json({ error: `Alias "${alias}" already resolves to another circle` });
+      if (clash) return refuse(res, 409, "circle.aliasAlreadyResolvesAnotherCircle", "Alias \"{alias}\" already resolves to another circle", { alias });
     }
     /*
      * WHERE THIS CIRCLE SITS, checked only when this request MOVES it, so a
@@ -210,7 +211,7 @@ export function register(app: Express, deps: Deps): void {
     const seatsHere = (await listOrgRoles(getPool())).filter((r) => r.circleId === req.params.id);
     const stillHere = referencing.length + seatsHere.length;
     if (stillHere) {
-      return res.status(409).json({ error: `${stillHere} role(s) still orbit this circle, reassign them first` });
+      return refuse(res, 409, "circle.roleSStillOrbitCircle", "{stillHere} role(s) still orbit this circle, reassign them first", { stillHere });
     }
     // The same refusal as the seats above, one level up: deleting a circle
     // with circles inside it would leave each of them pointing at a parent that
@@ -230,7 +231,7 @@ export function register(app: Express, deps: Deps): void {
     // as boot seeding and DELETEs whatever the table holds by then, a circle
     // another writer created in the gap included (server/repos/store-db.ts).
     if (!(await circlesRepo.remove([String(req.params.id)]))) {
-      return res.status(404).json({ error: "Not found" });
+      return refuse(res, 404, "common.notFound", "Not found");
     }
     res.json({ success: true });
   });

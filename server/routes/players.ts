@@ -42,6 +42,7 @@ import { recordEvent } from "../lib/events";
 import { resolveNotifyPrefs } from "../lib/notify";
 import { belowStageFloor, type BelowFloor, type FloorGroup, type FloorHolding } from "../../shared/stageFloor";
 import { stageIndex } from "../../shared/gameConfig";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -152,12 +153,12 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const actor = await authedUser(req);
     const value = (req.body as { opsEmail?: unknown } | undefined)?.opsEmail;
-    if (value !== "daily" && value !== "off") return res.status(400).json({ error: "opsEmail is daily or off." });
+    if (value !== "daily" && value !== "off") return refuse(res, 400, "player.opsemailDailyOff", "opsEmail is daily or off.");
     const userId = String(req.params.id ?? "").slice(0, 64);
     const updated = await members.update(userId, (u: any) => {
       u.prefs = { ...(u.prefs ?? {}), notify: { ...(u.prefs?.notify ?? {}), opsEmail: value } };
     });
-    if (!updated) return res.status(404).json({ error: "Not found" });
+    if (!updated) return refuse(res, 404, "common.notFound", "Not found");
     await recordEvent(getPool(), {
       kind: "audit",
       text: value === "off" ? "turned a member's operations report email off" : "turned a member's operations report email back on",

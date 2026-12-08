@@ -40,6 +40,7 @@ import { circleForQuestName } from "../lib/questNextStep";
 import { listOrgAssignments, listOrgRoles, type LapseContext } from "../lib/orgChart";
 import { questClosed } from "../repos/quests";
 import type { Pool } from "mysql2/promise";
+import { refuse } from "../lib/refuse";
 
 /** The most one step file may weigh. A phone photo is a few MB; a scanned document fits. */
 export const MAX_STEP_FILE_BYTES = 15 * 1024 * 1024;
@@ -117,15 +118,15 @@ export function register(app: Express, deps: QuestStepDeps): void {
     if (!held) {
       // A consented claim is approved and paid in one commit, so it says so; anything else holds nothing.
       if (mine.some((c) => c.questId === req.params.id && c.status === "consented")) {
-        return res.status(409).json({ error: "This work was approved and paid, so it cannot be taken back.", status: "consented" });
+        return refuse(res, 409, "quest.workApprovedPaidCannotTaken", "This work was approved and paid, so it cannot be taken back.", undefined, { status: "consented" });
       }
-      return res.status(404).json({ error: "No claim of yours on this quest" });
+      return refuse(res, 404, "quest.noClaimYoursQuest", "No claim of yours on this quest");
     }
     // Already in hand: the member's intent is satisfied, and nobody is rung.
     if (held.status === "claimed") return res.json({ ok: true, status: "claimed", already: true });
     const moved = await claimsRepo.pullBackOnce(held.id);
     if (!moved.ok) {
-      if (moved.reason === "missing") return res.status(404).json({ error: "No claim of yours on this quest" });
+      if (moved.reason === "missing") return refuse(res, 404, "quest.noClaimYoursQuest", "No claim of yours on this quest");
       return res.status(409).json({
         error: moved.status === "consented"
           ? "This work was approved and paid, so it cannot be taken back."
@@ -163,7 +164,7 @@ export function register(app: Express, deps: QuestStepDeps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const quest = await questsRepo.byId(req.params.id);
-    if (!quest) return res.status(404).json({ error: "Quest not found" });
+    if (!quest) return refuse(res, 404, "quest.notFound", "Quest not found");
     const claim = openClaimOn(await claimsRepo.forUser(user.id), quest.id);
     const stepNeeds = readStepNeeds(quest.stepNeeds, (quest.steps ?? []).length);
     if (!claim) return res.json({ stepNeeds, claimId: null, submissions: [] });
@@ -181,26 +182,26 @@ export function register(app: Express, deps: QuestStepDeps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     if (await overLimit(`quest-step-add:${user.id}`, STEP_ADDS_PER_HOUR, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "That is a lot at once. Wait a little and add the rest." });
+      return refuse(res, 429, "quest.lotOnceWaitLittleAdd", "That is a lot at once. Wait a little and add the rest.");
     }
     const quest: QuestRecord | null = await questsRepo.byId(req.params.id);
-    if (!quest) return res.status(404).json({ error: "Quest not found" });
+    if (!quest) return refuse(res, 404, "quest.notFound", "Quest not found");
     if (await isExampleRow(getPool(), "quests", quest.id)) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     const index = Number(req.params.index);
     const steps = quest.steps ?? [];
-    if (!Number.isInteger(index) || index < 0 || index >= steps.length) return res.status(400).json({ error: "That step is not on this quest." });
+    if (!Number.isInteger(index) || index < 0 || index >= steps.length) return refuse(res, 400, "quest.stepNotQuest", "That step is not on this quest.");
     const claim = openClaimOn(await claimsRepo.forUser(user.id), quest.id);
-    if (!claim) return res.status(404).json({ error: "No active claim for this quest" });
+    if (!claim) return refuse(res, 404, "quest.submit.noClaim", "No active claim for this quest");
     if (claim.status !== "claimed") {
-      return res.status(409).json({ error: "You turned this in. Take it back first to change a step.", status: claim.status });
+      return refuse(res, 409, "quest.turnedTakeBackFirstChange", "You turned this in. Take it back first to change a step.", undefined, { status: claim.status });
     }
     const base = { claimId: claim.id, questId: quest.id, userId: user.id, stepIndex: index };
     const id = `qss-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
     if (String(req.headers["content-type"] ?? "").startsWith("application/json")) {
       const body = String(req.body?.body ?? "").trim();
-      if (!body) return res.status(400).json({ error: "Write a few words first." });
-      if (body.length > MAX_STEP_TEXT) return res.status(400).json({ error: `Keep it under ${MAX_STEP_TEXT} characters.` });
+      if (!body) return refuse(res, 400, "quest.writeFewWordsFirst", "Write a few words first.");
+      if (body.length > MAX_STEP_TEXT) return refuse(res, 400, "common.keepUnderCharacters", "Keep it under {RECAP_ANSWER_MAX} characters.", { RECAP_ANSWER_MAX: MAX_STEP_TEXT });
       const row = await addStepSubmission(getPool(), { ...base, id, kind: "text", body, fileName: null, originalName: null });
       return res.json({ submission: stepSubmissionView(row) });
     }
@@ -217,14 +218,14 @@ export function register(app: Express, deps: QuestStepDeps): void {
         });
       }
       const file = (req as any).file;
-      if (!file?.buffer?.length) return res.status(400).json({ error: "Choose a file first." });
+      if (!file?.buffer?.length) return refuse(res, 400, "quest.chooseFileFirst", "Choose a file first.");
       const kind = String((req as any).body?.kind ?? "");
-      if (!isStepSubmissionKind(kind) || kind === "text") return res.status(400).json({ error: "Say whether it is a photo or a document." });
+      if (!isStepSubmissionKind(kind) || kind === "text") return refuse(res, 400, "quest.sayWhetherPhotoDocument", "Say whether it is a photo or a document.");
       try {
         const clean = await sanitiseForVolume(file.buffer, String(file.originalname ?? ""));
-        if (kind === "photo" && clean.kind !== "image") return res.status(400).json({ error: "That is not a picture. Add it as a document." });
+        if (kind === "photo" && clean.kind !== "image") return refuse(res, 400, "quest.notPictureAddDocument", "That is not a picture. Add it as a document.");
         if (kind === "document" && clean.kind !== "pdf" && clean.kind !== "image") {
-          return res.status(400).json({ error: "Send a PDF or a picture of the page." });
+          return refuse(res, 400, "quest.sendPdfPicturePage", "Send a PDF or a picture of the page.");
         }
         const fileName = stampedName("queststep", clean.ext || ".bin");
         writeToVolume(uploadsDir, fileName, clean.bytes);
@@ -234,10 +235,10 @@ export function register(app: Express, deps: QuestStepDeps): void {
       } catch (e: any) {
         if (e instanceof CarriesLocationData) return res.status(400).json({ error: e.message });
         if (e instanceof LocationDataSurvived) {
-          return res.status(400).json({ error: "That file kept its hidden data through the strip, so it was not stored. Try another." });
+          return refuse(res, 400, "quest.fileKeptItsHiddenData", "That file kept its hidden data through the strip, so it was not stored. Try another.");
         }
         console.error(`[quests] claim ${claim.id}: a step file was not stored`, e);
-        return res.status(400).json({ error: "That file could not be read. Try a JPEG, PNG or PDF." });
+        return refuse(res, 400, "quest.fileCouldNotReadTry", "That file could not be read. Try a JPEG, PNG or PDF.");
       }
     });
   });
@@ -247,12 +248,12 @@ export function register(app: Express, deps: QuestStepDeps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const claim = openClaimOn(await claimsRepo.forUser(user.id), req.params.id);
-    if (!claim) return res.status(404).json({ error: "No active claim for this quest" });
+    if (!claim) return refuse(res, 404, "quest.submit.noClaim", "No active claim for this quest");
     if (claim.status !== "claimed") {
-      return res.status(409).json({ error: "You turned this in. Take it back first to change a step.", status: claim.status });
+      return refuse(res, 409, "quest.turnedTakeBackFirstChange", "You turned this in. Take it back first to change a step.", undefined, { status: claim.status });
     }
     const gone = await removeStepSubmission(getPool(), req.params.submissionId, claim.id, user.id);
-    if (!gone) return res.status(404).json({ error: "Not found" });
+    if (!gone) return refuse(res, 404, "common.notFound", "Not found");
     forgetStepFile(uploadsDir, gone.fileName);
     res.json({ ok: true, id: gone.id });
   });
@@ -267,10 +268,10 @@ export function register(app: Express, deps: QuestStepDeps): void {
     const id = String(req.params.id);
     if (await isExampleRow(getPool(), "quests", id)) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     const quest = await questsRepo.byId(id);
-    if (!quest) return res.status(404).json({ error: "Not found" });
-    if (!Array.isArray(req.body?.stepNeeds)) return res.status(400).json({ error: "stepNeeds must be a list", field: "stepNeeds" });
+    if (!quest) return refuse(res, 404, "common.notFound", "Not found");
+    if (!Array.isArray(req.body?.stepNeeds)) return refuse(res, 400, "quest.stepneedsMustList", "stepNeeds must be a list", undefined, { field: "stepNeeds" });
     const needs = readStepNeeds(req.body.stepNeeds, (quest.steps ?? []).length);
-    if (!(await setQuestStepNeeds(getPool(), id, needs))) return res.status(404).json({ error: "Not found" });
+    if (!(await setQuestStepNeeds(getPool(), id, needs))) return refuse(res, 404, "common.notFound", "Not found");
     const actor = (await authedUser(req))?.id ?? adminActor(req)?.id ?? null;
     await recordEvent(getPool(), {
       kind: "audit", text: `quest:step-needs:${id}`, actorUserId: actor,

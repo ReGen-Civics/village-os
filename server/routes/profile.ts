@@ -65,6 +65,7 @@ import { FORMER_MEMBER_HOLD } from "../lib/exitResolve";
 // Village Comms: the one door to the email system (server/lib/commsSink.ts).
 import { commsSink } from "../lib/commsSink";
 import { readsAsPlainMember } from "../lib/readAsMember";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "members" | "publicUser" | "getPool">;
 
@@ -116,7 +117,7 @@ export function register(app: Express, deps: Deps): void {
     if (handle !== undefined) {
       wanted = String(handle).toLowerCase().trim();
       if (!HANDLE_RE.test(wanted)) {
-        return res.status(400).json({ error: "Handles are 3-30 characters: letters, numbers, dashes" });
+        return refuse(res, 400, "profile.handlesCharactersLettersNumbersDashes", "Handles are 3-30 characters: letters, numbers, dashes");
       }
       // A member who already wears one, from before this rule, keeps saving
       // their profile with it; nobody moves onto one (server/lib/profile.ts).
@@ -126,7 +127,7 @@ export function register(app: Express, deps: Deps): void {
       const clash = (await members.all()).some(
         (u: any) => u.id !== authed.id && String(u.handle ?? "").toLowerCase() === wanted,
       );
-      if (clash) return res.status(409).json({ error: "That handle is taken" });
+      if (clash) return refuse(res, 409, "profile.handleTaken", "That handle is taken");
     }
     const claimed = claimPaths(paths, authed.paths ?? []);
     if (!claimed.ok) return res.status(400).json({ error: claimed.error });
@@ -142,7 +143,7 @@ export function register(app: Express, deps: Deps): void {
       if (wanted !== undefined) u.handle = wanted;
     });
     if (gone) return res.status(401).json({ error: "auth_required" });
-    if (!updated) return res.status(404).json({ error: "User not found" });
+    if (!updated) return refuse(res, 404, "common.userNotFound", "User not found");
     const pathsAfter = new Set<string>(Array.isArray(updated.paths) ? updated.paths : []);
     for (const pathId of Array.from(pathsAfter)) if (!pathsBefore.has(pathId)) commsSink.fire({ type: "path_joined", personKey: authed.id, userId: authed.id, pathId, source: "profile" });
     for (const pathId of Array.from(pathsBefore)) if (!pathsAfter.has(pathId)) commsSink.fire({ type: "path_left", personKey: authed.id, userId: authed.id, pathId, source: "profile" });
@@ -155,7 +156,7 @@ export function register(app: Express, deps: Deps): void {
     if (!authed) return res.status(401).json({ error: "auth_required" });
     const { type, description } = req.body;
     if (!type || !description) {
-      return res.status(400).json({ error: "Missing required fields" });
+      return refuse(res, 400, "auth.register.missing", "Missing required fields");
     }
     // A JOURNAL ENTRY, never a payment. This route used to add a
     // caller-supplied `recognitionEarned` straight onto the member's
@@ -176,7 +177,7 @@ export function register(app: Express, deps: Deps): void {
       u.contributions.push(contribution);
     });
     if (gone) return res.status(401).json({ error: "auth_required" });
-    if (!updated) return res.status(404).json({ error: "User not found" });
+    if (!updated) return refuse(res, 404, "common.userNotFound", "User not found");
     res.json({ success: true, contribution });
   });
 
@@ -227,7 +228,7 @@ export function register(app: Express, deps: Deps): void {
     if (!authed) return res.status(401).json({ error: "auth_required" });
     const parsed = parseJoiningEdit(req.body);
     if (!parsed.ok) return res.status(400).json({ error: parsed.error, field: parsed.field });
-    if (!(await saveJoiningEdit(getPool(), String(authed.id), parsed.words, parsed.shown))) return res.status(404).json({ error: "Nothing was kept from a proposal of yours to edit." });
+    if (!(await saveJoiningEdit(getPool(), String(authed.id), parsed.words, parsed.shown))) return refuse(res, 404, "profile.nothingKeptProposalYoursEdit", "Nothing was kept from a proposal of yours to edit.");
     res.json({ kept: { words: parsed.words, shown: parsed.shown } });
   });
 
@@ -239,8 +240,8 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/profiles/:handle/joining-words", async (req, res) => {
     const viewer = await authedUser(req);
     const userId = hiddenFromStranger(viewer, boolVar("org.public_people")) ? null : await userIdForHandle(getPool(), String(req.params.handle ?? "").slice(0, 64));
-    if (!userId) return res.status(404).json({ error: "Not found" });
-    if (!viewer && (await membersHidingFirstName(getPool())).has(userId)) return res.status(404).json({ error: "Not found" });
+    if (!userId) return refuse(res, 404, "common.notFound", "Not found");
+    if (!viewer && (await membersHidingFirstName(getPool())).has(userId)) return refuse(res, 404, "common.notFound", "Not found");
     res.set("Cache-Control", "no-store").json({ shown: await publicJoiningWordsOf(getPool(), userId) });
   });
 
@@ -264,7 +265,7 @@ export function register(app: Express, deps: Deps): void {
       u.prefs = prefs;
     });
     if (gone) return res.status(401).json({ error: "auth_required" });
-    if (!updated) return res.status(404).json({ error: "User not found" });
+    if (!updated) return refuse(res, 404, "common.userNotFound", "User not found");
     res.json({ bookingUrl: memberBookingUrl(updated.prefs) });
   });
 
@@ -294,7 +295,7 @@ export function register(app: Express, deps: Deps): void {
       u.prefs = prefs;
     });
     if (gone) return res.status(401).json({ error: "auth_required" });
-    if (!updated) return res.status(404).json({ error: "User not found" });
+    if (!updated) return refuse(res, 404, "common.userNotFound", "User not found");
     res.json({ slots: readSpeedCards(updated.prefs) });
   });
 
@@ -324,7 +325,7 @@ export function register(app: Express, deps: Deps): void {
       u.prefs = prefs;
     });
     if (gone) return res.status(401).json({ error: "auth_required" });
-    if (!updated) return res.status(404).json({ error: "User not found" });
+    if (!updated) return refuse(res, 404, "common.userNotFound", "User not found");
     res.json({ readAt: readHowWeWorkRead(updated.prefs) });
   });
 }

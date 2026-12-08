@@ -55,6 +55,7 @@ import { recordEvent } from "./events";
 import { onRealItemPublished } from "./examples";
 import { containsEmail } from "./externalProposals";
 import type { NotifyInput } from "./notify";
+import { refusalWords } from "./refuse";
 
 export type QuestProposalStatus = "proposed" | "accepted" | "rejected" | "superseded";
 
@@ -259,9 +260,9 @@ export type ProposeQuestResult =
 // connection holding its lock (`withIdeaLock` in server/repos/questProposals.ts).
 export async function proposeQuest(pool: Pool | PoolConnection, input: ProposeQuestInput): Promise<ProposeQuestResult> {
   const title = str(input.prose?.title);
-  if (!title) return { ok: false, error: "A proposed quest needs a title." };
+  if (!title) return { ok: false, ...refusalWords("quest.proposedQuestNeedsTitle", "A proposed quest needs a title.") };
   if (containsEmail(input.prose) || containsEmail(input.rationale ?? null) || containsEmail(input.quote ?? null)) {
-    return { ok: false, error: "This proposal carried an email address, so none of it was stored." };
+    return { ok: false, ...refusalWords("quest.proposalCarriedEmailAddressNone", "This proposal carried an email address, so none of it was stored.") };
   }
 
   // Identity is refused rather than clipped: a shortened batch id merges two
@@ -275,7 +276,7 @@ export async function proposeQuest(pool: Pool | PoolConnection, input: ProposeQu
     idTooLong(input.sourceProposalId) ||
     idTooLong(input.proposedBy)
   ) {
-    return { ok: false, error: "An identifier on this proposal is longer than 64 characters, so nothing was stored." };
+    return { ok: false, ...refusalWords("quest.identifierProposalLongerThanCharacters", "An identifier on this proposal is longer than 64 characters, so nothing was stored.") };
   }
   const moduleId = str(input.moduleId) ?? "local";
   const [[open]] = await pool.query<RowDataPacket[]>(
@@ -285,7 +286,7 @@ export async function proposeQuest(pool: Pool | PoolConnection, input: ProposeQu
   if (Number(open?.n ?? 0) >= input.batchCap) {
     return {
       ok: false,
-      error: `This batch is at its cap of ${input.batchCap} proposed quests. Decide on some before adding more.`,
+      ...refusalWords("quest.batchItsCapProposedQuests", "This batch is at its cap of {batchCap} proposed quests. Decide on some before adding more.", { batchCap: input.batchCap }),
     };
   }
 
@@ -506,7 +507,7 @@ export async function acceptQuestProposal(
   notify?: TellProposer,
 ): Promise<AcceptQuestResult> {
   const row = await questProposalById(pool, input.id);
-  if (!row) return { ok: false, status: 404, error: "No such quest proposal" };
+  if (!row) return { ok: false, status: 404, ...refusalWords("quest.noSuchQuestProposal", "No such quest proposal") };
   if (row.status !== "proposed") {
     return { ok: false, status: 409, error: `That proposal was already ${row.status}` };
   }
@@ -515,12 +516,12 @@ export async function acceptQuestProposal(
 
   const prose: QuestProse = { ...row.prose, ...(input.edits ?? {}) };
   const title = str(prose.title);
-  if (!title) return { ok: false, status: 400, error: "A quest needs a title." };
+  if (!title) return { ok: false, status: 400, ...refusalWords("quest.questNeedsTitle", "A quest needs a title.") };
   if (containsEmail(prose)) {
     return {
       ok: false,
       status: 400,
-      error: "This still carries an email address. Take it out before the quest goes on the board.",
+      ...refusalWords("quest.stillCarriesEmailAddressTake", "This still carries an email address. Take it out before the quest goes on the board."),
     };
   }
 

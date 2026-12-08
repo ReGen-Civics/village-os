@@ -24,8 +24,8 @@ export function historySentence(e: HistoryEvent): string {
   const to = lifecycleWords(e.to).toLowerCase();
   const reach: Record<string, string> = {
     preview: i18n._(msg({ message: "in preview", context: "module history, where a module was turned on" })),
-    members: i18n._(msg({ message: "for members", context: "module history, where a module was turned on" })),
-    public: i18n._(msg({ message: "for everyone", context: "module history, where a module was turned on" })),
+    members: i18n._(msg({ message: "for members only", context: "module history, where a module was turned on" })),
+    public: i18n._(msg({ message: "for visitors and members", context: "module history, where a module was turned on" })),
   };
   const reachWords = reach[e.to] ?? "";
   const what = e.to === "off"

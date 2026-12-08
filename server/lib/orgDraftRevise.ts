@@ -31,6 +31,7 @@ import { listOrgRoles } from "./orgChart";
 import { ROLE_WORD_FIELDS } from "./roleProposals";
 import { lockDraftRow } from "../repos/orgDrafts";
 import { changeCount, changeForRevision, leaveOutInTransaction, reviseInTransaction } from "../repos/orgDraftRevisions";
+import { refusalWords } from "./refuse";
 
 export const NOTE_MAX = 280;
 
@@ -55,7 +56,7 @@ export async function reviseChange(pool: Pool, draftId: string, changeId: string
   const note = typeof body.note === "string" ? body.note.trim() : "";
   if (note.length > NOTE_MAX) return { ok: false, status: 400, error: REVISE_WORDS.noteLong, field: "note" };
   const leaveOut = body.leaveOut === true;
-  if (!leaveOut && (!body.words || typeof body.words !== "object" || Array.isArray(body.words))) return { ok: false, status: 400, error: "A role's words arrive as a set of fields.", field: "words" };
+  if (!leaveOut && (!body.words || typeof body.words !== "object" || Array.isArray(body.words))) return { ok: false, status: 400, ...refusalWords("org.roleSWordsArriveSet", "A role's words arrive as a set of fields."), field: "words" };
 
   const conn = await pool.getConnection();
   try {

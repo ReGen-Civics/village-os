@@ -243,8 +243,8 @@ export function turnOnTitle(names: readonly string[]): string {
 export const LIFECYCLE_WORDS: Record<ModuleLifecycle, string> = {
   off: "Off",
   preview: "Preview",
-  members: "On for members",
-  public: "On for everyone",
+  members: "On for members only",
+  public: "On for visitors and members",
 };
 
 export function lifecycleWords(v: string | null | undefined): string {

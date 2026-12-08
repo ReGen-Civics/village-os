@@ -74,6 +74,7 @@ import {
 import { welcomeMailWords } from "../../shared/welcomeMailWords";
 import { languageForAddress } from "../lib/mailLanguage";
 import { savedSiteLocale } from "../lib/i18nShell";
+import { refusalWords, refuse } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -164,9 +165,9 @@ export function register(app: Express, deps: Deps): void {
    */
   app.get("/api/housing/home-types", async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in to see the homes" });
+    if (!user) return refuse(res, 401, "housing.signSeeHomes", "Sign in to see the homes");
     if (!(await mayStillSee(req, "map.publish"))) {
-      return res.status(403).json({ error: "Describing the homes is an appointment" });
+      return refuse(res, 403, "housing.describingHomesAppointment", "Describing the homes is an appointment");
     }
     res.json({ rows: await allHomeTypes(getPool()) });
   });
@@ -202,10 +203,10 @@ export function register(app: Express, deps: Deps): void {
    */
   app.put("/api/housing/home-types/:homeType", async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in to describe the homes" });
+    if (!user) return refuse(res, 401, "housing.signDescribeHomes", "Sign in to describe the homes");
     const maySet = await guardCapability(req, res, "map.publish", {
       status: 403,
-      body: { error: "Describing the homes is an appointment" },
+      body: { ...refusalWords("housing.describingHomesAppointment", "Describing the homes is an appointment") },
     });
     if (!maySet) return;
     const homeType = String(req.params.homeType ?? "");
@@ -213,7 +214,7 @@ export function register(app: Express, deps: Deps): void {
     // describe is always a home a visitor can ask for. A free-text home type
     // is a typo that quietly becomes a category nobody reports on.
     if (!isHomeType(homeType)) {
-      return res.status(400).json({ error: "That is not one of the home types" });
+      return refuse(res, 400, "housing.notOneHomeTypes", "That is not one of the home types");
     }
     const read = readHomeTypePatch(req.body);
     if (!read.ok) return res.status(400).json({ error: read.error });
@@ -236,9 +237,9 @@ export function register(app: Express, deps: Deps): void {
    */
   app.get("/api/housing/availability", async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in to see housing numbers" });
+    if (!user) return refuse(res, 401, "housing.signSeeHousingNumbers", "Sign in to see housing numbers");
     if (!(await mayStillSee(req, "map.publish"))) {
-      return res.status(403).json({ error: "Setting housing numbers is an appointment" });
+      return refuse(res, 403, "housing.settingHousingNumbersAppointment", "Setting housing numbers is an appointment");
     }
     res.json({ rows: await housingRows(getPool()) });
   });
@@ -289,21 +290,21 @@ export function register(app: Express, deps: Deps): void {
    */
   app.put("/api/housing/availability/:structureKey", async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in to set housing numbers" });
+    if (!user) return refuse(res, 401, "housing.signSetHousingNumbers", "Sign in to set housing numbers");
     // 0103: ACT. A hamlet's count becomes true for every visitor the moment
     // it lands, which is the same reason this key gates the map's publish.
     // `readAvailabilityPatch` reads only the four fields it names, so an
     // `override` riding the body cannot reach a column.
     const maySet = await guardCapability(req, res, "map.publish", {
       status: 403,
-      body: { error: "Setting housing numbers is an appointment" },
+      body: { ...refusalWords("housing.settingHousingNumbersAppointment", "Setting housing numbers is an appointment") },
     });
     if (!maySet) return;
     const structureKey = String(req.params.structureKey ?? "");
     // The map mints these keys and the site stores them verbatim, so the only
     // question here is whether it could be one, never what it should become.
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(structureKey)) {
-      return res.status(400).json({ error: "That is not a structure key" });
+      return refuse(res, 400, "housing.notStructureKey", "That is not a structure key");
     }
     /*
      * Reading the body and the taken-against-total rule both live in
@@ -318,7 +319,7 @@ export function register(app: Express, deps: Deps): void {
     // Loud on write. The read side clamps `open` to zero as well, which
     // defends rows written before this rule existed; it does not replace it.
     if (exceedsTotal(read.patch, before)) {
-      return res.status(400).json({ error: "Homes taken cannot be more than the total" });
+      return refuse(res, 400, "housing.homesTakenCannotMoreThan", "Homes taken cannot be more than the total");
     }
     // Spread, so a field the caller left out stays left out all the way to
     // the column list of the upsert.
@@ -371,19 +372,19 @@ export function register(app: Express, deps: Deps): void {
     // database outage, like every other call site, because a guard that takes
     // the form down during an outage costs the village real leads.
     if (await overLimit(`housing-reserve:${clientIp(req)}`, 6, 10 * 60 * 1000)) {
-      return res.status(429).json({ error: "Too many requests. Please try again shortly." });
+      return refuse(res, 429, "common.tooManyRequestsPleaseTry", "Too many requests. Please try again shortly.");
     }
     const homeType = String(b.homeType ?? "");
     if (!isHomeType(homeType)) {
-      return res.status(400).json({ error: "Choose one of the home types" });
+      return refuse(res, 400, "housing.chooseOneHomeTypes", "Choose one of the home types");
     }
     const name = String(b.name ?? "").trim().slice(0, 190);
     const email = String(b.email ?? "").trim().slice(0, 190);
-    if (!name) return res.status(400).json({ error: "A name is required" });
+    if (!name) return refuse(res, 400, "common.nameRequired", "A name is required");
     // Deliberately permissive: the delivery attempt is the real test of an
     // address, and a strict pattern here refuses valid addresses for nothing.
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      return res.status(400).json({ error: "That email address does not look right" });
+      return refuse(res, 400, "housing.emailAddressDoesNotLook", "That email address does not look right");
     }
     const rawKey = b.structureKey == null ? "" : String(b.structureKey);
     /*
@@ -501,11 +502,11 @@ export function register(app: Express, deps: Deps): void {
    */
   app.get("/api/housing/reservations", async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in to see reservations" });
+    if (!user) return refuse(res, 401, "housing.signSeeReservations", "Sign in to see reservations");
     // 0103: a LOOK that refuses, so the operator keeps the read. See the
     // availability GET above for why `adminSees` and not the pure gate.
     if (!(await mayStillSee(req, "map.publish"))) {
-      return res.status(403).json({ error: "Reading reservations is an appointment" });
+      return refuse(res, 403, "housing.readingReservationsAppointment", "Reading reservations is an appointment");
     }
     res.json({ rows: await listReservations(getPool()) });
   });
@@ -517,17 +518,17 @@ export function register(app: Express, deps: Deps): void {
    */
   app.put("/api/housing/reservations/:id/status", async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in to update reservations" });
+    if (!user) return refuse(res, 401, "housing.signUpdateReservations", "Sign in to update reservations");
     // 0103: ACT. Moving somebody's request to `reserved` takes a home off the
     // map and sends them an email, so it belongs on the act path.
     const mayMove = await guardCapability(req, res, "map.publish", {
       status: 403,
-      body: { error: "Updating reservations is an appointment" },
+      body: { ...refusalWords("housing.updatingReservationsAppointment", "Updating reservations is an appointment") },
     });
     if (!mayMove) return;
     const status = String(req.body?.status ?? "");
     if (!isReservationStatus(status)) {
-      return res.status(400).json({ error: "Unknown status" });
+      return refuse(res, 400, "housing.unknownStatus", "Unknown status");
     }
     /*
      * SWEEP (the incomplete loop). This route moved somebody's request for a
@@ -552,7 +553,7 @@ export function register(app: Express, deps: Deps): void {
      * reservation that plainly exists.
      */
     const before = await reservationById(getPool(), String(req.params.id));
-    if (!before) return res.status(404).json({ error: "No such reservation" });
+    if (!before) return refuse(res, 404, "housing.noSuchReservation", "No such reservation");
     if (before.status === status) return res.json({ ok: true, notified: false });
     // Compare-and-set on the status we read, so two founders moving the same
     // row at the same moment cannot both believe they made the transition and

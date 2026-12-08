@@ -28,6 +28,7 @@ import { dialEntry, dialGardenHref, type AdminSearchEntry } from "../../shared/a
 import { ADMIN_ACT_ENTRIES } from "../../shared/adminActs";
 import { dialHome } from "../../shared/adminActs/derived";
 import { storyServed } from "../lib/brochurePages";
+import { refuse } from "../lib/refuse";
 
 /**
  * A live dial as an entry. An admin searching for a dial wants to set it, so a dial a module owns lands in the
@@ -99,7 +100,7 @@ export async function visibleEntries(
 
 export function register(app: Express, deps: AdminSearchDeps): void {
   app.get("/api/admin/search-index", async (req, res) => {
-    if (!(await deps.isAdmin(req))) return res.status(401).json({ error: "Sign in as an admin to search Admin." });
+    if (!(await deps.isAdmin(req))) return refuse(res, 401, "admin.signAdminSearchAdmin", "Sign in as an admin to search Admin.");
     // Roles and circles land in the Org Chart, where an admin acts on them. A read that fails leaves them out, never the rest.
     const orgEntries = await Promise.all([deps.roles?.() ?? [], deps.circles?.() ?? []])
       .then(([roles, circles]) => [...circles.map(circleSearchEntry), ...roles.map(roleSearchEntry)])

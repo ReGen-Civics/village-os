@@ -42,6 +42,7 @@ import { AI_DRAFT_SERVICE } from "../../shared/aiDraftService";
 import { registerAdminEditControl, type AdminEditControl } from "../lib/adminSuggestions";
 import { englishOf, translatableFields, type SourceField, type SourceReaders } from "../lib/contentTranslationSource";
 import { approveDraft, removeTranslation, sourceHash, translationsFor, writeTranslation } from "../repos/contentTranslations";
+import { refusalWords } from "../lib/refuse";
 
 /** The power that writes the English, and so its translations. */
 export function powerFor(kind: ContentKind): Capability {
@@ -97,10 +98,10 @@ function keyOf(src: Record<string, unknown>, needField: boolean): { ok: true; ke
   const refKey = String(src.ref ?? "");
   const field = String(src.field ?? "");
   const locale = String(src.locale ?? "");
-  if (!(CONTENT_KINDS as readonly string[]).includes(kind)) return { ok: false, error: `kind must be one of: ${CONTENT_KINDS.join(", ")}` };
-  if (!refKey || refKey.length > 80) return { ok: false, error: "Name the role or page (ref)." };
-  if (needField && (!field || field.length > 120)) return { ok: false, error: "Name the field." };
-  if (!translatableLocales().includes(locale)) return { ok: false, error: `locale must be one of: ${translatableLocales().join(", ")}` };
+  if (!(CONTENT_KINDS as readonly string[]).includes(kind)) return { ok: false, ...refusalWords("content.kindMustOne", "kind must be one of: {CONTENT_KINDS}", { CONTENT_KINDS: CONTENT_KINDS.join(", ") }) };
+  if (!refKey || refKey.length > 80) return { ok: false, ...refusalWords("content.nameRolePageRef", "Name the role or page (ref).") };
+  if (needField && (!field || field.length > 120)) return { ok: false, ...refusalWords("content.nameField", "Name the field.") };
+  if (!translatableLocales().includes(locale)) return { ok: false, ...refusalWords("content.localeMustOne", "locale must be one of: {translatableLocales}", { translatableLocales: translatableLocales().join(", ") }) };
   return { ok: true, key: { kind: kind as ContentKind, refKey, field, locale } };
 }
 

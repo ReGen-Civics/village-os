@@ -22,6 +22,7 @@ import { effectiveLifecycle } from "../lib/modules";
 import { mayToggleTransferable } from "../lib/spending";
 import { saveTokenDescription, tokenDescriptionProblem } from "../lib/tokenMeaning";
 import { writeTokenActive, writeTokenName, writeTokenTransferable } from "../repos/tokens";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "isAdmin" | "getPool">;
 
@@ -41,10 +42,10 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const slug = String(req.params.slug);
     const def = tokenDef(slug);
-    if (!def) return res.status(404).json({ error: `unknown token "${slug}"` });
+    if (!def) return refuse(res, 404, "common.unknownToken", "unknown token \"{tokenSlug}\"", { tokenSlug: slug });
     const frozen = slugFreezeRefusal(req.body?.slug, slug);
     if (frozen) return res.status(409).json({ error: frozen });
-    if (def.governance !== "platform" && ["name", "active", "transferable"].some((k) => Object.prototype.hasOwnProperty.call(req.body ?? {}, k))) return res.status(400).json({ error: `${slug} is a read-only Hypha mirror. Its name is a fact about Base, not a setting` }); // its description is the village's own words (0283), so that alone is allowed
+    if (def.governance !== "platform" && ["name", "active", "transferable"].some((k) => Object.prototype.hasOwnProperty.call(req.body ?? {}, k))) return refuse(res, 400, "token.readOnlyHyphaMirrorIts", "{slug} is a read-only Hypha mirror. Its name is a fact about Base, not a setting", { slug }); // its description is the village's own words (0283), so that alone is allowed
     // Renaming an example keeps its flag, so the admin's own word for the
     // token would be deleted by the first real one they create.
     if (def.isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
@@ -57,14 +58,14 @@ export function register(app: Express, deps: Deps): void {
     const wantsTransferable = Object.prototype.hasOwnProperty.call(body, "transferable");
     const wantsDescription = Object.prototype.hasOwnProperty.call(body, "description"); // 0283: what it means, server/lib/tokenMeaning.ts
     if (!wantsName && !wantsActive && !wantsTransferable && !wantsDescription) {
-      return res.status(400).json({ error: "Send a name, a description, an active flag, a sending flag, or any of them" });
+      return refuse(res, 400, "token.sendNameDescriptionActiveFlag", "Send a name, a description, an active flag, a sending flag, or any of them");
     }
     const descriptionBad = wantsDescription ? tokenDescriptionProblem(body.description) : null; // judged before anything is written
     if (descriptionBad) return res.status(400).json({ error: descriptionBad });
 
     if (wantsName) {
       const name = String(body.name ?? "").trim().slice(0, 120);
-      if (!name) return res.status(400).json({ error: "A display name is required" });
+      if (!name) return refuse(res, 400, "token.displayNameRequired", "A display name is required");
       const clash = tokenNameClash(name, slug, { mirrorsShown: effectiveLifecycle("hypha") !== "off" });
       if (clash) return res.status(409).json({ error: clash });
       await writeTokenName(getPool(), slug, name);

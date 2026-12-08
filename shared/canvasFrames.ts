@@ -277,8 +277,8 @@ export interface ModuleChange {
 export const MODULE_LIFECYCLE_WORDS: Record<ModuleChange["to"], string> = {
   off: "off",
   preview: "on for the administrators only",
-  members: "on for members",
-  public: "on for everybody, visitors included",
+  members: "on for members only",
+  public: "on for visitors and members",
 };
 
 /** The exit terms a Team suggestion can set. Every field optional; at least one present. */

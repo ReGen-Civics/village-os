@@ -23,6 +23,7 @@ import type { Pool, RowDataPacket } from "mysql2/promise";
 import { rpcErrorText } from "./credentialRedaction";
 import { secretValue } from "./secrets";
 import { guardOutboundUrl } from "./toolcheck";
+import { refusalWords } from "./refuse";
 
 /**
  * VIEM LOADS WHEN A CHAIN READ HAPPENS, NEVER AT BOOT.
@@ -460,9 +461,9 @@ export async function verifyWalletSignature(
     [input.userId],
   );
   const row = rows[0];
-  if (!row) return { ok: false, error: "No challenge outstanding. Request one first" };
+  if (!row) return { ok: false, ...refusalWords("base.noChallengeOutstandingRequestOne", "No challenge outstanding. Request one first") };
   if (new Date(row.expires_at).getTime() < Date.now()) {
-    return { ok: false, error: "The challenge expired. Request a fresh one" };
+    return { ok: false, ...refusalWords("base.challengeExpiredRequestFreshOne", "The challenge expired. Request a fresh one") };
   }
   // Only now, and only `viem` itself: recovering a signature needs no chain
   // descriptor, and an expired or missing challenge above returned without
@@ -472,7 +473,7 @@ export async function verifyWalletSignature(
   try {
     address = getAddress(String(input.address));
   } catch {
-    return { ok: false, error: "That is not a valid address" };
+    return { ok: false, ...refusalWords("base.notValidAddress", "That is not a valid address") };
   }
   const message = challengeMessage({ nonce: String(row.nonce), userId: input.userId, host: input.host });
   let valid = false;
@@ -481,7 +482,7 @@ export async function verifyWalletSignature(
   } catch {
     valid = false;
   }
-  if (!valid) return { ok: false, error: "The signature does not match this address and challenge" };
+  if (!valid) return { ok: false, ...refusalWords("base.signatureDoesNotMatchAddress", "The signature does not match this address and challenge") };
   await pool.query("DELETE FROM wallet_challenges WHERE user_id = ?", [input.userId]);
   return { ok: true, address };
 }

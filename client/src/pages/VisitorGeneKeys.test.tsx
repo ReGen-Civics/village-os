@@ -10,9 +10,12 @@ import type { ReactNode } from "react";
 
 vi.mock("@/components/Layout", () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null }), useOptionalAuth: () => ({ user: null }) }));
+// The module as the app's provider reports it. Undefined by default; the page must read nothing of a member's
+// own even when the provider says the module is open, which is the only time a visitor reaches the steps.
+const provider = vi.hoisted(() => ({ geneKeys: undefined as { id: string; lifecycle: string } | undefined }));
 vi.mock("@/modules/ModuleProvider", () => ({
-  useModules: () => ({ loaded: true, modules: [], signInToSee: [], failed: false }),
-  useModule: () => undefined,
+  useModules: () => ({ loaded: true, modules: provider.geneKeys ? [provider.geneKeys] : [], signInToSee: [], failed: false }),
+  useModule: (id: string) => (id === "gene-keys" ? provider.geneKeys : undefined),
 }));
 
 import { VisitorGeneKeys } from "./GeneKeys";
@@ -24,6 +27,7 @@ let sent: Array<{ path: string; method: string; body: string }> = [];
 let standing: { status: number; body: unknown } = { status: 200, body: { geneKeys: null, fromApplication: null } };
 
 beforeEach(() => {
+  provider.geneKeys = undefined;
   sent = [];
   standing = { status: 200, body: { geneKeys: null, fromApplication: null } };
   vi.stubGlobal(
@@ -93,5 +97,12 @@ describe("/visitor/gene-keys", () => {
     expect(sent.some((s) => s.path.startsWith("/api/gene-keys/"))).toBe(false);
     expect(screen.getByRole("link", { name: "See them on your profile" }).getAttribute("href")).toBe("/visitor#about");
     expect(screen.queryByRole("link", { name: "Pull today's card" })).toBeNull();
+  });
+
+  it("reads no member route while the module is public, the only time a visitor reaches the steps", async () => {
+    provider.geneKeys = { id: "gene-keys", lifecycle: "public" };
+    render(<VisitorGeneKeys />);
+    await screen.findByText("When and where were you born?");
+    expect(sent.filter((s) => s.path.startsWith("/api/gene-keys")).map((s) => s.path)).toEqual([]);
   });
 });

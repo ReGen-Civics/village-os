@@ -29,6 +29,7 @@ import {
   validateVariable,
   type VariableDef,
 } from "../../shared/gameVariables";
+import { refusalWords } from "./refuse";
 
 type Overrides = Record<string, string>;
 
@@ -304,7 +305,7 @@ export async function setVariable(
   opts: { alongside?: Readonly<Record<string, string>> } = {},
 ): Promise<SetResult> {
   const def = VARIABLES_BY_KEY[key];
-  if (!def) return { ok: false, key, error: `Unknown variable: ${key}` };
+  if (!def) return { ok: false, key, ...refusalWords("variable.unknownVariable", "Unknown variable: {key}", { key }) };
 
   // A paragraph is normalised rather than merely trimmed: line endings folded,
   // control characters and bidi overrides removed, newlines and tabs kept. One

@@ -27,6 +27,7 @@ import type { WorkInputs } from "../../shared/valuation";
 import { suggestValuation, type PayeeSuggestion } from "../../shared/valuationEngine";
 import { combineSetting, settingRecord, storedPayFor, type InputChange } from "../../shared/valuationSetting";
 import { holderDoor, holderStanding } from "../lib/holderDoor";
+import { refuse } from "../lib/refuse";
 
 export interface QuestPayDeps extends Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "overLimit" | "capabilityCtx"> {
   /** Whether the launch vote has carried (`launchedByVote`). Defaults to the pool's own read; a test seam. */
@@ -96,15 +97,15 @@ export function registerQuestPay(app: Express, deps: QuestPayDeps): void {
     const actor = await authedUser(req);
     if (!actor) return res.status(401).json({ error: "auth_required" });
     const quest: any = await quests.byId(String(req.params.id));
-    if (!quest) return res.status(404).json({ error: "Quest not found" });
+    if (!quest) return refuse(res, 404, "quest.notFound", "Quest not found");
     if (quest.isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
 
     const body = req.body ?? {};
     const raw = body.work;
     const inputs: WorkInputs | null = raw && typeof raw === "object" && Array.isArray(raw.lines) ? ({ ...raw, kind: "quest" } as WorkInputs) : null;
     const figure = Number(body.set?.totalMinor);
-    if (!inputs) return res.status(400).json({ error: "Send the quest's effort estimate, so the figure is set beside a suggestion." });
-    if (!Number.isFinite(figure) || figure < 0) return res.status(400).json({ error: "Say the figure you are setting." });
+    if (!inputs) return refuse(res, 400, "quest.sendQuestSEffortEstimate", "Send the quest's effort estimate, so the figure is set beside a suggestion.");
+    if (!Number.isFinite(figure) || figure < 0) return refuse(res, 400, "common.sayFigureSetting", "Say the figure you are setting.");
 
     const model = await currentModel(getPool(), currency());
     const ee = eeMeaningWritten();
@@ -125,7 +126,7 @@ export function registerQuestPay(app: Express, deps: QuestPayDeps): void {
       inputChanges: readChanges(body.inputChanges),
     };
     const decision = combineSetting(first, { totalMinor: figure }, ctx, opts);
-    if (decision.missing.length) return res.status(400).json({ error: "This figure is outside the suggestion's band, so give a reason for it.", decision });
+    if (decision.missing.length) return refuse(res, 400, "common.figureOutsideSuggestionSBand", "This figure is outside the suggestion's band, so give a reason for it.", undefined, { decision });
 
     const cashPct = Number.isFinite(Number(body.cashPct)) ? Number(body.cashPct) : undefined;
     const eeHeld = first.expected.earnedEquityHeld > 0;
@@ -218,11 +219,11 @@ export function registerQuestPay(app: Express, deps: QuestPayDeps): void {
   app.post("/api/game/quest-claims/:id/take-current-price", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
-    if (await overLimit(`quest-take-price:${user.id}`, 30, 60 * 60 * 1000)) return res.status(429).json({ error: "Too many tries in an hour. Try again shortly." });
+    if (await overLimit(`quest-take-price:${user.id}`, 30, 60 * 60 * 1000)) return refuse(res, 429, "quest.tooManyTriesHourTry", "Too many tries in an hour. Try again shortly.");
     const out = await claims.takeCurrentPrice(String(req.params.id), String(user.id));
     if (out.ok) return res.json({ success: true, payTerms: out.claim.payTerms });
-    if (out.reason === "missing") return res.status(404).json({ error: "Not found" });
-    if (out.reason === "not_yours") return res.status(403).json({ error: "Only the person doing the quest can take its new price." });
-    return res.status(409).json({ error: "This claim is resolved, so its price is final.", status: out.status });
+    if (out.reason === "missing") return refuse(res, 404, "common.notFound", "Not found");
+    if (out.reason === "not_yours") return refuse(res, 403, "quest.onlyPersonDoingQuestTake", "Only the person doing the quest can take its new price.");
+    return refuse(res, 409, "quest.claimResolvedItsPriceFinal", "This claim is resolved, so its price is final.", undefined, { status: out.status });
   });
 }

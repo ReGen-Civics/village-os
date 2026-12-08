@@ -54,6 +54,7 @@ import { HANDOVER_SET } from "../../shared/capabilities";
 import { MODULE_SWITCH_KEY, switchVerdict } from "../../shared/moduleSwitch";
 import { ORG_DECIDE } from "./orgDraftDecide";
 import { catalystRoster } from "../repos/users";
+import { refusalWords } from "./refuse";
 
 /** One member a launch proposal puts forward, with the name the village reads. */
 export interface SlateMember {
@@ -120,14 +121,14 @@ export async function launchSlateProblem(
 ): Promise<SlateVerdict> {
   if (raw === undefined || raw === null) return { ok: true, members: [] };
   if (!Array.isArray(raw)) {
-    return { ok: false, error: "The list of founding stewards has to be a list of members." };
+    return { ok: false, ...refusalWords("launch.listFoundingStewardsListMembers", "The list of founding stewards has to be a list of members.") };
   }
   if (raw.length > MAX_SLATE) {
-    return { ok: false, error: `A launch proposal can name at most ${MAX_SLATE} founding stewards.` };
+    return { ok: false, ...refusalWords("launch.launchProposalNameMostFounding", "A launch proposal can name at most {MAX_SLATE} founding stewards.", { MAX_SLATE }) };
   }
   const ids = raw.map((v) => String(v ?? "").trim()).filter((v) => v.length > 0);
   if (new Set(ids).size !== ids.length) {
-    return { ok: false, error: "One member is on the list twice. Each founding steward is named once." };
+    return { ok: false, ...refusalWords("launch.oneMemberListTwiceEach", "One member is on the list twice. Each founding steward is named once.") };
   }
   if (ids.length === 0) return { ok: true, members: [] };
 

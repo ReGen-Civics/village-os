@@ -36,6 +36,7 @@ import { OPEN_STATUSES } from "../../shared/seatApplications";
 import { parseSplitToSave, SAVE_SPLIT_WORDS, type CompareScope, type HeldSplit } from "../../shared/proposalCompare";
 import { onboardingRoleId, welcomesPeople, welcomesPeopleToRead } from "../lib/onboardingRole";
 import { isApplicant, type ReviewDeps } from "../lib/applicationReview";
+import { refuse } from "../lib/refuse";
 
 export const COMPARE_PATH = "/api/admin/proposal-compare";
 
@@ -158,7 +159,7 @@ export function registerProposalCompare(app: Express, deps: CompareRouteDeps): v
       res.set("Cache-Control", "no-store").json(payload);
     } catch (e) {
       console.error("[proposal-compare] the list could not be read", e);
-      res.status(500).json({ error: "The proposals could not be read just now. Try again in a moment." });
+      refuse(res, 500, "proposal.proposalsCouldNotReadJust", "The proposals could not be read just now. Try again in a moment.");
     }
   });
 
@@ -193,7 +194,7 @@ export function registerProposalCompare(app: Express, deps: CompareRouteDeps): v
       const keep = (f.kind === "op" ? f.p.held : f.a.held) ?? [];
       const next = [...keep.filter((h) => h.roleId !== roleId), record];
       const ok = f.kind === "op" ? await store().stampOpen(f.p.id, next) : await store().stampApplication(f.a.id, next);
-      if (!ok) return res.status(409).json({ error: "A proposal in the split changed a moment ago. Read it again and save once more." });
+      if (!ok) return refuse(res, 409, "proposal.proposalSplitChangedMomentAgo", "A proposal in the split changed a moment ago. Read it again and save once more.");
     }
     await store().audit(`proposal-split:saved:${roleId}: a split of ${rows.length} for the role was saved`, by, roleId);
     res.json({ success: true, saved: { roleId, at, rows: rows.map((r) => ({ key: r.key, holds: r.holds })) } });

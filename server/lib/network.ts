@@ -31,6 +31,7 @@ import { randomUUID } from "crypto";
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import { guardedFetchJson, guardOutboundUrl } from "./toolcheck";
 import { pemFromRawPublicKey, verifyDocument } from "./villageExport";
+import { refusalWords } from "./refuse";
 
 export const SHARED_ITEM_TYPES = ["need", "offer"] as const;
 export type SharedItemType = (typeof SHARED_ITEM_TYPES)[number];
@@ -247,11 +248,11 @@ export async function addPeer(
   if (!info) {
     return {
       ok: false,
-      error: "nothing at that address answered a village handshake (no /.well-known/village.json, and no platform info)",
+      ...refusalWords("network.nothingAddressAnsweredVillageHandshake", "nothing at that address answered a village handshake (no /.well-known/village.json, and no platform info)"),
     };
   }
   if (info.instanceId === input.selfInstanceId) {
-    return { ok: false, error: "that is this village; a village cannot peer with itself" };
+    return { ok: false, ...refusalWords("network.villageVillageCannotPeerItself", "that is this village; a village cannot peer with itself") };
   }
 
   const id = `peer-${Date.now()}-${randomUUID().slice(0, 6)}`;
@@ -280,7 +281,7 @@ export async function addPeer(
             : `already peered with that village, at ${byId.base_url}`,
         };
       }
-      return { ok: false, error: "another village is already registered at that address" };
+      return { ok: false, ...refusalWords("network.anotherVillageAlreadyRegisteredAddress", "another village is already registered at that address") };
     }
     throw e;
   }
