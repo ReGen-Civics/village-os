@@ -13,7 +13,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { commsCall } from "@/components/admin/comms/commsSettingsApi";
 import { authToken } from "@/lib/gameApi";
 import { said } from "./setupGameApi";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 interface Waiting {
   id: string;
@@ -29,6 +29,7 @@ interface Waiting {
 const when = (s: number) => new Date(s * 1000).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export default function WaitingKeys({ frame }: { frame?: (card: ReactNode) => ReactNode } = {}) {
+  const { t } = useLingui();
   const [waiting, setWaiting] = useState<Waiting[]>([]);
   const [me, setMe] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -48,7 +49,7 @@ export default function WaitingKeys({ frame }: { frame?: (card: ReactNode) => Re
     setError("");
     const r = await commsCall<{ waiting: Waiting[] }>(`/admin/planting-requests/${id}/${what}`, authToken() ?? "", { method: "POST" });
     setBusy(false);
-    if (!r.ok) return setError(said(r.data, "That did not go through. Try again."));
+    if (!r.ok) return setError(said(r.data, t({ message: "That did not go through. Try again.", context: "setup game, waiting keys: a co-sign or decline did not go through" })));
     setWaiting(r.data.waiting ?? []);
   }
   if (waiting.length === 0) return null;
@@ -56,13 +57,16 @@ export default function WaitingKeys({ frame }: { frame?: (card: ReactNode) => Re
     <div className="sg-card" aria-live="polite">
       <h3><Trans context="WaitingKeys, h3">Keys waiting for a second person</Trans></h3>
       <ul className="sg-cellar">
-        {waiting.map((w) => (
+        {waiting.map((w) => {
+          const lands = w.appliesAt ? when(w.appliesAt) : "";
+          const expires = when(w.expiresAt);
+          return (
           <li key={w.id}>
             {w.title} ····{w.last4}
             <span>
               {w.mode === "cooling_off" && w.appliesAt
-                ? `Lands on ${when(w.appliesAt)} unless somebody declines it. Nobody else can co-sign.`
-                : `Waits for another admin's co-sign until ${when(w.expiresAt)}.`}
+                ? t({ message: `Lands on ${lands} unless somebody declines it. Nobody else can co-sign.`, context: "setup game, waiting keys: a key in its cooling-off" })
+                : t({ message: `Waits for another admin's co-sign until ${expires}.`, context: "setup game, waiting keys: a key waiting for a second admin" })}
             </span>
             <div className="sg-actions">
               {w.requestedBy !== me && w.mode === "cosign" && (
@@ -71,11 +75,12 @@ export default function WaitingKeys({ frame }: { frame?: (card: ReactNode) => Re
                 </Trans></button>
               )}
               <button type="button" className="sg-link" disabled={busy} onClick={() => void act(w.id, "decline")}>
-                {w.requestedBy === me ? "Withdraw" : "Decline"}
+                {w.requestedBy === me ? t({ message: "Withdraw", context: "setup game, waiting keys: button for the person who asked to take their request back" }) : t({ message: "Decline", context: "setup game, waiting keys: button to decline another person's request" })}
               </button>
             </div>
           </li>
-        ))}
+          );
+        })}
       </ul>
       {error ? (
         <div className="sg-msg" role="alert">

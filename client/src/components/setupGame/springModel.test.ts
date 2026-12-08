@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import type { SettingsPayload } from "@/components/admin/comms/commsSettingsApi";
 import { springBeats, springJournal, stoneWeather, suggestedDomain } from "./springModel";
 import { keyRightsFingerprint } from "@shared/comms/settings";
+
+i18n.load("en", {});
+i18n.activate("en");
 
 const KEYS = ["api-key", "domain", "sender", "delivery-reports", "postal-address", "test-email"] as const;
 

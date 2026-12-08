@@ -32,6 +32,8 @@ import {
 } from "./setupGameApi";
 import { suggestedDomain, type BeatId } from "./springModel";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput from "@/components/form/MicInput";
 
@@ -62,8 +64,12 @@ interface Words {
   keystone?: boolean;
 }
 
+const say = (m: MessageDescriptor): string => i18n._(m);
+
 function wordsFor(beat: BeatId, seeds: Record<string, SeedState>, phase: PacketProps["phase"]): Words {
-  const founder = phase === "before-launch" ? "Any founder, before launch." : "A founder, with a second founder's yes after launch.";
+  const founder = phase === "before-launch"
+    ? say(msg({ message: "Any founder, before launch.", context: "Spring plot packet, who may act before launch" }))
+    : say(msg({ message: "A founder, with a second founder's yes after launch.", context: "Spring plot packet, who may act after launch" }));
   const fromSeed = (id: string, kind: string, note: string, who: string): Words => {
     const s = seeds[id];
     return {
@@ -79,54 +85,73 @@ function wordsFor(beat: BeatId, seeds: Record<string, SeedState>, phase: PacketP
   };
   switch (beat) {
     case "account":
-      return fromSeed("resend-account", "Hand-carried", "Only a founder can do this", "You, on resend.com.");
+      return fromSeed(
+        "resend-account",
+        say(msg({ message: "Hand-carried", context: "Spring plot packet, the account step: kind of planting" })),
+        say(msg({ message: "Only a founder can do this", context: "Spring plot packet, the account step: note" })),
+        say(msg({ message: "You, on resend.com.", context: "Spring plot packet, the account step: who" })),
+      );
     case "key":
       return {
-        title: "Plant the sending key",
-        kind: "Hand-carried",
-        note: "The paste goes straight to the root cellar",
-        grants:
-          "Lets the village send email through Resend. With full access, this screen can also add your domain and connect delivery reports for you.",
-        who: "The root cellar holds it. Nobody sees it again, only its last four characters.",
-        cost: "Free within Resend's free tier.",
-        undo: "Delete the key at resend.com/api-keys, and clear it under Integrations. Email stops at once.",
+        title: say(msg({ message: "Plant the sending key", context: "Spring plot packet, the key step: title" })),
+        kind: say(msg({ message: "Hand-carried", context: "Spring plot packet, the key step: kind of planting" })),
+        note: say(msg({ message: "The paste goes straight to the root cellar", context: "Spring plot packet, the key step: note" })),
+        grants: say(msg({ message: "Lets the village send email through Resend. With full access, this screen can also add your domain and connect delivery reports for you.", context: "Spring plot packet, the key step: what it grants" })),
+        who: say(msg({ message: "The root cellar holds it. Nobody sees it again, only its last four characters.", context: "Spring plot packet, the key step: who holds it" })),
+        cost: say(msg({ message: "Free within Resend's free tier.", context: "Spring plot packet, the key step: cost" })),
+        undo: say(msg({ message: "Delete the key at resend.com/api-keys, and clear it under Integrations. Email stops at once.", context: "Spring plot packet, the key step: how to undo it" })),
       };
     case "stones":
-      return fromSeed("resend-sending-domain", "Copy and paste", "Tells the internet your letters are real", "You, where your web address lives, with a copy button per record.");
+      return fromSeed(
+        "resend-sending-domain",
+        say(msg({ message: "Copy and paste", context: "Spring plot packet, the DNS stones step: kind of planting" })),
+        say(msg({ message: "Tells the internet your letters are real", context: "Spring plot packet, the DNS stones step: note" })),
+        say(msg({ message: "You, where your web address lives, with a copy button per record.", context: "Spring plot packet, the DNS stones step: who" })),
+      );
     case "reports":
-      return fromSeed("resend-webhook-secret", "One press", "Your agent connects it with the key", "Any founder.");
+      return fromSeed(
+        "resend-webhook-secret",
+        say(msg({ message: "One press", context: "Spring plot packet, the delivery reports step: kind of planting" })),
+        say(msg({ message: "Your agent connects it with the key", context: "Spring plot packet, the delivery reports step: note" })),
+        say(msg({ message: "Any founder.", context: "Spring plot packet, who may act on a step any founder can do" })),
+      );
     case "sign":
-      return fromSeed("email-from", "Your words", "The name and address on every letter", "Any founder.");
+      return fromSeed(
+        "email-from",
+        say(msg({ message: "Your words", context: "Spring plot packet, the signature step: kind of planting" })),
+        say(msg({ message: "The name and address on every letter", context: "Spring plot packet, the signature step: note" })),
+        say(msg({ message: "Any founder.", context: "Spring plot packet, who may act on a step any founder can do" })),
+      );
     case "nursery":
       return {
-        title: "Nursery: one test letter",
-        kind: "Live check",
-        note: "Bees visit when Resend reports it delivered",
-        grants: "One test letter to you. Nobody else gets mail.",
-        who: "You press send. Resend's delivery report says if it landed.",
-        cost: "Free.",
-        undo: "Nothing to undo.",
+        title: say(msg({ message: "Nursery: one test letter", context: "Spring plot packet, the test letter step: title" })),
+        kind: say(msg({ message: "Live check", context: "Spring plot packet, the test letter step: kind of planting" })),
+        note: say(msg({ message: "Bees visit when Resend reports it delivered", context: "Spring plot packet, the test letter step: note" })),
+        grants: say(msg({ message: "One test letter to you. Nobody else gets mail.", context: "Spring plot packet, the test letter step: what it grants" })),
+        who: say(msg({ message: "You press send. Resend's delivery report says if it landed.", context: "Spring plot packet, the test letter step: who" })),
+        cost: say(msg({ message: "Free.", context: "Spring plot packet, a step that costs nothing" })),
+        undo: say(msg({ message: "Nothing to undo.", context: "Spring plot packet, the test letter step: how to undo it" })),
       };
     case "transplant":
       return {
-        title: "Open the post office",
-        kind: "Keystone",
-        note: "Read slowly",
-        grants: "Comms switches on for members. Welcomes, receipts and every journey you have switched on start sending.",
+        title: say(msg({ message: "Open the post office", context: "Spring plot packet, the open-the-post-office step: title" })),
+        kind: say(msg({ message: "Keystone", context: "Spring plot packet, kind of planting that holds others up" })),
+        note: say(msg({ message: "Read slowly", context: "Spring plot packet, the open-the-post-office step: note" })),
+        grants: say(msg({ message: "Comms switches on for members. Welcomes, receipts and every journey you have switched on start sending.", context: "Spring plot packet, the open-the-post-office step: what it grants" })),
         who: founder,
-        cost: "Your Resend plan. The free tier covers a small village to start.",
-        undo: "Switch Comms back to preview in the Module Library. Pause all in Comms Settings stops every letter at once.",
+        cost: say(msg({ message: "Your Resend plan. The free tier covers a small village to start.", context: "Spring plot packet, the open-the-post-office step: cost" })),
+        undo: say(msg({ message: "Switch Comms back to preview in the Module Library. Pause all in Comms Settings stops every letter at once.", context: "Spring plot packet, the open-the-post-office step: how to undo it" })),
         keystone: true,
       };
     case "trade":
       return {
-        title: "Trade the master key for a sending key",
-        kind: "Keystone",
-        note: "The paste goes straight to the root cellar",
-        grants: "The village keeps sending in its own name. The new key can only send, and only from your domain, so a key that leaks cannot touch your Resend account.",
+        title: say(msg({ message: "Trade the master key for a sending key", context: "Spring plot packet, the trade-the-key step: title" })),
+        kind: say(msg({ message: "Keystone", context: "Spring plot packet, kind of planting that holds others up" })),
+        note: say(msg({ message: "The paste goes straight to the root cellar", context: "Spring plot packet, the key step: note" })),
+        grants: say(msg({ message: "The village keeps sending in its own name. The new key can only send, and only from your domain, so a key that leaks cannot touch your Resend account.", context: "Spring plot packet, the trade-the-key step: what it grants" })),
         who: founder,
-        cost: "Free.",
-        undo: "Paste the full-access key back. Then delete whichever key you no longer use at resend.com/api-keys.",
+        cost: say(msg({ message: "Free.", context: "Spring plot packet, a step that costs nothing" })),
+        undo: say(msg({ message: "Paste the full-access key back. Then delete whichever key you no longer use at resend.com/api-keys.", context: "Spring plot packet, the trade-the-key step: how to undo it" })),
         keystone: true,
       };
   }
@@ -151,11 +176,12 @@ function Facts({ w }: { w: Words }) {
 }
 
 function Shell({ w, done, children }: { w: Words; done?: boolean; children: ReactNode }) {
+  const { t } = useLingui();
   return (
     <section className={`sg-packet${w.keystone && !done ? " keystone" : ""}`} aria-live="polite">
       <div className="sg-phead">
         <h2>{w.title}</h2>
-        <span className={`sg-chip${done ? " done" : w.keystone ? " gold" : ""}`}>{done ? "Done" : w.kind}</span>
+        <span className={`sg-chip${done ? " done" : w.keystone ? " gold" : ""}`}>{done ? t({ message: "Done", context: "Spring plot packet, chip on a planting that is finished" }) : w.kind}</span>
       </div>
       <div className="sg-prov"><Trans context="SpringPackets, div">Seed packet from the Email guild · {w.note}</Trans></div>
       <Facts w={w} />
@@ -194,7 +220,9 @@ function ErrorLine({ text }: { text: string }) {
 }
 
 export default function SpringPacket(props: PacketProps) {
+  const { t } = useLingui();
   const { beat, revisit, comms, seeds, phase } = props;
+  const toEmail = comms?.testEmail?.toEmail ?? "";
   if (beat === "done") {
     return (
       <section className="sg-packet" aria-live="polite">
@@ -205,9 +233,11 @@ export default function SpringPacket(props: PacketProps) {
         <div className="sg-pbody">
           <dl className="sg-facts" style={{ padding: 0 }}>
             <dt><Trans context="SpringPackets, dt">Live check</Trans></dt>
-            <dd><Trans context="SpringPackets, dd">The latest test letter was reported delivered{comms?.testEmail ? ` to ${comms.testEmail.toEmail}` : ""}.</Trans></dd>
+            <dd>{toEmail
+              ? <Trans context="SpringPackets, dd, with the address">The latest test letter was reported delivered to {toEmail}.</Trans>
+              : <Trans context="SpringPackets, dd">The latest test letter was reported delivered.</Trans>}</dd>
             <dt><Trans context="SpringPackets, dt">Sender</Trans></dt>
-            <dd>{comms?.sender.line || "Not set"}</dd>
+            <dd>{comms?.sender.line || t({ message: "Not set", context: "Spring plot packet, the sender line when none is set" })}</dd>
             <dt><Trans context="SpringPackets, dt">Harvest</Trans></dt>
             <dd><Trans context="SpringPackets, dd">Renew the key once a year.</Trans></dd>
           </dl>
@@ -293,7 +323,7 @@ function KeyBody({ comms, setComms }: PacketProps) {
   async function plant() {
     const v = value.trim();
     if (!v) return;
-    const ok = await doing(() => plantResendKey(v), "Resend's key did not save. Try again.");
+    const ok = await doing(() => plantResendKey(v), t({ message: "Resend's key did not save. Try again.", context: "Spring plot packet, the key did not save" }));
     if (ok === null) return;
     setValue("");
     const fresh = await readComms();
@@ -328,10 +358,10 @@ function KeyBody({ comms, setComms }: PacketProps) {
           }}
         />
       </div>
-      <ErrorLine text={error || (value.trim() && !value.trim().startsWith("re_") ? "Resend keys start with re_. Check you copied the whole key." : "")} />
+      <ErrorLine text={error || (value.trim() && !value.trim().startsWith("re_") ? t({ message: "Resend keys start with re_. Check you copied the whole key.", context: "Spring plot packet, the pasted key has the wrong shape" }) : "")} />
       <div className="sg-actions">
         <button type="button" className="sg-primary" disabled={busy || !value.trim()} onClick={() => void plant()}>
-          {busy ? "Planting" : "Plant it"}
+          {busy ? t({ message: "Planting", context: "Spring plot packet, button while the key is saved" }) : t({ message: "Plant it", context: "Spring plot packet, button that saves the pasted key" })}
         </button>
       </div>
     </>
@@ -345,17 +375,17 @@ function TradeBody({ comms, setComms }: PacketProps) {
   const onHost = comms?.key.source === "env";
   const full = comms?.settings.keyRights === "full";
   async function check() {
-    const fresh = await doing(() => checkKeyRights(), "Resend could not be asked about the key. Try again in a minute.");
+    const fresh = await doing(() => checkKeyRights(), t({ message: "Resend could not be asked about the key. Try again in a minute.", context: "Spring plot packet, the key rights check failed" }));
     if (fresh) setComms(fresh);
   }
   async function plant() {
     const v = value.trim();
     if (!v) return;
-    const ok = await doing(() => plantResendKey(v), "Resend's key did not save. Try again.");
+    const ok = await doing(() => plantResendKey(v), t({ message: "Resend's key did not save. Try again.", context: "Spring plot packet, the key did not save" }));
     if (ok === null) return;
     setValue("");
     // Ask about the new key straight away, so the answer is about this one.
-    const fresh = await doing(() => checkKeyRights(), "The key is planted. Press Check the key to look again.");
+    const fresh = await doing(() => checkKeyRights(), t({ message: "The key is planted. Press Check the key to look again.", context: "Spring plot packet, the key was saved but the check failed" }));
     if (fresh) setComms(fresh);
   }
   return (
@@ -372,7 +402,7 @@ function TradeBody({ comms, setComms }: PacketProps) {
             </Trans></li>
             <li><Trans context="SpringPackets, li">Name it for your village, choose Sending access, and pick your sending domain{comms?.settings.domain ? `, ${comms.settings.domain}` : ""}.</Trans></li>
             <li><Trans context="SpringPackets, li">Copy it. Resend shows it only once.</Trans></li>
-            <li>{onHost ? "The key in use is set on the hosting service, so put the new one in RESEND_API_KEY there and come back." : "Paste it here, never into a chat with any AI."}</li>
+            <li>{onHost ? t({ message: "The key in use is set on the hosting service, so put the new one in RESEND_API_KEY there and come back.", context: "Spring plot packet, trade step: the key lives on the hosting service" }) : t({ message: "Paste it here, never into a chat with any AI.", context: "Spring plot packet, trade step: where to paste the new key" })}</li>
             <li><Trans context="SpringPackets, li">Send yourself a test letter in Comms Settings. When it arrives, delete the old full-access key on resend.com.</Trans></li>
           </ol>
           {!onHost && (
@@ -396,15 +426,15 @@ function TradeBody({ comms, setComms }: PacketProps) {
       ) : (
         <p className="sg-why"><Trans context="SpringPackets, p">Resend says what a key may do when asked. Nothing comes back out of the cellar, only its answer.</Trans></p>
       )}
-      <ErrorLine text={error || (value.trim() && !value.trim().startsWith("re_") ? "Resend keys start with re_. Check you copied the whole key." : "")} />
+      <ErrorLine text={error || (value.trim() && !value.trim().startsWith("re_") ? t({ message: "Resend keys start with re_. Check you copied the whole key.", context: "Spring plot packet, the pasted key has the wrong shape" }) : "")} />
       <div className="sg-actions">
         {full && !onHost && (
           <button type="button" className="sg-primary" disabled={busy || !value.trim()} onClick={() => void plant()}>
-            {busy ? "Planting" : "Plant the sending key"}
+            {busy ? t({ message: "Planting", context: "Spring plot packet, button while the key is saved" }) : t({ message: "Plant the sending key", context: "Spring plot packet, trade step: button that saves the new key" })}
           </button>
         )}
         <button type="button" className={full && !onHost ? "sg-link" : "sg-primary"} disabled={busy} onClick={() => void check()}>
-          {busy ? "Asking Resend" : "Check the key"}
+          {busy ? t({ message: "Asking Resend", context: "Spring plot packet, button while Resend is asked" }) : t({ message: "Check the key", context: "Spring plot packet, trade step: button that asks what the key may do" })}
         </button>
       </div>
     </>
@@ -412,6 +442,7 @@ function TradeBody({ comms, setComms }: PacketProps) {
 }
 
 function CopyRow({ label, value, seen }: { label: ReactNode; value: string; seen: boolean }) {
+  const { t } = useLingui();
   const [copied, setCopied] = useState(false);
   return (
     <div className="sg-copyrow">
@@ -435,7 +466,7 @@ function CopyRow({ label, value, seen }: { label: ReactNode; value: string; seen
             .catch(() => setCopied(false));
         }}
       >
-        {copied ? "Copied" : "Copy"}
+        {copied ? t({ message: "Copied", context: "Spring plot packet, copy button after the value was copied" }) : t({ message: "Copy", context: "Spring plot packet, copy button beside a DNS record" })}
       </button>
     </div>
   );
@@ -465,8 +496,8 @@ function StonesBody({ comms, domain, setComms, setDomain }: PacketProps) {
         </div>
         <ErrorLine text={error} />
         <div className="sg-actions">
-          <button type="button" className="sg-primary" disabled={busy || !name.trim()} onClick={async () => after(await doing(() => addDomain(name.trim()), "Resend did not take that domain."))}>
-            {busy ? "Asking Resend" : "Lay the stones"}
+          <button type="button" className="sg-primary" disabled={busy || !name.trim()} onClick={async () => after(await doing(() => addDomain(name.trim()), t({ message: "Resend did not take that domain.", context: "Spring plot packet, the domain was refused" })))}>
+            {busy ? t({ message: "Asking Resend", context: "Spring plot packet, button while Resend is asked" }) : t({ message: "Lay the stones", context: "Spring plot packet, button that adds the domain" })}
           </button>
         </div>
       </>
@@ -482,7 +513,7 @@ function StonesBody({ comms, domain, setComms, setDomain }: PacketProps) {
         </ol>
         <ErrorLine text={error} />
         <div className="sg-actions">
-          <button type="button" className="sg-primary" disabled={busy} onClick={async () => after(await doing(() => confirmDomain(true), "That did not save."))}>
+          <button type="button" className="sg-primary" disabled={busy} onClick={async () => after(await doing(() => confirmDomain(true), t({ message: "That did not save.", context: "Spring plot packet, confirming the domain by hand did not save" })))}>
             <Trans context="SpringPackets, button">Resend says it is verified
           </Trans></button>
         </div>
@@ -498,30 +529,35 @@ function StonesBody({ comms, domain, setComms, setDomain }: PacketProps) {
         <li><Trans context="SpringPackets, li">Come back and press Check the sky. DNS can take a few hours.</Trans></li>
       </ol>
       <div style={{ display: "grid", gap: 8 }}>
-        {records.map((r, i) => (
+        {records.map((r, i) => {
+          const n = i + 1;
+          const record = r.record;
+          const recordType = r.type;
+          const recordName = r.name;
+          const priority = r.priority;
+          return (
           <CopyRow
             key={`${r.type}-${r.name}-${i}`}
             seen={/verified|valid/i.test(String(r.status))}
             value={r.value}
             label={
               <>
-                {i + 1}. {r.record} · type <b>{r.type}</b>, name <b>{r.name}</b>
-                {r.priority !== null ? (
-                  <>
-                    , priority <b>{r.priority}</b>
-                  </>
+                <Trans context="SpringPackets, a DNS record: its number, record and type and name">{n}. {record} · type <b>{recordType}</b>, name <b>{recordName}</b></Trans>
+                {priority !== null ? (
+                  <Trans context="SpringPackets, a DNS record: its priority">, priority <b>{priority}</b></Trans>
                 ) : null}
               </>
             }
           />
-        ))}
+          );
+        })}
         {records.length === 0 ? <div className="sg-msg calm"><Trans context="SpringPackets, div">Resend has not handed over the records yet. Press Check the sky.</Trans></div> : null}
       </div>
       {domain?.error ? <div className="sg-msg">{domain.error}</div> : null}
       <ErrorLine text={error} />
       <div className="sg-actions">
-        <button type="button" className="sg-primary" disabled={busy} onClick={async () => after(await doing(() => verifyDomain(), "Resend could not check just now."))}>
-          {busy ? "Looking at the sky" : "Check the sky"}
+        <button type="button" className="sg-primary" disabled={busy} onClick={async () => after(await doing(() => verifyDomain(), t({ message: "Resend could not check just now.", context: "Spring plot packet, the domain check failed" })))}>
+          {busy ? t({ message: "Looking at the sky", context: "Spring plot packet, button while the domain is checked" }) : t({ message: "Check the sky", context: "Spring plot packet, button that checks the domain" })}
         </button>
       </div>
     </>
@@ -533,14 +569,15 @@ function ReportsBody({ comms, setComms }: PacketProps) {
   const [steps, setSteps] = useState<string[] | null>(null);
   const [secret, setSecret] = useState("");
   const { busy, error, doing } = useDoing();
+  const reportsAddress = comms?.webhook.url || t({ message: "this village's own address", context: "Spring plot packet, stand-in for the address delivery reports arrive at" });
   async function connect() {
-    const p = await doing(() => connectReports(), "Delivery reports did not connect.");
+    const p = await doing(() => connectReports(), t({ message: "Delivery reports did not connect.", context: "Spring plot packet, delivery reports did not connect" }));
     if (!p) return;
     if (p.byHand && p.steps) setSteps(p.steps);
     setComms(p);
   }
   async function paste() {
-    const p = await doing(() => pasteReportsSecret(secret.trim()), "That secret did not save.");
+    const p = await doing(() => pasteReportsSecret(secret.trim()), t({ message: "That secret did not save.", context: "Spring plot packet, the pasted signing secret did not save" }));
     if (p) {
       setSecret("");
       setComms(p);
@@ -561,7 +598,7 @@ function ReportsBody({ comms, setComms }: PacketProps) {
           </div>
         </>
       ) : (
-        <p className="sg-why"><Trans context="SpringPackets, p">Reports arrive at {comms?.webhook.url || "this village's own address"}.</Trans></p>
+        <p className="sg-why"><Trans context="SpringPackets, p">Reports arrive at {reportsAddress}.</Trans></p>
       )}
       <ErrorLine text={error} />
       <div className="sg-actions">
@@ -571,7 +608,7 @@ function ReportsBody({ comms, setComms }: PacketProps) {
           </Trans></button>
         ) : (
           <button type="button" className="sg-primary" disabled={busy} onClick={() => void connect()}>
-            {busy ? "Connecting" : "Connect delivery reports"}
+            {busy ? t({ message: "Connecting", context: "Spring plot packet, button while delivery reports connect" }) : t({ message: "Connect delivery reports", context: "Spring plot packet, button that connects delivery reports" })}
           </button>
         )}
       </div>
@@ -580,6 +617,7 @@ function ReportsBody({ comms, setComms }: PacketProps) {
 }
 
 function SignBody({ comms, village, setComms }: PacketProps) {
+  const { t } = useLingui();
   const domain = comms?.settings.domain ?? "";
   const [name, setName] = useState(() => comms?.sender.name || village);
   const [local, setLocal] = useState(() => {
@@ -591,11 +629,11 @@ function SignBody({ comms, village, setComms }: PacketProps) {
   const senderDone = !!comms?.checklist.find((i) => i.key === "sender")?.done;
   async function save() {
     if (!senderDone || name !== comms?.sender.name) {
-      const p = await doing(() => saveSender(name.trim(), `${local.trim()}@${domain}`), "The sender did not save.");
+      const p = await doing(() => saveSender(name.trim(), `${local.trim()}@${domain}`), t({ message: "The sender did not save.", context: "Spring plot packet, the sender did not save" }));
       if (!p) return;
       setComms(p);
     }
-    const q = await doing(() => savePostalAddress(postal.trim()), "The postal address did not save.");
+    const q = await doing(() => savePostalAddress(postal.trim()), t({ message: "The postal address did not save.", context: "Spring plot packet, the postal address did not save" }));
     if (q) setComms(q);
   }
   return (
@@ -608,7 +646,7 @@ function SignBody({ comms, village, setComms }: PacketProps) {
         <label htmlFor="sg-sender-local"><Trans context="SpringPackets, label">The address it comes from</Trans></label>
         <input id="sg-sender-local" type="text" inputMode="email" value={local} onChange={(e) => setLocal(e.target.value)} aria-describedby="sg-at-domain" />
         <span id="sg-at-domain" className="sg-why">
-          @{domain || "your domain"}
+          @{domain || t({ message: "your domain", context: "Spring plot packet, stand-in for the domain after the at sign" })}
         </span>
       </div>
       <div className="sg-field">
@@ -619,7 +657,7 @@ function SignBody({ comms, village, setComms }: PacketProps) {
       <ErrorLine text={error} />
       <div className="sg-actions">
         <button type="button" className="sg-primary" disabled={busy || !name.trim() || !local.trim() || !postal.trim() || !domain} onClick={() => void save()}>
-          {busy ? "Signing" : "Sign the letters"}
+          {busy ? t({ message: "Signing", context: "Spring plot packet, button while the sender is saved" }) : t({ message: "Sign the letters", context: "Spring plot packet, button that saves the sender and postal address" })}
         </button>
       </div>
     </>
@@ -627,9 +665,12 @@ function SignBody({ comms, village, setComms }: PacketProps) {
 }
 
 function NurseryBody({ comms, setComms }: PacketProps) {
+  const { t } = useLingui();
   const { busy, error, doing } = useDoing();
   const [watching, setWatching] = useState(false);
-  const t = comms?.testEmail ?? null;
+  const letter = comms?.testEmail ?? null;
+  const toEmail = letter?.toEmail ?? "";
+  const status = letter?.status ?? "";
   useEffect(() => {
     if (!watching) return;
     let tries = 0;
@@ -646,22 +687,26 @@ function NurseryBody({ comms, setComms }: PacketProps) {
     return () => window.clearInterval(id);
   }, [watching, setComms]);
   async function send() {
-    const p = await doing(() => sendTestLetter(), "The test letter did not go out.");
+    const p = await doing(() => sendTestLetter(), t({ message: "The test letter did not go out.", context: "Spring plot packet, the test letter did not go out" }));
     if (!p) return;
     setComms(p);
     setWatching(true);
   }
   return (
     <>
-      {t ? (
+      {letter ? (
         <div className="sg-msg calm">
-          <Trans context="SpringPackets, div">Latest test letter to {t.toEmail}: {t.delivered ? "reported delivered." : `${t.status}. ${watching ? "Watching for Resend's delivery report." : ""}`}</Trans>
+          {letter.delivered
+            ? <Trans context="SpringPackets, div, the latest test letter was delivered">Latest test letter to {toEmail}: reported delivered.</Trans>
+            : watching
+              ? <Trans context="SpringPackets, div, the latest test letter is not delivered and the page is watching">Latest test letter to {toEmail}: {status}. Watching for Resend's delivery report.</Trans>
+              : <Trans context="SpringPackets, div, the latest test letter is not delivered">Latest test letter to {toEmail}: {status}.</Trans>}
         </div>
       ) : null}
       <ErrorLine text={error} />
       <div className="sg-actions">
         <button type="button" className="sg-primary" disabled={busy || watching} onClick={() => void send()}>
-          {watching ? "Waiting for the report" : t ? "Send another test letter" : "Send me a test letter"}
+          {watching ? t({ message: "Waiting for the report", context: "Spring plot packet, button while the page waits for the delivery report" }) : letter ? t({ message: "Send another test letter", context: "Spring plot packet, button that sends a further test letter" }) : t({ message: "Send me a test letter", context: "Spring plot packet, button that sends the first test letter" })}
         </button>
       </div>
     </>
@@ -669,6 +714,7 @@ function NurseryBody({ comms, setComms }: PacketProps) {
 }
 
 function TransplantBody({ comms, phase, setComms }: PacketProps) {
+  const { t } = useLingui();
   const [ready, setReady] = useState(false);
   const [filling, setFilling] = useState(false);
   const { busy, error, doing } = useDoing();
@@ -682,7 +728,7 @@ function TransplantBody({ comms, phase, setComms }: PacketProps) {
     };
   }, []);
   async function open() {
-    const r = await doing(() => switchModule("comms", "members"), "Comms did not switch on.");
+    const r = await doing(() => switchModule("comms", "members"), t({ message: "Comms did not switch on.", context: "Spring plot packet, switching Comms on did not work" }));
     if (r === null) return;
     const fresh = await readComms();
     if (fresh.ok) setComms(fresh.data);
@@ -691,8 +737,8 @@ function TransplantBody({ comms, phase, setComms }: PacketProps) {
     <>
       <div className="sg-msg gold">
         {phase === "before-launch"
-          ? "Before launch, any founder can do this alone. After launch, switching a module on takes the power to switch modules, or a vote."
-          : "Your village has launched. If you do not hold the power to switch modules, the Module Library will offer you a proposal instead."}
+          ? t({ message: "Before launch, any founder can do this alone. After launch, switching a module on takes the power to switch modules, or a vote.", context: "Spring plot packet, the open-the-post-office step: who may do it, before launch" })
+          : t({ message: "Your village has launched. If you do not hold the power to switch modules, the Module Library will offer you a proposal instead.", context: "Spring plot packet, the open-the-post-office step: who may do it, after launch" })}
       </div>
       <p className="sg-why"><Trans context="SpringPackets, p">Comms is {comms?.lifecycle ?? "off"} right now.</Trans></p>
       <div className={`sg-readbar${filling ? " go" : ""}`} aria-hidden="true">
@@ -701,7 +747,7 @@ function TransplantBody({ comms, phase, setComms }: PacketProps) {
       <ErrorLine text={error} />
       <div className="sg-actions">
         <button type="button" className="sg-primary gold" disabled={!ready || busy} onClick={() => void open()}>
-          {ready ? "Yes, open the post office" : "Take a moment to read the packet"}
+          {ready ? t({ message: "Yes, open the post office", context: "Spring plot packet, button that switches Comms on" }) : t({ message: "Take a moment to read the packet", context: "Spring plot packet, the button's label while the read-slowly timer runs" })}
         </button>
         <a className="sg-link" href="/modules/comms">
           <Trans context="SpringPackets, a">Open the Module Library instead
