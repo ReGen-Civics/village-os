@@ -104,3 +104,49 @@ export function plain(v: unknown, max = 400): string {
 }
 
 export const TERM_WORDS: Record<string, string> = { season: "next season", moon: "this moon" };
+
+// ── A connector's role change, as its card reads ────────────────────────────
+
+/** The parts of a draft's view (shared/orgDraftView.ts) a card reads. Spelled here so this file imports nothing. */
+export interface DraftCardSource {
+  rationale: string | null;
+  changes: ReadonlyArray<{
+    target: string;
+    blocked: string | null;
+    fields: ReadonlyArray<{ label: string; before: string | string[] | null; after: string | string[] | null; hidden: boolean }>;
+  }>;
+}
+
+export const DRAFT_CARD_WORDS = {
+  empty: "Nothing written yet.",
+  hidden: "Pay and terms, which you may not read here.",
+  why: "Why:",
+  noFields: "No words on the card change.",
+  blocked: (reason: string) => `This cannot be published as it is: ${reason}. Open the draft to fix its words, then publish it there.`,
+} as const;
+
+/**
+ * NOW and IF YOU APPROVE for a role change, field by field, from the live card and the draft (the lead, 7 Dec 2026: the
+ * card read only "The role as it is"). Each field is its label on one line and its words below it, a list one line per
+ * item. `blocked` is the first reason a change cannot be published, the same sentence publishing would answer with, so
+ * the card says it before anybody presses Approve.
+ */
+export function draftCardWords(view: DraftCardSource): { before: string; after: string; blocked: string | null } {
+  const several = view.changes.length > 1;
+  const shown = (v: string | string[] | null, hidden: boolean): string =>
+    hidden ? DRAFT_CARD_WORDS.hidden : v === null || (Array.isArray(v) && !v.length) || v === "" ? DRAFT_CARD_WORDS.empty : Array.isArray(v) ? v.join("\n") : v;
+  const side = (which: "before" | "after"): string =>
+    view.changes
+      .map((c) => {
+        const fields = c.fields.length ? c.fields.map((f) => `${f.label}\n${shown(f[which], f.hidden)}`).join("\n\n") : DRAFT_CARD_WORDS.noFields;
+        return several ? `${c.target}\n\n${fields}` : fields;
+      })
+      .join("\n\n");
+  const why = view.rationale?.trim();
+  const blocked = view.changes.find((c) => c.blocked)?.blocked ?? null;
+  return {
+    before: side("before"),
+    after: why ? `${side("after")}\n\n${DRAFT_CARD_WORDS.why} ${why}` : side("after"),
+    blocked: blocked ? DRAFT_CARD_WORDS.blocked(blocked.replace(/[.\s]+$/, "")) : null,
+  };
+}

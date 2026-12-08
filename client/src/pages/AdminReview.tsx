@@ -39,7 +39,6 @@ import { sourceText } from "@/components/reviewInbox/sourceWords";
 import { matchesFind } from "@shared/proposedChanges";
 import { DecidedCard } from "@/components/proposals/ChangeCard";
 import ConnectorWaiting from "@/components/reviewInbox/ConnectorWaiting";
-import HeldList from "@/components/reviewInbox/HeldList";
 import { useConnectorDesk } from "@/components/reviewInbox/useConnectorDesk";
 import InboxRow, { CHIP_BLOCKED } from "@/components/reviewInbox/InboxRow";
 import OrgDraftRow from "@/components/reviewInbox/OrgDraftRow";
@@ -56,11 +55,16 @@ const ProposalsDesk = lazy(() => import("@/pages/ProposedChanges").then((m) => (
 /** As wide as the desk was on its own page, centred on this page's column. In a place (the Fire) it keeps the place's column, so its edges line up with every other block there. */
 const WIDE = "relative left-1/2 w-[min(72rem,calc(100vw-2rem))] -translate-x-1/2";
 
-type View = "waiting" | "held" | "decided" | "batches";
+type View = "waiting" | "decided" | "batches";
 const viewOf = (search: string): View => {
   const v = new URLSearchParams(search).get("view");
-  return v === "held" || v === "decided" || v === "batches" ? v : "waiting";
+  return v === "decided" || v === "batches" ? v : "waiting";
 };
+/**
+ * Where Held lives now (the lead, 8 Dec 2026): the approvals desk's "The connector's changes" group, where its
+ * suggestions are let through or cleared. An old `?view=held` address lands there.
+ */
+export const HELD_ON_THE_DESK = "/governance/work#group-connector";
 const TAB = "inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-medium sm:px-4";
 const TAB_ON = `${TAB} bg-notice text-background`;
 const TAB_OFF = `${TAB} border border-border bg-card text-foreground hover:bg-muted`;
@@ -103,6 +107,11 @@ export function AdminReviewBody({ base = "/admin/review", inPlace = false, arran
   const tags = tagsOf(search);
   const [, navigate] = useLocation();
   const setTags = (next: readonly InboxSource[]) => navigate(`${basePath}${searchWithTags(search, next)}`, { replace: true });
+  // The Held room retired into the approvals desk (8 Dec 2026): an old Held address opens the desk's connector group.
+  const askedHeld = new URLSearchParams(search).get("view") === "held";
+  useEffect(() => {
+    if (askedHeld) navigate(HELD_ON_THE_DESK, { replace: true });
+  }, [askedHeld]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggleTag = (s: InboxSource) => setTags(tags.includes(s) ? tags.filter((x) => x !== s) : [...tags, s]);
 
   const titles = Object.fromEntries(INBOX_SOURCES.map((s) => [s, sourceText(s, i18n).title])) as Record<InboxSource, string>;
@@ -423,9 +432,6 @@ export function AdminReviewBody({ base = "/admin/review", inPlace = false, arran
               </Link>
               {mayDecide ? (
                 <>
-                  <Link href={here("?view=held")} className={view === "held" ? TAB_ON : TAB_OFF} aria-current={view === "held" ? "page" : undefined} data-testid="tab-held">
-                    {heldCount ? <Trans context="review inbox: views">Held {heldCount}</Trans> : <Trans context="review inbox: views">Held</Trans>}
-                  </Link>
                   <Link href={here("?view=decided")} className={view === "decided" ? TAB_ON : TAB_OFF} aria-current={view === "decided" ? "page" : undefined} data-testid="tab-decided">
                     <Trans context="review inbox: views">Decided</Trans>
                   </Link>
@@ -437,7 +443,6 @@ export function AdminReviewBody({ base = "/admin/review", inPlace = false, arran
             </nav>
           ) : null}
 
-          {answer && !forbidden && view === "held" && mayDecide ? <HeldList desk={desk} /> : null}
 
           {answer && !forbidden && view === "batches" && mayDecide ? (
             <div className={inPlace ? "min-w-0" : WIDE} data-testid="batches-view">

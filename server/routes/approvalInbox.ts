@@ -30,10 +30,13 @@ import type express from "express";
 import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { recordEvent } from "../lib/events";
-import { listDrafts } from "../lib/orgDrafts";
+import { listDrafts, type Draft } from "../lib/orgDrafts";
+import { draftView } from "../lib/orgDraftView";
+import { publishDoorFor } from "../lib/orgDraftDecide";
+import { recentlyDecidedDrafts, type DecidedDraftRow } from "../repos/orgDrafts";
 import { fileListing, fileMapPublish, filePageCopy, fileSetting, pageCopyShown, pageCopyView, refilePageCopy, runApproval, runRevert, type Filing, type FilingDeps, type RouteRunner } from "../lib/approvalInbox";
 import { addProposal, decideProposal, expireOld, resolveProposal, listInboxDecided, listInboxWaiting, proposalById, type StoredProposal } from "../repos/agentProposals";
-import { APPROVAL_INBOX_READERS, EXPIRES_AFTER_MS, INBOX_WORDS, expiresAt, isExpired, type InboxBody, type InboxCall } from "../../shared/approvalInbox";
+import { APPROVAL_INBOX_READERS, EXPIRES_AFTER_MS, INBOX_WORDS, draftCardWords, expiresAt, isExpired, type InboxBody, type InboxCall } from "../../shared/approvalInbox";
 import { loopbackPathRefused } from "../lib/loopbackPath";
 import { publishRefusal } from "../lib/publishIsAPerson";
 
@@ -64,6 +67,32 @@ function parseBody(raw: string | null): InboxBody | null {
     return null;
   }
 }
+
+/** The draft an approved role change put onto the chart, read from its stored put-back path. */
+export function draftIdIn(body: InboxBody | null): string | null {
+  const m = /^\/api\/admin\/org\/drafts\/([^/]+)\/revert$/.exec(String(body?.revert?.path ?? ""));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+/** A draft decided through another door, as a line in the inbox's record. Never offers a put-back here. */
+function draftRecord(d: DecidedDraftRow, names: Map<string, string>) {
+  const at = d.status === "reverted" ? d.revertedAt : d.publishedAt;
+  return {
+    id: `${DRAFT_PREFIX}${d.id}`,
+    kind: "role_change",
+    title: d.title,
+    by: names.get(String(d.createdBy)) ?? "Someone",
+    at: d.publishedAt,
+    expiresAt: null,
+    words: { what: d.title, before: "", after: "" },
+    canRevert: false,
+    decision: at ? { state: d.status === "reverted" ? "reverted" : "published", by: d.publishedBy, at } : null,
+    resolvedAt: at,
+    state: d.status === "reverted" ? "reverted" : "published",
+  };
+}
+
+const decidedAt = (c: { decision: { at: string } | null; resolvedAt?: string | null }): number => Date.parse(c.decision?.at ?? c.resolvedAt ?? "") || 0;
 
 export function register(app: Express, deps: Deps): void {
   const { authedUser, getPool, isAdmin, overLimit, members, liveHoldersOf, port, clientIp, today } = deps;
@@ -169,6 +198,19 @@ export function register(app: Express, deps: Deps): void {
     };
   };
 
+  /**
+   * A role change's card words: the live card and the draft, field by field, and why it cannot be published yet. Pay
+   * and terms are never read here (a connector cannot propose them); a draft whose view cannot be read says so.
+   */
+  async function draftWords(pool: ReturnType<Deps["getPool"]>, d: Draft): Promise<{ before: string; after: string; blocked: string | null }> {
+    try {
+      return draftCardWords(await draftView(pool, d, { readsTerms: false, circleName: () => null }));
+    } catch (err) {
+      console.error(`[approval-inbox] could not read draft ${d.id}`, err);
+      return { before: "", after: d.rationale ?? "", blocked: "This draft could not be read here. Open the draft to see it." };
+    }
+  }
+
   app.get("/api/approval-inbox", async (req, res) => {
     const user = await reader(req, res);
     if (!user) return;
@@ -181,20 +223,45 @@ export function register(app: Express, deps: Deps): void {
     const names = new Map<string, string>();
     for (const id of Array.from(nameIds)) names.set(id, firstName((await members.byId(id))?.name));
     const cards = await Promise.all(waiting.map((p) => card(p, names)));
-    const draftCards = agentDrafts.map((d) => ({
-      id: `${DRAFT_PREFIX}${d.id}`,
-      kind: "role_change",
-      title: d.title,
-      by: names.get(String(d.createdBy)) ?? "Someone",
-      at: null,
-      expiresAt: null,
-      words: { what: d.title, before: "The role as it is", after: d.rationale ?? "" },
-      canRevert: false,
-      decision: null,
-      state: "waiting",
-      changes: d.changes.length,
+    const draftCards = await Promise.all(agentDrafts.map(async (d) => {
+      const read = await draftWords(pool, d);
+      return {
+        id: `${DRAFT_PREFIX}${d.id}`,
+        kind: "role_change",
+        title: d.title,
+        by: names.get(String(d.createdBy)) ?? "Someone",
+        at: d.createdAt ?? null,
+        expiresAt: null,
+        words: { what: d.title, before: read.before, after: read.after },
+        canRevert: false,
+        decision: null,
+        state: "waiting",
+        changes: d.changes.length,
+        // Why it cannot be published as it is, in publishing's own words, or null. The card offers no Approve while set.
+        blocked: read.blocked,
+      };
     }));
-    res.set("Cache-Control", "no-store").json({ waiting: [...cards, ...draftCards], decided: await Promise.all(decided.map((p) => card(p, names))) });
+    // The record lists every draft published or put back lately, whatever door it went through (the draft page, the role
+    // editor, the circles map, a vote), so the inbox's record is never shorter than what changed (7 Dec 2026 audit).
+    // A draft approved here already has its own row: its put-back path names it.
+    const recent = await recentlyDecidedDrafts(pool);
+    const draftNow = new Map(recent.map((d) => [d.id, d]));
+    // A draft approved here keeps its one row, but the row reads the draft as it stands now: one put back since, on its own
+    // page or anywhere else, says Put back and offers no put-back of its own (Night QA 2, 8 Dec 2026).
+    const decidedCards = await Promise.all(
+      decided.map(async (p) => {
+        const c = await card(p, names);
+        const d = draftNow.get(draftIdIn(parseBody(p.body)) ?? "");
+        if (!d || d.status !== "reverted" || c.state !== "approved") return c;
+        const at = d.revertedAt ?? c.resolvedAt;
+        return { ...c, state: "reverted", canRevert: false, decision: { state: "reverted", by: null, at: at ?? "" }, resolvedAt: at };
+      }),
+    );
+    const inInbox = new Set(decided.map((p) => draftIdIn(parseBody(p.body))).filter((x): x is string => !!x));
+    const drafts30 = recent.filter((d) => !inInbox.has(d.id));
+    for (const d of drafts30) for (const who of [d.createdBy, d.publishedBy]) if (who && !names.has(who)) names.set(who, firstName((await members.byId(who))?.name));
+    const all = [...decidedCards, ...drafts30.map((d) => draftRecord(d, names))].sort((a, b) => decidedAt(b) - decidedAt(a));
+    res.set("Cache-Control", "no-store").json({ waiting: [...cards, ...draftCards], decided: all });
   });
 
   /** Approve one. Returns the HTTP-shaped answer so a batch can reuse it. */
@@ -210,7 +277,11 @@ export function register(app: Express, deps: Deps): void {
       if (refused) return refused;
       const draft = (await listDrafts(pool, { status: "open" })).find((d) => d.id === draftId && d.sourceKind === "agent");
       if (!draft) return { status: 404, body: { error: "not_found", message: INBOX_WORDS.gone } };
-      const a = await run({ method: "POST", path: `/api/org/drafts/${encodeURIComponent(draftId)}/publish-by-power`, body: { expectedChanges: draft.changes.map((c) => c.id) } });
+      // The door the draft page offers this person (publishDoorFor): the holder's, or the admin panel's before a launch
+      // vote. With neither, the holder's door answers, because its refusal says what to do instead.
+      const door = await publishDoorFor(pool, { userId: uid, isAdmin: await isAdmin(req) }, await liveHoldersOf("org.decide"));
+      const path = door === "admin" ? `/api/admin/org/drafts/${encodeURIComponent(draftId)}/publish` : `/api/org/drafts/${encodeURIComponent(draftId)}/publish-by-power`;
+      const a = await run({ method: "POST", path, body: { expectedChanges: draft.changes.map((c) => c.id) } });
       if (a.status >= 300) return { status: 409, body: { error: "refused", message: String((a.body as any)?.message ?? (a.body as any)?.error ?? "The route refused.") } };
       const body: InboxBody = {
         words: { what: draft.title, before: "The role as it was", after: draft.rationale ?? "" },

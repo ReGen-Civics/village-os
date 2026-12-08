@@ -324,7 +324,7 @@ Two honest notes:
 | B2 | Waiting list, every queue | `/admin/review` | Waiting, the arrival | kept |
 | B3 | Connector cards: check, accept, discard, draft, put back | `/admin/review` | connector kind and batches in Decide here; put back in Decided | kept, merged with B7 as planned |
 | B4 | Org draft row | `/admin/review` | org drafts in Decide here (`OrgDraftRow`) | kept |
-| B5 | Held | `?view=held` | Held pill (`HeldList`) | kept |
+| B5 | Held | `?view=held` | Held pill (`HeldList`) | retired into the approvals desk (8 Dec 2026): let through and clear are pressed in its "The connector's changes" group, and `?view=held` lands there |
 | B6 | Decided | `?view=decided` | Decided pill, plus approvals and witness history | kept, takes B8 |
 | B7 | Proposal batches | `/admin/proposals` | batch cards in Decide here; Batches pill (`ProposalsDesk`, filters, history) | kept |
 | B8 | Proposal history | `/admin/proposals` | Decided pill and Batches history | merged into Decided, as ruled |
