@@ -42,7 +42,7 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
-## 1.4.62 (2026-12-08)
+## 1.4.63 (2026-12-08)
 
 ### What changed for your village
 
@@ -53,7 +53,6 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 - **Your Claude can add agenda items by circle name,** and the connect page ticks that permission by default.
 - **Connecting Claude is plain.** "Your agent" opens with a standing Connect Claude card: the address, a Copy button, and the words "There is no secret to copy". Making a token asks what it is for first, offers each member only the permissions they may hold, and names every permission in words, on the connector's consent page too.
 - **An agent's waiting yes always shows** on Your work, even where the member's queues are closed to them, so it cannot lapse unseen.
-- **Messages the server sends when something is refused now show in the reader's language,** and the last English the word list could not see has been swept into it.
 
 ### What you must do
 
@@ -61,7 +60,25 @@ Nothing. To use the season consent rule, set the three role-proposal settings in
 
 ### Does it touch your data
 
-Yes, two additions. Migration 0460 adds five empty columns to the agenda library and a new table for the circles an item concerns. Migration 0461 adds six empty columns and one index to member tasks. Nothing existing changes. Going back to 1.4.61 is safe; the older version ignores the new columns and table, and reads a settled library item as taken up.
+Yes, two additions. Migration 0460 adds five empty columns to the agenda library and a new table for the circles an item concerns. Migration 0461 adds six empty columns and one index to member tasks. Nothing existing changes. Going back to 1.4.62 is safe; the older version ignores the new columns and table, and reads a settled library item as taken up.
+
+---
+
+## 1.4.62 (2026-12-08)
+
+### What changed for your village
+
+- **Every word written into the app's screens can now be translated and changed with Edit words.** The last screens with words written straight into the code (Admin's messages and go-live plan, and small pieces such as dates, lists and labels across the app) now go through the village's word list. The English reads the same; the Spanish is a first draft marked for a native speaker to read over.
+- **Common refusals speak the reader's language.** When the village says no to signing in, applying, a quest step, a vote or a thank-you, the reason now shows in Spanish for a Spanish reader, and an admin can change its words with Edit words like any other sentence. Other refusals still read in English for now.
+- **New words stay translatable.** The build now refuses any new English written straight into the code, so the app cannot slip back.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.61 is safe.
 
 ---
 
