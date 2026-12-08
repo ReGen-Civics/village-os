@@ -1,0 +1,942 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PagesEditor.tsx
+msgctxt "admin pages editor, a curly-bracket word and what it becomes"
+msgid "<0>{w}</0> becomes {meaning}"
+msgstr "<0>{w}</0> se convierte en {meaning}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PagesEditor.tsx
+msgctxt "admin pages editor, a list row button, with the kind of row and its number: move down"
+msgid "Move {0} {1} down"
+msgstr "Mover {0} {1} hacia abajo"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PagesEditor.tsx
+msgctxt "admin pages editor, a list row button, with the kind of row and its number: move up"
+msgid "Move {0} {1} up"
+msgstr "Mover {0} {1} hacia arriba"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PagesEditor.tsx
+msgctxt "admin pages editor, a list row button, with the kind of row and its number: remove"
+msgid "Remove {0} {1}"
+msgstr "Quitar {0} {1}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PagesEditor.tsx
+msgctxt "admin pages editor, a section checkbox label"
+msgid "Show this section"
+msgstr "Mostrar esta sección"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PagesEditor.tsx
+msgctxt "admin pages editor, every box was adopted"
+msgid "Every box on this page is now saved as your own."
+msgstr "Cada cuadro de esta página ya está guardado como suyo."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PagesEditor.tsx
+msgctxt "admin pages editor, the saved words could not be read"
+msgid "The saved words could not be read."
+msgstr "No se pudieron leer las palabras guardadas."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PagesEditor.tsx
+msgctxt "admin pages editor, the saved words could not be read, with the status code"
+msgid "The saved words could not be read ({0})."
+msgstr "No se pudieron leer las palabras guardadas ({0})."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PagesEditor.tsx
+msgctxt "admin pages editor, what a curly-bracket word becomes"
+msgid "what a member is called"
+msgstr "cómo se llama a un miembro"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PagesEditor.tsx
+msgctxt "admin pages editor, what a curly-bracket word becomes"
+msgid "what a member signs"
+msgstr "lo que firma un miembro"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PagesEditor.tsx
+msgctxt "admin pages editor, what a curly-bracket word becomes"
+msgid "what a role is called"
+msgstr "cómo se llama a un rol"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PagesEditor.tsx
+msgctxt "admin pages editor, what a curly-bracket word becomes"
+msgid "what your village calls its tokens together"
+msgstr "cómo llama su aldea a sus tokens en conjunto"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PagesEditor.tsx
+msgctxt "admin pages editor, what a curly-bracket word becomes"
+msgid "your Location"
+msgstr "su Ubicación"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PagesEditor.tsx
+msgctxt "admin pages editor, what a curly-bracket word becomes"
+msgid "your recognition token"
+msgstr "su token de reconocimiento"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PagesEditor.tsx
+msgctxt "admin pages editor, what a curly-bracket word becomes"
+msgid "your Tagline"
+msgstr "su Lema"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PagesEditor.tsx
+msgctxt "admin pages editor, what a curly-bracket word becomes"
+msgid "your value token"
+msgstr "su token de valor"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PagesEditor.tsx
+msgctxt "admin pages editor, what a curly-bracket word becomes"
+msgid "your village's name"
+msgstr "el nombre de su aldea"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PagesEditor.tsx
+#: client/src/components/admin/pages/VisitProgramEditor.tsx
+msgctxt "admin pages editors, a save was refused"
+msgid "Save failed."
+msgstr "No se pudo guardar."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PagesEditor.tsx
+#: client/src/components/admin/pages/VisitProgramEditor.tsx
+msgctxt "admin pages editors, a save went through"
+msgid "Saved. Open the page to see it."
+msgstr "Guardado. Abra la página para verlo."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PageSwitches.tsx
+msgctxt "admin pages, a page switch could not be saved"
+msgid "That did not save."
+msgstr "Eso no se guardó."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PageSwitches.tsx
+msgctxt "admin pages, one page's switch, a member door closed to visitors"
+msgid "While your story pages are hidden, only signed-in members can open this page."
+msgstr "Mientras sus páginas de la historia estén ocultas, solo los miembros con sesión iniciada pueden abrir esta página."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PageSwitches.tsx
+msgctxt "admin pages, one page's switch, a member door open to visitors"
+msgid "Visitors can read this page even while your other story pages are hidden."
+msgstr "Los visitantes pueden leer esta página aunque sus otras páginas de la historia estén ocultas."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PageSwitches.tsx
+msgctxt "admin pages, one page's switch, it saves at once"
+msgid "Saves as soon as you change it."
+msgstr "Se guarda en cuanto usted lo cambia."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PageSwitches.tsx
+msgctxt "admin pages, one page's switch, its checkbox label"
+msgid "Show this page"
+msgstr "Mostrar esta página"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PageSwitches.tsx
+msgctxt "admin pages, one page's switch, the line when it is hidden"
+msgid "Hidden. The menu and footer leave it out, buttons to it on your other pages go, and its address shows the not-found page. Your words here are kept."
+msgstr "Oculta. El menú y el pie de página la omiten, los botones hacia ella en sus otras páginas desaparecen, y su dirección muestra la página de no encontrado. Sus palabras aquí se conservan."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PageSwitches.tsx
+msgctxt "admin pages, one page's switch, the line when it is shown"
+msgid "Visitors can open this page, and it has its place in the menu and footer."
+msgstr "Los visitantes pueden abrir esta página, y tiene su lugar en el menú y en el pie de página."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PageSwitches.tsx
+msgctxt "admin pages, one page's switch, the line while every story page is hidden"
+msgid "All your story pages are hidden right now, so this one is too. Its own switch counts again once they are showing."
+msgstr "Todas sus páginas de la historia están ocultas ahora mismo, así que esta también. Su propio interruptor vuelve a contar cuando se muestren."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PageSwitches.tsx
+msgctxt "admin pages, the master switch button while it saves"
+msgid "Saving..."
+msgstr "Guardando..."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PageSwitches.tsx
+msgctxt "admin pages, the master switch button, hide the story pages"
+msgid "Hide them"
+msgstr "Ocultarlas"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PageSwitches.tsx
+msgctxt "admin pages, the master switch button, show the story pages"
+msgid "Show them"
+msgstr "Mostrarlas"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PageSwitches.tsx
+msgctxt "admin pages, the master switch, story pages are off"
+msgid "Your story pages are hidden"
+msgstr "Sus páginas de la historia están ocultas"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PageSwitches.tsx
+msgctxt "admin pages, the master switch, story pages are on"
+msgid "Your story pages are showing"
+msgstr "Sus páginas de la historia se muestran"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PageSwitches.tsx
+msgctxt "admin pages, the master switch, what visitors see when it is off"
+msgid "Visitors see the simple welcome page instead, and these pages answer not found. Turn them on when their words are yours."
+msgstr "Los visitantes ven en su lugar la página de bienvenida sencilla, y estas páginas responden que no se encontraron. Enciéndalas cuando sus palabras sean suyas."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/PageSwitches.tsx
+msgctxt "admin pages, the master switch, what visitors see when it is on"
+msgid "Visitors see your homepage, journeys, team, visit and the other pages edited here."
+msgstr "Los visitantes ven su página de inicio, los recorridos, el equipo, la visita y las demás páginas que se editan aquí."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/VisitProgramEditor.tsx
+msgctxt "admin visit program editor, a way-to-visit row button, with its number: move down"
+msgid "Move way to visit {0} down"
+msgstr "Mover la forma de visitar {0} hacia abajo"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/VisitProgramEditor.tsx
+msgctxt "admin visit program editor, a way-to-visit row button, with its number: move up"
+msgid "Move way to visit {0} up"
+msgstr "Mover la forma de visitar {0} hacia arriba"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/VisitProgramEditor.tsx
+msgctxt "admin visit program editor, a way-to-visit row button, with its number: remove"
+msgid "Remove way to visit {0}"
+msgstr "Quitar la forma de visitar {0}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/VisitProgramEditor.tsx
+msgctxt "admin visit program editor, the program could not be read"
+msgid "The visit program could not be read."
+msgstr "No se pudo leer el programa de visitas."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/VisitProgramEditor.tsx
+msgctxt "admin visit program editor, the program could not be read, with the status code"
+msgid "The visit program could not be read ({0})."
+msgstr "No se pudo leer el programa de visitas ({0})."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/pages/VisitProgramEditor.tsx
+msgctxt "admin visit program editor, the save never reached the server"
+msgid "The save could not reach the server."
+msgstr "El guardado no pudo llegar al servidor."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, a call that never reached the server"
+msgid "That did not reach the server. Nothing after it was sent."
+msgstr "Eso no llegó al servidor. No se envió nada después."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, a circle was marked forming"
+msgid "Marked forming."
+msgstr "Marcado como en formación."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, a circle's status was refused"
+msgid "Not changed."
+msgstr "No se cambió."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, a circle's way of deciding was refused"
+msgid "Not declared."
+msgstr "No se declaró."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, a circle's way of deciding was saved"
+msgid "Declared."
+msgstr "Declarado."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, a draft line was refused and the half-made draft is still open"
+msgid "{why} Nothing in your org chart changed. The half-made draft is still open, listed above as a draft from an earlier load: withdraw it there."
+msgstr "{why} No cambió nada en su organigrama. El borrador a medias sigue abierto, listado arriba como un borrador de una carga anterior: retírelo allí."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, a draft line was refused and the half-made draft was withdrawn"
+msgid "{why} The half-made draft was withdrawn, so nothing in your org chart changed."
+msgstr "{why} El borrador a medias se retiró, así que nada en su organigrama cambió."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, a role tag was refused"
+msgid "Not tagged."
+msgstr "No se etiquetó."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, a role was tagged with a need"
+msgid "Tagged."
+msgstr "Etiquetado."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, a step: a circle is marked forming"
+msgid "{0} is forming"
+msgstr "{0} está en formación"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, a step: a role meets a human need"
+msgid "{seatName} meets {need}"
+msgstr "{seatName} atiende {need}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, a step: how a circle decides"
+msgid "{0} decides: {1}"
+msgstr "{0} decide: {1}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, a step: how many human needs were saved"
+msgid "{0, plural, one {# human need} other {# human needs}}"
+msgstr "{0, plural, one {# necesidad humana} other {# necesidades humanas}}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, a step: the whole-village figure"
+msgid "{0} percent of your people's human needs"
+msgstr "{0} por ciento de las necesidades humanas de su gente"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, a step's name, the draft"
+msgid "The draft"
+msgstr "El borrador"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, one line of the draft was refused"
+msgid "A line of the draft was refused."
+msgstr "Se rechazó una línea del borrador."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, the draft could not be made"
+msgid "The draft could not be made. Nothing in your org chart changed."
+msgstr "No se pudo crear el borrador. Nada cambió en su organigrama."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, the draft was made"
+msgid "{0, plural, one {# line, waiting for you to read and publish.} other {# lines, waiting for you to read and publish.}}"
+msgstr "{0, plural, one {# línea, esperando a que usted la lea y la publique.} other {# líneas, esperando a que usted las lea y las publique.}}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, the draft was published"
+msgid "{0, plural, one {Published: # change applied at once.} other {Published: # changes applied at once.}}"
+msgstr "{0, plural, one {Publicado: # cambio aplicado de una vez.} other {Publicado: # cambios aplicados de una vez.}}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, the draft was reverted"
+msgid "Reverted. What was there before it is back, and the roles it made are resting."
+msgstr "Revertido. Lo que había antes ha vuelto, y los roles que creó quedan en reposo."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, the draft was withdrawn"
+msgid "Withdrawn. Nothing in it was applied."
+msgstr "Retirado. No se aplicó nada de lo que contenía."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, the needs scope could not be read"
+msgid "What this village is for could not be read, so the file cannot be compared against it yet."
+msgstr "No se pudo leer Para qué es esta aldea, así que el archivo aún no se puede comparar con ello."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, the needs write was refused"
+msgid "The needs were not saved, so nothing after them was sent."
+msgstr "Las necesidades no se guardaron, así que no se envió nada después de ellas."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, the needs write went through"
+msgid "Saved on What this village is for."
+msgstr "Guardado en Para qué es esta aldea."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, the org chart could not be read"
+msgid "The org chart could not be read, so the file cannot be compared against it yet."
+msgstr "No se pudo leer el organigrama, así que el archivo aún no se puede comparar con él."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, the publish was refused"
+msgid "The draft was not published. Nothing in your org chart changed."
+msgstr "El borrador no se publicó. Nada cambió en su organigrama."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, the revert was refused"
+msgid "The draft was not reverted."
+msgstr "El borrador no se revirtió."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, the whole-village figure was refused"
+msgid "That figure was not saved."
+msgstr "Esa cifra no se guardó."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, the whole-village figure was saved"
+msgid "Saved."
+msgstr "Guardado."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/profileImportRun.ts
+msgctxt "profile import, the withdrawal was refused"
+msgid "The draft was not withdrawn."
+msgstr "El borrador no se retiró."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/roleApplicationsWaiting.ts
+msgctxt "admin, a role application for a role that is gone"
+msgid "A role no longer offered"
+msgstr "Un rol que ya no se ofrece"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/roleApplicationsWaiting.ts
+msgctxt "admin, a role application from a member with no name saved"
+msgid "A member"
+msgstr "Un miembro"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/roleApplicationsWaiting.ts
+msgctxt "admin, a role application from someone whose name was removed"
+msgid "Name taken off"
+msgstr "Nombre retirado"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/roleApplicationsWaiting.ts
+msgctxt "admin, a role application whose date was not saved"
+msgid "Date not recorded"
+msgstr "Fecha no registrada"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/roleApplicationsWaiting.ts
+msgctxt "admin, a role application with no role name saved"
+msgid "A role"
+msgstr "Un rol"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/roleApplicationsWaiting.ts
+msgctxt "admin, home, the count of role applications waiting"
+msgid "{count, plural, one {# role application is waiting.} other {# role applications are waiting.}}"
+msgstr "{count, plural, one {# postulación a un rol está esperando.} other {# postulaciones a roles están esperando.}}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/roleApplicationsWaiting.ts
+msgctxt "admin, home, the count of role applications waiting"
+msgid "No role application is waiting."
+msgstr "Ninguna postulación a un rol está esperando."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/setupProgress.ts
+msgctxt "admin setup wizard, content step, an editor hint"
+msgid "Keep the starter quests that fit, clear the rest, and post your own."
+msgstr "Conserve las misiones iniciales que encajen, borre el resto y publique las suyas."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/setupProgress.ts
+msgctxt "admin setup wizard, content step, an editor hint"
+msgid "The Common Questions on each journey page."
+msgstr "Las Preguntas frecuentes de cada página de recorrido."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/setupProgress.ts
+msgctxt "admin setup wizard, content step, an editor hint"
+msgid "The current season banner (name, theme, dates)."
+msgstr "El letrero de la temporada actual (nombre, tema, fechas)."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/setupProgress.ts
+msgctxt "admin setup wizard, content step, an editor hint"
+msgid "The plain-language money facts on the investor page."
+msgstr "Las cifras de dinero en lenguaje sencillo de la página de inversores."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/setupProgress.ts
+msgctxt "admin setup wizard, content step, an editor hint"
+msgid "The portraits and short bios on /team, for the people you want a card for."
+msgstr "Los retratos y las biografías breves en /team, para las personas a quienes usted quiere darles una tarjeta."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/setupProgress.ts
+msgctxt "admin setup wizard, content step, an editor hint"
+msgid "Visit types, logistics, and booking copy."
+msgstr "Tipos de visita, logística y texto para reservar."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/setupProgress.ts
+msgctxt "admin setup wizard, content step, an editor hint"
+msgid "Your circles, your roles, and who holds them. This is what /roles and /team show."
+msgstr "Sus círculos, sus roles y quién los ocupa. Esto es lo que muestran /roles y /team."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/setupProgress.ts
+msgctxt "admin setup wizard, content step, an editor hint"
+msgid "Your community's onboarding/learning modules."
+msgstr "Los módulos de incorporación y aprendizaje de su comunidad."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/setupProgress.ts
+msgctxt "admin setup wizard, content step, an editor hint"
+msgid "Your real build milestones shown on the homepage."
+msgstr "Los hitos reales de su construcción que se muestran en la página de inicio."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/setupProgress.ts
+msgctxt "admin setup wizard, content step, an editor name"
+msgid "Build Progress"
+msgstr "Avance de la construcción"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/setupProgress.ts
+msgctxt "admin setup wizard, content step, an editor name"
+msgid "FAQs"
+msgstr "Preguntas frecuentes"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/setupProgress.ts
+msgctxt "admin setup wizard, content step, an editor name"
+msgid "Investor summary"
+msgstr "Resumen para inversores"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/setupProgress.ts
+msgctxt "admin setup wizard, content step, an editor name"
+msgid "Org Chart"
+msgstr "Organigrama"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/setupProgress.ts
+msgctxt "admin setup wizard, content step, an editor name"
+msgid "Quests"
+msgstr "Misiones"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/setupProgress.ts
+msgctxt "admin setup wizard, content step, an editor name"
+msgid "Season"
+msgstr "Temporada"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/setupProgress.ts
+msgctxt "admin setup wizard, content step, an editor name"
+msgid "Team Page"
+msgstr "Página del equipo"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/setupProgress.ts
+msgctxt "admin setup wizard, content step, an editor name"
+msgid "Training modules"
+msgstr "Módulos de formación"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/setupProgress.ts
+msgctxt "admin setup wizard, content step, an editor name"
+msgid "Visit program"
+msgstr "Programa de visitas"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/submissionStatus.ts
+msgctxt "submission desk: a form accepted and the member welcomed"
+msgid "Accepted. The member was welcomed into the game."
+msgstr "Aceptado. El miembro fue recibido en el juego."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/submissionStatus.ts
+msgctxt "submission desk: a form accepted and they hold membership"
+msgid "Accepted. They hold membership now."
+msgstr "Aceptado. Ya tiene la membresía."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/submissionStatus.ts
+msgctxt "submission desk: a request to join was answered"
+msgid "Done"
+msgstr "Listo"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/submissionStatus.ts
+msgctxt "submission desk: a signing with no account accepted"
+msgid "Accepted. This signing carries no account, so nobody was admitted. Invite them to join."
+msgstr "Aceptado. Esta firma no tiene cuenta, así que no se admitió a nadie. Invítelos a unirse."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/submissionStatus.ts
+msgctxt "submission desk: a status changed"
+msgid "Status updated"
+msgstr "Estado actualizado"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/submissionStatus.ts
+msgctxt "submission desk: a status changed and the sender was told"
+msgid "Status updated. The person who sent it has been told."
+msgstr "Estado actualizado. Se le avisó a la persona que lo envió."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/submissionStatus.ts
+msgctxt "submission desk: answering a request to join failed"
+msgid "Could not answer the request"
+msgstr "No se pudo responder la solicitud"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/submissionStatus.ts
+msgctxt "submission desk: the status change failed"
+msgid "Could not update status"
+msgstr "No se pudo actualizar el estado"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, a broken connection's detail"
+msgid "The last call failed."
+msgstr "La última llamada falló."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, a connection with a saved key that nobody has checked"
+msgid "A key is saved. It has not been confirmed."
+msgstr "Hay una clave guardada. No se ha confirmado."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, a connection with no key saved"
+msgid "It is not connected yet."
+msgstr "Todavía no está conectado."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, a connection's state, it fails"
+msgid "Broken right now"
+msgstr "Roto en este momento"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, a connection's state, it waits on a person"
+msgid "Needs you"
+msgstr "Necesita su atención"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, a connection's state, it works"
+msgid "Working"
+msgstr "Funcionando"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, a working connection's detail"
+msgid "The last check went through."
+msgstr "La última comprobación salió bien."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, one sentence for today, a floor of decisions waiting"
+msgid "{decisions, plural, one {At least # decision} other {At least # decisions}}"
+msgstr "{decisions, plural, one {Al menos # decisión} other {Al menos # decisiones}}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, one sentence for today, all quiet"
+msgid "Nothing is waiting, and every connection is fine."
+msgstr "Nada está esperando, y todas las conexiones están bien."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, one sentence for today, decisions and every connection needs a person"
+msgid "{req}, and {c}."
+msgstr "{req}, y {c}."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, one sentence for today, decisions and some connections need a person"
+msgid "{req}, {c}, everything else is fine."
+msgstr "{req}, {c}, todo lo demás está bien."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, one sentence for today, decisions then connections broken"
+msgid "{req}, {c}."
+msgstr "{req}, {c}."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, one sentence for today, decisions unknown and every connection needs a person"
+msgid "{req}. Every connection needs you."
+msgstr "{req}. Todas las conexiones necesitan su atención."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, one sentence for today, decisions unknown then connections broken"
+msgid "{req}. {c}."
+msgstr "{req}. {c}."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, one sentence for today, decisions unknown, connections fine"
+msgid "{req}. Everything else is fine."
+msgstr "{req}. Todo lo demás está bien."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, one sentence for today, decisions unknown, some connections need a person"
+msgid "{req}. {c}. Everything else is fine."
+msgstr "{req}. {c}. Todo lo demás está bien."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, one sentence for today, decisions waiting"
+msgid "{decisions, plural, one {# decision} other {# decisions}}"
+msgstr "{decisions, plural, one {# decisión} other {# decisiones}}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, one sentence for today, decisions waiting, connections fine"
+msgid "{req}, everything else is fine."
+msgstr "{req}, todo lo demás está bien."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, one sentence for today, how many connections are broken"
+msgid "{broken, plural, one {# connection is broken right now} other {# connections are broken right now}}"
+msgstr "{broken, plural, one {# conexión está rota en este momento} other {# conexiones están rotas en este momento}}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, one sentence for today, how many connections need a person"
+msgid "{needs, plural, one {# connection needs you} other {# connections need you}}"
+msgstr "{needs, plural, one {# conexión necesita su atención} other {# conexiones necesitan su atención}}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, one sentence for today, nothing waiting and every connection needs a person"
+msgid "Every connection needs you."
+msgstr "Todas las conexiones necesitan su atención."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, one sentence for today, nothing waiting, some connections need a person"
+msgid "{c}. Everything else is fine."
+msgstr "{c}. Todo lo demás está bien."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, one sentence for today, some queues did not load"
+msgid "How many decisions wait on you is unknown"
+msgstr "Se desconoce cuántas decisiones esperan por usted"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, one sentence for today, the decisions count failed to load"
+msgid "The count of decisions did not load"
+msgstr "No se cargó el conteo de decisiones"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, since your last look, fewer decisions are waiting"
+msgid "{n, plural, one {# fewer decision since {label}.} other {# fewer decisions since {label}.}}"
+msgstr "{n, plural, one {# decisión menos desde {label}.} other {# decisiones menos desde {label}.}}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, since your last look, more decisions are waiting"
+msgid "{more, plural, one {# more decision since {label}.} other {# more decisions since {label}.}}"
+msgstr "{more, plural, one {# decisión más desde {label}.} other {# decisiones más desde {label}.}}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, since your last look, no earlier look on this device"
+msgid "First look on this device."
+msgstr "Primera mirada en este dispositivo."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, since your last look, nothing changed"
+msgid "Nothing new since {label}."
+msgstr "Nada nuevo desde {label}."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, since your last look, the time was not saved"
+msgid "your last look"
+msgstr "su última mirada"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, the name of the calendar connection"
+msgid "Calendar"
+msgstr "Calendario"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, the name of the email connection"
+msgid "Email"
+msgstr "Correo"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/todayGlance.ts
+msgctxt "admin home, the name of the payments connection"
+msgid "Payments"
+msgstr "Pagos"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/waitingWork.ts
+msgctxt "admin, a form submission still waiting for an answer"
+msgid "Open it and answer."
+msgstr "Ábralo y responda."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/waitingWork.ts
+msgctxt "admin, a form submission that has been answered"
+msgid "Already answered. Open the form to read it."
+msgstr "Ya se respondió. Abra el formulario para leerlo."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/waitingWork.ts
+msgctxt "admin, a form submission whose date was not saved"
+msgid "Date not recorded"
+msgstr "Fecha no registrada"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/waitingWork.ts
+msgctxt "admin, a form submission with no name"
+msgid "Untitled"
+msgstr "Sin título"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/admin/wizardFacts.ts
+msgctxt "admin setup wizard, content step, an editor whose page is switched off"
+msgid "Its page is switched off in this village, so nobody sees this yet."
+msgstr "Su página está apagada en esta aldea, así que nadie ve esto todavía."
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/commandCentre/PlanEditor.tsx
+msgctxt "plan editor, a decision section, with its number"
+msgid "Decision {0}"
+msgstr "Decisión {0}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/commandCentre/PlanEditor.tsx
+msgctxt "plan editor, a decision's add-option box, with its number"
+msgid "Add an option to decision {0}"
+msgstr "Agregar una opción a la decisión {0}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/commandCentre/PlanEditor.tsx
+msgctxt "plan editor, a decision's description box, with its number"
+msgid "Decision {0} description"
+msgstr "Descripción de la decisión {0}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/commandCentre/PlanEditor.tsx
+msgctxt "plan editor, a decision's linked task with no text"
+msgid "Untitled task"
+msgstr "Tarea sin título"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/commandCentre/PlanEditor.tsx
+msgctxt "plan editor, a decision's linked task, no task chosen"
+msgid "None"
+msgstr "Ninguna"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/commandCentre/PlanEditor.tsx
+msgctxt "plan editor, a decision's title box, with its number"
+msgid "Decision {0} title"
+msgstr "Título de la decisión {0}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/commandCentre/PlanEditor.tsx
+msgctxt "plan editor, a task box, with the week number and the task number"
+msgid "Week {0}, task {1}"
+msgstr "Semana {0}, tarea {1}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/commandCentre/PlanEditor.tsx
+msgctxt "plan editor, a week section, with its number"
+msgid "Week {0}"
+msgstr "Semana {0}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/commandCentre/PlanEditor.tsx
+msgctxt "plan editor, a week's goal box, with the week number"
+msgid "Week {0} goal"
+msgstr "Meta de la semana {0}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/commandCentre/PlanEditor.tsx
+msgctxt "plan editor, a week's label box, with the week number"
+msgid "Week {0} label"
+msgstr "Etiqueta de la semana {0}"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/commandCentre/PlanEditor.tsx
+msgctxt "plan editor, removed items, an item with no text"
+msgid "Untitled"
+msgstr "Sin título"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/commandCentre/PlanEditor.tsx
+msgctxt "plan editor, removed items, the kind of item"
+msgid "Decision"
+msgstr "Decisión"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/commandCentre/PlanEditor.tsx
+msgctxt "plan editor, removed items, the kind of item"
+msgid "Task"
+msgstr "Tarea"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/commandCentre/PlanEditor.tsx
+msgctxt "plan editor, removed items, the kind of item"
+msgid "Week"
+msgstr "Semana"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/commandCentre/PlanEditor.tsx
+msgctxt "PlanEditor, button, saves the plan"
+msgid "Save plan"
+msgstr "Guardar el plan"
+
+# needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
+#: client/src/components/commandCentre/PlanEditor.tsx
+msgctxt "PlanEditor, button, while it saves"
+msgid "Saving..."
+msgstr "Guardando..."
