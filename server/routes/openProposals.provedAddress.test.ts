@@ -112,6 +112,8 @@ describe.skipIf(!configured)("an application from an address this device already
     expect(r.body).toEqual(expect.objectContaining({ sent: true, confirmed: true, email: "Fern.Proved@example.test", message: OPEN_WORDS.confirmed }));
     expect(String(r.body.statusPath)).toMatch(/^\/application-status\/op-[0-9a-f]+\?token=/);
     expect(Array.isArray(r.body.steps)).toBe(true);
+    // No address to confirm, so the first step says it has arrived, never "the moment you confirm your address" (the lead, 8 Dec 2026).
+    expect(r.body.steps[0]).toEqual(expect.objectContaining({ key: "received", when: "Your proposal has reached us." }));
     expect((await rowsFor("Fern.Proved@example.test")).map((x: any) => x.status)).toEqual(["confirmed"]);
     expect(confirmLinks()).toEqual([]);
     expect(state.sent.map((e) => e.origin)).toContain("open_proposal.status");
@@ -137,6 +139,8 @@ describe.skipIf(!configured)("an application from an address this device already
     expect(c.status).toBe(200);
     expect(c.body).toEqual(expect.objectContaining({ confirmed: true, message: OPEN_WORDS.confirmed }));
     expect(String(c.body.statusPath)).toMatch(/^\/application-status\//);
+    // The emailed link's page keeps its words: that applicant did confirm their address.
+    expect(c.body.steps[0]).toEqual(expect.objectContaining({ key: "received", when: "Your proposal reaches us the moment you confirm your address." }));
   });
 
   it("leaves a release smoke test as it was: removed at once, never confirmed, even from a proved address", async () => {
