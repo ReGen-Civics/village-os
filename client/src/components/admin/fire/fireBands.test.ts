@@ -51,7 +51,7 @@ describe("the Fire's one list", () => {
   });
 
   it("shows a room only when one of its queues was read for this person: refused and off hide it, failed keeps it", () => {
-    expect(roomsFor([{ source: "connector", state: "ok" }, { source: "invite", state: "ok" }])).toEqual(["held", "batches", "decided", "home"]);
+    expect(roomsFor([{ source: "connector", state: "ok" }, { source: "invite", state: "ok" }])).toEqual(["batches", "decided", "home"]);
     expect(roomsFor([{ source: "connector", state: "refused" }, { source: "vote", state: "ok" }])).toEqual(["decisions"]);
     expect(roomsFor([{ source: "vote", state: "off" }, { source: "consent", state: "off" }])).toEqual([]);
     expect(roomsFor([{ source: "approval", state: "failed" }])).toEqual(["approvals"]);

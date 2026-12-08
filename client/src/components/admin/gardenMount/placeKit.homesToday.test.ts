@@ -39,7 +39,9 @@ describe("the home table", () => {
 
   it("a row is followed only once its new place declares the view", () => {
     expect(homeOfView("hall", "held", () => false)).toEqual({ place: "hall", view: "held" });
-    expect(homeOfView("hall", "held", (p, v) => p === "fire" && v === "held")).toEqual({ place: "fire", view: "held" });
+    // Held's row leads to the approvals desk (the lead, 8 Dec 2026), and is followed once the Fire declares the desk.
+    expect(homeOfView("hall", "held", (p, v) => p === "fire" && v === "held")).toEqual({ place: "hall", view: "held" });
+    expect(homeOfView("hall", "held", (p, v) => p === "fire" && v === "approvals")).toEqual({ place: "fire", view: "approvals" });
     expect(homeOfView("library", "words", () => true)).toEqual({ place: "library", view: "words" });
   });
 });

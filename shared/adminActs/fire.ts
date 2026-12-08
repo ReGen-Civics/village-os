@@ -9,6 +9,11 @@ import { POST, PUT, choice, list, long, text, inPlace } from "./types";
 
 const REVIEW = "/admin/review";
 const CHANGES = "/admin/proposals";
+/**
+ * The approvals desk's connector group (the lead, 8 Dec 2026): the Held room retired into it, so what is held, and
+ * letting it through or clearing it, are pressed there.
+ */
+const HELD_DESK = "/governance/work#group-connector";
 
 export const FIRE_ACTS = inPlace("fire", [
   // ── The review list, the connector's changes, and what is decided here (6B; Rye, 29 Nov 2026: "the Fire weaves in
@@ -23,7 +28,7 @@ export const FIRE_ACTS = inPlace("fire", [
     synonyms: ["review", "waiting", "queue", "inbox", "decide", "to review"],
   },
   {
-    id: "hall.review.held", parity: ["B5"], path: REVIEW, power: "admin",
+    id: "hall.review.held", parity: ["B5"], path: HELD_DESK, power: "admin",
     title: "Review: what is held",
     help: "Changes held back from going live until somebody releases or clears them.",
     synonyms: ["held", "on hold", "held changes", "paused changes"],
@@ -72,14 +77,14 @@ export const FIRE_ACTS = inPlace("fire", [
     route: POST("/api/admin/proposals/:id/put-back"),
   },
   {
-    id: "hall.changes.release-held", parity: ["B5"], path: REVIEW, power: "admin",
+    id: "hall.changes.release-held", parity: ["B5"], path: HELD_DESK, power: "admin",
     title: "Release a held change",
     help: "Let a held change go ahead.",
     synonyms: ["release", "unhold", "let through"],
     route: POST("/api/admin/proposals/held/:id/release"),
   },
   {
-    id: "hall.changes.clear-held", parity: ["B5"], path: REVIEW, power: "admin",
+    id: "hall.changes.clear-held", parity: ["B5"], path: HELD_DESK, power: "admin",
     title: "Clear a held change",
     help: "Drop a held change without applying it.",
     synonyms: ["clear held", "drop held", "remove held"],

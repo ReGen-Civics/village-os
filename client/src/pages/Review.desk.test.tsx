@@ -103,7 +103,13 @@ describe("the approvals desk on the review page", () => {
     const calls = serve("reader", { held: [RECONSIDER, HELD] });
     renderReview();
     const group = await screen.findByTestId("desk-group-connector");
-    fireEvent.click(await within(group).findByTestId("held-release-sg_1"));
+    const first = await within(group).findByTestId("held-sg_1");
+    // Each reason in words, with who sent it and how long it has waited, as the Held room said them.
+    expect(first.textContent).toContain("Sent again after B-9.1 was discarded, with a reason. Let it through to be read, or clear it.");
+    expect(first.textContent).toContain("From an agent");
+    // Only a reconsider may be let through the window.
+    expect(within(within(group).getByTestId("held-st_1")).queryByTestId("held-release-st_1")).toBeNull();
+    fireEvent.click(within(group).getByTestId("held-release-sg_1"));
     fireEvent.click(within(group).getByTestId("held-clear-st_1"));
     await waitFor(() =>
       expect(calls.filter((c) => c.method === "POST").map((c) => c.url)).toEqual(["/api/admin/proposals/held/sg_1/release", "/api/admin/proposals/held/st_1/clear"]),

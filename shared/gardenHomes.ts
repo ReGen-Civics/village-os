@@ -35,14 +35,17 @@ export interface ViewHome {
   from: ViewRef;
   /** Where it lives once the regroup's step has landed. */
   to: ViewRef;
-  /** The step of 6B that moves it, so a reader can find the pull request. */
-  step: 4 | 6;
+  /** The step of 6B that moves it, so a reader can find the pull request; "desk" for the approvals desk (option A, 8 Dec 2026). */
+  step: 4 | 6 | "desk";
 }
 
 export const VIEW_HOMES: readonly ViewHome[] = [
   // Step 4: the Fire gains the Hall's review views as they are; the Hall's review addresses become aliases.
   { from: "hall:waiting", to: "fire:waiting", step: 4 },
-  { from: "hall:held", to: "fire:held", step: 4 },
+  // The Held room retired into the approvals desk (the lead, 8 Dec 2026: "Go with your suggestions"): its two acts, let
+  // through and clear, are pressed from the desk's "The connector's changes" group. Every old Held address lands there.
+  { from: "hall:held", to: "fire:approvals", step: "desk" },
+  { from: "fire:held", to: "fire:approvals", step: "desk" },
   { from: "hall:decided", to: "fire:decided", step: 4 },
   { from: "hall:batches", to: "fire:batches", step: 4 },
   { from: "hall:approvals", to: "fire:approvals", step: 4 },
