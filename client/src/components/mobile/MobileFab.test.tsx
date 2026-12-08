@@ -29,6 +29,7 @@ vi.mock("@/contexts/AuthContext", () => ({
 vi.mock("@/hooks/useGuideName", () => ({ useGuideName: () => ({ name: "Ceiba", named: true, loaded: true, audience: "member" }) }));
 vi.mock("@/lib/haptics", () => ({ haptic: () => false }));
 vi.mock("@/lib/gameApi", () => ({
+  useGameConfig: () => null, // the how-to guide's download link reads the village's config (feedback/GuideDownload.tsx)
   gameFetch: vi.fn(async () =>
     session.companions ? new Response(JSON.stringify({ companions: session.companions }), { status: 200 }) : new Response("{}", { status: 403 }),
   ),

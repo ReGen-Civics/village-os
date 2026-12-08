@@ -17,6 +17,12 @@
  * features with its wrench and spark (FixesMark). Inside Admin, where this corner
  * draws nothing, the app's root still stands that round button (FixDeskRoot).
  *
+ * EDIT WORDS IS ANOTHER (Rye, 7-8 Dec 2026: "give both page edit and fixes and features buttons within the list when you
+ * click on scarlet - do the same for mobile"). For a person who may edit words (and only for them: `useCanEditWords`) the
+ * row above Fixes & features is the same switch the account menu, the drawer and the More sheet carry
+ * (words/EditWordsMenuRow.tsx): a tap turns Edit words on or off and shuts the menu. Both rows carry a small link to
+ * the village's own how-to PDF beside them when Admin has uploaded one (feedback/GuideDownload.tsx).
+ *
  * ONE corner element. The lotus used to open a column of shortcuts that
  * repeated the menu, and the profile drew its companions in a corner of their
  * own just above it (#1646). Now the companions ARE the button, standing
@@ -95,6 +101,9 @@ import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 import { useEntranceStands } from "@/lib/entranceStatus";
 import { FixesMark } from "@/components/feedback/FooterFixes";
+import { GuideDownloadLink, type GuideId } from "@/components/feedback/GuideDownload";
+import { EditWordsMark } from "@/components/words/EditWordsMark";
+import { setEditing, useCanEditWords, useEditing } from "@/components/words/wordsSwitch";
 import { openGuideFeedback } from "@/lib/guideFeedback";
 
 /**
@@ -143,6 +152,10 @@ export type CornerRow = {
   guidePanel?: boolean;
   /** Fixes & features: opens the form over the page as it stands (the app's root hosts it). */
   fixes?: boolean;
+  /** Edit words: a switch, drawn only for a person who may edit words (the same one the account menu carries). */
+  editWords?: boolean;
+  /** The how-to guide whose download link stands beside the row, once the village has uploaded its PDF. */
+  download?: GuideId;
   /** The face the row wears, in a circle: a companion's, or the guide's. */
   face?: { look: CompanionLook; url: string | null };
 };
@@ -176,7 +189,7 @@ export function personalCompanion(army: readonly CompanionView[] | null): Compan
  * opens its panel: the chat, "How things work here", and Admin's helper for an admin. A member with nothing to show
  * there goes straight to the guide's help, and a visitor to the guide on Work with us.
  */
-export function cornerRows(o: { signedIn: boolean; admin: boolean; army: readonly CompanionView[] | null; guide: string; t: T }): CornerRow[] {
+export function cornerRows(o: { signedIn: boolean; admin: boolean; army: readonly CompanionView[] | null; guide: string; t: T; canEditWords?: boolean }): CornerRow[] {
   const rows: CornerRow[] = [];
   const personal = personalCompanion(o.army);
   for (const c of o.army ?? []) {
@@ -195,11 +208,23 @@ export function cornerRows(o: { signedIn: boolean; admin: boolean; army: readonl
   // Fixes & features is woven into the companions' button (Rye, 7 Dec 2026: "weave in the fixes and features button
   // into the Scarlet button so that when we click on that we see the various character and the fixes and features
   // button"). It is the row nearest the button, for everybody, a visitor too; the phone's own round button is gone.
+  // Edit words stands just above it (Rye, 7-8 Dec 2026), for a person who may edit words and nobody else, so Fixes & features
+  // stays the row nearest the button.
+  if (o.canEditWords) {
+    rows.push({
+      key: "editWords",
+      label: o.t(msg({ message: "Edit words", context: "the corner: the row that switches Edit words on or off" })),
+      sub: o.t(msg({ message: "Tap any words to change them", context: "the corner: under the Edit words row" })),
+      editWords: true,
+      download: "editWords",
+    });
+  }
   rows.push({
     key: "fixes",
     label: o.t(msg({ message: "Fixes & features", context: "the corner: the row that opens the form for a fix or an idea" })),
     sub: o.t(msg({ message: "Report a problem or suggest an idea", context: "the corner: under the Fixes & features row" })),
     fixes: true,
+    download: "fixes",
   });
   if (!o.signedIn) rows.push({ key: "signin", label: o.t(msg({ message: "Sign in", context: "the corner: a visitor's row" })), href: "/login" });
   return rows;
@@ -250,7 +275,11 @@ export default function MobileFab() {
   const entrance = useEntranceStands(location, !!user);
   // Which panel is open: the companions', or the guide's (its chat, its help, Admin's helper for an admin). The
   // Fixes & features form is not hosted here: the app's root hosts it on every page (components/feedback/FixDeskRoot.tsx).
-  const [panel, setPanel] = useState<false | "companions" | "guide">(false);  const rows = cornerRows({ signedIn: !!user, admin, army, guide: guideName, t });
+  const [panel, setPanel] = useState<false | "companions" | "guide">(false);
+  // Whether the server says this person may edit words, and whether the switch is on (words/wordsSwitch.ts).
+  const canEditWords = useCanEditWords();
+  const editing = useEditing();
+  const rows = cornerRows({ signedIn: !!user, admin, army, guide: guideName, t, canEditWords });
   const standing = (army ?? []).slice(0, STANDING);
   const waiting = draftsWaiting(army ?? []);
   // A link to /profile#companions (and the welcome tour) opens the panel once the companions are read.
@@ -263,7 +292,7 @@ export default function MobileFab() {
   const focusOnOpen = useRef(false);
 
   const menuItems = () =>
-    Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="switch"]') ?? []);
 
   const toggle = useCallback((e?: React.MouseEvent) => {
     // "press" is 10ms, the number this line used to spell out. The util in
@@ -442,15 +471,22 @@ export default function MobileFab() {
           {rows.map((a, i) => {
             // Nearest the trigger reveals first, so the stack springs upward.
             const delay = open ? `${(rows.length - 1 - i) * 38}ms` : `${i * 18}ms`;
-            const cls =
-              "group/row flex flex-row-reverse md:flex-row items-center gap-2.5 outline-none transition-[transform,opacity] duration-300 focus-visible:opacity-100 " +
-              (open ? "opacity-100 translate-x-0 scale-100" : "opacity-0 -translate-x-5 md:translate-x-5 scale-90");
+            const shown = open ? "opacity-100 translate-x-0 scale-100" : "opacity-0 -translate-x-5 md:translate-x-5 scale-90";
+            const base = "group/row flex flex-row-reverse md:flex-row items-center gap-2.5 outline-none focus-visible:opacity-100";
+            const cls = `${base} transition-[transform,opacity] duration-300 ${shown}`;
             const style: React.CSSProperties = { transitionDelay: delay, transitionTimingFunction: SPRING };
 
             const inner = (
               <>
                 <span className="flex max-w-[16rem] select-none flex-col items-start md:items-end rounded-xl border border-border bg-card px-3 py-1.5 text-left md:text-right shadow-lg transition-colors group-hover/row:bg-muted">
-                  <span className="flex items-center gap-2 text-sm font-semibold text-card-foreground">{a.label}</span>
+                  <span className="flex items-center gap-2 text-sm font-semibold text-card-foreground">
+                    {a.label}
+                    {a.editWords ? (
+                      <span aria-hidden="true" className="ml-auto text-xs font-normal text-muted-foreground">
+                        {editing ? t({ message: "On", context: "edit words: the switch's state, on" }) : t({ message: "Off", context: "edit words: the switch's state, off" })}
+                      </span>
+                    ) : null}
+                  </span>
                   {a.sub ? <span className="text-xs text-muted-foreground">{a.sub}</span> : null}
                 </span>
                 {a.face ? (
@@ -458,11 +494,12 @@ export default function MobileFab() {
                   <span className="flex shrink-0 rounded-full shadow-lg transition-transform duration-200 group-hover/row:scale-105 group-active/row:scale-95">
                     <Face look={a.face.look} url={a.face.url} size="md" />
                   </span>
-                ) : a.fixes ? (
+                ) : a.fixes || a.editWords ? (
                   // Filled the way the form's own primary buttons are (BTN_PRIMARY in journey/look.ts), so it reads as
-                  // the one call in the menu; the wrench and the spark say what it takes.
+                  // the one call in the menu; the wrench and the spark say what it takes. Edit words wears its pencil
+                  // on lines in the same round mark.
                   <span className="flex w-12 h-12 flex-shrink-0 items-center justify-center rounded-full border border-notice bg-notice text-background shadow-lg transition-transform duration-200 group-hover/row:scale-105 group-active/row:scale-95">
-                    <FixesMark className="size-6" />
+                    {a.editWords ? <EditWordsMark className="size-6" /> : <FixesMark className="size-6" />}
                   </span>
                 ) : (
                   <span className="flex w-12 h-12 flex-shrink-0 items-center justify-center rounded-full border border-border bg-card text-card-foreground shadow-lg transition-transform duration-200 group-hover/row:scale-105 group-active/row:scale-95">
@@ -481,6 +518,7 @@ export default function MobileFab() {
               if (a.companion) setPanel("companions");
               else if (a.guidePanel) setPanel("guide");
               else if (a.fixes) openGuideFeedback();
+              else if (a.editWords) setEditing(!editing);
             };
 
             if (a.href) {
@@ -488,6 +526,27 @@ export default function MobileFab() {
                 <Link key={a.key} href={a.href} onClick={closeThenRun} className={cls} style={style} role="menuitem" tabIndex={open ? 0 : -1}>
                   {inner}
                 </Link>
+              );
+            }
+            if (a.download) {
+              // A row with a how-to guide: its main button and the download link are two siblings in one frame, never one
+              // inside the other. The frame carries the springy entrance; on a phone the link stands right of the label, from
+              // `md` up (rows right-aligned) left of the face.
+              return (
+                <div key={a.key} className={`flex flex-row md:flex-row-reverse items-center gap-1 transition-[transform,opacity] duration-300 ${shown}`} style={style}>
+                  <button
+                    type="button"
+                    onClick={closeThenRun}
+                    className={base}
+                    role={a.editWords ? "switch" : "menuitem"}
+                    aria-checked={a.editWords ? editing : undefined}
+                    data-edit-words-row={a.editWords ? "" : undefined}
+                    tabIndex={open ? 0 : -1}
+                  >
+                    {inner}
+                  </button>
+                  <GuideDownloadLink guide={a.download} tone="chip" role="menuitem" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)} />
+                </div>
               );
             }
             return (
