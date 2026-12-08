@@ -1230,13 +1230,13 @@ function InvestorInboxCard({ password }: { password: string }) { const { t } = u
             label={t({ message: "Investor requests", context: "Admin, label" })}
             value={investor}
             onChange={setInvestor}
-            hint="Receives investor enquiries, calls, and every request for the packet below."
+            hint={t({ message: "Receives investor enquiries, calls, and every request for the packet below.", context: "Admin, investor contacts, hint under the investor address" })}
           />
           <EmailField
             label={t({ message: "Business enquiries", context: "Admin, label" })}
             value={business}
             onChange={setBusiness}
-            hint="Receives business, contact and work-with-us enquiries."
+            hint={t({ message: "Receives business, contact and work-with-us enquiries.", context: "Admin, investor contacts, hint under the business address" })}
           />
         </div>
       )}
