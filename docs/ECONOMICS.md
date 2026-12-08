@@ -3579,6 +3579,11 @@ nothing can be sent to them." before anything is written, so no allowance is
 spent and no ledger leg posts. A former member keeps their address and is not a
 tombstone, so they can still be paid.
 
+The refusals `sendGratitude` returns now also carry a `code` (and the `values` a sentence names) beside the same
+English `error`, so the client can say them in the reader's language (phase 2a of the no-hard-coded-English
+effort, `server/lib/refuse.ts`). No status, no condition and no sentence changed, and nothing about what posts
+to the ledger or what is charged to the allowance.
+
 **A fraction of Gratitude is refused, never floored in silence** (launch rehearsal, 15 Nov
 2026). `sendGratitude` used to floor the amount and answer success, so a send of 2.5 moved 2 and took 2
 from the sender's allowance with nothing said about the half. It now refuses a non-whole amount with
