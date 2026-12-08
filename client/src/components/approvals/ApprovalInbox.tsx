@@ -351,7 +351,10 @@ export default function ApprovalInbox({
   if (!waiting) return null;
   const now = Date.now();
   const counts = filterCounts(waiting, now);
-  const shown = waiting.filter((c) => keeps(filter, c, now));
+  // The filter in force: a chosen filter whose last card left (declined, approved, lapsed) falls back to All, so the desk
+  // never shows "nothing in this state" with its filter bar gone and no way back (Night QA 2, 8 Dec 2026).
+  const active: Filter = filter !== "all" && counts[filter] === 0 ? "all" : filter;
+  const shown = waiting.filter((c) => keeps(active, c, now));
   const groups = grouped(shown);
   // Alone, a card opens by itself: there is nothing to fold it away from.
   const isOpen = (id: string) => opened[id] ?? waiting.length === 1;
@@ -389,9 +392,9 @@ export default function ApprovalInbox({
             <button
               key={f}
               type="button"
-              aria-pressed={filter === f}
+              aria-pressed={active === f}
               data-testid={`filter-${f}`}
-              className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${filter === f ? "border-notice bg-notice text-background" : "border-border bg-card text-foreground hover:bg-muted"}`}
+              className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active === f ? "border-notice bg-notice text-background" : "border-border bg-card text-foreground hover:bg-muted"}`}
               onClick={() => {
                 setFilter(f);
                 setPicked({});
@@ -402,11 +405,6 @@ export default function ApprovalInbox({
             </button>
           ))}
         </div>
-      )}
-      {waiting.length > 0 && shown.length === 0 && (
-        <p className={`${TILE} ${HINT}`} data-testid="inbox-none-shown">
-          <Trans context="approval inbox: a filter that keeps nothing">Nothing waiting is in this state.</Trans>
-        </p>
       )}
       {groups.map((g) => {
         const open = groupOpen(g.key);

@@ -53,10 +53,6 @@ msgctxt "approval inbox: a card that cannot be approved as it is"
 msgid "Fix first"
 msgstr "Corregir primero"
 
-# needs-native-review: approvals desk, 2026-12-08
-msgctxt "approval inbox: a filter that keeps nothing"
-msgid "Nothing waiting is in this state."
-msgstr "Nada de lo que espera está en este estado."
 
 # needs-native-review: approvals desk, 2026-12-08
 msgctxt "approval inbox: the filters, as a group"
