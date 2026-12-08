@@ -36,7 +36,7 @@ export function TourCard({ wait = false }: { wait?: boolean }) {
       <p className="mt-1 text-base">{TOUR_STEPS[step]}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {!last && <button type="button" className="inline-flex min-h-[44px] items-center rounded-lg bg-teal-deep px-3 text-sm text-white" onClick={() => setStep((n) => n + 1)}><Trans context="AdminFeel, button">Next</Trans></button>}
-        <button type="button" className="inline-flex min-h-[44px] items-center rounded-lg border border-gray-300 px-3 text-sm" onClick={() => { markTourSeen(); setOpen(false); }}>{last ? "Done" : "Skip"}</button>
+        <button type="button" className="inline-flex min-h-[44px] items-center rounded-lg border border-gray-300 px-3 text-sm" onClick={() => { markTourSeen(); setOpen(false); }}>{last ? t({ message: "Done", context: "AdminFeel, tour card, last step button" }) : t({ message: "Skip", context: "AdminFeel, tour card, skip button" })}</button>
       </div>
     </section>
   );
@@ -54,15 +54,15 @@ export function GentleQuests() {
   const handled = readHandledCount(new Date());
   if (!feelOn("quests")) return null;
   const items = [
-    { id: "answer", label: "Answer your first request", done: handled > 0 },
-    { id: "connections", label: "Look at your connections", done: false },
+    { id: "answer", label: t({ message: "Answer your first request", context: "AdminFeel, gentle quest list item" }), done: handled > 0 },
+    { id: "connections", label: t({ message: "Look at your connections", context: "AdminFeel, gentle quest list item" }), done: false },
   ];
   return (
     <section className="mt-4" aria-label={t({ message: "Gentle quests", context: "AdminFeel, aria-label" })}>
       <h3 className="text-base font-semibold text-gray-900"><Trans context="AdminFeel, h3">If you want a small start</Trans></h3>
       <ul className="mt-2 space-y-1">
         {items.map((item) => (
-          <li key={item.id} className="text-sm text-gray-800">{item.done ? "Done. " : ""}{item.label}</li>
+          <li key={item.id} className="text-sm text-gray-800">{item.done ? t({ message: "Done. ", context: "AdminFeel, gentle quest list, before a finished item" }) : ""}{item.label}</li>
         ))}
       </ul>
     </section>
@@ -98,14 +98,14 @@ export function FeelSettings({ role, onChanged }: { role: string | undefined; on
           <li key={key}>
             <label className="flex min-h-11 w-full cursor-pointer items-center gap-3 py-2 text-sm text-gray-900">
               <input type="checkbox" className="h-6 w-6 shrink-0" checked={feelOn(key)} onChange={(e) => flip(key, e.target.checked)} />
-              {key === "tour" ? "Tour" : key === "quests" ? "Gentle quests" : key === "clear" ? "All clear line" : "Weekly recap"}
+              {key === "tour" ? t({ message: "Tour", context: "AdminFeel, switch for the tour card" }) : key === "quests" ? t({ message: "Gentle quests", context: "AdminFeel, switch for the gentle quests" }) : key === "clear" ? t({ message: "All clear line", context: "AdminFeel, switch for the all-clear line" }) : t({ message: "Weekly recap", context: "AdminFeel, switch for the weekly recap" })}
             </label>
           </li>
         ))}
       </ul>
       {role !== "admin" && role !== "founder" && (
         <button type="button" className="mt-2 inline-flex min-h-[44px] items-center text-sm font-medium text-teal-deep underline" onClick={() => { showEverything(); onChanged(); }}>
-          {limited ? "Show everything" : "Showing everything"}
+          {limited ? t({ message: "Show everything", context: "AdminFeel, button that lifts the simple menu" }) : t({ message: "Showing everything", context: "AdminFeel, button label when everything already shows" })}
         </button>
       )}
       <span className="sr-only">{tick}</span>

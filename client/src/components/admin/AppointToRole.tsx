@@ -52,7 +52,7 @@ export function AppointToRole({
         aria-label={t({ message: "Appoint a member", context: "AppointToRole, aria-label" })}
         className={`${FIELD} text-sm sm:w-auto sm:max-w-full`}
       >
-        <option value="">Appoint a member…</option>
+        <option value="">{t({ message: "Appoint a member…", context: "AppointToRole, first option of the member picker" })}</option>
         {players
           .filter((p) => !(role.holders ?? []).some((h) => h.userId === p.id))
           .map((p) => (

@@ -58,6 +58,8 @@ import {
 } from "@shared/moduleSwitch";
 import type { ModuleTier } from "@shared/modules";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { plural } from "@lingui/core/macro";
 
 export default function ModuleStewardPanel({
   m,
@@ -84,6 +86,9 @@ export default function ModuleStewardPanel({
   const served = asLifecycle(m.served ?? m.lifecycle);
   const names: Record<string, string> = Object.fromEntries(all.map((x: any) => [x.id, x.name]));
   const lookup = Object.fromEntries(all.map((x: any) => [x.id, { name: x.name, lifecycle: x.lifecycle }]));
+  const demotedCount: number = m.demotedBecause?.length ?? 0;
+  const demotedList = (m.demotedBecause ?? []).map((id: string) => names[id] ?? id).join(" and ");
+  const lifecycleWord = demotedCount > 0 ? i18n._(LIFECYCLE_LABEL[lifecycle]).toLowerCase() : "";
 
   const clearExamples = async () => {
     setClearAsk(false);
@@ -94,9 +99,9 @@ export default function ModuleStewardPanel({
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) toast.error(refusal(d, "Could not clear the examples"));
+      if (!res.ok) toast.error(refusal(d, t({ message: "Could not clear the examples", context: "ModuleStewardPanel, toast" })));
       else {
-        toast.success(`${m.name}: ${d.removed} example row(s) cleared`);
+        toast.success(t({ message: `${m.name}: ${d.removed} example row(s) cleared`, context: "module card, toast after the example rows are cleared" }));
         forgetExamplesCache(m.id, { confirmed: true });
       }
     } catch {
@@ -113,7 +118,7 @@ export default function ModuleStewardPanel({
       body: JSON.stringify({ imageUrl }),
     });
     const d = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(String(d?.message || d?.error || "The image was refused"));
+    if (!res.ok) throw new Error(String(d?.message || d?.error || t({ message: "The image was refused", context: "module card, picture upload refused" })));
   };
 
   const chooseImage = async (file: File | undefined) => {
@@ -129,7 +134,7 @@ export default function ModuleStewardPanel({
         body: form,
       });
       const d = await up.json().catch(() => ({}));
-      if (!up.ok || !d?.url) throw new Error(String(d?.error || "Upload failed"));
+      if (!up.ok || !d?.url) throw new Error(String(d?.error || t({ message: "Upload failed", context: "module card, picture upload failed" })));
       await putImage(String(d.url));
       toast.success(t({ message: "Card image set", context: "ModuleStewardPanel, toast" }));
       window.dispatchEvent(new Event("modules:changed"));
@@ -212,17 +217,17 @@ export default function ModuleStewardPanel({
                 disabled={busy || barred}
                 aria-pressed={lifecycle === lc}
                 onClick={() => press(lc)}
-                title={LIFECYCLE_HINT[lc]}
+                title={i18n._(LIFECYCLE_HINT[lc])}
                 className={`min-h-[44px] px-4 text-sm font-medium ${
                   lifecycle === lc ? "bg-teal-deep text-white" : "bg-white text-gray-700 hover:bg-gray-50"
                 } ${barred ? "opacity-40 cursor-not-allowed" : ""}`}
               >
-                {LIFECYCLE_LABEL[lc]}
+                {i18n._(LIFECYCLE_LABEL[lc])}
               </button>
             );
           })}
         </div>
-        <p className="mt-1.5 text-sm text-gray-600">{LIFECYCLE_HINT[lifecycle]}</p>
+        <p className="mt-1.5 text-sm text-gray-600">{i18n._(LIFECYCLE_HINT[lifecycle])}</p>
         {viewer.launched && !viewer.canSwitch && (
           <p className="mt-1 text-sm text-gray-600">
             <Trans context="ModuleStewardPanel, p">Since the launch, widening this is the village's call. You can still pause it or turn it off, and the village is told.
@@ -256,8 +261,13 @@ export default function ModuleStewardPanel({
 
       {m.demotedBecause?.length > 0 && (
         <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-          Set to {LIFECYCLE_LABEL[lifecycle].toLowerCase()}, and resting as off until{" "}
-          {m.demotedBecause.map((id: string) => names[id] ?? id).join(" and ")} {m.demotedBecause.length === 1 ? "is" : "are"} on again.
+          {t({
+            message: plural(demotedCount, {
+              one: `Set to ${lifecycleWord}, and resting as off until ${demotedList} is on again.`,
+              other: `Set to ${lifecycleWord}, and resting as off until ${demotedList} are on again.`,
+            }),
+            context: "module card, a module rests as off because what it needs is off",
+          })}
         </p>
       )}
       {(extra?.orphans ?? []).length > 0 && (
@@ -339,7 +349,7 @@ export default function ModuleStewardPanel({
           aria-expanded={settingsOpen}
           className="min-h-[44px] text-sm font-medium text-teal-deep underline"
         >
-          {settingsOpen ? "Hide settings" : "Settings"}
+          {settingsOpen ? t({ message: "Hide settings", context: "module card, settings toggle" }) : t({ message: "Settings", context: "module card, settings toggle" })}
         </button>
         <button
           type="button"
@@ -347,7 +357,7 @@ export default function ModuleStewardPanel({
           aria-expanded={detailOpen}
           className="min-h-[44px] text-sm font-medium text-teal-deep underline"
         >
-          {detailOpen ? "Hide details" : "Details"}
+          {detailOpen ? t({ message: "Hide details", context: "module card, details toggle" }) : t({ message: "Details", context: "module card, details toggle" })}
         </button>
       </div>
 
@@ -382,7 +392,7 @@ export default function ModuleStewardPanel({
         )}
         <div className="flex flex-wrap items-center gap-3">
           <label className="inline-flex items-center min-h-[44px] px-4 rounded-lg border border-gray-200 text-sm font-medium cursor-pointer bg-white hover:bg-gray-50">
-            {busy ? "Working…" : "Upload a picture"}
+            {busy ? t({ message: "Working…", context: "module card, picture upload button while working" }) : t({ message: "Upload a picture", context: "module card, picture upload button" })}
             <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => chooseImage(e.target.files?.[0])} />
           </label>
           {hasVillageImage && (
@@ -398,10 +408,11 @@ export default function ModuleStewardPanel({
 
 /** The listing detail the admin card's Details drawer held, unchanged in substance. */
 function ListingDetail({ m, names }: { m: any; names: Record<string, string> }) {
+  const { t } = useLingui();
   return (
     <div className="mt-4 pt-4 border-t border-gray-100 grid gap-3 text-sm">
       <div className="flex flex-wrap gap-x-6 gap-y-1 text-gray-600">
-        <span>id: <code className="text-gray-800">{m.id}</code></span>
+        <span><Trans context="module listing detail, the module's id">id:</Trans> <code className="text-gray-800">{m.id}</code></span>
         <span><Trans context="ModuleStewardPanel, span">data it holds: <span className="text-gray-800">{m.dataClass}</span></Trans></span>
         {m.tier !== "included" && <span><Trans context="ModuleStewardPanel, span">tier: <span className="text-gray-800">{TIER_PILL[m.tier as ModuleTier] ?? m.tier}</span></Trans></span>}
         {m.pool && POOL_REASON_COPY[m.pool.reason] && (
@@ -415,7 +426,7 @@ function ListingDetail({ m, names }: { m: any; names: Record<string, string> }) 
         </span>
       </div>
       {m.builtBy && <p className="text-gray-600"><Trans context="ModuleStewardPanel, p">Built by {m.builtBy}</Trans></p>}
-      {m.requires?.length > 0 && <p className="text-gray-600">Needs: {m.requires.map((id: string) => names[id] ?? id).join(", ")}</p>}
+      {m.requires?.length > 0 && <p className="text-gray-600"><Trans context="module listing detail, the modules this one needs">Needs: {m.requires.map((id: string) => names[id] ?? id).join(", ")}</Trans></p>}
       {m.listing && (
         <p className="text-gray-600">
           <Trans context="ModuleStewardPanel, p">Turned on as "{TIER_PILL[m.listing.tier as ModuleTier] ?? m.listing.tier}" under library contract {m.listing.contractVersion}
@@ -427,8 +438,8 @@ function ListingDetail({ m, names }: { m: any; names: Record<string, string> }) 
           <p className="font-medium text-emerald-900">{m.priceLine}</p>
           <p className="text-emerald-800 mt-1 leading-relaxed">
             {m.pricing.amount > 0
-              ? "You buy this from the builder and they bill you directly. This platform takes no part in the payment."
-              : "This listing adds no charge of its own."}
+              ? t({ message: "You buy this from the builder and they bill you directly. This platform takes no part in the payment.", context: "module listing detail, a paid listing" })
+              : t({ message: "This listing adds no charge of its own.", context: "module listing detail, a free listing" })}
           </p>
           {m.pricing.billingUrl && (
             <a href={m.pricing.billingUrl} target="_blank" rel="noopener noreferrer" className="text-teal-deep underline">
@@ -437,8 +448,8 @@ function ListingDetail({ m, names }: { m: any; names: Record<string, string> }) 
           )}
           {m.pricing.licenceKey && (
             <p className="text-emerald-800 mt-1">
-              The licence lives in your own secrets store, under <code>{m.pricing.licenceKey}</code>. You can see its last four
-              characters and clear it from Integrations.
+              <Trans context="module listing detail, where the licence key lives">The licence lives in your own secrets store, under <code>{m.pricing.licenceKey}</code>. You can see its last four
+              characters and clear it from Integrations.</Trans>
             </p>
           )}
           {m.pricing.amount > 0 && m.credentialPresent === false && (
@@ -460,8 +471,8 @@ function ListingDetail({ m, names }: { m: any; names: Record<string, string> }) 
           </div>
           <p className="text-gray-600">
             {m.vendor.liveness?.mode === "window"
-              ? `A successful call is expected inside ${m.vendor.liveness.withinHours} hours. Longer silence reads as stale.`
-              : "Called on demand, so silence here is normal and is declared as such."}
+              ? t({ message: `A successful call is expected inside ${m.vendor.liveness.withinHours} hours. Longer silence reads as stale.`, context: "module listing detail, vendor liveness window" })
+              : t({ message: "Called on demand, so silence here is normal and is declared as such.", context: "module listing detail, vendor liveness on demand" })}
           </p>
         </div>
       )}
@@ -484,7 +495,7 @@ function ListingDetail({ m, names }: { m: any; names: Record<string, string> }) 
         </div>
       )}
       <div className="flex flex-wrap gap-x-6 gap-y-1 text-gray-600">
-        {m.recommends?.length > 0 && <span>works better with: {m.recommends.map((id: string) => names[id] ?? id).join(", ")}</span>}
+        {m.recommends?.length > 0 && <span><Trans context="module listing detail, the modules that pair well with this one">works better with: {m.recommends.map((id: string) => names[id] ?? id).join(", ")}</Trans></span>}
         {m.capabilities?.length > 0 && <span><Trans context="ModuleStewardPanel, span">adds permissions: {m.capabilities.join(", ")}</Trans></span>}
       </div>
     </div>

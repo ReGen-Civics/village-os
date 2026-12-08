@@ -254,7 +254,7 @@ export function RailsPanel({ data, nameOf }: { data: RailsData; nameOf: (userId:
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {data.unmatched.map((u) => (
               <li key={u.seraId} className="break-words text-muted-foreground">
-                {u.reference ?? "No reference"}: <Amount minor={u.amountMinor} currency={u.currency} />, {SERA_STATUS_WORDS[u.status]}
+                {u.reference ?? <Trans context="invoice desk, a Sera record that names no invoice reference">No reference</Trans>}: <Amount minor={u.amountMinor} currency={u.currency} />, {SERA_STATUS_WORDS[u.status]}
               </li>
             ))}
           </ul>

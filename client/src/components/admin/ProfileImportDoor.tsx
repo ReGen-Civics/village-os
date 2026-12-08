@@ -21,7 +21,7 @@
 import { lazy, Suspense, useState } from "react";
 import type { IdentityPrefill } from "@shared/regenImport";
 import { keepFile, keptFileText } from "@/lib/profilePrefill";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 const ProfileImport = lazy(() => import("./ProfileImport"));
 
@@ -34,6 +34,7 @@ export default function ProfileImportDoor({
   onOpenTab: (tab: string) => void;
   onIdentity?: (p: IdentityPrefill) => void;
 }) {
+  const { t } = useLingui();
   // Open again when a file was read earlier on this page, so a founder back from another editor finds it.
   const [open, setOpen] = useState(() => keptFileText() !== "");
   return (
@@ -55,7 +56,7 @@ export default function ProfileImportDoor({
           aria-expanded={open}
           className="px-4 py-2 rounded-lg text-sm font-medium border border-gray-300 bg-white text-gray-800 min-h-[44px]"
         >
-          {open ? "Close" : "Start from my profile"}
+          {open ? t({ message: "Close", context: "village file import door, button that closes the importer" }) : t({ message: "Start from my profile", context: "village file import door, button that opens the importer" })}
         </button>
       </div>
       {open ? (

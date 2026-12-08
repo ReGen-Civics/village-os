@@ -37,7 +37,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { msg, plural } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
+import type { MessageDescriptor } from "@lingui/core";
 
 const CONTENT = "max-w-lg max-h-[90vh] overflow-y-auto bg-white text-gray-900 border-gray-200";
 const QUIET = "min-h-11 text-sm rounded-lg px-4 py-2 border border-gray-300 text-gray-700 bg-white";
@@ -71,6 +74,7 @@ export function RemoveHolderDialog({
   onKeep: () => void;
   onRemove: () => void;
 }) {
+  const { t } = useLingui();
   const one = leftEmpty.length === 1;
   const who = isSelf ? "you are" : `${memberName} is`;
   return (
@@ -82,8 +86,12 @@ export function RemoveHolderDialog({
           </Trans></DialogTitle>
           <DialogDescription className="text-gray-600">
             {powers.length > 0
-              ? `${isSelf ? "You lose" : "They lose"} the power to:`
-              : `${groupName} carries no powers, so what ${isSelf ? "you" : "they"} can do stays the same.`}
+              ? isSelf
+                ? t({ message: "You lose the power to:", context: "remove a holder dialog, what the person removing themselves loses" })
+                : t({ message: "They lose the power to:", context: "remove a holder dialog, what the person removed loses" })
+              : isSelf
+                ? t({ message: `${groupName} carries no powers, so what you can do stays the same.`, context: "remove a holder dialog, a group with no powers, removing yourself" })
+                : t({ message: `${groupName} carries no powers, so what they can do stays the same.`, context: "remove a holder dialog, a group with no powers, removing another" })}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3 text-sm text-gray-700">
@@ -105,7 +113,7 @@ export function RemoveHolderDialog({
             <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900 space-y-1">
               <p><Trans context="PowerGroupDialogs, p">Nobody else holds {one ? "this power" : "these powers"}, and the village has taken {one ? "it" : "them"} on:</Trans></p>
               <ul className="list-disc pl-5">
-                {leftEmpty.map((t) => <li key={t}>{t}</li>)}
+                {leftEmpty.map((title) => <li key={title}>{title}</li>)}
               </ul>
               <p>
                 <Trans context="PowerGroupDialogs, p">Once {who} out, nobody can use {one ? "it" : "them"} until someone is appointed to a
@@ -134,28 +142,32 @@ export function RemoveHolderDialog({
  * build here instead of rendering an empty line. The member's own ladder
  * (MaturityLadder) says the same facts to the member, in the second person.
  */
-type RuleWords = { [K in StageRule["type"]]: (rule: Extract<StageRule, { type: K }>) => string };
+type RuleWords = { [K in StageRule["type"]]: (rule: Extract<StageRule, { type: K }>) => MessageDescriptor };
 
 const RULE_WORDS: RuleWords = {
-  default: () => "Everyone starts here.",
-  account: () => "It opens when they create a profile.",
-  "training-complete": () => "It opens when they finish the community training.",
-  membership: () => "It opens when they sign the membership agreement.",
-  quests: (rule) => `It opens at ${rule.min} consented quest${rule.min === 1 ? "" : "s"}.`,
-  tokens: () => "It opens once the village has paid them for something they brought it.",
-  role: () => "It opens while they hold a role on the org chart.",
-  granted: () => "The village grants this one. An admin grants it on the Players tab when they are ready.",
+  default: () => msg({ message: "Everyone starts here.", context: "how a stage is reached, said to an admin" }),
+  account: () => msg({ message: "It opens when they create a profile.", context: "how a stage is reached, said to an admin" }),
+  "training-complete": () => msg({ message: "It opens when they finish the community training.", context: "how a stage is reached, said to an admin" }),
+  membership: () => msg({ message: "It opens when they sign the membership agreement.", context: "how a stage is reached, said to an admin" }),
+  quests: (rule) => {
+    const min = rule.min;
+    return msg({ message: plural(min, { one: "It opens at # consented quest.", other: "It opens at # consented quests." }), context: "how a stage is reached, said to an admin" });
+  },
+  tokens: () => msg({ message: "It opens once the village has paid them for something they brought it.", context: "how a stage is reached, said to an admin" }),
+  role: () => msg({ message: "It opens while they hold a role on the org chart.", context: "how a stage is reached, said to an admin" }),
+  granted: () => msg({ message: "The village grants this one. An admin grants it on the Players tab when they are ready.", context: "how a stage is reached, said to an admin" }),
 };
 
 export function stageNeeds(rule: StageRule | undefined): string {
   if (!rule) return "";
-  return (RULE_WORDS[rule.type] as ((r: StageRule) => string) | undefined)?.(rule) ?? "";
+  const words = (RULE_WORDS[rule.type] as ((r: StageRule) => MessageDescriptor) | undefined)?.(rule);
+  return words ? i18n._(words) : "";
 }
 
 /** Where a member goes to do what a rung asks, for the rungs that have a page. */
-const RULE_PAGE: Partial<Record<StageRule["type"], { href: string; label: string }>> = {
-  "training-complete": { href: "/training", label: "The community training" },
-  quests: { href: "/quests", label: "The quest board" },
+const RULE_PAGE: Partial<Record<StageRule["type"], { href: string; label: MessageDescriptor }>> = {
+  "training-complete": { href: "/training", label: msg({ message: "The community training", context: "below-floor dialog, the page where a rung is earned" }) },
+  quests: { href: "/quests", label: msg({ message: "The quest board", context: "below-floor dialog, the page where a rung is earned" }) },
 };
 
 /**
@@ -240,7 +252,7 @@ export function BelowFloorDialog({
             <div className="space-y-3 text-sm text-gray-700">
               {page && (
                 <p>
-                  <Trans context="PowerGroupDialogs, p"><a href={page.href} className="text-teal-deep underline">{page.label}</a> is where they do it.
+                  <Trans context="PowerGroupDialogs, p"><a href={page.href} className="text-teal-deep underline">{i18n._(page.label)}</a> is where they do it.
                 </Trans></p>
               )}
               <p>

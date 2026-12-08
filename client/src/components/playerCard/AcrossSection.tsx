@@ -29,6 +29,7 @@ const textOf = <T,>(
 ) => (slot.kind === "shown" ? pick(slot.value as T) : "");
 
 /** The seasonal goals back as the editor's lines: "Title: done when". */
+// i18n-ok: the prefix the server writes on a goal, stripped here and never shown as words
 const DONE_WHEN_PREFIX = "Done when ";
 const goalLines = (goals: { title: string; doneWhen: string | null; when?: string | null }[]) =>
   goals

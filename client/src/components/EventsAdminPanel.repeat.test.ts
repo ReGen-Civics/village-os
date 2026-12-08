@@ -3,10 +3,13 @@
  * start date as typed, and what is picked round-trips through the stored
  * rule so editing a first-Friday series shows the first Friday again.
  */
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import { recurrenceToRepeat, repeatChoicesFor, repeatToRecurrence } from "./EventsAdminPanel";
 
 describe("Repeats choices", () => {
+  beforeAll(() => { i18n.load("en", {}); i18n.activate("en"); });
+
   it("a start on the first Friday offers the first Friday, and no weekday rule without a start", () => {
     const labels = repeatChoicesFor("2026-11-06T11:00").map((c) => c.label);
     expect(labels).toContain("First Friday of every month");
