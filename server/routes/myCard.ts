@@ -12,6 +12,7 @@ import type { AppDeps } from "../lib/appDeps";
 import { requireModule } from "../lib/modules";
 import { consentToCard, pullTodayCard, readTodayCard, type MyCardDeps, type MyCardOutcome } from "../lib/myCard";
 import { MY_CARD_API, MY_CARD_CONSENT_API, MY_CARD_PER_HOUR } from "../../shared/myCard";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "overLimit" | "members"> & { villageName(): string; guideName?(): string };
 
@@ -41,7 +42,7 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return res.status(401).json({ error: "auth_required" });
     const uid = String(me.id);
     if (await overLimit(`my-card-read:${uid}`, READS_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "The card is being read very often. Try again in a little while." });
+      return refuse(res, 429, "common.cardBeingReadVeryOften", "The card is being read very often. Try again in a little while.");
     }
     return answer(res, await readTodayCard(card, { id: uid, prefs: me.prefs }, req.query.date, Date.now()));
   });
@@ -51,7 +52,7 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return res.status(401).json({ error: "auth_required" });
     const uid = String(me.id);
     if (await overLimit(`my-card:${uid}`, MY_CARD_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of cards for one hour. Try again a little later." });
+      return refuse(res, 429, "my.lotCardsOneHourTry", "That is a lot of cards for one hour. Try again a little later.");
     }
     return answer(res, await pullTodayCard(card, { id: uid, prefs: me.prefs }, req.body, Date.now()));
   });
@@ -61,7 +62,7 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return res.status(401).json({ error: "auth_required" });
     const uid = String(me.id);
     if (await overLimit(`my-card-consent:${uid}`, CONSENTS_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "Try again in a little while." });
+      return refuse(res, 429, "common.tryAgainLittleWhile", "Try again in a little while.");
     }
     return answer(res, await consentToCard(card, { id: uid, prefs: me.prefs }, req.body, Date.now()));
   });

@@ -52,6 +52,7 @@ import {
   writeToVolume,
 } from "../lib/uploads";
 import { safeOriginalName } from "./brandUploads";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "capabilityCtx" | "getPool" | "uploadsDir">;
 
@@ -77,7 +78,7 @@ export function register(app: Express, deps: Deps): void {
       return null;
     }
     if (!hasCapability("map.edit", await capabilityCtx(user))) {
-      res.status(403).json({ error: "The masterplan is kept for the people who draw the map." });
+      refuse(res, 403, "map.masterplanKeptPeopleWhoDraw", "The masterplan is kept for the people who draw the map.");
       return null;
     }
     return user;
@@ -101,13 +102,13 @@ export function register(app: Express, deps: Deps): void {
         });
       }
       const file = req.file;
-      if (!file) return res.status(400).json({ error: "Choose the masterplan file to upload." });
+      if (!file) return refuse(res, 400, "map.chooseMasterplanFileUpload", "Choose the masterplan file to upload.");
       const originalName = safeOriginalName(file.originalname) || "masterplan";
       const kind = sniffKind(file.buffer);
       if (kind !== "pdf" && kind !== "image") {
-        return res.status(400).json({
-          error: `"${originalName}" is not a PDF or a picture, so it was not kept. Upload one of: ${MASTERPLAN_TYPES}.`,
-        });
+        return refuse(res,
+          400,
+          "map.notPdfPictureNotKept", "\"{originalName}\" is not a PDF or a picture, so it was not kept. Upload one of: {MASTERPLAN_TYPES}.", { originalName, MASTERPLAN_TYPES });
       }
 
       let clean;
@@ -117,7 +118,7 @@ export function register(app: Express, deps: Deps): void {
         if (e instanceof CarriesLocationData) return res.status(400).json({ error: e.message });
         if (e instanceof LocationDataSurvived) {
           console.error("[MASTERPLAN] refused a plan whose metadata survived the strip", e.markers);
-          return res.status(500).json({ error: "That file kept its metadata through the re-encode, so it was not kept." });
+          return refuse(res, 500, "map.fileKeptItsMetadataThrough", "That file kept its metadata through the re-encode, so it was not kept.");
         }
         // The picture half needs sharp; a server without it cannot strip a
         // photograph, and storing one unstripped is the harm this door closes.

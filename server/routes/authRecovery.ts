@@ -30,6 +30,7 @@ import { maySendSetPasswordLink } from "../lib/oauthAccounts";
 import { languageOfMember } from "../lib/mailLanguage";
 import type { MailLanguage } from "../../shared/mailLanguage";
 import { passwordMailWords } from "../../shared/passwordMailWords";
+import { refuse } from "../lib/refuse";
 
 /** What this module reaches. The complete list. */
 export interface RecoveryDeps {
@@ -171,10 +172,10 @@ export function register(app: Express, deps: RecoveryDeps): void {
       message: "If an account exists for that address, a link to set a new password is on its way.",
     };
     if (await deps.overLimit(`forgot:${deps.clientIp(req)}`, Math.max(1, deps.resetPerIpHourly()), 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "Too many attempts. Try again in a few minutes." });
+      return refuse(res, 429, "auth.tooMany", "Too many attempts. Try again in a few minutes.");
     }
     const email = String(req.body?.email ?? "").trim();
-    if (!email) return res.status(400).json({ error: "An email address is required" });
+    if (!email) return refuse(res, 400, "auth.emailAddressRequired", "An email address is required");
     // Per-address bucket too: without it, one address can be mail-bombed
     // from a pool of IPs.
     if (await deps.overLimit(`forgot-acct:${email.toLowerCase()}`, 5, 60 * 60 * 1000)) {

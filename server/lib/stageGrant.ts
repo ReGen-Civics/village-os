@@ -18,6 +18,7 @@
 import { GAME_CONFIG } from "../../shared/gameConfig";
 import type { AppDeps } from "./appDeps";
 import { EXAMPLE_REFUSAL_BODY, isExampleUser } from "./examples";
+import { refusalWords } from "./refuse";
 
 export type StageGrantDeps = Pick<AppDeps, "members" | "stageOf" | "recordStageEvent">;
 
@@ -40,10 +41,10 @@ export async function grantStage(
   opts: { raiseOnly?: boolean } = {},
 ): Promise<StageGrantOutcome> {
   if (stageId && !GAME_CONFIG.stages.some((s) => s.id === stageId)) {
-    return { ok: false, status: 400, body: { error: "Unknown stage" } };
+    return { ok: false, status: 400, body: { ...refusalWords("stage.unknownStage", "Unknown stage") } };
   }
   const target = await deps.members.byId(userId);
-  if (!target) return { ok: false, status: 404, body: { error: "Not found" } };
+  if (!target) return { ok: false, status: 404, body: { ...refusalWords("common.notFound", "Not found") } };
   // The seed sets each identity's stage so its example content renders at
   // the right level; moving one is editing example content.
   if (isExampleUser(target)) return { ok: false, status: 409, body: EXAMPLE_REFUSAL_BODY };
@@ -54,7 +55,7 @@ export async function grantStage(
     u.stageGranted = stageId ?? null;
     changed = true;
   });
-  if (!updated) return { ok: false, status: 404, body: { error: "Not found" } };
+  if (!updated) return { ok: false, status: 404, body: { ...refusalWords("common.notFound", "Not found") } };
   const after = await deps.stageOf(updated);
   await deps.recordStageEvent(updated, before, after, reason);
   return { ok: true, stageComputed: after, changed };

@@ -26,6 +26,7 @@ import { currentCycle } from "./gratitude-cycles";
 import { proposalsOpenedSince, validateChangeSet, type MintRuleValues, type ValidateChangeSetOptions } from "./mechanics";
 import { numberVar, rawValue } from "./variables";
 import { insertMechanicsProposal } from "../repos/mechanicsProposals";
+import { refusalWords } from "./refuse";
 
 export interface MechanicsProposeDeps {
   getPool(): Pool;
@@ -62,19 +63,19 @@ export async function openMechanicsProposal(
   const { getPool, standingFor, readMintRules, addActivity, firstName, moduleChangeReaders, tellSwitchHolders } = deps;
   const standing = await standingFor(user);
   if (standing.denied) {
-    return { status: 403, body: { error: "A standing warning currently suspends your proposal rights. Talk to a steward" } };
+    return { status: 403, body: { ...refusalWords("mechanic.standingWarningCurrentlySuspendsProposal", "A standing warning currently suspends your proposal rights. Talk to a steward") } };
   }
   // Rate limit rides the CYCLE, like the economy it governs.
   const cycleStart = new Date(currentCycle().startsAt);
   const opened = await proposalsOpenedSince(getPool(), user.id, cycleStart);
   const cap = Math.max(1, numberVar("governance.proposals_per_member_per_cycle"));
   if (opened >= cap) {
-    return { status: 429, body: { error: `You have opened ${opened} proposal(s) this cycle. The village's ceiling is ${cap}. Supporting others' proposals is never limited.` } };
+    return { status: 429, body: { ...refusalWords("mechanic.openedProposalSCycleVillage", "You have opened {opened} proposal(s) this cycle. The village's ceiling is {cap}. Supporting others' proposals is never limited.", { opened, cap }) } };
   }
   const title = String(body?.title ?? "").trim().slice(0, 200);
   const rationale = String(body?.rationale ?? "").trim().slice(0, 8000);
-  if (!title) return { status: 400, body: { error: "Give the proposal a title" } };
-  if (!rationale) return { status: 400, body: { error: "Say why. The village votes on reasons, not numbers" } };
+  if (!title) return { status: 400, body: { ...refusalWords("mechanic.giveProposalTitle", "Give the proposal a title") } };
+  if (!rationale) return { status: 400, body: { ...refusalWords("mechanic.sayWhyVillageVotesReasons", "Say why. The village votes on reasons, not numbers") } };
   const cooldown = Math.max(0, numberVar("governance.change_cooldown_days"));
   const { problems, normalized } = await validateChangeSet(
     getPool(),
@@ -84,7 +85,7 @@ export async function openMechanicsProposal(
     readMintRules,
     moduleChangeReaders,
   );
-  if (problems.length) return { status: 400, body: { error: "The change-set has problems", problems } };
+  if (problems.length) return { status: 400, body: { ...refusalWords("mechanic.changeSetProblems", "The change-set has problems"), problems } };
   const id = `gmp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const status = standing.qualified ? "open" : "draft";
   // The proposer's timing (0172), frozen onto the ballot at open. Absent

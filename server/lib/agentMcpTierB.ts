@@ -20,6 +20,7 @@
 import type { ToolContext, ToolDef, ToolOutcome, RouteAnswer } from "./agentMcp";
 import { neverProposable } from "../../shared/approvalInbox";
 import { AI_APPROVAL_WORDS, LETTER_WORDS, parseLetter, parseRoleChange, parseSeating, projectChart } from "../../shared/agentProposals";
+import { refusalWords } from "./refuse";
 
 const NO_ARGS = { type: "object", properties: {}, additionalProperties: false } as const;
 
@@ -89,7 +90,7 @@ export const TIER_B_TOOLS: readonly ToolDef[] = [
     kind: "write",
     title: "Propose a change to a role",
     description:
-      "Drafts a change to one role's card words or parameters (aim, domain, whyItMatters, bringMe, notMine, runbook, number of places, criticality, recruiting, accountabilities) as an org draft that waits in Review. The conversation list, listing and a pay group from Sera's range ride along as asks a person sets. It never publishes: a holder of the power to decide on the village's structure reads it and publishes with one click. Call it first without confirmToken: it writes nothing and answers with what it would leave and a confirmToken. Show that to the member, and after their yes call it again with the same arguments and the token.",
+      "Drafts a change to one role's card words or parameters (aim, domain, whyItMatters, bringMe, notMine, runbook, number of places, criticality, recruiting, accountabilities) as an org draft that waits in Approvals. Accountabilities are 3 to 6 lines, and a change the role card's rules would refuse is not filed: the answer says why. The conversation list, listing and a pay group from Sera's range ride along as asks a person sets. It never publishes: a holder of the power to decide on the village's structure reads it and publishes with one click. Call it first without confirmToken: it writes nothing and answers with what it would leave and a confirmToken. Show that to the member, and after their yes call it again with the same arguments and the token.",
     inputSchema: {
       type: "object",
       properties: {
@@ -196,7 +197,7 @@ export const TIER_B_TOOLS: readonly ToolDef[] = [
     async run(_args, ctx) {
       const a = await ctx.dispatch("GET", `${PROPOSALS}/conversations`);
       if (a.status === 403) return { ok: false, error: AI_APPROVAL_WORDS.off, detail: { code: "ai_agents_not_approved" } };
-      if (a.status === 404) return { ok: false, error: "Conversations are not open in this village yet." };
+      if (a.status === 404) return { ok: false, ...refusalWords("agent.conversationsNotOpenVillageYet", "Conversations are not open in this village yet.") };
       return a.status === 200 ? { ok: true, result: a.body } : refusal("The conversations could not be read", a);
     },
   },
@@ -227,7 +228,7 @@ export const TIER_B_TOOLS: readonly ToolDef[] = [
       }
       const pathId = typeof args.pathId === "string" ? args.pathId.slice(0, 64) : "";
       const itemKey = typeof args.itemKey === "string" ? args.itemKey.slice(0, 64) : "";
-      if (!/^[A-Za-z0-9_-]+$/.test(pathId) || !/^[A-Za-z0-9_.-]+$/.test(itemKey)) return { ok: false, error: "Name the path and the item: pathId and itemKey, from the read." };
+      if (!/^[A-Za-z0-9_-]+$/.test(pathId) || !/^[A-Za-z0-9_.-]+$/.test(itemKey)) return { ok: false, ...refusalWords("agent.namePathItemPathidItemkey", "Name the path and the item: pathId and itemKey, from the read.") };
       const path = `/api/onboarding/paths/${encodeURIComponent(pathId)}/items/${encodeURIComponent(itemKey)}/done`;
       const echo = { method: "POST", path, body: {} };
       if (args.confirmToken === undefined) {

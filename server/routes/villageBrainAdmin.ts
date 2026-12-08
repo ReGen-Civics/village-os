@@ -43,6 +43,7 @@ import { capabilityDecision } from "../../shared/capabilities";
 import { isAdminOnlySection } from "../../shared/canvasFrames";
 import { whoAdoptsCanvasAnswer } from "../../shared/powerHands";
 import { BRIEF_BY_ID, BRIEF_SECTIONS } from "../../shared/villageBrief";
+import { refuse } from "../lib/refuse";
 
 /** Said to anybody the four private sections refuse. It names the vote that moves them. */
 export const BRIEF_PRIVATE_REFUSAL =
@@ -127,11 +128,11 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const section = String(req.params.section);
-    if (!BRIEF_BY_ID[section]) return res.status(400).json({ error: `no brief section called ${section}` });
+    if (!BRIEF_BY_ID[section]) return refuse(res, 400, "village.noBriefSectionCalled", "no brief section called {section}", { section });
     if (!(await mayWrite(req, res, user, section))) return;
     const body = String(req.body?.body ?? "").trim();
-    if (body.length < 2) return res.status(400).json({ error: "A section needs something in it" });
-    if (body.length > 40000) return res.status(400).json({ error: "That section is too long to keep" });
+    if (body.length < 2) return refuse(res, 400, "village.sectionNeedsSomething", "A section needs something in it");
+    if (body.length > 40000) return refuse(res, 400, "village.sectionTooLongKeep", "That section is too long to keep");
     const actor = String(user.id);
     const row = await briefWrite(getPool(), {
       section,
@@ -153,10 +154,10 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const section = String(req.params.section);
-    if (!BRIEF_BY_ID[section]) return res.status(400).json({ error: `no brief section called ${section}` });
+    if (!BRIEF_BY_ID[section]) return refuse(res, 400, "village.noBriefSectionCalled", "no brief section called {section}", { section });
     if (!(await mayWrite(req, res, user, section))) return;
     const existing = await briefGet(getPool(), section, "admin");
-    if (!existing) return res.status(404).json({ error: "There is nothing written there yet" });
+    if (!existing) return refuse(res, 404, "village.thereNothingWrittenThereYet", "There is nothing written there yet");
     const actor = String(user.id);
     const row = await briefWrite(getPool(), {
       section, body: existing.body, audience: existing.audience,

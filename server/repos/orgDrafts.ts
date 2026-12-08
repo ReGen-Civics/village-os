@@ -270,3 +270,37 @@ export async function newRolesInDraft(conn: PoolConnection, draftId: string): Pr
   const [rows]: any = await conn.query("SELECT org_role_id, payload FROM org_draft_changes WHERE draft_id = ? AND op = 'create_seat'", [draftId]);
   return (rows as any[]).map((r) => ({ id: String(r.org_role_id), payload: r.payload }));
 }
+
+/** A draft that went onto the chart, or came back off it, lately: what the approval inbox's record lists. */
+export interface DecidedDraftRow {
+  id: string;
+  title: string;
+  status: "published" | "reverted";
+  createdBy: string | null;
+  publishedBy: string | null;
+  publishedAt: string | null;
+  revertedAt: string | null;
+}
+
+/**
+ * Drafts published or put back in the last `days` days, newest first, through any door: the draft page, the role editor,
+ * the circles map, the approval inbox, a village vote. Titles and who only; never a change's words.
+ */
+export async function recentlyDecidedDrafts(pool: Pool | PoolConnection, days = 30, limit = 50): Promise<DecidedDraftRow[]> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    "SELECT `id`, `title`, `status`, `created_by`, `published_by`, `published_at`, `reverted_at` FROM `org_drafts` " +
+      "WHERE `status` IN ('published', 'reverted') AND COALESCE(`reverted_at`, `published_at`) > DATE_SUB(NOW(), INTERVAL ? DAY) " +
+      "ORDER BY COALESCE(`reverted_at`, `published_at`) DESC LIMIT ?",
+    [Math.max(1, Math.min(365, days)), Math.max(1, Math.min(200, limit))],
+  );
+  const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
+  return rows.map((r) => ({
+    id: String(r.id),
+    title: String(r.title ?? ""),
+    status: r.status === "reverted" ? "reverted" : "published",
+    createdBy: r.created_by == null ? null : String(r.created_by),
+    publishedBy: r.published_by == null ? null : String(r.published_by),
+    publishedAt: iso(r.published_at),
+    revertedAt: iso(r.reverted_at),
+  }));
+}

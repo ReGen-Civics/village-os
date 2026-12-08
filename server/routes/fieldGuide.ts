@@ -28,6 +28,7 @@ import type { AssistantPath } from "../lib/assistantUsage";
 import { seraGuideAsk } from "../lib/seraGuideCall";
 import { guideStateFor } from "./guideChoice";
 import { FIELD_DRAFT_MAX, FIELD_LABEL_MAX, FIELD_PURPOSE_MAX, FIELD_TEXT_MAX, type FieldGuideAnswer } from "../../shared/fieldGuide";
+import { refuse } from "../lib/refuse";
 
 export interface FieldGuideDeps extends Pick<AppDeps, "authedUser" | "clientIp" | "overLimit"> {
   villageName(): string;
@@ -66,10 +67,10 @@ export function register(app: Express, deps: FieldGuideDeps): void {
     if (!me) return res.status(401).json({ error: "auth_required" });
     const uid = String(me.id);
     if (await overLimit(`field-guide:${uid}`, TURNS_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That's a lot of talking for one hour. Your words are safe in the box; pick it up in a little while." });
+      return refuse(res, 429, "field.sLotTalkingOneHour", "That's a lot of talking for one hour. Your words are safe in the box; pick it up in a little while.");
     }
     const label = clip(req.body?.field?.label, FIELD_LABEL_MAX);
-    if (!label) return res.status(400).json({ error: "Say which box this is." });
+    if (!label) return refuse(res, 400, "field.sayWhichBox", "Say which box this is.");
     const purpose = clip(req.body?.field?.purpose, FIELD_PURPOSE_MAX);
     const current = clip(req.body?.text, FIELD_TEXT_MAX);
     const clean = sanitizeMessages(req.body?.messages);
@@ -79,7 +80,7 @@ export function register(app: Express, deps: FieldGuideDeps): void {
     const sera = state.answering === "saberra" ? seraGuideAsk() : null;
     const answering = state.options.find((o) => o.id === (sera ? "saberra" : "village"));
     if (!answering || (!sera && !answering.available)) {
-      return res.status(503).json({ error: "The guide can't answer right now. Your words are safe in the box." });
+      return refuse(res, 503, "field.guideTAnswerRightNow", "The guide can't answer right now. Your words are safe in the box.");
     }
 
     const call = await callAssistant({

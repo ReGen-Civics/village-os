@@ -30,6 +30,7 @@ import { readConfigDocument, writeConfigDocument } from "../repos/appConfigDocs"
 import { guideStateFor } from "./guideChoice";
 import { guidePromptName } from "@shared/guideName";
 import { EMPTY_MAPPING, MAPPING_KEY, parseGuideAsk, parseMapping, type GuideSuggestionOut } from "@shared/roleDiscover";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "clientIp" | "overLimit" | "mayAct"> & {
   villageGuideName: () => string;
@@ -79,20 +80,20 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required" });
     const uid = String(user.id);
     const ask = parseGuideAsk(req.body);
-    if (!ask) return res.status(400).json({ error: "Write at least one answer first, and have an open role on the board." });
+    if (!ask) return refuse(res, 400, "role.writeLeastOneAnswerFirst", "Write at least one answer first, and have an open role on the board.");
     if (await overLimit(`role-discover:${uid}`, TURNS_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That's a lot of asking in an hour. The guide rests for a little while, and the board works without it." });
+      return refuse(res, 429, "role.sLotAskingHourGuide", "That's a lot of asking in an hour. The guide rests for a little while, and the board works without it.");
     }
     const state = guideStateFor(user, user.prefs?.guide, villageGuideName());
     const village = state.options.find((o) => o.id === "village");
     // The outside agent has no guide call here; only the village guide answers.
     if (!state.answering || state.answering !== "village" || !village) {
-      return res.status(503).json({ error: "The guide can't answer right now. Everything here works without it." });
+      return refuse(res, 503, "role.guideTAnswerRightNow", "The guide can't answer right now. Everything here works without it.");
     }
     const pool = getPool();
     const memberKey = await resolveMemberKey(pool, uid);
     if (!memberKey && (await overLimit(dayBucket(uid), TURNS_PER_DAY, 24 * HOUR_MS))) {
-      return res.status(429).json({ error: "You've asked the guide a lot today. It rests until tomorrow." });
+      return refuse(res, 429, "role.veAskedGuideLotToday", "You've asked the guide a lot today. It rests until tomorrow.");
     }
     const call = await callAssistant({
       mode: "roleGuide",

@@ -115,6 +115,11 @@ check("a handler that refuses without a session asks for a signed-in member", ()
   assert.strictEqual(classifyDoor(body).door, "signed in");
 });
 
+check("a handler that refuses with a coded refusal asks for a signed-in member just the same", () => {
+  const body = 'async (req, res) => { const user = await authedUser(req); if (!user) return refuse(res, 401, "auth.signIn.needed", "Sign in first"); }';
+  assert.strictEqual(classifyDoor(body).door, "signed in");
+});
+
 check("a handler that reads a viewer and refuses nobody still answers a stranger", () => {
   const body = "async (req, res) => { const viewer = await authedUser(req); res.json(serve(viewer?.id)); }";
   assert.strictEqual(classifyDoor(body).door, "anyone, including a stranger");

@@ -14,6 +14,7 @@ import { requireModule } from "../lib/modules";
 import { registerJob } from "../lib/scheduler";
 import { clearClosedCards, pullCard, readCards, shareLine, type CardDeps, type CardOutcome } from "../lib/sessionCard";
 import { CARD_LIMITS } from "../../shared/sessionCard";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "isAdmin" | "getPool" | "overLimit" | "members"> & { guideName?(): string };
 
@@ -57,10 +58,10 @@ export function register(app: Express, deps: Deps): void {
     const me = await authedUser(req);
     if (!me) return res.status(401).json({ error: "auth_required" });
     if (await overLimit(`session-card-read:${String(me.id)}`, READS_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "The card is being read very often. Try again in a little while." });
+      return refuse(res, 429, "common.cardBeingReadVeryOften", "The card is being read very often. Try again in a little while.");
     }
     const sessionId = idOf(req.params.sessionId);
-    if (sessionId == null) return res.status(404).json({ error: "That session is not here." });
+    if (sessionId == null) return refuse(res, 404, "session.sessionNotHere", "That session is not here.");
     res.setHeader("Cache-Control", "private, no-cache");
     answer(res, await readCards(card, sessionId, String(me.id), await isAdmin(req)));
   });
@@ -70,10 +71,10 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return res.status(401).json({ error: "auth_required" });
     const uid = String(me.id);
     if (await overLimit(`session-card-pull:${uid}`, CARD_LIMITS.perMemberHour, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of cards for one hour. Sit with the last one a while." });
+      return refuse(res, 429, "session.lotCardsOneHourSit", "That is a lot of cards for one hour. Sit with the last one a while.");
     }
     const sessionId = idOf(req.params.sessionId);
-    if (sessionId == null) return res.status(404).json({ error: "That session is not here." });
+    if (sessionId == null) return refuse(res, 404, "session.sessionNotHere", "That session is not here.");
     answer(res, await pullCard(card, sessionId, uid, req.body));
   });
 
@@ -81,10 +82,10 @@ export function register(app: Express, deps: Deps): void {
     const me = await authedUser(req);
     if (!me) return res.status(401).json({ error: "auth_required" });
     if (await overLimit(`session-card-share:${String(me.id)}`, SHARES_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of sharing for one hour. Try again a little later." });
+      return refuse(res, 429, "session.lotSharingOneHourTry", "That is a lot of sharing for one hour. Try again a little later.");
     }
     const sessionId = idOf(req.params.sessionId), cardId = idOf(req.params.cardId);
-    if (sessionId == null || cardId == null) return res.status(404).json({ error: "That card is not in this session." });
+    if (sessionId == null || cardId == null) return refuse(res, 404, "session.cardNotSession", "That card is not in this session.");
     answer(res, await shareLine(card, sessionId, cardId, String(me.id), req.body));
   });
 }

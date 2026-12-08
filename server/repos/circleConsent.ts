@@ -135,6 +135,15 @@ export async function boardProposals(db: Db, settledLimit = 30): Promise<StoredC
   return [...open, ...done].map(toProposal);
 }
 
+/** A circle's rounds that closed with an outcome its decision log carries, newest first. */
+export async function settledInCircle(db: Db, circleId: string, limit = 50): Promise<StoredConsentProposal[]> {
+  const [rows] = await db.query<RowDataPacket[]>(
+    `SELECT ${PROPOSAL_COLUMNS} FROM consent_proposals WHERE circle_id = ? AND outcome IN ('consented','withdrawn','objected','lapsed') AND outcome_at IS NOT NULL AND decided_words IS NOT NULL ORDER BY outcome_at DESC LIMIT ?`,
+    [circleId, Math.max(1, Math.min(200, limit))],
+  );
+  return rows.map(toProposal);
+}
+
 /** Every proposal whose round is open, for the sweep. */
 export async function openRounds(db: Db): Promise<StoredConsentProposal[]> {
   const [rows] = await db.query<RowDataPacket[]>(`SELECT ${PROPOSAL_COLUMNS} FROM consent_proposals WHERE status = 'open' ORDER BY created_at`);

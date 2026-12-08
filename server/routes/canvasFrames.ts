@@ -164,6 +164,7 @@ import { adoptClosing } from "./closingPolicy";
 import type { ClosingChange } from "../../shared/canvasFrames";
 import { raiseCanvasRevisitForLifecycle } from "../lib/canvasRevisit";
 import { CONSEQUENCE_VOTE, MECHANICS_PROPOSAL_DOOR } from "../lib/consequenceVote";
+import { refusalWords, refuse, refuseWith } from "../lib/refuse";
 
 export interface CanvasFrameDeps
   extends Pick<
@@ -609,7 +610,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
     const user = await refuseReader(req, res);
     if (!user) return;
     const id = String(req.params.id);
-    if (!isCanvasBlockId(id)) return res.status(404).json({ error: "That is not one of the twelve canvas blocks." });
+    if (!isCanvasBlockId(id)) return refuse(res, 404, "canvas.notOneTwelveCanvasBlocks", "That is not one of the twelve canvas blocks.");
     const pool = getPool();
     const admin = await isAdmin(req);
     const ctx = await capabilityCtx(user);
@@ -731,14 +732,14 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
     const user = await refuseReader(req, res);
     if (!user) return;
     const parsed = parseCanvasProposal(req.body);
-    if (!parsed.ok) return res.status(400).json({ error: parsed.error });
+    if (!parsed.ok) return refuseWith(res, 400, parsed);
     const input = parsed.proposal;
     const pool = getPool();
     // A member writes as a member. Marking a suggestion as drafted from the
     // live system or imported is an administrator's act, so a member cannot
     // make their own words look like a machine's.
     if (input.source !== "member" && !(await isAdmin(req))) {
-      return res.status(403).json({ error: "A member's suggestion is marked as theirs. Only an administrator marks one as drafted or imported." });
+      return refuse(res, 403, "canvas.memberSSuggestionMarkedTheirs", "A member's suggestion is marked as theirs. Only an administrator marks one as drafted or imported.");
     }
     const scoped = servesPurposeScoped(input.blockId, input.target);
     const hasStatement = hasGoverningPurpose(await governingPurpose(pool));
@@ -753,9 +754,9 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
       if (problem) return res.status(400).json({ error: problem });
     }
     if ((await openProposalCountBy(pool, String(user.id))) >= OPEN_PROPOSALS_PER_MEMBER) {
-      return res.status(429).json({
-        error: `You have ${OPEN_PROPOSALS_PER_MEMBER} suggestions open already. Once some are adopted or declined you can add more.`,
-      });
+      return refuse(res,
+        429,
+        "common.suggestionsOpenAlreadyOnceSome", "You have {OPEN_PROPOSALS_PER_MEMBER} suggestions open already. Once some are adopted or declined you can add more.", { OPEN_PROPOSALS_PER_MEMBER });
     }
     const line = typeof req.body?.servesPurpose === "string" ? req.body.servesPurpose.trim() : "";
     const newId = await insertCanvasProposal(pool, {
@@ -764,7 +765,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
       servesPurpose: scoped && line ? line : null,
     });
     const saved = await canvasProposalById(pool, newId);
-    if (!saved) return res.status(500).json({ error: "The suggestion was written and could not be read back." });
+    if (!saved) return refuse(res, 500, "canvas.suggestionWrittenCouldNotRead", "The suggestion was written and could not be read back.");
     res.status(201).json({ proposal: await proposalView(req, user, saved, await penFacts()) });
   });
 
@@ -773,7 +774,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
     const id = Number(req.params.id);
     const p = Number.isInteger(id) && id > 0 ? await canvasProposalById(getPool(), id) : null;
     if (!p) {
-      res.status(404).json({ error: "There is no suggestion by that number." });
+      refuse(res, 404, "canvas.thereNoSuggestionNumber", "There is no suggestion by that number.");
       return null;
     }
     if (p.status !== "open") {
@@ -850,10 +851,10 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
       const documentId = Number((p.change as { documentId?: unknown } | null)?.documentId);
       const doc = Number.isInteger(documentId) && documentId > 0 ? await documentById(pool, documentId) : null;
       if (!doc || doc.ownerId !== p.proposedBy) {
-        return { ok: false, status: 409, body: { error: "That document is no longer in its owner's notebook, so there is nothing to share. Decline this with a note." } };
+        return { ok: false, status: 409, body: { ...refusalWords("canvas.documentNoLongerItsOwner", "That document is no longer in its owner's notebook, so there is nothing to share. Decline this with a note.") } };
       }
       if (!(await markDocumentShared(pool, doc.id, p.proposedBy)) && !doc.shared) {
-        return { ok: false, status: 409, body: { error: "That document could not be shared just now. Nothing changed." } };
+        return { ok: false, status: 409, body: { ...refusalWords("canvas.documentCouldNotSharedJust", "That document could not be shared just now. Nothing changed.") } };
       }
       return {
         ok: true,
@@ -1034,7 +1035,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
       // never showed which row it would overwrite.
       const { rowId: _notHonoured, ...row } = parsed.row;
       const rowId = await writeDecisionMatrixRow(pool, row as MatrixRowChange, String(user.id));
-      if (!rowId) return { ok: false, status: 500, body: { error: "The row could not be written." } };
+      if (!rowId) return { ok: false, status: 500, body: { ...refusalWords("canvas.rowCouldNotWritten", "The row could not be written.") } };
       return { ok: true, outcome: { wrote: "matrix-row", rowId }, message: "Adopted. The Decision Matrix carries this row." };
     }
     // Built inside the exit policy's lock, from the document as it then
@@ -1074,7 +1075,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
         // filed: "adopted" would claim a decision nobody has made yet.
         id: p.id, status: effect.outcome?.filed ? "filed" : "adopted", decidedBy: String(user.id), note: note || null, outcome: effect.outcome,
       });
-      if (!moved) return { status: 409, body: { error: "This suggestion was decided by somebody else at the same moment." } };
+      if (!moved) return { status: 409, body: { ...refusalWords("canvas.suggestionDecidedSomebodyElseSame", "This suggestion was decided by somebody else at the same moment.") } };
       void recordEvent(pool, {
         kind: "audit", text: `canvas:adopt:${p.id}:${penForProposal(p)}`, actorUserId: String(user.id),
         entityType: "canvas_proposal", entityRef: String(p.id), audience: "admin",
@@ -1107,10 +1108,10 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
         // The pen declines, and says why. A vote cannot be declined by one
         // person, so where the pen is the village's vote only the proposer
         // can take a suggestion back.
-        if (note.length < 2) return { status: 400, body: { error: "Say in a sentence why this is declined. The note is public, like the suggestion." } };
+        if (note.length < 2) return { status: 400, body: { ...refusalWords("canvas.saySentenceWhyDeclinedNote", "Say in a sentence why this is declined. The note is public, like the suggestion.") } };
         const rule = ruleFor(p, await penFacts());
         if (rule.how === "ballot") {
-          return { status: 409, body: { error: "The village decides this by vote, so nobody declines it alone. The member who suggested it can withdraw it." } };
+          return { status: 409, body: { ...refusalWords("canvas.villageDecidesVoteNobodyDeclines", "The village decides this by vote, so nobody declines it alone. The member who suggested it can withdraw it.") } };
         }
         if (rule.who === "the-gate" && rule.capability) {
           const refusal = rule.capability === "story.tell" ? PEN_REFUSALS.prose : PEN_REFUSALS.dial;
@@ -1130,7 +1131,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
         note: withdrawing ? note || WITHDRAWN_NOTE : note,
         outcome: withdrawing ? { withdrawn: true } : null,
       });
-      if (!moved) return { status: 409, body: { error: "This suggestion was decided by somebody else at the same moment." } };
+      if (!moved) return { status: 409, body: { ...refusalWords("canvas.suggestionDecidedSomebodyElseSame", "This suggestion was decided by somebody else at the same moment.") } };
       void recordEvent(pool, {
         kind: "audit", text: `canvas:${withdrawing ? "withdraw" : "decline"}:${p.id}`, actorUserId: String(user.id),
         entityType: "canvas_proposal", entityRef: String(p.id), audience: "admin",
@@ -1169,7 +1170,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
       const p = await canvasProposalById(pool, first.id);
       if (!p || p.status !== "open") return { status: 409, body: { error: `This suggestion was already ${p?.status ?? "removed"}.` } };
       const moved = await decideCanvasProposal(pool, { id: p.id, status: "declined", decidedBy: String(user.id), note, outcome: { setAside: true } });
-      if (!moved) return { status: 409, body: { error: "This suggestion was decided by somebody else at the same moment." } };
+      if (!moved) return { status: 409, body: { ...refusalWords("canvas.suggestionDecidedSomebodyElseSame", "This suggestion was decided by somebody else at the same moment.") } };
       void recordEvent(pool, {
         kind: "audit", text: `canvas:set-aside:${p.id}`, actorUserId: String(user.id),
         entityType: "canvas_proposal", entityRef: String(p.id), audience: "admin",
@@ -1218,10 +1219,10 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
   /** The write itself, once the handler has asked the consequence pen. */
   const writeRow = async (req: Request, res: Response, user: any, rowId?: number) => {
     const parsed = parseMatrixRow({ ...(req.body ?? {}), rowId });
-    if (!parsed.ok) return res.status(400).json({ error: parsed.error });
+    if (!parsed.ok) return refuseWith(res, 400, parsed);
     const pool = getPool();
     const id = await writeDecisionMatrixRow(pool, parsed.row, String(user.id));
-    if (!id) return res.status(404).json({ error: "There is no matrix row by that number." });
+    if (!id) return refuse(res, 404, "canvas.thereNoMatrixRowNumber", "There is no matrix row by that number.");
     void recordEvent(pool, {
       kind: "audit", text: `canvas:matrix-row:${rowId ? "update" : "create"}:${id}`, actorUserId: String(user.id),
       entityType: "decision_matrix_row", entityRef: String(id), audience: "admin",
@@ -1240,7 +1241,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
     const id = Number(req.params.id);
     const user = await refuseMatrixWriter(req, res);
     if (!user) return;
-    if (!Number.isInteger(id) || id <= 0) return res.status(404).json({ error: "There is no matrix row by that number." });
+    if (!Number.isInteger(id) || id <= 0) return refuse(res, 404, "canvas.thereNoMatrixRowNumber", "There is no matrix row by that number.");
     return writeRow(req, res, user, id);
   });
 
@@ -1250,7 +1251,7 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
     const id = Number(req.params.id);
     const pool = getPool();
     if (!Number.isInteger(id) || id <= 0 || !(await removeDecisionMatrixRow(pool, id))) {
-      return res.status(404).json({ error: "There is no matrix row by that number." });
+      return refuse(res, 404, "canvas.thereNoMatrixRowNumber", "There is no matrix row by that number.");
     }
     void recordEvent(pool, {
       kind: "audit", text: `canvas:matrix-row:remove:${id}`, actorUserId: String(user.id),

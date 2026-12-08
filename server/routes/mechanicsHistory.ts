@@ -30,6 +30,7 @@ import { holderFirstName } from "../../shared/roleHolderLabel";
 import { publicAmendment } from "../lib/mechanicsHistory";
 import { rolesHeldBy } from "../repos/companions";
 import { amendmentRows, proposalTitles } from "../repos/mechanicsHistory";
+import { refuse } from "../lib/refuse";
 
 /** The longest key `mechanics_changes.config_key` can hold. */
 const KEY_MAX = 191;
@@ -76,7 +77,7 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/game/mechanics/history", async (req, res) => {
     const limit = Math.max(1, Math.min(500, Number(req.query.limit) || 200));
     const key = typeof req.query.key === "string" ? req.query.key.trim() : "";
-    if (key.length > KEY_MAX) return res.status(400).json({ error: "That is not a setting this village has" });
+    if (key.length > KEY_MAX) return refuse(res, 400, "mechanic.notSettingVillage", "That is not a setting this village has");
     const viewer = await authedUser(req).catch(() => null);
     const signedIn = !!viewer;
     // A dial marked members-only is left out of what a signed-out visitor

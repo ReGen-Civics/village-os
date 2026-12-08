@@ -17,6 +17,7 @@
  */
 import type { RouteAnswer, ToolDef } from "./agentMcp";
 import { COMMENT_MAX, CONSENT_ANSWERS, type ConsentAnswer } from "../../shared/circleConsent";
+import { refusalWords } from "./refuse";
 
 const MINE = "/api/consent/mine";
 const one = (id: string) => `/api/consent/${encodeURIComponent(id)}`;
@@ -40,7 +41,7 @@ export const CONSENT_TOOLS: readonly ToolDef[] = [
     routes: [`GET ${MINE}`],
     async run(_args, ctx) {
       const a = await ctx.dispatch("GET", MINE);
-      if (a.status === 404) return { ok: false, error: "Consent between meetings is not open here: the governance module is off in this village." };
+      if (a.status === 404) return { ok: false, ...refusalWords("agent.consentBetweenMeetingsNotOpen", "Consent between meetings is not open here: the governance module is off in this village.") };
       if (a.status >= 300) return refusal("The asks could not be read", a);
       return { ok: true, result: a.body };
     },
@@ -61,7 +62,7 @@ export const CONSENT_TOOLS: readonly ToolDef[] = [
     routes: ["GET /api/consent/:id"],
     async run(args, ctx) {
       const id = idOf(args.proposalId);
-      if (!id) return { ok: false, error: "proposalId is a proposal's id, from list_my_consent_asks." };
+      if (!id) return { ok: false, ...refusalWords("agent.proposalidProposalSIdList", "proposalId is a proposal's id, from list_my_consent_asks.") };
       const a = await ctx.dispatch("GET", one(id));
       if (a.status >= 300) return refusal("The proposal could not be read", a);
       return { ok: true, result: a.body };
@@ -88,11 +89,11 @@ export const CONSENT_TOOLS: readonly ToolDef[] = [
     routes: ["POST /api/consent/:id/answer"],
     async run(args, ctx) {
       const id = idOf(args.proposalId);
-      if (!id) return { ok: false, error: "proposalId is a proposal's id, from list_my_consent_asks." };
-      if (!(CONSENT_ANSWERS as readonly unknown[]).includes(args.answer)) return { ok: false, error: `answer is one of ${CONSENT_ANSWERS.join(", ")}.` };
+      if (!id) return { ok: false, ...refusalWords("agent.proposalidProposalSIdList", "proposalId is a proposal's id, from list_my_consent_asks.") };
+      if (!(CONSENT_ANSWERS as readonly unknown[]).includes(args.answer)) return { ok: false, ...refusalWords("agent.answerOne", "answer is one of {CONSENT_ANSWERS}.", { CONSENT_ANSWERS: CONSENT_ANSWERS.join(", ") }) };
       const answer = args.answer as ConsentAnswer;
       const comment = typeof args.comment === "string" ? args.comment.trim() : "";
-      if (comment.length > COMMENT_MAX) return { ok: false, error: `Keep the comment to ${COMMENT_MAX} characters.` };
+      if (comment.length > COMMENT_MAX) return { ok: false, ...refusalWords("agent.keepCommentCharacters", "Keep the comment to {COMMENT_MAX} characters.", { COMMENT_MAX }) };
       if ((answer === "object" || answer === "advise") && !comment) {
         return { ok: false, error: answer === "object" ? "An objection needs the person's reason, so the proposer can amend." : "Advice needs the person's words." };
       }

@@ -68,6 +68,11 @@ export interface CircleDecision {
   decidedOn: string;
   /** That session, only for somebody who was in it or an admin. */
   session: { id: number; title: string } | null;
+  /**
+   * A round of consent between meetings that wrote no session entry (the circle had not met, or Live Sessions was off):
+   * the proposal is the record. It carries no review date, which keys on a session entry. Null for every other decision.
+   */
+  consent?: { proposalId: string; href: string } | null;
   review: {
     /** YYYY-MM-DD. */
     on: string;
@@ -144,6 +149,8 @@ export const DECISION_COPY = {
   empty: (circleName: string): string => `The ${circleWords(circleName)} has no decisions yet.`,
   decidedIn: (title: string, date: string): string => `Decided in ${title} on ${date}`,
   decidedOn: (date: string): string => `Decided on ${date}`,
+  decidedBetween: (date: string): string => `Decided between meetings on ${date}`,
+  readRound: "Read the round",
   reviewOn: (date: string): string => `Review on ${date}`,
   reviewDue: "Up for review now",
   reviewBrought: (date: string): string => `Its review came on ${date} and went to the circle's agenda items`,

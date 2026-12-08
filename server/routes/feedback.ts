@@ -124,6 +124,7 @@ import {
   NOT_SORTED_WORDS,
 } from "../../shared/fixDesk";
 import { cleanContextPath, readStoredContext, sanitizeReportContext, scrubContextText, stampReportContext } from "../../shared/fixDeskContext";
+import { refuse } from "../lib/refuse";
 
 // The screenshot's folder and its names live beside the rest of the feedback spine (server/lib/feedback.ts),
 // because erasure takes the files off too.
@@ -176,7 +177,7 @@ export function register(app: Express, deps: Deps): void {
     // Same anti-abuse posture as every public form: an IP limit and a honeypot. The limit is read BEFORE the
     // body is parsed, so an address over it never gets a screenshot buffered into memory (fold QA round 1).
     if (await overLimit(`feedback:${clientIp(req)}`, 5, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "Thank you for all of these. That is as many as one place can send in an hour, so try this one again in an hour." });
+      return refuse(res, 429, "feedback.thankAllTheseManyOne", "Thank you for all of these. That is as many as one place can send in an hour, so try this one again in an hour.");
     }
     // The guide's panel sends a screenshot as multipart, with the words as fields beside it.
     const refused = await parseShot(req, res);
@@ -189,7 +190,7 @@ export function register(app: Express, deps: Deps): void {
     const suggested = suggestTitle(detail);
     const title = typed.length >= FEEDBACK_TITLE_MIN ? typed : suggested.length >= FEEDBACK_TITLE_MIN ? suggested : detail.slice(0, 72);
     if (!kind || title.length < FEEDBACK_TITLE_MIN || detail.length < FEEDBACK_DETAIL_MIN) {
-      return res.status(400).json({ error: "Say what kind it is, and add a few more words about what happened, then send it again." });
+      return refuse(res, 400, "feedback.sayWhatKindAddFew", "Say what kind it is, and add a few more words about what happened, then send it again.");
     }
     // The screenshot goes through the strip (no metadata, no location) before a byte is kept.
     let screenshotFile: string | null = null;
@@ -198,14 +199,14 @@ export function register(app: Express, deps: Deps): void {
     if (file?.buffer?.length) {
       try {
         const clean = await sanitiseForVolume(file.buffer, String(file.originalname ?? ""));
-        if (clean.kind !== "image") return res.status(400).json({ error: "That screenshot is not a picture. Try a PNG, JPEG or WebP." });
+        if (clean.kind !== "image") return refuse(res, 400, "feedback.screenshotNotPictureTryPng", "That screenshot is not a picture. Try a PNG, JPEG or WebP.");
         screenshotFile = stampedName(FEEDBACK_SHOT_PREFIX, clean.ext || ".png");
         shotBytes = clean.bytes;
       } catch (e) {
         if (e instanceof CarriesLocationData || e instanceof LocationDataSurvived) {
-          return res.status(400).json({ error: "That screenshot carried hidden details we could not remove, such as where it was taken, so it was not kept. Try another picture." });
+          return refuse(res, 400, "feedback.screenshotCarriedHiddenDetailsCould", "That screenshot carried hidden details we could not remove, such as where it was taken, so it was not kept. Try another picture.");
         }
-        return res.status(400).json({ error: "That screenshot could not be read. Try a PNG, JPEG or WebP." });
+        return refuse(res, 400, "feedback.screenshotCouldNotReadTry", "That screenshot could not be read. Try a PNG, JPEG or WebP.");
       }
     }
     const user = await authedUser(req);
@@ -261,7 +262,7 @@ export function register(app: Express, deps: Deps): void {
     // The connector or an agent token is never the person who sent a report, whoever's account it acts for (the
     // security review, 4 Dec 2026: the guide's route already refused it, these doors did not).
     if (cameThroughAnAgent(req)) {
-      res.status(403).json({ error: "Only the person who sent a report can read or answer it, from their own browser. Open the village yourself to see it.", reason: "connector" });
+      refuse(res, 403, "feedback.onlyPersonWhoSentReport", "Only the person who sent a report can read or answer it, from their own browser. Open the village yourself to see it.", undefined, { reason: "connector" });
       return null;
     }
     const user = await authedUser(req);
@@ -270,7 +271,7 @@ export function register(app: Express, deps: Deps): void {
       return null;
     }
     if (await isAgentAccount(getPool(), String(user.id))) {
-      res.status(403).json({ error: "Only the person who sent a report can read or answer it. Sign in as yourself to see it." });
+      refuse(res, 403, "feedback.onlyPersonWhoSentReportReadAnswer", "Only the person who sent a report can read or answer it. Sign in as yourself to see it.");
       return null;
     }
     return { id: String(user.id) };
@@ -290,7 +291,7 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/feedback/mine", async (req, res) => {
     const me = await reporter(req, res);
     if (!me) return;
-    if (await overLimit(`feedback-mine:${me.id}`, 120, HOUR)) return res.status(429).json({ error: "You have opened your reports many times this hour. Wait a little, then try again." });
+    if (await overLimit(`feedback-mine:${me.id}`, 120, HOUR)) return refuse(res, 429, "feedback.openedReportsManyTimesHour", "You have opened your reports many times this hour. Wait a little, then try again.");
     const pool = getPool();
     const rows = await myReports(pool, me.id);
     const rootOf = (r: { id: string; duplicateOf: string | null }) => r.duplicateOf ?? r.id;
@@ -348,11 +349,11 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/feedback/:id/notes", async (req, res) => {
     const me = await reporter(req, res);
     if (!me) return;
-    if (await overLimit(`feedback-note:${me.id}`, 20, HOUR)) return res.status(429).json({ error: "You have sent a lot of answers this hour. Wait a little, then send it again." });
+    if (await overLimit(`feedback-note:${me.id}`, 20, HOUR)) return refuse(res, 429, "feedback.sentLotAnswersHourWait", "You have sent a lot of answers this hour. Wait a little, then send it again.");
     const row = await ownDeskRow(getPool(), reportId(req), me.id);
     if (!row) return res.status(404).json(NOT_YOURS);
     const body = cleanWords(req.body?.body, NOTE_MAX);
-    if (!body) return res.status(400).json({ error: "Your answer is empty. Write or say a few words, then send it." });
+    if (!body) return refuse(res, 400, "feedback.answerEmptyWriteSayFew", "Your answer is empty. Write or say a few words, then send it.");
     const noteId = await insertNote(getPool(), { feedbackId: row.id, authorKind: "reporter", authorId: me.id, body });
     void recordEvent(getPool(), {
       kind: "audit", text: `feedback:answered:${row.title.slice(0, 60)}`,
@@ -368,15 +369,15 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/feedback/:id/verdict", async (req, res) => {
     const me = await reporter(req, res);
     if (!me) return;
-    if (await overLimit(`feedback-verdict:${me.id}`, 20, HOUR)) return res.status(429).json({ error: "You have answered a lot this hour. Wait a little, then answer again." });
+    if (await overLimit(`feedback-verdict:${me.id}`, 20, HOUR)) return refuse(res, 429, "feedback.answeredLotHourWaitLittle", "You have answered a lot this hour. Wait a little, then answer again.");
     const pool = getPool();
     const row = await ownDeskRow(pool, reportId(req), me.id);
     if (!row) return res.status(404).json(NOT_YOURS);
     const fixed = req.body?.fixed;
-    if (typeof fixed !== "boolean") return res.status(400).json({ error: "Press Yes or Not yet to say whether it is fixed." });
+    if (typeof fixed !== "boolean") return refuse(res, 400, "feedback.pressYesNotYetSay", "Press Yes or Not yet to say whether it is fixed.");
     const rootId = row.duplicateOf ?? row.id;
     const root = rootId === row.id ? row : await deskRowById(pool, rootId);
-    if (!root || root.status !== "done") return res.status(409).json({ error: "The fix is not live yet. You will hear in your notifications when it is, and you can say then whether it worked." });
+    if (!root || root.status !== "done") return refuse(res, 409, "feedback.fixNotLiveYetHear", "The fix is not live yet. You will hear in your notifications when it is, and you can say then whether it worked.");
     const verdict = fixed ? "fixed" : "not_fixed";
     await setVerdict(pool, row.id, verdict);
     const words = cleanWords(req.body?.words, NOTE_MAX);
@@ -461,11 +462,11 @@ export function register(app: Express, deps: Deps): void {
     const me = await authedUser(req);
     const id = me?.id != null ? String(me.id) : null;
     if (id && (await isAgentAccount(getPool(), id))) {
-      res.status(403).json({ error: "A person presses this at the desk. An agent's account cannot, so sign in as yourself.", reason: "agent_account" });
+      refuse(res, 403, "feedback.personPressesDeskAgentS", "A person presses this at the desk. An agent's account cannot, so sign in as yourself.", undefined, { reason: "agent_account" });
       return null;
     }
     if (await overLimit(`feedback-desk:${id ?? clientIp(req)}`, 300, HOUR)) {
-      res.status(429).json({ error: "That is a lot of presses for one hour. Wait a little, then press it again.", reason: "rate" });
+      refuse(res, 429, "feedback.lotPressesOneHourWait", "That is a lot of presses for one hour. Wait a little, then press it again.", undefined, { reason: "rate" });
       return null;
     }
     return { id };
@@ -514,7 +515,7 @@ export function register(app: Express, deps: Deps): void {
     const me = await deskPerson(req, res);
     if (!me) return;
     // The note names who asked. A desk with no account behind it has nobody to name, so it does not ask.
-    if (!me.id) return res.status(403).json({ error: "Sign in as yourself to ask a question.", reason: "no_person" });
+    if (!me.id) return refuse(res, 403, "feedback.signYourselfAskQuestion", "Sign in as yourself to ask a question.", undefined, { reason: "no_person" });
     const r = await askReporter({ getPool, notify }, reportId(req), String(req.body?.body ?? ""), me.id);
     if (!r.ok) {
       const no = ASK_REFUSED[r.reason];
@@ -615,35 +616,35 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/admin/feedback/:id/review", async (req, res) => {
     const me = await deskPerson(req, res);
     if (!me) return;
-    if (!me.id) return res.status(403).json({ error: "Sign in as yourself to say what you saw, so the builder knows a person looked.", reason: "no_person" });
+    if (!me.id) return refuse(res, 403, "feedback.signYourselfSayWhatSaw", "Sign in as yourself to say what you saw, so the builder knows a person looked.", undefined, { reason: "no_person" });
     const verdict = req.body?.verdict;
-    if (!isDeskReviewVerdict(verdict)) return res.status(400).json({ error: "Press Looks right or Not yet to say what you saw.", reason: "no_verdict" });
+    if (!isDeskReviewVerdict(verdict)) return refuse(res, 400, "feedback.pressLooksRightNotYet", "Press Looks right or Not yet to say what you saw.", undefined, { reason: "no_verdict" });
     const rawNote = req.body?.note;
     if (rawNote !== undefined && rawNote !== null && typeof rawNote !== "string") {
-      return res.status(400).json({ error: "Your sentence did not arrive as words. Write or say it again, then press Not yet.", reason: "note_words" });
+      return refuse(res, 400, "feedback.sentenceDidNotArriveWords", "Your sentence did not arrive as words. Write or say it again, then press Not yet.", undefined, { reason: "note_words" });
     }
     const note = typeof rawNote === "string" ? cleanWords(scrubContextText(rawNote).replace(/\s+/g, " "), DESK_REVIEW_NOTE_MAX) : null;
     if (verdict === "not_yet" && !note) {
-      return res.status(400).json({ error: "Say in one sentence what is not right yet, so the builder knows what to change.", reason: "note_needed" });
+      return refuse(res, 400, "feedback.sayOneSentenceWhatNot", "Say in one sentence what is not right yet, so the builder knows what to change.", undefined, { reason: "note_needed" });
     }
     const pool = getPool();
     if (note && (await loadMemberNameCheck(pool))(note)) {
-      return res.status(400).json({
-        error: "Your sentence names a member of the village. The builder reads it, and so does anyone reading the public issue on GitHub. Say what is wrong on the page without anyone's name, then press Not yet again.",
-        reason: "names_member",
-      });
+      return refuse(res,
+        400,
+        "feedback.sentenceNamesMemberVillageBuilder",
+        "Your sentence names a member of the village. The builder reads it, and so does anyone reading the public issue on GitHub. Say what is wrong on the page without anyone's name, then press Not yet again.", undefined, { reason: "names_member" });
     }
     const row = await deskRowById(pool, reportId(req));
     if (!row) return res.status(404).json({ error: NO_SUCH_REPORT.error, reason: "not_found" });
     const NOT_BUILDING = { error: "This report is not being built right now, so there is nothing to look at. Reload the board.", reason: "not_building" };
     if (row.duplicateOf) {
-      return res.status(409).json({ error: "This report is counted with the first report of the same thing. Look at the pictures on that first report.", reason: "is_repeat" });
+      return refuse(res, 409, "feedback.reportCountedFirstReportSame", "This report is counted with the first report of the same thing. Look at the pictures on that first report.", undefined, { reason: "is_repeat" });
     }
     if (row.status !== "planned" || (row.workState !== "claimed" && row.workState !== "in_review")) return res.status(409).json(NOT_BUILDING);
     if (!(await setDeskReview(pool, row.id, verdict, note))) {
       const pictures = (await picturesFor(pool, [row.id])).get(row.id) ?? [];
       if (pictures.length === 0) {
-        return res.status(409).json({ error: "The builder has sent no before and after pictures for this report yet, so there is nothing to look at. Wait for them, then press again.", reason: "no_pictures" });
+        return refuse(res, 409, "feedback.builderSentNoBeforeAfter", "The builder has sent no before and after pictures for this report yet, so there is nothing to look at. Wait for them, then press again.", undefined, { reason: "no_pictures" });
       }
       return res.status(409).json(NOT_BUILDING);
     }
@@ -666,7 +667,7 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return;
     const r = await seeWatch(getPool(), reportId(req));
     if (r === "not_found") return res.status(404).json({ ...NO_SUCH_REPORT, reason: "not_found" });
-    if (r === "nothing") return res.status(409).json({ error: "There is no warning on this report any more. Reload the board.", reason: "no_warning" });
+    if (r === "nothing") return refuse(res, 409, "feedback.thereNoWarningReportAny", "There is no warning on this report any more. Reload the board.", undefined, { reason: "no_warning" });
     void recordEvent(getPool(), {
       kind: "audit", text: "feedback:watch-seen",
       actorUserId: me.id, entityType: "feedback", entityRef: reportId(req), audience: "admin",
@@ -720,19 +721,19 @@ export function register(app: Express, deps: Deps): void {
       // Scrubbed of addresses, phone numbers and long digit runs before it is stored: a builder reads it, and on the
       // GitHub route it becomes a public issue (docs/FIX_DESK_SPEC.md section 6.3).
       else if (typeof body.workBrief === "string") workBrief = cleanWords(scrubContextText(body.workBrief), WORK_BRIEF_MAX);
-      else return res.status(400).json({ error: "The work order did not arrive as words. Write it again, then save." });
+      else return refuse(res, 400, "feedback.workOrderDidNotArrive", "The work order did not arrive as words. Write it again, then save.");
     }
     let judgeLane: JudgeLane | null | undefined;
     if (body.judgeLane !== undefined) {
       if (body.judgeLane === null || body.judgeLane === "") judgeLane = null;
       else if (isJudgeLane(body.judgeLane)) judgeLane = body.judgeLane;
-      else return res.status(400).json({ error: "That lane is not one the desk knows. Choose green, yellow or red." });
+      else return refuse(res, 400, "feedback.laneNotOneDeskKnows", "That lane is not one the desk knows. Choose green, yellow or red.");
     }
     let duplicateOf: string | null | undefined;
     if (body.duplicateOf !== undefined) {
       if (body.duplicateOf === null || body.duplicateOf === "") duplicateOf = null;
       else if (typeof body.duplicateOf === "string" && body.duplicateOf.trim().length <= FEEDBACK_ID_MAX) duplicateOf = body.duplicateOf.trim();
-      else return res.status(400).json({ error: "There is no report with that id. Reload the board and choose the report again." });
+      else return refuse(res, 400, "feedback.thereNoReportIdReload", "There is no report with that id. Reload the board and choose the report again.");
     }
     /*
      * THE DESK'S OWN SENTENCE WITH A DECLINE (docs/FIX_DESK_SPEC.md sections 2.3 and 7: "Decline (asks for the sentence
@@ -741,13 +742,13 @@ export function register(app: Express, deps: Deps): void {
      */
     let reply: string | null = null;
     if (body.reply !== undefined && body.reply !== null && body.reply !== "") {
-      if (typeof body.reply !== "string") return res.status(400).json({ error: "The sentence to the reporter did not arrive as words. Write it again, then decline." });
+      if (typeof body.reply !== "string") return refuse(res, 400, "feedback.sentenceReporterDidNotArrive", "The sentence to the reporter did not arrive as words. Write it again, then decline.");
       reply = cleanWords(body.reply, NOTE_MAX);
-      if (reply && status !== "declined") return res.status(400).json({ error: "A sentence to the reporter goes with a decline. Choose Decline, or send it without the sentence." });
+      if (reply && status !== "declined") return refuse(res, 400, "feedback.sentenceReporterGoesDeclineChoose", "A sentence to the reporter goes with a decline. Choose Decline, or send it without the sentence.");
     }
     const deskFields = workBrief !== undefined || judgeLane !== undefined || duplicateOf !== undefined;
     if ((hasStatus || !deskFields) && !isFeedbackStatus(status)) {
-      return res.status(400).json({ error: "That is not a place a report can move to. Reload the board and try again." });
+      return refuse(res, 400, "feedback.notPlaceReportMoveReload", "That is not a place a report can move to. Reload the board and try again.");
     }
     const pool = getPool();
     /*
@@ -762,7 +763,7 @@ export function register(app: Express, deps: Deps): void {
       if (!row) return res.status(404).json(NO_SUCH_REPORT);
       const lane = judgeLane !== undefined ? judgeLane : row.judgeLane;
       if (lane === "red" && row.status !== "planned" && !(await actsAsFounder(pool, await authedUser(req)))) {
-        return res.status(403).json({ error: "A red report is accepted only by a founder. Ask a founder to accept it.", reason: "red_needs_founder" });
+        return refuse(res, 403, "feedback.redReportAcceptedOnlyFounder", "A red report is accepted only by a founder. Ask a founder to accept it.", undefined, { reason: "red_needs_founder" });
       }
     }
     let named: { namesSomeone: true; message: string } | null = null;
@@ -787,7 +788,7 @@ export function register(app: Express, deps: Deps): void {
       if (row.judgeLane === "red" && judgeLane !== undefined && judgeLane !== "red") {
         const presser = await authedUser(req);
         if (!(await actsAsFounder(pool, presser))) {
-          return res.status(403).json({ error: "Only a founder may move a report out of the red lane. Ask a founder, or keep it red." });
+          return refuse(res, 403, "feedback.onlyFounderMayMoveReport", "Only a founder may move a report out of the red lane. Ask a founder, or keep it red.");
         }
       }
       if (duplicateOf !== undefined) {
@@ -799,13 +800,13 @@ export function register(app: Express, deps: Deps): void {
            */
           await unlinkRepeat(pool, row.id);
         } else {
-          if (duplicateOf === row.id) return res.status(400).json({ error: "A report cannot repeat itself. Choose a different report to link it to." });
+          if (duplicateOf === row.id) return refuse(res, 400, "feedback.reportCannotRepeatItselfChoose", "A report cannot repeat itself. Choose a different report to link it to.");
           const target = await deskRowById(pool, duplicateOf);
-          if (!target) return res.status(400).json({ error: "There is no report with that id. Reload the board and choose the report again." });
+          if (!target) return refuse(res, 400, "feedback.thereNoReportIdReload", "There is no report with that id. Reload the board and choose the report again.");
           // Never a chain: a link to a repeat is a link to its root.
           const root = target.duplicateOf ? await deskRowById(pool, target.duplicateOf) : target;
-          if (!root || root.duplicateOf) return res.status(400).json({ error: "That report is linked in a way this cannot follow. Link it to the first report instead." });
-          if (root.id === row.id) return res.status(400).json({ error: "That report already repeats this one, so it cannot be linked the other way. Leave it as it is." });
+          if (!root || root.duplicateOf) return refuse(res, 400, "feedback.reportLinkedWayCannotFollow", "That report is linked in a way this cannot follow. Link it to the first report instead.");
+          if (root.id === row.id) return refuse(res, 400, "feedback.reportAlreadyRepeatsOneCannot", "That report already repeats this one, so it cannot be linked the other way. Leave it as it is.");
           await setDuplicateOf(pool, row.id, root.id);
         }
       }

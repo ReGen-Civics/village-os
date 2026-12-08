@@ -80,6 +80,7 @@ import {
   STEWARD_VETO,
 } from "../lib/stewardship";
 import { boolVar, stringVar } from "../lib/variables";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "mayAct" | "isAdmin" | "getPool" | "members" | "firstName" | "notify" | "closerFor">;
 
@@ -115,7 +116,7 @@ export function register(app: Express, deps: Deps): void {
     }
     const ballot = await ballotById(getPool(), String(req.params.id));
     if (!ballot) {
-      res.status(404).json({ error: "No such decision" });
+      refuse(res, 404, "governance.noSuchDecision", "No such decision");
       return null;
     }
     if (ballot.status !== "passed") {

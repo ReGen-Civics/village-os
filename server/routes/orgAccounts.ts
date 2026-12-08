@@ -48,6 +48,7 @@ import { liveSeatedRoleIds, liveSeatedUserIds, pricedGatheringRows } from "../re
 import { recordEvent } from "../lib/events";
 import { tokenDef } from "../lib/ledger";
 import { fromLedgerUnits } from "../lib/economy";
+import { refuse } from "../lib/refuse";
 
 /**
  * `operator.config`, "Keep the village's settings that have no power of their
@@ -107,7 +108,7 @@ export function register(app: Express, deps: OrgAccountDeps): OrgSendHandler {
   app.get("/api/admin/org-accounts/:orgRoleId", async (req, res) => {
     if (!(await guardCapability(req, res, ORG_ACCOUNT))) return;
     const view = await orgAccountView(getPool(), req.params.orgRoleId);
-    if (!view) return res.status(404).json({ error: "That venture has no account." });
+    if (!view) return refuse(res, 404, "org.ventureNoAccount", "That venture has no account.");
     res.json({
       account: view,
       history: await orgHistory(getPool(), view.orgRoleId, nameOf),
@@ -121,16 +122,16 @@ export function register(app: Express, deps: OrgAccountDeps): OrgSendHandler {
   app.put("/api/admin/org-accounts/:orgRoleId", async (req, res) => {
     if (!(await guardCapability(req, res, ORG_ACCOUNT))) return;
     const label = String(req.body?.label ?? "").trim();
-    if (!label) return res.status(400).json({ error: "Give the account a name." });
+    if (!label) return refuse(res, 400, "org.giveAccountName", "Give the account a name.");
     const ok = await renameOrgAccount(getPool(), req.params.orgRoleId, label);
-    if (!ok) return res.status(404).json({ error: "That venture has no account." });
+    if (!ok) return refuse(res, 404, "org.ventureNoAccount", "That venture has no account.");
     res.json({ success: true, account: await orgAccountView(getPool(), req.params.orgRoleId) });
   });
 
   app.post("/api/admin/org-accounts/:orgRoleId/services", async (req, res) => {
     if (!(await guardCapability(req, res, ORG_ACCOUNT))) return;
     const kind = req.body?.kind ?? "event";
-    if (!isOrgServiceKind(kind)) return res.status(400).json({ error: "A venture can run a gathering. That is the one kind of service there is." });
+    if (!isOrgServiceKind(kind)) return refuse(res, 400, "org.ventureRunGatheringOneKind", "A venture can run a gathering. That is the one kind of service there is.");
     const actor = adminActor(req)?.id ?? (await authedUser(req))?.id ?? null;
     const r = await linkOrgService(getPool(), { orgRoleId: req.params.orgRoleId, kind, id: String(req.body?.id ?? ""), setBy: actor });
     if (!r.ok) return res.status(r.status).json({ error: r.error });
@@ -139,9 +140,9 @@ export function register(app: Express, deps: OrgAccountDeps): OrgSendHandler {
 
   app.delete("/api/admin/org-accounts/:orgRoleId/services/:kind/:id", async (req, res) => {
     if (!(await guardCapability(req, res, ORG_ACCOUNT))) return;
-    if (!isOrgServiceKind(req.params.kind)) return res.status(400).json({ error: "Unknown kind of service." });
+    if (!isOrgServiceKind(req.params.kind)) return refuse(res, 400, "org.unknownKindService", "Unknown kind of service.");
     const ok = await unlinkOrgService(getPool(), { orgRoleId: req.params.orgRoleId, kind: req.params.kind, id: req.params.id });
-    if (!ok) return res.status(404).json({ error: "That venture does not run that gathering." });
+    if (!ok) return refuse(res, 404, "org.ventureDoesNotRunGathering", "That venture does not run that gathering.");
     res.json({ success: true, services: await orgServices(getPool(), req.params.orgRoleId) });
   });
 

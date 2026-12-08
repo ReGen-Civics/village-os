@@ -31,6 +31,7 @@
  */
 import type { Express, Request } from "express";
 import type { AppDeps } from "../lib/appDeps";
+import { refuse } from "../lib/refuse";
 
 export const FAQ_PATHWAYS = ["investor", "steward", "resident", "prosperity"] as const;
 export type FaqPathway = (typeof FAQ_PATHWAYS)[number];
@@ -48,7 +49,7 @@ export function register(app: Express, deps: Deps): void {
 
   app.get("/api/faqs/:pathway", async (req, res) => {
     const pathway = req.params.pathway;
-    if (!FAQ_PATHWAYS.includes(pathway as FaqPathway)) return res.status(404).json({ error: "Unknown pathway" });
+    if (!FAQ_PATHWAYS.includes(pathway as FaqPathway)) return refuse(res, 404, "faq.unknownPathway", "Unknown pathway");
     if (deps.mayRead && !(await deps.mayRead(pathway as FaqPathway, req))) {
       res.setHeader("Cache-Control", "no-store");
       return res.status(403).json({ error: "investor_only" });
@@ -65,8 +66,8 @@ export function register(app: Express, deps: Deps): void {
   app.put("/api/admin/faqs/:pathway", async (req, res) => {
     if (!(await guardCapability(req, res, "story.tell"))) return;
     const pathway = req.params.pathway;
-    if (!FAQ_PATHWAYS.includes(pathway as FaqPathway)) return res.status(404).json({ error: "Unknown pathway" });
-    if (!Array.isArray(req.body)) return res.status(400).json({ error: "Body must be an array" });
+    if (!FAQ_PATHWAYS.includes(pathway as FaqPathway)) return refuse(res, 404, "faq.unknownPathway", "Unknown pathway");
+    if (!Array.isArray(req.body)) return refuse(res, 400, "faq.bodyMustArray", "Body must be an array");
     const all = faqsRepo.get();
     all[pathway] = req.body.map((item: any) => ({
       id: item.id || `${pathway.slice(0, 3)}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -80,9 +81,9 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/admin/faqs/:pathway", async (req, res) => {
     if (!(await guardCapability(req, res, "story.tell"))) return;
     const pathway = req.params.pathway;
-    if (!FAQ_PATHWAYS.includes(pathway as FaqPathway)) return res.status(404).json({ error: "Unknown pathway" });
+    if (!FAQ_PATHWAYS.includes(pathway as FaqPathway)) return refuse(res, 404, "faq.unknownPathway", "Unknown pathway");
     const { question, answer } = req.body ?? {};
-    if (!question) return res.status(400).json({ error: "Missing question" });
+    if (!question) return refuse(res, 400, "faq.missingQuestion", "Missing question");
     const all = faqsRepo.get();
     if (!all[pathway]) all[pathway] = [];
     const item = {
@@ -98,11 +99,11 @@ export function register(app: Express, deps: Deps): void {
   app.delete("/api/admin/faqs/:pathway/:id", async (req, res) => {
     if (!(await guardCapability(req, res, "story.tell"))) return;
     const { pathway, id } = req.params;
-    if (!FAQ_PATHWAYS.includes(pathway as FaqPathway)) return res.status(404).json({ error: "Unknown pathway" });
+    if (!FAQ_PATHWAYS.includes(pathway as FaqPathway)) return refuse(res, 404, "faq.unknownPathway", "Unknown pathway");
     const all = faqsRepo.get();
     const before = (all[pathway] ?? []).length;
     all[pathway] = (all[pathway] ?? []).filter((f: any) => f.id !== id);
-    if (all[pathway].length === before) return res.status(404).json({ error: "Not found" });
+    if (all[pathway].length === before) return refuse(res, 404, "common.notFound", "Not found");
     await faqsRepo.put(all);
     res.json({ success: true });
   });

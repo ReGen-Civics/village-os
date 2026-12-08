@@ -142,7 +142,7 @@ function handlerSpan(src, start, fallbackEnd) {
   }
   return fallbackEnd;
 }
-const REFUSES = /\b(?:status\(\s*40[13]\s*\)|sendStatus\(\s*40[13]\s*\)|status:\s*40[13]\b)/;
+const REFUSES = /\b(?:status\(\s*40[13]\s*\)|refuse\(\s*res\s*,\s*40[13]\b|sendStatus\(\s*40[13]\s*\)|status:\s*40[13]\b)/;
 /*
  * A bound is `overLimit`, or ANYTHING THAT CAN ANSWER 429, which is the same
  * move the guard rule makes with 401 and 403 and for the same reason: the
@@ -155,7 +155,7 @@ const REFUSES = /\b(?:status\(\s*40[13]\s*\)|sendStatus\(\s*40[13]\s*\)|status:\
  * waiver on two routes that already do the right thing, and a waiver on
  * correct code is how a guard starts being ignored.
  */
-const BOUNDED = /\b(?:overLimit|rateLimited)\s*\(|\bstatus\(\s*429\s*\)/;
+const BOUNDED = /\b(?:overLimit|rateLimited)\s*\(|\bstatus\(\s*429\s*\)|\brefuse\(\s*res\s*,\s*429\b/;
 const WAIVER = /limit-ok:\s*(\S.*)$/;
 
 /** Anything a stranger can turn into rows, CPU, or somebody else's quota. */

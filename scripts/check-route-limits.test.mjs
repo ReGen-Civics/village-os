@@ -320,6 +320,37 @@ app.post("/api/admin/bootstrap", async (req, res) => {
   assert.match(r.stdout, /3 named auth door\(s\) each keep a limit/);
 });
 
+check("a coded refusal reads as the refusal and the bound its status says (phase 2b: refuse(res, 401, ...))", () => {
+  const root = tree({
+    "server/index.ts": `
+app.post("/api/auth/login", async (req, res) => {
+  if (!req.body.ok) return refuse(res, 401, "auth.login.invalid", "Invalid credentials");
+  res.json({ ok: true });
+});
+app.post("/api/auth/register", async (req, res) => {
+  if (await overLimit("r", 5, 1000)) return refuse(res, 429, "auth.tooMany", "Too many attempts. Try again in a few minutes.");
+  res.json({ ok: true });
+});
+`,
+  });
+  // The login door answers 401 in the coded form and has no limit: the named list must still find it unbounded.
+  const r = gateRequiring(root, "POST /api/auth/login");
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /POST \/api\/auth\/login .*has NO LIMIT/);
+  // A 429 in the coded form is a bound, as `status(429)` is.
+  const bounded = tree({
+    "server/index.ts": `
+app.post("/api/auth/login", async (req, res) => {
+  if (await atLimit("x", 5, 1000)) return refuse(res, 429, "auth.tooMany", "Too many attempts. Try again in a few minutes.");
+  if (!req.body.ok) return refuse(res, 401, "auth.login.invalid", "Invalid credentials");
+  res.json({ ok: true });
+});
+`,
+  });
+  const ok = gateRequiring(bounded, "POST /api/auth/login");
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+});
+
 check("a named auth door that is missing from the tree FAILS, so a rename cannot stop the check", () => {
   const root = tree({
     "server/index.ts": `

@@ -62,6 +62,7 @@ import { convertMinor, crossRate } from "../../shared/money";
 import { ORG_SEND_SOURCE, orgRoleIdFromAccount } from "../../shared/orgAccounts";
 import { PAY_RECENT_LIMIT, PAY_SEARCH_LIMIT, PAY_SEARCH_MIN, PAY_SEARCH_ORG_LIMIT, normaliseHandle, parseTarget, type Payee } from "../../shared/payLink";
 import { EXCHANGE_PRICE_CURRENCY } from "./redemption";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "members" | "overLimit" | "projectCurrency">;
 
@@ -196,7 +197,7 @@ export function register(app: Express, deps: Deps): void {
     // Somebody not yet a member may still find a venture, whose name is public to anyone signed in.
     if (!member && !orgAccountsOpen()) return res.status(403).json({ error: MEMBERS_SEARCH });
     if (await overLimit(`pay-search:${me.id}`, SEARCHES_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of searching. Try again in a little while, or ask for their link." });
+      return refuse(res, 429, "pay.lotSearchingTryAgainLittle", "That is a lot of searching. Try again in a little while, or ask for their link.");
     }
     const people: Payee[] = [];
     if (member) {
@@ -244,7 +245,7 @@ export function register(app: Express, deps: Deps): void {
     const me = await authedUser(req);
     if (!me) return res.status(401).json({ error: "auth_required" });
     if (await overLimit(`pay-resolve:${me.id}`, RESOLVES_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of links in one hour. Try again in a little while." });
+      return refuse(res, 429, "pay.lotLinksOneHourTry", "That is a lot of links in one hour. Try again in a little while.");
     }
     const target = parseTarget(req.query.to);
     if (!target) return res.status(400).json({ error: NOBODY_THERE });

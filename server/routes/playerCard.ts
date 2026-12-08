@@ -58,6 +58,7 @@ import { effectiveLifecycle } from "../lib/modules";
 import { rhythmDoc } from "../lib/moonRecap";
 import { EMPTY_RHYTHM } from "../../shared/moonRhythm";
 import { stringVar } from "../lib/variables";
+import { refuse, refuseWith } from "../lib/refuse";
 
 export type CardDeps = Pick<AppDeps, "authedUser" | "isAdmin" | "capabilityCtx" | "getPool" | "firstName"> & {
   /** `seasonState()`: every season, the current and upcoming ones, and the village's zone. */
@@ -163,20 +164,20 @@ export function register(app: Express, deps: Deps): void {
     // R097: while the village keeps its people for members, a handle finds
     // nobody for a stranger. Answering at all would confirm the member exists,
     // and the card carries their name and portrait.
-    if (handle !== "me" && hiddenFromStranger(viewer, deps.boolVar("org.public_people"))) return res.status(404).json({ error: "Not found" });
+    if (handle !== "me" && hiddenFromStranger(viewer, deps.boolVar("org.public_people"))) return refuse(res, 404, "common.notFound", "Not found");
     let ownerId = await userIdForHandle(pool, handle);
     if (!ownerId && handle === "me") {
       if (!viewer) return res.status(401).json({ error: "auth_required", message: "Sign in to see your card" });
       ownerId = String(viewer.id);
     }
-    if (!ownerId) return res.status(404).json({ error: "Not found" });
+    if (!ownerId) return refuse(res, 404, "common.notFound", "Not found");
     // A member who turned off "Show my first name to visitors" has no card for a stranger: it carries their
     // portrait, and a portrait beside "A member" still says who it is (server/lib/profile.ts).
-    if (!viewer && hidesFirstNameFromVisitors(resolvePrivacy(await readPrivacyBlob(pool, ownerId)))) return res.status(404).json({ error: "Not found" });
+    if (!viewer && hidesFirstNameFromVisitors(resolvePrivacy(await readPrivacyBlob(pool, ownerId)))) return refuse(res, 404, "common.notFound", "Not found");
     const { tier, viewerId, admin, member } = await tierFor(req, ownerId);
     const cards = await buildPlayerCards(pool, [{ userId: ownerId, tier }], await cardContext(deps, viewerId, admin, member));
     const card = cards.get(ownerId);
-    if (!card) return res.status(404).json({ error: "Not found" });
+    if (!card) return refuse(res, 404, "common.notFound", "Not found");
     // Said in the reader's language when they asked for one (server/lib/platformSpeech.ts).
     res.json(cardForReader(req, res, card));
   });
@@ -193,7 +194,7 @@ export function register(app: Express, deps: Deps): void {
     const role = await roleHeldBy(pool, userId, roleId);
     if (!role) return res.status(403).json({ error: "not_holder", message: "Only someone who holds this role can propose its words from the card." });
     const parsed = roleWordPayload(req.body);
-    if (!parsed.ok) return res.status(400).json({ error: parsed.error });
+    if (!parsed.ok) return refuseWith(res, 400, parsed);
     const made = await createDraft(pool, {
       title: `New words for ${role.name}`.slice(0, 200),
       rationale: "Proposed from the role card by the role's holder.",

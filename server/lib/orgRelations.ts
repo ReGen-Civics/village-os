@@ -24,6 +24,7 @@
  * "stands in for" keeps the meaning.
  */
 import type { Pool } from "mysql2/promise";
+import { refusalWords } from "./refuse";
 
 export type NodeKind = "org_role" | "circle";
 
@@ -180,7 +181,7 @@ export async function createRelation(
   } catch (e: any) {
     // The unique key is on the whole tuple, so this is somebody saying the
     // same thing twice.
-    if (e?.code === "ER_DUP_ENTRY") return { ok: false, error: "That link already exists" };
+    if (e?.code === "ER_DUP_ENTRY") return { ok: false, ...refusalWords("org.linkAlreadyExists", "That link already exists") };
     throw e;
   }
   return { ok: true, id };

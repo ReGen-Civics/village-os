@@ -125,6 +125,7 @@ import {
 import { decideCanvasProposal, insertCanvasProposal, openDocumentShares, openProposalCountBy } from "../repos/canvasProposals";
 import { CANVAS_MEMBERS_ONLY, mayReadCanvas } from "./canvas";
 import { OPEN_PROPOSALS_PER_MEMBER } from "./canvasFrames";
+import { refuse } from "../lib/refuse";
 
 /**
  * The notebook's part of `GET /api/profile/export`, handed to server/index.ts
@@ -285,7 +286,7 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
   const created = async (res: Response, userId: string, id: number) => {
     const pool = getPool();
     const [doc, shares] = await Promise.all([documentById(pool, id), openDocumentShares(pool)]);
-    if (!doc) return res.status(500).json({ error: "The document was saved and could not be read back." });
+    if (!doc) return refuse(res, 500, "village.documentSavedCouldNotRead", "The document was saved and could not be read back.");
     return res.status(201).json({ document: summary(doc, userId, shares) });
   };
 
@@ -295,7 +296,7 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
     if (!user) return;
     const me = String(user.id);
     if (await overLimit(`documents-add:${me}`, 60, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "That is a lot of documents in an hour. Try again in a little while." });
+      return refuse(res, 429, "village.lotDocumentsHourTryAgain", "That is a lot of documents in an hour. Try again in a little while.");
     }
     const parsed = parseTextDocument(req.body);
     if (!parsed.ok) return res.status(400).json({ error: parsed.error });
@@ -319,14 +320,14 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
     if (!user) return;
     const me = String(user.id);
     if (await overLimit(`documents-add:${me}`, 60, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "That is a lot of documents in an hour. Try again in a little while." });
+      return refuse(res, 429, "village.lotDocumentsHourTryAgain", "That is a lot of documents in an hour. Try again in a little while.");
     }
     // Multer calls back outside Express's own error handling, so a failure
     // after this point is caught here and answered, never left unhandled.
     upload.single("file")(req, res, (err: any) => {
       void storeUpload(err).catch((e) => {
         console.error("[documents] could not store an uploaded document", e);
-        if (!res.headersSent) res.status(500).json({ error: "The document could not be saved. Nothing was stored." });
+        if (!res.headersSent) refuse(res, 500, "village.documentCouldNotSavedNothing", "The document could not be saved. Nothing was stored.");
       });
     });
     async function storeUpload(err: any) {
@@ -335,7 +336,7 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
         return res.status(tooBig ? 413 : 400).json({ error: tooBig ? DOCUMENT_WORDS.fileTooBig : "That file could not be read." });
       }
       const file = (req as Request & { file?: Express.Multer.File }).file;
-      if (!file) return res.status(400).json({ error: "Pick a file to add." });
+      if (!file) return refuse(res, 400, "village.pickFileAdd", "Pick a file to add.");
       const kind = kindFromFileName(file.originalname);
       if (!kind) return res.status(400).json({ error: DOCUMENT_WORDS.kindUnknown });
       const fromName = cleanTitle(file.originalname.replace(/\.[^.]+$/, ""));
@@ -406,7 +407,7 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
     const found = await readable(req, res, user);
     if (!found) return;
     const { doc } = found;
-    if (isTextKind(doc.kind)) return res.status(404).json({ error: "This document is text. Read it on the page." });
+    if (isTextKind(doc.kind)) return refuse(res, 404, "village.documentTextReadPage", "This document is text. Read it on the page.");
     const file = await documentFile(getPool(), doc.id);
     if (!file) return res.status(404).json({ error: DOCUMENT_WORDS.notFound });
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -449,12 +450,12 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
     if (doc.shared) return res.status(409).json({ error: DOCUMENT_WORDS.alreadyShared });
     if (shares.has(doc.id)) return res.status(409).json({ error: DOCUMENT_WORDS.shareOpen, proposalId: shares.get(doc.id) });
     const blockId = req.body?.blockId;
-    if (!isCanvasBlockId(blockId)) return res.status(400).json({ error: "Say which block of the canvas this document speaks to." });
+    if (!isCanvasBlockId(blockId)) return refuse(res, 400, "village.sayWhichBlockCanvasDocument", "Say which block of the canvas this document speaks to.");
     const note = typeof req.body?.note === "string" ? req.body.note.trim() : "";
-    if (note.length > 2000) return res.status(400).json({ error: "Keep the note to 2000 characters." });
+    if (note.length > 2000) return refuse(res, 400, "village.keepNoteCharacters", "Keep the note to 2000 characters.");
     const pool = getPool();
     if ((await openProposalCountBy(pool, me)) >= OPEN_PROPOSALS_PER_MEMBER) {
-      return res.status(429).json({ error: `You have ${OPEN_PROPOSALS_PER_MEMBER} suggestions open already. Once some are adopted or declined you can add more.` });
+      return refuse(res, 429, "common.suggestionsOpenAlreadyOnceSome", "You have {OPEN_PROPOSALS_PER_MEMBER} suggestions open already. Once some are adopted or declined you can add more.", { OPEN_PROPOSALS_PER_MEMBER });
     }
     const proposalId = await insertCanvasProposal(pool, {
       blockId,
@@ -505,7 +506,7 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
         entityType: "village_document", entityRef: String(doc.id), audience: "admin",
       });
     } else if (doc.modelConsentTo !== route.to) {
-      return res.status(409).json({ error: "Say yes to where the text goes first.", needsConsent: true, disclosure: route.sentence });
+      return refuse(res, 409, "village.sayYesWhereTextGoes", "Say yes to where the text goes first.", undefined, { needsConsent: true, disclosure: route.sentence });
     }
     // One account's model drafts on the village's key, an hour and a day
     // (security audit, 15 Nov 2026): the shared `member` day is everybody's.
@@ -539,14 +540,14 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
     const me = String(user.id);
     const blocks: unknown[] = Array.isArray(req.body?.blocks) ? req.body.blocks : [];
     const chosen = Array.from(new Set(blocks.filter(isCanvasBlockId))) as CanvasBlockId[];
-    if (!chosen.length) return res.status(400).json({ error: "Choose at least one block to file a suggestion for." });
+    if (!chosen.length) return refuse(res, 400, "village.chooseLeastOneBlockFile", "Choose at least one block to file a suggestion for.");
     let draft: DocumentDraft;
     const draftId = typeof req.body?.draftId === "string" ? req.body.draftId : "";
     if (draftId) {
       sweep();
       const h = held.get(draftId);
       if (!h || h.userId !== me || h.documentId !== doc.id) {
-        return res.status(410).json({ error: "That draft has expired or is not yours. Draft it again." });
+        return refuse(res, 410, "village.draftExpiredNotYoursDraft", "That draft has expired or is not yours. Draft it again.");
       }
       draft = h.draft;
     } else {
@@ -620,12 +621,12 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
     const user = await member(req, res);
     if (!user) return;
     const key = typeof req.body?.resourceKey === "string" ? req.body.resourceKey.trim() : "";
-    if (!RESOURCE_KEY.test(key)) return res.status(400).json({ error: "That is not a resource from the canvas resources." });
+    if (!RESOURCE_KEY.test(key)) return refuse(res, 400, "village.notResourceCanvasResources", "That is not a resource from the canvas resources.");
     const list = await pickList(req, res, user, req.body?.forVillage === true);
     if (list === null) return;
     const pool = getPool();
     if ((await resourcePicksFor(pool, list)).length >= PICKS_PER_LIST) {
-      return res.status(409).json({ error: `A list keeps up to ${PICKS_PER_LIST} resources. Let one go to keep another.` });
+      return refuse(res, 409, "village.listKeepsUpResourcesLet", "A list keeps up to {PICKS_PER_LIST} resources. Let one go to keep another.", { PICKS_PER_LIST });
     }
     const added = await addResourcePick(pool, list, key);
     res.status(added ? 201 : 200).json({ picked: key, forVillage: list === VILLAGE_PICK, added });
@@ -635,7 +636,7 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
     const user = await member(req, res);
     if (!user) return;
     const key = String(req.params.key ?? "");
-    if (!RESOURCE_KEY.test(key)) return res.status(400).json({ error: "That is not a resource from the canvas resources." });
+    if (!RESOURCE_KEY.test(key)) return refuse(res, 400, "village.notResourceCanvasResources", "That is not a resource from the canvas resources.");
     const list = await pickList(req, res, user, req.query.village === "1");
     if (list === null) return;
     const removed = await removeResourcePick(getPool(), list, key);
@@ -648,7 +649,7 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
     if (!user) return;
     const me = String(user.id);
     if (await overLimit(`canvas-export:${me}`, 30, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "That is a lot of exports in an hour. The last one you saved is still good." });
+      return refuse(res, 429, "village.lotExportsHourLastOne", "That is a lot of exports in an hour. The last one you saved is still good.");
     }
     const pool = getPool();
     const input = await gatherPackInput(pool, me, deps.villageName());

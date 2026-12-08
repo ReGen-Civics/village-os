@@ -13,6 +13,7 @@
  */
 import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "isAdmin" | "guardCapability" | "milestonesRepo">;
 
@@ -35,7 +36,7 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/admin/milestones", async (req, res) => {
     if (!(await guardCapability(req, res, "story.tell"))) return;
     const { phase, title, description, status, completedDate, updateNote, order } = req.body ?? {};
-    if (!title || !phase) return res.status(400).json({ error: "Missing title or phase" });
+    if (!title || !phase) return refuse(res, 400, "milestone.missingTitlePhase", "Missing title or phase");
     const mils: any[] = milestonesRepo.all();
     const entry = {
       id: `mil-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -57,7 +58,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await guardCapability(req, res, "story.tell"))) return;
     const mils: any[] = milestonesRepo.all();
     const idx = mils.findIndex((m) => m.id === req.params.id);
-    if (idx === -1) return res.status(404).json({ error: "Not found" });
+    if (idx === -1) return refuse(res, 404, "common.notFound", "Not found");
     const allowed = ["phase", "title", "description", "status", "completedDate", "updateNote", "order"];
     let touched = false;
     for (const k of allowed) {
@@ -77,7 +78,7 @@ export function register(app: Express, deps: Deps): void {
     // so the store reads it as boot seeding and deletes the table as it stands
     // (server/repos/store-db.ts, 0123).
     if (!(await milestonesRepo.remove([String(req.params.id)]))) {
-      return res.status(404).json({ error: "Not found" });
+      return refuse(res, 404, "common.notFound", "Not found");
     }
     res.json({ success: true });
   });

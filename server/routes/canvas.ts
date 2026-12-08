@@ -79,6 +79,7 @@ import { memberAnswersFrom } from "../../shared/canvasPublicLines";
 import { briefAll } from "../lib/villageBrain";
 import { isAdmitted } from "../lib/admission";
 import { GAME_CONFIG } from "../../shared/gameConfig";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -151,7 +152,7 @@ export function register(app: Express, deps: Deps): void {
     if (!parsed.ok) return res.status(400).json({ error: parsed.error });
     const id = await recordCanvasReading(getPool(), { ...parsed.reading, recordedBy: String(user.id) });
     const saved = (await allCanvasReadings(getPool())).find((r) => r.id === id);
-    if (!saved) return res.status(500).json({ error: "The reading was written and could not be read back." });
+    if (!saved) return refuse(res, 500, "canvas.readingWrittenCouldNotRead", "The reading was written and could not be read back.");
     res.status(201).json({ reading: { blockId: saved.blockId, ...shape(saved) } });
   });
 }

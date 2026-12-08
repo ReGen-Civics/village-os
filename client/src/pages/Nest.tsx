@@ -177,7 +177,7 @@ function YourAgentsActs({ setUp }: { setUp: boolean | null }) {
 }
 
 /** Whether this member has any agent set up yet (/api/me/nest/summary `setUp`); null until it answers. */
-function useSetUp(signedIn: boolean): boolean | null {
+function useSetUp(signedIn: boolean, version: number): boolean | null {
   const [setUp, setSetUp] = useState<boolean | null>(null);
   useEffect(() => {
     const token = authToken();
@@ -195,7 +195,7 @@ function useSetUp(signedIn: boolean): boolean | null {
     return () => {
       live = false;
     };
-  }, [signedIn]);
+  }, [signedIn, version]);
   return setUp;
 }
 
@@ -225,7 +225,11 @@ export default function Nest() {
   const { t } = useLingui();
   const { user, loading } = useAuth();
   const isAdmin = useIsAdmin("account-role");
-  const setUp = useSetUp(!!user);
+  // Bumped when the panel mints or revokes a token: the guide and the list of acts read themselves again, so a
+  // member who has just made their first token is not still told to get their agent set up.
+  const [version, setVersion] = useState(0);
+  const tokensChanged = useCallback(() => setVersion((v) => v + 1), []);
+  const setUp = useSetUp(!!user, version);
   const headers = useCallback((): Record<string, string> => {
     const token = authToken();
     return token ? { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } : { "Content-Type": "application/json" };
@@ -266,8 +270,8 @@ export default function Nest() {
           {user ? (
             <>
               <AgentConfirmations headers={headers} />
-              <YourAgentPanel person={String(user.id)} startOpen />
-              <YourAgentsActs setUp={setUp} />
+              <YourAgentPanel person={String(user.id)} startOpen onTokensChange={tokensChanged} />
+              <YourAgentsActs key={version} setUp={setUp} />
               {isAdmin ? <AdminShelves /> : null}
             </>
           ) : (

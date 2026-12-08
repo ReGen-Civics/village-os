@@ -226,7 +226,7 @@ export default function TurnOnAction({
             {(["members", "public"] as const).map((v) => (
               <label key={v} className="flex items-center gap-2 text-sm min-h-[44px]">
                 <input type="radio" name="wide" checked={wide === v} onChange={() => setWide(v)} className="w-5 h-5 accent-teal-deep" />
-                {v === "members" ? t({ message: "Signed-in members", context: "TurnOnAction, who should see it, radio choice" }) : t({ message: "Everyone, visitors too", context: "TurnOnAction, who should see it, radio choice" })}
+                {v === "members" ? t({ message: "Members only", context: "TurnOnAction, who should see it, radio choice" }) : t({ message: "Visitors and members", context: "TurnOnAction, who should see it, radio choice" })}
               </label>
             ))}
           </fieldset>

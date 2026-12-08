@@ -35,12 +35,24 @@ export const NEVER_TO_THE_GUIDE = /voice|clip|written|transcri|score|rank|level|
  */
 export const NO_PAY_TO_THE_GUIDE = /^(settings|seatSettings|alignment|offer|terms|termsOffer|agreedTerms|counterOffer|pay|allowance|bonus|money|currency|amount|amountMinor|minMinor|maxMinor|valueMinor)$/i;
 
-/** A copy with every key `NEVER_TO_THE_GUIDE` or `NO_PAY_TO_THE_GUIDE` names taken out, at any depth. */
+/**
+ * And these, at any depth. `deliverables` and `goals` are the application's own words, and the member door writes the
+ * terms choice into them ("Wants to talk about the terms: <the member's note>" and the commitment, `doorDeliverables`
+ * in client/src/components/governance/roleApplicationType.ts); an application with no goals list serves those words as
+ * its first goal. `aboutYou`, `about` and `references` hold the references' names and how to reach them (no AI reads
+ * the references, server/lib/proposalAbout.privacy.test.ts), and `beyond` holds Beyond the role, which no AI reads
+ * (shared/beyondTheRole.ts). The guide tells the asker where each application stands; it needs none of them.
+ */
+export const NOTHING_OF_THEIRS_TO_THE_GUIDE = /^(deliverables|goals|aboutYou|about|references|beyond)$/i;
+
+/** A copy with every key `NEVER_TO_THE_GUIDE`, `NO_PAY_TO_THE_GUIDE` or `NOTHING_OF_THEIRS_TO_THE_GUIDE` names taken out, at any depth. */
 export function withoutJudgement(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(withoutJudgement);
   if (v && typeof v === "object") {
     const out: Record<string, unknown> = {};
-    for (const [k, x] of Object.entries(v as Record<string, unknown>)) if (!NEVER_TO_THE_GUIDE.test(k) && !NO_PAY_TO_THE_GUIDE.test(k)) out[k] = withoutJudgement(x);
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+      if (!NEVER_TO_THE_GUIDE.test(k) && !NO_PAY_TO_THE_GUIDE.test(k) && !NOTHING_OF_THEIRS_TO_THE_GUIDE.test(k)) out[k] = withoutJudgement(x);
+    }
     return out;
   }
   return v;

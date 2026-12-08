@@ -33,6 +33,7 @@ import { addChange, createDraft } from "../lib/orgDrafts";
 import type { ClaimsRepo, QuestsRepo } from "../repos/quests";
 import { registerQuestPay, writeQuestPay } from "./questPay";
 import { holderDoor, holderStanding } from "../lib/holderDoor";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "overLimit" | "capabilityCtx"> & {
   /** Whether the launch vote has carried (`launchedByVote`). Defaults to the pool's own read; a test seam. */
@@ -95,10 +96,10 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/valuation/suggest", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
-    if (await overLimit(`valuation-suggest:${user.id}`, 120, 60 * 60 * 1000)) return res.status(429).json({ error: "Too many suggestions in an hour. Try again shortly." });
+    if (await overLimit(`valuation-suggest:${user.id}`, 120, 60 * 60 * 1000)) return refuse(res, 429, "valuation.tooManySuggestionsHourTry", "Too many suggestions in an hour. Try again shortly.");
     const raw = req.body?.work;
     const work = raw && typeof raw === "object" && Array.isArray(raw.lines) ? ({ ...raw, kind: raw.kind === "role" ? "role" : "quest" } as WorkInputs) : null;
-    if (!work) return res.status(400).json({ error: "Send the work's effort lines to price." });
+    if (!work) return refuse(res, 400, "valuation.sendWorkSEffortLines", "Send the work's effort lines to price.");
     const model = await currentModel(getPool(), currency());
     const s = suggestValuation(model, work, { eeMeaningWritten: eeMeaningWritten() });
     if (!s.ok) return res.status(400).json({ refusals: s.refusals });
@@ -171,14 +172,14 @@ export function register(app: Express, deps: Deps): void {
     const actor = await authedUser(req);
     if (!actor) return res.status(401).json({ error: "auth_required" });
     const role = (await listOrgRoles(getPool())).find((r) => r.id === req.params.id);
-    if (!role) return res.status(404).json({ error: "Role not found" });
+    if (!role) return refuse(res, 404, "common.roleNotFound", "Role not found");
     if (role.isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
 
     const body = req.body ?? {};
     const inputs = readInputs(body.work);
     const figure = Number(body.set?.totalMinor);
-    if (!inputs) return res.status(400).json({ error: "Send the role's effort estimate, so the figure is set beside a suggestion." });
-    if (!Number.isFinite(figure) || figure < 0) return res.status(400).json({ error: "Say the figure you are setting." });
+    if (!inputs) return refuse(res, 400, "valuation.sendRoleSEffortEstimate", "Send the role's effort estimate, so the figure is set beside a suggestion.");
+    if (!Number.isFinite(figure) || figure < 0) return refuse(res, 400, "common.sayFigureSetting", "Say the figure you are setting.");
 
     const model = await currentModel(getPool(), currency());
     const ee = eeMeaningWritten();
@@ -201,7 +202,7 @@ export function register(app: Express, deps: Deps): void {
       inputChanges: readChanges(body.inputChanges),
     };
     const decision = combineSetting(first, { totalMinor: figure }, ctx, opts);
-    if (decision.missing.length) return res.status(400).json({ error: "This figure is outside the suggestion's band, so give a reason for it.", decision });
+    if (decision.missing.length) return refuse(res, 400, "common.figureOutsideSuggestionSBand", "This figure is outside the suggestion's band, so give a reason for it.", undefined, { decision });
 
     const cashPct = Number.isFinite(Number(body.cashPct)) ? Number(body.cashPct) : undefined;
     // Checked now, whatever the figure needs, so a figure that waits for a signer can be written when it is signed.
@@ -250,9 +251,9 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/org/roles/:id/pay/top-up", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
-    if (await overLimit(`valuation-top-up:${user.id}`, 10, 60 * 60 * 1000)) return res.status(429).json({ error: "Too many top-ups proposed in an hour. Try again shortly." });
+    if (await overLimit(`valuation-top-up:${user.id}`, 10, 60 * 60 * 1000)) return refuse(res, 429, "valuation.tooManyTopUpsProposed", "Too many top-ups proposed in an hour. Try again shortly.");
     const role = (await listOrgRoles(getPool())).find((r) => r.id === req.params.id);
-    if (!role) return res.status(404).json({ error: "Role not found" });
+    if (!role) return refuse(res, 404, "common.roleNotFound", "Role not found");
     if (role.isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     const proposed = Number(req.body?.totalMinor);
     const outcome = String(req.body?.outcome ?? "").trim().slice(0, 500);
@@ -298,8 +299,8 @@ export function register(app: Express, deps: Deps): void {
     const actor = await authedUser(req);
     if (!actor) return res.status(401).json({ error: "auth_required" });
     const s = await settingById(getPool(), String(req.params.id));
-    if (!s) return res.status(404).json({ error: "No such figure." });
-    if (s.state !== "awaiting_second") return res.status(409).json({ error: "This figure is not waiting for a second signer." });
+    if (!s) return refuse(res, 404, "valuation.noSuchFigure", "No such figure.");
+    if (s.state !== "awaiting_second") return refuse(res, 409, "valuation.figureNotWaitingSecondSigner", "This figure is not waiting for a second signer.");
     const me = String(actor.id);
     const eligible = Array.from(new Set([...(await liveHoldersOf("role.pay")), ...(await liveHoldersOf("steward.veto"))]));
     const setterSet = await payeesSetBy(getPool(), s.setterId, new Date(Date.now() - SEASON_MS), s.id);
@@ -310,7 +311,7 @@ export function register(app: Express, deps: Deps): void {
       !eligible.includes(me) ? "A second signer holds role.pay or steward.veto." : null;
     if (refused) return res.status(403).json({ error: refused, proposeInstead: ROLE_PAY_VOTE_PATH });
     // Claimed first (compare-and-set), so two signers can never both write the pay.
-    if (!(await signSetting(getPool(), s.id, me))) return res.status(409).json({ error: "Someone signed this figure a moment ago." });
+    if (!(await signSetting(getPool(), s.id, me))) return refuse(res, 409, "valuation.someoneSignedFigureMomentAgo", "Someone signed this figure a moment ago.");
     const problem =
       s.workKind === "role" ? await writeRolePay(s.workRef, s.setMinor, undefined, s.eeHeld) :
       s.workKind === "quest" && deps.quests ? (await writeQuestPay({ getPool, quests: deps.quests, currency, payLineCheck: deps.payLineCheck }, s.workRef, s.setMinor, { eeHeld: s.eeHeld })).problem :
