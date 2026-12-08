@@ -193,7 +193,7 @@ export default function MobileTabBar({ inMenu = false }: { inMenu?: boolean } = 
   const menuOpen = useMobileMenuOpen();
   const currentPath = normalisePath(location);
   // The token slot reads the village's word for its token; `path` never moves.
-  const tokenName = useTokenName("Recognition");
+  const tokenName = useTokenName("Recognition"); // i18n-ok: token kind key
   const { t, i18n } = useLingui();
   // The bar speaks the reader's language (go-live pass, M10). Keyed by the
   // slot's fixed path or event, so config/mobileNav.ts keeps its English as

@@ -5,6 +5,7 @@
  * link stays on screen with a copy button until the admin closes it. Never a
  * silent success.
  */
+import { i18n } from "@lingui/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn() }));
@@ -12,6 +13,8 @@ vi.mock("sonner", () => ({ toast }));
 
 import { JOIN_ANSWER_WORDS } from "@shared/joinAnswers";
 import { putSubmissionStatus } from "./submissionStatus";
+
+i18n.loadAndActivate({ locale: "en", messages: {} });
 
 const LINK = "https://village.example.test/register?invite=abc";
 let calls: Array<{ url: string; method: string }> = [];

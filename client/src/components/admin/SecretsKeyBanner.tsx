@@ -62,9 +62,9 @@ export default function SecretsKeyBanner({ status }: { status?: VillageSecretsKe
       </Trans></p>
       <ol className="list-decimal pl-5 mt-3 space-y-2 text-xs text-gray-700">
         <li>
-          <span className="font-semibold text-gray-900"><Trans context="SecretsKeyBanner, span">Generate the key.</Trans></span> On Mac or Linux:{" "}
+          <Trans context="SecretsKeyBanner, li"><span className="font-semibold text-gray-900">Generate the key.</span> On Mac or Linux:{" "}
           <code className={code}>openssl rand -hex 32</code>. On Windows PowerShell, which has no
-          openssl: <code className={codeBlock}>{NODE_ONE_LINER}</code>
+          openssl: <code className={codeBlock}>{NODE_ONE_LINER}</code></Trans>
         </li>
         <li>
           <Trans context="SecretsKeyBanner, li"><span className="font-semibold text-gray-900">Save it in a password manager first.</span>{" "}
@@ -72,11 +72,11 @@ export default function SecretsKeyBanner({ status }: { status?: VillageSecretsKe
           to be typed again.
         </Trans></li>
         <li>
-          <span className="font-semibold text-gray-900"><Trans context="SecretsKeyBanner, span">On Railway:</Trans></span> open the project, then the
+          <Trans context="SecretsKeyBanner, li"><span className="font-semibold text-gray-900">On Railway:</span> open the project, then the
           web service (the one serving the village's address, never the database), then Variables,
           then New Variable. The name is <code className={code}>VILLAGE_SECRETS_KEY</code> and the
           value is ONLY the 64 characters: no quotes, no spaces, no name. Then Deploy if Railway
-          shows staged changes, and wait for the deploy to read Active.
+          shows staged changes, and wait for the deploy to read Active.</Trans>
         </li>
         <li>
           <Trans context="SecretsKeyBanner, li"><span className="font-semibold text-gray-900">On any other host:</span> set the same

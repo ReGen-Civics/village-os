@@ -16,6 +16,9 @@
  * scorecards are shown as written, untotalled.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+// A value import of the runtime: the build compiles the English of a file that imports it.
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Check } from "lucide-react";
 import { gameFetch } from "@/lib/gameApi";
 import { BTN_NOTICE, BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP_SOFT, EYEBROW, FIELD, H2, HINT, LABEL, TILE } from "@/components/journey/look";
@@ -181,7 +184,7 @@ export default function Walkthrough({ applicationRef, onChanged, decideHref = "#
     // What really became of the letter, for the Gate's Next act (QA P4-3).
     if (a.ok) noteLetterAnswer(applicationRef, a.data);
     setBusy(false);
-    setSaid({ ok: a.ok, text: String(a.data?.message ?? (a.ok ? "" : "That did not go through. Try again.")) });
+    setSaid({ ok: a.ok, text: String(a.data?.message ?? (a.ok ? "" : i18n._(msg({ message: "That did not go through. Try again.", context: "role application walkthrough, a step failed" })))) });
     await load();
     if (a.ok) onChanged?.();
     return a.ok;

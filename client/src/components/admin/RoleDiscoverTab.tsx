@@ -144,7 +144,7 @@ export default function RoleDiscoverTab({ password }: { password: string }) {
             onClick={save}
             className={BTN_PRIMARY}
           >
-            {saving ? "Saving…" : "Save"}
+            {saving ? t({ message: "Saving…", context: "role discover admin, save button while saving" }) : t({ message: "Save", context: "role discover admin, save button" })}
           </button>
         </>
       )}

@@ -1,9 +1,12 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { i18n } from "@lingui/core";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { TRACK, type TrackStage } from "@shared/applicantOnboarding";
 import { PLACING_POWER_WORDS } from "@shared/applicantOnboarding";
 import { arrivedOn, comingInOf, memberYoursOf, shortWho, waitingChipsOf, whoOnCard, yoursOf, type DeskApplication, type DeskMember } from "./comingInModel";
+
+i18n.loadAndActivate({ locale: "en", messages: {} });
 
 const stage = (key: TrackStage, who = "Ops", next = "Read it.") => ({ key, who, next });
 const app = (id: string, name: string | null, day: string | null, roles: Array<[string, string]>, st = stage("received"), more: Partial<DeskApplication> = {}): DeskApplication => ({

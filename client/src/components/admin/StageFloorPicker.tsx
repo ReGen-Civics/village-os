@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { API_BASE, authHeaders } from "./adminApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 import { TICK } from "@/components/journey/look";
 
 /**
@@ -34,8 +35,10 @@ export function StageFloorPicker({
   onChange: (stageId: string | null) => void;
   label?: string;
 }) {
+  const { t } = useLingui();
   const at = value === null ? -1 : stages.findIndex((s) => s.id === value);
-  const summary = at < 0 ? "No stage granted" : `Granted: ${stages[at]!.name} and below`;
+  const grantedName = at >= 0 ? stages[at]!.name : "";
+  const summary = at < 0 ? t({ message: "No stage granted", context: "stage floor picker, summary when no stage is granted" }) : t({ message: `Granted: ${grantedName} and below`, context: "stage floor picker, summary of the granted stage" });
   return (
     <details className="relative text-xs">
       <summary className="flex min-h-11 cursor-pointer list-none items-center border border-gray-200 rounded-lg px-2 py-1.5 bg-white font-medium">
@@ -96,22 +99,24 @@ export function BulkStageGrant({
     }
     setBusy(false);
     const missed = ids.length - landed;
-    if (missed === 0) toast.success(`Stage updated for ${landed} ${landed === 1 ? "player" : "players"}`);
-    else toast.error(`Updated ${landed} of ${ids.length}. ${missed} could not be changed (example identities are refused).`);
+    const total = ids.length;
+    if (missed === 0) toast.success(t({ message: plural(landed, { one: "Stage updated for # player", other: "Stage updated for # players" }), context: "stage floor picker, toast after a bulk grant" }));
+    else toast.error(t({ message: `Updated ${landed} of ${total}. ${missed} could not be changed (example identities are refused).`, context: "stage floor picker, toast when some grants were refused" }));
     onDone();
   };
   const at = floor === null ? -1 : stages.findIndex((s) => s.id === floor);
+  const floorName = at >= 0 ? stages[at]!.name : "";
   return (
     <div role="region" aria-label={t({ message: "Grant a stage to the selected players", context: "StageFloorPicker, aria-label" })} className="sticky top-2 z-10 mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-teal-deep/30 bg-white px-4 py-3 shadow-sm">
       <span className="text-sm font-medium"><Trans context="StageFloorPicker, span">{ids.length} selected</Trans></span>
-      <StageFloorPicker stages={stages} value={floor} onChange={setFloor} label={at < 0 ? t({ message: "Pick a stage floor", context: "StageFloorPicker, label" }) : `${stages[at]!.name} and below`} />
+      <StageFloorPicker stages={stages} value={floor} onChange={setFloor} label={at < 0 ? t({ message: "Pick a stage floor", context: "StageFloorPicker, label" }) : t({ message: `${floorName} and below`, context: "stage floor picker, chosen floor on the bulk bar" })} />
       <button
         type="button"
         disabled={busy}
         onClick={apply}
         className="min-h-9 rounded-lg bg-teal-deep px-4 py-1.5 text-xs font-medium text-white disabled:opacity-50"
       >
-        {busy ? "Granting..." : floor === null ? "Remove their grants" : "Grant to selected"}
+        {busy ? t({ message: "Granting...", context: "stage floor picker, bulk button while working" }) : floor === null ? t({ message: "Remove their grants", context: "stage floor picker, bulk button when no floor is picked" }) : t({ message: "Grant to selected", context: "stage floor picker, bulk button" })}
       </button>
       <button type="button" onClick={onDone} className="text-xs underline">
         <Trans context="StageFloorPicker, button">Clear selection

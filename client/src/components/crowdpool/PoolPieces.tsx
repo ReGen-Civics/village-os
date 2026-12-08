@@ -14,6 +14,7 @@
  * types appear only as TINTS on needs tiles, never as the hub's segmented
  * capital-stack widget.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import InfoTip from "@/components/InfoTip";
 import { useGameConfig } from "@/lib/gameApi";
 import type { CSSProperties } from "react";
@@ -287,7 +288,7 @@ export function phaseLabel(status: string, percentPledged: number): string {
 
 export function money(amount: number, currency: string): string {
   try {
-    return new Intl.NumberFormat("en", {
+    return new Intl.NumberFormat(displayLocale("en"), {
       style: "currency",
       currency,
       maximumFractionDigits: 0,
@@ -450,7 +451,7 @@ export function closingDay(iso: string | null | undefined, timeZone: string | nu
   const civil = /^\d{4}-\d{2}-\d{2}$/.test(s);
   const t = new Date(civil ? `${s}T12:00:00Z` : s);
   if (Number.isNaN(t.getTime())) return null;
-  const words = (zone: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: zone }).format(t);
+  const words = (zone: string) => new Intl.DateTimeFormat(displayLocale("en-GB"), { day: "numeric", month: "short", year: "numeric", timeZone: zone }).format(t);
   try {
     return words(civil ? "UTC" : timeZone || "UTC");
   } catch {

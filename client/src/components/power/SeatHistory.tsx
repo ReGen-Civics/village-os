@@ -45,7 +45,7 @@ import { useEffect, useState } from "react";
 import { History } from "lucide-react";
 import { authToken, gameFetch } from "@/lib/gameApi";
 import { useRoleWord } from "@/lib/gameApi";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 /** Exactly what `/api/org/roles/:id/history` answers with, per row. */
 export interface SeatSeating {
@@ -145,6 +145,7 @@ export default function SeatHistory({
 }) {
   /* What this village calls one person's turn holding a role. Default "Seat". */
   const roleWord = useRoleWord();
+  const { t } = useLingui();
   const [rows, setRows] = useState<SeatSeating[] | null>(null);
   const [unreadable, setUnreadable] = useState(false);
   /*
@@ -249,7 +250,7 @@ export default function SeatHistory({
         <ul className="mt-2 space-y-1">
           {newestFirst.map((r) => (
             <li key={r.id} className="text-xs text-muted-foreground">
-              <span className="text-foreground">{r.name ?? "Name removed at their request"}</span>
+              <span className="text-foreground">{r.name ?? t({ message: "Name removed at their request", context: "role history, a past holder who asked to be erased" })}</span>
               {r.focus && <span> · {r.focus}</span>}
               <span>
                 {" · "}

@@ -114,7 +114,7 @@ export default function GameRolesTab({ password }: { password: string }) {
    * and both refusals are sentences shown as they come.
    */
   const setAdminAccess = async (roleId: string, name: string, on: boolean) => {
-    if (on && !confirm(`Everyone in ${name} will be able to open the admin panel while they hold it. It gives no power the group does not already carry.`)) return;
+    if (on && !confirm(t({ message: `Everyone in ${name} will be able to open the admin panel while they hold it. It gives no power the group does not already carry.`, context: "GameRolesTab, confirm before a group is given admin access" }))) return;
     try {
       const res = await fetch(`${API_BASE}/admin/roles/${encodeURIComponent(roleId)}/admin-access`, {
         method: "PUT",
@@ -122,11 +122,11 @@ export default function GameRolesTab({ password }: { password: string }) {
         body: JSON.stringify({ on }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(refusal(data, "failed"));
-      toast.success(on ? `${name} can open the admin panel` : `${name} no longer opens the admin panel`);
+      if (!res.ok) throw new Error(refusal(data, t({ message: "failed", context: "GameRolesTab, reason when a refusal came with no sentence" })));
+      toast.success(on ? t({ message: `${name} can open the admin panel`, context: "GameRolesTab, toast after a group was given admin access" }) : t({ message: `${name} no longer opens the admin panel`, context: "GameRolesTab, toast after a group lost admin access" }));
       load();
     } catch (e: any) {
-      toast.error(e?.message || "That did not save");
+      toast.error(e?.message || t({ message: "That did not save", context: "GameRolesTab, toast when the admin access flip did not save" }));
     }
   };
 
@@ -150,7 +150,7 @@ export default function GameRolesTab({ password }: { password: string }) {
           setFloor({ roleId, userId, termEndsOn, stageId: String(sent.data.minStage), done }),
         );
       }
-      if (!sent.ok) throw new Error(refusal(sent.data, "failed"));
+      if (!sent.ok) throw new Error(refusal(sent.data, t({ message: "failed", context: "GameRolesTab, reason when a refusal came with no sentence" })));
       // D9 (the Gate's overseer, 28 Nov 2026): the × deletes the place given here. A role seat carrying the group keeps
       // the person in it with its powers (0322), so after a removal the toast says what is still true.
       if (action === "remove" && (await holdsStill(roleId, userId))) {
@@ -164,7 +164,7 @@ export default function GameRolesTab({ password }: { password: string }) {
       return true;
     } catch (e: any) {
       // The term refusals and the rest come back as sentences written for humans; show them verbatim.
-      toast.error(e?.message || "Change failed");
+      toast.error(e?.message || t({ message: "Change failed", context: "GameRolesTab, toast when a change threw" }));
       return false;
     }
   };
@@ -178,7 +178,7 @@ export default function GameRolesTab({ password }: { password: string }) {
   };
 
   const stageName = (id: string) => config?.stages?.find((s) => s.id === id)?.name ?? id;
-  const memberName = (id: string) => players.find((p) => p.id === id)?.name ?? "This member";
+  const memberName = (id: string) => players.find((p) => p.id === id)?.name ?? t({ message: "This member", context: "GameRolesTab, name used when a member's name is unknown" });
   /** The stage floor, as a read (shared/stageFloor.ts, through the roster): nothing here takes a power away. */
   const belowFloorOf = (roleId: string, userId: string) =>
     ((players.find((p) => p.id === userId)?.belowFloor ?? []) as Array<{ roleId: string; minStage: string; stage: string; viaOrgRoleId: string | null }>).find((b) => b.roleId === roleId) ?? null;
@@ -190,7 +190,7 @@ export default function GameRolesTab({ password }: { password: string }) {
       : t({ message: `At ${at}, below this group's ${floor} floor. Nothing changes by itself: a person decides.`, context: "GameRolesTab, why a holder is below the floor" });
   };
   // `GET /api/roles` serves a holder by first name; the roster has the whole one, which is who the admin means.
-  const holderName = (h: { userId: string; name?: string }) => players.find((p) => p.id === h.userId)?.name ?? h.name ?? "This member";
+  const holderName = (h: { userId: string; name?: string }) => players.find((p) => p.id === h.userId)?.name ?? h.name ?? t({ message: "This member", context: "GameRolesTab, name used when a member's name is unknown" });
 
   const closeFloor = (ok: boolean) => {
     floor?.done(ok);
@@ -213,24 +213,25 @@ export default function GameRolesTab({ password }: { password: string }) {
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
         // The stage route is admin-only; its bare "auth_required" is not a sentence anybody can act on.
-        const why = res.status === 401 ? "Only an admin can change a stage" : unstop(refusal(d, "The stage did not change"));
-        toast.error(`${why}. Nobody was appointed.`);
+        const why = res.status === 401 ? t({ message: "Only an admin can change a stage", context: "GameRolesTab, reason a stage change was refused" }) : unstop(refusal(d, t({ message: "The stage did not change", context: "GameRolesTab, reason a stage change failed" })));
+        toast.error(t({ message: `${why}. Nobody was appointed.`, context: "GameRolesTab, toast when raising a stage failed" }));
         setBusy(false);
         return;
       }
       const sent = await send(floor.roleId, floor.userId, "add", floor.termEndsOn);
       if (!sent.ok) {
         // Said whole, because the first half did happen and the admin has to know it.
-        toast.error(`${name} is at ${target} now, but the appointment did not go through: ${refusal(sent.data, "it was refused")}`);
+        const refused = refusal(sent.data, t({ message: "it was refused", context: "GameRolesTab, reason an appointment was refused" }));
+        toast.error(t({ message: `${name} is at ${target} now, but the appointment did not go through: ${refused}`, context: "GameRolesTab, toast when the stage rose but the appointment failed" }));
         load();
         closeFloor(false);
       } else {
-        toast.success(`${name} is at ${target} now, and appointed`);
+        toast.success(t({ message: `${name} is at ${target} now, and appointed`, context: "GameRolesTab, toast when the stage rose and the appointment went through" }));
         load();
         closeFloor(true);
       }
     } catch (e: any) {
-      toast.error(e?.message || "Change failed");
+      toast.error(e?.message || t({ message: "Change failed", context: "GameRolesTab, toast when a change threw" }));
     }
     setBusy(false);
   };
@@ -570,7 +571,7 @@ export default function GameRolesTab({ password }: { password: string }) {
                         <span key={h.userId} className={`pg-holder ${below ? "pg-below" : ""}`} data-below-floor={below ? group.id : undefined} title={below ? belowFloorLine(below) : undefined}>
                           <button type="button" className="pg-holder-name" onClick={() => setPersonId(h.userId)}>{holderName(h)}</button>
                           {below ? <span className="pg-below-word">{w.holders.belowFloor}</span> : null}
-                          <button type="button" className="pg-holder-x" aria-label={`Remove ${holderName(h)} from ${group.name}`} onClick={() => setRemoving({ roleId: group.id, userId: h.userId })}>
+                          <button type="button" className="pg-holder-x" aria-label={t({ message: `Remove ${holderName(h)} from ${group.name}`, context: "GameRolesTab, aria-label of the remove button on a holder" })} onClick={() => setRemoving({ roleId: group.id, userId: h.userId })}>
                             <span aria-hidden="true">×</span>
                           </button>
                         </span>
@@ -622,8 +623,8 @@ export default function GameRolesTab({ password }: { password: string }) {
 
       <BelowFloorDialog
         open={!!floor}
-        memberName={floorPlayer?.name ?? "This member"}
-        groupName={floorRole?.name ?? "This group"}
+        memberName={floorPlayer?.name ?? t({ message: "This member", context: "GameRolesTab, name used when a member's name is unknown" })}
+        groupName={floorRole?.name ?? t({ message: "This group", context: "GameRolesTab, name used when a group's name is unknown" })}
         stage={floorIdx >= 0 ? ladder[floorIdx] : null}
         stageName={floor ? stageName(floor.stageId) : ""}
         currentStageName={floorPlayer?.stageComputed ? stageName(floorPlayer.stageComputed) : ""}

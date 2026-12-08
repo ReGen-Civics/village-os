@@ -458,9 +458,8 @@ export default function ProposalWizard({ start = null, leaveTo = "/governance/de
         <p className="mt-2 text-foreground leading-relaxed">{cfg?.consequence}</p>
         {supportThreshold > 0 && !cfg?.opensVote && (
           <p className="mt-2 text-sm text-foreground leading-relaxed">
-            <Trans context="ProposalWizard, p">It needs {supportThreshold} {supportThreshold === 1 ? "supporter" : "supporters"} before it can go to a
-            vote. Sensing happens where the proposal lives, and anyone can add theirs.
-          </Trans></p>
+            {t({ message: `It needs ${plural(supportThreshold, { one: "# supporter", other: "# supporters" })} before it can go to a vote. Sensing happens where the proposal lives, and anyone can add theirs.`, context: "ProposalWizard, after publishing: how many supporters a proposal needs before a vote" })}
+          </p>
         )}
         <div className="mt-4 flex flex-wrap gap-2">
           {/* An application has a page of its own, where the holder adopts it

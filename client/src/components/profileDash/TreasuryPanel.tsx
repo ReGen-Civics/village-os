@@ -263,8 +263,9 @@ export default function TreasuryPanel({
                   />
                 </div>
                 <span className="text-xs text-muted-foreground">
-                  <Trans context="TreasuryPanel, span">{whole(data.gratitude.remaining)} of {whole(data.gratitude.total)} left to send
-                  {typeof data.cycle?.daysRemaining === "number" ? ` · cycle closes in ${data.cycle.daysRemaining} ${data.cycle.daysRemaining === 1 ? "day" : "days"}` : ""}</Trans>
+                  {typeof data.cycle?.daysRemaining === "number"
+                    ? t({ message: `${whole(data.gratitude.remaining)} of ${whole(data.gratitude.total)} left to send · cycle closes in ${plural(data.cycle.daysRemaining, { one: "# day", other: "# days" })}`, context: "treasury panel, recognition left to send this cycle, with the days until the cycle closes" })
+                    : t({ message: `${whole(data.gratitude.remaining)} of ${whole(data.gratitude.total)} left to send`, context: "treasury panel, recognition left to send this cycle" })}
                 </span>
               </div>
             ) : null}

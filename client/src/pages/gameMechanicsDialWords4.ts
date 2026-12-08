@@ -60,6 +60,18 @@ export const DIAL_WORDS_4: Readonly<Record<string, DialWords>> = {
     label: msg({ message: "Hours the anchor circle has to answer a proposal", context: "game variable consent.window_hours, label" }),
     description: msg({ message: "How long a proposal sent for consent stays open. Asking for a call pauses it; an amendment starts it again. Silence counts as consent only for a person the message reached, and never on a proposal tagged as needing a clear yes.", context: "game variable consent.window_hours, description" }),
   },
+  "org.role_proposal_consent_roles": {
+    label: msg({ message: "The roles that consent to a member's role proposal", context: "game variable org.role_proposal_consent_roles, label" }),
+    description: msg({ message: "The roles whose holders are asked to consent or object when a member submits a role proposal for next season. Paste role ids from the org chart, separated by commas, or write anchor for every role seated in the anchor circle. A person holding several of them is asked once, and the member who proposes is never asked about their own proposal. Leave it empty and the holders of the circles the proposed roles sit in are asked. A holder of the power to place people in roles still records the adoption.", context: "game variable org.role_proposal_consent_roles, description" }),
+  },
+  "org.role_proposal_min_consents": {
+    label: msg({ message: "The fewest yeses that consent a member's role proposal", context: "game variable org.role_proposal_min_consents, label" }),
+    description: msg({ message: "Set above 0, a member's role proposal is consented the moment this many of the people asked have said yes and nobody has objected. Any objection blocks it, silence never counts, and answers stay open until it is decided. 0 keeps the platform's rule: everyone asked says yes, or the 2 business days pass with no objection and at least one yes.", context: "game variable org.role_proposal_min_consents, description" }),
+  },
+  "org.role_proposal_advise_roles": {
+    label: msg({ message: "The roles that advise on a member's role proposal", context: "game variable org.role_proposal_advise_roles, label" }),
+    description: msg({ message: "The roles whose holders are sent a submitted role proposal to read and advise on. Advice is a comment the circle and the member read; it never counts toward consent and never blocks. Paste role ids from the org chart, separated by commas. A holder of a consenting role consents instead. Leave it empty and nobody is sent a proposal to advise on.", context: "game variable org.role_proposal_advise_roles, description" }),
+  },
   "consent.daily_digest": {
     label: msg({ message: "A daily notice of the proposals waiting on a member's answer", context: "game variable consent.daily_digest, label" }),
     description: msg({ message: "On, a member with proposals still waiting on their answer gets one notice a day listing them. Off, they get the first notice only.", context: "game variable consent.daily_digest, description" }),
@@ -134,5 +146,13 @@ export const DIAL_WORDS_4: Readonly<Record<string, DialWords>> = {
   "words.publish_hour": {
     label: msg({ message: "Hour the changed words go live", context: "game variable words.publish_hour, label" }),
     description: msg({ message: "The hour of the day, in the village's own time zone, when every waiting change to the app's words goes live for everyone. 0 is midnight and 23 is eleven at night. A founder can also publish at once.", context: "game variable words.publish_hour, description" }),
+  },
+  "memberTasks.libraryOffers": {
+    label: msg({ message: "Tasks from Organisational Memory arrive as offers", context: "game variable memberTasks.libraryOffers, label" }),
+    description: msg({ message: "When on, a new task from Organisational Memory waits under Offered to you until the member accepts it, hands it on, or says later. Only accepting puts it on their list. When off, new tasks go straight onto the list, which is how boards worked before. Tasks already on a board are never changed.", context: "game variable memberTasks.libraryOffers, description" }),
+  },
+  "memberTasks.offerReturnDays": {
+    label: msg({ message: "Days an offered task waits", context: "game variable memberTasks.offerReturnDays, label" }),
+    description: msg({ message: "How many days a task offered to a member waits for their answer. After that it leaves their board, goes back to its role, and is added to that circle's agenda items so a person can take it up there. It is never moved onto another person.", context: "game variable memberTasks.offerReturnDays, description" }),
   },
 };

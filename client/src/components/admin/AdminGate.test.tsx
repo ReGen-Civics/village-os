@@ -12,7 +12,8 @@
  *      every failure "Wrong email or password.", including the 429 that the
  *      right password also gets once the account's budget is spent.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { i18n } from "@lingui/core";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -53,6 +54,8 @@ afterEach(() => {
 });
 
 describe("signInFailure", () => {
+  beforeAll(() => { i18n.load("en", {}); i18n.activate("en"); });
+
   it("rewords the credential refusal and says ADMIN_PASSWORD is not this password", () => {
     const said = signInFailure(new Error("Invalid credentials"));
     expect(said).toMatch(/^Wrong email or password\./);

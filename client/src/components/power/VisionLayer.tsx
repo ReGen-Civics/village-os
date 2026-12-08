@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import type { NestedLayout } from "@shared/mapLayout";
 import { authToken, useCatalyst } from "@/lib/gameApi";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 const headers = (): Record<string, string> => {
   const t = authToken();
@@ -66,6 +66,7 @@ export function useVision(enabled: boolean): { drafts: VisionDraft[]; loaded: bo
 /** The ghosts, rendered through PowerMap's `lenses` seam: a dashed seat per
  *  create_seat change, on an arc under its target circle. */
 export function VisionGhosts({ layout, drafts }: { layout: NestedLayout; drafts: VisionDraft[] }) {
+  const { t } = useLingui();
   const posById = new Map(layout.circles.map((c) => [c.id, c]));
   const ghosts: Array<{ key: string; x: number; y: number; label: string }> = [];
   const perCircle = new Map<string, number>();
@@ -94,7 +95,7 @@ export function VisionGhosts({ layout, drafts }: { layout: NestedLayout; drafts:
           <text x={g.x} y={g.y + 3} textAnchor="middle" fontSize={9} className="fill-teal-deep pointer-events-none">
             +
           </text>
-          <title>{`${g.label}: a role this vision would create`}</title>
+          <title>{t({ message: `${g.label}: a role this vision would create`, context: "map vision layer, hover words of a role the vision would create" })}</title>
         </g>
       ))}
     </g>

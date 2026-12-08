@@ -24,8 +24,8 @@
  * sentence once, and the drawn figure is hidden from it.
  */
 import { useState } from "react";
-import { Link } from "wouter";
-import { ArrowLeft } from "lucide-react";
+import { Link, useLocation } from "wouter";
+import { ArrowLeft, LogOut } from "lucide-react";
 import { SESSION_LIMITS, SESSION_REFUSALS, cleanLine, type SessionStage, type SessionView } from "@shared/sessions";
 import Figure from "@/components/sheet/Figure";
 import EditableText from "./EditableText";
@@ -52,6 +52,7 @@ export default function RoomHeader({
   shown?: SessionStage;
 }) {
   const SC = useSessionWords();
+  const [, navigate] = useLocation();
   const RC = useRoomWords();
   const [busy, setBusy] = useState(false);
   const open = view.status === "open";
@@ -82,10 +83,25 @@ export default function RoomHeader({
 
   return (
     <header className="space-y-5">
-      <Link href="/sessions" className={`${BTN_QUIET} -ml-2 no-underline`}>
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        {RC.allSessions}
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link href="/sessions" className={`${BTN_QUIET} -ml-2 no-underline`}>
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          {RC.allSessions}
+        </Link>
+        {/* Leaving says so at once, so nobody waits out the presence window for somebody who has gone (7 Dec 2026). */}
+        {view.me.joined && view.status === "open" && (
+          <button
+            type="button"
+            className={BTN_QUIET}
+            onClick={() => {
+              void actions.leave().finally(() => navigate("/sessions"));
+            }}
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            {RC.leaveRoom}
+          </button>
+        )}
+      </div>
       <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
         <div className="min-w-0 flex-1 basis-[22rem]">
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">

@@ -6,6 +6,7 @@
  * Every read and write goes to server/routes/villageDocuments.ts; the shapes
  * are in docs/canvas-api.md.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { i18n } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
 import { authToken } from "@/lib/gameApi";
@@ -156,7 +157,7 @@ export function dayWords(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (!Number.isFinite(d.getTime())) return "";
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return d.toLocaleDateString(displayLocale("en-GB"), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 }
 
 /** What the export panel says about the last export. */

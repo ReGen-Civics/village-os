@@ -12,6 +12,7 @@
  * meaning is unwritten says so (C4). Cash shows only when there is some, never
  * as a zero (II.13).
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { wholeMoney, type PayeeSuggestion } from "@shared/valuationEngine";
@@ -34,7 +35,11 @@ export default function ValuationReceipt({
   const s = suggestion;
   const money = (m: number) => wholeMoney(m, currency);
   const paid = s.paidAs
-    .map((p) => (p.token === "cash" ? `${money(p.amount)} cash` : `${p.amount.toLocaleString("en")} ${tokenName(p.token)}${p.owed ? " (owed)" : ""}`))
+    .map((p) => {
+      if (p.token === "cash") { const amount = money(p.amount); return t({ message: `${amount} cash`, context: "valuation receipt, what a payee is paid as, an amount in cash" }); }
+      const amount = p.amount.toLocaleString(displayLocale("en")); const token = tokenName(p.token);
+      return p.owed ? t({ message: `${amount} ${token} (owed)`, context: "valuation receipt, what a payee is paid as, a token amount still owed" }) : `${amount} ${token}`;
+    })
     .join(", ");
 
   return (

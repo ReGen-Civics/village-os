@@ -53,6 +53,7 @@ import CircleGlyph from "@/components/geneKeys/CircleGlyph";
 import type { Filters, PowerData, PowerSeat, Selection } from "./types";
 import { anyFilterOn, seatPassesFilters } from "./types";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 
 /** Faces stop drawing outside the focus past this many seats (spec 13). */
 const AVATAR_SEAT_CAP = 400;
@@ -260,12 +261,15 @@ export default function PowerMap({
 
   // The live region (spec 11): say where we are now, and what is here.
   const announcement = useMemo(() => {
-    if (!focusId) return "The whole village";
+    if (!focusId) return t({ message: "The whole village", context: "map live region, when no circle is entered" });
     const c = byId.get(focusId);
     const seats = data.roles.filter((r) => r.circleId === focusId);
     const open = seats.filter((r) => r.vacant).length;
-    return `Now inside ${c?.name ?? focusId}, ${seats.length} role${seats.length === 1 ? "" : "s"}${open ? `, ${open} open` : ""}`;
-  }, [focusId, byId, data.roles]);
+    const inside = c?.name ?? focusId;
+    return open
+      ? t({ message: `Now inside ${inside}, ${plural(seats.length, { one: "# role", other: "# roles" })}, ${open} open`, context: "map live region, a circle entered, with openings" })
+      : t({ message: `Now inside ${inside}, ${plural(seats.length, { one: "# role", other: "# roles" })}`, context: "map live region, a circle entered" });
+  }, [focusId, byId, data.roles, t]);
 
   // Arrow keys walk siblings (spec 11): the circles sharing a parent.
   const siblingsOf = (id: string): string[] =>
@@ -846,7 +850,7 @@ export default function PowerMap({
               className="cursor-pointer focus:outline-none"
               role="button"
               tabIndex={0}
-              aria-label={`${seat?.name ?? rp.id}, a village-wide role, ${words}. Press Enter to open it`}
+              aria-label={t({ message: `${seat?.name ?? rp.id}, a village-wide role, ${words}. Press Enter to open it`, context: "map, a village-wide role read aloud" })}
               onClick={(e: ReactMouseEvent) => {
                 e.stopPropagation();
                 onSelect({ kind: "role", id: rp.id });

@@ -37,6 +37,7 @@ import { useVillageName } from "@/hooks/useVillageName";
 import { sceneSummary } from "@shared/mapScene";
 import { MASTERPLAN_ACCEPT, MASTERPLAN_TYPES, type MasterplanRecord } from "@shared/mapFromMasterplan";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 
 /** What is waiting for review, counted the way the map's own offer counts it. */
 export interface WaitingDraft {
@@ -93,7 +94,6 @@ export function useMapSlate(): Slate {
   return slate;
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const sizeOf = (bytes: number) =>
   bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
@@ -110,6 +110,7 @@ const PRIMARY =
  * its pixels, and a smaller picture is a smaller village.
  */
 export function MasterplanCard() {
+  const { t } = useLingui();
   const [plan, setPlan] = useState<MasterplanRecord | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -140,18 +141,18 @@ export function MasterplanCard() {
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) {
-        setNote(body?.error || "The plan was not kept. Try the file again.");
+        setNote(body?.error || t({ message: "The plan was not kept. Try the file again.", context: "map masterplan card, upload refused" }));
       } else {
         setPlan(body?.masterplan ?? null);
-        setNote("Kept. Your agent reads this one from now on.");
+        setNote(t({ message: "Kept. Your agent reads this one from now on.", context: "map masterplan card, upload saved" }));
       }
     } catch {
-      setNote("The village could not be reached. The plan was not kept.");
+      setNote(t({ message: "The village could not be reached. The plan was not kept.", context: "map masterplan card, upload failed to connect" }));
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
     }
-  }, []);
+  }, [t]);
 
   const removePlan = useCallback(async () => {
     setBusy(true);
@@ -159,13 +160,13 @@ export function MasterplanCard() {
     try {
       const res = await gameFetch("/api/map/masterplan", { method: "DELETE" });
       if (res.ok) setPlan(null);
-      else setNote("The plan could not be removed. Try again.");
+      else setNote(t({ message: "The plan could not be removed. Try again.", context: "map masterplan card, remove refused" }));
     } catch {
-      setNote("The village could not be reached.");
+      setNote(t({ message: "The village could not be reached.", context: "map masterplan card, remove failed to connect" }));
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [t]);
 
   return (
     <div className="space-y-3">
@@ -176,14 +177,14 @@ export function MasterplanCard() {
             {plan.originalName || plan.filename}
           </a>
           <span className="text-muted-foreground">
-            {plan.kind === "pdf" ? "PDF" : plan.width && plan.height ? `picture, ${plan.width} by ${plan.height}` : "picture"}, {sizeOf(plan.bytes)}
+            {plan.kind === "pdf" ? t({ message: "PDF", context: "masterplan card, kind of the uploaded file" }) : plan.width && plan.height ? t({ message: `picture, ${plan.width} by ${plan.height}`, context: "masterplan card, kind and pixel size of the uploaded picture" }) : t({ message: "picture", context: "masterplan card, kind of the uploaded file" })}, {sizeOf(plan.bytes)}
           </span>
         </div>
       )}
       <div className="flex flex-wrap gap-2">
         <label className={`${BUTTON} cursor-pointer`}>
           <FileUp className="w-4 h-4 shrink-0" aria-hidden="true" />
-          {busy ? "Working..." : plan ? "Replace the masterplan" : "Upload your masterplan"}
+          {busy ? t({ message: "Working...", context: "map masterplan card, upload button while busy" }) : plan ? t({ message: "Replace the masterplan", context: "map masterplan card, upload button" }) : t({ message: "Upload your masterplan", context: "map masterplan card, upload button" })}
           <input
             ref={input}
             type="file"
@@ -278,14 +279,13 @@ export default function BlankSlate({ slate, onOpenBoard, onLeave }: {
               to your agent with the village map skill. It reads your masterplan and the method this map was first
               made by, and sends a draft. It cannot publish anything.
             </Trans></p>
-            <Link href="/profile/settings#agents" className={BUTTON}><Trans context="MapSlate, Link">Set up your agent</Trans></Link>
+            <Link href="/nest" className={BUTTON}><Trans context="MapSlate, Link">Set up your agent</Trans></Link>
           </Step>
           <Step n={3} title={t({ message: "Review it on the map, then publish", context: "MapSlate, title" })} icon={<MapIcon className="w-5 h-5 shrink-0" aria-hidden="true" />}>
             {d ? (
               <p className="text-sm text-foreground mb-3">
-                <Trans context="MapSlate, p">A draft is waiting for you: {plural(d.buildings, "building")}, {plural(d.features, "feature")} and{" "}
-                {plural(d.flows, "flow")}, in {plural(d.changes, "change")}.
-              </Trans></p>
+                {t({ message: `A draft is waiting for you: ${plural(d.buildings, { one: "# building", other: "# buildings" })}, ${plural(d.features, { one: "# feature", other: "# features" })} and ${plural(d.flows, { one: "# flow", other: "# flows" })}, in ${plural(d.changes, { one: "# change", other: "# changes" })}.`, context: "MapSlate, p" })}
+              </p>
             ) : (
               <p className="text-sm text-muted-foreground mb-3">
                 <Trans context="MapSlate, p">A draft from your agent waits here for you. You can also draw the land yourself in build mode.
@@ -298,7 +298,7 @@ export default function BlankSlate({ slate, onOpenBoard, onLeave }: {
             )}
             <button type="button" onClick={onOpenBoard} className={PRIMARY}>
               <MapIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
-              {d ? "Review the draft on the map" : "Open the map to draw it"}
+              {d ? t({ message: "Review the draft on the map", context: "map blank slate, button when a draft is waiting" }) : t({ message: "Open the map to draw it", context: "map blank slate, button when no draft is waiting" })}
             </button>
           </Step>
         </ol>

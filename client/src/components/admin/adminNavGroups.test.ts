@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { navGroups } from "./adminNavGroups";
 import { LEFT_ADMIN, MOVED_TABS } from "./adminTabAliases";
 import { TAB_MODULE, TAB_MODULES, filterNavByModules, tabModules } from "@/lib/adminNav";
+import { i18n } from "@lingui/core";
+i18n.load("en", {});
+i18n.activate("en"); // navGroups() and the admin helpers say their words through Lingui
 
 /**
  * The tab registry, tested against the real thing for the first time.

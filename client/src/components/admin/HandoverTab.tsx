@@ -32,6 +32,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
 import { ChevronDown } from "lucide-react";
 import { POWER_FAMILIES, POWER_FAMILY } from "@shared/powerBoard";
 import { usePhoneWidth } from "@/components/calendar/CalendarNotes";
@@ -74,7 +76,7 @@ function nobodyHolds(role: { holderCount?: unknown } | null | undefined): boolea
 }
 
 const emptyRoleWarning = (roleName: string) =>
-  `Nobody holds ${roleName} yet. The power waits there until someone is appointed.`;
+  i18n._(msg({ message: `Nobody holds ${roleName} yet. The power waits there until someone is appointed.`, context: "handover, warning that nobody holds the group a power is being given to" }));
 
 /**
  * THE HANDOVER (0098): what this village looks after, and how a power moves.
@@ -141,11 +143,16 @@ export default function HandoverTab({ password }: { password: string }) {
          */
         const esc: Array<{ capability: string; consequence: string }> = d.escalations ?? [];
         const one = esc.length === 1;
+        const roleName = role.name;
         const question = [
-          `No other power group in the village carries ${one ? "this power" : "these powers"}, so ${role.name} would be the first.`,
-          esc.map((e) => `Anyone in it could ${e.consequence}.`).join("\n"),
+          one
+            ? t({ message: `No other power group in the village carries this power, so ${roleName} would be the first.`, context: "handover, confirm before a power escalates: one power" })
+            : t({ message: `No other power group in the village carries these powers, so ${roleName} would be the first.`, context: "handover, confirm before a power escalates: several powers" }),
+          esc.map((e) => { const consequence = e.consequence; return t({ message: `Anyone in it could ${consequence}.`, context: "handover, confirm before a power escalates: what anyone in the group could do" }); }).join("\n"),
           nobodyHolds(role) ? emptyRoleWarning(role.name) : "",
-          `OK gives ${role.name} ${one ? "the power" : "all of them"}. Cancel leaves the group as it is.`,
+          one
+            ? t({ message: `OK gives ${roleName} the power. Cancel leaves the group as it is.`, context: "handover, confirm before a power escalates: what the two buttons do, one power" })
+            : t({ message: `OK gives ${roleName} all of them. Cancel leaves the group as it is.`, context: "handover, confirm before a power escalates: what the two buttons do, several powers" }),
         ].filter(Boolean).join("\n\n");
         if (!window.confirm(question)) { setBusy(""); return; }
         res = await fetch(`${API_BASE}/admin/roles/${roleId}/capabilities`, {
@@ -158,10 +165,10 @@ export default function HandoverTab({ password }: { password: string }) {
         });
         d = await res.json();
       }
-      if (!res.ok) throw new Error(refusal(d, "The change did not go through"));
-      toast.success(`${role.name} carries it now`);
+      if (!res.ok) throw new Error(refusal(d, t({ message: "The change did not go through", context: "handover, reason a power change was refused" })));
+      toast.success(t({ message: `${role.name} carries it now`, context: "handover, toast after a power was given to a group" }));
       load();
-    } catch (e: any) { toast.error(e?.message || "The change did not go through"); }
+    } catch (e: any) { toast.error(e?.message || t({ message: "The change did not go through", context: "handover, toast when a power change threw" })); }
     setBusy("");
   };
 
@@ -176,10 +183,10 @@ export default function HandoverTab({ password }: { password: string }) {
         body: JSON.stringify({ roleId }),
       });
       const d = await res.json();
-      if (!res.ok) throw new Error(refusal(d, "The handover did not go through"));
+      if (!res.ok) throw new Error(refusal(d, t({ message: "The handover did not go through", context: "handover, reason a handover was refused" })));
       toast.success(t({ message: "The village holds it now", context: "HandoverTab, toast" }));
       load();
-    } catch (e: any) { toast.error(e?.message || "The handover did not go through"); }
+    } catch (e: any) { toast.error(e?.message || t({ message: "The handover did not go through", context: "handover, toast when a handover threw" })); }
     setBusy("");
   };
 
@@ -196,7 +203,7 @@ export default function HandoverTab({ password }: { password: string }) {
    */
   const takeBack = async (capability: string, glass = false) => {
     if (glass && !window.confirm(
-      "Reach past the village and take this power back? The village sees this on its own feed, with your name on it.",
+      t({ message: "Reach past the village and take this power back? The village sees this on its own feed, with your name on it.", context: "handover, confirm before taking a power back with the glass" }),
     )) return;
     setBusy(capability);
     try {
@@ -212,12 +219,12 @@ export default function HandoverTab({ password }: { password: string }) {
           setGlassFor(capability);
           return;
         }
-        throw new Error(refusal(d, "That did not go through"));
+        throw new Error(refusal(d, t({ message: "That did not go through", context: "handover, reason taking a power back was refused" })));
       }
       toast.success(t({ message: "Back with the admin panel", context: "HandoverTab, toast" }));
       setGlassFor("");
       load();
-    } catch (e: any) { toast.error(e?.message || "That did not go through"); }
+    } catch (e: any) { toast.error(e?.message || t({ message: "That did not go through", context: "handover, toast when taking a power back threw" })); }
     setBusy("");
   };
 
@@ -252,6 +259,7 @@ export default function HandoverTab({ password }: { password: string }) {
           <div className="space-y-3 px-3 pb-3 sm:px-5 sm:pb-5">
       {f.powers.map((p: any) => {
         const holdingRole = p.heldBy ? roles.find((r) => r.id === p.heldBy.roleId) : null;
+        const holderName = holdingRole?.name ?? p.heldBy?.roleName ?? p.heldBy?.roleId;
         const canHold = roles.filter((r) => !r.isExample && (r.capabilities ?? []).includes(p.capability));
         const chosen = picking[p.capability] ?? "";
         const chosenRole = chosen ? roles.find((r) => r.id === chosen) : null;
@@ -266,15 +274,15 @@ export default function HandoverTab({ password }: { password: string }) {
             {p.heldBy ? (
               <div className="mt-3 flex items-center justify-between gap-3 flex-wrap">
                 <p className="text-sm">
-                  <Trans context="HandoverTab, p">{holdingRole?.name ?? p.heldBy.roleName ?? p.heldBy.roleId} holds this.{" "}
-                  {p.heldBy.byBallot ? "The village voted it across." : "An admin handed it over."}</Trans>
+                  <Trans context="HandoverTab, p">{holderName} holds this.</Trans>{" "}
+                  {p.heldBy.byBallot ? <Trans context="handover, how a power came to its holder">The village voted it across.</Trans> : <Trans context="handover, how a power came to its holder">An admin handed it over.</Trans>}
                 </p>
                 <button
                   className="inline-flex min-h-11 items-center text-sm underline text-muted-foreground"
                   disabled={busy === p.capability}
                   onClick={() => takeBack(p.capability, glassFor === p.capability)}
                 >
-                  {glassFor === p.capability ? "Reach past the village and bring it back" : "Bring it back"}
+                  {glassFor === p.capability ? t({ message: "Reach past the village and bring it back", context: "handover, button that takes a power back with the glass" }) : t({ message: "Bring it back", context: "handover, button that takes a power back" })}
                 </button>
               </div>
             ) : !p.movable ? (
@@ -292,7 +300,7 @@ export default function HandoverTab({ password }: { password: string }) {
                     value={chosen}
                     onChange={(e) => setPicking((prev) => ({ ...prev, [p.capability]: e.target.value }))}
                   >
-                    <option value="">Choose a power group</option>
+                    <option value="">{t({ message: "Choose a power group", context: "handover, first option of the power group picker" })}</option>
                     {roles.filter((r) => !r.isExample).map((r) => (
                       <option key={r.id} value={r.id}>{r.name}</option>
                     ))}

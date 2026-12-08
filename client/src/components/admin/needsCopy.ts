@@ -16,6 +16,8 @@
  * a `.ts` file is a colour nobody checks. Every one of them lives in
  * `NeedsPieces.tsx`.
  */
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import {
   HUMAN_NEEDS,
   NEED_DEPTHS,
@@ -106,12 +108,12 @@ export type Drafts = Record<string, NeedDraft>;
 
 /** The five screens before the summary, in the order the ceremony asks them. */
 export const SCREENS = [
-  { n: 1, title: "What this village is for" },
-  { n: 2, title: "How far, on each" },
-  { n: 3, title: "For how many" },
-  { n: 4, title: "How much of each person's needs" },
-  { n: 5, title: "What meets them" },
-  { n: 6, title: "The whole of it" },
+  { n: 1, title: msg({ message: "What this village is for", context: "needs setup, title of screen 1" }) },
+  { n: 2, title: msg({ message: "How far, on each", context: "needs setup, title of screen 2" }) },
+  { n: 3, title: msg({ message: "For how many", context: "needs setup, title of screen 3" }) },
+  { n: 4, title: msg({ message: "How much of each person's needs", context: "needs setup, title of screen 4" }) },
+  { n: 5, title: msg({ message: "What meets them", context: "needs setup, title of screen 5" }) },
+  { n: 6, title: msg({ message: "The whole of it", context: "needs setup, title of screen 6" }) },
 ] as const;
 
 /**
@@ -126,11 +128,11 @@ export const SCREENS = [
  * the sentences are this platform's reading of them.
  */
 export function rungMeaning(depth: NeedDepth, label: string): string {
-  if (depth === "deprived") return `${label} goes unmet here, and this village is not taking that on.`;
-  if (depth === "unmet") return `This village sees that ${label} is short and has not built for it yet.`;
-  if (depth === "alive") return `${label} is alive here, and no member can count on it.`;
-  if (depth === "satisfied") return `A member can count on this village for ${label}.`;
-  return `People come here for ${label}, and it is one of the reasons this village exists.`;
+  if (depth === "deprived") return i18n._(msg({ message: `${label} goes unmet here, and this village is not taking that on.`, context: "needs setup, what the lowest rung means for one need" }));
+  if (depth === "unmet") return i18n._(msg({ message: `This village sees that ${label} is short and has not built for it yet.`, context: "needs setup, what the second rung means for one need" }));
+  if (depth === "alive") return i18n._(msg({ message: `${label} is alive here, and no member can count on it.`, context: "needs setup, what the third rung means for one need" }));
+  if (depth === "satisfied") return i18n._(msg({ message: `A member can count on this village for ${label}.`, context: "needs setup, what the fourth rung means for one need" }));
+  return i18n._(msg({ message: `People come here for ${label}, and it is one of the reasons this village exists.`, context: "needs setup, what the top rung means for one need" }));
 }
 
 /** The depth half of the summary sentence. */
@@ -140,8 +142,10 @@ export function depthPhrase(rows: ScopeRow[]): string {
   const indexes = live.map((r) => NEED_DEPTHS.indexOf(r.depthTarget));
   const low = Math.min(...indexes);
   const high = Math.max(...indexes);
-  if (low === high) return `at ${NEED_DEPTH_LABELS[NEED_DEPTHS[low]]} or better`;
-  return `at targets from ${NEED_DEPTH_LABELS[NEED_DEPTHS[low]]} to ${NEED_DEPTH_LABELS[NEED_DEPTHS[high]]}`;
+  const lowWord = NEED_DEPTH_LABELS[NEED_DEPTHS[low]];
+  const highWord = NEED_DEPTH_LABELS[NEED_DEPTHS[high]];
+  if (low === high) return i18n._(msg({ message: `at ${lowWord} or better`, context: "needs setup, summary sentence: every need aims at one depth" }));
+  return i18n._(msg({ message: `at targets from ${lowWord} to ${highWord}`, context: "needs setup, summary sentence: the needs aim at different depths" }));
 }
 
 /** The breadth half of the summary sentence. */
@@ -151,8 +155,12 @@ export function breadthPhrase(rows: ScopeRow[]): string {
   const pcts = live.map((r) => r.breadthTargetPct);
   const low = Math.min(...pcts);
   const high = Math.max(...pcts);
-  if (low === high) return low === 100 ? "for all of its members" : `for ${low} percent of its members`;
-  return `for between ${low} and ${high} percent of its members, need by need`;
+  if (low === high) {
+    return low === 100
+      ? i18n._(msg({ message: "for all of its members", context: "needs setup, summary sentence: every need aims at every member" }))
+      : i18n._(msg({ message: `for ${low} percent of its members`, context: "needs setup, summary sentence: every need aims at one share of the members" }));
+  }
+  return i18n._(msg({ message: `for between ${low} and ${high} percent of its members, need by need`, context: "needs setup, summary sentence: the needs aim at different shares of the members" }));
 }
 
 /**
@@ -172,23 +180,30 @@ export function totalitySentence(rows: ScopeRow[], answered: boolean): string {
   const live = rows.filter((r) => r.active);
   if (live.length === 0) {
     return answered
-      ? "This village has taken on none of the needs on its list. Everything it named has been retired."
-      : "This village has not said which needs it is taking on.";
+      ? i18n._(msg({ message: "This village has taken on none of the needs on its list. Everything it named has been retired.", context: "needs setup, summary sentence when every need was retired" }))
+      : i18n._(msg({ message: "This village has not said which needs it is taking on.", context: "needs setup, summary sentence before the village has answered" }));
   }
   const total = HUMAN_NEEDS.length + rows.filter((r) => r.isCustom).length;
-  return `This village aims to meet ${live.length} of the ${total} needs, ${depthPhrase(rows)}, ${breadthPhrase(rows)}.`;
+  const count = live.length;
+  const depth = depthPhrase(rows);
+  const breadth = breadthPhrase(rows);
+  return i18n._(msg({ message: `This village aims to meet ${count} of the ${total} needs, ${depth}, ${breadth}.`, context: "needs setup, the summary sentence a founder reads aloud" }));
 }
 
 /** One line per need in scope, for the summary a founder reads aloud. */
 export function needSentence(row: ScopeRow): string {
   const depth = NEED_DEPTH_LABELS[row.depthTarget];
-  const who = row.breadthTargetPct === 100 ? "every member" : `${row.breadthTargetPct} percent of members`;
-  return `${row.label}, at ${depth} or better, for ${who}.`;
+  const pct = row.breadthTargetPct;
+  const who = pct === 100
+    ? i18n._(msg({ message: "every member", context: "needs setup, one need's line: the share of members, all of them" }))
+    : i18n._(msg({ message: `${pct} percent of members`, context: "needs setup, one need's line: the share of members, a percentage" }));
+  const label = row.label;
+  return i18n._(msg({ message: `${label}, at ${depth} or better, for ${who}.`, context: "needs setup, one line per need in the summary" }));
 }
 
 /** What screen 5 says about a need with nothing tagged to it. */
 export function uncoveredSentence(label: string): string {
-  return `Nothing in this village meets ${label} yet. A quest or a role tagged to it will show here.`;
+  return i18n._(msg({ message: `Nothing in this village meets ${label} yet. A quest or a role tagged to it will show here.`, context: "needs setup, a need with nothing tagged to it" }));
 }
 
 /**
@@ -201,31 +216,38 @@ export function uncoveredSentence(label: string): string {
  * payload; a founder reading this row wants what meets the need.
  */
 export function coveredSentence(row: CoverageRow): string {
-  const say = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const parts: string[] = [];
-  if (row.counts.quest) parts.push(say(row.counts.quest, "quest", "quests"));
-  if (row.counts.role) parts.push(say(row.counts.role, "role", "roles"));
-  if (row.counts.sink) parts.push(say(row.counts.sink, "place to spend", "places to spend"));
-  if (row.counts.stay) parts.push(say(row.counts.stay, "stay", "stays"));
-  if (row.counts.event) parts.push(say(row.counts.event, "event", "events"));
-  if (row.counts.place) parts.push(say(row.counts.place, "place on the map", "places on the map"));
+  const { quest, role, sink, stay, event, place } = row.counts;
+  if (quest) parts.push(i18n._(msg({ message: plural(quest, { one: "# quest", other: "# quests" }), context: "needs setup, what meets a need: how many quests" })));
+  if (role) parts.push(i18n._(msg({ message: plural(role, { one: "# role", other: "# roles" }), context: "needs setup, what meets a need: how many roles" })));
+  if (sink) parts.push(i18n._(msg({ message: plural(sink, { one: "# place to spend", other: "# places to spend" }), context: "needs setup, what meets a need: how many places to spend" })));
+  if (stay) parts.push(i18n._(msg({ message: plural(stay, { one: "# stay", other: "# stays" }), context: "needs setup, what meets a need: how many stays" })));
+  if (event) parts.push(i18n._(msg({ message: plural(event, { one: "# event", other: "# events" }), context: "needs setup, what meets a need: how many events" })));
+  if (place) parts.push(i18n._(msg({ message: plural(place, { one: "# place on the map", other: "# places on the map" }), context: "needs setup, what meets a need: how many places on the map" })));
   // `uncovered` is false whenever this is called, so `parts` cannot be empty in
   // practice. It is guarded anyway: the alternative is the string "undefined"
   // on a founder's screen if a future payload ever counts a kind this list does
   // not know about.
   if (parts.length === 0) return uncoveredSentence(row.label);
-  const list =
-    parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
-  const verb = row.total === 1 ? "is" : "are";
-  return `${list} ${verb} tagged to ${row.label}.`;
+  const front = parts.slice(0, -1).join(", ");
+  const last = parts[parts.length - 1];
+  const list = parts.length === 1 ? parts[0] : i18n._(msg({ message: `${front} and ${last}`, context: "needs setup, what meets a need: the kinds joined into a list" }));
+  const label = row.label;
+  return row.total === 1
+    ? i18n._(msg({ message: `${list} is tagged to ${label}.`, context: "needs setup, what meets a need: one thing is tagged" }))
+    : i18n._(msg({ message: `${list} are tagged to ${label}.`, context: "needs setup, what meets a need: several things are tagged" }));
 }
 
 /** R18 in one line: roles needed, of roles filled, for one need. */
 export function seatSentence(row: SeatingRow): string {
   if (row.seatsNeeded === 0) {
-    return `No role is tagged to ${row.label}, so there is no role count to give for it.`;
+    const label = row.label;
+    return i18n._(msg({ message: `No role is tagged to ${label}, so there is no role count to give for it.`, context: "needs setup, the role line for a need with no role tagged" }));
   }
-  return `${row.seatsFilled} of the ${row.seatsNeeded} roles tagged to ${row.label} are held.`;
+  const { label } = row;
+  const held = row.seatsFilled;
+  const tagged = row.seatsNeeded;
+  return i18n._(msg({ message: `${held} of the ${tagged} roles tagged to ${label} are held.`, context: "needs setup, the role line: how many tagged roles are held" }));
 }
 
 /**
@@ -251,15 +273,18 @@ export function seatLineWorthSaying(row: SeatingRow): boolean {
  */
 export function stepSummaryLine(summary: ScopeSummary | null): string {
   if (summary === null) {
-    return "The needs scope has not been read back yet, so this step says nothing about it either way.";
+    return i18n._(msg({ message: "The needs scope has not been read back yet, so this step says nothing about it either way.", context: "setup wizard, needs step line when the scope could not be read" }));
   }
   if (summary.adopted === 0) {
     return summary.answered
-      ? "Everything this village took on has since been retired, so nothing is in scope."
-      : "Nothing is in scope yet. The first screen is where a village says what it is for.";
+      ? i18n._(msg({ message: "Everything this village took on has since been retired, so nothing is in scope.", context: "setup wizard, needs step line when every need was retired" }))
+      : i18n._(msg({ message: "Nothing is in scope yet. The first screen is where a village says what it is for.", context: "setup wizard, needs step line before any need was taken on" }));
   }
-  const needs = `${summary.adopted} need${summary.adopted === 1 ? "" : "s"} in scope`;
-  return summary.retired > 0 ? `${needs}, and ${summary.retired} retired.` : `${needs}.`;
+  const needs = i18n._(msg({ message: plural(summary.adopted, { one: "# need in scope", other: "# needs in scope" }), context: "setup wizard, needs step line: how many needs are in scope" }));
+  const retired = summary.retired;
+  return retired > 0
+    ? i18n._(msg({ message: `${needs}, and ${retired} retired.`, context: "setup wizard, needs step line: needs in scope and how many are retired" }))
+    : i18n._(msg({ message: `${needs}.`, context: "setup wizard, needs step line: needs in scope, none retired" }));
 }
 
 /* -------------------------------------------------------------------------- *

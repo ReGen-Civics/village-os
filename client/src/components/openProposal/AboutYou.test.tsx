@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
 import { cleanup, render, screen } from "@testing-library/react";
 import { ABOUT_WORDS, CHECK_WORDS, CHECK_WORDS_ALWAYS, checkConsentVersion } from "@shared/proposalAbout";
 import { AboutYouView, ReferencesBlock, EMPTY_ABOUT_YOU, aboutYouBody, aboutYouOf, aboutYouProblem, consentRequired } from "./AboutYou";
@@ -18,6 +19,8 @@ afterEach(cleanup);
 
 const REF = { name: "Ines Vargas", how: "We built a fence", contact: "ines@example.org" };
 const REF2 = { name: "Tomas Rey", how: "My neighbour", contact: "tomas@example.org" };
+
+i18n.loadAndActivate({ locale: "en", messages: {} });
 
 describe("the deciders' view", () => {
   it("shows the facts, the references, the check line and the consent day", () => {

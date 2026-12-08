@@ -9,7 +9,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { ROOM_COPY, SESSION_REFUSALS, sessionUrl } from "@shared/sessions";
+import { HERE_EVERY_MS, PRESENT_WINDOW_MS, ROOM_COPY, SESSION_REFUSALS, sessionUrl } from "@shared/sessions";
 import { json, makeView, record, type Call } from "./__tests__/roomFixture";
 
 const toastError = vi.fn();
@@ -239,7 +239,7 @@ describe("the room's poll", () => {
 });
 
 describe("presence", () => {
-  it("says it is here at once and on every beat while joined and visible", async () => {
+  it("says it is here at once and on every beat while joined", async () => {
     answer = (c) => (c.method === "POST" ? json({ ok: true }) : json(makeView()));
     renderHook(() => useSessionRoom(7, { pollMs: 60_000, hereMs: HERE }));
     await settle();
@@ -247,9 +247,45 @@ describe("presence", () => {
     expect(here()).toBe(1);
     await settle(HERE);
     expect(here()).toBe(2);
+  });
+
+  // The lead, 7 Dec 2026: people who had joined read as away, and the card
+  // reading left them out, until they did something. They had the call in front
+  // and the room in a tab behind it. Someone who joined with the page open is here.
+  it("keeps saying it is here while the tab is hidden behind the call", async () => {
+    answer = (c) => (c.method === "POST" ? json({ ok: true }) : json(makeView()));
+    renderHook(() => useSessionRoom(7, { pollMs: 60_000, hereMs: HERE }));
+    await settle();
+    const here = () => calls.filter((c) => c.url === "/api/sessions/7/here").length;
+    expect(here()).toBe(1);
     visibility = "hidden";
-    await settle(HERE * 2);
-    expect(here()).toBe(2);
+    await settle(HERE * 3);
+    expect(here()).toBe(4);
+  });
+
+  // The lead, 7 Dec 2026: a 15 minute window, and leaving says so at once.
+  it("says it has left when the page closes, and when the room's page goes away inside the app", async () => {
+    answer = (c) => (c.method === "POST" ? json({ ok: true }) : json(makeView()));
+    const { unmount } = renderHook(() => useSessionRoom(7, { pollMs: 60_000, hereMs: HERE }));
+    await settle();
+    const left = () => calls.filter((c) => c.url === "/api/sessions/7/leave" && c.method === "POST").length;
+    expect(left()).toBe(0);
+    // A page put in the back-forward cache may come back, so it has not left.
+    window.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: true }));
+    await settle();
+    expect(left()).toBe(0);
+    window.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: false }));
+    await settle();
+    expect(left()).toBe(1);
+    unmount();
+    await settle();
+    expect(left()).toBe(2);
+  });
+
+  it("a hidden tab's slowest beat still falls inside the presence window", () => {
+    // A browser may hold a hidden tab's timers to one beat a minute.
+    expect(PRESENT_WINDOW_MS).toBeGreaterThan(60_000 + HERE_EVERY_MS);
+    expect(PRESENT_WINDOW_MS).toBe(15 * 60_000);
   });
 
   it("says nothing for someone who has not joined", async () => {

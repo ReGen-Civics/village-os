@@ -11,6 +11,7 @@
 import DidView from "./DidView";
 import EachAgentView from "./EachAgentView";
 import MayView from "./MayView";
+import { useAgentWords } from "./agentWords";
 
 /** The section's views, as their addresses name them. */
 export const AGENT_VIEW_KEYS = ["did", "agents", "may"] as const;
@@ -27,7 +28,21 @@ export interface AgentsSectionProps {
   onOpenView: (view: string, params?: Readonly<Record<string, string>>) => void;
 }
 
-export default function AgentsSection({ view, params, token, onOpenView }: AgentsSectionProps) {
+/**
+ * The button up top on every view (the lead, 7 Dec 2026: "an obvious button up top to 'make your token'"). It opens the
+ * members' Nest at /nest, where every member, an admin among them, makes their own token: the admin views read
+ * every agent, and a person's own token is made where everybody's is.
+ */
+function MakeYourToken() {
+  const w = useAgentWords();
+  return (
+    <div className="kit-acts" data-nest-make-token="">
+      <a className="kit-press" href="/nest#make-your-token">{w.makeYourToken}</a>
+    </div>
+  );
+}
+
+function TheView({ view, params, token, onOpenView }: AgentsSectionProps) {
   switch (agentView(view)) {
     case "agents":
       return <EachAgentView token={token} onOpenView={onOpenView} />;
@@ -36,4 +51,13 @@ export default function AgentsSection({ view, params, token, onOpenView }: Agent
     default:
       return <DidView token={token} params={params} onOpenView={onOpenView} />;
   }
+}
+
+export default function AgentsSection(props: AgentsSectionProps) {
+  return (
+    <>
+      <MakeYourToken />
+      <TheView {...props} />
+    </>
+  );
 }

@@ -149,7 +149,7 @@ export default function SeatAction({
     })
       .then(async (r) => {
         const d = await r.json();
-        if (!r.ok) throw new Error(d.message ?? d.error ?? "Could not send your application");
+        if (!r.ok) throw new Error(d.message ?? d.error ?? t({ message: "Could not send your application", context: "role card, error when raising a hand failed" }));
         setStatus(SHEET_WORDS.raised);
         setRaising(false);
         setNote("");
@@ -167,8 +167,8 @@ export default function SeatAction({
     })
       .then(async (r) => {
         const d = await r.json();
-        if (!r.ok) throw new Error(d.message ?? d.error ?? "Could not send");
-        setStatus("Sent. They'll get an email they can reply to directly.");
+        if (!r.ok) throw new Error(d.message ?? d.error ?? t({ message: "Could not send", context: "role card, error when a message to a holder failed" }));
+        setStatus(t({ message: "Sent. They'll get an email they can reply to directly.", context: "role card, status after a message to a holder was sent" }));
         setComposing(false);
         setMessage("");
       })

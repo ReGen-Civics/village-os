@@ -9,10 +9,13 @@
  *     does to it;
  *   - a page with no switch of its own (the homepage) shows none.
  */
+import { i18n } from "@lingui/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import PagesEditor from "./PagesEditor";
 import { PAGE_SWITCH_WORDS } from "./PageSwitches";
+
+i18n.loadAndActivate({ locale: "en", messages: {} });
 
 type Write = { path: string; body: any };
 let writes: Write[];
@@ -63,14 +66,14 @@ describe("Show this page", () => {
     await openPage("housing");
     const box = (await screen.findByLabelText("Show this page")) as HTMLInputElement;
     expect(box.checked).toBe(true);
-    expect(screen.getByText(new RegExp(PAGE_SWITCH_WORDS.on))).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(i18n._(PAGE_SWITCH_WORDS.on)))).toBeInTheDocument();
 
     fireEvent.click(box);
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0].body).toEqual({ pages: { "/housing": false } });
     await waitFor(() => expect((screen.getByLabelText("Show this page") as HTMLInputElement).checked).toBe(false));
-    expect(screen.getByText(new RegExp(PAGE_SWITCH_WORDS.off))).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(i18n._(PAGE_SWITCH_WORDS.off)))).toBeInTheDocument();
     // The master switch did not move.
     expect(screen.getByText("Your story pages are showing")).toBeInTheDocument();
   });
@@ -88,7 +91,7 @@ describe("Show this page", () => {
     render(<PagesEditor password="pw" />);
     await screen.findByText("Your story pages are hidden");
     fireEvent.change(screen.getByLabelText("Page"), { target: { value: "visit" } });
-    expect(await screen.findByText(new RegExp(PAGE_SWITCH_WORDS.allHidden))).toBeInTheDocument();
+    expect(await screen.findByText(new RegExp(i18n._(PAGE_SWITCH_WORDS.allHidden)))).toBeInTheDocument();
   });
 
   it("shows the server's refusal beside the switch, and leaves it where it was", async () => {

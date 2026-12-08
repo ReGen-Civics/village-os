@@ -32,6 +32,7 @@ import ConsentCard from "./ConsentCard";
 import { dryRunTurnOn, proposeTurnOn, proposalHref, switchInOrder, type DryRun } from "./switchModules";
 import { alsoNeedsLine, joinNames, turnOnPlan, type LibraryViewer, type PlanModule } from "@shared/moduleSwitch";
 import type { ModuleLifecycle } from "@shared/modules";
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { MenuChoice } from "@shared/moduleMenu";
 import { saveMenuChoices } from "@/lib/moduleMenuApi";
@@ -87,6 +88,8 @@ export default function TurnOnAction({
   const first = all.find((m) => m.id === ids[0]);
   const needs = ids.length === 1 && first ? alsoNeedsLine(first, plan) : null;
   const names = plan.map((m) => m.name);
+  const joined = joinNames(names);
+  const fundsList = joinNames(funds.map((m) => m.name));
   // The modules this turns on from off: each brings its menu entry, named and placed before the press.
   const arriving = plan.filter((m) => (m.lifecycle ?? "off") === "off").map((m) => m.id);
   const priced = (plan as Array<PlanModule & { priceLine?: string | null }>).filter(
@@ -114,10 +117,11 @@ export default function TurnOnAction({
       setError(`${out.refused.name}: ${out.refused.message}`);
       return;
     }
-    toast.success(to === "preview" ? `${joinNames(names)} on, in preview` : `${joinNames(names)} on for members`);
+    toast.success(to === "preview"
+      ? t({ message: `${joined} on, in preview`, context: "TurnOnAction: toast after turning modules on in preview" })
+      : t({ message: `${joined} on for members`, context: "TurnOnAction: toast after turning modules on for members" }));
     // Then its menu name and place, the way the menu saves (lib/moduleMenuApi.ts). Kept as they were, nothing is written.
     if (menuChoices.length) {
-      const joined = joinNames(names);
       const saved = await saveMenuChoices(menuChoices, t({ message: `Menu name and place for ${joined}`, context: "TurnOnAction: the proposal's summary for a menu name and place" }));
       if (!saved.ok) {
         const why = saved.message;
@@ -160,7 +164,7 @@ export default function TurnOnAction({
     return (
       <ConsentCard
         names={funds.map((m) => m.name)}
-        action={direct ? "Turn on" : "Send the proposal"}
+        action={direct ? t({ message: "Turn on", context: "TurnOnAction, consent card confirm button when turning on" }) : t({ message: "Send the proposal", context: "TurnOnAction, consent card confirm button when proposing" })}
         busy={busy}
         onConfirm={direct ? turnOn : propose}
         onCancel={() => setAskConsent(false)}
@@ -180,7 +184,7 @@ export default function TurnOnAction({
               onChange={(e) => setWithExamples(e.target.checked)}
               className="w-5 h-5 accent-teal-deep"
             />
-            Start with example content
+            <Trans context="TurnOnAction, example content checkbox">Start with example content</Trans>
           </label>
         )}
         {arriving.length > 0 && (
@@ -189,7 +193,7 @@ export default function TurnOnAction({
           </Suspense>
         )}
         <button type="button" disabled={busy || !menuAllowed} onClick={press(turnOn)} className={BUTTON}>
-          {busy ? "Turning on…" : plan.length > 1 ? `Turn on ${label ?? `all ${plan.length}`}` : "Turn on"}
+          {busy ? t({ message: "Turning on…", context: "TurnOnAction, turn-on button while working" }) : plan.length > 1 ? (label ? t({ message: `Turn on ${label}`, context: "TurnOnAction, turn-on button for a named group" }) : t({ message: `Turn on all ${plan.length}`, context: "TurnOnAction, turn-on button for every module in the plan" })) : t({ message: "Turn on", context: "TurnOnAction, turn-on button" })}
         </button>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       </div>
@@ -215,19 +219,19 @@ export default function TurnOnAction({
         >
           <p className="font-semibold text-foreground"><Trans context="TurnOnAction, p">Propose turning on {joinNames(names)}</Trans></p>
           <p className="text-sm text-muted-foreground">
-            <Trans context="TurnOnAction, p">The village votes on it. If the vote carries, {names.length > 1 ? "they come" : "it comes"} on.
-          </Trans></p>
+            {t({ message: plural(names.length, { one: "The village votes on it. If the vote carries, it comes on.", other: "The village votes on it. If the vote carries, they come on." }), context: "turn-on proposal form, what a yes vote does" })}
+          </p>
           <fieldset className="space-y-1">
             <legend className="text-sm font-medium text-foreground"><Trans context="TurnOnAction, legend">Who should see it</Trans></legend>
             {(["members", "public"] as const).map((v) => (
               <label key={v} className="flex items-center gap-2 text-sm min-h-[44px]">
                 <input type="radio" name="wide" checked={wide === v} onChange={() => setWide(v)} className="w-5 h-5 accent-teal-deep" />
-                {v === "members" ? "Signed-in members" : "Everyone, visitors too"}
+                {v === "members" ? t({ message: "Signed-in members", context: "TurnOnAction, who should see it, radio choice" }) : t({ message: "Everyone, visitors too", context: "TurnOnAction, who should see it, radio choice" })}
               </label>
             ))}
           </fieldset>
           <label className="block text-sm font-medium text-foreground">
-            Why the village should turn {names.length > 1 ? "these" : "it"} on
+            {names.length > 1 ? <Trans context="TurnOnAction, label for the reason box, several modules">Why the village should turn these on</Trans> : <Trans context="TurnOnAction, label for the reason box, one module">Why the village should turn it on</Trans>}
             <GrowingTextField
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -247,13 +251,13 @@ export default function TurnOnAction({
               {priced.map((m) => (
                 <p key={m.id}><Trans context="TurnOnAction, p">{m.name} costs {m.priceLine}.</Trans></p>
               ))}
-              {funds.length > 0 && <p>{joinNames(funds.map((m) => m.name))} touches money, so the village reads the funds conditions first.</p>}
+              {funds.length > 0 && <p><Trans context="TurnOnAction, p">{fundsList} touches money, so the village reads the funds conditions first.</Trans></p>}
               {dry.blocker ? <p className="text-red-700">{dry.blocker.sentence}</p> : <p>{dry.landing}</p>}
             </div>
           )}
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={busy || reason.trim().length < 10} className={BUTTON}>
-              {busy ? "Sending…" : "Send the proposal"}
+              {busy ? t({ message: "Sending…", context: "TurnOnAction, send button while working" }) : t({ message: "Send the proposal", context: "TurnOnAction, send button" })}
             </button>
             <button type="button" onClick={() => setOpen(false)} className={QUIET}>
               <Trans context="TurnOnAction, button">Not now

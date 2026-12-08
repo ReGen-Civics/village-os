@@ -19,6 +19,7 @@
  * circle's consent. Its own file because OrgChartTab carries one line for it.
  */
 import { useEffect, useState } from "react";
+import { useLingui } from "@lingui/react/macro";
 import { toast } from "sonner";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 import SaveBar, { type SaveResult } from "@/components/SaveBar";
@@ -27,52 +28,56 @@ import { docChangeCount } from "@/lib/unsavedChanges";
 // lazy pages share, and that regroups the first page's chunks (guard-boot-set).
 import type { OwnerKey } from "@shared/onboardingPath";
 
-const WORDS = {
-  heading: "Onboarding path",
-  intro:
-    "The path every newly seated holder sees on their profile: the first fourteen days as a strip of days, then any later phases as a list. Each step has a title, who it waits on, the day it is due (day 1 is the day the role starts), when it is done and, if you like, a link: a page of this site such as /training/steward, or an https address. Paths already opened keep the steps they opened with.",
-  on: "Switched on: new holders get this path. Tick only once the circle has consented.",
-  title: "Title on the profile",
-  owners: "Who holds each part",
-  ownersHint: "The name of the role, exactly as it reads on the org chart. Its holders tick the steps that wait on it.",
-  checkins: "Check-in days",
-  checkinsHint: "Days the holder files a short check-in, separated by commas (for example 14).",
-  phases: "Phases and steps",
-  phase: (n: number) => `Phase ${n}`,
-  phaseName: "Name",
-  fromDay: "From day",
-  toDay: "To day",
-  step: (n: number) => `Step ${n}`,
-  stepTitle: "Title",
-  owner: "Waits on",
-  dueDay: "Due by day",
-  doneWhen: "Done when",
-  linkLabel: "Link words (optional)",
-  linkHref: "Link address (optional)",
-  version: "Version of that document (optional, such as v2, 3 Dec 2026)",
-  addStep: "Add a step",
-  addPhase: "Add a phase",
-  removeStep: (n: number) => `Remove step ${n}`,
-  removePhase: (n: number) => `Remove phase ${n}`,
-  noPhases: "No phases yet, so new holders get the platform's three neutral steps. Add a phase to write your own.",
-  json: "The whole document (JSON), for each circle's own steps or to paste a seed",
-  label: "Onboarding path document (JSON)",
-  badJsonForm: "The document below is not valid JSON, so the form is paused until it reads again.",
-  notSaved: "The onboarding path did not save.",
-  badJson: "That is not valid JSON.",
-  failed: "The onboarding path did not load.",
-  ownerNames: {
-    holder: "The new holder",
-    buddy: "Their buddy",
-    onboarding: "Onboarding",
-    access: "Access",
-    memory: "Memory",
-    appointer: "Appointer",
-  } satisfies Record<OwnerKey, string>,
-} as const;
+/** Every word of the editor, said through `t`, so a language switch redraws it. A hook, read once at the top of the component. */
+function usePathEditorWords() {
+  const { t } = useLingui();
+  return {
+    heading: t({ message: "Onboarding path", context: "onboarding path editor, heading and the save bar's name for it" }),
+    intro: t({ message: "The path every newly seated holder sees on their profile: the first fourteen days as a strip of days, then any later phases as a list. Each step has a title, who it waits on, the day it is due (day 1 is the day the role starts), when it is done and, if you like, a link: a page of this site such as /training/steward, or an https address. Paths already opened keep the steps they opened with.", context: "onboarding path editor, the paragraph under the heading" }),
+    on: t({ message: "Switched on: new holders get this path. Tick only once the circle has consented.", context: "onboarding path editor, the switch that turns the path on" }),
+    title: t({ message: "Title on the profile", context: "onboarding path editor, field for the path's title on the profile" }),
+    owners: t({ message: "Who holds each part", context: "onboarding path editor, the group of role owners" }),
+    ownersHint: t({ message: "The name of the role, exactly as it reads on the org chart. Its holders tick the steps that wait on it.", context: "onboarding path editor, hint under who holds each part" }),
+    checkins: t({ message: "Check-in days", context: "onboarding path editor, field for check-in days" }),
+    checkinsHint: t({ message: "Days the holder files a short check-in, separated by commas (for example 14).", context: "onboarding path editor, hint under check-in days" }),
+    phases: t({ message: "Phases and steps", context: "onboarding path editor, the phases and steps section" }),
+    phaseName: t({ message: "Name", context: "onboarding path editor, a phase's name field" }),
+    fromDay: t({ message: "From day", context: "onboarding path editor, a phase's first day field" }),
+    toDay: t({ message: "To day", context: "onboarding path editor, a phase's last day field" }),
+    stepTitle: t({ message: "Title", context: "onboarding path editor, a step's title field" }),
+    owner: t({ message: "Waits on", context: "onboarding path editor, who a step waits on" }),
+    dueDay: t({ message: "Due by day", context: "onboarding path editor, a step's due day field" }),
+    doneWhen: t({ message: "Done when", context: "onboarding path editor, a step's done-when field" }),
+    linkLabel: t({ message: "Link words (optional)", context: "onboarding path editor, a step's link words field" }),
+    linkHref: t({ message: "Link address (optional)", context: "onboarding path editor, a step's link address field" }),
+    version: t({ message: "Version of that document (optional, such as v2, 3 Dec 2026)", context: "onboarding path editor, a step's document version field" }),
+    addStep: t({ message: "Add a step", context: "onboarding path editor, button that adds a step" }),
+    addPhase: t({ message: "Add a phase", context: "onboarding path editor, button that adds a phase" }),
+    noPhases: t({ message: "No phases yet, so new holders get the platform's three neutral steps. Add a phase to write your own.", context: "onboarding path editor, shown when the village has no phases" }),
+    json: t({ message: "The whole document (JSON), for each circle's own steps or to paste a seed", context: "onboarding path editor, the disclosure for the whole JSON document" }),
+    label: t({ message: "Onboarding path document (JSON)", context: "onboarding path editor, name of the JSON text box" }),
+    badJsonForm: t({ message: "The document below is not valid JSON, so the form is paused until it reads again.", context: "onboarding path editor, shown when the JSON box does not parse" }),
+    notSaved: t({ message: "The onboarding path did not save.", context: "onboarding path editor, a save that failed" }),
+    badJson: t({ message: "That is not valid JSON.", context: "onboarding path editor, a JSON error on save" }),
+    failed: t({ message: "The onboarding path did not load.", context: "onboarding path editor, a load that failed" }),
+    phase: (n: number) => t({ message: `Phase ${n}`, context: "onboarding path editor, a phase's heading" }),
+    step: (n: number) => t({ message: `Step ${n}`, context: "onboarding path editor, a step's heading" }),
+    removeStep: (n: number) => t({ message: `Remove step ${n}`, context: "onboarding path editor, button that removes a step" }),
+    removePhase: (n: number) => t({ message: `Remove phase ${n}`, context: "onboarding path editor, button that removes a phase" }),
+    ownerNames: {
+      holder: t({ message: "The new holder", context: "onboarding path editor, who a step waits on: the new holder" }),
+      buddy: t({ message: "Their buddy", context: "onboarding path editor, who a step waits on: their buddy" }),
+      onboarding: t({ message: "Onboarding", context: "onboarding path editor, who a step waits on: the role that holds onboarding" }),
+      access: t({ message: "Access", context: "onboarding path editor, who a step waits on: the role that holds access" }),
+      memory: t({ message: "Memory", context: "onboarding path editor, who a step waits on: the role that holds memory" }),
+      appointer: t({ message: "Appointer", context: "onboarding path editor, who a step waits on: the role that holds appointer" }),
+    } satisfies Record<OwnerKey, string>,
+  };
+}
 
-/** Every owner key, in the platform's order; `ownerNames` above is keyed by the union, so the compiler holds this list whole. */
-const OWNER_KEYS = Object.keys(WORDS.ownerNames) as OwnerKey[];
+/** Every owner key, in the platform's order; the record is keyed by the union, so the compiler holds this list whole. */
+const OWNER_KEY_SET = { holder: true, buddy: true, onboarding: true, access: true, memory: true, appointer: true } satisfies Record<OwnerKey, true>;
+const OWNER_KEYS = Object.keys(OWNER_KEY_SET) as OwnerKey[];
 /** The owner keys that name a role (holder and buddy are people). */
 export const ROLE_OWNER_KEYS = OWNER_KEYS.filter((k) => k !== "holder" && k !== "buddy");
 
@@ -103,6 +108,7 @@ const LABEL = "block text-sm font-medium text-card-foreground";
 const SMALL_BTN = "inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm text-foreground hover:bg-muted";
 
 export default function OnboardingPathEditor({ password }: { password: string }) {
+  const WORDS = usePathEditorWords();
   const [text, setText] = useState("");
   // What the server holds, so the floating save bar knows when this differs.
   const [savedText, setSavedText] = useState("");

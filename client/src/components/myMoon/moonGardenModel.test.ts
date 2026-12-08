@@ -3,6 +3,7 @@
  * four chapters, and one bed per role. Each check names the break-the-fix
  * control that makes it fail.
  */
+import { i18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 import { PHI } from "@/components/journey/nature/geometry";
 import {
@@ -30,6 +31,8 @@ const MOON = {
   sendBy: "2026-11-09",
   halfwayDay: "2026-10-25",
 };
+
+i18n.loadAndActivate({ locale: "en", messages: {} });
 
 describe("the golden spiral of days", () => {
   const pts = spiralDays(30, 100);

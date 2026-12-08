@@ -21,6 +21,7 @@ import {
   isAgentBearer,
   mintConfirmToken,
   mintToken,
+  mintableScopes,
   verifyConfirmToken,
   verifyToken,
 } from "./agentTokens";
@@ -216,5 +217,25 @@ describe("the holder: an erased member's token is dead", () => {
     expect(holderStands(undefined)).toBe(false);
     expect(holderStands({ email: "deleted-u-1@anonymized.invalid" })).toBe(false);
     expect(holderStands({ email: "Deleted-U-1@Anonymized.Invalid" }), "case must not reopen it").toBe(false);
+  });
+});
+
+describe("mintableScopes: what the panel offers is what the mint accepts", () => {
+  const plain = { intentsAllowed: false, adminAllowed: false, seraAllowed: false, liveViewAllowed: false, liveViewAdminAllowed: false };
+  it("offers a plain member no admin, Sera, intents or live view scope", () => {
+    const offered = mintableScopes(plain);
+    for (const s of ["admin", "sera.undoable", "intents.write", "live.view", "live.view.admin"]) expect(offered, s).not.toContain(s);
+    expect(offered).toEqual(expect.arrayContaining(["calendar.read", "moon.read", "sessions.write"]));
+  });
+  it("opens each one exactly when its rule does", () => {
+    expect(mintableScopes({ ...plain, adminAllowed: true })).toContain("admin");
+    expect(mintableScopes({ ...plain, seraAllowed: true })).toContain("sera.undoable");
+    expect(mintableScopes({ ...plain, liveViewAllowed: true })).toContain("live.view");
+  });
+  it("every offered scope mints on its own, and every refused one is refused", () => {
+    for (const opts of [plain, { ...plain, adminAllowed: true }, { ...plain, seraAllowed: true, liveViewAllowed: true }]) {
+      const offered = mintableScopes(opts);
+      for (const s of AGENT_SCOPES) expect(cleanScopes([s], opts).ok, s).toBe(offered.includes(s));
+    }
   });
 });

@@ -292,20 +292,30 @@ try {
 
   // 5. Founders 2 and 3, appointed.
   for (const p of people.filter((x) => x.founder && x !== founder)) {
-    await must(`appoint ${p.name}`, "PUT", `/api/admin/users/${p.userId}/role`, { role: "founder" }, founder.token);
+    // A scratch village has no email provider, so nobody's address can be proved; the route asks once
+    // (server/lib/founderGrant.ts, UNPROVED_RAISE_REFUSAL) and the seed answers that it has read the question.
+    await must(`appoint ${p.name}`, "PUT", `/api/admin/users/${p.userId}/role`, { role: "founder", addressUnprovedOk: true }, founder.token);
   }
   log("founders 2 and 3 appointed to the founder role");
 
   // 6. Admission, by vouching.
-  const record = (p, r) => { p.admitted = r.json?.admitted === true; };
+  // Since the invitation-admits change, an invited person may already be a member when the seed reaches them:
+  // the vouch routes answer 409 "already a member". That is admitted, not a failure.
+  const already = (r) => r.status === 409 && /already a member/i.test(r.text || "");
+  const record = (p, r) => { p.admitted = p.admitted === true || r.json?.admitted === true || already(r); };
+  const vouch = async (what, route, note, token) => {
+    const r = await api(BASE, "POST", route, { note }, token);
+    if (![200, 201].includes(r.status) && !already(r)) throw new Error(`${what}: POST ${route} answered ${r.status}: ${(r.text || "").slice(0, 400)}`);
+    return r;
+  };
   for (const p of people.filter((x) => !x.founder)) {
-    await must(`${byKey.founder2.name} vouches for ${p.name}`, "POST", `/api/members/${p.userId}/vouch`, { note: "I know them from the valley." }, byKey.founder2.token);
-    record(p, await must(`${byKey.founder3.name} vouches for ${p.name}`, "POST", `/api/members/${p.userId}/vouch`, { note: "We have worked side by side." }, byKey.founder3.token));
+    record(p, await vouch(`${byKey.founder2.name} vouches for ${p.name}`, `/api/members/${p.userId}/vouch`, "I know them from the valley.", byKey.founder2.token));
+    record(p, await vouch(`${byKey.founder3.name} vouches for ${p.name}`, `/api/members/${p.userId}/vouch`, "We have worked side by side.", byKey.founder3.token));
   }
   for (const p of [byKey.founder2, byKey.founder3]) {
-    record(p, await must(`super vouch for ${p.name}`, "POST", `/api/members/${p.userId}/super-vouch`, { note: "A founder of this village." }, founder.token));
+    record(p, await vouch(`super vouch for ${p.name}`, `/api/members/${p.userId}/super-vouch`, "A founder of this village.", founder.token));
   }
-  record(founder, await must(`super vouch for ${founder.name}`, "POST", `/api/members/${founder.userId}/super-vouch`, { note: "A founder of this village." }, byKey.founder2.token));
+  record(founder, await vouch(`super vouch for ${founder.name}`, `/api/members/${founder.userId}/super-vouch`, "A founder of this village.", byKey.founder2.token));
   const notIn = people.filter((p) => !p.admitted);
   if (notIn.length) throw new Error(`not admitted after vouching: ${notIn.map((p) => p.name).join(", ")}`);
   log("all seven admitted: members by three vouches each, founders by a steward's super vouch");
@@ -590,6 +600,12 @@ try {
 } catch (e) {
   if (e instanceof Stop) throw e;
   console.error(`\nSEED FAILED: ${e?.message ?? e}`);
+  // Keep who was made, so a failed late check still leaves people to sign in as. Marked failed, so the walk
+  // (which reads this file) can tell a partial village from a seeded one.
+  if (people.some((p) => p.token)) {
+    writeJson(tokensFile(), { failed: String(e?.message ?? e), people: people.map(({ key, name, email: m, password: pw, userId, token, role, admitted }) => ({ key, name, email: m, password: pw, userId, token, role, admitted })) });
+    console.error(`  the people made so far are in ${tokensFile()}`);
+  }
   process.exitCode = 1;
 }
 

@@ -341,6 +341,27 @@ describe("a tap on words that can be changed", () => {
     expect(onButton).not.toHaveBeenCalled();
   });
 
+  it("lets the how-to guide's download icon beside a button do what it does: no editor opens, the click is not taken", async () => {
+    const onDownload = vi.fn((e: React.MouseEvent) => e.preventDefault());
+    render(
+      <>
+        <EditWords />
+        <footer>
+          <div>
+            <button type="button">Send your idea</button>
+            <a href="/api/uploads/brand-1733600000000-ab12c.pdf" download aria-label="Download the Fixes & features guide (PDF)" onClick={onDownload}>
+              <svg aria-hidden="true" data-testid="mark" />
+            </a>
+          </div>
+        </footer>
+      </>
+    );
+    tap(screen.getByTestId("mark"));
+    tap(screen.getByRole("link", { name: /Download the Fixes & features guide/ }));
+    expect(onDownload).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("Go there does what the tap would have done", async () => {
     const onLink = vi.fn((e: React.MouseEvent) => e.preventDefault());
     render(

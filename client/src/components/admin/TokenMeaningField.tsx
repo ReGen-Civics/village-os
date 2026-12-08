@@ -104,7 +104,7 @@ export default function TokenMeaningField({
       )}
       {!token.isExample && (
         <button type="button" onClick={() => setDraft(stored)} className={`${LINK_DOOR} text-xs`}>
-          {stored ? "edit what it means" : "write what it means"}
+          {stored ? t({ message: "edit what it means", context: "token meaning field, link that opens the editor when text exists" }) : t({ message: "write what it means", context: "token meaning field, link that opens the editor when nothing is written" })}
         </button>
       )}
     </div>

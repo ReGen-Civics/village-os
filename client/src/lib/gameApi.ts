@@ -64,6 +64,9 @@ export interface BrandImages {
   stewardHeroFocus?: string;
   residentHeroFocus?: string;
   prosperityHeroFocus?: string;
+  /* The two how-to guides, each an uploaded PDF's address on this village's own uploads (shared/guidePdfs.ts). Absent means none is set. */
+  fixesGuidePdf?: string;
+  editWordsGuidePdf?: string;
 }
 
 /**

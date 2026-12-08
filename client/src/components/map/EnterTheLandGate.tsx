@@ -194,8 +194,8 @@ export default function EnterTheLandGate({
             </div>
             <p className="text-xs tracking-[0.24em] uppercase text-muted-foreground">
               {villageLocation
-                ? `a living village · ${villageLocation}`
-                : "a living village"}
+                ? t({ message: `a living village · ${villageLocation}`, context: "land gate, small line under the village name, with its place" })
+                : t({ message: "a living village", context: "land gate, small line under the village name" })}
             </p>
             {plan?.pin && (
               <p className="mt-2 text-[11px] tracking-[0.18em] text-muted-foreground opacity-80">{formatLatLon(plan.pin)}</p>
@@ -223,7 +223,7 @@ export default function EnterTheLandGate({
           aria-live="polite"
         >
           <p className="relative px-4 py-2 text-sm text-center rounded-full border border-border bg-background/90 text-foreground shadow-sm backdrop-blur-sm">
-            {slow ? "Still bringing the land. A slow connection takes longer." : "Preparing the land…"}
+            {slow ? t({ message: "Still bringing the land. A slow connection takes longer.", context: "map enter gate, cover shown while the land loads on a slow connection" }) : t({ message: "Preparing the land…", context: "map enter gate, cover shown while the land loads" })}
           </p>
         </div>
       )}

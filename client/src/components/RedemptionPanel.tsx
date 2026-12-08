@@ -344,19 +344,26 @@ export default function RedemptionPanel() {
           {data.open.map((r) => (
             <div key={r.id} className="border border-border rounded-lg px-4 py-3">
               <p className="text-sm text-foreground">
-                <Trans context="RedemptionPanel, p"><span className="font-semibold">
-                  {formatHumanAmount(r.amount, decimalsFor(r.token))} {r.tokenName}
-                </span>{" "}
-                for {r.askedFor}, opened {day(r.openedAt)}, waiting on a steward.
-                {r.expiresAt ? ` It runs out on ${day(r.expiresAt)}.` : ""}</Trans>
+                {r.expiresAt ? (
+                  <Trans context="RedemptionPanel, open request with an expiry date"><span className="font-semibold">
+                    {formatHumanAmount(r.amount, decimalsFor(r.token))} {r.tokenName}
+                  </span>{" "}
+                  for {r.askedFor}, opened {day(r.openedAt)}, waiting on a steward. It runs out on {day(r.expiresAt)}.</Trans>
+                ) : (
+                  <Trans context="RedemptionPanel, p"><span className="font-semibold">
+                    {formatHumanAmount(r.amount, decimalsFor(r.token))} {r.tokenName}
+                  </span>{" "}
+                  for {r.askedFor}, opened {day(r.openedAt)}, waiting on a steward.</Trans>
+                )}
               </p>
               {/* OFF THE ROW, never off today's dials: what this member agreed
                   to is what they were told when they asked. */}
               {r.money && (
                 <p className="text-xs text-muted-foreground mt-1">
-                  <Trans context="RedemptionPanel, p">Agreed at {r.money.grossText}
-                  {r.money.feeMinor > 0 ? `, less a fee of ${r.money.feeText}, so you receive ${r.money.netText}` : ", with no fee"}.
-                </Trans></p>
+                  {r.money.feeMinor > 0
+                    ? <Trans context="RedemptionPanel, what the member agreed to when a fee applies">Agreed at {r.money.grossText}, less a fee of {r.money.feeText}, so you receive {r.money.netText}.</Trans>
+                    : <Trans context="RedemptionPanel, what the member agreed to when there is no fee">Agreed at {r.money.grossText}, with no fee.</Trans>}
+                </p>
               )}
               {r.processText?.trim() && (
                 <LongText text={r.processText} className="block text-xs text-muted-foreground mt-1" />

@@ -8,6 +8,7 @@
  * date and a reference and sends one notice. Nothing reverses a transfer today, so the slip says a mistake is
  * corrected by a new line.
  */
+import { orList } from "@/lib/andList";
 import { useCallback, useEffect, useState } from "react";
 import { useLingui } from "@lingui/react/macro";
 import { CARD, H2, HINT, LEDE } from "@/components/journey/look";
@@ -90,13 +91,13 @@ export default function PayView({ token, params }: { token: string; params: Read
     cash: t({ message: "4. The cash, sent by bank", context: "the Store, pay: a stone" }),
     paid: t({ message: "5. Paid", context: "the Store, pay: a stone" }),
   };
-  const stones: KitStone[] = steps.map((s) => ({
+  const stones: KitStone[] = steps.map((s) => { const movers = orList(s.movers); return {
     key: s.key,
     label: label[s.key],
     state: s.state,
-    note: s.movers.length ? t({ message: `Whose move: ${s.movers.join(" or ")}`, context: "the Store, pay: who may make this move" }) : undefined,
-    waitsOn: s.state === "waiting" ? s.movers.join(" or ") || t({ message: "a holder of the power", context: "the Store, pay: nobody named" }) : undefined,
-  }));
+    note: s.movers.length ? t({ message: `Whose move: ${movers}`, context: "the Store, pay: who may make this move" }) : undefined,
+    waitsOn: s.state === "waiting" ? movers || t({ message: "a holder of the power", context: "the Store, pay: nobody named" }) : undefined,
+  }; });
   const mine = steps.find((s) => s.mine) ?? null;
   const money = (minor: number, currency: string) => ({ amount: minor, unit: { kind: "money" as const, currency } });
   const village = { kind: "account" as const, name: t({ message: "The village", context: "the Store, pay: a holder" }) };

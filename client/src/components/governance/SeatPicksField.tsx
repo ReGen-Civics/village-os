@@ -105,8 +105,10 @@ export default function SeatPicksField({
       </Trans></p>
       {dropped.length > 0 && (
         <p role="status" className="mt-1 text-sm text-destructive">
-          <Trans context="SeatPicksField, p">{dropped.join(", ")} {dropped.length === 1 ? "is" : "are"} full: every place is held, so it came off your list.
-        </Trans></p>
+          {dropped.length === 1
+            ? <Trans context="SeatPicksField, one pick that filled up while the member chose">{dropped.join(", ")} is full: every place is held, so it came off your list.</Trans>
+            : <Trans context="SeatPicksField, several picks that filled up while the member chose">{dropped.join(", ")} are full: every place is held, so it came off your list.</Trans>}
+        </p>
       )}
       {options === null ? (
         <p className="mt-2 text-sm text-muted-foreground"><Trans context="SeatPicksField, p">Loading the roles</Trans></p>

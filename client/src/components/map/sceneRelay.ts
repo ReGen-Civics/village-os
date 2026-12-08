@@ -26,6 +26,9 @@
  * retried both forever.
  */
 import { gameFetch } from "@/lib/gameApi";
+// A value import of the runtime: the build compiles the English of a file that imports it.
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 export type SceneReply = Record<string, unknown>;
 
@@ -35,7 +38,7 @@ function refusal(res: Response, body: any): SceneReply {
 }
 
 export async function relaySceneMessage(
-  msg: any,
+  req: any,
   send: (r: SceneReply) => void,
   pushConfig: () => Promise<void>,
 ): Promise<void> {
@@ -43,36 +46,36 @@ export async function relaySceneMessage(
   // server stores. Building it twice would risk two different strings.
   const sceneText = () => {
     try {
-      return JSON.stringify(msg.scene);
+      return JSON.stringify(req.scene);
     } catch {
       return null;
     }
   };
 
   try {
-    if (msg.type === "draft-save") {
+    if (req.type === "draft-save") {
       const scene = sceneText();
-      if (!scene) return send({ ok: false, error: "That draft could not be written down." });
+      if (!scene) return send({ ok: false, error: i18n._(msg({ message: "That draft could not be written down.", context: "map scene relay, draft could not be serialised" })) });
       const res = await gameFetch("/api/map/draft", {
         method: "PUT",
-        body: JSON.stringify({ scene, baseVersion: msg.baseVersion ?? 0 }),
+        body: JSON.stringify({ scene, baseVersion: req.baseVersion ?? 0 }),
       });
       const body = await res.json().catch(() => null);
       return send(res.ok ? { ok: true, baseVersion: body?.baseVersion } : refusal(res, body));
     }
 
-    if (msg.type === "draft-discard") {
+    if (req.type === "draft-discard") {
       const res = await gameFetch("/api/map/draft", { method: "DELETE" });
       const body = await res.json().catch(() => null);
       return send(res.ok ? { ok: true } : refusal(res, body));
     }
 
-    if (msg.type === "publish") {
+    if (req.type === "publish") {
       const scene = sceneText();
-      if (!scene) return send({ ok: false, error: "That scene could not be written down." });
+      if (!scene) return send({ ok: false, error: i18n._(msg({ message: "That scene could not be written down.", context: "map scene relay, scene could not be serialised" })) });
       const res = await gameFetch("/api/map/publish", {
         method: "POST",
-        body: JSON.stringify({ scene, baseVersion: msg.baseVersion ?? 0, note: msg.note ?? null }),
+        body: JSON.stringify({ scene, baseVersion: req.baseVersion ?? 0, note: req.note ?? null }),
       });
       const body = await res.json().catch(() => null);
       if (res.ok) return send({ ok: true, version: body?.version, live: body?.live });
@@ -81,11 +84,11 @@ export async function relaySceneMessage(
       return send({ ...refusal(res, body), reason: body?.reason, live: body?.live });
     }
 
-    if (msg.type === "restore") {
-      const version = Number(msg.version);
+    if (req.type === "restore") {
+      const version = Number(req.version);
       // The version this undoes, so the village can refuse when something
       // newer is live. Passed through untouched: the route decides.
-      const from = Number(msg.from);
+      const from = Number(req.from);
       const res = await gameFetch(`/api/map/revisions/${version}/restore`, {
         method: "POST",
         ...(Number.isInteger(from) && from > 0 ? { body: JSON.stringify({ from }) } : {}),
@@ -110,6 +113,6 @@ export async function relaySceneMessage(
       return send({ ok: true, version: body?.version, live: body?.live });
     }
   } catch {
-    return send({ ok: false, error: "The village could not be reached. Your work is still here." });
+    return send({ ok: false, error: i18n._(msg({ message: "The village could not be reached. Your work is still here.", context: "map scene relay, request failed to connect" })) });
   }
 }

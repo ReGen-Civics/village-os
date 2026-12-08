@@ -52,6 +52,7 @@ import DiscardSession from "@/components/sessions/DiscardSession";
 import FacilitatorBar from "@/components/sessions/FacilitatorBar";
 import NextStepBar from "@/components/sessions/NextStepBar";
 import RoomHeader from "@/components/sessions/RoomHeader";
+import RoomBrought from "@/components/sessions/RoomBrought";
 import TemplatePanel from "@/components/sessions/TemplatePanel";
 import StageActions from "@/components/sessions/StageActions";
 import StageAgenda from "@/components/sessions/StageAgenda";
@@ -244,7 +245,7 @@ export default function SessionRoom() {
                 )}
 
                 {/* A session opened from a meeting template: its flow, and what the flow asks for (shared/sessionTemplates.ts). */}
-                <TemplatePanel sessionId={view.id} agenda={view.items} />
+                <TemplatePanel sessionId={view.id} agenda={view.items} library={shown !== "agenda" ? <RoomBrought view={view} actions={actions} /> : undefined} />
 
                 <m.section
                   key={shown}

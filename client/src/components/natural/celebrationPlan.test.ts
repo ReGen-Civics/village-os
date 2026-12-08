@@ -3,6 +3,7 @@
  * can be held to their rules: deterministic layout, an intensity that is a
  * real budget and not a label, and a still state for every kind.
  */
+import { i18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 import {
   CELEBRATION_KINDS,
@@ -15,6 +16,7 @@ import {
 
 describe("the five moments", () => {
   it("names five, and each one has a still state", () => {
+    i18n.loadAndActivate({ locale: "en", messages: {} });
     expect(CELEBRATION_KINDS).toHaveLength(5);
     for (const kind of CELEBRATION_KINDS) {
       expect(STILL_STATE[kind]).toBeTruthy();
