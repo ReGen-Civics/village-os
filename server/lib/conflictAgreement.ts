@@ -59,6 +59,7 @@ import {
   type ConflictAgreementContent,
 } from "../../shared/conflictAgreement";
 import { outsideContactOf, replyHoursOf } from "./exitPolicy";
+import { refusalWords } from "./refuse";
 
 export { CONFLICT_AGREEMENT_KEY };
 
@@ -257,7 +258,7 @@ export function conflictAgreementWrite(
       return {
         ok: false,
         status: 409,
-        error: "This agreement is adopted. Changing it is adopting a new version: check its review date and adopt it.",
+        ...refusalWords("conflict.agreementAdoptedChangingAdoptingNew", "This agreement is adopted. Changing it is adopting a new version: check its review date and adopt it."),
         frame: "adoption",
       };
     }
@@ -566,16 +567,16 @@ export function ombudsAskProblem(body: unknown, a: ConflictAgreement): { status:
   if (extra.length) {
     return {
       status: 400,
-      error:
-        "This door carries no words. It records that you asked and shows you how to reach them; what you want to say, you say to them yourself.",
+      ...refusalWords("conflict.doorCarriesNoWordsRecords",
+        "This door carries no words. It records that you asked and shows you how to reach them; what you want to say, you say to them yourself."),
     };
   }
   if (a.outsideContacts.length === 0) {
-    return { status: 404, error: "This village's agreement names nobody outside the village yet." };
+    return { status: 404, ...refusalWords("conflict.villageSAgreementNamesNobody", "This village's agreement names nobody outside the village yet.") };
   }
   const id = String(b.contactId ?? "").trim().toLowerCase();
   if (!a.outsideContacts.some((c) => c.id === id)) {
-    return { status: 400, error: "Choose one of the outside contacts the agreement names." };
+    return { status: 400, ...refusalWords("conflict.chooseOneOutsideContactsAgreement", "Choose one of the outside contacts the agreement names.") };
   }
   return null;
 }

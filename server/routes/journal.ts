@@ -144,6 +144,7 @@ import {
   cleanTaskSuggestions,
   markableFromJournal,
 } from "../../shared/journal";
+import { refuse } from "../lib/refuse";
 
 /**
  * `exportMemberJournal` travels through this module so server/index.ts reads
@@ -487,7 +488,7 @@ export function register(app: Express, deps: Deps): void {
     if (!before.ok) return res.status(400).json({ error: before.problem });
     const practice = req.query?.practice;
     if (practice !== undefined && !isJournalPractice(practice)) {
-      return res.status(400).json({ error: "A practice is morning, evening, pulse, debrief or free." });
+      return refuse(res, 400, "journal.practiceMorningEveningPulseDebrief", "A practice is morning, evening, pulse, debrief or free.");
     }
     res.json(
       await readEntries(getPool(), String(me.id), {
@@ -519,7 +520,7 @@ export function register(app: Express, deps: Deps): void {
     const patch = cleanEntryPatch(req.body);
     if (!patch.ok) return res.status(400).json({ error: patch.problem });
     const entry = await editEntry(getPool(), String(me.id), String(req.params.id), patch.value);
-    if (!entry) return res.status(404).json({ error: "You have no entry with that id." });
+    if (!entry) return refuse(res, 404, "journal.noEntryId", "You have no entry with that id.");
     // Made private: the queued copy goes before the member is told it is private.
     if (entry.privacy === "private") await withdrawNow(entry.id);
     res.json(entry);
@@ -531,7 +532,7 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return res.status(401).json({ error: "auth_required" });
     // The zone names the week, so the week gets its older pulse answer back.
     const gone = await forgetEntry(getPool(), String(me.id), String(req.params.id), zone());
-    if (!gone) return res.status(404).json({ error: "You have no entry with that id." });
+    if (!gone) return refuse(res, 404, "journal.noEntryId", "You have no entry with that id.");
     await withdrawNow(String(req.params.id));
     res.json({ success: true });
   });
@@ -550,18 +551,18 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return res.status(401).json({ error: "auth_required" });
     const uid = String(me.id);
     if (await overLimit(`journal-guide:${uid}`, GUIDE_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "The guide needs a pause. Keep writing, and ask again in a little while." });
+      return refuse(res, 429, "journal.guideNeedsPauseKeepWriting", "The guide needs a pause. Keep writing, and ask again in a little while.");
     }
     const b = req.body ?? {};
     if (!isJournalPractice(b.practice)) {
-      return res.status(400).json({ error: "A practice is morning, evening, pulse, debrief or free." });
+      return refuse(res, 400, "journal.practiceMorningEveningPulseDebrief", "A practice is morning, evening, pulse, debrief or free.");
     }
     const practice: JournalPractice = b.practice;
     const depth: JournalDepth = isJournalDepth(b.depth) ? b.depth : "light";
     const answers = cleanAnswers(b.answers);
     if (!answers.ok) return res.status(400).json({ error: answers.problem });
     const hour = optionalHour(b.localHour);
-    if (!hour.ok) return res.status(400).json({ error: "An hour runs from 0 to 23." });
+    if (!hour.ok) return refuse(res, 400, "journal.hourRuns", "An hour runs from 0 to 23.");
     const clean = sanitizeMessages(b.messages);
     if (!clean.ok) return res.status(400).json({ error: clean.error });
     // A blank turn is dropped before it travels. A page that once kept an
@@ -570,13 +571,13 @@ export function register(app: Express, deps: Deps): void {
     // rest of that sitting failed.
     const turns = clean.messages.filter((m) => m.content.trim());
     if (!turns.length || turns[turns.length - 1].role !== "user") {
-      return res.status(400).json({ error: "Write something to the guide first." });
+      return refuse(res, 400, "journal.writeSomethingGuideFirst", "Write something to the guide first.");
     }
 
     const pool = getPool();
     const memberKey = await resolveMemberKey(pool, uid);
     if (!memberKey && (await overLimit(memberDayBucket(uid), JOURNAL_MEMBER_DAILY, 24 * HOUR_MS))) {
-      return res.status(429).json({ error: "You have asked the guide a lot today. It rests until tomorrow, and your journal works without it." });
+      return refuse(res, 429, "journal.askedGuideLotTodayRests", "You have asked the guide a lot today. It rests until tomorrow, and your journal works without it.");
     }
     const tz = zone();
     const now = new Date();
@@ -749,19 +750,19 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return res.status(401).json({ error: "auth_required" });
     const uid = String(me.id);
     if (await overLimit(`journal-shape:${uid}`, SHAPE_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of drafts for one hour. Try again in a little while." });
+      return refuse(res, 429, "journal.lotDraftsOneHourTry", "That is a lot of drafts for one hour. Try again in a little while.");
     }
     const draft = cleanFeedbackDraft(req.body);
     if (!draft.ok) return res.status(400).json({ error: draft.problem });
     if (draft.value.recipientId === uid) {
-      return res.status(400).json({ error: "Feedback goes to somebody else. For yourself, write it in your journal." });
+      return refuse(res, 400, "journal.feedbackGoesSomebodyElseYourself", "Feedback goes to somebody else. For yourself, write it in your journal.");
     }
     const pool = getPool();
     const prefs = await readPrefs(pool, draft.value.recipientId);
-    if (!prefs?.open) return res.status(409).json({ error: "They have not said yes to receiving feedback." });
+    if (!prefs?.open) return refuse(res, 409, "journal.theyNotSaidYesReceiving", "They have not said yes to receiving feedback.");
     const memberKey = await resolveMemberKey(pool, uid);
     if (!memberKey && (await overLimit(memberDayBucket(uid), JOURNAL_MEMBER_DAILY, 24 * HOUR_MS))) {
-      return res.status(429).json({ error: "You have asked for a lot of drafts today. The guide rests until tomorrow, and you can write the message yourself." });
+      return refuse(res, 429, "journal.askedLotDraftsTodayGuide", "You have asked for a lot of drafts today. The guide rests until tomorrow, and you can write the message yourself.");
     }
 
     const { observation, feeling, need, request } = draft.value;
@@ -789,7 +790,7 @@ export function register(app: Express, deps: Deps): void {
     const read = readReplyFields(call.text, ["message"] as const, { stopReason: call.stopReason, proseField: "message" });
     const message = clipText(read?.message, FEEDBACK_MESSAGE_MAX);
     if (!message) {
-      return res.status(502).json({ error: "The guide could not shape that just now. You can write the message yourself." });
+      return refuse(res, 502, "journal.guideCouldNotShapeJust", "The guide could not shape that just now. You can write the message yourself.");
     }
     res.json({ message });
   });
@@ -808,13 +809,13 @@ export function register(app: Express, deps: Deps): void {
     const messageProblem = feedbackMessageProblem(req.body?.message);
     if (messageProblem) return res.status(400).json({ error: messageProblem });
     if (draft.value.recipientId === uid) {
-      return res.status(400).json({ error: "Feedback goes to somebody else. For yourself, write it in your journal." });
+      return refuse(res, 400, "journal.feedbackGoesSomebodyElseYourself", "Feedback goes to somebody else. For yourself, write it in your journal.");
     }
     // A departed or example member reads the same as one who said no, so the
     // refusal says nothing about who exists.
     const recipient = await members.byId(draft.value.recipientId);
     if (!recipient || !isPresent(recipient)) {
-      return res.status(409).json({ error: "They have not said yes to receiving feedback." });
+      return refuse(res, 409, "journal.theyNotSaidYesReceiving", "They have not said yes to receiving feedback.");
     }
     const out = await queueFeedback(getPool(), uid, draft.value, String(req.body.message), {
       timeZone: zone(),
@@ -852,10 +853,10 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return res.status(401).json({ error: "auth_required" });
     const response = req.body?.response;
     if (!isFeedbackResponse(response)) {
-      return res.status(400).json({ error: "An answer is thanks, not useful, or none." });
+      return refuse(res, 400, "journal.answerThanksNotUsefulNone", "An answer is thanks, not useful, or none.");
     }
     const out = await respondFeedback(getPool(), String(me.id), String(req.params.id), response);
-    if (!out) return res.status(404).json({ error: "You have received no message with that id." });
+    if (!out) return refuse(res, 404, "journal.receivedNoMessageId", "You have received no message with that id.");
     res.json(out);
   });
 
@@ -867,7 +868,7 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return res.status(401).json({ error: "auth_required" });
     const practice = req.query?.practice;
     if (practice !== undefined && !isJournalPractice(practice)) {
-      return res.status(400).json({ error: "A practice is morning, evening, pulse, debrief or free." });
+      return refuse(res, 400, "journal.practiceMorningEveningPulseDebrief", "A practice is morning, evening, pulse, debrief or free.");
     }
     const entries = await allEntries(getPool(), String(me.id), (practice as JournalPractice | undefined) ?? null);
     res.setHeader("Content-Type", "text/markdown; charset=utf-8");

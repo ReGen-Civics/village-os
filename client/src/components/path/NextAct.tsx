@@ -11,12 +11,20 @@ import { ArrowRight } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { Fireflies } from "@/components/journey/nature";
 import { BTN_PRIMARY } from "@/components/journey/look";
-import type { PathState } from "@shared/yourPath";
+import { VISITOR_APPLICATIONS_PATH, type PathState } from "@shared/yourPath";
 
-/** The button's words, by what the step is. The sentence above it says the step; this says the act. */
-export function useActWords(): (state: PathState) => string {
+/**
+ * The button's words, by what the step is. The sentence above it says the step; this says the act.
+ *
+ * A visitor in review is sent to their own applications, never to /quests (shared/yourPath.ts), so their button
+ * says that and not "Open the quests".
+ */
+export function useActWords(): (state: PathState, href?: string | null) => string {
   const { t } = useLingui();
-  return (state) => {
+  return (state, href) => {
+    if (state === "in-review" && href === VISITOR_APPLICATIONS_PATH) {
+      return t({ message: `Follow your proposal`, context: "your path, the next act" });
+    }
     switch (state) {
       case "agreements":
         return t({ message: `Read and align`, context: "your path, the next act" });
@@ -59,7 +67,7 @@ export default function NextAct({ state, href, block = false, className = "" }: 
   const cls = `${BTN_PRIMARY} ${block ? "w-full" : ""} ${className}`.trim();
   const inner = (
     <>
-      {say(state)}
+      {say(state, href)}
       <ArrowRight className="size-4" aria-hidden="true" />
     </>
   );

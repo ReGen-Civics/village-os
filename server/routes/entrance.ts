@@ -60,6 +60,7 @@ import { brevoOn, removeFromBrevo, syncToBrevo, type BrevoDeps } from "../lib/po
 import { csvCell } from "./commsPeople";
 import { languageForAddress } from "../lib/mailLanguage";
 import { welcomesPeople } from "../lib/onboardingRole";
+import { refuse } from "../lib/refuse";
 
 export { ENTRANCE_PASS_CARD } from "../lib/entrance";
 // Re-exported so server/index.ts takes the Integrations card and the page test (for the sitemap) on the same line as `register`.
@@ -560,7 +561,7 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
   app.delete("/api/admin/entrance/entries", async (req, res) => {
     if (!(await guardCapability(req, res, "intake.moderate"))) return;
     const email = typeof req.query.email === "string" ? req.query.email.trim() : "";
-    if (!email) return res.status(400).json({ error: "Name the address to forget." });
+    if (!email) return refuse(res, 400, "entrance.nameAddressForget", "Name the address to forget.");
     const key = emailKeyOf(email);
     // Off the email list first, while the entry still says which address reached it.
     const listed = await portalEmailsFor(deps.getPool(), key);

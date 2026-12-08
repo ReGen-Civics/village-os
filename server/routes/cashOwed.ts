@@ -38,6 +38,7 @@ import { CASH_PAY_REQUIRED, cashKeyRefusalWords, cashTotalsByCurrency, type Cash
 import { formatMoney } from "../../shared/money";
 import { roleWithHolders } from "../../shared/roleHolderLabel";
 import { settlePaidInvoices } from "../lib/moonReview";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "members" | "notify" | "overLimit"> & {
   /** Who holds `cash.pay` through a role or a badge, admins left out (`liveHoldersOf`, server/index.ts). */
@@ -114,10 +115,10 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     if (await overLimit(`cash-claim:${user.id}`, 60, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "Too many claims at once. Try again in a while." });
+      return refuse(res, 429, "cash.tooManyClaimsOnceTry", "Too many claims at once. Try again in a while.");
     }
     const out = await claimCash(getPool(), user.id, String(req.params.id));
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     void recordEvent(getPool(), {
       kind: "audit", text: `cash:claimed:${req.params.id}`, actorUserId: user.id,
       entityType: "cash_owed", entityRef: String(req.params.id), audience: "admin",
@@ -202,7 +203,7 @@ export function register(app: Express, deps: Deps): void {
     if (!actor) return res.status(401).json({ error: "auth_required" });
     const id = String(req.params.id);
     const out = await markCashPaid(getPool(), id, actor.id, req.body?.note);
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     void recordEvent(getPool(), {
       kind: "audit", text: `cash:paid:${id}`, actorUserId: actor.id,
       entityType: "cash_owed", entityRef: id, audience: "admin",

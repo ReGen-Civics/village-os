@@ -64,6 +64,7 @@ import { boundEcho, personYesFor } from "./agentPersonYes";
 import { INBOX_TOOLS, TIER_B_TOOLS } from "./agentMcpTierB";
 import { PROPOSAL_TOOLS } from "./agentMcpProposals";
 import { CONSENT_TOOLS } from "./agentMcpConsent";
+import { refusalWords } from "./refuse";
 
 /** The protocol revisions this server speaks, newest first. */
 // 2025-03-26 is not offered: it predates the resource metadata a 401 points at, which is how a connector finds the sign-in.
@@ -466,15 +467,15 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     async run(args, ctx) {
       const taskId = typeof args.taskId === "string" ? args.taskId.slice(0, 64) : "";
       const action = String(args.action ?? "") as BoardAction;
-      if (!taskId) return { ok: false, error: "Name the task: taskId, from get_my_moon." };
-      if (!(BOARD_ACTIONS as readonly string[]).includes(action)) return { ok: false, error: `action is one of ${BOARD_ACTIONS.join(", ")}.` };
+      if (!taskId) return { ok: false, ...refusalWords("agent.nameTaskTaskidGetMy", "Name the task: taskId, from get_my_moon.") };
+      if (!(BOARD_ACTIONS as readonly string[]).includes(action)) return { ok: false, ...refusalWords("agent.actionOne", "action is one of {BOARD_ACTIONS}.", { BOARD_ACTIONS: BOARD_ACTIONS.join(", ") }) };
       const reason = action === "remove" && typeof args.reason === "string" ? args.reason.slice(0, 40) : null;
       const note = action === "remove" && typeof args.note === "string" ? args.note.slice(0, 500) : null;
 
       const board = await ctx.dispatch("GET", "/api/member-tasks/me");
       if (board.status !== 200) return refusal("The task board could not be read", board);
       const task = boardTasks(board.body).find((t) => t.id === taskId);
-      if (!task) return { ok: false, error: "That task is not on the holder's board." };
+      if (!task) return { ok: false, ...refusalWords("agent.taskNotHolderSBoard", "That task is not on the holder's board.") };
       if (!PRESSES_FROM[action].includes(task.status)) {
         return { ok: false, error: `That task is ${task.status}, so ${action} does not apply to it.` };
       }
@@ -527,30 +528,30 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     async run(args, ctx) {
       // A member whose own task list is off gets 403 list_off from both routes (memberTaskBridge `member`, roleTaskHandoffs `sender`).
       const listOff = (a: RouteAnswer) => a.status === 403 && (a.body as { error?: unknown } | null)?.error === "list_off";
-      if (args.roleId !== undefined && args.roleId !== null && typeof args.roleId !== "string") return { ok: false, error: "roleId is a role's id." };
+      if (args.roleId !== undefined && args.roleId !== null && typeof args.roleId !== "string") return { ok: false, ...refusalWords("agent.roleidRoleSId", "roleId is a role's id.") };
       const roleId = typeof args.roleId === "string" ? args.roleId.trim() : "";
 
       // The roles a task can go to, read live: the same list the profile's form offers. People are never read out.
       const targets = await ctx.dispatch("GET", "/api/member-tasks/redirect-targets");
-      if (listOff(targets)) return { ok: false, error: `Tasks cannot be handed on from here. ${HANDOFF_REFUSALS.listOff}` };
+      if (listOff(targets)) return { ok: false, ...refusalWords("agent.tasksCannotHandedHere", "Tasks cannot be handed on from here. {listOff}", { listOff: HANDOFF_REFUSALS.listOff }) };
       if (targets.status !== 200) return refusal("The roles could not be read", targets);
       const roles = (Array.isArray((targets.body as { roles?: unknown })?.roles) ? (targets.body as { roles: unknown[] }).roles : [])
         .filter((r): r is Record<string, unknown> => !!r && typeof r === "object")
         .map((r) => ({ id: String(r.id ?? ""), name: String(r.name ?? "") }))
         .filter((r) => r.id);
-      if (!roleId) return { ok: false, error: "Name the role: roleId, one of the roles listed here.", detail: { roles } };
+      if (!roleId) return { ok: false, ...refusalWords("agent.nameRoleRoleidOneRoles", "Name the role: roleId, one of the roles listed here."), detail: { roles } };
       const role = roles.find((r) => r.id === roleId);
-      if (!role) return { ok: false, error: "That role is not one a task can go to now. Pick one listed here.", detail: { roles } };
+      if (!role) return { ok: false, ...refusalWords("agent.roleNotOneTaskGo", "That role is not one a task can go to now. Pick one listed here."), detail: { roles } };
 
       // The handoff route's own cleaning (parseHandoffWords), so the echo the member says yes to is what is sent.
       const title = cleanLine(args.title, HANDOFF_LIMITS.title + 1);
-      if (!title) return { ok: false, error: "Say what the task is: a title." };
-      if (title.length > HANDOFF_LIMITS.title) return { ok: false, error: `Keep the title to ${HANDOFF_LIMITS.title} characters.` };
+      if (!title) return { ok: false, ...refusalWords("agent.sayWhatTaskTitle", "Say what the task is: a title.") };
+      if (title.length > HANDOFF_LIMITS.title) return { ok: false, ...refusalWords("common.keepTitleCharacters", "Keep the title to {title} characters.", { title: HANDOFF_LIMITS.title }) };
       const note = cleanText(args.note, HANDOFF_LIMITS.note + 1);
-      if (note && note.length > HANDOFF_LIMITS.note) return { ok: false, error: `Keep the note to ${HANDOFF_LIMITS.note} characters.` };
+      if (note && note.length > HANDOFF_LIMITS.note) return { ok: false, ...refusalWords("agent.keepNoteCharacters", "Keep the note to {note} characters.", { note: HANDOFF_LIMITS.note }) };
       // The shape and a real date here; "from the village's today on" stays with the route, which knows the village's day.
       if (args.dueOn !== undefined && args.dueOn !== null && args.dueOn !== "" && !isDayKey(args.dueOn)) {
-        return { ok: false, error: "dueOn is a real day as YYYY-MM-DD." };
+        return { ok: false, ...refusalWords("agent.dueonRealDayYyyyMm", "dueOn is a real day as YYYY-MM-DD.") };
       }
       const dueOn = typeof args.dueOn === "string" && args.dueOn ? args.dueOn : null;
 
@@ -573,7 +574,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       if (!check.ok) return { ok: false, error: check.sentence, detail: { reason: check.reason } };
       // The route checks the role is live, the day is from today on, and its hourly limit, as it does for the form.
       const a = await ctx.dispatch("POST", HANDOFFS_URL, body);
-      if (listOff(a)) return { ok: false, error: `The task was not handed on. ${HANDOFF_REFUSALS.listOff}` };
+      if (listOff(a)) return { ok: false, ...refusalWords("agent.taskNotHanded", "The task was not handed on. {listOff}", { listOff: HANDOFF_REFUSALS.listOff }) };
       if (a.status >= 300) return refusal("The task was not handed on", a);
       return { ok: true, result: { written: true, echo, id: (a.body as { id?: unknown } | null)?.id ?? null } };
     },
@@ -609,14 +610,14 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     async run(args, ctx) {
       // The library route's own cleaning (cleanBrought), so the echo the member says yes to is what is stored.
       const title = cleanLine(args.title, LIBRARY_LIMITS.title + 1);
-      if (!title) return { ok: false, error: "Give the item a title." };
-      if (title.length > LIBRARY_LIMITS.title) return { ok: false, error: `Keep the title to ${LIBRARY_LIMITS.title} characters.` };
+      if (!title) return { ok: false, ...refusalWords("agent.giveItemTitle", "Give the item a title.") };
+      if (title.length > LIBRARY_LIMITS.title) return { ok: false, ...refusalWords("common.keepTitleCharacters", "Keep the title to {title} characters.", { title: LIBRARY_LIMITS.title }) };
       const note = cleanText(args.note, LIBRARY_LIMITS.note + 1);
-      if (note && note.length > LIBRARY_LIMITS.note) return { ok: false, error: `Keep the note to ${LIBRARY_LIMITS.note} characters.` };
-      if (args.aim !== undefined && args.aim !== null && typeof args.aim !== "string") return { ok: false, error: `aim is one of ${ITEM_AIMS.join(", ")}.` };
+      if (note && note.length > LIBRARY_LIMITS.note) return { ok: false, ...refusalWords("agent.keepNoteCharacters", "Keep the note to {note} characters.", { note: LIBRARY_LIMITS.note }) };
+      if (args.aim !== undefined && args.aim !== null && typeof args.aim !== "string") return { ok: false, ...refusalWords("common.aimOne", "aim is one of {ITEM_AIMS}.", { ITEM_AIMS: ITEM_AIMS.join(", ") }) };
       const aim = typeof args.aim === "string" && args.aim ? args.aim : null;
-      if (aim && !(ITEM_AIMS as readonly string[]).includes(aim)) return { ok: false, error: `aim is one of ${ITEM_AIMS.join(", ")}.` };
-      if (args.circleId !== undefined && args.circleId !== null && typeof args.circleId !== "string") return { ok: false, error: "circleId is a circle's id, from get_roles." };
+      if (aim && !(ITEM_AIMS as readonly string[]).includes(aim)) return { ok: false, ...refusalWords("common.aimOne", "aim is one of {ITEM_AIMS}.", { ITEM_AIMS: ITEM_AIMS.join(", ") }) };
+      if (args.circleId !== undefined && args.circleId !== null && typeof args.circleId !== "string") return { ok: false, ...refusalWords("agent.circleidCircleSIdGet", "circleId is a circle's id, from get_roles.") };
       const asked = typeof args.circleId === "string" && args.circleId.trim() ? args.circleId.trim() : null;
       if (asked && asked.length > 64) return { ok: false, error: "That is not a circle's id or name." };
       // The questions asked when an item is added (0460, the lead, 7 Dec 2026), each optional.
@@ -697,7 +698,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       if (!check.ok) return { ok: false, error: check.sentence, detail: { reason: check.reason } };
       // The library's own route checks the circle and every limit again, as it does for a tap on the page.
       const a = await ctx.dispatch("POST", LIBRARY_API, body);
-      if (a.status === 404) return { ok: false, error: "The agenda library is not open here: the sessions module is off in this village." };
+      if (a.status === 404) return { ok: false, ...refusalWords("agent.agendaLibraryNotOpenHere", "The agenda library is not open here: the sessions module is off in this village.") };
       if (a.status >= 300) return refusal("The agenda library did not take that", a);
       return { ok: true, result: { written: true, echo, answer: a.body } };
     },
@@ -724,13 +725,13 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     async run(args, ctx) {
       const raw = [...(Array.isArray(args.itemIds) ? args.itemIds : []), ...(args.itemId !== undefined && args.itemId !== null ? [args.itemId] : [])];
       const ids = Array.from(new Set(raw.map((x) => (typeof x === "number" ? x : typeof x === "string" && /^\d{1,12}$/.test(x.trim()) ? Number(x.trim()) : NaN)))).filter((n) => Number.isSafeInteger(n) && n > 0);
-      if (raw.length && ids.length !== new Set(raw.map(String)).size) return { ok: false, error: "Each id is an agenda item's number, from library.items." };
-      if (!ids.length) return { ok: false, error: "Name the items: itemIds, from library.items on GET /api/sessions." };
-      if (ids.length > WITHDRAW_MAX) return { ok: false, error: `Up to ${WITHDRAW_MAX} items at once.` };
+      if (raw.length && ids.length !== new Set(raw.map(String)).size) return { ok: false, ...refusalWords("agent.eachIdAgendaItemS", "Each id is an agenda item's number, from library.items.") };
+      if (!ids.length) return { ok: false, ...refusalWords("agent.nameItemsItemidsLibraryItems", "Name the items: itemIds, from library.items on GET /api/sessions.") };
+      if (ids.length > WITHDRAW_MAX) return { ok: false, ...refusalWords("agent.upItemsOnce", "Up to {WITHDRAW_MAX} items at once.", { WITHDRAW_MAX }) };
       ids.sort((x, y) => x - y);
       // What the holder sees, read fresh at both calls, so the token covers exactly the titles the member said yes to.
       const list = await ctx.dispatch("GET", "/api/sessions");
-      if (list.status === 404) return { ok: false, error: "The agenda library is not open here: the sessions module is off in this village." };
+      if (list.status === 404) return { ok: false, ...refusalWords("agent.agendaLibraryNotOpenHere", "The agenda library is not open here: the sessions module is off in this village.") };
       if (list.status !== 200) return refusal("The agenda library could not be read", list);
       const cards = (((list.body as { library?: { items?: unknown[] } } | null)?.library?.items ?? []) as unknown[])
         .filter((c): c is Record<string, unknown> => !!c && typeof c === "object");
@@ -740,7 +741,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       });
       const going = items.filter((i) => i.canWithdraw).map((i) => ({ id: i.id, title: i.title }));
       const refused = items.filter((i) => !i.canWithdraw).map((i) => ({ id: i.id, title: i.title, why: i.title === null ? "not one the holder can see" : "not one the holder may withdraw" }));
-      if (!going.length) return { ok: false, error: "None of these is an item the holder may withdraw, so nothing would be withdrawn.", detail: { refused } };
+      if (!going.length) return { ok: false, ...refusalWords("agent.noneTheseItemHolderMay", "None of these is an item the holder may withdraw, so nothing would be withdrawn."), detail: { refused } };
       const echo = { method: "DELETE", withdraw: going };
       if (args.confirmToken === undefined) {
         const { token, expiresAt } = ctx.mintConfirm("withdraw_agenda_item", echo);
@@ -769,7 +770,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
         }
       }
       const n = results.filter((r) => r.withdrawn).length;
-      if (!n) return { ok: false, error: "Nothing was withdrawn.", detail: { results } };
+      if (!n) return { ok: false, ...refusalWords("agent.nothingWithdrawn", "Nothing was withdrawn."), detail: { results } };
       return { ok: true, result: { written: true, echo, withdrawn: n, results } };
     },
   },
@@ -789,7 +790,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     routes: [`POST ${MOON_ROUTES.importPack}`],
     async run(args, ctx) {
       const cycle = typeof args.cycleId === "string" ? args.cycleId.slice(0, 32) : "";
-      if (!cycle) return { ok: false, error: "Name the moon: cycleId." };
+      if (!cycle) return { ok: false, ...refusalWords("common.nameMoonCycleid", "Name the moon: cycleId.") };
       const path = fill(MOON_ROUTES.importPack, { cycle });
       // The preview is read fresh on both calls, so a token binds exactly what would be written now.
       const preview = await ctx.dispatch("POST", path, { pack: args.pack });
@@ -824,7 +825,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     async run(args, ctx) {
       const id = typeof args.itemId === "string" ? args.itemId.slice(0, 64) : "";
       const fields = args.fields && typeof args.fields === "object" && !Array.isArray(args.fields) ? (args.fields as Record<string, unknown>) : null;
-      if (!id || !fields) return { ok: false, error: "Name the item (itemId) and what changes (fields)." };
+      if (!id || !fields) return { ok: false, ...refusalWords("agent.nameItemItemidWhatChanges", "Name the item (itemId) and what changes (fields).") };
       return twoCallWrite("update_moon_item", args, ctx, "PATCH", fill(MOON_ROUTES.editItem, { id }), fields);
     },
   },
@@ -847,7 +848,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     routes: [`PUT ${MOON_ROUTES.nextGoals}`],
     async run(args, ctx) {
       const cycle = typeof args.cycleId === "string" ? args.cycleId.slice(0, 32) : "";
-      if (!cycle || !Array.isArray(args.goals)) return { ok: false, error: "Name the moon (cycleId) and the goals." };
+      if (!cycle || !Array.isArray(args.goals)) return { ok: false, ...refusalWords("agent.nameMoonCycleidGoals", "Name the moon (cycleId) and the goals.") };
       return twoCallWrite("set_moon_goals", args, ctx, "PUT", fill(MOON_ROUTES.nextGoals, { cycle }), { goals: args.goals });
     },
   },
@@ -909,7 +910,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     destructive: true,
     writes: (args) => !["GET", "HEAD"].includes(String(args.method ?? "").toUpperCase()),
     async run(args, ctx) {
-      if (!ctx.adminPaths || !ctx.recordAction) return { ok: false, error: "The admin tool is not open on this server." };
+      if (!ctx.adminPaths || !ctx.recordAction) return { ok: false, ...refusalWords("agent.adminToolNotOpenServer", "The admin tool is not open on this server.") };
       const method = String(args.method ?? "").toUpperCase();
       const path = typeof args.path === "string" ? args.path : "";
       const rawBody = args.body && typeof args.body === "object" && !Array.isArray(args.body) ? (args.body as Record<string, unknown>) : undefined;
@@ -1043,7 +1044,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
       }
       if (summary.length < 8) {
         await record("refused");
-        return { ok: false, error: "Say what this does in one plain sentence, naming the people and roles, in summary or, if your connector has no summary argument yet, in body.summary. The person sees it before they approve.", detail: { code: "summary_required" } };
+        return { ok: false, ...refusalWords("agent.sayWhatDoesOnePlain", "Say what this does in one plain sentence, naming the people and roles, in summary or, if your connector has no summary argument yet, in body.summary. The person sees it before they approve."), detail: { code: "summary_required" } };
       }
       // What the platform itself says the call does, where it has a line for it, so the person reads both.
       const platformSays = lead
@@ -1133,7 +1134,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
           } catch (err) {
             console.error("[agent-mcp] the approval record failed, so the write was not made", err);
             await record("refused");
-            return { ok: false, error: "The record of this change could not be kept, so nothing was written. Try again in a moment.", detail: { code: "record_failed" } };
+            return { ok: false, ...refusalWords("agent.recordChangeCouldNotKept", "The record of this change could not be kept, so nothing was written. Try again in a moment."), detail: { code: "record_failed" } };
           }
         }
       }
@@ -1146,7 +1147,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
         } catch (err) {
           console.error("[agent-mcp] the full-access record failed, so the write was not made", err);
           await record("refused");
-          return { ok: false, error: "The record of this change could not be kept, so nothing was written. Try again in a moment.", detail: { code: "record_failed" } };
+          return { ok: false, ...refusalWords("agent.recordChangeCouldNotKept", "The record of this change could not be kept, so nothing was written. Try again in a moment."), detail: { code: "record_failed" } };
         }
       }
       // The approval is the connector's record, never the route's input: it is taken out before the route sees the body.
@@ -1191,7 +1192,7 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     writesAtOnce: true,
     destructive: d.name === "set_board_access",
     async run(args, ctx) {
-      if (!ctx.sera) return { ok: false, error: "Sera's tools are not open on this server." };
+      if (!ctx.sera) return { ok: false, ...refusalWords("agent.seraSToolsNotOpen", "Sera's tools are not open on this server.") };
       const out = await ctx.sera.run(d.name, args);
       return out.ok ? { ok: true, result: out.result } : { ok: false, error: out.error };
     },
@@ -1207,9 +1208,9 @@ export const MCP_TOOLS: readonly ToolDef[] = [
     inputSchema: { type: "object", properties: { actionId: { type: "string" } }, required: ["actionId"], additionalProperties: false },
     routes: [],
     async run(args, ctx) {
-      if (!ctx.sera) return { ok: false, error: "Sera's tools are not open on this server." };
+      if (!ctx.sera) return { ok: false, ...refusalWords("agent.seraSToolsNotOpen", "Sera's tools are not open on this server.") };
       const id = typeof args.actionId === "string" ? args.actionId.slice(0, 64) : "";
-      if (!id) return { ok: false, error: "Name the action: actionId." };
+      if (!id) return { ok: false, ...refusalWords("agent.nameActionActionid", "Name the action: actionId.") };
       const out = await ctx.sera.undo(id);
       return out.ok ? { ok: true, result: { written: true, undone: true, actionId: id } } : { ok: false, error: out.error };
     },

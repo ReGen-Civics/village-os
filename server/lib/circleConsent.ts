@@ -28,7 +28,9 @@ import {
   NOTICE_TYPE,
   TASK_SOURCE,
   closesAt,
+  consentDecisionText,
   decidedWords,
+  isLoggedOutcome,
   goesToMeeting,
   HUB_SCHEMA,
   isSettled,
@@ -399,7 +401,9 @@ async function recordOutcome(
   if (!wrote) return false;
 
   if (deps.sessionsOn && goesToMeeting(outcome)) await toNextMeeting(deps, p, circleName, outcome, lapseReason);
-  if (deps.sessionsOn && (outcome === "consented" || outcome === "withdrawn" || outcome === "objected" || outcome === "lapsed")) await toDecisionLog(deps, p, words);
+  // The proposal row is the decision log's record either way: the circle's log reads it when no session entry was written
+  // (the circle never met, or Live Sessions was off), server/lib/sessionDecisions.ts `circleDecisionLog`.
+  if (deps.sessionsOn && isLoggedOutcome(outcome)) await toDecisionLog(deps, p, words);
 
   if (outcome !== "amended") {
     const everyone = new Set([...asks.map((a) => a.userId), ...(p.proposerUserId ? [p.proposerUserId] : [])]);
@@ -439,12 +443,15 @@ async function toNextMeeting(deps: ConsentDeps, p: StoredConsentProposal, circle
   }
 }
 
-/** The circle's decision log: a done decision in its last closed session, when it has met. The proposal row is the record either way. */
+/**
+ * The circle's decision log: a done decision in its last closed session, when it has met. When it has not, nothing is
+ * written here and the log reads the proposal row itself (`settledInCircle`), so no outcome is missing from it.
+ */
 async function toDecisionLog(deps: ConsentDeps, p: StoredConsentProposal, words: string): Promise<void> {
   const [last] = await lastTimeInCircle(deps.pool, p.circleId, 0);
   if (!last) return;
   const entryId = await insertEntry(deps.pool, {
-    sessionId: Number(last.id), itemId: null, kind: "decision", text: `Between meetings, ${p.title}: ${words}`.slice(0, 600), authorNo: 0, ownerSeatId: null, dueOn: null, now: deps.now,
+    sessionId: Number(last.id), itemId: null, kind: "decision", text: consentDecisionText(p.title, words), authorNo: 0, ownerSeatId: null, dueOn: null, now: deps.now,
   });
   await store.markEntryDone(deps.pool, entryId);
 }

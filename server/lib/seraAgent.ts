@@ -46,6 +46,7 @@ import {
 import { insertItemRow, insertSource } from "../repos/sessionLibrary";
 import { insertItem, itemCount, recapFor } from "../repos/moonRecaps";
 import { insertTask, listIsOn, setListOn } from "../repos/memberTasks";
+import { refusalWords } from "./refuse";
 
 export const SERA_SCOPE = "sera.undoable";
 export const SERA_TOOLS = ["link_sera_person", "suggest_task", "set_board_access", "draft_agenda_item", "suggest_moon_item"] as const;
@@ -120,21 +121,21 @@ async function record(pool: Pool, actor: SeraActor, tool: string, subjectUserId:
 
 /** Run one Sera tool. Never notifies anyone. */
 export async function runSeraTool(pool: Pool, actor: SeraActor, tool: SeraTool, args: Record<string, unknown>, deps: SeraDeps): Promise<SeraOutcome> {
-  if (!(SERA_TOOLS as readonly string[]).includes(tool)) return { ok: false, error: "There is no such Sera tool." };
+  if (!(SERA_TOOLS as readonly string[]).includes(tool)) return { ok: false, ...refusalWords("sera.thereNoSuchSeraTool", "There is no such Sera tool.") };
   const mod = TOOL_MODULE[tool];
-  if (mod && deps.moduleOpen && !deps.moduleOpen(mod)) return { ok: false, error: "That part of the village is not open to members here, so Sera's agent writes nothing there." };
+  if (mod && deps.moduleOpen && !deps.moduleOpen(mod)) return { ok: false, ...refusalWords("sera.partVillageNotOpenMembers", "That part of the village is not open to members here, so Sera's agent writes nothing there.") };
   if (tool === "draft_agenda_item") return draftAgendaItem(pool, actor, args);
   const userId = str(args.userId, 64);
-  if (!userId) return { ok: false, error: "Name the member: userId." };
-  if (userId === actor.userId) return { ok: false, error: "Sera's agent never acts on its own account." };
+  if (!userId) return { ok: false, ...refusalWords("sera.nameMemberUserid", "Name the member: userId.") };
+  if (userId === actor.userId) return { ok: false, ...refusalWords("sera.seraSAgentNeverActs", "Sera's agent never acts on its own account.") };
   const target = await seraTarget(pool, userId);
-  if (!target || !target.stands) return { ok: false, error: "There is no member with that id." };
-  if (target.isAgent) return { ok: false, error: "That account is an agent. Sera's agent acts only for people." };
+  if (!target || !target.stands) return { ok: false, ...refusalWords("sera.thereNoMemberId", "There is no member with that id.") };
+  if (target.isAgent) return { ok: false, ...refusalWords("sera.accountAgentSeraSAgent", "That account is an agent. Sera's agent acts only for people.") };
 
   if (tool === "link_sera_person") {
     const seraOwnerId = typeof args.seraOwnerId === "string" ? args.seraOwnerId.trim() : "";
-    if (!seraOwnerId) return { ok: false, error: "Name the Sera owner: seraOwnerId." };
-    if (!SERA_OWNER_ID.test(seraOwnerId)) return { ok: false, error: "That does not look like a Sera owner id." };
+    if (!seraOwnerId) return { ok: false, ...refusalWords("sera.nameSeraOwnerSeraownerid", "Name the Sera owner: seraOwnerId.") };
+    if (!SERA_OWNER_ID.test(seraOwnerId)) return { ok: false, ...refusalWords("sera.doesNotLookLikeSera", "That does not look like a Sera owner id.") };
     const existing = await seraLinkOfOwner(pool, seraOwnerId);
     if (existing) {
       await record(pool, actor, tool, userId, { seraOwnerId, userId }, null, "refused");
@@ -142,22 +143,22 @@ export async function runSeraTool(pool: Pool, actor: SeraActor, tool: SeraTool, 
     }
     if (await memberHasSeraLink(pool, userId)) {
       await record(pool, actor, tool, userId, { seraOwnerId, userId }, null, "refused");
-      return { ok: false, error: "That member is already linked to a Sera owner. A steward decides that one." };
+      return { ok: false, ...refusalWords("sera.memberAlreadyLinkedSeraOwner", "That member is already linked to a Sera owner. A steward decides that one.") };
     }
-    if (!(await insertSeraLink(pool, seraOwnerId, userId))) return { ok: false, error: "Another link landed first. Nothing was written." };
+    if (!(await insertSeraLink(pool, seraOwnerId, userId))) return { ok: false, ...refusalWords("sera.anotherLinkLandedFirstNothing", "Another link landed first. Nothing was written.") };
     // Two owners can race onto one member: the owner is the unique key, the member is not. Whoever sees two takes theirs back.
     if ((await seraLinkCount(pool, userId)) > 1) {
       await deleteSeraLink(pool, seraOwnerId, userId);
       await record(pool, actor, tool, userId, { seraOwnerId, userId }, null, "refused");
-      return { ok: false, error: "That member is already linked to a Sera owner. A steward decides that one." };
+      return { ok: false, ...refusalWords("sera.memberAlreadyLinkedSeraOwner", "That member is already linked to a Sera owner. A steward decides that one.") };
     }
     const actionId = await record(pool, actor, tool, userId, { seraOwnerId, userId }, { kind: "link", seraOwnerId, userId });
     return { ok: true, result: { written: true, actionId, seraOwnerId, userId } };
   }
 
   if (tool === "suggest_task") {
-    if (!(await listIsOn(pool, userId, deps.listDefault))) return { ok: false, error: "That member's task board is off." };
-    if (typeof args.title === "string" && args.title.trim().length > SERA_LIMITS.title) return { ok: false, error: `Keep the title to ${SERA_LIMITS.title} characters.` };
+    if (!(await listIsOn(pool, userId, deps.listDefault))) return { ok: false, ...refusalWords("sera.memberSTaskBoardOff", "That member's task board is off.") };
+    if (typeof args.title === "string" && args.title.trim().length > SERA_LIMITS.title) return { ok: false, ...refusalWords("common.keepTitleCharacters", "Keep the title to {title} characters.", { title: SERA_LIMITS.title }) };
     const parsed = parseTaskInput({ title: args.title, tier: args.tier ?? "not_yet", horizon: args.horizon ?? null, dueOn: args.dueOn ?? null, minutes: args.minutes ?? null });
     if (!parsed.ok) return { ok: false, error: parsed.problem };
     const batch = `sera-agent:${randomBytes(8).toString("hex")}`;
@@ -168,14 +169,14 @@ export async function runSeraTool(pool: Pool, actor: SeraActor, tool: SeraTool, 
   }
 
   if (tool === "set_board_access") {
-    if (typeof args.on !== "boolean") return { ok: false, error: "Say on: true or on: false." };
+    if (typeof args.on !== "boolean") return { ok: false, ...refusalWords("sera.sayTrueFalse", "Say on: true or on: false.") };
     const before = await boardAccessRow(pool, userId);
     // A board a person switched stays theirs: the member, or a steward for them. Sera's agent only moves a board it or nobody set.
     if (before?.setBy && before.setBy !== actor.userId) {
       const setter = await seraTarget(pool, before.setBy);
       if (setter && !setter.isAgent) {
         await record(pool, actor, tool, userId, { userId, on: args.on }, null, "refused");
-        return { ok: false, error: "A person switched that board. A person switches it again." };
+        return { ok: false, ...refusalWords("sera.personSwitchedBoardPersonSwitches", "A person switched that board. A person switches it again.") };
       }
     }
     await setListOn(pool, userId, args.on, actor.userId);
@@ -187,11 +188,11 @@ export async function runSeraTool(pool: Pool, actor: SeraActor, tool: SeraTool, 
     const cycleId = str(args.cycleId, 32);
     if (typeof args.text === "string" && args.text.trim().length > SERA_LIMITS.moonText) return { ok: false, error: `Keep the item to ${SERA_LIMITS.moonText} characters.` };
     const text = str(args.text, SERA_LIMITS.moonText).replace(/[\u0000-\u001f\u007f]/g, " ");
-    if (!cycleId) return { ok: false, error: "Name the moon: cycleId." };
-    if (!text) return { ok: false, error: "Say what the item is: text." };
+    if (!cycleId) return { ok: false, ...refusalWords("common.nameMoonCycleid", "Name the moon: cycleId.") };
+    if (!text) return { ok: false, ...refusalWords("sera.sayWhatItemText", "Say what the item is: text.") };
     const recap = await recapFor(pool, userId, cycleId);
-    if (!recap) return { ok: false, error: "That member has no recap for that moon yet." };
-    if (recap.status !== "draft") return { ok: false, error: "That recap has left Draft, so nothing more is suggested on it." };
+    if (!recap) return { ok: false, ...refusalWords("sera.memberNoRecapMoonYet", "That member has no recap for that moon yet.") };
+    if (recap.status !== "draft") return { ok: false, ...refusalWords("sera.recapLeftDraftNothingMore", "That recap has left Draft, so nothing more is suggested on it.") };
     const itemId = `mi-${randomBytes(8).toString("hex")}`;
     const wrote = await insertItem(pool, {
       id: itemId,
@@ -209,24 +210,24 @@ export async function runSeraTool(pool: Pool, actor: SeraActor, tool: SeraTool, 
       visibility: "approvers",
       position: await itemCount(pool, recap.id),
     });
-    if (!wrote) return { ok: false, error: "That recap already holds this item." };
+    if (!wrote) return { ok: false, ...refusalWords("sera.recapAlreadyHoldsItem", "That recap already holds this item.") };
     const actionId = await record(pool, actor, tool, userId, { userId, cycleId, text }, { kind: "moon", itemId, recapId: recap.id, text });
     return { ok: true, result: { written: true, actionId, itemId } };
   }
 
-  return { ok: false, error: "There is no such Sera tool." };
+  return { ok: false, ...refusalWords("sera.thereNoSuchSeraTool", "There is no such Sera tool.") };
 }
 
 async function draftAgendaItem(pool: Pool, actor: SeraActor, args: Record<string, unknown>): Promise<SeraOutcome> {
   for (const [k, max] of [["title", SERA_LIMITS.title], ["note", SERA_LIMITS.note]] as const) {
-    if (typeof args[k] === "string" && (args[k] as string).trim().length > max) return { ok: false, error: `Keep the ${k} to ${max} characters.` };
+    if (typeof args[k] === "string" && (args[k] as string).trim().length > max) return { ok: false, ...refusalWords("sera.keepCharacters", "Keep the {k} to {max} characters.", { k, max }) };
   }
   const title = str(args.title, SERA_LIMITS.title).replace(/[\u0000-\u001f\u007f]/g, " ");
-  if (!title) return { ok: false, error: "Give the draft a title." };
+  if (!title) return { ok: false, ...refusalWords("sera.giveDraftTitle", "Give the draft a title.") };
   const circleId = str(args.circleId, 64) || null;
-  if (circleId && !(await circleExists(pool, circleId))) return { ok: false, error: "There is no circle with that id." };
+  if (circleId && !(await circleExists(pool, circleId))) return { ok: false, ...refusalWords("sera.thereNoCircleId", "There is no circle with that id.") };
   const aim = str(args.aim, SERA_LIMITS.aim) || null;
-  if (aim && !(ITEM_AIMS as readonly string[]).includes(aim)) return { ok: false, error: `aim is one of ${ITEM_AIMS.join(", ")}.` };
+  if (aim && !(ITEM_AIMS as readonly string[]).includes(aim)) return { ok: false, ...refusalWords("common.aimOne", "aim is one of {ITEM_AIMS}.", { ITEM_AIMS: ITEM_AIMS.join(", ") }) };
   const note = str(args.note, SERA_LIMITS.note) || null;
   const now = new Date();
   // Brought by no member number: a person brings it to the room. The source row says Sera's agent drafted it.
@@ -244,16 +245,16 @@ export type UndoOutcome = { ok: true } | { ok: false; status: 404 | 409 | 410; e
  */
 export async function undoSeraAction(pool: Pool, actionId: string, byUserId: string, onlyActor: string | null, now = new Date()): Promise<UndoOutcome> {
   const a = await agentActionById(pool, actionId);
-  if (!a || a.scope !== SERA_SCOPE || (onlyActor && a.actorUserId !== onlyActor)) return { ok: false, status: 404, error: "There is no such Sera action." };
-  if (a.state === "undone" || a.undoneAt) return { ok: false, status: 409, error: "That action was already undone." };
-  if (a.state !== "done" || !a.undo) return { ok: false, status: 409, error: "That action wrote nothing, so there is nothing to put back." };
+  if (!a || a.scope !== SERA_SCOPE || (onlyActor && a.actorUserId !== onlyActor)) return { ok: false, status: 404, ...refusalWords("sera.thereNoSuchSeraAction", "There is no such Sera action.") };
+  if (a.state === "undone" || a.undoneAt) return { ok: false, status: 409, ...refusalWords("sera.actionAlreadyUndone", "That action was already undone.") };
+  if (a.state !== "done" || !a.undo) return { ok: false, status: 409, ...refusalWords("sera.actionWroteNothingThereNothing", "That action wrote nothing, so there is nothing to put back.") };
   if (now.getTime() - new Date(a.createdAt).getTime() > UNDO_DAYS * 24 * 60 * 60 * 1000) {
-    return { ok: false, status: 410, error: `Sera's actions can be undone for ${UNDO_DAYS} days, and this one is older.` };
+    return { ok: false, status: 410, ...refusalWords("sera.seraSActionsUndoneDays", "Sera's actions can be undone for {UNDO_DAYS} days, and this one is older.", { UNDO_DAYS }) };
   }
   const u = a.undo as Undo;
   // Only a tool that replaces a member's state can be undone out of order: two suggestions are two things, each undone alone.
   if (u.kind === "board" && (await laterStandingAction(pool, a))) {
-    return { ok: false, status: 409, error: "Sera's agent did the same thing to this member again later. Undo that later action first." };
+    return { ok: false, status: 409, ...refusalWords("sera.seraSAgentDidSame", "Sera's agent did the same thing to this member again later. Undo that later action first.") };
   }
   let put = false;
   let touched = "";

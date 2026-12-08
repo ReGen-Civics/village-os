@@ -53,6 +53,7 @@ import { refuseVouch, vouchBar, vouchingOffRefusal, vouchSentence, vouchState } 
 import { livingVouchesFor, recordVouch, vouchesBy, vouchesFor } from "../repos/vouches";
 // Village Comms: the one door to the email system (server/lib/commsSink.ts).
 import { commsSink } from "../lib/commsSink";
+import { refusalWords, refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "members" | "guardCapability" | "stageOf" | "recordStageEvent">;
 
@@ -99,8 +100,8 @@ export function register(app: Express, deps: Deps): void {
       !(await guardCapability(req, res, "member.vouch", {
         status: 403,
         body: {
-          error:
-            "Vouching for somebody opens at Contributor: once you are a member and the village has paid you for something you brought it. Then you can speak for the next person who arrives.",
+          ...refusalWords("vouch.vouchingSomebodyOpensContributorOnce",
+            "Vouching for somebody opens at Contributor: once you are a member and the village has paid you for something you brought it. Then you can speak for the next person who arrives."),
         },
       }))
     ) {
@@ -137,8 +138,8 @@ export function register(app: Express, deps: Deps): void {
       !(await guardCapability(req, res, "member.superVouch", {
         status: 403,
         body: {
-          error:
-            "Admitting somebody outright is a steward's. It is how a village with vouching off admits people, and how a village that lost one of its three keeps growing.",
+          ...refusalWords("vouch.admittingSomebodyOutrightStewardS",
+            "Admitting somebody outright is a steward's. It is how a village with vouching off admits people, and how a village that lost one of its three keeps growing."),
         },
       }))
     ) {
@@ -168,7 +169,7 @@ export function register(app: Express, deps: Deps): void {
   async function give(req: any, res: any, user: any, kind: "member" | "super") {
     const pool = getPool();
     const target = await findMember(String(req.params.id ?? ""));
-    if (!target) return res.status(404).json({ error: "There is nobody here by that name." });
+    if (!target) return refuse(res, 404, "vouch.thereNobodyHereName", "There is nobody here by that name.");
     const targetId = String(target.id);
 
     const existing = await vouchesFor(pool, targetId);
@@ -241,15 +242,15 @@ export function register(app: Express, deps: Deps): void {
       !(await guardCapability(req, res, "member.superVouch", {
         status: 403,
         body: {
-          error:
-            "Naming somebody a contributor is a steward's, and it exists for a village with no tokens to pay anybody in.",
+          ...refusalWords("vouch.namingSomebodyContributorStewardS",
+            "Naming somebody a contributor is a steward's, and it exists for a village with no tokens to pay anybody in."),
         },
       }))
     ) {
       return;
     }
     const target = await findMember(String(req.params.id ?? ""));
-    if (!target) return res.status(404).json({ error: "There is nobody here by that name." });
+    if (!target) return refuse(res, 404, "vouch.thereNobodyHereName", "There is nobody here by that name.");
 
     /*
      * ONLY SOMEBODY ALREADY LET IN. Contributor sits above Member, so naming a
@@ -259,9 +260,9 @@ export function register(app: Express, deps: Deps): void {
      * vouch, and whoever holds this key already holds that one.
      */
     if (!isAdmitted(target, GAME_CONFIG.stages)) {
-      return res.status(409).json({
-        error: "They are not a member of this village yet. Vouch them in first, and then you can name them a contributor.",
-      });
+      return refuse(res,
+        409,
+        "vouch.theyNotMemberVillageYet", "They are not a member of this village yet. Vouch them in first, and then you can name them a contributor.");
     }
 
     /*
@@ -278,7 +279,7 @@ export function register(app: Express, deps: Deps): void {
     const updated = await members.update(target.id, (u: any) => {
       u.stageGranted = "contributor";
     });
-    if (!updated) return res.status(404).json({ error: "There is nobody here by that name." });
+    if (!updated) return refuse(res, 404, "vouch.thereNobodyHereName", "There is nobody here by that name.");
     const after = await stageOf(updated);
     await recordStageEvent(updated, before, after, "named a contributor by a steward");
     res.json({ changed: true, stage: after });
@@ -295,7 +296,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const target = await findMember(String(req.params.id ?? ""));
-    if (!target) return res.status(404).json({ error: "There is nobody here by that name." });
+    if (!target) return refuse(res, 404, "vouch.thereNobodyHereName", "There is nobody here by that name.");
     const rows = await vouchesFor(getPool(), String(target.id));
     // Somebody still waiting reads the count that will decide it, which a departed member's vouch is not part of.
     const counted = target.membershipGranted ? rows : await livingVouchesFor(getPool(), String(target.id));

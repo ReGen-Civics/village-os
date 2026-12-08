@@ -24,6 +24,7 @@ import { answersWithNames, attendanceMarks, markEveryoneCame, setAttendance } fr
 import { namesOfPeople } from "../../repos/eventGuests";
 import { readEvening } from "./gatheringEvening";
 import { zoneOf, type GuestDeps } from "./guests";
+import { refusalWords } from "../refuse";
 
 export type AttendanceOutcome = { ok: true; view: AttendanceView } | { ok: false; status: number; error: string };
 
@@ -76,14 +77,14 @@ export async function markAttendance(
   if (!evening) return NOT_FOUND;
   const occ = evening.occurrenceKey;
   const now = deps.now ? deps.now() : Date.now();
-  if (evening.startsAt.getTime() > now) return { ok: false, status: 409, error: "Opens once the gathering begins." };
+  if (evening.startsAt.getTime() > now) return { ok: false, status: 409, ...refusalWords("comms.opensOnceGatheringBegins", "Opens once the gathering begins.") };
 
   if (input.everyone === true) {
     await markEveryoneCame(pool, eventId, occ, markedBy);
     return attendanceView(deps, eventId, occ);
   }
   if (!Array.isArray(input.marks) || input.marks.length === 0 || input.marks.length > 1000) {
-    return { ok: false, status: 400, error: "Tick who came, then save." };
+    return { ok: false, status: 400, ...refusalWords("comms.tickWhoCameThenSave", "Tick who came, then save.") };
   }
   const known = new Set((await answersWithNames(pool, eventId, occ)).map((a) => a.personKey));
   for (const k of Array.from((await attendanceMarks(pool, eventId, occ)).keys())) known.add(k);
@@ -91,8 +92,8 @@ export async function markAttendance(
   for (const m of input.marks as unknown[]) {
     const personKey = typeof (m as any)?.personKey === "string" ? String((m as any).personKey) : "";
     const status = (m as any)?.status;
-    if (!(ATTENDANCE_MARKS as readonly unknown[]).includes(status)) return { ok: false, status: 400, error: "Mark each person came or missed." };
-    if (!known.has(personKey)) return { ok: false, status: 400, error: "Only people who answered this gathering can be marked." };
+    if (!(ATTENDANCE_MARKS as readonly unknown[]).includes(status)) return { ok: false, status: 400, ...refusalWords("comms.markEachPersonCameMissed", "Mark each person came or missed.") };
+    if (!known.has(personKey)) return { ok: false, status: 400, ...refusalWords("comms.onlyPeopleWhoAnsweredGathering", "Only people who answered this gathering can be marked.") };
     marks.push({ personKey, status: status as AttendanceMark });
   }
   await setAttendance(pool, eventId, occ, marks, markedBy);

@@ -29,6 +29,7 @@ import { civilDateKey } from "../../shared/lunar";
 import { readCommitmentInput } from "../../shared/commitment";
 import { commitmentHistory, commitmentNow, recordCommitment } from "../repos/memberCommitments";
 import { timeZoneOf } from "../repos/memberTimeZone";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "overLimit"> & {
   /** The village's time zone, the one the moon's days are counted in. Absent: UTC. */
@@ -80,7 +81,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     if (await overLimit(`commitment:${user.id}`, 30, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "Too many changes at once. Try again in a while." });
+      return refuse(res, 429, "member.tooManyChangesOnceTry", "Too many changes at once. Try again in a while.");
     }
     const at = new Date();
     const today = await todayFor(deps, user.id, at);

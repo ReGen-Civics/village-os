@@ -61,6 +61,7 @@ import { requireModule } from "../lib/modules";
 import { LocationDataSurvived, suppressUploads, unsuppressUploads, writePhoto } from "../lib/placePhotos";
 import { boolVar, numberVar } from "../lib/variables";
 import * as placePhotosRepo from "../repos/placePhotos";
+import { refusalWords, refuse } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -271,7 +272,7 @@ export function register(app: Express, deps: Deps): void {
       // Silently starting again from the newest page would hand a person
       // scrolling for their own picture the top of the list a second time,
       // dressed as the next page down.
-      if (!before) return res.status(400).json({ error: "That is not a place in the list to carry on from." });
+      if (!before) return refuse(res, 400, "place.notPlaceListCarry", "That is not a place in the list to carry on from.");
     }
     const page = await placePhotosRepo.photosAcrossPlaces(getPool(), PLACE_VILLAGE, {
       // The place page's own value, read from the same hand. Not 'true', which
@@ -306,7 +307,7 @@ export function register(app: Express, deps: Deps): void {
     // village-held key. Acting on a row in it is a different question, asked
     // one route down.
     if (!(await mayStillSee(req, "map.curatePhotos"))) {
-      return res.status(403).json({ error: "Reading this queue needs the capability to curate the village's photographs" });
+      return refuse(res, 403, "place.readingQueueNeedsCapabilityCurate", "Reading this queue needs the capability to curate the village's photographs");
     }
     const status = ["open", "resolved", "dismissed"].includes(String(req.query.status)) ? (String(req.query.status) as any) : "open";
     res.json({ reports: await placePhotosRepo.listReports(getPool(), status), status });
@@ -320,14 +321,14 @@ export function register(app: Express, deps: Deps): void {
     // looked, which is a thing that happened to somebody.
     const mayClose = await guardCapability(req, res, "map.curatePhotos", {
       status: 403,
-      body: { error: "Closing a report needs the capability to curate the village's photographs" },
+      body: { ...refusalWords("place.closingReportNeedsCapabilityCurate", "Closing a report needs the capability to curate the village's photographs") },
     });
     if (!mayClose) return;
     const status = String(req.body?.status ?? "");
-    if (!["resolved", "dismissed"].includes(status)) return res.status(400).json({ error: "status must be resolved or dismissed" });
+    if (!["resolved", "dismissed"].includes(status)) return refuse(res, 400, "common.statusMustResolvedDismissed", "status must be resolved or dismissed");
     const before = await placePhotosRepo.reporterOf(getPool(), req.params.id);
     const closed = await placePhotosRepo.closeReport(getPool(), req.params.id, status as "resolved" | "dismissed", hand.user.id);
-    if (!closed) return res.status(404).json({ error: "No open report with that id" });
+    if (!closed) return refuse(res, 404, "common.noOpenReportId", "No open report with that id");
     if (before?.reporterId) await notifyReportReviewed(before.reporterId, req.params.id, "place");
     res.json({ success: true });
   });
@@ -336,7 +337,7 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/places/:key/photos", async (req, res) => {
     if ((await photoViewer(req)) === null) return res.status(401).json({ error: "auth_required" });
     const key = sanitiseMapKey(req.params.key);
-    if (!key) return res.status(404).json({ error: "Not found" });
+    if (!key) return refuse(res, 404, "common.notFound", "Not found");
     const hand = await photoHand(req);
     // A curator sees hidden rows, because deciding whether to put one back
     // means looking at it. Nobody else does.
@@ -366,20 +367,20 @@ export function register(app: Express, deps: Deps): void {
     const hand = await photoHand(req);
     if (!hand.user) return res.status(401).json({ error: "auth_required", message: "Sign in to add a photograph" });
     if (!hand.canContribute) {
-      return res.status(403).json({ error: "Adding a photograph opens at the member stage, or with a role or badge that grants it" });
+      return refuse(res, 403, "place.addingPhotographOpensMemberStage", "Adding a photograph opens at the member stage, or with a role or badge that grants it");
     }
     const key = sanitiseMapKey(req.params.key);
-    if (!key) return res.status(400).json({ error: "That is not a place on this map" });
+    if (!key) return refuse(res, 400, "place.notPlaceMap", "That is not a place on this map");
 
     const perPlace = numberVar("map.photos_per_place");
     const held = await placePhotosRepo.countForPlace(getPool(), PLACE_VILLAGE, key);
     if (remainingForPlace(held, perPlace) <= 0) {
-      return res.status(409).json({ error: `This place holds ${held} photographs, and the village's limit is ${perPlace}.` });
+      return refuse(res, 409, "place.placeHoldsPhotographsVillageS", "This place holds {held} photographs, and the village's limit is {perPlace}.", { held, perPlace });
     }
     const perDay = numberVar("map.photos_per_member_daily");
     const mine = await placePhotosRepo.countByContributorSince(getPool(), hand.user.id, 24);
     if (mine >= perDay) {
-      return res.status(429).json({ error: `You have added ${mine} photographs today, and the village's daily limit is ${perDay}.` });
+      return refuse(res, 429, "place.addedPhotographsTodayVillageS", "You have added {mine} photographs today, and the village's daily limit is {perDay}.", { mine, perDay });
     }
 
     placePhotoUpload()(req, res, async (err: any) => {
@@ -392,7 +393,7 @@ export function register(app: Express, deps: Deps): void {
               : err.message || "Upload failed",
           });
         }
-        if (!req.file) return res.status(400).json({ error: "Missing file" });
+        if (!req.file) return refuse(res, 400, "common.missingFile", "Missing file");
 
         const altProblem = altTextProblem(req.body?.altText);
         if (altProblem) return res.status(400).json({ error: altProblem });
@@ -411,10 +412,10 @@ export function register(app: Express, deps: Deps): void {
             // The one failure here that is about somebody's safety. Loud in
             // the log, refused to the uploader, and nothing on the volume.
             console.error("[places] refused an upload whose metadata survived the strip", e.markers);
-            return res.status(500).json({ error: "That picture kept its metadata through the re-encode, so it was not stored." });
+            return refuse(res, 500, "place.pictureKeptItsMetadataThrough", "That picture kept its metadata through the re-encode, so it was not stored.");
           }
           console.error("[places] could not read an uploaded file as a picture", e);
-          return res.status(400).json({ error: "That file could not be read as a picture." });
+          return refuse(res, 400, "common.fileCouldNotReadPicture", "That file could not be read as a picture.");
         }
 
         const id = `pph-${stamp}`;
@@ -436,7 +437,7 @@ export function register(app: Express, deps: Deps): void {
         res.json({ success: true, photo: stored });
       } catch (e) {
         console.error("[places] upload failed after the parser", e);
-        res.status(500).json({ error: "That did not save. Try again in a moment." });
+        refuse(res, 500, "place.didNotSaveTryAgain", "That did not save. Try again in a moment.");
       }
     });
   });
@@ -448,16 +449,16 @@ export function register(app: Express, deps: Deps): void {
     // 0103: ACT. The lead shot is the picture the whole village sees first.
     const mayPin = await guardCapability(req, res, "map.curatePhotos", {
       status: 403,
-      body: { error: "Choosing a place's lead photograph needs the capability to curate them" },
+      body: { ...refusalWords("place.choosingPlaceSLeadPhotograph", "Choosing a place's lead photograph needs the capability to curate them") },
     });
     if (!mayPin) return;
     const key = sanitiseMapKey(req.params.key);
-    if (!key) return res.status(404).json({ error: "Not found" });
+    if (!key) return refuse(res, 404, "common.notFound", "Not found");
     const photoId = req.body?.photoId == null ? null : String(req.body.photoId);
     if (photoId) {
       const target = await placePhotosRepo.photoById(getPool(), photoId);
       if (!target || target.structureKey !== key || target.removedAt || target.hiddenAt) {
-        return res.status(404).json({ error: "No live photograph here with that id" });
+        return refuse(res, 404, "place.noLivePhotographHereId", "No live photograph here with that id");
       }
     }
     await placePhotosRepo.setHero(getPool(), PLACE_VILLAGE, key, photoId);
@@ -476,7 +477,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to report" });
     const photo = await placePhotosRepo.photoById(getPool(), req.params.id);
-    if (!photo || photo.removedAt) return res.status(404).json({ error: "Not found" });
+    if (!photo || photo.removedAt) return refuse(res, 404, "common.notFound", "Not found");
     const reason = String(req.body?.reason ?? "").slice(0, REASON_MAX) || null;
     try {
       await placePhotosRepo.insertReport(getPool(), {
@@ -551,7 +552,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to ask for a photograph of you to come down" });
     const photo = await placePhotosRepo.photoById(getPool(), req.params.id);
-    if (!photo || photo.removedAt) return res.status(404).json({ error: "Not found" });
+    if (!photo || photo.removedAt) return refuse(res, 404, "common.notFound", "Not found");
     const reason = String(req.body?.reason ?? "").slice(0, REASON_MAX) || null;
     let fresh = true;
     try {
@@ -593,11 +594,11 @@ export function register(app: Express, deps: Deps): void {
     // 0103: ACT. Taking somebody's photograph out of the village's record.
     const mayHide = await guardCapability(req, res, "map.curatePhotos", {
       status: 403,
-      body: { error: "Hiding a photograph needs the capability to curate the village's photographs" },
+      body: { ...refusalWords("place.hidingPhotographNeedsCapabilityCurate", "Hiding a photograph needs the capability to curate the village's photographs") },
     });
     if (!mayHide) return;
     const photo = await placePhotosRepo.photoById(getPool(), req.params.id);
-    if (!photo || photo.removedAt) return res.status(404).json({ error: "Not found" });
+    if (!photo || photo.removedAt) return refuse(res, 404, "common.notFound", "Not found");
     const reason = String(req.body?.reason ?? "").slice(0, 200) || null;
     const done = await placePhotosRepo.hidePhoto(getPool(), photo.id, hand.user.id, reason);
     if (done) suppressUploads([photo.url, photo.thumbUrl]);
@@ -612,11 +613,11 @@ export function register(app: Express, deps: Deps): void {
     // down, and the same people make both.
     const mayRestore = await guardCapability(req, res, "map.curatePhotos", {
       status: 403,
-      body: { error: "Restoring a photograph needs the capability to curate the village's photographs" },
+      body: { ...refusalWords("place.restoringPhotographNeedsCapabilityCurate", "Restoring a photograph needs the capability to curate the village's photographs") },
     });
     if (!mayRestore) return;
     const photo = await placePhotosRepo.photoById(getPool(), req.params.id);
-    if (!photo || photo.removedAt) return res.status(404).json({ error: "Not found" });
+    if (!photo || photo.removedAt) return refuse(res, 404, "common.notFound", "Not found");
     const done = await placePhotosRepo.restorePhoto(getPool(), photo.id);
     if (done) unsuppressUploads([photo.url, photo.thumbUrl]);
     res.json({ success: true, restored: done });
@@ -636,7 +637,7 @@ export function register(app: Express, deps: Deps): void {
     const hand = await photoHand(req);
     if (!hand.user) return res.status(401).json({ error: "auth_required" });
     const photo = await placePhotosRepo.photoById(getPool(), req.params.id);
-    if (!photo || photo.removedAt) return res.status(404).json({ error: "Not found" });
+    if (!photo || photo.removedAt) return refuse(res, 404, "common.notFound", "Not found");
     const mine = photo.contributorId === hand.user.id;
     /*
      * 0103: ACT, and the gate is asked ONLY when the picture belongs to
@@ -652,7 +653,7 @@ export function register(app: Express, deps: Deps): void {
     if (!mine) {
       const mayTakeDown = await guardCapability(req, res, "map.curatePhotos", {
         status: 403,
-        body: { error: "Taking down someone else's photograph needs the capability to curate them" },
+        body: { ...refusalWords("place.takingDownSomeoneElseS", "Taking down someone else's photograph needs the capability to curate them") },
       });
       if (!mayTakeDown) return;
     }

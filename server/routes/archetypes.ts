@@ -67,6 +67,7 @@ import {
   reorderArchetypes,
   updateArchetypeWords,
 } from "../repos/archetypes";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "isAdmin" | "guardCapability" | "getPool">;
 
@@ -205,7 +206,7 @@ export function register(app: Express, deps: Deps): void {
       return res.status(400).json({ error: "Send { keys: [...] } naming every class in the order you want them." });
     }
     if (raw.keys.some((k: unknown) => typeof k !== "string")) {
-      return res.status(400).json({ error: "Every entry in keys has to be a class key. Send strings only." });
+      return refuse(res, 400, "archetype.everyEntryKeysClassKey", "Every entry in keys has to be a class key. Send strings only.");
     }
     const keys = (raw.keys as string[]).map((k) => k.trim());
 
@@ -243,7 +244,7 @@ export function register(app: Express, deps: Deps): void {
     if ("problem" in read) return res.status(400).json({ error: read.problem });
 
     const row = await updateArchetypeWords(getPool(), villageId(), key, read.words);
-    if (!row) return res.status(404).json({ error: `This village has no class keyed "${key}".` });
+    if (!row) return refuse(res, 404, "archetype.villageNoClassKeyed", "This village has no class keyed \"{key}\".", { key });
     res.json({ success: true, archetype: row });
   });
 
@@ -260,12 +261,12 @@ export function register(app: Express, deps: Deps): void {
     const raw = (req.body ?? {}) as Record<string, unknown>;
     const key = text(raw.key);
     if (!key) {
-      return res.status(400).json({ error: "A new class needs a key. It is the permanent identifier the game joins on, and it can never be changed." });
+      return refuse(res, 400, "archetype.newClassNeedsKeyPermanent", "A new class needs a key. It is the permanent identifier the game joins on, and it can never be changed.");
     }
     if (chars(key) > KEY_MAX || !KEY_SHAPE.test(key)) {
-      return res.status(400).json({
-        error: `A key is lowercase letters only, 1 to ${KEY_MAX} of them, with no spaces, digits or punctuation. It is permanent, so the village's own wording belongs in the name.`,
-      });
+      return refuse(res,
+        400,
+        "archetype.keyLowercaseLettersOnlyThem", "A key is lowercase letters only, 1 to {KEY_MAX} of them, with no spaces, digits or punctuation. It is permanent, so the village's own wording belongs in the name.", { KEY_MAX });
     }
     const read = readWords(req.body);
     if ("problem" in read) return res.status(400).json({ error: read.problem });
@@ -276,16 +277,16 @@ export function register(app: Express, deps: Deps): void {
     // one refusal.
     const taken = await getArchetypeRow(getPool(), villageId(), key);
     if (taken) {
-      return res.status(409).json({
-        error: `This village already has a class keyed "${key}", called ${taken.name}. Keys are permanent, so pick a different one or edit that class.`,
-      });
+      return refuse(res,
+        409,
+        "archetype.villageAlreadyClassKeyedCalled", "This village already has a class keyed \"{key}\", called {name}. Keys are permanent, so pick a different one or edit that class.", { key, name: taken.name });
     }
 
     const outcome = await insertArchetype(getPool(), villageId(), key, read.words);
     if (!outcome.added) {
-      return res.status(409).json({
-        error: `This village already has a class keyed "${key}". Keys are permanent, so pick a different one or edit that class.`,
-      });
+      return refuse(res,
+        409,
+        "archetype.villageAlreadyClassKeyedKeys", "This village already has a class keyed \"{key}\". Keys are permanent, so pick a different one or edit that class.", { key });
     }
     res.json({ success: true, archetype: outcome.row });
   });

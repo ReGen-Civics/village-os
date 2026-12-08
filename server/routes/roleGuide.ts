@@ -48,6 +48,7 @@ import { guidePromptName } from "@shared/guideName";
 import { guideVoiceOf } from "@shared/guideVoice";
 import { stringVar } from "../lib/variables";
 import type { GuideAnswer, RoleGuideStep } from "@shared/roleGuide";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "clientIp" | "overLimit" | "members" | "seasonState" | "mayAct"> & {
   lapse: () => LapseContext;
@@ -114,23 +115,23 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required" });
     const uid = String(user.id);
     const step: RoleGuideStep | null = req.body?.step === "words" || req.body?.step === "season" ? req.body.step : null;
-    if (!step) return res.status(400).json({ error: "Ask about the words step or the season step." });
+    if (!step) return refuse(res, 400, "role.askAboutWordsStepSeason", "Ask about the words step or the season step.");
     if (await overLimit(`role-guide:${uid}`, TURNS_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That's a lot of asking in an hour. The guide rests for a little while, and your draft works without it." });
+      return refuse(res, 429, "role.sLotAskingHourGuideRestsLittle", "That's a lot of asking in an hour. The guide rests for a little while, and your draft works without it.");
     }
 
     const pool = getPool();
     const p = await readProposal(pool, String(req.params.id));
     // The same answer for "not yours" and "not there", so a draft's existence is not a probe.
-    if (!p || p.userId !== uid) return res.status(404).json({ error: "No draft of yours by that link." });
-    if (p.status !== "draft") return res.status(409).json({ error: "This proposal has been submitted, so its words are settled." });
+    if (!p || p.userId !== uid) return refuse(res, 404, "role.noDraftYoursLink", "No draft of yours by that link.");
+    if (p.status !== "draft") return refuse(res, 409, "role.proposalBeenSubmittedItsWords", "This proposal has been submitted, so its words are settled.");
 
     const state = guideStateFor(user, user.prefs?.guide, villageGuideName());
-    if (!state.answering) return res.status(503).json({ error: "The guide can't answer right now. Your words are safe, and you can carry on by hand." });
+    if (!state.answering) return refuse(res, 503, "role.guideTAnswerRightNowWordsSafe", "The guide can't answer right now. Your words are safe, and you can carry on by hand.");
 
     const memberKey = await resolveMemberKey(pool, uid);
     if (!memberKey && (await overLimit(dayBucket(uid), TURNS_PER_DAY, 24 * HOUR_MS))) {
-      return res.status(429).json({ error: "You've asked the guide a lot today. It rests until tomorrow, and your draft works without it." });
+      return refuse(res, 429, "role.veAskedGuideLotTodayRestsUntil", "You've asked the guide a lot today. It rests until tomorrow, and your draft works without it.");
     }
 
     const document = clipDocument(req.body?.document);
@@ -148,7 +149,7 @@ export function register(app: Express, deps: Deps): void {
     const answering = state.options.find((o) => o.id === state.answering);
     const sera = state.answering === "saberra" ? seraGuideAsk() : null;
     if (!answering || (state.answering === "saberra" && !sera)) {
-      return res.status(503).json({ error: "The guide can't answer right now. Your words are safe, and you can carry on by hand." });
+      return refuse(res, 503, "role.guideTAnswerRightNowWordsSafe", "The guide can't answer right now. Your words are safe, and you can carry on by hand.");
     }
 
     const call = await callAssistant({

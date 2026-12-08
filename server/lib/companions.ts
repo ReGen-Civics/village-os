@@ -99,6 +99,7 @@ import {
   type CompanionRow,
   type ItemRow,
 } from "../repos/companions";
+import { refusalWords } from "./refuse";
 
 /** What every call here needs to know about the village right now. */
 export interface CompanionsEnv {
@@ -269,29 +270,29 @@ function hashKey(parts: unknown[]): string {
  */
 export async function landItem(env: CompanionsEnv, companion: CompanionRow, input: LandInput): Promise<LandResult> {
   const pool = env.pool;
-  if (input.type !== "question" && input.type !== "draft") return { ok: false, error: "An item is a question or a draft." };
+  if (input.type !== "question" && input.type !== "draft") return { ok: false, ...refusalWords("companion.itemQuestionDraft", "An item is a question or a draft.") };
   const title = clean(input.title, MAX_TITLE + 1);
-  if (!title) return { ok: false, error: "An item needs a title." };
-  if (title.length > MAX_TITLE) return { ok: false, error: `A title holds up to ${MAX_TITLE} characters.` };
+  if (!title) return { ok: false, ...refusalWords("companion.itemNeedsTitle", "An item needs a title.") };
+  if (title.length > MAX_TITLE) return { ok: false, ...refusalWords("companion.titleHoldsUpCharacters", "A title holds up to {MAX_TITLE} characters.", { MAX_TITLE }) };
   const body = clean(input.body, MAX_BODY + 1);
-  if (body && body.length > MAX_BODY) return { ok: false, error: `A body holds up to ${MAX_BODY} characters.` };
+  if (body && body.length > MAX_BODY) return { ok: false, ...refusalWords("companion.bodyHoldsUpCharacters", "A body holds up to {MAX_BODY} characters.", { MAX_BODY }) };
   const quote = clean(input.quote, MAX_QUOTE);
   const sourceRef = clean(input.sourceRef, 400);
 
   let kind: DraftKind | null = null;
   let payload: Record<string, unknown> | null = null;
   if (input.type === "draft") {
-    if (!isDraftKind(input.kind)) return { ok: false, error: `This village does not know the draft kind "${String(input.kind ?? "").slice(0, 32)}".` };
+    if (!isDraftKind(input.kind)) return { ok: false, ...refusalWords("companion.villageDoesNotKnowDraft", "This village does not know the draft kind \"{slice}\".", { slice: String(input.kind ?? "").slice(0, 32) }) };
     kind = input.kind;
     const why = validateCompanionPayload(kind, input.payload ?? null);
     if (why) return { ok: false, error: why };
     payload = { ...(input.payload as Record<string, unknown>) };
   } else if (input.kind) {
-    return { ok: false, error: "A question carries no draft kind." };
+    return { ok: false, ...refusalWords("companion.questionCarriesNoDraftKind", "A question carries no draft kind.") };
   }
-  if (carriesContact([title, body, quote])) return { ok: false, error: "An item may not carry an email address or a phone number." };
+  if (carriesContact([title, body, quote])) return { ok: false, ...refusalWords("companion.itemMayNotCarryEmail", "An item may not carry an email address or a phone number.") };
   if (await anyMemberAddress(pool, outsideAddressesOf(payload))) return { ok: false, error: MEMBER_ADDRESS };
-  if (input.dueOn != null && !/^\d{4}-\d{2}-\d{2}$/.test(String(input.dueOn))) return { ok: false, error: "due_on must be a date." };
+  if (input.dueOn != null && !/^\d{4}-\d{2}-\d{2}$/.test(String(input.dueOn))) return { ok: false, ...refusalWords("companion.dueMustDate", "due_on must be a date.") };
 
   const dedupeKey =
     clean(input.dedupeKey, 191) ??
@@ -330,7 +331,7 @@ export async function landItem(env: CompanionsEnv, companion: CompanionRow, inpu
     status,
   });
   const row = stored ? await itemById(pool, id) : await itemByDedupeKey(pool, dedupeKey);
-  if (!row) return { ok: false, error: "That item could not be stored." };
+  if (!row) return { ok: false, ...refusalWords("companion.itemCouldNotStored", "That item could not be stored.") };
   return { ok: true, outcome: stored ? "stored" : "duplicate", item: row };
 }
 
@@ -346,7 +347,7 @@ export async function handOffPurchase(
   plan: Extract<ConfirmPlan, { way: "payback" }>,
 ): Promise<{ ok: true; landedId: string } | { ok: false; status: number; error: string }> {
   const personal = (await syncArmy(env, plan.holderId)).find((c) => c.scope === "personal");
-  if (!personal) return { ok: false, status: 409, error: "The person who speaks for this circle has no companion to hand this to." };
+  if (!personal) return { ok: false, status: 409, ...refusalWords("companion.personWhoSpeaksCircleNo", "The person who speaks for this circle has no companion to hand this to.") };
   const landed = await landItem(env, personal, {
     type: "draft",
     kind: "budget_spend",
@@ -428,9 +429,9 @@ export async function namesFor(pool: Pool, items: readonly { payload: Record<str
     handle: (userId) => people.get(userId)?.handle ?? null,
     soleHolder: (roleId) => {
       const r = roster.get(roleId);
-      if (!r) return { ok: false, error: "That role is not in this village any more." };
-      if (r.holders.length === 0) return { ok: false, error: `${r.name} has no holder right now, so there is nobody to send this to.` };
-      if (r.holders.length > 1) return { ok: false, error: `${roleWithHolders(r.name, r.holders.map((h) => h.name))} has more than one holder. Edit the draft to name one.` };
+      if (!r) return { ok: false, ...refusalWords("companion.roleNotVillageAnyMore", "That role is not in this village any more.") };
+      if (r.holders.length === 0) return { ok: false, ...refusalWords("companion.noHolderRightNowThere", "{name} has no holder right now, so there is nobody to send this to.", { name: r.name }) };
+      if (r.holders.length > 1) return { ok: false, ...refusalWords("companion.moreThanOneHolderEdit", "{roleWithHolders} has more than one holder. Edit the draft to name one.", { roleWithHolders: roleWithHolders(r.name, r.holders.map((h) => h.name)) }) };
       return { ok: true, userId: r.holders[0].id };
     },
   };
@@ -599,7 +600,7 @@ export type Decision = { ok: true; item: ItemRow } | { ok: false; status: number
 
 async function ownOpenItem(pool: Pool, userId: string, itemId: string): Promise<Decision> {
   const it = await itemById(pool, itemId);
-  if (!it || it.ownerUserId !== userId) return { ok: false, status: 404, error: "Not found" };
+  if (!it || it.ownerUserId !== userId) return { ok: false, status: 404, ...refusalWords("common.notFound", "Not found") };
   if (it.status !== "open") return { ok: false, status: 409, error: `That was already ${it.status}.` };
   return { ok: true, item: it };
 }
@@ -608,11 +609,11 @@ async function ownOpenItem(pool: Pool, userId: string, itemId: string): Promise<
 export async function answerQuestion(pool: Pool, userId: string, itemId: string, answer: unknown): Promise<Decision> {
   const got = await ownOpenItem(pool, userId, itemId);
   if (!got.ok) return got;
-  if (got.item.type !== "question") return { ok: false, status: 400, error: "A draft is confirmed or declined. Only a question takes an answer." };
+  if (got.item.type !== "question") return { ok: false, status: 400, ...refusalWords("companion.draftConfirmedDeclinedOnlyQuestion", "A draft is confirmed or declined. Only a question takes an answer.") };
   const words = String(answer ?? "").trim();
-  if (!words) return { ok: false, status: 400, error: "Write your answer first." };
-  if (words.length > MAX_ANSWER) return { ok: false, status: 400, error: `An answer holds up to ${MAX_ANSWER} characters.` };
-  if (!(await decideItem(pool, itemId, ["open"], "answered", { answer: words }))) return { ok: false, status: 409, error: "That was already decided." };
+  if (!words) return { ok: false, status: 400, ...refusalWords("companion.writeAnswerFirst", "Write your answer first.") };
+  if (words.length > MAX_ANSWER) return { ok: false, status: 400, ...refusalWords("companion.answerHoldsUpCharacters", "An answer holds up to {MAX_ANSWER} characters.", { MAX_ANSWER }) };
+  if (!(await decideItem(pool, itemId, ["open"], "answered", { answer: words }))) return { ok: false, status: 409, ...refusalWords("companion.alreadyDecided", "That was already decided.") };
   return { ok: true, item: (await itemById(pool, itemId))! };
 }
 
@@ -620,7 +621,7 @@ export async function answerQuestion(pool: Pool, userId: string, itemId: string,
 export async function declineItem(pool: Pool, userId: string, itemId: string): Promise<Decision> {
   const got = await ownOpenItem(pool, userId, itemId);
   if (!got.ok) return got;
-  if (!(await decideItem(pool, itemId, ["open"], "declined"))) return { ok: false, status: 409, error: "That was already decided." };
+  if (!(await decideItem(pool, itemId, ["open"], "declined"))) return { ok: false, status: 409, ...refusalWords("companion.alreadyDecided", "That was already decided.") };
   return { ok: true, item: (await itemById(pool, itemId))! };
 }
 
@@ -655,16 +656,16 @@ export type Planned =
 
 function recipientOf(p: Record<string, unknown>, names: Names, self: string): { ok: true; userId: string } | { ok: false; error: string } {
   if (typeof p.toUserId === "string") {
-    if (p.toUserId === self) return { ok: false, error: "That draft names you. Edit it to name someone else." };
+    if (p.toUserId === self) return { ok: false, ...refusalWords("companion.draftNamesEditNameSomeone", "That draft names you. Edit it to name someone else.") };
     return { ok: true, userId: p.toUserId };
   }
   if (typeof p.toRoleId === "string") {
     const sole = names.soleHolder(p.toRoleId);
     if (!sole.ok) return sole;
-    if (sole.userId === self) return { ok: false, error: "You hold that role yourself, so this would pay you." };
+    if (sole.userId === self) return { ok: false, ...refusalWords("companion.holdRoleYourselfWouldPay", "You hold that role yourself, so this would pay you.") };
     return sole;
   }
-  return { ok: false, error: "That draft names nobody." };
+  return { ok: false, ...refusalWords("companion.draftNamesNobody", "That draft names nobody.") };
 }
 
 /**
@@ -676,7 +677,7 @@ export async function planConfirm(pool: Pool, userId: string, itemId: string, ed
   const got = await ownOpenItem(pool, userId, itemId);
   if (!got.ok) return got;
   const it = got.item;
-  if (it.type !== "draft" || !isDraftKind(it.draftKind)) return { ok: false, status: 400, error: "Only a draft takes a yes. A question takes an answer." };
+  if (it.type !== "draft" || !isDraftKind(it.draftKind)) return { ok: false, status: 400, ...refusalWords("companion.onlyDraftTakesYesQuestion", "Only a draft takes a yes. A question takes an answer.") };
   const kind = it.draftKind;
   const refused = refusalFor(kind);
   if (refused) return { ok: false, status: 409, error: refused };
@@ -716,13 +717,13 @@ export async function planConfirm(pool: Pool, userId: string, itemId: string, ed
       // The member's yes cannot record a spend that pays the member, so it
       // hands one to the person who speaks for the circle (`handOffPurchase`).
       const speakers = await circleSpeakersForBudget(pool, String(p.budgetId));
-      if (!speakers) return { ok: false, status: 404, error: "No such budget" };
+      if (!speakers) return { ok: false, status: 404, ...refusalWords("common.noSuchBudget", "No such budget") };
       const others = speakers.holders.filter((h) => h !== userId);
       if (speakers.holders.includes(userId)) {
-        return { ok: false, status: 409, error: "You speak for this circle yourself, and a spend never pays the person asking. Ask another steward to record it." };
+        return { ok: false, status: 409, ...refusalWords("companion.speakCircleYourselfSpendNever", "You speak for this circle yourself, and a spend never pays the person asking. Ask another steward to record it.") };
       }
-      if (others.length === 0) return { ok: false, status: 409, error: "Nobody speaks for this circle yet, so there is nobody to pay you back. Ask an admin." };
-      if (others.length > 1) return { ok: false, status: 409, error: "More than one person speaks for this circle, so this cannot pick who pays you back. Ask one of them." };
+      if (others.length === 0) return { ok: false, status: 409, ...refusalWords("companion.nobodySpeaksCircleYetThere", "Nobody speaks for this circle yet, so there is nobody to pay you back. Ask an admin.") };
+      if (others.length > 1) return { ok: false, status: 409, ...refusalWords("companion.moreThanOnePersonSpeaks", "More than one person speaks for this circle, so this cannot pick who pays you back. Ask one of them.") };
       const what = typeof p.note === "string" && p.note.trim() ? p.note.trim() : it.title;
       const me = await namesFor(pool, [{ payload: { toUserId: userId } }]);
       return {
@@ -749,7 +750,7 @@ export async function planConfirm(pool: Pool, userId: string, itemId: string, ed
       const to = recipientOf(p, names, userId);
       if (!to.ok) return { ok: false, status: 409, error: to.error };
       const handle = names.handle(to.userId);
-      if (!handle) return { ok: false, status: 409, error: "That member has no handle to send to." };
+      if (!handle) return { ok: false, status: 409, ...refusalWords("companion.memberNoHandleSend", "That member has no handle to send to.") };
       return { ...base, plan: { way: "http", first: { method: "POST", path: "/api/game/gratitude/send", body: { to: `@${handle}`, amount: p.amount, message: p.message } } } };
     }
     case "message": {
@@ -779,7 +780,7 @@ export async function planConfirm(pool: Pool, userId: string, itemId: string, ed
     case "email":
       return { ...base, plan: { way: "mail", mailto: mailtoFor(p) } };
   }
-  return { ok: false, status: 409, error: "That kind has no door." };
+  return { ok: false, status: 409, ...refusalWords("companion.kindNoDoor", "That kind has no door.") };
 }
 
 /** Claim the item for its yes. False when somebody's other yes got there first. */

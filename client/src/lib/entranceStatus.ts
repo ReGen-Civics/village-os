@@ -79,3 +79,19 @@ export function useVerifiedVisitor(signedIn: boolean): boolean {
   }, [signedIn]);
   return visitor && !signedIn;
 }
+
+/**
+ * Whether the village keeps an entrance, for an admin's words about who a public module reaches (the lead,
+ * 7 Dec 2026): "Nobody reaches it without passing the entrance" is true only while it does. False until read.
+ */
+export function useEntranceKept(): boolean {
+  const [kept, setKept] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void readEntranceStatus().then((s) => live && setKept(!!s?.required));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return kept;
+}

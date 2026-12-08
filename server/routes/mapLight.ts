@@ -17,6 +17,7 @@ import type { Express } from "express";
 import { MAP_LIGHT_PREF, MAP_LIGHT_REFUSALS as R, readMapLight, type HearthsPayload } from "../../shared/mapLight";
 import type { AppDeps } from "../lib/appDeps";
 import { hearthsToday } from "../lib/mapLight";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "members"> & {
   circles: () => { id: string }[];
@@ -63,7 +64,7 @@ export function register(app: Express, deps: Deps): void {
       else delete prefs[MAP_LIGHT_PREF];
       u.prefs = prefs;
     });
-    if (!updated) return res.status(404).json({ error: "User not found" });
+    if (!updated) return refuse(res, 404, "common.userNotFound", "User not found");
     res.setHeader("Cache-Control", "private, no-store");
     res.json({ on: readMapLight(updated.prefs) });
   });

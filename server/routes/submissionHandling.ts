@@ -18,6 +18,7 @@ import { recordEvent } from "../lib/events";
 import { libraryOwnerOf } from "../lib/memberTaskBridge";
 import { enqueue, feedbackOn, insertFeedback, notesRelease, activeRoles, redirectPeople } from "../repos/memberTaskFeedback";
 import type { FeedbackContext } from "../../shared/memberTaskFeedback";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "isAdmin" | "getPool" | "adminActor">;
 
@@ -41,7 +42,7 @@ export function register(app: Express, deps: Deps): void {
     const actor = adminActor(req);
     if (!actor) return res.status(401).json({ error: "auth_required" });
     const id = String(req.params.id || "").slice(0, 64);
-    if (!id) return res.status(400).json({ error: "That request could not be found." });
+    if (!id) return refuse(res, 400, "submission.requestCouldNotFound", "That request could not be found.");
     const pool = getPool();
     const share = (await feedbackOn(pool, actor.id)) && (req.body as { share?: unknown })?.share !== false;
     const ownerId = share ? await libraryOwnerOf(pool, actor.id) : null;

@@ -1,0 +1,19 @@
+/**
+ * The words of the "dial" family of the server's refusals (client/src/lib/serverWords/words.ts merges every family).
+ * One message per code; the server's `refuse(...)` call names the code and carries the same English, and
+ * serverWords.test.ts fails when the two differ. Appended by scripts/i18n-refuse-codemod.mjs; the English is edited
+ * together with the server call, never alone.
+ */
+// A value import of the runtime: precompileEnglish compiles the messages of a file that imports it, and skips one that
+// only has the type (words.ts says the same). "compiledBy" is what keeps the import a value; nothing reads it.
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+
+export const compiledBy = i18n;
+
+export const words: Readonly<Record<string, MessageDescriptor>> = {
+  "dial.dialNotOneVillageGoverns": msg({ message: "This dial is not one the village governs. It belongs to whoever runs the deployment, and it stays with them.", context: "server message: dial write" }),
+  "dial.hyphaSpaceSlugCannotLonger": msg({ message: "A Hypha space slug cannot be longer than 120 characters.", context: "server message: dial write" }),
+  "dial.valueRequired": msg({ message: "A value is required", context: "server message: dial write" }),
+  "dial.villageStartedItsGameHow": msg({ message: "The village started its Game, so how a vote is weighed is the village's to decide. Raise it as a proposal.", context: "server message: dial write" }),
+};

@@ -35,6 +35,7 @@ import {
   verifierProblem,
 } from "../lib/agentOAuth";
 import { insertOAuthClient, insertOAuthCode, oauthClient, oauthCode, spendOAuthCode } from "../repos/agentOAuth";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "overLimit"> & {
   clientIp: (req: express.Request) => string;
@@ -103,21 +104,21 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first" });
     if (await overLimit(`agent-oauth-authorize:${user.id}`, 30, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "Too many sign-ins this hour. Wait a while." });
+      return refuse(res, 429, "agent.tooManySignInsHour", "Too many sign-ins this hour. Wait a while.");
     }
     const b = (req.body ?? {}) as Record<string, unknown>;
     const client = await oauthClient(getPool(), String(b.clientId ?? "").slice(0, 64));
-    if (!client) return res.status(400).json({ error: "This connector is not registered here." });
+    if (!client) return refuse(res, 400, "agent.connectorNotRegisteredHere", "This connector is not registered here.");
     const redirectUri = String(b.redirectUri ?? "");
     // Never send a member anywhere the client did not register, not even with an error.
-    if (!client.redirectUris.includes(redirectUri)) return res.status(400).json({ error: "This connector did not register that return address." });
+    if (!client.redirectUris.includes(redirectUri)) return refuse(res, 400, "agent.connectorDidNotRegisterReturn", "This connector did not register that return address.");
     const state = typeof b.state === "string" ? b.state : undefined;
     if (state !== undefined && state.length > MAX_STATE) return res.json({ redirect: redirectWith(redirectUri, { error: "invalid_request", error_description: `state is at most ${MAX_STATE} characters.` }) });
     if (b.decision !== "allow") return res.json({ redirect: redirectWith(redirectUri, { error: "access_denied", state }) });
     const pkce = challengeProblem(b.codeChallenge, b.codeChallengeMethod);
     if (pkce) return res.json({ redirect: redirectWith(redirectUri, { error: "invalid_request", error_description: pkce, state }) });
     const scopes = chosenScopes(b.scopes, await extraScopes(user));
-    if (scopes.length === 0) return res.status(400).json({ error: "Pick at least one thing the connector may do." });
+    if (scopes.length === 0) return refuse(res, 400, "agent.pickLeastOneThingConnector", "Pick at least one thing the connector may do.");
     // A connector signing in again replaces its own token at the exchange, so that one does not count against the live cap here.
     const cap = await mintCapProblem(getPool(), String(user.id));
     if (cap && !/live tokens/.test(cap)) return res.status(429).json({ error: cap });

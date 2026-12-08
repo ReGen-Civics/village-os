@@ -41,6 +41,7 @@ import type { AppDeps } from "../lib/appDeps";
 import { buildMemberView, journeyTitle, knownTarget } from "../lib/comms/memberView";
 import { requireModule } from "../lib/modules";
 import type { DbCollection } from "../repos/store-db";
+import { refuse } from "../lib/refuse";
 
 export type MemberDeps = Pick<AppDeps, "authedUser" | "getPool" | "overLimit" | "notifyAdmins"> & {
   submissionsRepo: Pick<DbCollection, "insert">;
@@ -62,9 +63,9 @@ export function register(app: Express, deps: MemberDeps): void {
 
   app.get("/api/comms/village", moduleGate, async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in to see how the village emails." });
+    if (!user) return refuse(res, 401, "comms.signSeeHowVillageEmails", "Sign in to see how the village emails.");
     if (await overLimit(`comms-village:${user.id}`, READS_PER_WINDOW, 10 * MINUTE)) {
-      return res.status(429).json({ error: "That's a lot of reloads. Wait a minute and try again." });
+      return refuse(res, 429, "comms.sLotReloadsWaitMinute", "That's a lot of reloads. Wait a minute and try again.");
     }
     const view = await buildMemberView({ getPool, origin: deploymentOrigin }, { firstName: firstNameOf(user.name) });
     res.json(view);
@@ -72,7 +73,7 @@ export function register(app: Express, deps: MemberDeps): void {
 
   app.post("/api/comms/village/propose", moduleGate, async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in to propose a change." });
+    if (!user) return refuse(res, 401, "comms.signProposeChange", "Sign in to propose a change.");
     const read = readProposal(req.body);
     if ("problem" in read) return res.status(400).json({ error: read.problem });
     const { target, key, step, change } = read.proposal;
@@ -80,17 +81,17 @@ export function register(app: Express, deps: MemberDeps): void {
     if (target === "dial") {
       const def = VARIABLES_BY_KEY[key];
       if (def && key.startsWith("comms.") && ringOf(def) === "open") {
-        return res.status(409).json({
-          error: "The village votes on this dial. Propose it on the Game Mechanics page.",
-          link: dialLink(key),
-        });
+        return refuse(res,
+          409,
+          "comms.villageVotesDialProposeGame",
+          "The village votes on this dial. Propose it on the Game Mechanics page.", undefined, { link: dialLink(key) });
       }
     }
     if (!(await knownTarget({ getPool }, target, key, step))) {
-      return res.status(404).json({ error: "That isn't one of the village's journeys, emails or dials." });
+      return refuse(res, 404, "comms.isnTOneVillageS", "That isn't one of the village's journeys, emails or dials.");
     }
     if (await overLimit(`comms-propose:${user.id}`, PROPOSALS_PER_HOUR, 60 * MINUTE)) {
-      return res.status(429).json({ error: "That's a lot of proposals in an hour. Wait a little and try again." });
+      return refuse(res, 429, "comms.sLotProposalsHourWait", "That's a lot of proposals in an hour. Wait a little and try again.");
     }
 
     const about =

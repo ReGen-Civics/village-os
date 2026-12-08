@@ -40,6 +40,7 @@ import {
 import { canSign, rotateSigningKey, signingKey, signingKeyAtRest } from "../lib/villageExport";
 import { claimRotationCosign, releaseRotationCosign } from "../repos/signingKeyRow";
 import { exportWitnesses } from "./villageExport";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "isAdmin" | "authedUser" | "adminActor" | "getPool" | "notify" | "members" | "isPresent">;
 
@@ -97,9 +98,9 @@ export function register(app: Express, deps: Deps): void {
     const actor = await actorOf(req, deps);
     if (!actor) return res.status(401).json({ error: "auth_required", message: "Replacing the signing key needs a named admin" });
     if (String(req.body?.confirm ?? "").trim().toLowerCase() !== ROTATE_CONFIRM) {
-      return res.status(400).json({
-        error: `Type "${ROTATE_CONFIRM}" to confirm. Every village that follows this one will pause on the new key and has to accept it by hand.`,
-      });
+      return refuse(res,
+        400,
+        "signing.typeConfirmEveryVillageFollows", "Type \"{ROTATE_CONFIRM}\" to confirm. Every village that follows this one will pause on the new key and has to accept it by hand.", { ROTATE_CONFIRM });
     }
     const pool = deps.getPool();
     const signers = await keySigners(deps);
@@ -151,7 +152,7 @@ export function register(app: Express, deps: Deps): void {
 
     const pending = decision.kind === "cosign" ? decision.pending : null;
     if (pending && !(await claimRotationCosign(pool, pending.id, actor))) {
-      return res.status(409).json({ error: "Somebody else has just co-signed this. Reload to see the new key." });
+      return refuse(res, 409, "signing.somebodyElseJustCoSigned", "Somebody else has just co-signed this. Reload to see the new key.");
     }
     const out = await rotateSigningKey(pool);
     if (!out.ok) {
@@ -191,11 +192,11 @@ export function register(app: Express, deps: Deps): void {
     if (!actor) return res.status(401).json({ error: "auth_required" });
     const pool = deps.getPool();
     const pending = await readPendingRotation(pool);
-    if (!pending || pending.fromKid !== signingKey().kid) return res.status(404).json({ error: "No new key is waiting for a co-sign." });
+    if (!pending || pending.fromKid !== signingKey().kid) return refuse(res, 404, "signing.noNewKeyWaitingCo", "No new key is waiting for a co-sign.");
     const signers = await keySigners(deps);
     const withdrawn = pending.requestedBy === actor;
     if (!withdrawn && !signers.some((s) => s.id === actor)) {
-      return res.status(403).json({ error: "Declining a new signing key is for an admin with their own login." });
+      return refuse(res, 403, "signing.decliningNewSigningKeyAdmin", "Declining a new signing key is for an admin with their own login.");
     }
     await clearPendingRotation(pool);
     void recordEvent(pool, {

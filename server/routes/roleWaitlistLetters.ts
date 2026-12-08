@@ -47,10 +47,11 @@ import {
   waitlistLetterLogLine,
 } from "../../shared/roleWaitlistLetters";
 import type { PostResult } from "../../shared/comms/contracts";
+import { refusalWords } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "guardCapability" | "mayStillSee" | "getPool" | "commsPostOffice" | "members" | "projectName">;
 
-const REFUSAL = { status: 403, body: { error: "Sending the village's letters is an appointment" } };
+const REFUSAL = { status: 403, body: { ...refusalWords("common.sendingVillageSLettersAppointment", "Sending the village's letters is an appointment") } };
 /** Accepted: sent, or queued for the post office to send under its own cap. */
 const WENT: ReadonlySet<PostResult["status"]> = new Set<PostResult["status"]>(["queued", "sending", "sent", "delivered", "duplicate"]);
 const CONSENT_WORDS = "Yes, write to me about this role and other ways into the village. One click takes me off.";
@@ -91,7 +92,7 @@ export function waitlistRemoveAction(deps: { getPool: Deps["getPool"] }): Action
     async act(payload, body, ctx) {
       const w = words(payload);
       if (body.choice === "keep") return { ok: true, outcome: { ok: true, title: w.keep, paragraphs: [], description: null } };
-      if (body.choice !== "remove") return { ok: false, status: 400, error: "Choose to come off the waitlist or to stay on it." };
+      if (body.choice !== "remove") return { ok: false, status: 400, ...refusalWords("role.chooseComeOffWaitlistStay", "Choose to come off the waitlist or to stay on it.") };
       await removeWaitlistAddressOf(deps.getPool(), rowId(payload));
       return { ok: true, outcome: { ok: true, title: w.doneTitle, paragraphs: [w.done], description: null } };
     },

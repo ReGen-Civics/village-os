@@ -40,6 +40,7 @@ import { suppressionOf } from "../../repos/commsPeople";
 import { verifyLink, type LinkPayload } from "./links";
 import { answerFor, memberOf, subscribe, unsubscribe } from "./permissions";
 import { applyPreferencesChange, preferencesToken, preferencesView, type PreferencesDeps } from "./preferences";
+import { refusalWords } from "../refuse";
 
 /** What every handler is told about the request. */
 export interface ActionContext {
@@ -162,7 +163,7 @@ export function lettersConfirmAction(deps: PreferencesDeps): ActionHandler {
       const contact = id ? await contactById(deps.getPool(), id) : null;
       if (!contact) return gone;
       const choice = body.choice;
-      if (choice !== "yes" && choice !== "no") return { ok: false, status: 400, error: "Choose yes or no." };
+      if (choice !== "yes" && choice !== "no") return { ok: false, status: 400, ...refusalWords("comms.chooseYesNo", "Choose yes or no.") };
       const held = await suppressionOf(deps.getPool(), contact.emailKey);
       if (held) {
         const sentence = isReason(held.reason) && held.reason !== "unsubscribed_all"
@@ -226,7 +227,7 @@ export function preferencesAction(deps: PreferencesDeps): ActionHandler {
       const id = contactIdOf(payload);
       if (!id) return gone;
       const change = preferencesChangeOf(body);
-      if (!change) return { ok: false, status: 400, error: "That is not a change this page can make." };
+      if (!change) return { ok: false, status: 400, ...refusalWords("comms.notChangePageMake", "That is not a change this page can make.") };
       const result = await applyPreferencesChange(deps, id, change, "link");
       if (!result.ok) return result;
       return {

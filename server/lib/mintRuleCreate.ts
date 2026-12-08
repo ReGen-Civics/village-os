@@ -48,6 +48,7 @@ import { EXAMPLE_REFUSAL } from "./examples";
 import { currentCycleNumber } from "./gratitude-cycles";
 import { tokenDef } from "./ledger";
 import { insertMintRuleRow, mintRuleRowById, mintRuleRowByNaturalKey } from "../repos/mintRuleRows";
+import { refusalWords } from "./refuse";
 
 const clean = (d: MintRuleDraft): MintRuleDraft => ({
   trigger: String(d?.trigger ?? "").trim(),
@@ -138,7 +139,7 @@ export async function createMintRule(
   if (!wrote) {
     const raced = await mintRuleRowById(pool, ruleId);
     if (same(raced)) return { ok: true, ruleId, fromCycle: Number(raced!.effective_from_cycle), alreadyThere: true };
-    return { ok: false, error: "Another rule took this rule's place while the vote was landing. Nothing was written." };
+    return { ok: false, ...refusalWords("mint.anotherRuleTookRuleS", "Another rule took this rule's place while the vote was landing. Nothing was written.") };
   }
   return { ok: true, ruleId, fromCycle, alreadyThere: false };
 }

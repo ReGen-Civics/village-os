@@ -54,7 +54,7 @@
  */
 import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard, notTheTeam } from "../lib/applicantDoorGuard";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 import { isSmokeSubmission, SMOKE_HEADER } from "../lib/smokeTest";
 import crypto from "node:crypto";
 import type { Express, Request, Response } from "express";
@@ -477,14 +477,22 @@ export function register(app: Express, deps: Deps): void {
       }));
   }
 
-  /** Whether the form opens for this request, and through which link. */
+  /**
+   * Whether the form opens for this request, and through which link (the lead, 7 Dec 2026, item 57).
+   *
+   * A plain visit follows the module rule: the form is a door for visitors, so it opens only while governance
+   * is public (and the village has not switched its public link off). A link an admin made for one person is a
+   * deliberate opening, so it still opens the form at any lifecycle but off.
+   */
   async function door(rawLink: unknown): Promise<{ open: false } | { open: true; linkId: string | null }> {
-    if (governance() === "off") return { open: false };
+    const lifecycle = governance();
+    if (lifecycle === "off") return { open: false };
     const token = typeof rawLink === "string" ? rawLink.trim() : "";
     if (token) {
       const link = token.length <= 100 ? await store.openLinkByHash(getPool(), hashOf(token)) : null;
       return link ? { open: true, linkId: link.id } : { open: false };
     }
+    if (lifecycle !== "public") return { open: false };
     return (await settings()).publicLink ? { open: true, linkId: null } : { open: false };
   }
 
@@ -1242,12 +1250,12 @@ confirmedAt: p.confirmedAt,
     // The village's own speech server (the lead, 30 Nov 2026): its address and model, with or without a new choice.
     const sh = req.body?.selfHosted;
     const raw = req.body?.choice;
-    if (sh === undefined && raw === undefined) return res.status(400).json({ error: "Choose one of the services listed." });
-    if (raw !== undefined && !(TRANSCRIPTION_CHOICES as readonly string[]).includes(String(raw))) return res.status(400).json({ error: "Choose one of the services listed." });
+    if (sh === undefined && raw === undefined) return refuse(res, 400, "open.chooseOneServicesListed", "Choose one of the services listed.");
+    if (raw !== undefined && !(TRANSCRIPTION_CHOICES as readonly string[]).includes(String(raw))) return refuse(res, 400, "open.chooseOneServicesListed", "Choose one of the services listed.");
     if (sh !== undefined) {
       if (!sh || typeof sh !== "object") return res.status(400).json({ error: SELF_HOSTED_WORDS.notAddress });
       const wrote = await writeSelfHosted(getPool(), { url: sh.url, model: sh.model });
-      if (!wrote.ok) return res.status(400).json({ error: wrote.error });
+      if (!wrote.ok) return refuseWith(res, 400, wrote);
       // Never the address itself in the log: it can name the village's own hosting.
       console.info(`[voice-transcription] self-hosted address ${typeof sh.url === "string" && sh.url.trim() ? "set" : "cleared"}`);
     }
@@ -1297,9 +1305,9 @@ confirmedAt: p.confirmedAt,
     if (!(await welcomesPeople(req)) && !(await guardCapability(req, res, "intake.moderate"))) return;
     const hasLink = req.body?.publicLink !== undefined;
     const hasTerm = req.body?.term !== undefined;
-    if (!hasLink && !hasTerm) return res.status(400).json({ error: "Say whether the public link is on." });
-    if (hasLink && typeof req.body.publicLink !== "boolean") return res.status(400).json({ error: "Say whether the public link is on." });
-    if (hasTerm && !isTermMode(req.body.term)) return res.status(400).json({ error: "Proposals are for next season or this moon.", field: "term" });
+    if (!hasLink && !hasTerm) return refuse(res, 400, "open.sayWhetherPublicLink", "Say whether the public link is on.");
+    if (hasLink && typeof req.body.publicLink !== "boolean") return refuse(res, 400, "open.sayWhetherPublicLink", "Say whether the public link is on.");
+    if (hasTerm && !isTermMode(req.body.term)) return refuse(res, 400, "open.proposalsNextSeasonMoon", "Proposals are for next season or this moon.", undefined, { field: "term" });
     const standing = await settings();
     const next = { publicLink: hasLink ? req.body.publicLink : standing.publicLink, term: hasTerm ? req.body.term : standing.term };
     const doc = dbDocument(getPool(), OPEN_SETTINGS_KEY, { publicLink: true } as any);
@@ -1315,7 +1323,7 @@ confirmedAt: p.confirmedAt,
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const label = typeof req.body?.label === "string" ? req.body.label.trim().slice(0, OPEN_NAME_MAX) : "";
-    if (!label) return res.status(400).json({ error: "Say who the link is for, so you can tell your links apart." });
+    if (!label) return refuse(res, 400, "open.sayWhoLinkTellLinks", "Say who the link is for, so you can tell your links apart.");
     const id = `opl-${crypto.randomBytes(8).toString("hex")}`;
     const token = newToken();
     await store.insertOpenLink(getPool(), { id, tokenHash: hashOf(token), label, createdBy: String(user.id), now: now() });
@@ -1326,7 +1334,7 @@ confirmedAt: p.confirmedAt,
   app.post("/api/admin/open-proposals/links/:id/revoke", async (req, res) => {
     if (!(await welcomesPeople(req)) && !(await guardCapability(req, res, "intake.moderate"))) return;
     const off = await store.revokeOpenLink(getPool(), String(req.params.id ?? ""), now());
-    if (!off) return res.status(404).json({ error: "There is no link by that id that is still on." });
+    if (!off) return refuse(res, 404, "open.thereNoLinkIdStill", "There is no link by that id that is still on.");
     res.json({ success: true, message: OPEN_WORDS.linkOff });
   });
 

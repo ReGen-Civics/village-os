@@ -54,6 +54,7 @@ import { readPowerDoorFacts, rememberPowerDoor } from "../lib/agentPowerDoor";
 import { loopbackPathRefused } from "../lib/loopbackPath";
 import { askConfirmation, liveConfirmation, spendConfirmation } from "../repos/agentWriteConfirmations";
 import { AGENT_CONFIRM_HREF, YES_GOOD_FOR_MS } from "../../shared/agentWriteConfirm";
+import { refusalWords } from "../lib/refuse";
 
 export const MCP_PATH = "/api/agent/v1/mcp";
 
@@ -116,7 +117,7 @@ async function asHolder(
   body?: unknown,
   opts: { asMember?: boolean } = {},
 ): Promise<RouteAnswer> {
-  if (loopbackPathRefused(path)) return { status: 400, body: { error: "not a route a tool may call" } };
+  if (loopbackPathRefused(path)) return { status: 400, body: { ...refusalWords("agent.notRouteToolMayCall", "not a route a tool may call") } };
   const r = await fetch(`${loopback(port)}${path}`, {
     method,
     headers: {

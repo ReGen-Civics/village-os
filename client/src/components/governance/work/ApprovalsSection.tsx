@@ -50,11 +50,12 @@ export function useApprovalsKey(userId: unknown): ApprovalsKey {
   return { open, read, setRead, shut: open === false || read?.state === "refused", waiting: read?.state === "ok" ? read.waiting : 0 };
 }
 
-export default function ApprovalsSection({ approvals, headers }: { approvals: ApprovalsKey; headers: () => Record<string, string> }) {
+export default function ApprovalsSection({ approvals, headers, inDesk = false }: { approvals: ApprovalsKey; headers: () => Record<string, string>; inDesk?: boolean }) {
   if (!approvals.open) return null;
   return (
-    <section id="approvals" aria-labelledby="approvals-heading" className={`${CARD} scroll-mt-24 space-y-4 p-5 sm:p-6`} hidden={approvals.shut}>
-      <div className="flex flex-wrap items-end justify-between gap-2">
+    <section id="approvals" aria-labelledby={inDesk ? undefined : "approvals-heading"} className={`${CARD} scroll-mt-24 space-y-4 p-5 sm:p-6`} hidden={approvals.shut}>
+      {/* Inside the desk its bar names it and counts it (option A), so the card does not say it twice. */}
+      {inDesk ? null : <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className={EYEBROW}>
             <Trans context="your work: approvals, eyebrow">One tap, as you</Trans>
@@ -68,7 +69,7 @@ export default function ApprovalsSection({ approvals, headers }: { approvals: Ap
             <Trans context="your work: approvals, how many wait">{approvals.waiting} waiting</Trans>
           </span>
         ) : null}
-      </div>
+      </div>}
       <ApprovalInbox headers={headers} hideRefused onRead={approvals.setRead} />
     </section>
   );

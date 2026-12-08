@@ -16,7 +16,7 @@ vi.mock("@/pages/ProposedChanges", () => ({ ProposalsDesk: ({ embedded, onDecide
 // The list Sera's row opens is its own chunk with its own reads (client/src/components/review); here it is a stand-in.
 vi.mock("@/components/reviewInbox/SeraSheet", () => ({ default: ({ onChanged }: { onChanged: () => void }) => <button type="button" data-testid="stub-sheet" onClick={onChanged}>the list</button> }));
 
-import AdminReview from "./AdminReview";
+import AdminReview, { HELD_ON_THE_DESK } from "./AdminReview";
 import { decisionCounts, type InboxItem } from "@shared/reviewInbox";
 
 const base = { draft: null, status: "proposed", error: null, by: "Sera Companion", byKind: "agent", labels: { "words.aim": "Aim" }, target: { roleId: "fin" } };
@@ -171,25 +171,24 @@ describe("deciding on /admin/review", () => {
     expect(calls.find((c) => c.url.endsWith("/accept"))!.body.items[0]).toMatchObject({ id: "pc_3", seen: "pc_done" });
   });
 
-  it("the header counts what waits and what is held, and Held lists each reason with its age and a person's two acts", async () => {
-    const calls = stub();
+  it("the header still counts what waits and what is held; Held is no tab here any more, and its old address opens the desk", async () => {
+    stub();
+    render(<AdminReview />);
+    await screen.findByTestId("conflict-card-pc_1");
+    await waitFor(() => expect(screen.getByTestId("inbox-status").textContent).toBe("3 decisions waiting on you. 2 held."));
+    // The Held room retired into the approvals desk (the lead, 8 Dec 2026). Its acts are pressed there:
+    // client/src/pages/Review.desk.test.tsx, "lets a held suggestion through, or clears it, from the desk".
+    expect(screen.queryByTestId("tab-held")).toBeNull();
+    expect(screen.getByTestId("tab-decided")).toBeTruthy();
+    expect(screen.getByTestId("tab-batches")).toBeTruthy();
+    expect(screen.queryByTestId("held-sg_1")).toBeNull();
+    cleanup();
+    vi.unstubAllGlobals();
+    stub();
     window.history.replaceState(null, "", "/admin/review?view=held");
     render(<AdminReview />);
-    const first = await screen.findByTestId("held-sg_1");
-    expect(screen.getByRole("status").textContent).toBe("3 decisions waiting on you. 2 held.");
-    expect(screen.getByTestId("tab-held").textContent).toBe("Held 2");
-    expect(first.textContent).toContain("Sent again after B-9.1 was discarded, with a reason. Let it through to be read, or clear it.");
-    expect(first.textContent).toContain("From an agent · Waiting 3 days");
-    const second = screen.getByTestId("held-sg_2");
-    expect(second.textContent).toContain("What it asks for is already live.");
-    expect(second.textContent).toContain("From a member · Arrived today");
-    // Only a reconsider may be let through the window.
-    expect(within(second).queryByTestId("held-release-sg_2")).toBeNull();
-    fireEvent.click(within(first).getByTestId("held-release-sg_1"));
-    fireEvent.click(within(second).getByTestId("held-clear-sg_2"));
-    await waitFor(() => expect(calls.filter((c) => c.method === "POST").map((c) => c.url)).toEqual(["/api/admin/proposals/held/sg_1/release", "/api/admin/proposals/held/sg_2/clear"]));
-    // Waiting's cards are not drawn on Held.
-    expect(screen.queryByTestId("conflict-card-pc_1")).toBeNull();
+    await waitFor(() => expect(`${window.location.pathname}${window.location.hash}`).toBe(HELD_ON_THE_DESK));
+    expect(HELD_ON_THE_DESK).toBe("/governance/work#group-connector");
   });
 
   it("finds a decided code and says which view holds it", async () => {
@@ -505,7 +504,6 @@ describe("a view only a reader of the connector has is not kept in the address o
   it("drops view=batches, held and decided from the address, and keeps what else it carries", async () => {
     for (const [from, to] of [
       ["?view=batches", ""],
-      ["?view=held", ""],
       ["?view=decided&find=B-5", "?find=B-5"],
       ["?view=batches&tags=form", "?tags=form"],
     ] as const) {
@@ -544,8 +542,8 @@ describe("a change under Waiting names its batch and links to it in the Batches 
     const door = within(await screen.findByTestId("batch-of-pc_3")).getByRole("link");
     expect(door.classList.contains("min-h-11")).toBe(true);
     expect(door.classList.contains("inline-flex")).toBe(true);
-    // Four tabs (Waiting, Held, Decided, Batches) at 375 wide: tighter on a phone, as wide as before from `sm`.
-    for (const id of ["tab-held", "tab-decided", "tab-batches"]) {
+    // Three tabs (Waiting, Decided, Batches; Held retired into the desk) at 375 wide: tighter on a phone, as wide as before from `sm`.
+    for (const id of ["tab-decided", "tab-batches"]) {
       const tab = screen.getByTestId(id);
       expect(tab.classList.contains("px-3"), id).toBe(true);
       expect(tab.classList.contains("sm:px-4"), id).toBe(true);
