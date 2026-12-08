@@ -111,8 +111,6 @@
   "client/src/components/setupGame/WaitingKeys.tsx": 5,
   "client/src/components/setupGame/journeyModel.ts": 19,
   "client/src/components/setupGame/springModel.ts": 12,
-  "client/src/pages/Admin.tsx": 115,
-  "client/src/pages/GameMechanics.tsx": 29,
   "client/src/pages/ProjectHistory.tsx": 53,
   "client/src/pages/StructureReview.tsx": 62,
   "client/src/pages/gameMechanicsBallotCopy.ts": 5,
