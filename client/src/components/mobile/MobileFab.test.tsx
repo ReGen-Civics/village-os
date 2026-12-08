@@ -255,6 +255,32 @@ describe("the corner, drawn", () => {
     }
   });
 
+  it("keeps the companions where they stand while the page scrolls down; the plain help button still steps aside (the lead, 7 Dec 2026)", async () => {
+    const scrollTo = async (y: number) => {
+      Object.defineProperty(window, "scrollY", { value: y, configurable: true });
+      await act(async () => {
+        window.dispatchEvent(new Event("scroll"));
+      });
+    };
+    session.user = { id: "u1", name: "Ana" };
+    session.companions = [personal(0), companion("2", "Morpho")];
+    await renderAt();
+    const dock = screen.getByRole("button", { name: /Your companions: Scarlet, Morpho/ });
+    await scrollTo(400);
+    await scrollTo(900);
+    expect(dock.className).not.toContain("opacity-0");
+    cleanup();
+    session.user = null;
+    session.companions = null;
+    await scrollTo(0);
+    await renderAt();
+    const help = screen.getByRole("button", { name: "Open help" });
+    await scrollTo(400);
+    await scrollTo(900);
+    expect(help.className).toContain("opacity-0");
+    await scrollTo(0);
+  });
+
   it("keeps the companions at every width", async () => {
     const { container } = await renderAt();
     expect(container.querySelector("[data-mobile-fab]:not([data-fixes-corner])")!.className).not.toMatch(/\bmd:hidden\b/);

@@ -378,7 +378,8 @@ export default function MobileFab() {
    * map's key, a paragraph on /roles (QA pass and sweep, 2026-09-21). Reading
    * down is when that corner holds the thing being read, so it tucks away; a
    * scroll back up, the top of the page, a new page, or a keyboard reaching
-   * it brings it back. Never while its menu is open.
+   * it brings it back. Never while its menu is open, and never while companions stand in it: they are the
+   * member's own, and they stay where they were left.
    */
   const [tucked, setTucked] = useState(false);
   useEffect(() => {
@@ -405,7 +406,9 @@ export default function MobileFab() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
   useEffect(() => setTucked(false), [location]);
-  const hidden = tucked && !open;
+  // Companions stay put (the lead, 7 Dec 2026: the dock "vanishes when I scroll down; it should stay put").
+  // Only the plain round button, with no companion standing in it, still steps aside while reading down.
+  const hidden = tucked && !open && standing.length === 0;
 
   const guidePanel = panel ? (
     <CompanionsDialog
