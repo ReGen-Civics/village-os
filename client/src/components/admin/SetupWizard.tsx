@@ -116,7 +116,7 @@ import { ConflictDoorFields } from "@/components/admin/ConflictDoorFields";
 import { RestorativeInAgreement } from "@/components/admin/RestorativeInAgreement";
 import ClosingPolicyEditor from "@/components/admin/ClosingPolicyEditor";
 import { CONNECTIONS_GROUP_TITLE, MODULES_GROUP_TITLE, navGroups, type NavGroup } from "@/components/admin/adminNavGroups";
-import { IDENTITY_WIZARD_FIELDS, SETUP_CONTENT_EDITORS, SETUP_STEPS, contentEditorHint, measureSetup, setupIsComplete, useWizardFacts } from "@/components/admin/setupProgress";
+import { IDENTITY_WIZARD_FIELDS, SETUP_CONTENT_EDITORS, SETUP_STEPS, contentEditorHint, contentEditorLabel, measureSetup, setupIsComplete, useWizardFacts } from "@/components/admin/setupProgress";
 import TokenNamingLink from "@/components/admin/TokenNamingLink";
 import TokensTab from "@/components/admin/TokensTab";
 import SetupSection from "@/components/admin/SetupSection";
@@ -516,7 +516,7 @@ export function SetupWizard({ password, onOpenTab, onOpenHelper, only, wordsOn }
           {SETUP_CONTENT_EDITORS.filter((c) => wordsHere(c.tab)).map((c) => (
             <div key={c.tab} className="flex items-center justify-between gap-3 border border-gray-100 rounded-lg px-4 py-2.5">
               <div className="min-w-0">
-                <div className="text-sm font-medium text-gray-900">{c.label}</div>
+                <div className="text-sm font-medium text-gray-900">{contentEditorLabel(c)}</div>
                 <div className="text-xs text-gray-500 truncate">{contentEditorHint(c, wizard.brochureOn)}</div>
               </div>
               <button onClick={() => onOpenTab(c.tab)} className="shrink-0 px-3 py-1.5 text-xs font-medium text-teal-deep border border-gray-200 rounded-lg hover:bg-gray-50">

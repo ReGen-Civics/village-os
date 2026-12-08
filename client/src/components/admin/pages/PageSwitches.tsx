@@ -11,7 +11,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { API_BASE, authHeaders, refusal } from "../adminApi";
 import { isMemberDoor, isSwitchablePage } from "@shared/brochure";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
+import { useLingui } from "@/i18n/runtime";
+
+const DID_NOT_SAVE = msg({ message: "That did not save.", context: "admin pages, a page switch could not be saved" });
 
 export interface Switches {
   enabled: boolean;
@@ -85,11 +90,11 @@ export function useBrochureSwitches(password: string): BrochureSwitches {
           body: JSON.stringify(body),
         });
         const d = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(refusal(d, "That did not save."));
+        if (!res.ok) throw new Error(refusal(d, i18n._(DID_NOT_SAVE)));
         setState({ enabled: Boolean(d.enabled), hidden: Array.isArray(d.hidden) ? d.hidden : [], open: Array.isArray(d.open) ? d.open : [] });
       } catch (e) {
         if (before) setState(before);
-        setError({ at, text: e instanceof Error ? e.message : "That did not save." });
+        setError({ at, text: e instanceof Error ? e.message : i18n._(DID_NOT_SAVE) });
       }
       setBusy(false);
     },
@@ -114,16 +119,17 @@ export function useBrochureSwitches(password: string): BrochureSwitches {
  */
 export function BrochureSwitch({ switches }: { switches: BrochureSwitches }) {
   const { state, busy, error, setMaster } = switches;
+  useLingui(); // redraw on a language switch: the words below are read through i18n._
   if (state === null) return null;
   const on = state.enabled;
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border border-border rounded-xl p-4 bg-card">
       <div className="min-w-0 flex-1 basis-64">
-        <p className="text-sm font-bold text-foreground">{on ? "Your story pages are showing" : "Your story pages are hidden"}</p>
+        <p className="text-sm font-bold text-foreground">{on ? i18n._(msg({ message: "Your story pages are showing", context: "admin pages, the master switch, story pages are on" })) : i18n._(msg({ message: "Your story pages are hidden", context: "admin pages, the master switch, story pages are off" }))}</p>
         <p className="text-[11px] text-muted-foreground">
           {on
-            ? "Visitors see your homepage, journeys, team, visit and the other pages edited here."
-            : "Visitors see the simple welcome page instead, and these pages answer not found. Turn them on when their words are yours."}
+            ? i18n._(msg({ message: "Visitors see your homepage, journeys, team, visit and the other pages edited here.", context: "admin pages, the master switch, what visitors see when it is on" }))
+            : i18n._(msg({ message: "Visitors see the simple welcome page instead, and these pages answer not found. Turn them on when their words are yours.", context: "admin pages, the master switch, what visitors see when it is off" }))}
         </p>
         {error?.at === "all" && <p role="alert" className="text-[11px] text-red-700 mt-1">{error.text}</p>}
       </div>
@@ -133,7 +139,7 @@ export function BrochureSwitch({ switches }: { switches: BrochureSwitches }) {
         disabled={busy}
         className="shrink-0 min-h-11 px-3 py-1.5 text-xs font-medium border border-teal-deep text-teal-deep rounded-lg hover:bg-teal-deep/5 disabled:opacity-50"
       >
-        {busy ? "Saving..." : on ? "Hide them" : "Show them"}
+        {busy ? i18n._(msg({ message: "Saving...", context: "admin pages, the master switch button while it saves" })) : on ? i18n._(msg({ message: "Hide them", context: "admin pages, the master switch button, hide the story pages" })) : i18n._(msg({ message: "Show them", context: "admin pages, the master switch button, show the story pages" }))}
       </button>
     </div>
   );
@@ -141,12 +147,12 @@ export function BrochureSwitch({ switches }: { switches: BrochureSwitches }) {
 
 /** What the line under "Show this page" says, in each state. */
 export const PAGE_SWITCH_WORDS = {
-  on: "Visitors can open this page, and it has its place in the menu and footer.",
-  off: "Hidden. The menu and footer leave it out, buttons to it on your other pages go, and its address shows the not-found page. Your words here are kept.",
-  allHidden: "All your story pages are hidden right now, so this one is too. Its own switch counts again once they are showing.",
-  openOn: "Visitors can read this page even while your other story pages are hidden.",
-  openOff: "While your story pages are hidden, only signed-in members can open this page.",
-  saves: "Saves as soon as you change it.",
+  on: msg({ message: "Visitors can open this page, and it has its place in the menu and footer.", context: "admin pages, one page's switch, the line when it is shown" }),
+  off: msg({ message: "Hidden. The menu and footer leave it out, buttons to it on your other pages go, and its address shows the not-found page. Your words here are kept.", context: "admin pages, one page's switch, the line when it is hidden" }),
+  allHidden: msg({ message: "All your story pages are hidden right now, so this one is too. Its own switch counts again once they are showing.", context: "admin pages, one page's switch, the line while every story page is hidden" }),
+  openOn: msg({ message: "Visitors can read this page even while your other story pages are hidden.", context: "admin pages, one page's switch, a member door open to visitors" }),
+  openOff: msg({ message: "While your story pages are hidden, only signed-in members can open this page.", context: "admin pages, one page's switch, a member door closed to visitors" }),
+  saves: msg({ message: "Saves as soon as you change it.", context: "admin pages, one page's switch, it saves at once" }),
 } as const;
 
 /**
@@ -156,6 +162,7 @@ export const PAGE_SWITCH_WORDS = {
  */
 export function PageSwitch({ path, switches }: { path: string; switches: BrochureSwitches }) {
   const { state, busy, error, setPage, setOpen } = switches;
+  useLingui(); // redraw on a language switch: the words below are read through i18n._
   if (state === null || !isSwitchablePage(path)) return null;
   const shown = !state.hidden.includes(path);
   const id = `page-switch-${path.replace(/[^a-z0-9]+/gi, "-")}`;
@@ -167,10 +174,10 @@ export function PageSwitch({ path, switches }: { path: string; switches: Brochur
     <div className="mb-4 border border-border rounded-xl p-4 bg-card">
       <label htmlFor={id} className="inline-flex items-center gap-2 text-sm font-bold text-foreground">
         <input id={id} type="checkbox" checked={shown} disabled={busy} onChange={(e) => setPage(path, e.target.checked)} />
-        Show this page
+        <Trans context="admin pages, one page's switch, its checkbox label">Show this page</Trans>
       </label>
       <p className="text-[11px] text-muted-foreground mt-1">
-        {line} {PAGE_SWITCH_WORDS.saves}
+        {i18n._(line)} {i18n._(PAGE_SWITCH_WORDS.saves)}
       </p>
       {door && shown && (
         <>
@@ -178,7 +185,7 @@ export function PageSwitch({ path, switches }: { path: string; switches: Brochur
             <input id={`${id}-open`} type="checkbox" checked={open} disabled={busy} onChange={(e) => setOpen(path, e.target.checked)} />
             <Trans>Show it to visitors even while the story pages are hidden</Trans>
           </label>
-          <p className="text-[11px] text-muted-foreground mt-1">{open ? PAGE_SWITCH_WORDS.openOn : PAGE_SWITCH_WORDS.openOff}</p>
+          <p className="text-[11px] text-muted-foreground mt-1">{i18n._(open ? PAGE_SWITCH_WORDS.openOn : PAGE_SWITCH_WORDS.openOff)}</p>
         </>
       )}
       {error?.at === path && <p role="alert" className="text-[11px] text-red-700 mt-1">{error.text}</p>}

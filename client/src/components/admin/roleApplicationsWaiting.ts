@@ -16,6 +16,8 @@
  * that fails or is refused is an empty list, so Today still loads.
  */
 import { API_BASE, authHeaders } from "@/components/admin/adminApi";
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import { OPEN_STATUSES, STATUS_WORDS, type ApplicationStatus } from "@shared/seatApplications";
 
 export interface RoleApplicationRow {
@@ -55,7 +57,7 @@ interface MemberListShape {
 
 export function whenLabel(iso: string | null | undefined): string {
   const at = new Date(iso ?? "");
-  if (!iso || Number.isNaN(at.getTime())) return "Date not recorded";
+  if (!iso || Number.isNaN(at.getTime())) return i18n._(msg({ message: "Date not recorded", context: "admin, a role application whose date was not saved" }));
   return at.toLocaleString([], { month: "short", day: "numeric", year: "numeric" });
 }
 
@@ -76,8 +78,8 @@ export function roleApplicationRows(desk: OpenDeskShape | null | undefined, memb
       return {
         id: `open:${p.id}`,
         kind: "no-account",
-        who: String(p.name ?? "").trim() || "Name taken off",
-        role: roleNames((p.roles ?? []).map((r) => r?.name), "A role no longer offered"),
+        who: String(p.name ?? "").trim() || i18n._(msg({ message: "Name taken off", context: "admin, a role application from someone whose name was removed" })),
+        role: roleNames((p.roles ?? []).map((r) => r?.name), i18n._(msg({ message: "A role no longer offered", context: "admin, a role application for a role that is gone" }))),
         at,
         when: whenLabel(at),
         status: "No account yet",
@@ -89,8 +91,8 @@ export function roleApplicationRows(desk: OpenDeskShape | null | undefined, memb
     .map((a) => ({
       id: `member:${a.id}`,
       kind: "member",
-      who: String(a.candidate?.name ?? "").trim() || "A member",
-      role: roleNames((a.seats ?? []).map((s) => s?.name), "A role"),
+      who: String(a.candidate?.name ?? "").trim() || i18n._(msg({ message: "A member", context: "admin, a role application from a member with no name saved" })),
+      role: roleNames((a.seats ?? []).map((s) => s?.name), i18n._(msg({ message: "A role", context: "admin, a role application with no role name saved" }))),
       at: a.createdAt ?? null,
       when: whenLabel(a.createdAt),
       status: STATUS_WORDS[a.status as ApplicationStatus],
@@ -104,8 +106,8 @@ export function roleApplicationRows(desk: OpenDeskShape | null | undefined, memb
 }
 
 export function roleApplicationsSentence(count: number): string {
-  if (count === 0) return "No role application is waiting.";
-  return count === 1 ? "1 role application is waiting." : `${count} role applications are waiting.`;
+  if (count === 0) return i18n._(msg({ message: "No role application is waiting.", context: "admin, home, the count of role applications waiting" }));
+  return i18n._(msg({ message: plural(count, { one: "# role application is waiting.", other: "# role applications are waiting." }), context: "admin, home, the count of role applications waiting" }));
 }
 
 /** Reads both doors. A refusal or a failure on either reads as nothing waiting there. */
