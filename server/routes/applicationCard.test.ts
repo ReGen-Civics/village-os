@@ -22,6 +22,8 @@ import type { SeatCalendar } from "../../shared/seatTerms";
 import { provisionTestDb, testDbConfigured, type TestDb, testPool } from "../db/testDb";
 import { createOrgRole } from "../lib/orgChart";
 import { insertApplication } from "../repos/seatApplications";
+import { insertProposal, markSubmitted } from "../repos/roleProposals";
+import { emptyBody } from "../../shared/roleProposals";
 import { MEMBERS_ONLY, register as registerCard } from "./applicationCard";
 import { register as registerApplications } from "./seatApplications";
 
@@ -227,6 +229,29 @@ describe.skipIf(!configured)("the proposal card and the grouped list, on a real 
     } finally {
       // The other tests count this village's applications: leave none behind.
       await pool.query("DELETE FROM seat_applications WHERE id = 'sa-00000000000000c9'"); // module-review-ok: fixture SQL against this suite's scratch schema
+    }
+  });
+
+  it("draws a submitted role proposal's own aim and seasonal goals, which no other reader can see as a filed plan", async () => {
+    // The season words a role proposal sends are saved as an unfiled plan, which only its author reads. Every other
+    // reader of the application, the circle asked to consent among them, was told "No season plan filed yet".
+    await file("sa-00000000000000c7", { termSeasonId: "s-next", termEndsAt: new Date("2027-06-01T00:00:00Z") });
+    const body = emptyBody();
+    body.roles = [{ roleId: roleIds[0], words: {} } as (typeof body.roles)[number]];
+    body.season.aim = "Keep both wells flowing through the dry months.";
+    body.season.seasonalGoals = [{ title: "Pump serviced", doneWhen: "by February" } as (typeof body.season.seasonalGoals)[number]];
+    await insertProposal(pool, { id: "rp-00000000000000c7", userId: "u-ana", targetSeasonId: "s-next", body, now: NOW });
+    expect(await markSubmitted(pool, "rp-00000000000000c7", "sa-00000000000000c7", NOW)).toBe(true);
+    try {
+      const r = await h.call("/api/governance/role-applications/sa-00000000000000c7/card");
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      const card = r.body.card;
+      expect(card.across.aim).toEqual({ kind: "shown", value: "Keep both wells flowing through the dry months." });
+      expect(JSON.stringify(card.across.seasonalGoals)).toContain("Pump serviced");
+      expect(JSON.stringify(r.body)).not.toContain("No season plan filed yet");
+    } finally {
+      await pool.query("DELETE FROM role_proposals WHERE id = 'rp-00000000000000c7'"); // module-review-ok: fixture SQL against this suite's scratch schema
+      await pool.query("DELETE FROM seat_applications WHERE id = 'sa-00000000000000c7'"); // module-review-ok: fixture SQL against this suite's scratch schema
     }
   });
 

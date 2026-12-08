@@ -43,6 +43,7 @@ import { brochurePageOffAlone } from "../lib/brochurePages";
 import type { AppDeps } from "../lib/appDeps";
 import { createStatReader, sourceHiddenFrom, type StatViewer } from "../lib/mapStats";
 import { dbDocument } from "../repos/store-db";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "isAdmin" | "authedUser" | "getPool" | "seasonState" | "lapseContext">;
 
@@ -135,7 +136,7 @@ export function register(app: Express, deps: Deps): void {
   app.put("/api/admin/map/chips", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     if (!req.body || typeof req.body !== "object" || !Array.isArray(req.body.chips)) {
-      return res.status(400).json({ error: "Send the chips as a list." });
+      return refuse(res, 400, "map.sendChipsList", "Send the chips as a list.");
     }
     await loaded();
     const next = sanitiseMapChips({ chips: req.body.chips });

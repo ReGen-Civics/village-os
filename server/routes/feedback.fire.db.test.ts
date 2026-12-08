@@ -603,7 +603,7 @@ describe.skipIf(!configured)("the Fire's board: the desk's routes, on a real sch
       expect((await seen(id, { as: "m-admin", admin: true })).status).toBe(200);
       const again = await seen(id, { as: "m-admin", admin: true });
       expect(again.status).toBe(409);
-      expect(await again.json()).toEqual({ reason: "no_warning", error: "There is no warning on this report any more. Reload the board." });
+      expect(await again.json()).toEqual({ error: "There is no warning on this report any more. Reload the board.", code: "feedback.thereNoWarningReportAny", reason: "no_warning" });
       const none = await seen("fb-nope", { as: "m-admin", admin: true });
       expect(none.status).toBe(404);
       expect((await none.json()).reason).toBe("not_found");

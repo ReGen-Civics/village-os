@@ -108,6 +108,7 @@ import { seatVoteLandsAt } from "../lib/seatTermLanding";
 import { STEWARD_VETO } from "../lib/stewardship";
 import { freezeSeatTerm } from "../repos/ballotSeatTerms";
 import { deadlineInVillage } from "../lib/villageReaders"; // R134: a deadline in the village's own zone
+import { refusalWords } from "../lib/refuse";
 
 /**
  * WHAT ONE DOOR HANDS THE OTHER. `registerSeatVote` returns `openSeatVote`,
@@ -607,9 +608,9 @@ export function registerSeatVote(app: Express, deps: SeatVoteDeps): OpenSeatVote
     const no = (status: number, body: Record<string, unknown>): SeatVoteOpened => ({ ok: false, status, body });
 
     const role = rolesRepo.all().find((r: any) => r.id === roleId) as any;
-    if (!role) return no(404, { error: "There is no role by that name." });
+    if (!role) return no(404, { ...refusalWords("role.thereNoRoleName", "There is no role by that name.") });
     if (role.isExample) {
-      return no(409, { error: "That is one of the platform's example roles, not one of this village's. Declare a role of your own first." });
+      return no(409, { ...refusalWords("power.onePlatformSExampleRoles", "That is one of the platform's example roles, not one of this village's. Declare a role of your own first.") });
     }
     const carried = ((role.capabilities ?? []) as string[]).filter((c) =>
       ["ballot.vote", "member.vouch"].includes(c), // superVouch absent: SUPER_VOUCH_PLACEMENT
@@ -625,12 +626,10 @@ export function registerSeatVote(app: Express, deps: SeatVoteDeps): OpenSeatVote
     // A member who has left is a tombstone row, and a vote to seat one would
     // carry and seat "A departed member", whom every count of the role's
     // holders would then count.
-    if (!member || isTombstone({ email: String(member.email ?? "") })) return no(404, { error: "There is no member by that id." });
+    if (!member || isTombstone({ email: String(member.email ?? "") })) return no(404, { ...refusalWords("power.thereNoMemberId", "There is no member by that id.") });
     if (isExampleUser(member)) return no(409, EXAMPLE_REFUSAL_BODY);
     if (loadRoleHolders().some((h) => h.roleId === roleId && h.userId === userId)) {
-      return no(409, {
-        error: `${firstName(member.name)} already sits in ${role.name ?? roleId}. There is nothing for the village to decide here.`,
-      });
+      return no(409, { ...refusalWords("power.alreadySitsThereNothingVillage", "{firstName} already sits in {roleName}. There is nothing for the village to decide here.", { firstName: firstName(member.name), roleName: role.name ?? roleId }) });
     }
     // A role can require a minimum stage, and an appointment made by the whole
     // village respects the ladder the same way an admin's does. Asked again at
@@ -645,16 +644,14 @@ export function registerSeatVote(app: Express, deps: SeatVoteDeps): OpenSeatVote
       }
     }
     if (userId.includes("@") || roleId.includes("@")) {
-      return no(400, { error: "A member and a role are both named without an @ in them." });
+      return no(400, { ...refusalWords("power.memberRoleBothNamedWithout", "A member and a role are both named without an @ in them.") });
     }
     const subjectRef = `${userId}@${roleId}`;
     if (subjectRef.length > 64) {
-      return no(409, { error: "That role's name is too long for the record to hold beside the member. Shorten the role id first." });
+      return no(409, { ...refusalWords("power.roleSNameTooLong", "That role's name is too long for the record to hold beside the member. Shorten the role id first.") });
     }
     if (reason.length < 40) {
-      return no(400, {
-        error: "Say why this person for this role. The whole roll reads this before voting.",
-      });
+      return no(400, { ...refusalWords("power.sayWhyPersonRoleWhole", "Say why this person for this role. The whole roll reads this before voting.") });
     }
 
     const setup = await roleBallotSetup();

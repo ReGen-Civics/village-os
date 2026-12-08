@@ -48,6 +48,7 @@ import {
   type DeliveryStatus,
 } from "../../shared/commandCentrePlan";
 import { DEFAULT_COMMAND_CENTRE_PLAN } from "../lib/commandCentrePlanDefault";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "isAdmin" | "journeyRepo">;
 
@@ -75,7 +76,7 @@ export function register(app: Express, deps: Deps): void {
       return res.status(401).json({ error: "auth_required" });
     }
     if (!id || state === undefined || ![0, 1, 2].includes(state)) {
-      return res.status(400).json({ error: "Missing or invalid fields" });
+      return refuse(res, 400, "journey.missingInvalidFields", "Missing or invalid fields");
     }
     const journey = journeyRepo.get();
     journey.checkboxes[id] = state;
@@ -92,7 +93,7 @@ export function register(app: Express, deps: Deps): void {
     }
     const validColumns = ["assigned", "actioning", "needs-support", "completed"];
     if (!id || !validColumns.includes(column)) {
-      return res.status(400).json({ error: "Missing or invalid fields" });
+      return refuse(res, 400, "journey.missingInvalidFields", "Missing or invalid fields");
     }
     const journey = journeyRepo.get();
     if (!journey.kanban) journey.kanban = {};
@@ -109,7 +110,7 @@ export function register(app: Express, deps: Deps): void {
       return res.status(401).json({ error: "auth_required" });
     }
     if (!sectionId || content === undefined) {
-      return res.status(400).json({ error: "Missing fields" });
+      return refuse(res, 400, "journey.missingFields", "Missing fields");
     }
     const journey = journeyRepo.get();
     journey.copy[sectionId] = content;
@@ -126,7 +127,7 @@ export function register(app: Express, deps: Deps): void {
     }
     const validStatuses = ["open", "decided"];
     if (!id || !validStatuses.includes(status)) {
-      return res.status(400).json({ error: "Missing or invalid fields" });
+      return refuse(res, 400, "journey.missingInvalidFields", "Missing or invalid fields");
     }
     const journey = journeyRepo.get();
     if (!journey.decisions) journey.decisions = {};
@@ -155,10 +156,10 @@ export function register(app: Express, deps: Deps): void {
     }
     const incoming = req.body?.resources;
     if (!Array.isArray(incoming)) {
-      return res.status(400).json({ error: "Send a resources array" });
+      return refuse(res, 400, "journey.sendResourcesArray", "Send a resources array");
     }
     if (incoming.length > 40) {
-      return res.status(400).json({ error: "That is more than 40 links. Trim the list first" });
+      return refuse(res, 400, "journey.moreThanLinksTrimList", "That is more than 40 links. Trim the list first");
     }
     const cleaned: Array<{ label: string; url: string }> = [];
     for (const raw of incoming) {
@@ -166,7 +167,7 @@ export function register(app: Express, deps: Deps): void {
       const url = String(raw?.url ?? "").trim().slice(0, 2000);
       if (!label && !url) continue;
       if (!/^https?:\/\/\S/i.test(url)) {
-        return res.status(400).json({ error: `"${label || url}" needs a web address starting http:// or https://` });
+        return refuse(res, 400, "journey.needsWebAddressStartingHttp", "\"{value}\" needs a web address starting http:// or https://", { value: label || url });
       }
       cleaned.push({ label: label || url, url });
     }
@@ -197,10 +198,10 @@ export function register(app: Express, deps: Deps): void {
     }
     const current = planOf(journeyRepo.get());
     if (req.body?.revision !== current.revision) {
-      return res.status(409).json({
-        error: "Somebody saved the plan after you opened it. Reload the page to see their version, then make your change again.",
-        revision: current.revision,
-      });
+      return refuse(res,
+        409,
+        "journey.somebodySavedPlanAfterOpened",
+        "Somebody saved the plan after you opened it. Reload the page to see their version, then make your change again.", undefined, { revision: current.revision });
     }
     const problems = planProblems(req.body?.plan, current);
     if (problems.length > 0) {
@@ -223,7 +224,7 @@ export function register(app: Express, deps: Deps): void {
     }
     const { id, status } = req.body ?? {};
     if (typeof id !== "string" || !PLAN_ID.test(id) || !isDeliveryStatus(status)) {
-      return res.status(400).json({ error: "Send a task id and one of the four owners" });
+      return refuse(res, 400, "journey.sendTaskIdOneFour", "Send a task id and one of the four owners");
     }
     const journey = journeyRepo.get();
     const owners = { ...ownersOf(journey), [id]: status };

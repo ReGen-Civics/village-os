@@ -32,6 +32,7 @@ import {
   NO_VILLAGE_SECRETS_KEY_SENTENCE, putSecret, secretValue, villageSecretsConfigured, villageSecretsRefusal,
 } from "./secrets";
 import { guardOutboundUrl, guardedFetchText } from "./toolcheck";
+import { refusalWords } from "./refuse";
 
 export const EXTERNAL_SECRET_PREFIX = "external_calendar_url:";
 const secretRefFor = (id: string) => `${EXTERNAL_SECRET_PREFIX}${id}`;
@@ -126,7 +127,7 @@ export type AddOutcome =
 /** Attach a calendar. The URL goes to the secrets store; the row keeps host and last4. */
 export async function addExternalCalendar(pool: Pool, input: AddExternalCalendarInput): Promise<AddOutcome> {
   const name = String(input.name ?? "").trim().slice(0, 120);
-  if (!name) return { ok: false, error: "Give the calendar a name" };
+  if (!name) return { ok: false, ...refusalWords("external.giveCalendarName", "Give the calendar a name") };
   // The address is a credential and the secrets store seals it, so it refuses
   // to write without a key. Asking first keeps that refusal in this function's
   // own shape: every other failure here is an {ok:false, error} a founder can
@@ -138,11 +139,11 @@ export async function addExternalCalendar(pool: Pool, input: AddExternalCalendar
   // rewritten as a string because WHATWG ignores a scheme change from a
   // non-special scheme on a parsed URL.
   const raw = String(input.url ?? "").trim().replace(/^webcal:\/\//i, "https://");
-  if (/[\u0000-\u001f\u007f\s]/.test(raw)) return { ok: false, error: "The address must be a full URL" };
+  if (/[\u0000-\u001f\u007f\s]/.test(raw)) return { ok: false, ...refusalWords("external.addressMustFullUrl", "The address must be a full URL") };
   let url: URL;
-  try { url = new URL(raw); } catch { return { ok: false, error: "The address must be a full URL" }; }
-  if (url.protocol !== "https:") return { ok: false, error: "Calendar addresses are https only" };
-  if (raw.length > 2000) return { ok: false, error: "That address is too long" };
+  try { url = new URL(raw); } catch { return { ok: false, ...refusalWords("external.addressMustFullUrl", "The address must be a full URL") }; }
+  if (url.protocol !== "https:") return { ok: false, ...refusalWords("external.calendarAddressesHttpsOnly", "Calendar addresses are https only") };
+  if (raw.length > 2000) return { ok: false, ...refusalWords("external.addressTooLong", "That address is too long") };
   const guard = await guardOutboundUrl(url.toString());
   if (!guard.ok) return { ok: false, error: `That address cannot be fetched from here (${guard.refused ?? "refused"})` };
   const layer: CalendarLayer = CALENDAR_LAYERS.includes(input.layer as CalendarLayer) ? (input.layer as CalendarLayer) : "village";
@@ -285,7 +286,7 @@ export interface PollDeps {
 /** Fetch one subscription and mirror it in. Never throws; the row records the outcome. */
 export async function pollExternalCalendar(pool: Pool, id: string, deps: PollDeps): Promise<PollResult> {
   const cal = await getExternalCalendar(pool, id);
-  if (!cal) return { id, ok: false, imported: 0, retired: 0, error: "no such calendar" };
+  if (!cal) return { id, ok: false, imported: 0, retired: 0, ...refusalWords("external.noSuchCalendar", "no such calendar") };
   const url = secretValue(secretRefFor(id));
   const now = deps.now ?? new Date();
   const from = new Date(now.getTime() - 60 * 86_400_000);

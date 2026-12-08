@@ -12,6 +12,7 @@
 import { randomBytes } from "crypto";
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import { MEMBER_DRAFT_KINDS, validateDraftPayload, type MemberDraftKind } from "../../shared/draftKinds";
+import { refusalWords } from "./refuse";
 
 export const ABOUT_TIERS = ["private", "assistant", "members"] as const;
 export type AboutTier = (typeof ABOUT_TIERS)[number];
@@ -60,9 +61,9 @@ export interface ProfileInput {
 export async function saveAgentProfile(pool: Pool, userId: string, input: ProfileInput): Promise<{ ok: true; profile: AgentProfileRow } | { ok: false; error: string }> {
   const current = await getAgentProfile(pool, userId);
   const aboutMe = input.aboutMe === undefined ? current.aboutMe : String(input.aboutMe ?? "").trim();
-  if (aboutMe.length > ABOUT_MAX_CHARS) return { ok: false, error: `Keep the note under ${ABOUT_MAX_CHARS} characters` };
+  if (aboutMe.length > ABOUT_MAX_CHARS) return { ok: false, ...refusalWords("agent.keepNoteUnderCharacters", "Keep the note under {ABOUT_MAX_CHARS} characters", { ABOUT_MAX_CHARS }) };
   const tier = input.aboutTier === undefined ? current.aboutTier : String(input.aboutTier);
-  if (!(ABOUT_TIERS as readonly string[]).includes(tier)) return { ok: false, error: "The tier must be private, assistant, or members" };
+  if (!(ABOUT_TIERS as readonly string[]).includes(tier)) return { ok: false, ...refusalWords("agent.tierMustPrivateAssistantMembers", "The tier must be private, assistant, or members") };
   const consent = input.matchingConsent === undefined ? current.matchingConsent : input.matchingConsent === true;
   await pool.query(
     "INSERT INTO agent_profiles (user_id, about_me, about_tier, matching_consent, corrections) VALUES (?,?,?,?,?) " +
@@ -224,14 +225,14 @@ export async function decideStatement(
   correction: unknown = null,
 ): Promise<{ ok: true; statement: StatementRow } | { ok: false; status: 400 | 404 | 409; error: string }> {
   const words = String(correction ?? "").trim().slice(0, 1000);
-  if (action === "corrected" && !words) return { ok: false, status: 400, error: "Say what is true instead" };
+  if (action === "corrected" && !words) return { ok: false, status: 400, ...refusalWords("agent.sayWhatTrueInstead", "Say what is true instead") };
   const [r]: any = await pool.query(
     "UPDATE assistant_statements SET status = ?, correction = ?, decided_at = UTC_TIMESTAMP() WHERE id = ? AND subject_user_id = ? AND status = 'active'",
     [action, action === "corrected" ? words : null, id, subjectUserId],
   );
   if (!Number(r?.affectedRows ?? 0)) {
     const [rows] = await pool.query<RowDataPacket[]>("SELECT * FROM assistant_statements WHERE id = ? AND subject_user_id = ? LIMIT 1", [id, subjectUserId]);
-    if (!rows[0]) return { ok: false, status: 404, error: "Not found" };
+    if (!rows[0]) return { ok: false, status: 404, ...refusalWords("common.notFound", "Not found") };
     return { ok: false, status: 409, error: `That statement was already ${String(rows[0].status)}` };
   }
   if (action === "corrected") {

@@ -302,7 +302,6 @@ function Pointer({ pointer, open }: { pointer: FirePointer; open: (a: string) =>
 function Rooms({ onOpenTab, onOpenView, shown }: { onOpenTab: (tab: string) => void; onOpenView?: (view: string) => void; shown: readonly FireRoom[] }) {
   const { t } = useLingui();
   const rooms: { key: FireRoom; name: string; line: string; go: () => void }[] = [
-    { key: "held", name: t({ message: "Held", context: "the Fire, a room" }), line: t({ message: "Suggestions held before anyone saw them", context: "the Fire, what the Held room is for" }), go: () => onOpenView?.("held") },
     { key: "batches", name: t({ message: "Batches", context: "the Fire, a room" }), line: t({ message: "Changes the connector sent together", context: "the Fire, what the Batches room is for" }), go: () => onOpenView?.("batches") },
     { key: "approvals", name: t({ message: "Approvals", context: "the Fire, a room" }), line: t({ message: "Everything waiting for a signature", context: "the Fire, what the Approvals room is for" }), go: () => onOpenView?.("approvals") },
     { key: "decisions", name: t({ message: "Decisions", context: "the Fire, a room" }), line: t({ message: "The village's decisions and votes", context: "the Fire, what the Decisions room is for" }), go: () => onOpenView?.("decisions") },

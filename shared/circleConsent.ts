@@ -406,6 +406,13 @@ export function shareLine(title: string, circleName: string, closes: Date, timeZ
 }
 
 export const CONSENT_HREF = (id: string) => `/governance/consent/${id}`;
+
+/** The outcomes a circle's decision log carries: a round that settled, or closed with an objection or a lapse. */
+export const LOGGED_OUTCOMES = ["consented", "withdrawn", "objected", "lapsed"] as const;
+export const isLoggedOutcome = (o: unknown): boolean => (LOGGED_OUTCOMES as readonly unknown[]).includes(o);
+
+/** A consent round as one line of the circle's decision log. One builder, so the session entry and the log's read agree. */
+export const consentDecisionText = (title: string, words: string): string => `Between meetings, ${title}: ${words}`.slice(0, 600);
 export const NOTICE_TYPE = "consent_ask";
 export const TASK_SOURCE = "consent";
 

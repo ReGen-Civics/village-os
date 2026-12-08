@@ -40,6 +40,7 @@ import {
 } from "../lib/fundingRounds";
 import { effectiveLifecycle, requireModule } from "../lib/modules";
 import { registerJob } from "../lib/scheduler";
+import { refuse } from "../lib/refuse";
 
 export { exportMemberFundingRounds, forgetMemberFundingRounds, fundingRoundsOpenState } from "../lib/fundingRounds";
 
@@ -95,7 +96,7 @@ export function register(app: Express, deps: Deps): void {
     const me = await authedUser(req);
     if (!me) return res.status(401).json({ error: "auth_required" });
     const out = await roundDetail(getPool(), String(req.params.id), String(me.id), new Date(), await members.count(), await namesNow(), harvest);
-    if (!out) return res.status(404).json({ error: "No such round." });
+    if (!out) return refuse(res, 404, "funding.noSuchRound", "No such round.");
     res.json(out);
   });
 
@@ -104,7 +105,7 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return res.status(401).json({ error: "auth_required" });
     const uid = String(me.id);
     if (await overLimit(`funding-change:${uid}`, CHANGES_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of changes for one hour. Try again a little later." });
+      return refuse(res, 429, "common.lotChangesOneHourTry", "That is a lot of changes for one hour. Try again a little later.");
     }
     const out = await growIdea(getPool(), uid, String(req.params.id), req.body, new Date(), await namesNow());
     if (!out.ok) return res.status(out.status).json({ error: out.problem });
@@ -124,7 +125,7 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return res.status(401).json({ error: "auth_required" });
     const uid = String(me.id);
     if (await overLimit(`funding-change:${uid}`, CHANGES_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of changes for one hour. Try again a little later." });
+      return refuse(res, 429, "common.lotChangesOneHourTry", "That is a lot of changes for one hour. Try again a little later.");
     }
     const out = await setMarks(getPool(), uid, String(req.params.id), req.body, new Date(), harvest);
     if (!out.ok) return res.status(out.status).json({ error: out.problem });
@@ -136,7 +137,7 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return res.status(401).json({ error: "auth_required" });
     const uid = String(me.id);
     if (await overLimit(`funding-change:${uid}`, CHANGES_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of changes for one hour. Try again a little later." });
+      return refuse(res, 429, "common.lotChangesOneHourTry", "That is a lot of changes for one hour. Try again a little later.");
     }
     const out = await pledgeToIdea(getPool(), uid, String(req.params.id), req.body, new Date());
     if (!out.ok) return res.status(out.status).json({ error: out.problem });
@@ -156,7 +157,7 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return res.status(401).json({ error: "auth_required" });
     const uid = String(me.id);
     if (await overLimit(`funding-idea:${uid}`, IDEAS_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of ideas for one hour. Try again a little later." });
+      return refuse(res, 429, "funding.lotIdeasOneHourTry", "That is a lot of ideas for one hour. Try again a little later.");
     }
     const nameOf = await namesNow();
     const out = await seedIdea(getPool(), { memberCount: () => members.count(), nameOf }, uid, String(req.params.id), req.body, new Date());

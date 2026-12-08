@@ -39,6 +39,7 @@ import {
 } from "../../shared/moonRecap";
 import { cancelInboxChange, confirmInboxChange, decideInbox, pendingInbox, type InboxDeps } from "../lib/seraInboxChange";
 import { EMPTY_RHYTHM, RHYTHM_DOC_KEY, parseRhythm, rhythmChanges, type RhythmDoc } from "../../shared/moonRhythm";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "guardCapability" | "overLimit" | "members" | "notify"> & {
   /** Who may sign a change of Sera's inbox: live holders of cash.pay and of steward.veto (C7). */
@@ -115,7 +116,7 @@ export function register(app: Express, deps: Deps): void {
       const actor = await authedUser(req);
       if (!actor) return res.status(401).json({ error: "auth_required" });
       if (await overLimit(`moon-settings:${actor.id}`, 60, 60 * 60 * 1000)) {
-        return res.status(429).json({ error: "Too many saves at once. Try again in a while." });
+        return refuse(res, 429, "moon.tooManySavesOnceTry", "Too many saves at once. Try again in a while.");
       }
       const parsed = spec.parse(req.body?.document ?? req.body);
       if (!parsed.ok) return res.status(400).json({ error: parsed.error, field: parsed.field });
@@ -170,14 +171,14 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/moon-review/settings/sera-inbox/confirm", async (req, res) => {
     const actor = await authedUser(req);
     if (!actor) return res.status(401).json({ error: "auth_required" });
-    if (await overLimit(`sera-inbox:${actor.id}`, 20, 60 * 60 * 1000)) return res.status(429).json({ error: "Too many tries. Try again in a while." });
+    if (await overLimit(`sera-inbox:${actor.id}`, 20, 60 * 60 * 1000)) return refuse(res, 429, "moon.tooManyTriesTryAgain", "Too many tries. Try again in a while.");
     const out = await confirmInboxChange(inbox, String(actor.id));
     return out.ok ? res.json(out) : res.status(out.status).json({ error: out.error });
   });
   app.post("/api/moon-review/settings/sera-inbox/cancel", async (req, res) => {
     const actor = await authedUser(req);
     if (!actor) return res.status(401).json({ error: "auth_required" });
-    if (await overLimit(`sera-inbox:${actor.id}`, 20, 60 * 60 * 1000)) return res.status(429).json({ error: "Too many tries. Try again in a while." });
+    if (await overLimit(`sera-inbox:${actor.id}`, 20, 60 * 60 * 1000)) return refuse(res, 429, "moon.tooManyTriesTryAgain", "Too many tries. Try again in a while.");
     const out = await cancelInboxChange(inbox, String(actor.id));
     return out.ok ? res.json(out) : res.status(out.status).json({ error: out.error });
   });

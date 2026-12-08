@@ -220,6 +220,7 @@ export { CURRENCY_DECIMALS, VOICE_DECIMALS, finerThanScale } from "../../shared/
 import { CURRENCY_DECIMALS, VOICE_DECIMALS, decayUnits } from "../../shared/tokenScale";
 import { faucetAccountRows, heldBeforeRows, issuedBySourceRows, legRowsForKeys } from "../repos/tokenLedger";
 import { balanceRowFor, lockedBalanceRows, memberHolderRows } from "../repos/tokenBalances";
+import { refusalWords } from "./refuse";
 
 /**
  * THE ONE REGISTRY READ FOR A TOKEN'S SCALE.
@@ -598,17 +599,17 @@ export async function mint(pool: Pool, input: MintInput): Promise<MintOutcome> {
   // Amount > 0 for every non-reversal. A negative "gift" is an attack: it
   // would debit the person being thanked. Zero is a no-op wearing a ledger row.
   if (!Number.isFinite(amount) || amount <= 0) {
-    return { ok: false, error: "amount must be greater than zero" };
+    return { ok: false, ...refusalWords("economy.amountMustGreaterThanZero", "amount must be greater than zero") };
   }
   const def = tokenDef(input.tokenSlug);
   if (!def) {
-    return { ok: false, error: `unknown token "${input.tokenSlug}"` };
+    return { ok: false, ...refusalWords("common.unknownToken", "unknown token \"{tokenSlug}\"", { tokenSlug: input.tokenSlug }) };
   }
   if (def.governance !== "platform") {
-    return { ok: false, error: `${input.tokenSlug} is governed on Hypha and is only mirrored here` };
+    return { ok: false, ...refusalWords("economy.governedHyphaOnlyMirroredHere", "{tokenSlug} is governed on Hypha and is only mirrored here", { tokenSlug: input.tokenSlug }) };
   }
   if (!input.idempotencyKey) {
-    return { ok: false, error: "an occurrence key is required" };
+    return { ok: false, ...refusalWords("economy.occurrenceKeyRequired", "an occurrence key is required") };
   }
   const tooLong = keyTooLong(input.idempotencyKey);
   if (tooLong) return { ok: false, error: tooLong };
@@ -1050,7 +1051,7 @@ export async function reverse(
    * and the row's own `source` must not be a clawback.
    */
   if (originalKey.trim().toLowerCase().startsWith("reversal:")) {
-    return { ok: false, error: "a reversal cannot itself be reversed" };
+    return { ok: false, ...refusalWords("economy.reversalCannotItselfReversed", "a reversal cannot itself be reversed") };
   }
   const mirrorKey = keys.reversal(villageId(), originalKey);
   const tooLong = keyTooLong(mirrorKey);
@@ -1065,7 +1066,7 @@ export async function reverse(
   );
   const row = orig[0];
   if (!row) {
-    return { ok: false, error: "there is no such posting to reverse" };
+    return { ok: false, ...refusalWords("economy.thereNoSuchPostingReverse", "there is no such posting to reverse") };
   }
 
   /*
@@ -1216,11 +1217,11 @@ export async function reversePair(
   opts: { note?: string } = {},
 ): Promise<MintOutcome> {
   if (keyLeg1 === keyLeg2) {
-    return { ok: false, error: "a pair needs two distinct keys, and these are the same one" };
+    return { ok: false, ...refusalWords("economy.pairNeedsTwoDistinctKeys", "a pair needs two distinct keys, and these are the same one") };
   }
   for (const k of [keyLeg1, keyLeg2]) {
     if (k.trim().toLowerCase().startsWith("reversal:")) {
-      return { ok: false, error: "a reversal cannot itself be reversed" };
+      return { ok: false, ...refusalWords("economy.reversalCannotItselfReversed", "a reversal cannot itself be reversed") };
     }
     const tooLong = keyTooLong(keys.reversal(villageId(), k));
     if (tooLong) return { ok: false, error: tooLong };
@@ -1231,7 +1232,7 @@ export async function reversePair(
   const legs = [keyLeg1, keyLeg2].map((k) => rows.find((r) => String(r.idempotency_key) === k));
   for (let i = 0; i < 2; i++) {
     if (!legs[i]) {
-      return { ok: false, error: `there is no posting keyed ${JSON.stringify([keyLeg1, keyLeg2][i])} to reverse` };
+      return { ok: false, ...refusalWords("economy.thereNoPostingKeyedReverse", "there is no posting keyed {value} to reverse", { value: JSON.stringify([keyLeg1, keyLeg2][i]) }) };
     }
   }
   const [a, b] = legs as [RowDataPacket, RowDataPacket];
@@ -1241,7 +1242,7 @@ export async function reversePair(
     if (CLAWBACK_SOURCES.has(source)) {
       return {
         ok: false,
-        error: `${String(r.idempotency_key)} is itself a clawback (source "${source}") and may not be reversed`,
+        ...refusalWords("economy.itselfClawbackSourceMayNot", "{idempotency_key} is itself a clawback (source \"{source}\") and may not be reversed", { idempotency_key: String(r.idempotency_key), source }),
       };
     }
   }
@@ -1619,16 +1620,16 @@ export function checkGive(
   // of 5.5 posts 55000 and logs 6. A refusal in a sentence beats a silent
   // truncation of somebody's gift.
   if (!Number.isFinite(amount) || amount <= 0 || !Number.isInteger(amount)) {
-    return { ok: false, error: `Give ${recognitionName()} in whole positive hearts` };
+    return { ok: false, ...refusalWords("economy.giveWholePositiveHearts", "Give {recognitionName} in whole positive hearts", { recognitionName: recognitionName() }) };
   }
   // Self-gratitude is blocked, and it is blocked HERE rather than at the route,
   // so every future caller inherits it. Thanking yourself mints standing out of
   // nothing, which is the cheapest possible attack on a reputation number.
   if (input.fromUserId === input.toUserId) {
-    return { ok: false, error: `Send ${recognitionName()} to others` };
+    return { ok: false, ...refusalWords("appreciation.send.toOthers", "Send {token} to others", { token: recognitionName() }) };
   }
   if (amount > allowance.remaining) {
-    return { ok: false, error: `You can still give ${allowance.remaining} this moon` };
+    return { ok: false, ...refusalWords("economy.stillGiveMoon", "You can still give {remaining} this moon", { remaining: allowance.remaining }) };
   }
   // THE SAME per-recipient rule the acknowledgement flow applies, computed by
   // the same function (R73). This used to read the engine's own
@@ -1853,7 +1854,7 @@ async function writeGratitudeRowOnce(
     );
     if (!giver.length) {
       await conn.rollback();
-      return { ok: false, error: "no such member" };
+      return { ok: false, ...refusalWords("common.noSuchMember", "no such member") };
     }
 
     /*
@@ -2125,7 +2126,7 @@ export async function give(
 
   if (!result.ok) {
     // The nonce index spoke: this is the same tap arriving twice.
-    if (result.duplicate) return { ok: false, error: "That thanks is already sent" };
+    if (result.duplicate) return { ok: false, ...refusalWords("economy.thanksAlreadySent", "That thanks is already sent") };
     return { ok: false, error: result.error };
   }
 
@@ -2708,14 +2709,14 @@ export async function checkIn(
 ): Promise<{ ok: true; duplicate: boolean } | { ok: false; error: string }> {
   const witness = canConfirm(input.userId, input.confirmedBy);
   if (!witness.ok) {
-    return { ok: false, error: "Someone else checks you in. Ask a steward." };
+    return { ok: false, ...refusalWords("economy.someoneElseChecksAskSteward", "Someone else checks you in. Ask a steward.") };
   }
   // A departed member is checked in to nothing: the erasure clears the notes on
   // their check-ins once, after the tombstone, and a row written later would
   // keep a steward's words about them for good.
   const attendee = await attendeeEmail(pool, input.userId);
   if (attendee != null && isTombstone({ email: attendee })) {
-    return { ok: false, error: "That member has left the village." };
+    return { ok: false, ...refusalWords("economy.memberLeftVillage", "That member has left the village.") };
   }
   const key = `event.checkin:${villageId()}:${input.eventId}:${input.userId}`;
   const id = `chk-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -3512,9 +3513,9 @@ async function payDuesDividend(pool: Pool, at: Date, retiring: Set<string>, out:
  * cannot route around it.
  */
 export function canConfirm(claimantUserId: string, confirmerUserId: string): { ok: boolean; error?: string } {
-  if (!confirmerUserId) return { ok: false, error: "a confirmation needs a named steward" };
+  if (!confirmerUserId) return { ok: false, ...refusalWords("economy.confirmationNeedsNamedSteward", "a confirmation needs a named steward") };
   if (claimantUserId === confirmerUserId) {
-    return { ok: false, error: "Someone else witnesses your work. Ask another steward." };
+    return { ok: false, ...refusalWords("economy.someoneElseWitnessesWorkAsk", "Someone else witnesses your work. Ask another steward.") };
   }
   return { ok: true };
 }
@@ -3557,13 +3558,13 @@ export function canSettleClaim(from: ClaimState, to: ClaimState): { ok: boolean;
   if (from === "confirmed") {
     // The one that would cost real value: a cancel arriving after a confirm
     // would refund voice the member has also already received on Hypha.
-    return { ok: false, error: "this claim is confirmed and cannot be canceled or refunded" };
+    return { ok: false, ...refusalWords("economy.claimConfirmedCannotCanceledRefunded", "this claim is confirmed and cannot be canceled or refunded") };
   }
   if (TERMINAL.has(from)) {
     return { ok: false, error: `this claim is already ${from}` };
   }
   if (to === "requested") {
-    return { ok: false, error: "a claim cannot go back to requested" };
+    return { ok: false, ...refusalWords("economy.claimCannotGoBackRequested", "a claim cannot go back to requested") };
   }
   return { ok: true };
 }
@@ -3828,7 +3829,7 @@ export async function queueRuleChange(
     [ruleId, villageId()],
   );
   const rule = rows[0];
-  if (!rule) return { ok: false, error: "no such rule" };
+  if (!rule) return { ok: false, ...refusalWords("economy.noSuchRule", "no such rule") };
 
   // The SAME bound the ballot path checks at raise, from the same function, so
   // the two writers cannot come to disagree about what a village may vote for.
@@ -3839,14 +3840,14 @@ export async function queueRuleChange(
   // out-of-range error from inside the ballot executor after the vote carried.
   if (change.ceiling !== undefined) {
     if (!Number.isFinite(change.ceiling) || change.ceiling < 0) {
-      return { ok: false, error: "a ceiling is zero or more, and zero means zero" };
+      return { ok: false, ...refusalWords("economy.ceilingZeroMoreZeroMeans", "a ceiling is zero or more, and zero means zero") };
     }
     const bad = mintRuleNumberProblem("ceiling", change.ceiling);
     if (bad) return { ok: false, error: bad };
   }
   if (change.amount !== undefined && change.amount !== null) {
     if (!Number.isFinite(change.amount) || change.amount <= 0) {
-      return { ok: false, error: "an amount is greater than zero, or null to read it from the source" };
+      return { ok: false, ...refusalWords("economy.amountGreaterThanZeroNull", "an amount is greater than zero, or null to read it from the source") };
     }
     const bad = mintRuleNumberProblem("amount", change.amount);
     if (bad) return { ok: false, error: bad };
@@ -3854,7 +3855,7 @@ export async function queueRuleChange(
     // except on a rule that pays work, where no ceiling binds (`ceilingBinds`).
     const ceiling = change.ceiling ?? Number(rule.ceiling ?? 0);
     if (ceilingBinds(String(rule.trigger)) && ceiling > 0 && change.amount > ceiling) {
-      return { ok: false, error: `${change.amount} is above this rule's ceiling of ${ceiling}` };
+      return { ok: false, ...refusalWords("economy.aboveRuleSCeiling", "{amount} is above this rule's ceiling of {ceiling}", { amount: change.amount, ceiling }) };
     }
     /*
      * ── AN AMOUNT THAT ROUNDS AWAY IS REFUSED AT SAVE TIME ────────────────

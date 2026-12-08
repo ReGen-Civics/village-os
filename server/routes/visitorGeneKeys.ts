@@ -31,6 +31,7 @@ import { applicationsAt } from "../repos/portalVisitors";
 import { clearGeneKeysAt, lookAt, setGeneKeysAt } from "../repos/visitorLooks";
 import { requireVisitorModule } from "../lib/visitorDoors";
 import { PLACES_FILE } from "./geneKeys";
+import { refuse } from "../lib/refuse";
 
 export interface VisitorGeneKeysContext {
   getPool(): Pool;
@@ -99,7 +100,7 @@ export function registerVisitorGeneKeys(app: Express, ctx: VisitorGeneKeysContex
     const v = await standing(req, res);
     if (!v) return;
     if (await ctx.overLimit(`visitor-gene-keys-save:${v.emailKey}`, SAVES_PER_HOUR, HOUR_MS)) {
-      return res.status(429).json({ error: "That is a lot of saves for one hour. Try again a little later." });
+      return refuse(res, 429, "common.lotSavesOneHourTry", "That is a lot of saves for one hour. Try again a little later.");
     }
     // The member's own check: the chart is rebuilt from its 26 activations, and nothing else in the body is kept.
     const save = parseSave(req.body);
@@ -128,7 +129,7 @@ export function registerVisitorGeneKeys(app: Express, ctx: VisitorGeneKeysContex
       try {
         places = await fs.promises.readFile(PLACES_FILE, "utf8");
       } catch {
-        return res.status(503).json({ error: "The town list is missing from this build." });
+        return refuse(res, 503, "common.townListMissingBuild", "The town list is missing from this build.");
       }
     }
     res.setHeader("Cache-Control", `private, max-age=${PLACES_MAX_AGE_SECONDS}`);

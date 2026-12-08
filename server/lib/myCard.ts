@@ -32,6 +32,7 @@ import { callAssistant, DEFAULT_ASSISTANT_MODEL, parseJsonReply, resolveKey, typ
 import { resolveMemberKey, type ResolvedMemberKey } from "./memberSecrets";
 import { recordAssistantUsage } from "./assistantUsage";
 import { instanceIdentity } from "./identity";
+import { refusalWords } from "./refuse";
 
 export type MyCardOutcome<T = MyCardAnswer> = { ok: true; value: T } | { ok: false; status: number; error: string };
 
@@ -325,7 +326,7 @@ export async function consentToCard(deps: MyCardDeps, member: CardMember, body: 
   const updated = await deps.updateMember(member.id, (m) => {
     m.prefs = withConsent(m.prefs, d, at);
   });
-  if (!updated) return { ok: false, status: 404, error: "Your account could not be found." };
+  if (!updated) return { ok: false, status: 404, ...refusalWords("common.accountCouldNotFound", "Your account could not be found.") };
   if (!lines.maia) await letGuideUseLines(deps.getPool(), member.id);
   return { ok: true, value: { consent: { state: "given" } } };
 }

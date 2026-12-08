@@ -36,6 +36,7 @@ import { orgRoleForFullAccess } from "../repos/agentAccounts";
 import { listOrgRoles } from "../lib/orgChart";
 import { noticeFullAccessChange, noticeReadsOpenChange, readFullAccess } from "../lib/agentFullAccess";
 import { FULL_ACCESS_DOC, FULL_ACCESS_FLOOR, READS_OPEN_KEPT, type FullAccessDoc } from "../../shared/agentFullAccess";
+import { refuse, refuseWith } from "../lib/refuse";
 
 export const AGENT_FOUNDER_REFUSAL = "This account holds the founder role, and an agent account never holds it. A founder takes the role away on the People page first.";
 
@@ -89,12 +90,12 @@ export function register(app: Express, deps: Deps): void {
     if (!actor) return;
     const userId = String(req.params.id ?? "").slice(0, 64);
     const body = (req.body ?? {}) as { stop?: unknown; reason?: unknown };
-    if (typeof body.stop !== "boolean") return res.status(400).json({ error: "stop is true or false." });
+    if (typeof body.stop !== "boolean") return refuse(res, 400, "agent.stopTrueFalse", "stop is true or false.");
     const reason = typeof body.reason === "string" ? body.reason.trim() : "";
     if (reason.length > AGENT_STOP_REASON_MAX) return res.status(400).json({ error: AGENT_STOP_WORDS.reasonTooLong });
     if (body.stop) {
       if (!(await isAgentAccount(getPool(), userId))) return res.status(409).json({ error: "not_an_agent", message: AGENT_STOP_WORDS.notAnAgent });
-      if (!(await setAgentStop(getPool(), userId, { by: actor.id, reason: reason || null }))) return res.status(404).json({ error: "Not found" });
+      if (!(await setAgentStop(getPool(), userId, { by: actor.id, reason: reason || null }))) return refuse(res, 404, "common.notFound", "Not found");
       // Everything "Sign out everywhere" ends ends here too (Rye's rule 1, equal or greater), and its sessions with it, so
       // nothing it held before the stop comes back when the stop is lifted.
       const ended = deps.endAgentReach ? await deps.endAgentReach(userId) : await revokeAllTokens(getPool(), userId);
@@ -102,7 +103,7 @@ export function register(app: Express, deps: Deps): void {
       await recordEvent(getPool(), { kind: "audit", text: `stopped an agent account, ending ${ended} agent token${ended === 1 ? "" : "s"}${reason ? `: "${reason}"` : ""}`, actorUserId: actor.id, entityType: "user", entityRef: userId, audience: "admin" });
       return res.json({ userId, stopped: true, tokensEnded: ended });
     }
-    if (!(await setAgentStop(getPool(), userId, null))) return res.status(404).json({ error: "Not found" });
+    if (!(await setAgentStop(getPool(), userId, null))) return refuse(res, 404, "common.notFound", "Not found");
     await recordEvent(getPool(), { kind: "audit", text: `lifted the stop on an agent account${reason ? `: "${reason}"` : ""}`, actorUserId: actor.id, entityType: "user", entityRef: userId, audience: "admin" });
     res.json({ userId, stopped: false });
   });
@@ -112,8 +113,8 @@ export function register(app: Express, deps: Deps): void {
     if (!actor) return;
     const userId = String(req.params.id ?? "").slice(0, 64);
     const on = (req.body as { isAgent?: unknown } | undefined)?.isAgent === true;
-    if (!userId) return res.status(400).json({ error: "Which account?" });
-    if (userId === actor.id) return res.status(400).json({ error: "Mark another account, never your own." });
+    if (!userId) return refuse(res, 400, "agent.whichAccount", "Which account?");
+    if (userId === actor.id) return refuse(res, 400, "agent.markAnotherAccountNeverOwn", "Mark another account, never your own.");
     // An agent account never holds the founder role: the founder's acts (opening the launch vote, naming its
     // slate, deciding admin access before the Game) belong to people. Refused, never stripped, so the role
     // changes only by the founder's own act on the People page.
@@ -121,9 +122,9 @@ export function register(app: Express, deps: Deps): void {
       return res.status(409).json({ error: AGENT_FOUNDER_REFUSAL, code: "agent_holds_founder_role" });
     }
     if (on && (await liveRoleCount(getPool(), userId)) > 0) {
-      return res.status(409).json({ error: "This account holds a role or a power. An agent account holds neither, so end them first." });
+      return refuse(res, 409, "agent.accountHoldsRolePowerAgent", "This account holds a role or a power. An agent account holds neither, so end them first.");
     }
-    if (!(await setAgentAccount(getPool(), userId, on))) return res.status(404).json({ error: "Not found" });
+    if (!(await setAgentAccount(getPool(), userId, on))) return refuse(res, 404, "common.notFound", "Not found");
     // A token never outlives what its account was when it was minted: both directions end every live token.
     const ended = await revokeAllTokens(getPool(), userId);
     await recordEvent(getPool(), {
@@ -163,7 +164,7 @@ export function register(app: Express, deps: Deps): void {
     if (!actor) return;
     // With the village's opt-in on, a lead-approved write may be saved on the list (shared/agentAdmin.ts).
     const parsed = parseAgentAdminPaths((req.body as { document?: unknown } | undefined)?.document ?? req.body, { leadApprovedWrites: boolVar(LEAD_APPROVED_WRITES_VARIABLE) });
-    if (!parsed.ok) return res.status(400).json({ error: parsed.error });
+    if (!parsed.ok) return refuseWith(res, 400, parsed);
     await writeConfigDocument(getPool(), AGENT_ADMIN_PATHS_DOC, parsed.value as unknown as Record<string, unknown>);
     await recordEvent(getPool(), {
       kind: "audit",
@@ -208,7 +209,7 @@ export function register(app: Express, deps: Deps): void {
     const actor = await person(req, res);
     if (!actor) return;
     const raw = (req.body as { on?: unknown } | undefined)?.on;
-    if (typeof raw !== "boolean") return res.status(400).json({ error: "Send on: true to open reads, or on: false to close them." });
+    if (typeof raw !== "boolean") return refuse(res, 400, "agent.sendTrueOpenReadsFalse", "Send on: true to open reads, or on: false to close them.");
     const before = await readFullAccess(getPool());
     if (before.readsOpen === raw) return res.json({ readsOpen: raw, unchanged: true });
     const after: FullAccessDoc = { ...before, readsOpen: raw, readsSetBy: actor.id, readsSetAt: new Date().toISOString() };
@@ -226,11 +227,11 @@ export function register(app: Express, deps: Deps): void {
     if (!actor) return;
     const raw = (req.body as { roleId?: unknown } | undefined)?.roleId;
     const roleId = typeof raw === "string" && raw.trim() ? raw.trim().slice(0, 120) : null;
-    if (raw !== undefined && raw !== null && raw !== "" && typeof raw !== "string") return res.status(400).json({ error: "Send roleId: a role's id, or null to turn full access off." });
+    if (raw !== undefined && raw !== null && raw !== "" && typeof raw !== "string") return refuse(res, 400, "agent.sendRoleidRoleSId", "Send roleId: a role's id, or null to turn full access off.");
     if (roleId) {
       const role = await orgRoleForFullAccess(getPool(), roleId);
-      if (!role) return res.status(404).json({ error: "There is no role by that id." });
-      if (!role.usable) return res.status(409).json({ error: "Name a live role. A standing example or a retired role cannot carry full access." });
+      if (!role) return refuse(res, 404, "common.thereNoRoleId", "There is no role by that id.");
+      if (!role.usable) return refuse(res, 409, "agent.nameLiveRoleStandingExample", "Name a live role. A standing example or a retired role cannot carry full access.");
     }
     const before = await readFullAccess(getPool());
     if ((before.roleId ?? null) === roleId) return res.json({ on: !!roleId, roleId, unchanged: true });

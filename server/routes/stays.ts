@@ -83,6 +83,7 @@ import {
   staysForUser,
 } from "../lib/stays";
 import { boolVar, numberVar, stringVar } from "../lib/variables";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -241,7 +242,7 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to request a stay" });
     const audience = await stayAudienceFor(user);
     if (audience === "guest" && !boolVar("stay.guest_booking_enabled")) {
-      return res.status(403).json({ error: "Stay requests are open to members right now. Write to the village instead" });
+      return refuse(res, 403, "stay.stayRequestsOpenMembersRight", "Stay requests are open to members right now. Write to the village instead");
     }
     /*
      * THE REFUSAL STATES THE LIMIT IT ENFORCED, which is the shape
@@ -254,11 +255,11 @@ export function register(app: Express, deps: Deps): void {
     const requestCap = Math.max(1, numberVar("stay.request_daily_cap"));
     if (await overLimit(`stay-request:${user.id}`, requestCap, 24 * 60 * 60 * 1000)) {
       const requests = requestCap === 1 ? "stay request" : "stay requests";
-      return res.status(429).json({ error: `${requestCap} ${requests} in a day is plenty. The stewards will reply` });
+      return refuse(res, 429, "stay.dayPlentyStewardsReply", "{requestCap} {requests} in a day is plenty. The stewards will reply", { requestCap, requests });
     }
     const { accommodationId, arriveOn, notes } = req.body ?? {};
     const acc = (await listAccommodations(getPool())).find((a) => a.id === String(accommodationId ?? ""));
-    if (!acc) return res.status(400).json({ error: "Pick an accommodation" });
+    if (!acc) return refuse(res, 400, "stay.pickAccommodation", "Pick an accommodation");
     // A requested stay is open state: it would block disabling the module, for
     // a room nobody can actually sleep in.
     if (await isExampleRow(getPool(), "accommodations", acc.id)) {
@@ -284,15 +285,15 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to buy stay credits" });
     const { accommodationId, nights } = req.body ?? {};
     const n = Math.floor(Number(nights) || 0);
-    if (n < 1) return res.status(400).json({ error: "How many nights?" });
+    if (n < 1) return refuse(res, 400, "stay.howManyNights", "How many nights?");
     if (n > numberVar("stay.max_purchase_nights")) {
       return res.status(400).json({ error: `At most ${numberVar("stay.max_purchase_nights")} nights per purchase (stay.max_purchase_nights)` });
     }
     const audience = await stayAudienceFor(user);
     const creditRate = await priceFor(getPool(), String(accommodationId ?? ""), STAY_CREDIT, audience);
     const usdRate = await priceFor(getPool(), String(accommodationId ?? ""), "usd", audience);
-    if (!creditRate || creditRate <= 0) return res.status(409).json({ error: "That room has no posted credit rate yet" });
-    if (!usdRate || usdRate <= 0) return res.status(409).json({ error: "That room has no posted USD price. Use the manual payment path" });
+    if (!creditRate || creditRate <= 0) return refuse(res, 409, "stay.roomNoPostedCreditRate", "That room has no posted credit rate yet");
+    if (!usdRate || usdRate <= 0) return refuse(res, 409, "stay.roomNoPostedUsdPrice", "That room has no posted USD price. Use the manual payment path");
     const amountMinor = ceilMinor(n * usdRate);
     // MINOR, because `priceFor` is minor. `stay_purchases.credits_granted` is
     // therefore minor too, and that is the contract the settle mint, the
@@ -302,14 +303,14 @@ export function register(app: Express, deps: Deps): void {
     // Limits and suspensions rule BEFORE the provider question: "you are over
     // your 30-day limit" is the truthful refusal even where Stripe isn't set up.
     const check = await assertCanPurchase(getPool(), user.id, amountMinor);
-    if (!check.ok) return res.status(403).json({ error: check.error });
+    if (!check.ok) return refuseWith(res, 403, check);
     // The example rooms post real credit AND usd prices, so this route would
     // happily open a Stripe session and leave a pending stay_purchases row —
     // which is both a Stripe object and open state blocking module-off.
     if (await isExampleRow(getPool(), "accommodations", String(accommodationId ?? ""))) {
       return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     }
-    if (!stripeConfigured()) return res.status(503).json({ error: "Card payments are not set up yet. Ask about the manual payment path" });
+    if (!stripeConfigured()) return refuse(res, 503, "stay.cardPaymentsNotSetUp", "Card payments are not set up yet. Ask about the manual payment path");
     const id = `sp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     await getPool().query(
       "INSERT INTO stay_purchases (id, user_id, accommodation_id, nights, amount_minor, credits_granted, provider, status) VALUES (?,?,?,?,?,?, 'stripe','pending')",
@@ -388,7 +389,7 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/admin/stays/accommodations", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const { name, description, capacity, photoUrl } = req.body ?? {};
-    if (!String(name ?? "").trim()) return res.status(400).json({ error: "A name is required" });
+    if (!String(name ?? "").trim()) return refuse(res, 400, "common.nameRequired", "A name is required");
     const id = `acc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     await getPool().query(
       "INSERT INTO accommodations (id, name, description, capacity, photo_url, sort_order) VALUES (?,?,?,?,?,?)",
@@ -414,7 +415,7 @@ export function register(app: Express, deps: Deps): void {
       [name ?? null, description ?? null, capacity ?? null, photoUrl ?? null,
         active == null ? null : active ? 1 : 0, sortOrder ?? null, req.params.id],
     );
-    if (!(r as any).affectedRows) return res.status(404).json({ error: "Not found" });
+    if (!(r as any).affectedRows) return refuse(res, 404, "common.notFound", "Not found");
     res.json({ success: true });
   });
 
@@ -439,8 +440,8 @@ export function register(app: Express, deps: Deps): void {
         const refusal = priceRefusal(slug);
         if (refusal) return res.status(400).json({ error: refusal });
       }
-      if (!["guest", "member"].includes(String(p?.audience))) return res.status(400).json({ error: "Audience is guest or member" });
-      if (!(Number(p?.amountMinor) > 0)) return res.status(400).json({ error: "Amounts must be positive" });
+      if (!["guest", "member"].includes(String(p?.audience))) return refuse(res, 400, "stay.audienceGuestMember", "Audience is guest or member");
+      if (!(Number(p?.amountMinor) > 0)) return refuse(res, 400, "stay.amountsMustPositive", "Amounts must be positive");
       // Every price is checked before any is written, so a refusal here posts nothing.
       const scaleRefusal = priceScaleRefusal(String(p.tokenType), Number(p.amountMinor));
       if (scaleRefusal) return res.status(400).json({ error: scaleRefusal });
@@ -470,7 +471,7 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/admin/stays/:id/activate", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const stay = await stayById(getPool(), req.params.id);
-    if (!stay) return res.status(404).json({ error: "Not found" });
+    if (!stay) return refuse(res, 404, "common.notFound", "Not found");
     if (stay.status === "ended" || stay.status === "cancelled") {
       return res.status(409).json({ error: `This stay is ${stay.status}` });
     }
@@ -497,7 +498,7 @@ export function register(app: Express, deps: Deps): void {
     const rate = await priceFor(getPool(), stay.accommodationId, wantedToken, audience);
     if (!rate || rate <= 0) {
       const name = tokenDef(wantedToken)?.name ?? wantedToken;
-      return res.status(409).json({ error: `Post a ${name} rate for this room before activating` });
+      return refuse(res, 409, "stay.postRateRoomBeforeActivating", "Post a {name} rate for this room before activating", { name });
     }
     await getPool().query(
       "UPDATE stays SET status = 'active', rate_snapshot_credits = ?, rate_snapshot_token = ?, audience_snapshot = ?, " +
@@ -528,7 +529,7 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/admin/stays/:id/end", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const stay = await stayById(getPool(), req.params.id);
-    if (!stay) return res.status(404).json({ error: "Not found" });
+    if (!stay) return refuse(res, 404, "common.notFound", "Not found");
     const to = req.body?.cancel ? "cancelled" : "ended";
     await getPool().query("UPDATE stays SET status = ? WHERE id = ?", [to, stay.id]);
     /*
@@ -561,7 +562,7 @@ export function register(app: Express, deps: Deps): void {
       "UPDATE stays SET autopay = COALESCE(?, autopay), notes = COALESCE(?, notes), arrive_on = COALESCE(?, arrive_on) WHERE id = ?",
       [autopay == null ? null : autopay ? 1 : 0, notes ?? null, arrive, req.params.id],
     );
-    if (!(r as any).affectedRows) return res.status(404).json({ error: "Not found" });
+    if (!(r as any).affectedRows) return refuse(res, 404, "common.notFound", "Not found");
     res.json({ success: true });
   });
 
@@ -577,8 +578,8 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const { userId, credits, note } = req.body ?? {};
     const amount = Math.floor(Number(credits) || 0);
-    if (amount < 1) return res.status(400).json({ error: "How many credits?" });
-    if (!(await members.byId(String(userId ?? "")))) return res.status(404).json({ error: "No such member" });
+    if (amount < 1) return refuse(res, 400, "stay.howManyCredits", "How many credits?");
+    if (!(await members.byId(String(userId ?? "")))) return refuse(res, 404, "appreciation.send.noMember", "No such member");
     const id = `comp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const r = await mintStayCredits(getPool(), {
       // A HUMAN boundary: `credits` is the number an admin typed, and the guard
@@ -595,8 +596,8 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const { userId, credits, note } = req.body ?? {};
     const amount = Math.floor(Number(credits) || 0);
-    if (!amount) return res.status(400).json({ error: "Credits must be a non-zero integer (negative removes)" });
-    if (!(await members.byId(String(userId ?? "")))) return res.status(404).json({ error: "No such member" });
+    if (!amount) return refuse(res, 400, "stay.creditsMustNonZeroInteger", "Credits must be a non-zero integer (negative removes)");
+    if (!(await members.byId(String(userId ?? "")))) return refuse(res, 404, "appreciation.send.noMember", "No such member");
     const id = `adj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const r = await postTransfer(getPool(), {
       // The SIGN is read off the human number; only the magnitude converts.
@@ -613,7 +614,7 @@ export function register(app: Express, deps: Deps): void {
       description: String(note ?? "Manual adjustment").slice(0, 255),
       idempotencyKey: id,
     });
-    if (!r.ok) return res.status(409).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 409, r);
     res.json({ success: true });
   });
 
@@ -626,9 +627,9 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const { userId, accommodationId, nights, amountMinor } = req.body ?? {};
     const guest = await members.byId(String(userId ?? ""));
-    if (!guest) return res.status(404).json({ error: "No such member" });
+    if (!guest) return refuse(res, 404, "appreciation.send.noMember", "No such member");
     const n = Math.floor(Number(nights) || 0);
-    if (n < 1) return res.status(400).json({ error: "How many nights?" });
+    if (n < 1) return refuse(res, 400, "stay.howManyNights", "How many nights?");
     const audience = await stayAudienceFor(guest);
     // The admin room picker lists example rooms beside real ones, so recording
     // a walk-in payment against a demo room is one dropdown slip away — and it
@@ -637,7 +638,7 @@ export function register(app: Express, deps: Deps): void {
       return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     }
     const creditRate = await priceFor(getPool(), String(accommodationId ?? ""), STAY_CREDIT, audience);
-    if (!creditRate || creditRate <= 0) return res.status(409).json({ error: "That room has no posted credit rate yet" });
+    if (!creditRate || creditRate <= 0) return refuse(res, 409, "stay.roomNoPostedCreditRate", "That room has no posted credit rate yet");
     // MINOR, derived from a minor `priceFor`, and stored minor in
     // `credits_granted`. The guest-facing figures below divide it back down.
     const creditsGranted = floorTokens(n * creditRate);
@@ -686,7 +687,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const [rows] = await getPool().query<any[]>("SELECT * FROM stay_purchases WHERE id = ?", [req.params.id]);
     const p = rows[0];
-    if (!p) return res.status(404).json({ error: "Not found" });
+    if (!p) return refuse(res, 404, "common.notFound", "Not found");
     if (p.status !== "paid") return res.status(409).json({ error: `Only paid purchases refund (this one is ${p.status})` });
     const debit = await postTransfer(getPool(), {
       from: memberAccount(String(p.user_id)),
@@ -755,7 +756,7 @@ export function register(app: Express, deps: Deps): void {
       "UPDATE payment_suspensions SET lifted_at = NOW(), lifted_by = ? WHERE id = ? AND lifted_at IS NULL",
       [adminActor(req)?.id ?? null, req.params.id],
     );
-    if (!(r as any).affectedRows) return res.status(404).json({ error: "No open suspension with that id" });
+    if (!(r as any).affectedRows) return refuse(res, 404, "stay.noOpenSuspensionId", "No open suspension with that id");
     /*
      * SWEEP (the incomplete loop). A suspension locks a member out of paying
      * and booking. Lifting it gave them everything back and told them nothing,

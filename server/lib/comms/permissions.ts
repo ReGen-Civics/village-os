@@ -88,6 +88,7 @@ import {
   listSuppressions as listSuppressionRows,
   removeSuppression as removeSuppressionRow,
 } from "./suppressions";
+import { refusalWords } from "../refuse";
 
 // ── The ports ───────────────────────────────────────────────────────────────
 
@@ -398,7 +399,7 @@ export async function unsubscribe(
   input: { contactId: string; kind: PermissionKind; basis: PermissionBasis; source: string },
 ): Promise<ChangeResult> {
   const contact = await contactById(deps.getPool(), input.contactId);
-  if (!contact) return { ok: false, status: 404, error: "We no longer hold this address, so there is nothing to stop." };
+  if (!contact) return { ok: false, status: 404, ...refusalWords("comms.noLongerHoldAddressThere", "We no longer hold this address, so there is nothing to stop.") };
   if (input.kind === "notices") {
     const member = await memberOf(deps, contact);
     if (member) return setMemberNotices(deps, member, false);
@@ -420,10 +421,10 @@ export async function subscribe(
   input: { contactId: string; kind: PermissionKind; basis: PermissionBasis; source: string; evidence?: Record<string, unknown> | null },
 ): Promise<ChangeResult> {
   const contact = await contactById(deps.getPool(), input.contactId);
-  if (!contact) return { ok: false, status: 404, error: "We no longer hold this address." };
+  if (!contact) return { ok: false, status: 404, ...refusalWords("comms.noLongerHoldAddress", "We no longer hold this address.") };
   if (input.kind === "notices") {
     const member = await memberOf(deps, contact);
-    if (!member) return { ok: false, status: 400, error: "Notification emails are for members, from their account." };
+    if (!member) return { ok: false, status: 400, ...refusalWords("comms.notificationEmailsMembersTheirAccount", "Notification emails are for members, from their account.") };
     return setMemberNotices(deps, member, true);
   }
   await setPermission(deps, {
@@ -444,7 +445,7 @@ export async function subscribe(
  */
 export async function stopEverything(deps: PeopleDeps, input: { contactId: string; by?: string | null }): Promise<ChangeResult> {
   const contact = await contactById(deps.getPool(), input.contactId);
-  if (!contact) return { ok: false, status: 404, error: "We no longer hold this address, so there is nothing to stop." };
+  if (!contact) return { ok: false, status: 404, ...refusalWords("comms.noLongerHoldAddressThere", "We no longer hold this address, so there is nothing to stop.") };
   const member = await memberOf(deps, contact);
   if (member) {
     const refusal = await refusalOf(deps, String(member.id), { emailsOff: true });
@@ -466,11 +467,11 @@ export async function stopEverything(deps: PeopleDeps, input: { contactId: strin
 export async function startAgain(deps: PeopleDeps, input: { contactId: string }): Promise<ChangeResult> {
   const pool = deps.getPool();
   const contact = await contactById(pool, input.contactId);
-  if (!contact) return { ok: false, status: 404, error: "We no longer hold this address." };
+  if (!contact) return { ok: false, status: 404, ...refusalWords("comms.noLongerHoldAddress", "We no longer hold this address.") };
   const held = await suppressionOf(pool, contact.emailKey);
   if (!held) return { ok: true };
   if (held.reason !== "unsubscribed_all") {
-    return { ok: false, status: 409, error: "Email to this address was stopped by the village. Ask a person there to start it again." };
+    return { ok: false, status: 409, ...refusalWords("comms.emailAddressStoppedVillageAsk", "Email to this address was stopped by the village. Ask a person there to start it again.") };
   }
   // Only a stop the person placed themselves reaches here (checked above), so
   // the reason is theirs and the post office's complaint rule never refuses it.
@@ -488,7 +489,7 @@ export async function startAgain(deps: PeopleDeps, input: { contactId: string })
 export async function setPause(deps: PeopleDeps, input: { contactId: string; until: Date | null }): Promise<ChangeResult> {
   const pool = deps.getPool();
   const contact = await contactById(pool, input.contactId);
-  if (!contact) return { ok: false, status: 404, error: "We no longer hold this address." };
+  if (!contact) return { ok: false, status: 404, ...refusalWords("comms.noLongerHoldAddress", "We no longer hold this address.") };
   const rows = await permissionsForContact(pool, contact.id);
   for (const kind of PAUSABLE_KINDS) {
     const row = rows.find((r) => r.kind === kind) ?? null;

@@ -45,6 +45,7 @@ import {
   providerEventsForMessage,
   requeueFailed,
 } from "../repos/commsMessages";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "guardCapability" | "mayStillSee" | "getPool">;
 
@@ -75,7 +76,7 @@ export function register(app: Express, deps: Deps): void {
   /** A look at the record. Answers the refusal itself and says false when there is one. */
   const mayLook = async (req: Request, res: Response): Promise<boolean> => {
     if (!(await authedUser(req))) {
-      res.status(401).json({ error: "Sign in to see the village's email" });
+      refuse(res, 401, "comms.signSeeVillageSEmail", "Sign in to see the village's email");
       return false;
     }
     if (!(await mayStillSee(req, "comms.manage"))) {
@@ -130,7 +131,7 @@ export function register(app: Express, deps: Deps): void {
     if (!(await mayLook(req, res))) return;
     const pool = getPool();
     const m = await messageDetail(pool, String(req.params.id));
-    if (!m) return res.status(404).json({ error: "There is no such email in the record." });
+    if (!m) return refuse(res, 404, "comms.thereNoSuchEmailRecord", "There is no such email in the record.");
     const reports = await providerEventsForMessage(pool, m.id, m.providerMessageId);
     res.json({
       message: {
@@ -162,7 +163,7 @@ export function register(app: Express, deps: Deps): void {
     const pool = getPool();
     const id = String(req.params.id);
     const m = await messageDetail(pool, id);
-    if (!m) return res.status(404).json({ error: "There is no such email in the record." });
+    if (!m) return refuse(res, 404, "comms.thereNoSuchEmailRecord", "There is no such email in the record.");
     if (await requeueFailed(pool, id)) {
       return res.json({ ok: true, status: "queued", message: "It is back in the queue, and goes with the next send." });
     }
@@ -183,7 +184,7 @@ export function register(app: Express, deps: Deps): void {
     const pool = getPool();
     const id = String(req.params.id);
     const m = await messageDetail(pool, id);
-    if (!m) return res.status(404).json({ error: "There is no such email in the record." });
+    if (!m) return refuse(res, 404, "comms.thereNoSuchEmailRecord", "There is no such email in the record.");
     if (await cancelQueued(pool, id)) {
       return res.json({ ok: true, status: "cancelled", message: "It will not be sent." });
     }

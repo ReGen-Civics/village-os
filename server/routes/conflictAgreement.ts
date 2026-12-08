@@ -91,6 +91,7 @@ import {
 import { villageBallotMethod, type BallotMethod } from "../../shared/governanceEngine";
 import { mayReadCanvas } from "./canvas";
 import { purposeAlignmentRefusal } from "../lib/governingPurpose";
+import { refuse } from "../lib/refuse";
 
 /** The one subject ref, so a second change cannot open while one is running (`open_key` is unique while open). */
 export const AGREEMENT_BALLOT_REF = "agreement";
@@ -342,7 +343,7 @@ export function register(app: Express, deps: Deps): void {
     if (!checked.ok) return res.status(400).json({ error: checked.error, frame: checked.frame });
     const standing = current();
     if (standing.stored && sameContent(standing.agreement, checked.content)) {
-      return res.status(409).json({ error: "That is what the agreement already says." });
+      return refuse(res, 409, "conflict.whatAgreementAlreadySays", "That is what the agreement already says.");
     }
 
     // The judgement line (GPS ruling 1, constitution I.17): a change to how the
@@ -446,9 +447,9 @@ export function register(app: Express, deps: Deps): void {
     const problem = ombudsAskProblem(req.body, agreement);
     if (problem) return res.status(problem.status).json({ error: problem.error });
     if (await deps.overLimit(`ombuds:${user.id}`, 3, 24 * 60 * 60 * 1000)) {
-      return res.status(429).json({
-        error: "You have asked three times today, the most for one day. Each ask is recorded, and every contact you asked shows how to reach them on this page.",
-      });
+      return refuse(res,
+        429,
+        "conflict.askedThreeTimesTodayMost", "You have asked three times today, the most for one day. Each ask is recorded, and every contact you asked shows how to reach them on this page.");
     }
     const now = new Date();
     const pointer = ombudsPointer(

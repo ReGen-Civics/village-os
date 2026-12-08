@@ -52,7 +52,8 @@ function dayWords(day: string): string {
 
 /**
  * Resolve or dismiss, on one row (0460, the lead, 7 Dec 2026). Each asks once, inline: Resolve opens one short line
- * for the record, Dismiss asks whether. Only for the room's hosts, whoever brought it, and admins (`canSettle`).
+ * for the record, Dismiss asks whether. Only for the room's hosts, whoever brought it, and admins (`canSettle`), and only
+ * once they have joined the room, as Add.
  */
 function SettleControls({ card, busy, onSettle }: { card: LibraryCard; busy: boolean; onSettle: (input: SettleInput) => Promise<boolean> }) {
   const [mode, setMode] = useState<"resolve" | "dismiss" | null>(null);
@@ -175,7 +176,8 @@ function BroughtRow({
         )}
       </div>
       {card.note && <ClampedNote text={card.note} />}
-      {card.canSettle && <SettleControls card={card} busy={busy} onSettle={onSettle} />}
+      {/* The server settles only for somebody who has joined (`settleFromLibrary`, "Join the room first."), as it adds. */}
+      {canAdd && card.canSettle && <SettleControls card={card} busy={busy} onSettle={onSettle} />}
     </li>
   );
 }

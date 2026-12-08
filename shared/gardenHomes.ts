@@ -35,18 +35,24 @@ export interface ViewHome {
   from: ViewRef;
   /** Where it lives once the regroup's step has landed. */
   to: ViewRef;
-  /** The step of 6B that moves it, so a reader can find the pull request. */
-  step: 4 | 6;
+  /** The step of 6B that moves it, so a reader can find the pull request; "desk" for the approvals desk (option A, 8 Dec 2026). */
+  step: 4 | 6 | "desk";
+  /** Words the new address carries, when landing on the view alone is not enough (Held lands on the desk's connector group). */
+  params?: Readonly<Record<string, string>>;
 }
 
 export const VIEW_HOMES: readonly ViewHome[] = [
   // Step 4: the Fire gains the Hall's review views as they are; the Hall's review addresses become aliases.
   { from: "hall:waiting", to: "fire:waiting", step: 4 },
-  { from: "hall:held", to: "fire:held", step: 4 },
   { from: "hall:decided", to: "fire:decided", step: 4 },
   { from: "hall:batches", to: "fire:batches", step: 4 },
   { from: "hall:approvals", to: "fire:approvals", step: 4 },
   { from: "hall:decisions", to: "fire:decisions", step: 4 },
+  // The Held room retired into the approvals desk (the lead, 8 Dec 2026: "Go with your suggestions"): its two acts, let
+  // through and clear, are pressed from the desk's "The connector's changes" group. Every old Held address lands on that
+  // group (`focus`). These rows sit AFTER hall:approvals, so the desk's own former home stays hall:approvals (Night QA 2).
+  { from: "hall:held", to: "fire:approvals", step: "desk", params: { focus: "group-connector" } },
+  { from: "fire:held", to: "fire:approvals", step: "desk", params: { focus: "group-connector" } },
   // Step 6: the Gate widens to investors (Rye, 30 Nov, Q6). The Stage's own row points at it.
   { from: "stage:investors", to: "gate:investors", step: 6 },
   // Step 6, folded into the one Gate board (the lead, 30 Nov 2026): "The board" and "Coming in" become one place.
@@ -62,11 +68,15 @@ const split = (ref: ViewRef): { place: string; view: string } => {
  * Where `place`'s view `view` lives now. `declares(place, view)` says whether a place declares a view today: a row
  * whose new place does not declare it yet is not followed. A view that never moved comes back as it was asked.
  */
-export function homeOfView(place: string, view: string, declares: (place: string, view: string) => boolean): { place: string; view: string } {
+export function homeOfView(
+  place: string,
+  view: string,
+  declares: (place: string, view: string) => boolean,
+): { place: string; view: string; params?: Readonly<Record<string, string>> } {
   const row = VIEW_HOMES.find((r) => r.from === `${place}:${view}`);
   if (!row) return { place, view };
   const to = split(row.to);
-  return declares(to.place, to.view) ? to : { place, view };
+  return declares(to.place, to.view) ? { ...to, ...(row.params ? { params: row.params } : {}) } : { place, view };
 }
 
 /** The old address a moved view was opened at before (the first row that names it), or null when none moved there. */
