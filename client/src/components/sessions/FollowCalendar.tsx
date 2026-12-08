@@ -30,6 +30,7 @@ import {
 } from "@shared/sessionCalendar";
 import { gameFetch } from "@/lib/gameApi";
 import { BTN_PRIMARY, BTN_QUIET, BTN_SECONDARY, HINT, INPUT, LABEL, LABEL_CAPS, PANEL, UNDER_BOX } from "./roomUi";
+import { formatDate } from "@/i18n/format";
 
 type Sent<T> = { ok: true; body: T } | { ok: false; error: string };
 
@@ -49,7 +50,7 @@ async function call<T>(path: string, method: string, body?: unknown): Promise<Se
 function shortDay(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { day: "numeric", month: "long" });
+  return Number.isNaN(d.getTime()) ? "" : formatDate(d, { day: "numeric", month: "long" });
 }
 
 export default function FollowCalendar() {

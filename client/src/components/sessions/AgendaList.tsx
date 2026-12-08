@@ -34,7 +34,8 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, ThumbsDown, ThumbsUp } from "lucide-react";
 import { ITEM_AIMS, SESSION_LIMITS, cleanLine, type ItemAim, type SessionItem } from "@shared/sessions";
-import { VOTE_COPY, nextVote, voteScore } from "@shared/sessionVotes";
+import { nextVote, voteScore } from "@shared/sessionVotes";
+import { useVoteWords } from "./roomStageWords";
 import GrowingText from "./GrowingText";
 import FilledInNote from "./FilledInNote";
 import {
@@ -194,6 +195,7 @@ export function AddItem({ view, actions }: Omit<StageProps, "now">) {
 
 /** One item's vote: up, the score, down. Pressing the vote you gave takes it back. */
 function VoteControl({ view, actions, item }: Omit<StageProps, "now"> & { item: SessionItem }) {
+  const VOTE_COPY = useVoteWords();
   const [busy, setBusy] = useState(false);
   const votes = item.votes ?? { up: 0, down: 0, mine: 0 as const };
   const score = voteScore(votes);
@@ -404,6 +406,7 @@ function ItemRow({
 
 export default function AgendaList({ view, actions }: Omit<StageProps, "now">) {
   const RC = useRoomWords();
+  const VOTE_COPY = useVoteWords();
   const [moving, setMoving] = useState(false);
   const [setting, setSetting] = useState(false);
   const ordered = agendaOrder(view.items);

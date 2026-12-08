@@ -32,7 +32,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { roleWithHolders } from "@shared/roleHolderLabel";
-import { ON_BEHALF_COPY } from "@shared/sessionOnBehalf";
+import { useOnBehalfWords } from "./roomStageWords";
 import {
   SESSION_LIMITS,
   cleanDueOn,
@@ -71,6 +71,7 @@ export function ActionRow({
 }: Omit<StageProps, "now"> & { entry: SessionEntry; highlight?: boolean }) {
   const SC = useSessionWords();
   const RC = useRoomWords();
+  const ON_BEHALF_COPY = useOnBehalfWords();
   const [busy, setBusy] = useState(false);
   const [seatSaving, setSeatSaving] = useState<string | null>(null);
   const [due, setDue] = useState(entry.dueOn ?? "");

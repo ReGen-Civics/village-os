@@ -11,7 +11,8 @@
  */
 import { useState } from "react";
 import { Play } from "lucide-react";
-import { STAGE_DEFS, type SessionItem } from "@shared/sessions";
+import { type SessionItem } from "@shared/sessions";
+import { useStageDefs } from "./roomStageWords";
 import ItemPage from "./ItemPage";
 import { BTN_QUIET, CARD, HINT, PANEL, agendaOrder, type StageProps } from "./roomUi";
 import { useRoomWords } from "@/components/sessions/roomWords";
@@ -35,6 +36,7 @@ function ItemNumber({ n, on, done }: { n: number; on: boolean; done: boolean }) 
 }
 
 export default function StageItems({ view, now, actions }: StageProps) {
+  const STAGE_DEFS = useStageDefs();
   const SC = useSessionWords();
   const RC = useRoomWords();
   const [picked, setPicked] = useState<number | null>(null);
