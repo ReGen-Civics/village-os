@@ -1,0 +1,239 @@
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "accept proposals"
+msgstr "aceptar propuestas"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "add agenda item"
+msgstr "agregar un tema a la agenda"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "admin request"
+msgstr "una solicitud de administración"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "answer consent ask"
+msgstr "responder una consulta de consentimiento"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "discard my proposals"
+msgstr "descartar mis propuestas"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "draft agenda item"
+msgstr "redactar un tema de agenda"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "draft letter"
+msgstr "redactar una carta"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read my moon"
+msgstr "leer mi luna"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read my roles"
+msgstr "leer mis roles"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read the review queue"
+msgstr "leer la cola de revisión"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read the roles"
+msgstr "leer los roles"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read the season"
+msgstr "leer la temporada"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read the role signals"
+msgstr "leer las señales de los roles"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "hand task to role"
+msgstr "entregar una tarea a un rol"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "import moon pack"
+msgstr "importar un paquete de luna"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "link sera person"
+msgstr "vincular a una persona de Sera"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "list my consent asks"
+msgstr "listar mis consultas de consentimiento"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "mark my task"
+msgstr "marcar mi tarea"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "my conversations"
+msgstr "mis conversaciones"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "my onboarding path"
+msgstr "mi camino de bienvenida"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose changes"
+msgstr "proponer cambios"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose listing"
+msgstr "proponer una publicación de roles"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose map publish"
+msgstr "proponer publicar el mapa"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose page copy"
+msgstr "proponer palabras para una página"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose role change"
+msgstr "proponer un cambio de rol"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose seating"
+msgstr "proponer que alguien ocupe un rol"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "propose setting"
+msgstr "proponer un ajuste"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read consent proposal"
+msgstr "leer una propuesta de consentimiento"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read proposal lessons"
+msgstr "leer las lecciones de las propuestas"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read proposal queue"
+msgstr "leer la cola de propuestas"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "read a role's terms"
+msgstr "leer los términos de un rol"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "set board access"
+msgstr "cambiar el acceso a un tablero"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "set moon goals"
+msgstr "fijar las metas de la luna"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "suggest moon item"
+msgstr "sugerir un elemento de la luna"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "suggest task"
+msgstr "sugerir una tarea"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "undo sera action"
+msgstr "deshacer una acción de Sera"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "update moon item"
+msgstr "cambiar un elemento de la luna"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: a connector tool by what it does, in an agent's act"
+msgid "withdraw agenda item"
+msgstr "retirar un tema de agenda"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: how an agent's act ended"
+msgid "done"
+msgstr "hecho"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: how an agent's act ended"
+msgid "it asked for your yes first"
+msgstr "primero pidió su sí"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: how an agent's act ended"
+msgid "it was not done"
+msgstr "no se hizo"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: how an agent's act ended"
+msgid "read (open)"
+msgstr "leído (abierto)"
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: an agent used a connector tool"
+msgid "Through the connector: {tool}, {outcome}."
+msgstr "A través del conector: {tool}, {outcome}."
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: the member made a token"
+msgid "Made a token ({prefix}) that may: {may}. It lasts until {until}."
+msgstr "Creó un token ({prefix}) que puede: {may}. Dura hasta el {until}."
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: the member ended a token"
+msgid "Ended a token."
+msgstr "Terminó un token."
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: the member allowed a connector"
+msgid "Allowed the connector \"{connector}\" to: {may}."
+msgstr "Permitió que el conector \"{connector}\" pueda: {may}."
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: the member saved their own key"
+msgid "Saved your own assistant key ({provider})."
+msgstr "Guardó su propia clave de asistente ({provider})."
+
+# needs-native-review: the Macaw Nest's list of agent acts, 8 Dec 2026
+msgctxt "the Macaw Nest: the member removed their own key"
+msgid "Removed your own assistant key."
+msgstr "Quitó su propia clave de asistente."
