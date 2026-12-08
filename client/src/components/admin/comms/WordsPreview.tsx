@@ -14,6 +14,8 @@
 import { useState } from "react";
 import type { WordsPreview as Preview } from "./wordsApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 const WIDTHS = { phone: 375, desktop: 640 } as const;
 type Width = keyof typeof WIDTHS;
@@ -21,17 +23,22 @@ type Width = keyof typeof WIDTHS;
 /** One line per thing the editor should know about the preview. */
 function notes(preview: Preview): Array<{ tone: "warn" | "info"; text: string }> {
   const out: Array<{ tone: "warn" | "info"; text: string }> = [];
-  for (const key of preview.unknown) out.push({ tone: "warn", text: `{{${key}}} is not a field, so it shows nothing.` });
+  for (const key of preview.unknown) {
+    const token = `{{${key}}}`;
+    out.push({ tone: "warn", text: i18n._(msg({ message: `${token} is not a field, so it shows nothing.`, context: "words preview, note about a field name the email does not know" })) });
+  }
   for (const problem of preview.problems) {
     if (!/is not a field/.test(problem)) out.push({ tone: "warn", text: problem });
   }
   for (const key of preview.missing) {
-    out.push({ tone: "warn", text: `{{${key}}} had no value in this preview, so its fallback is showing.` });
+    const token = `{{${key}}}`;
+    out.push({ tone: "warn", text: i18n._(msg({ message: `${token} had no value in this preview, so its fallback is showing.`, context: "words preview, note about a field with no value in the sample" })) });
   }
   if (preview.omitted.length) {
+    const fields = preview.omitted.map((k) => `{{${k}}}`).join(", ");
     out.push({
       tone: "info",
-      text: `Left out when we don't know them: ${preview.omitted.map((k) => `{{${k}}}`).join(", ")}.`,
+      text: i18n._(msg({ message: `Left out when we don't know them: ${fields}.`, context: "words preview, note listing the fields that are left out when unknown" })),
     });
   }
   return out;
@@ -68,7 +75,7 @@ export default function WordsPreview({ preview, loading, error }: { preview: Pre
                 !showText && width === w ? "bg-gray-900 text-white" : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
               }`}
             >
-              {w === "phone" ? "Phone" : "Desktop"}
+              {w === "phone" ? t({ message: "Phone", context: "words preview, width switch: phone" }) : t({ message: "Desktop", context: "words preview, width switch: desktop" })}
             </button>
           ))}
           <button
@@ -85,7 +92,7 @@ export default function WordsPreview({ preview, loading, error }: { preview: Pre
       </div>
 
       {error && <p className="px-4 py-3 text-sm text-red-700">{error}</p>}
-      {!preview && !error && <p className="px-4 py-8 text-center text-sm text-muted-foreground">{loading ? "Making the preview..." : ""}</p>}
+      {!preview && !error && <p className="px-4 py-8 text-center text-sm text-muted-foreground">{loading ? t({ message: "Making the preview...", context: "words preview, shown while the preview is being made" }) : ""}</p>}
 
       {preview && (
         <div className="p-3">

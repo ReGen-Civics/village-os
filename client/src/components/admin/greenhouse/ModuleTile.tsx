@@ -40,7 +40,7 @@ export default function ModuleTile({ module: m, words, href, onOpen }: { module:
       className="group flex min-h-[44px] min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card break-words hover:border-notice focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <div className="aspect-[8/5] w-full overflow-hidden bg-muted">
-        <ModuleArt id={m.id} hue={m.card?.hue ?? 200} emblem={m.card?.emblem ?? "Circle"} imageUrl={m.imageUrl} className="h-full w-full" />
+        <ModuleArt id={m.id} hue={m.card?.hue ?? 200} emblem={m.card?.emblem ?? "Circle" /* i18n-ok: an icon name, not words */} imageUrl={m.imageUrl} className="h-full w-full" />
       </div>
       <div className="flex flex-col gap-1 p-3 sm:p-4">
         <h4 className="font-semibold leading-snug text-foreground">{m.name}</h4>

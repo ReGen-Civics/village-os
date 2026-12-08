@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { CheckCircle2, Download, ExternalLink, TriangleAlert } from "lucide-react";
 import ConnectorSetupPanel from "@/components/agent/ConnectorSetupPanel";
 import { useIsAdmin } from "@/contexts/AuthContext";
@@ -40,12 +40,13 @@ import {
  */
 
 function PrereqRow({ id }: { id: string }) {
+  const { i18n } = useLingui();
   const p = GO_LIVE_PREREQS.find((entry) => entry.id === id);
   if (!p) return null;
   return (
     <li className="border border-gray-200 rounded-lg px-4 py-3">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium text-foreground">{p.name}</p>
+        <p className="text-sm font-medium text-foreground">{i18n._(p.name)}</p>
         <span
           className={`shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-full ${
             p.need === "required"
@@ -59,13 +60,13 @@ function PrereqRow({ id }: { id: string }) {
       {p.when ? (
         <p className="text-xs text-muted-foreground mt-1">
           <span className="font-medium text-foreground">{needWord(p.need)} </span>
-          {p.when}.
+          {i18n._(p.when)}.
         </p>
       ) : null}
-      <p className="text-xs text-muted-foreground mt-1.5">{p.what}</p>
+      <p className="text-xs text-muted-foreground mt-1.5">{i18n._(p.what)}</p>
       <p className="text-xs text-muted-foreground mt-1">
         <span className="font-medium text-foreground"><Trans context="go-live package, label before a prerequisite's cost">Cost:</Trans>{" "}</span>
-        {p.cost}
+        {i18n._(p.cost)}
       </p>
       {p.where ? (
         <p className="text-xs text-muted-foreground mt-1">
@@ -76,34 +77,35 @@ function PrereqRow({ id }: { id: string }) {
       {p.certainty === "unverified" ? (
         <p className="text-xs text-amber-700 mt-1.5 flex items-start gap-1.5">
           <TriangleAlert className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-          <span><Trans context="go-live package, a prerequisite the repository could not confirm, with its note">Unverified. {p.note}</Trans></span>
+          <span><Trans context="go-live package, a prerequisite the repository could not confirm, with its note">Unverified. {p.note ? i18n._(p.note) : ""}</Trans></span>
         </p>
       ) : p.note ? (
-        <p className="text-xs text-muted-foreground mt-1.5 italic">{p.note}</p>
+        <p className="text-xs text-muted-foreground mt-1.5 italic">{i18n._(p.note)}</p>
       ) : null}
     </li>
   );
 }
 
 function StepBlock({ id }: { id: string }) {
+  const { i18n } = useLingui();
   const s = GO_LIVE_STEPS.find((entry) => entry.id === id);
   if (!s) return null;
   return (
     <li className="border-l-2 border-gray-200 pl-4">
       <p className="text-sm font-semibold text-foreground">
-        {s.n}. {s.title}
+        {s.n}. {i18n._(s.title)}
         {s.humanOnly ? (
           <span className="ml-2 text-[11px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-muted-foreground align-middle">
             <Trans context="go-live package, badge on a step only a person can do">Only you can do this one</Trans>
           </span>
         ) : null}
       </p>
-      <p className="text-xs text-muted-foreground mt-1">{s.why}</p>
+      <p className="text-xs text-muted-foreground mt-1">{i18n._(s.why)}</p>
       <ul className="mt-2 space-y-1">
-        {s.points.map((point) => (
-          <li key={point} className="text-xs text-muted-foreground flex items-start gap-1.5">
+        {s.points.map((point, i) => (
+          <li key={i} className="text-xs text-muted-foreground flex items-start gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5 opacity-40" />
-            <span>{point}</span>
+            <span>{i18n._(point)}</span>
           </li>
         ))}
       </ul>
@@ -117,7 +119,7 @@ function StepBlock({ id }: { id: string }) {
               className={`text-xs mt-1 ${c.unverified ? "text-amber-700" : "text-muted-foreground"}`}
             >
               {c.unverified ? <><Trans context="go-live package, a command the repository could not confirm">Unverified.</Trans>{" "}</> : ""}
-              {c.note}
+              {i18n._(c.note)}
             </p>
           ) : null}
         </div>
@@ -132,6 +134,7 @@ export default function GoLivePackagePanel({
   /** The village's own name, when the caller has the brand record loaded. */
   villageName?: string;
 }) {
+  const { i18n } = useLingui();
   const [saved, setSaved] = useState(false);
   // `isAdmin` draws the connector switch, which saves a game variable: the account's own role.
   const isAdmin = useIsAdmin("account-role");
@@ -231,8 +234,8 @@ export default function GoLivePackagePanel({
                     <code className="text-foreground">{v.name}</code>
                   </td>
                   <td className="py-1.5 pr-3 text-muted-foreground">{needLabel(v)}</td>
-                  <td className="py-1.5 pr-3 text-muted-foreground">{v.breaks}</td>
-                  <td className="py-1.5 text-muted-foreground">{v.where}</td>
+                  <td className="py-1.5 pr-3 text-muted-foreground">{i18n._(v.breaks)}</td>
+                  <td className="py-1.5 text-muted-foreground">{i18n._(v.where)}</td>
                 </tr>
               ))}
             </tbody>
@@ -247,7 +250,7 @@ export default function GoLivePackagePanel({
         <ul className="mt-2 space-y-1">
           {GO_LIVE_REFERENCES.map((r) => (
             <li key={r.path} className="text-xs text-muted-foreground">
-              <code className="text-foreground">{r.path}</code> {r.what}
+              <code className="text-foreground">{r.path}</code> {i18n._(r.what)}
             </li>
           ))}
         </ul>

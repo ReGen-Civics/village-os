@@ -352,7 +352,7 @@ function Mounted({ villageName, tabs, launch, groups, tab, onOpenTab, view = nul
   const roomRows = rows.filter((r) => !viewNames.has(r.label));
   const foldedOpen = !openView && tab !== null ? rows.find((r) => r.key === tab && viewNames.has(r.label)) : undefined;
   const viewLabel = openView ? words(viewsOf(openView.place, true).find((v) => v.key === openView.view)!.label) : "";
-  const View = openView ? lazyPart<PlaceViewProps>(openView.place, "View") : null;
+  const View = openView ? lazyPart<PlaceViewProps>(openView.place, "View") : null; // i18n-ok: key, the name of the export lazyPart loads
   // A place's own Rail and Dock (its panel.tsx), once loaded: a place that exports no Rail gets no rail column at all.
   const parts = usePlaceParts(ground);
   const Rail = parts?.Rail ?? null;

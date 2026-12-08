@@ -11,7 +11,7 @@
  * guard asks for: an admin surface belongs in client/src/components/admin/.
  */
 import { useId } from "react";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { KitTextBox } from "@/components/kit/textBox";
 import { FIELD } from "@/components/journey/look";
 
@@ -31,6 +31,11 @@ export function StepListEditor({
   steps: string[];
   onChange: (next: string[]) => void;
 }) {
+  const { t } = useLingui();
+  const stepOf = (n: number) => t({ message: `Step ${n} of ${label}`, context: "exit policy editor, hidden label of one step's text box" });
+  const upLabel = (n: number) => t({ message: `Move step ${n} up`, context: "exit policy editor, button that moves a step earlier" });
+  const downLabel = (n: number) => t({ message: `Move step ${n} down`, context: "exit policy editor, button that moves a step later" });
+  const removeLabel = (n: number) => t({ message: `Remove step ${n}`, context: "exit policy editor, button that removes a step" });
   const set = (i: number, v: string) => onChange(steps.map((s, j) => (j === i ? v : s)));
   const remove = (i: number) => onChange(steps.filter((_, j) => j !== i));
   const move = (i: number, by: number) => {
@@ -54,14 +59,14 @@ export function StepListEditor({
                 (admin phone pass, 7 Dec 2026: the box was 95px wide, its words cut, the buttons a 2x2 jumble). */}
             <div className="flex min-w-0 flex-1 items-start gap-2">
               <span className="text-xs text-muted-foreground mt-3 w-4 text-right shrink-0">{i + 1}.</span>
-              <label className="sr-only" htmlFor={`step-${slug}-${i}`}>{`Step ${i + 1} of ${label}`}</label>
+              <label className="sr-only" htmlFor={`step-${slug}-${i}`}>{stepOf(i + 1)}</label>
               <KitTextBox id={`step-${slug}-${i}`} rows={2} value={s} onChange={(e) => set(i, e.target.value)}
                 className={`${FIELD} text-sm`} frameClassName="min-w-0 flex-1" mic={false} />
             </div>
             <div className="flex flex-wrap gap-2 pl-6 sm:shrink-0 sm:pl-0">
-              <button type="button" className={btn} onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move step ${i + 1} up`}><Trans context="exitPolicyEditing, button">Up</Trans></button>
-              <button type="button" className={btn} onClick={() => move(i, 1)} disabled={i === steps.length - 1} aria-label={`Move step ${i + 1} down`}><Trans context="exitPolicyEditing, button">Down</Trans></button>
-              <button type="button" className={`${btn} text-destructive border-destructive/40`} onClick={() => remove(i)} aria-label={`Remove step ${i + 1}`}><Trans context="exitPolicyEditing, button">Remove</Trans></button>
+              <button type="button" className={btn} onClick={() => move(i, -1)} disabled={i === 0} aria-label={upLabel(i + 1)}><Trans context="exitPolicyEditing, button">Up</Trans></button>
+              <button type="button" className={btn} onClick={() => move(i, 1)} disabled={i === steps.length - 1} aria-label={downLabel(i + 1)}><Trans context="exitPolicyEditing, button">Down</Trans></button>
+              <button type="button" className={`${btn} text-destructive border-destructive/40`} onClick={() => remove(i)} aria-label={removeLabel(i + 1)}><Trans context="exitPolicyEditing, button">Remove</Trans></button>
             </div>
           </li>
         ))}
@@ -92,9 +97,9 @@ const sameSteps = (a: unknown, b: unknown) => {
 export function stalePolicyTerms(draft: any, defaults: any): string[] {
   if (!draft || !defaults) return [];
   const out: string[] = [];
-  if (sameWords(draft.voluntary?.valuationMethod, defaults.voluntary?.valuationMethod)) out.push("How contributed value is honored");
-  if (sameSteps(draft.voluntary?.unwindSteps, defaults.voluntary?.unwindSteps)) out.push("The steps of a voluntary departure");
-  if (sameWords(draft.involuntary?.process, defaults.involuntary?.process)) out.push("If the village asks someone to leave");
-  if (sameSteps(draft.restorative?.steps, defaults.restorative?.steps)) out.push("The restorative path");
+  if (sameWords(draft.voluntary?.valuationMethod, defaults.voluntary?.valuationMethod)) out.push("How contributed value is honored"); // i18n-ok: key, compared by the Departures tab (stale.includes) and printed there
+  if (sameSteps(draft.voluntary?.unwindSteps, defaults.voluntary?.unwindSteps)) out.push("The steps of a voluntary departure"); // i18n-ok: key, compared by the Departures tab (stale.includes) and printed there
+  if (sameWords(draft.involuntary?.process, defaults.involuntary?.process)) out.push("If the village asks someone to leave"); // i18n-ok: key, compared by the Departures tab (stale.includes) and printed there
+  if (sameSteps(draft.restorative?.steps, defaults.restorative?.steps)) out.push("The restorative path"); // i18n-ok: key, compared by the Departures tab (stale.includes) and printed there
   return out;
 }
