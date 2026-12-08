@@ -37,6 +37,7 @@ import { toLedgerUnits } from "./economy";
 import { setVariable } from "./variables";
 import { openOrgAccount, orgBalance } from "./orgAccounts";
 import { REDEEMED } from "./redemption";
+import { orgRedemptionRow } from "../repos/orgRedemptions";
 import {
   REMIND_AFTER_MS,
   decideOrgRedemption,
@@ -51,6 +52,7 @@ import {
 import {
   ORG_REDEMPTION_CAP_KEY,
   ORG_REDEMPTION_CURRENCIES_KEY,
+  ORG_REDEMPTION_FEE_KEY,
   ORG_REDEMPTION_HOLD,
   ORG_REDEMPTION_OPEN_KEY,
   orgDecideRefusal,
@@ -59,6 +61,8 @@ import {
   orgRedemptionMoveRefusal,
   parseOrgRedemptionCurrencies,
   quoteOrgRedemption,
+  feeBpsOf,
+  orgRedemptionNet,
 } from "../../shared/orgRedemptions";
 
 describe("the pure decisions", () => {
@@ -96,6 +100,19 @@ describe("the pure decisions", () => {
     expect(crc.rateMinor).toBe(51200);
     expect(crc.fxRate).toBeCloseTo(512, 6);
     expect(lastFour("Bank account 0001 2345 6789")).toBe("6789");
+  });
+
+  it("takes the cash-out fee from the payment, rounds it, and has none on an old row (0467)", () => {
+    expect(feeBpsOf(2)).toBe(200);
+    expect(feeBpsOf(2.5)).toBe(250);
+    expect(feeBpsOf(0)).toBe(0);
+    expect(feeBpsOf(-3)).toBe(0);
+    expect(feeBpsOf(Number.NaN)).toBe(0);
+    expect(feeBpsOf(250)).toBe(10000);
+    expect(orgRedemptionNet(1000, 200)).toEqual({ feeMinor: 20, netMinor: 980 });
+    expect(orgRedemptionNet(1000, null), "a row from before 0467 has no fee").toEqual({ feeMinor: 0, netMinor: 1000 });
+    expect(orgRedemptionNet(33, 250)).toEqual({ feeMinor: 1, netMinor: 32 });
+    expect(orgRedemptionNet(500, 99999), "never more than the payment").toEqual({ feeMinor: 500, netMinor: 0 });
   });
 
   it("never moves a settled redemption", () => {
@@ -166,7 +183,7 @@ describe.skipIf(!configured)("a venture redeems its credits", () => {
   afterAll(async () => {
     if (keyBefore === undefined) delete process.env.VILLAGE_SECRETS_KEY;
     else process.env.VILLAGE_SECRETS_KEY = keyBefore;
-    for (const k of [ORG_REDEMPTION_OPEN_KEY, ORG_REDEMPTION_CAP_KEY, ORG_REDEMPTION_CURRENCIES_KEY]) await setVariable(pool, k, "").catch(() => undefined);
+    for (const k of [ORG_REDEMPTION_OPEN_KEY, ORG_REDEMPTION_CAP_KEY, ORG_REDEMPTION_CURRENCIES_KEY, ORG_REDEMPTION_FEE_KEY]) await setVariable(pool, k, "").catch(() => undefined);
     await pool?.end();
     await db?.drop();
   });
@@ -329,5 +346,28 @@ describe.skipIf(!configured)("a venture redeems its credits", () => {
   it("never counts a venture's payout as the village paying the person who runs it", async () => {
     expect(await hasBeenPaidByVillage(pool, "runner", contributionTokens())).toBe(false);
     expect(await balanceOf(pool, memberAccount("runner"), TOKEN)).toBe(0);
+  });
+
+  it("snapshots the fee at the ask, pays the rest, and still retires every credit (0467)", async () => {
+    await setVariable(pool, ORG_REDEMPTION_CAP_KEY, "1000000");
+    await setVariable(pool, ORG_REDEMPTION_FEE_KEY, "2");
+    await fund("cafe", 20);
+    const r = await ask("runner", "cafe", 10);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.row).toMatchObject({ grossMinor: 1000, feeBps: 200 });
+    // A dial moved while it waits changes nothing about this request.
+    await setVariable(pool, ORG_REDEMPTION_FEE_KEY, "5");
+    const view = await orgRedemptionView((await orgRedemptionRow(pool, r.row.id))!, async () => null, async () => null);
+    expect(view).toMatchObject({ feeBps: 200, feeMinor: 20, netMinor: 980, grossMinor: 1000 });
+    expect((await orgRedemptionTerms(pool, since(), FX)).feePct).toBe(5);
+
+    const retiredBefore = await balanceOf(pool, REDEEMED, TOKEN);
+    const treasuryBefore = await balanceOf(pool, "sys:treasury", TOKEN);
+    const ok = await decideOrgRedemption(pool, { id: r.row.id, to: "confirmed", actorHoldsKey: true, actorUserId: "treasurer", paymentRef: "TX-fee" });
+    expect(ok.ok).toBe(true);
+    expect(await balanceOf(pool, REDEEMED, TOKEN), "the fee is never a smaller burn").toBe(retiredBefore + units(10));
+    expect(await balanceOf(pool, "sys:treasury", TOKEN), "nothing about the fee is posted").toBe(treasuryBefore);
+    await conserves();
+    await setVariable(pool, ORG_REDEMPTION_FEE_KEY, "0");
   });
 });

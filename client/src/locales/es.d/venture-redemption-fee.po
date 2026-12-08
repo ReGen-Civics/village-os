@@ -1,0 +1,17 @@
+# needs-native-review: a venture's cash-out fee (credits lane), 8 Dec 2026
+#: client/src/components/VentureAccountsCard.tsx
+msgctxt "venture redemption, with a cash-out fee"
+msgid "Worth {gross}. The village keeps a fee of {0} ({1}%), so the Treasury pays {2}."
+msgstr "Vale {gross}. La aldea se queda con una comisión de {0} ({1}%), así que Tesorería paga {2}."
+
+# needs-native-review: a venture's cash-out fee (credits lane), 8 Dec 2026
+#: client/src/components/VentureAccountsCard.tsx
+msgctxt "treasury queue, a cash-out fee"
+msgid "Worth {0}, less the fee of {1} the village keeps. Pay {2}."
+msgstr "Vale {0}, menos la comisión de {1} que se queda la aldea. Pague {2}."
+
+# needs-native-review: a venture's cash-out fee (credits lane), 8 Dec 2026
+#: client/src/components/VentureAccountsCard.tsx
+msgctxt "venture redemption, the fee kept from the payment"
+msgid "after a fee of {0}"
+msgstr "después de una comisión de {0}"

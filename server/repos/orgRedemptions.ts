@@ -23,6 +23,8 @@ export interface OrgRedemptionRow {
   fxAsOf: string | null;
   rateMinor: number;
   grossMinor: number;
+  /** The cash-out fee in basis points, snapshotted at the ask (0467), taken from the payment. null on rows from before it: no fee. */
+  feeBps: number | null;
   /** The sealed JSON of where to pay, or null when the venture gave a reference instead. */
   payToSealed: string | null;
   /** The last four characters of where to pay, the only part shown to anybody else. */
@@ -62,6 +64,7 @@ function toRow(r: RowDataPacket): OrgRedemptionRow {
     fxAsOf: r.fx_as_of == null ? null : String(r.fx_as_of),
     rateMinor: Number(r.rate_minor),
     grossMinor: Number(r.gross_minor),
+    feeBps: r.fee_bps == null ? null : Number(r.fee_bps),
     payToSealed: r.pay_to_sealed == null ? null : String(r.pay_to_sealed),
     payToLast4: r.pay_to_last4 == null ? null : String(r.pay_to_last4),
     payRef: r.pay_ref == null ? null : String(r.pay_ref),
@@ -90,12 +93,12 @@ export async function insertOrgRedemption(
 ): Promise<void> {
   await conn.query(
     "INSERT INTO `org_redemptions` (`id`, `org_role_id`, `account_id`, `requested_by`, `token_slug`, `amount`, " +
-      "`currency`, `peg_currency`, `peg_rate`, `fx_rate`, `fx_as_of`, `rate_minor`, `gross_minor`, " +
+      "`currency`, `peg_currency`, `peg_rate`, `fx_rate`, `fx_as_of`, `rate_minor`, `gross_minor`, `fee_bps`, " +
       "`pay_to_sealed`, `pay_to_last4`, `pay_ref`, `state`, `hold_key`, `burn_key`, `release_key`) " +
-      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'requested',?,?,?)",
+      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'requested',?,?,?)",
     [
       row.id, row.orgRoleId, row.accountId, row.requestedBy, row.tokenSlug, row.amountUnits,
-      row.currency, row.pegCurrency, row.pegRate, row.fxRate, row.fxAsOf, row.rateMinor, row.grossMinor,
+      row.currency, row.pegCurrency, row.pegRate, row.fxRate, row.fxAsOf, row.rateMinor, row.grossMinor, row.feeBps,
       row.payToSealed, row.payToLast4, row.payRef,
       row.holdKey, row.burnKey, row.releaseKey,
     ],

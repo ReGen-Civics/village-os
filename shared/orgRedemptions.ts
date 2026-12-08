@@ -34,6 +34,12 @@ export const ORG_REDEMPTION_CAP_KEY = "ledger.org_redemption_moon_cap";
 export const ORG_REDEMPTION_RATE_KEY = "ledger.org_redemption_rate";
 /** The currencies a venture may be paid in, the first being the one the rate is in. */
 export const ORG_REDEMPTION_CURRENCIES_KEY = "ledger.org_redemption_currencies";
+/**
+ * The cash-out fee, a percentage of what a redemption is worth, snapshotted on each request at the ask as basis
+ * points (0467). Ships at 0, which is no fee: the lead sets it (8 Dec 2026). A fee is not a cap, so 0 here means
+ * nothing is kept, never "closed".
+ */
+export const ORG_REDEMPTION_FEE_KEY = "ledger.org_redemption_fee_pct";
 
 // ── The ledger's names ──────────────────────────────────────────────────────
 
@@ -127,6 +133,26 @@ export function quoteOrgRedemption(input: {
     rateMinor,
     grossMinor: Math.round(input.wholeCredits * rateMinor),
   };
+}
+
+/** A fee percentage as the whole basis points a row stores (0467). Broken or negative is 0; above 100% is 100%. */
+export function feeBpsOf(pct: number): number {
+  const n = Math.round(Number(pct) * 100);
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 10000) : 0;
+}
+
+/**
+ * What a venture's redemption pays, after the fee, in minor units of its currency.
+ *
+ * THE FEE COMES OUT OF THE PAYMENT AND NEVER OFF THE BURN, the member redemption's ruling 23 ("take the fee from the
+ * payment, happens off platform, platform just informs") applied to a venture. The credits retired at confirmation
+ * are the credits asked for, in full; the village keeps the fee out of the money it pays off the platform, and
+ * nothing about the fee is posted to the ledger. A row from before 0467 (null) has no fee.
+ */
+export function orgRedemptionNet(grossMinor: number, feeBps: number | null): { feeMinor: number; netMinor: number } {
+  const bps = feeBps != null && Number.isFinite(feeBps) ? Math.min(10000, Math.max(0, Math.trunc(feeBps))) : 0;
+  const feeMinor = Math.min(grossMinor, Math.round((grossMinor * bps) / 10000));
+  return { feeMinor, netMinor: grossMinor - feeMinor };
 }
 
 // ── The refusals, in words ──────────────────────────────────────────────────
@@ -290,6 +316,13 @@ export interface OrgRedemptionView {
   grossMinor: number;
   /** Formatted once on the server, so every surface agrees. */
   grossText: string;
+  /** The fee this request was asked under, in basis points (0467), and what it keeps of the payment. 0 with no fee. */
+  feeBps: number;
+  feeMinor: number;
+  feeText: string;
+  /** What the village pays the venture: the gross less the fee. Equal to the gross with no fee. */
+  netMinor: number;
+  netText: string;
   rateText: string;
   /** Where to pay in full: only for the venture's own people and the redemption key holders. */
   payTo: string | null;
@@ -326,6 +359,8 @@ export interface OrgRedemptionTerms {
   capCredits: number;
   usedCredits: number;
   leftCredits: number;
+  /** The cash-out fee a request asked now would carry, as a percentage of the payment. 0 is no fee. */
+  feePct: number;
   /** Minor units of each currency for one whole credit today, or null with no daily rate. */
   rateMinor: Record<string, number | null>;
 }
