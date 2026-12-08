@@ -329,7 +329,7 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/admin/org/drafts", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const raw = req.body?.changes;
-    if (raw !== undefined && !Array.isArray(raw)) return refuse(res, 400, "org.draftChangesMustList", "changes must be a list of changes, each {op, orgRoleId, payload}");
+    if (raw !== undefined && !Array.isArray(raw)) return refuse(res, 400, "org.draftChangesMustList", "changes must be a list, each change with op, orgRoleId and payload");
     const list: unknown[] = Array.isArray(raw) ? raw : [];
     if (list.length > DRAFT_CHANGES_MAX) return refuse(res, 400, "org.draftChangesTooMany", "Send at most {max} changes with a new draft", { max: DRAFT_CHANGES_MAX });
     const checked: DraftChangeInput[] = [];
