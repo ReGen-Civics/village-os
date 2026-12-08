@@ -472,34 +472,67 @@ export function existingServerCodes(files) {
 function humanArea(where) {
   const stem = where.replace(/^server\//, "").replace(/\.tsx?$/, "").split("/").pop() ?? where;
   if (where.startsWith("/")) return routeArea(where);
+  if (where === "server/index.ts") return "the app";
   return stem.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").toLowerCase();
+}
+
+/** A sentence with its `{name}`s replaced by their positions: `unknown token "{slug}"` and `unknown token "{tokenSlug}"` are one sentence. */
+export function normKey(english) {
+  let i = 0;
+  return english.replace(/\{\w+\}/g, () => `{${i++}}`);
+}
+
+/** The names of a sentence's `{name}`s, in order. */
+function placeholderNames(english) {
+  return [...english.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
 }
 
 /**
  * The code and the client entry of every distinct sentence among `all` (the sites of the WHOLE tree, so the answer does not
  * depend on which family a lane runs). `known` is english -> code from the table and the calls already written.
+ *
+ * One sentence is ONE code even when two files name its values differently: the first English written (or the one the table
+ * already has) is the canonical one, and `canonOf` says, for each English as a site wrote it, which canonical English it becomes.
  */
 export function mint(all, known) {
-  const codeOf = new Map(known); // english -> code
-  const taken = new Map(); // code -> english
-  for (const [e, c] of known) taken.set(c, e);
+  const planByKey = new Map(); // normKey -> { code, english }
+  const taken = new Map(); // code -> normKey
+  for (const [e, c] of known) {
+    planByKey.set(normKey(e), { code: c, english: e });
+    taken.set(c, normKey(e));
+  }
   const areasOf = new Map();
-  for (const s of all) (areasOf.get(s.english) ?? areasOf.set(s.english, new Set()).get(s.english)).add(s.area);
+  for (const s of all) (areasOf.get(normKey(s.english)) ?? areasOf.set(normKey(s.english), new Set()).get(normKey(s.english))).add(s.area);
   const fresh = new Map(); // code -> { message, context }
   for (const s of all) {
-    if (codeOf.has(s.english)) continue;
-    const area = areasOf.get(s.english).size > 1 ? "common" : s.area;
+    const key = normKey(s.english);
+    if (planByKey.has(key)) continue;
+    const area = areasOf.get(key).size > 1 ? "common" : s.area;
     let code = `${area}.${slugOf(s.english, 5)}`;
     for (const words of [7, 9]) {
-      if (!taken.has(code) || taken.get(code) === s.english) break;
+      if (!taken.has(code) || taken.get(code) === key) break;
       code = `${area}.${slugOf(s.english, words)}`;
     }
-    if (taken.has(code) && taken.get(code) !== s.english) code = `${area}.${slugOf(s.english, 5)}${hashLetters(s.english)[0].toUpperCase()}${hashLetters(s.english).slice(1)}`;
-    codeOf.set(s.english, code);
-    taken.set(code, s.english);
-    fresh.set(code, { message: s.english, context: `server message: ${humanArea(s.where)}` });
+    if (taken.has(code) && taken.get(code) !== key) code = `${area}.${slugOf(s.english, 5)}${hashLetters(s.english)[0].toUpperCase()}${hashLetters(s.english).slice(1)}`;
+    planByKey.set(key, { code, english: s.english });
+    taken.set(code, key);
+    fresh.set(code, { message: s.english, context: `server message: ${area === "common" ? "several places" : humanArea(s.where)}` });
   }
-  return { codeOf, fresh };
+  const codeOf = new Map();
+  const canonOf = new Map();
+  for (const s of all) {
+    const plan = planByKey.get(normKey(s.english));
+    codeOf.set(s.english, plan.code);
+    canonOf.set(s.english, plan.english);
+  }
+  return { codeOf, canonOf, fresh };
+}
+
+/** The site as the canonical English says it: the same values, under the canonical names. */
+export function canonicalSite(site, canonical) {
+  if (canonical === site.english) return site;
+  const names = placeholderNames(canonical);
+  return { ...site, english: canonical, values: site.values.map((v, i) => ({ name: names[i] ?? v.name, text: v.text })) };
 }
 
 /** The same number of lines out as in: the new call's arguments take the old range's line breaks. */
@@ -573,12 +606,12 @@ export function applyEdits(text, rel, edits) {
 export function transformSource(text, rel, { known = new Map(), extra = false, forwarders = false, overrides = {} } = {}) {
   const r = scanSource(text, rel, { extra, overrides });
   const prose = r.sites.filter((s) => s.kind !== "forward").map((s) => ({ ...s, rel }));
-  const { codeOf, fresh } = mint(prose, known);
+  const { codeOf, canonOf, fresh } = mint(prose, known);
   const edits = [];
   for (const s of r.sites) {
     if (s.kind === "forward") {
       if (forwarders) edits.push({ start: s.start, end: s.end, text: rewriteOf(s, null, text), helper: "refuseWith" });
-    } else edits.push({ start: s.start, end: s.end, text: rewriteOf(s, codeOf.get(s.english), text), helper: s.kind === "outcome" ? "refusalWords" : "refuse" });
+    } else edits.push({ start: s.start, end: s.end, text: rewriteOf(canonicalSite(s, canonOf.get(s.english)), codeOf.get(s.english), text), helper: s.kind === "outcome" ? "refusalWords" : "refuse" });
   }
   return { text: edits.length ? applyEdits(text, rel, edits) : text, fresh, skipped: r.skipped, sites: r.sites, machine: r.machine };
 }
@@ -633,7 +666,7 @@ export function run(argv) {
   const known = new Map();
   for (const entries of table.values()) for (const [code, e] of entries) known.set(e.message, code);
   for (const [english, code] of existingServerCodes(files)) if (!known.has(english)) known.set(english, code);
-  const { codeOf, fresh } = mint(all, known);
+  const { codeOf, canonOf, fresh } = mint(all, known);
 
   const inScope = (rel, area) => (!onlyFiles.length || onlyFiles.some((t) => rel.includes(t))) && (!onlyFamilies.length || onlyFamilies.includes(area));
   const report = { families: {}, files: {}, skipped: {}, machine: 0, forwarders: 0, forwardersByOrigin: {}, totals: { sites: 0, sentences: 0, withValues: 0, forwarders: 0 } };
@@ -651,20 +684,21 @@ export function run(argv) {
       }
       if (flag("--only-forwarders") || !inScope(rel, s.area)) continue;
       const code = codeOf.get(s.english);
+      const site = canonicalSite(s, canonOf.get(s.english));
       const family = code.split(".")[0];
       const fam = (report.families[family] ??= { sites: 0, sentences: new Set(), withValues: 0 });
       fam.sites++;
-      fam.sentences.add(s.english);
+      fam.sentences.add(site.english);
       if (s.values.length) fam.withValues++;
       report.files[rel] = (report.files[rel] ?? 0) + 1;
       report.totals.sites++;
       if (s.values.length) report.totals.withValues++;
-      if (!seen.has(s.english)) {
-        seen.add(s.english);
+      if (!seen.has(site.english)) {
+        seen.add(site.english);
         report.totals.sentences++;
       }
       if (fresh.has(code)) (newEntries.get(family) ?? newEntries.set(family, new Map()).get(family)).set(code, fresh.get(code));
-      (edits.get(rel) ?? edits.set(rel, []).get(rel)).push({ start: s.start, end: s.end, text: rewriteOf(s, code, r.text), helper: s.kind === "outcome" ? "refusalWords" : "refuse" });
+      (edits.get(rel) ?? edits.set(rel, []).get(rel)).push({ start: s.start, end: s.end, text: rewriteOf(site, code, r.text), helper: s.kind === "outcome" ? "refusalWords" : "refuse" });
     }
     if (inScope(rel, areaOfFile(rel, opts.overrides)) || (rel === "server/index.ts" && !onlyFamilies.length)) {
       report.machine += r.machine;

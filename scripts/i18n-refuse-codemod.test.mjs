@@ -124,6 +124,16 @@ check("two different sentences with one slug never share a code", () => {
   for (const code of codeOf.values()) assert.match(code, /^[a-z]+(\.[a-zA-Z]+)+$/);
 });
 
+check("one sentence is ONE code even when two places name its value differently: the first name wins, the values follow", () => {
+  const src = IMPORT + "const a = (res, slug) => res.status(404).json({ error: `unknown token ${slug}` });\nconst b = (res, tokenSlug) => res.status(404).json({ error: `unknown token ${tokenSlug}` });\n";
+  const out = transformSource(src, "server/routes/tokens.ts");
+  assert.equal(out.fresh.size, 1);
+  const lines = out.text.split("\n").filter((l) => l.includes("refuse(res"));
+  assert.match(lines[0], /"unknown token \{slug\}", \{ slug \}\)/);
+  assert.match(lines[1], /"unknown token \{slug\}", \{ slug: tokenSlug \}\)/);
+  assert.equal(lines[0].match(/"[a-z]+\.[A-Za-z]+"/)[0], lines[1].match(/"[a-z]+\.[A-Za-z]+"/)[0]);
+});
+
 check("a rewritten file is rewritten no further: a second run finds nothing to do", () => {
   const once = transformSource(IMPORT + `res.status(404).json({ error: "Quest not found" });\nconst o = () => { return { ok: false, status: 400, error: "Say more." }; };\n`, "server/routes/quests.ts").text;
   const again = transformSource(once, "server/routes/quests.ts");

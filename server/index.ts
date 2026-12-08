@@ -7870,7 +7870,7 @@ async function startServer() {
       // its own problem and inventing an actor here would hide it.
       const actorId = (await authedUser(req))?.id ?? adminActor(req)?.id ?? null;
       const cash = statedProposalCash(req.body?.cashMinor, defaultDisplayCurrency(mergedConfig().project));
-      if (!cash.ok) return res.status(400).json({ error: cash.error });
+      if (!cash.ok) return refuseWith(res, 400, cash);
       const outcome = await applyAcceptReward(getPool(), { members, boostFor: async (u) => rewardMultipliersFor(getPool(), u, await dormantBadgeIds()), activity: (text, actor, ref) => addActivity("proposal", text, { actorUserId: actor, entityType: "submission", entityRef: ref }) }, submissions[idx], actorId, cash.cash);
       rewarded = outcome.rewarded;
       rewardRefused = outcome.refused ?? null;
@@ -9290,7 +9290,7 @@ async function startServer() {
       contextRef: thread.id,
       message: `❤ on "${String(thread.title ?? thread.body).slice(0, 80)}"`,
     });
-    if (!outcome.ok) return res.status(outcome.status).json({ error: outcome.error });
+    if (!outcome.ok) return refuseWith(res, outcome.status, outcome);
     // Recompute the denormalized count from the log — never increment.
     await getPool().query(
       "UPDATE forum_threads SET heart_count = (SELECT COUNT(*) FROM gratitude_log WHERE context_ref = ? AND kind = 'heart') WHERE id = ?",
@@ -12032,7 +12032,7 @@ async function startServer() {
       confirmedBy: actor.userId,
       note: typeof req.body?.note === "string" ? req.body.note : undefined,
     });
-    if (!outcome.ok) return res.status(403).json({ error: outcome.error });
+    if (!outcome.ok) return refuseWith(res, 403, outcome);
 
     if (!outcome.duplicate) {
       // Admin audience, same reasoning as the RSVP above: the gathering is
@@ -12850,7 +12850,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
     // are bounded by the per-IP limiter and the per-product amounts instead.
     if (user) {
       const check = await assertCanPurchase(getPool(), user.id, amountMinor);
-      if (!check.ok) return res.status(403).json({ error: check.error });
+      if (!check.ok) return refuseWith(res, 403, check);
     }
     // Token packs are sold from STOCK — honesty before charging, as ever.
     if (p.token_slug && p.token_amount) {
@@ -15611,7 +15611,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       description: String(note ?? "Manual adjustment").slice(0, 255),
       idempotencyKey: id,
     });
-    if (!r.ok) return res.status(409).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 409, r);
     res.json({ success: true });
   });
 
@@ -15739,14 +15739,14 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to buy" });
     if (!hasCapability("exchange.buy", await capabilityCtx(user))) {
-      return res.status(403).json({ error: "Buying opens at the member stage" });
+      return refuse(res, 403, "exchange.buyingOpensMemberStage", "Buying opens at the member stage");
     }
     const { tokenSlug, quantity } = req.body ?? {};
     const slug = String(tokenSlug ?? "");
     const qty = Math.floor(Number(quantity) || 0);
-    if (qty < 1 || qty > 1_000_000) return res.status(400).json({ error: "How many?" });
+    if (qty < 1 || qty > 1_000_000) return refuse(res, 400, "exchange.howMany", "How many?");
     const s = await settingsFor(getPool(), slug);
-    if (!s?.active || !s.purchasable) return res.status(404).json({ error: `"${slug}" is not listed for purchase` });
+    if (!s?.active || !s.purchasable) return refuse(res, 404, "exchange.notListedPurchase", "\"{slug}\" is not listed for purchase", { slug });
     // An example listing has no stocked treasury behind it, so this would fail
     // at settlement anyway — refusing here means nobody reaches a card form.
     if (await isExampleRow(getPool(), "token_exchange_settings", slug, "token_slug")) {
@@ -15759,20 +15759,20 @@ Send an empty drafts array when you are still listening. A role payload is {name
     if (s.minStageToBuy) {
       const floor = stageIndex(s.minStageToBuy);
       if (floor >= 0 && stageIndex(await stageOf(user)) < floor) {
-        return res.status(403).json({ error: `Buying ${slug} opens at the ${s.minStageToBuy} stage` });
+        return refuse(res, 403, "exchange.buyingOpensStage", "Buying {slug} opens at the {minStageToBuy} stage", { slug, minStageToBuy: s.minStageToBuy });
       }
     }
     const price = await latestPrice(getPool(), slug);
-    if (!price) return res.status(409).json({ error: "No price is posted yet. The stewards set prices first" });
+    if (!price) return refuse(res, 409, "exchange.noPricePostedYetStewards", "No price is posted yet. The stewards set prices first");
     const amountMinor = ceilMinor(qty * price.priceMinor);
     const check = await assertCanPurchase(getPool(), user.id, amountMinor);
-    if (!check.ok) return res.status(403).json({ error: check.error });
+    if (!check.ok) return refuseWith(res, 403, check);
     // Honest before charging: refuse what the treasury cannot deliver.
     const stock = await treasuryStock(getPool());
     if ((stock[slug] ?? 0) < qty) {
-      return res.status(409).json({ error: `Only ${stock[slug] ?? 0} ${slug} in stock right now. Ask the stewards to restock` });
+      return refuse(res, 409, "exchange.onlyStockRightNowAsk", "Only {value} {slug} in stock right now. Ask the stewards to restock", { value: stock[slug] ?? 0, slug });
     }
-    if (!stripeConfigured()) return res.status(503).json({ error: "Card payments are not set up yet" });
+    if (!stripeConfigured()) return refuse(res, 503, "common.cardPaymentsNotSetUp", "Card payments are not set up yet");
     const order = await createExchangeOrder(getPool(), {
       userId: user.id, tokenSlug: slug, quantity: qty,
       priceMinorEach: price.priceMinor, amountMinor,
@@ -16104,7 +16104,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   /** The cross-rate story: why a token is worth what it is worth, over time. */
   app.get("/api/exchange/rates/history", async (req, res) => {
     const [a, b] = String(req.query.pair ?? "").split(":");
-    if (!a || !b) return res.status(400).json({ error: "pair must be two token slugs, a:b" });
+    if (!a || !b) return refuse(res, 400, "exchange.pairMustTwoTokenSlugs", "pair must be two token slugs, a:b");
     const [rows] = await getPool().query<any[]>(
       "SELECT * FROM currency_prices WHERE token_slug IN (?, ?) ORDER BY effective_at ASC, id ASC LIMIT 400",
       [a, b],
@@ -16143,7 +16143,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       "UPDATE token_exchange_settings SET swap_halted_at = NOW(), swap_halted_by = ?, swap_halt_reason = ? WHERE token_slug = ?",
       [actor, String(req.body?.reason ?? "").slice(0, 255) || null, req.params.slug],
     );
-    if (!(r as any).affectedRows) return res.status(404).json({ error: "That token is not listed" });
+    if (!(r as any).affectedRows) return refuse(res, 404, "exchange.tokenNotListed", "That token is not listed");
     void recordEvent(getPool(), {
       kind: "audit", text: `exchange:halt:${req.params.slug}`, actorUserId: actor,
       entityType: "token", entityRef: String(req.params.slug), audience: "admin",
@@ -16159,7 +16159,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const note = String(req.body?.note ?? "").trim();
     // Narrowing the market is a hand. Widening it writes a sentence.
     if (note.length < 20) {
-      return res.status(400).json({ error: "Say why it is safe to resume, at least a sentence (20 characters)" });
+      return refuse(res, 400, "exchange.sayWhySafeResumeLeast", "Say why it is safe to resume, at least a sentence (20 characters)");
     }
     const problem = await swapProblem(getPool(), String(req.params.slug));
     if (problem) return res.status(409).json({ error: problem });
@@ -16168,7 +16168,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       "UPDATE token_exchange_settings SET swap_halted_at = NULL, swap_halted_by = NULL, swap_halt_reason = NULL WHERE token_slug = ?",
       [req.params.slug],
     );
-    if (!(r as any).affectedRows) return res.status(404).json({ error: "That token is not listed" });
+    if (!(r as any).affectedRows) return refuse(res, 404, "exchange.tokenNotListed", "That token is not listed");
     void recordEvent(getPool(), {
       kind: "audit", text: `exchange:resume:${req.params.slug}: ${note.slice(0, 160)}`, actorUserId: actor,
       entityType: "token", entityRef: String(req.params.slug), audience: "admin",
@@ -16248,7 +16248,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       maxSwapOutPerCycle: cap(maxSwapOutPerCycle),
       maxSwapOutPerMemberPerCycle: cap(maxSwapOutPerMemberPerCycle),
     });
-    if (!r.ok) return res.status(409).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 409, r);
     void recordEvent(getPool(), {
       kind: "audit", text: `exchange:list:${req.params.slug}`,
       actorUserId: (await authedUser(req))?.id ?? adminActor(req)?.id ?? null,
@@ -16262,7 +16262,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   app.post("/api/admin/exchange/tokens/:slug/price", async (req, res) => {
     if (!(await guardCapability(req, res, "exchange.manage"))) return;
     const slug = String(req.params.slug);
-    if (!tokenDef(slug)) return res.status(404).json({ error: `unknown token "${slug}"` });
+    if (!tokenDef(slug)) return refuse(res, 404, "common.unknownToken", "unknown token \"{tokenSlug}\"", { tokenSlug: slug });
     // The registry loads example tokens like any other, so tokenDef resolves
     // one and setPrice would write a real currency_prices row against it —
     // changing the posted price on the example listing the whole module is
@@ -16277,7 +16277,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       note: String(req.body?.note ?? ""),
       setBy: actor,
     });
-    if (!r.ok) return res.status(409).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 409, r);
     void recordEvent(getPool(), {
       kind: "audit", text: `exchange:price:${slug}:${Math.floor(Number(req.body?.priceMinor))}`,
       actorUserId: actor, entityType: "token", entityRef: slug, audience: "admin",
@@ -16319,13 +16319,13 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const slug = String(req.body?.tokenSlug ?? "");
     const amt = Math.floor(Number(req.body?.amount) || 0);
     const def = tokenDef(slug);
-    if (!def) return res.status(404).json({ error: `unknown token "${slug}"` });
+    if (!def) return refuse(res, 404, "common.unknownToken", "unknown token \"{tokenSlug}\"", { tokenSlug: slug });
     // Stocking IS minting, and a mint against an example token writes real
     // ledger rows against a slug retirement will delete — after which
     // checkLedgerInvariants refuses to boot on "ledger rows exist for
     // unregistered token". The example's stock number is a display fact.
     if (def.isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
-    if (def.governance !== "platform") return res.status(400).json({ error: `${slug} is issued on Hypha and cannot be stocked here` });
+    if (def.governance !== "platform") return refuse(res, 400, "exchange.issuedHyphaCannotStockedHere", "{slug} is issued on Hypha and cannot be stocked here", { slug });
     /*
      * ONLY STOCK WHAT MAY BE SOLD.
      *
@@ -16339,14 +16339,14 @@ Send an empty drafts array when you are still listening. A role payload is {name
      */
     const notForSale = purchaseProblem(slug);
     if (notForSale) return res.status(409).json({ error: notForSale });
-    if (amt < 1) return res.status(400).json({ error: "A positive amount is required" });
+    if (amt < 1) return refuse(res, 400, "exchange.positiveAmountRequired", "A positive amount is required");
     // The dial is WHOLE tokens, and this pre-flight weighs it in whole tokens:
     // `minted` below is `fromLedgerUnits(issuance.net)` and `amt` is what the
     // steward typed, so both sides of the comparison are the same unit. The
     // conversion happens on the LEDGER side here and on the DIAL side inside
     // `mintCapGuard`, which is the enforcement and counts in minor units.
     const cap = numberVar("ledger.admin_mint_cycle_cap");
-    if (cap <= 0) return res.status(403).json({ error: "Minting is disabled (ledger.admin_mint_cycle_cap is 0)" });
+    if (cap <= 0) return refuse(res, 403, "exchange.mintingDisabledLedgerAdminMint", "Minting is disabled (ledger.admin_mint_cycle_cap is 0)");
     // A courteous pre-flight so the admin gets a 409 with numbers instead of
     // a bare refusal. It is NOT the enforcement — the guard below is.
     const issuance = await issuedThisCycle(slug);
@@ -16372,7 +16372,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         ? `xstock:${slug}:${String(req.body.requestId).trim().slice(0, 60)}`
         : `xstock-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     }, mintCapGuard(slug, toLedgerUnits(slug, amt)));
-    if (!r.ok) return res.status(r.error?.includes("mint cap") ? 409 : 400).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, r.error?.includes("mint cap") ? 409 : 400, r);
     void recordEvent(getPool(), {
       kind: "audit", text: `exchange:stock:${amt}:${slug}`,
       actorUserId: actor, entityType: "token", entityRef: slug, audience: "admin",
@@ -19010,15 +19010,15 @@ Send an empty drafts array when you are still listening. A role payload is {name
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to give Hearts" });
     const ready = await economyReady(getPool());
     if (!ready.ready) {
-      return res.status(404).json({ error: "Not found" });
+      return refuse(res, 404, "common.notFound", "Not found");
     }
     const { toId, amount, note, tag, structureKey, quiet, clientNonce } = req.body ?? {};
     const recipient = toId ? await members.byId(String(toId)) : null;
     if (!recipient || departedRecipient(recipient)) return res.status(404).json({ error: recipient ? DEPARTED_RECIPIENT : "No member found" }); // nothing moves to a tombstone: server/lib/gratitude.ts
     if (isExampleUser(recipient)) {
-      return res.status(409).json({
-        error: "That is a standing example, not a member. Appreciation flows to real people.",
-      });
+      return refuse(res,
+        409,
+        "appreciation.send.example", "That is a standing example, not a member. Appreciation flows to real people.");
     }
 
     const outcome = await give(getPool(), {
@@ -19031,7 +19031,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       quiet: quiet === true,
       clientNonce: typeof clientNonce === "string" ? clientNonce : undefined,
     }, stageMultiplierById);
-    if (!outcome.ok) return res.status(400).json({ error: outcome.error });
+    if (!outcome.ok) return refuseWith(res, 400, outcome);
     // `users.recognition_balance` is a cache of the ledger that the profile
     // card, the players list and the reconciliation panel all read. Every other
     // recognition credit refreshes it — the acknowledgement door does it in
@@ -19110,10 +19110,10 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const actor = (await authedUser(req))?.id ?? adminActor(req)?.id ?? "admin";
     const started = await readGameStart(getPool());
     if (started.started) {
-      return res.status(403).json({
-        error:
-          "This village decides what it mints. Put the change up on the Game Mechanics page and the village votes on it.",
-      });
+      return refuse(res,
+        403,
+        "economy.villageDecidesWhatMintsPut",
+        "This village decides what it mints. Put the change up on the Game Mechanics page and the village votes on it.");
     }
     const body = req.body ?? {};
     const change: { amount?: number | null; ceiling?: number; enabled?: boolean } = {};
@@ -19122,7 +19122,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     if ("enabled" in body) change.enabled = body.enabled === true;
 
     const out = await queueRuleChange(getPool(), req.params.id, change, actor);
-    if (!out.ok) return res.status(400).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, 400, out);
     // The audit feed is visible to all members: transparency is the control.
     void recordEvent(getPool(), {
       kind: "audit",
@@ -23126,7 +23126,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const result = await fileObjection(getPool(), req.params.id, user.id, String(req.body?.text ?? ""), { leftTheVillage: await leftTheVillage(getPool(), user) });
-    if (!result.ok) return res.status(409).json({ error: result.error });
+    if (!result.ok) return refuseWith(res, 409, result);
     res.json({ success: true, id: result.id });
   });
 
@@ -23277,7 +23277,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       ruledBy: user.id,
       note: String(req.body?.note ?? ""),
     });
-    if (!result.ok) return res.status(409).json({ error: result.error });
+    if (!result.ok) return refuseWith(res, 409, result);
     res.json({ success: true });
   });
 
