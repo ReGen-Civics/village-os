@@ -19,6 +19,7 @@ import { forgetCachedRosters } from "../lib/peopleLock";
 import { PRIVACY_DEFAULTS, resolvePrivacy, type Privacy } from "../lib/profile";
 import { PRIVACY_URL } from "../../shared/profileInventory";
 import { readPrivacyBlob, writePrivacyBlob } from "../repos/profileInventory";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool">;
 
@@ -49,7 +50,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const privacy = await stored(String(user.id));
-    if (!privacy) return res.status(404).json({ error: "Not found" });
+    if (!privacy) return refuse(res, 404, "common.notFound", "Not found");
     return res.json({ privacy });
   });
 
@@ -59,7 +60,7 @@ export function register(app: Express, deps: Deps): void {
     const asked = privacyChange(req.body);
     if ("error" in asked) return res.status(400).json({ error: asked.error });
     const now = await stored(String(user.id));
-    if (!now) return res.status(404).json({ error: "Not found" });
+    if (!now) return refuse(res, 404, "common.notFound", "Not found");
     const next: Privacy = { ...now, ...asked.change };
     await writePrivacyBlob(getPool(), String(user.id), next);
     // "Show my first name to visitors" is honoured on a visitor's next request, not after the lock's cache runs out.

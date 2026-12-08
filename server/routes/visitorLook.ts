@@ -35,6 +35,7 @@ import { CarriesLocationData, LocationDataSurvived } from "../lib/uploads";
 import { openToVisitors, requireVisitorModule } from "../lib/visitorDoors";
 import { registerVisitorGeneKeys } from "./visitorGeneKeys";
 import { deleteLookAt, isVillageArchetype, lookAt, setBio, setPhoto, setRoots, type VisitorLookRow } from "../repos/visitorLooks";
+import { refuse } from "../lib/refuse";
 
 export interface VisitorLookContext {
   getPool(): Pool;
@@ -171,7 +172,7 @@ export function registerVisitorLook(app: Express, ctx: VisitorLookContext): void
         });
       }
       const file = (req as any).file;
-      if (!file?.buffer?.length) return res.status(400).json({ error: "Choose a picture first." });
+      if (!file?.buffer?.length) return refuse(res, 400, "common.choosePictureFirst", "Choose a picture first.");
       try {
         // The same crop, strip and `portrait-` name a member's upload gets, so it is served `private`.
         const written = await writePortrait(file.buffer, ctx.uploadsDir);
@@ -182,7 +183,7 @@ export function registerVisitorLook(app: Express, ctx: VisitorLookContext): void
       } catch (e: any) {
         if (e instanceof CarriesLocationData) return res.status(400).json({ error: e.message });
         if (e instanceof LocationDataSurvived) {
-          return res.status(400).json({ error: "That picture kept its hidden data through the strip, so it was not stored. Try another." });
+          return refuse(res, 400, "common.pictureKeptItsHiddenData", "That picture kept its hidden data through the strip, so it was not stored. Try another.");
         }
         const missing = /sharp/i.test(String(e?.message ?? ""));
         return res.status(missing ? 503 : 400).json({ error: missing ? "Pictures cannot be stored here right now." : "That picture could not be read. Try another." });
@@ -212,10 +213,10 @@ export function registerVisitorLook(app: Express, ctx: VisitorLookContext): void
     const v = await visitor(req, res);
     if (!v) return;
     const b = (req.body ?? {}) as Record<string, unknown>;
-    if (!isVisitorPresentation(b.presentation)) return res.status(400).json({ error: "Choose how this character presents" });
-    if (!isVisitorTone(b.tone)) return res.status(400).json({ error: "Choose a skin tone" });
+    if (!isVisitorPresentation(b.presentation)) return refuse(res, 400, "common.chooseHowCharacterPresents", "Choose how this character presents");
+    if (!isVisitorTone(b.tone)) return refuse(res, 400, "common.chooseSkinTone", "Choose a skin tone");
     const archetypeKey = String(b.archetypeKey ?? "");
-    if (!(await isVillageArchetype(pool(), villageId(), archetypeKey))) return res.status(400).json({ error: "There is no such path in this village" });
+    if (!(await isVillageArchetype(pool(), villageId(), archetypeKey))) return refuse(res, 400, "common.thereNoSuchPathVillage", "There is no such path in this village");
     const { roots, photo } = await rootsOf(v.emailKey);
     const root: VisitorRoot = { archetypeKey, presentation: b.presentation, tone: b.tone };
     const at = roots.findIndex((r) => r.archetypeKey === archetypeKey);
@@ -225,7 +226,7 @@ export function registerVisitorLook(app: Express, ctx: VisitorLookContext): void
       next = roots.map((r, i) => (i === at ? root : r));
       if (b.primary === true) next = [root, ...next.filter((_, i) => i !== at)];
     } else {
-      if (roots.length >= VISITOR_ROOTS_MAX) return res.status(400).json({ error: `You can walk up to ${VISITOR_ROOTS_MAX} paths. Leave one first.` });
+      if (roots.length >= VISITOR_ROOTS_MAX) return refuse(res, 400, "visitor.walkUpPathsLeaveOne", "You can walk up to {VISITOR_ROOTS_MAX} paths. Leave one first.", { VISITOR_ROOTS_MAX });
       next = b.primary === true ? [root, ...roots] : [...roots, root];
     }
     await setRoots(pool(), v.emailKey, next, new Date(ctx.now()));
@@ -239,7 +240,7 @@ export function registerVisitorLook(app: Express, ctx: VisitorLookContext): void
     const key = archetypeOfRootId(String(req.params.id));
     const { roots, photo } = await rootsOf(v.emailKey);
     const at = key ? roots.findIndex((r) => r.archetypeKey === key) : -1;
-    if (at < 0) return res.status(404).json({ error: "Not one of your characters" });
+    if (at < 0) return refuse(res, 404, "common.notOneCharacters", "Not one of your characters");
     const next = [roots[at], ...roots.filter((_, i) => i !== at)];
     await setRoots(pool(), v.emailKey, next, new Date(ctx.now()));
     res.json({ success: true, party: partyOf(next, photo) });
@@ -250,7 +251,7 @@ export function registerVisitorLook(app: Express, ctx: VisitorLookContext): void
     if (!v) return;
     const key = archetypeOfRootId(String(req.params.id));
     const { roots, photo } = await rootsOf(v.emailKey);
-    if (!key || !roots.some((r) => r.archetypeKey === key)) return res.status(404).json({ error: "Not one of your characters" });
+    if (!key || !roots.some((r) => r.archetypeKey === key)) return refuse(res, 404, "common.notOneCharacters", "Not one of your characters");
     // Leaving the lead hands it to the next, as a member's party does.
     const next = roots.filter((r) => r.archetypeKey !== key);
     await setRoots(pool(), v.emailKey, next, new Date(ctx.now()));

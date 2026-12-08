@@ -40,6 +40,7 @@ import { readCommsSettings } from "../lib/comms/settings";
 import { effectiveLifecycle, requireModule } from "../lib/modules";
 import { registerJob } from "../lib/scheduler";
 import { pathCounts } from "../repos/pathEnrollments";
+import { refusalWords, refuse } from "../lib/refuse";
 
 type AdminDeps = Pick<
   AppDeps,
@@ -48,7 +49,7 @@ type AdminDeps = Pick<
 
 type PublicDeps = Pick<AppDeps, "overLimit" | "clientIp" | "getPool">;
 
-const REFUSAL = { status: 403, body: { error: "Running the village's email is an appointment" } };
+const REFUSAL = { status: 403, body: { ...refusalWords("comms.runningVillageSEmailAppointment", "Running the village's email is an appointment") } };
 const KEY = /^path\.[a-z0-9][a-z0-9-]{0,62}$/;
 
 /** The public read's bucket: one look per form page, generous for a shared connection. */
@@ -106,7 +107,7 @@ export function register(app: Express, deps: AdminDeps): void {
 
   async function mayLook(req: Request, res: Response): Promise<boolean> {
     if (!(await authedUser(req))) {
-      res.status(401).json({ error: "Sign in to see the village's email" });
+      refuse(res, 401, "comms.signSeeVillageSEmail", "Sign in to see the village's email");
       return false;
     }
     if (!(await mayStillSee(req, "comms.manage"))) {
@@ -116,7 +117,7 @@ export function register(app: Express, deps: AdminDeps): void {
     return true;
   }
 
-  const notFound = (res: Response, key: string) => res.status(404).json({ error: `There is no path journey called "${key.slice(0, 100)}".` });
+  const notFound = (res: Response, key: string) => refuse(res, 404, "comms.thereNoPathJourneyCalled", "There is no path journey called \"{slice}\".", { slice: key.slice(0, 100) });
 
   app.get("/api/admin/comms/paths/:key", moduleGate, async (req, res) => {
     if (!(await mayLook(req, res))) return;
@@ -134,7 +135,7 @@ export function register(app: Express, deps: AdminDeps): void {
     const patch: { includeExisting?: boolean; rungEmails?: boolean } = {};
     for (const field of ["includeExisting", "rungEmails"] as const) {
       if (b[field] === undefined) continue;
-      if (typeof b[field] !== "boolean") return res.status(400).json({ error: "Choose on or off." });
+      if (typeof b[field] !== "boolean") return refuse(res, 400, "comms.chooseOff", "Choose on or off.");
       patch[field] = b[field] as boolean;
     }
     const user = await authedUser(req);
@@ -150,7 +151,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
   /** The words of the box on every public form that feeds a path, and whether to draw it at all. */
   app.get("/api/comms/consent", async (req, res) => {
     if (await overLimit(`comms-consent:${clientIp(req)}`, CONSENT_PER_IP, CONSENT_WINDOW_MS)) {
-      return res.status(429).set("Retry-After", "600").json({ error: "Too many tries. Wait a few minutes, then try again." });
+      return res.status(429).set("Retry-After", "600").json({ ...refusalWords("comms.tooManyTriesWaitFew", "Too many tries. Wait a few minutes, then try again.") });
     }
     if (effectiveLifecycle("comms") === "off") return res.json({ show: false, text: "" });
     const { consentText } = await readCommsSettings(getPool());

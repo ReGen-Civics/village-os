@@ -29,6 +29,7 @@ import { boundsForNumber, parseId } from "../../shared/cycleClock";
 import { moonDays } from "../../shared/moonRecap";
 import { seasonOn } from "./moonRecap";
 import { GOAL_ID_TABLES, linksNaming, moveLinks, type GoalLinkRow, type GoalLinkTable } from "../repos/goalLinkRemap";
+import { refusalWords } from "./refuse";
 
 export interface RemapSeason {
   id: string;
@@ -71,16 +72,16 @@ export function readPairs(body: unknown): { ok: true; pairs: RemapPair[] } | { o
   const b = body as Record<string, unknown> | unknown[] | null;
   const list: unknown[] = Array.isArray(b) ? b : Array.isArray((b as Record<string, unknown> | null)?.pairs) ? ((b as Record<string, unknown>).pairs as unknown[]) : b && typeof b === "object" && "from" in b ? [b] : [];
   if (!list.length) return { ok: false, error: "Name the goal id to move from and the goal id to move to, as {from, to}.", field: "from" };
-  if (list.length > MAX_PAIRS) return { ok: false, error: `Move at most ${MAX_PAIRS} goals at once.`, field: "pairs" };
+  if (list.length > MAX_PAIRS) return { ok: false, ...refusalWords("goal.moveMostGoalsOnce", "Move at most {MAX_PAIRS} goals at once.", { MAX_PAIRS }), field: "pairs" };
   const pairs: RemapPair[] = [];
   for (let i = 0; i < list.length; i++) {
     const p = list[i] as Record<string, unknown> | null;
     const from = typeof p?.from === "string" ? p.from.trim() : "";
     const to = typeof p?.to === "string" ? p.to.trim() : "";
     const at = list.length > 1 ? `pairs.${i}.` : "";
-    if (!GOAL_ID.test(from)) return { ok: false, error: "from is a goal id, such as g1a2b3c4d5e6.", field: `${at}from` };
-    if (!GOAL_ID.test(to)) return { ok: false, error: "to is a goal id, such as g1a2b3c4d5e6.", field: `${at}to` };
-    if (from === to) return { ok: false, error: "from and to are the same goal, so there is nothing to move.", field: `${at}to` };
+    if (!GOAL_ID.test(from)) return { ok: false, ...refusalWords("goal.goalIdSuchGB", "from is a goal id, such as g1a2b3c4d5e6."), field: `${at}from` };
+    if (!GOAL_ID.test(to)) return { ok: false, ...refusalWords("goal.goalIdSuchGBCD", "to is a goal id, such as g1a2b3c4d5e6."), field: `${at}to` };
+    if (from === to) return { ok: false, ...refusalWords("goal.sameGoalThereNothingMove", "from and to are the same goal, so there is nothing to move."), field: `${at}to` };
     if (pairs.some((q) => q.from === from)) return { ok: false, error: `${from} is named twice.`, field: `${at}from` };
     pairs.push({ from, to });
   }
@@ -114,7 +115,7 @@ export async function remapGoalLinks(
   input: { seasonId: string; seasons: readonly RemapSeason[]; timeZone: string; pairs: readonly RemapPair[]; dryRun: boolean },
 ): Promise<RemapResult> {
   const season = input.seasons.find((s) => s.id === input.seasonId);
-  if (!season) return { ok: false, status: 404, error: "There is no season by that id.", field: "seasonId" };
+  if (!season) return { ok: false, status: 404, ...refusalWords("goal.thereNoSeasonId", "There is no season by that id."), field: "seasonId" };
   const held = new Map((season.goals ?? []).filter((g) => g.id).map((g) => [String(g.id), String(g.text ?? "")]));
   for (let i = 0; i < input.pairs.length; i++) {
     const p = input.pairs[i];

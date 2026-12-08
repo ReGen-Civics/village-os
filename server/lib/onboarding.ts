@@ -24,6 +24,7 @@ import {
   checkinDays, checkinsDue, lastDayOf, mayFileCheckin, mayReadCheckins, mayTick, mergePath, openItems, ownerRoleNames, pathEnabled, pathTitle, readCheckin, visibleItems,
   type CheckinAnswers, type OwnerKey, type PathItemState, type VillagePathDoc,
 } from "../../shared/onboardingPath";
+import { refusalWords } from "./refuse";
 
 type Q = Pool | PoolConnection;
 
@@ -173,7 +174,7 @@ export type Refusal = { ok: false; status: number; error: string };
 export async function tick(env: OnboardingEnv, viewerId: string, pathId: string, key: string): Promise<{ ok: true } | Refusal> {
   const p = await repo.pathById(env.db, pathId);
   const item = p ? await repo.itemById(env.db, pathId, key) : null;
-  if (!p || !item || (item.kind === "companion" && !env.consented(p.orgRoleId))) return { ok: false, status: 404, error: "Not found" };
+  if (!p || !item || (item.kind === "companion" && !env.consented(p.orgRoleId))) return { ok: false, status: 404, ...refusalWords("common.notFound", "Not found") };
   const doc = await villageDoc(env.db);
   const holds = item.owner === "holder" || item.owner === "buddy" ? false : await holdsOwner(env.db, viewerId, doc, item.owner);
   if (!mayTick(viewerId, { holderUserId: p.userId, buddyUserId: p.buddyUserId }, item.owner, holds)) {
@@ -192,8 +193,8 @@ export async function tick(env: OnboardingEnv, viewerId: string, pathId: string,
 
 export async function fileCheckin(env: OnboardingEnv, viewerId: string, pathId: string, dayNo: number, body: unknown): Promise<{ ok: true } | Refusal> {
   const p = await repo.pathById(env.db, pathId);
-  if (!p || viewerId !== p.userId) return { ok: false, status: 404, error: "Not found" };
-  if (!checkinsDue(p.openedOn, env.today, p.checkinDays).includes(dayNo)) return { ok: false, status: 409, error: "That check-in is not open yet." };
+  if (!p || viewerId !== p.userId) return { ok: false, status: 404, ...refusalWords("common.notFound", "Not found") };
+  if (!checkinsDue(p.openedOn, env.today, p.checkinDays).includes(dayNo)) return { ok: false, status: 409, ...refusalWords("onboarding.checkNotOpenYet", "That check-in is not open yet.") };
   const read = readCheckin(body);
   if (!read.ok) return { ok: false, status: 400, error: read.error };
   const made = await repo.insertCheckin(env.db, { id: randomUUID(), pathId, day: dayNo, authorUserId: viewerId, answers: JSON.stringify(read.answers) });

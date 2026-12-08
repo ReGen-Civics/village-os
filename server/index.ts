@@ -9275,7 +9275,7 @@ async function startServer() {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in to send appreciation" });
     const thread = await forumThreadById(req.params.id);
-    if (!thread || thread.hiddenAt) return res.status(404).json({ error: "Post not found" });
+    if (!thread || thread.hiddenAt) return refuse(res, 404, "feed.postNotFound", "Post not found");
     // A heart is a real budgeted send that posts a ledger leg. Spending it on
     // an example would move value to an account that is not a person.
     if (await isExampleRow(getPool(), "forum_threads", req.params.id)) {
@@ -13126,14 +13126,14 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
   app.get("/api/crowdpool/campaign", async (req, res) => {
     const slug = String(req.query.slug ?? "").trim();
     const ref = crowdpoolRefs().villageCampaigns.find((r) => campaignKey(r) === slug);
-    if (!ref) return res.status(404).json({ error: "No campaign is linked under that name" });
+    if (!ref) return refuse(res, 404, "crowdpool.noCampaignLinkedUnderName", "No campaign is linked under that name");
     const served = await getCampaign(crowdpoolDeps, ref, crowdpoolHubBase());
     if (!served) {
-      return res.status(503).json({
-        error: "The hub is out of reach and no snapshot has been kept yet. Try again in a minute.",
-        key: slug,
-        lastSyncAt: null,
-      });
+      return refuse(res,
+        503,
+        "crowdpool.hubOutReachNoSnapshot",
+        "The hub is out of reach and no snapshot has been kept yet. Try again in a minute.",
+        undefined, { key: slug, lastSyncAt: null });
     }
     res.json({ campaign: served.data, stale: served.stale, lastSyncAt: served.lastSyncAt });
   });
@@ -13388,7 +13388,7 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const cap = String(req.params.capability);
     const roleId = String(req.body?.roleId ?? "").trim();
-    if (!roleId) return res.status(400).json({ error: "Name the role that will hold it." });
+    if (!roleId) return refuse(res, 400, "capability.nameRoleHold", "Name the role that will hold it.");
     // After launch, handing a power over is the stewards' act (routes/stewardHandover.ts, `adminDoorRefusal`).
     const closed = await adminDoorRefusal(getPool(), String(adminActor(req)?.id ?? ""), liveHoldersOf);
     if (closed) return res.status(403).json({ error: closed });
@@ -13435,12 +13435,12 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
     // is not holding would send them to open a ballot nothing can close.
     const holding = (await capabilityHoldings(getPool())).find((h) => h.capability === cap);
     if (!holding || !ALL_CAPABILITIES.includes(cap as Capability)) {
-      return res.status(404).json({ error: "The village was not holding that one." });
+      return refuse(res, 404, "capability.villageNotHoldingOne", "The village was not holding that one.");
     }
     const verdict = await mayAct(req, cap as Capability);
     if (!verdict.reachedPast) return res.status(409).json(villageHoldsRefusal(holding, RETURN_NEEDS_A_VOTE, verdict, "/api/governance/power-returns"));
     const existed = await returnCapabilityToScaffolding(getPool(), cap);
-    if (!existed) return res.status(404).json({ error: "The village was not holding that one." });
+    if (!existed) return refuse(res, 404, "capability.villageNotHoldingOne", "The village was not holding that one.");
     const what = CAPABILITY_CONSEQUENCE[cap as Capability] ?? cap;
     await addActivity("governance", `This went back to the admin panel: ${what}.`, {
       actorUserId: adminActor(req)?.id ?? null, entityType: "capability", entityRef: cap,
@@ -13742,7 +13742,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const actor = (await authedUser(req))?.id ?? adminActor(req)?.id ?? null;
     if (!actor) return res.status(401).json({ error: "auth_required", message: "Accepting a draft needs a named admin" });
     const draft = await draftById(getPool(), String(req.params.id));
-    if (!draft) return res.status(404).json({ error: "No such draft" });
+    if (!draft) return refuse(res, 404, "common.noSuchDraft", "No such draft");
     if (draft.status !== "proposed") return res.status(409).json({ error: `That draft was already ${draft.status}` });
 
     // The reviewer may edit before accepting, and an edited payload is
@@ -13762,7 +13762,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       const id = slugify(String(payload.name), `role-${Date.now().toString(36)}`).slice(0, 64);
       const reserved = reservedRoleIdRefusal(id); // R159: a draft's role never takes a seat's id
       if (reserved) return res.status(409).json({ error: reserved });
-      if (rolesRepo.all().some((r) => r.id === id)) return res.status(409).json({ error: "A role with that name already exists" });
+      if (rolesRepo.all().some((r) => r.id === id)) return refuse(res, 409, "draft.roleNameAlreadyExists", "A role with that name already exists");
       await rolesRepo.insert({
         id,
         name: String(payload.name).trim().slice(0, 120),
@@ -13781,7 +13781,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       createdRef = id;
     } else {
       const id = slugify(String(payload.name), `circle-${Date.now().toString(36)}`).slice(0, 64);
-      if (circlesRepo.all().some((c: any) => c.id === id)) return res.status(409).json({ error: "That circle already exists" });
+      if (circlesRepo.all().some((c: any) => c.id === id)) return refuse(res, 409, "common.circleAlreadyExists", "That circle already exists");
       // Every column in the repo's spec, on purpose: it writes exactly what is
       // listed, so an omitted field is NULL rather than a default. `isExample`
       // and `grownFromOrgRoleId` matter beyond this insert, because a later
@@ -13828,7 +13828,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const actor = (await authedUser(req))?.id ?? adminActor(req)?.id ?? null;
     if (!actor) return res.status(401).json({ error: "auth_required", message: "Rejecting a draft needs a named admin" });
     const draft = await draftById(getPool(), String(req.params.id));
-    if (!draft) return res.status(404).json({ error: "No such draft" });
+    if (!draft) return refuse(res, 404, "common.noSuchDraft", "No such draft");
     if (draft.status !== "proposed") return res.status(409).json({ error: `That draft was already ${draft.status}` });
     const note = String(req.body?.note ?? "").slice(0, 2000);
     await markDecided(getPool(), { id: draft.id, status: "rejected", decidedBy: actor, note });
@@ -13877,7 +13877,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const user = await authedUser(req);
     // A founder who is a person: an agent account holding the role (marked before that was refused) does not open it.
     if (!user || !(await actsAsFounder(getPool(), user))) {
-      return res.status(403).json({ error: "Asking the village to start its Game is a founder's act" });
+      return refuse(res, 403, "launch.askingVillageStartItsGame", "Asking the village to start its Game is a founder's act");
     }
     /*
      * A VILLAGE THAT IS ALREADY ISSUING MAY HOLD ONE RATIFYING VOTE (Rye,
@@ -13890,7 +13890,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
      */
     const ratify = await ratifyStanding(getPool());
     if (ratify.gameStart.started && !ratify.mayRatify) {
-      return res.status(409).json({ error: "This village has already started its Game." });
+      return refuse(res, 409, "launch.villageAlreadyStartedItsGame", "This village has already started its Game.");
     }
     const ratifying = ratify.mayRatify;
 
@@ -13902,10 +13902,10 @@ Send an empty drafts array when you are still listening. A role payload is {name
 
     const running = await openBallotFor(getPool(), VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF);
     if (running) {
-      return res.status(409).json({
-        error: "The village is already voting on this.",
-        ballotId: running.id,
-      });
+      return refuse(res,
+        409,
+        "launch.villageAlreadyVoting",
+        "The village is already voting on this.", undefined, { ballotId: running.id });
     }
 
     /*
@@ -13929,7 +13929,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // stays because the type says it can happen, and a cast would be a claim
     // about a registry this route does not own.
     if (conducts === "hypha") {
-      return res.status(409).json({ error: "This village decides on Hypha, and there is no chain leg for a village starting its own Game" });
+      return refuse(res, 409, "launch.villageDecidesHyphaThereNo", "This village decides on Hypha, and there is no chain leg for a village starting its own Game");
     }
     const method: BallotMethod = conducts;
     const subjectDials = dialsForSubject(VILLAGE_LAUNCH, method, {
@@ -14383,7 +14383,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       "UPDATE call_tasks SET status = ?, acted_by = ?, acted_at = NOW() WHERE id = ? AND status = 'suggested'",
       [status, adminActor(req)?.id ?? null, req.params.id],
     );
-    if (!(r as any).affectedRows) return res.status(409).json({ error: "Already acted on, or no such suggestion" });
+    if (!(r as any).affectedRows) return refuse(res, 409, "call.alreadyActedNoSuchSuggestion", "Already acted on, or no such suggestion");
     res.json({ success: true, status });
   });
 
@@ -14962,9 +14962,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const recorder = await authedUser(req);
     const { metricKey, value, unit, note } = req.body ?? {};
     const def = REGEN_METRICS.find((m) => m.key === String(metricKey ?? ""));
-    if (!def) return res.status(400).json({ error: `Unknown regen metric. Pick one of: ${REGEN_METRICS.map((m) => m.key).join(", ")}` });
+    if (!def) return refuse(res, 400, "health.unknownRegenMetricPickOne", "Unknown regen metric. Pick one of: {map}", { map: REGEN_METRICS.map((m) => m.key).join(", ") });
     const v = Number(value);
-    if (!Number.isFinite(v) || v <= 0) return res.status(400).json({ error: "A positive value is required" });
+    if (!Number.isFinite(v) || v <= 0) return refuse(res, 400, "health.positiveValueRequired", "A positive value is required");
     // Whoever it was — admin or capability holder — the reading is signed.
     const actor = adminActor(req)?.id ?? recorder?.id ?? null;
     if (!actor) return res.status(401).json({ error: "auth_required" });
@@ -15011,22 +15011,22 @@ Send an empty drafts array when you are still listening. A role payload is {name
     if (!actor) return res.status(401).json({ error: "auth_required" });
     const note = String(req.body?.note ?? "").trim();
     if (!note) {
-      return res.status(400).json({ error: "Say why this reading is being withdrawn. A correction without a reason is just a deletion" });
+      return refuse(res, 400, "health.sayWhyReadingBeingWithdrawn", "Say why this reading is being withdrawn. A correction without a reason is just a deletion");
     }
     const supersededBy = req.body?.supersededBy ? String(req.body.supersededBy) : null;
     if (supersededBy) {
       const [[replacement]] = await getPool().query<any[]>(
         "SELECT id FROM regen_entries WHERE id = ?", [supersededBy],
       );
-      if (!replacement) return res.status(400).json({ error: "The replacement entry does not exist" });
-      if (supersededBy === req.params.id) return res.status(400).json({ error: "An entry cannot supersede itself" });
+      if (!replacement) return refuse(res, 400, "health.replacementEntryDoesNotExist", "The replacement entry does not exist");
+      if (supersededBy === req.params.id) return refuse(res, 400, "health.entryCannotSupersedeItself", "An entry cannot supersede itself");
     }
     const [r] = await getPool().query<any>(
       "UPDATE regen_entries SET retracted_at = NOW(), retracted_by = ?, retraction_note = ?, superseded_by = ? " +
         "WHERE id = ? AND retracted_at IS NULL",
       [actor, note.slice(0, 500), supersededBy, req.params.id],
     );
-    if (!(r as any).affectedRows) return res.status(404).json({ error: "No such entry, or it was already retracted" });
+    if (!(r as any).affectedRows) return refuse(res, 404, "health.noSuchEntryAlreadyRetracted", "No such entry, or it was already retracted");
     void recordEvent(getPool(), {
       kind: "audit", text: `health:regen:retracted:${req.params.id}`,
       actorUserId: actor, entityType: "regen_entry", entityRef: req.params.id, audience: "admin",
@@ -15043,7 +15043,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first" });
     if (await overLimit(`wallet-challenge:${user.id}`, 10, 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "Ten challenges an hour is plenty" });
+      return refuse(res, 429, "wallet.tenChallengesHourPlenty", "Ten challenges an hour is plenty");
     }
     const host = notifyDeps.origin().replace(/^https?:\/\//, "");
     res.json(await createWalletChallenge(getPool(), user.id, host));
@@ -15067,7 +15067,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
       // users_wallet_unique: one wallet, one member — a claimed address is
       // a conversation, not a crash.
       if (e?.code === "ER_DUP_ENTRY") {
-        return res.status(409).json({ error: "That wallet is already bound to another member" });
+        return refuse(res, 409, "wallet.walletAlreadyBoundAnotherMember", "That wallet is already bound to another member");
       }
       throw e;
     }
@@ -15166,7 +15166,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first" });
     if (await overLimit(`wallet-send:${user.id}`, 30, 24 * 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "That is a lot of sending for one day. Pick it up tomorrow" });
+      return refuse(res, 429, "wallet.lotSendingOneDayPick", "That is a lot of sending for one day. Pick it up tomorrow");
     }
     if (String(req.body?.toOrg ?? "").trim()) return orgSend(req, res, user); // a venture is the recipient (0419): same sign-in and the same daily limit, then its own rules
     const { to, toEmail, tokenType, amount, note } = req.body ?? {};
@@ -15176,7 +15176,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     if (refusal) return res.status(400).json({ error: refusal });
 
     const n = Math.trunc(Number(amount) || 0); // ALREADY MINOR: the pay page (client/src/pages/Pay.tsx) converts with `amountToMinor` (shared/payLink.ts) beside the pad that shows the scale, so a `toLedgerUnits` here would post ten thousand times what was typed
-    if (n <= 0) return res.status(400).json({ error: "How much are you sending?" });
+    if (n <= 0) return refuse(res, 400, "common.howMuchSending", "How much are you sending?");
 
     /*
      * WHO IT IS FOR: an email the sender typed, or an id an API caller holds.
@@ -15192,15 +15192,15 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const recipient = typedEmail
       ? await members.byEmail(typedEmail)
       : (String(to ?? "").trim() ? await members.byId(String(to).trim()) : null);
-    if (!typedEmail && !String(to ?? "").trim()) return res.status(400).json({ error: "Who is it for?" });
+    if (!typedEmail && !String(to ?? "").trim()) return refuse(res, 400, "wallet.who", "Who is it for?");
     if (!recipient || departedRecipient(recipient)) return res.status(404).json({ error: recipient ? DEPARTED_RECIPIENT : "No member here has that address" }); // nothing moves to a tombstone: server/lib/gratitude.ts
     if (recipient.id === user.id) {
-      return res.status(400).json({ error: "That is your own account. Sending to yourself moves nothing" });
+      return refuse(res, 400, "wallet.ownAccountSendingYourselfMoves", "That is your own account. Sending to yourself moves nothing");
     }
     // A standing example is a demonstration, not a person, and paying one
     // would put real credits into a row the example sweep deletes.
     if (isExampleUser(recipient)) {
-      return res.status(409).json({ error: "That is a standing example, not a member. Credits go to real people" });
+      return refuse(res, 409, "wallet.standingExampleNotMemberCredits", "That is a standing example, not a member. Credits go to real people");
     }
 
     /*
@@ -16417,11 +16417,11 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const { slug, name, kind, transferable } = req.body ?? {};
     const cleanSlug = String(slug ?? "").toLowerCase().trim();
     if (!/^[a-z0-9][a-z0-9-]{1,30}$/.test(cleanSlug)) {
-      return res.status(400).json({ error: "Slug is 2-31 characters: lowercase letters, numbers, dashes" });
+      return refuse(res, 400, "token.slugCharactersLowercaseLettersNumbers", "Slug is 2-31 characters: lowercase letters, numbers, dashes");
     }
-    if (!String(name ?? "").trim()) return res.status(400).json({ error: "A display name is required" });
+    if (!String(name ?? "").trim()) return refuse(res, 400, "token.displayNameRequired", "A display name is required");
     if (tokenDef(cleanSlug)) {
-      return res.status(409).json({ error: `"${cleanSlug}" already exists. Token history must never be silently re-denominated` });
+      return refuse(res, 409, "token.alreadyExistsTokenHistoryMust", "\"{cleanSlug}\" already exists. Token history must never be silently re-denominated", { cleanSlug });
     }
     // The same rule the rename below enforces, and it has to be here too:
     // guarding only the rename leaves CREATE as an unguarded door to the
@@ -16479,7 +16479,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // What stood behind the grant: cash put in, or any other contribution
     // (shared/voiceSourceCaps.ts). Absent is "other", today's meaning.
     const contribution = parseContributionKind(req.body?.contribution);
-    if (!contribution) return res.status(400).json({ error: 'Say what was contributed: "cash" or "other". Nothing was minted' });
+    if (!contribution) return refuse(res, 400, "token.sayWhatContributedCashOther", "Say what was contributed: \"cash\" or \"other\". Nothing was minted");
     const amt = Number(amount) || 0; // HUMAN, as typed. Finer than the token holds is refused below, never truncated: 2.5 once minted 2 and said "Minted"
     // Everything from here is `handMint` (server/lib/handMint.ts), moved there unchanged so the fix desk's thanks
     // passes the very same guards: the token, the recipient, the cap with what waits, the co-sign line, the self-grant.
@@ -16822,7 +16822,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
         else delete u.prefs.displayCurrency;
       }
     });
-    if (!updated) return res.status(404).json({ error: "User not found" });
+    if (!updated) return refuse(res, 404, "common.userNotFound", "User not found");
     // Echo back the VALIDATED view, so a junk write reads back as defaults.
     res.json({
       notify: resolveNotifyPrefs(updated.prefs), sheetSeen: readSeen(updated.prefs),
@@ -19195,7 +19195,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first" });
     const loaded = await loadProfile(getPool(), villageId(), user.id);
-    if (!loaded) return res.status(404).json({ error: "Not found" });
+    if (!loaded) return refuse(res, 404, "common.notFound", "Not found");
     const { startsAt } = cycleWindow();
     res.json({
       ...loaded.view,
@@ -19274,12 +19274,12 @@ Send an empty drafts array when you are still listening. A role payload is {name
   app.get("/api/profiles/:handle", async (req, res) => {
     const viewer = await authedUser(req);
     const targetId = hiddenFromStranger(viewer, boolVar("org.public_people")) ? null : await userIdForHandle(getPool(), req.params.handle); // R097: the lock
-    if (!targetId) return res.status(404).json({ error: "Not found" });
+    if (!targetId) return refuse(res, 404, "common.notFound", "Not found");
     const loaded = await loadProfile(getPool(), villageId(), targetId);
-    if (!loaded) return res.status(404).json({ error: "Not found" });
+    if (!loaded) return refuse(res, 404, "common.notFound", "Not found");
     // A member who turned off "Show my first name to visitors" has no public sheet: a page reached by their handle
     // that carried a portrait beside "A member" would still say who it is. Members read it as before.
-    if (!viewer && hidesFirstNameFromVisitors(loaded.privacy)) return res.status(404).json({ error: "Not found" });
+    if (!viewer && hidesFirstNameFromVisitors(loaded.privacy)) return refuse(res, 404, "common.notFound", "Not found");
 
     const { startsAt } = cycleWindow();
     const full = {
@@ -25726,7 +25726,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
     // S52: same lock as the admin path — settle blocking state first. The
     // 409 names each domain so the member knows exactly what remains.
     const blocking = blockingStates(await exitOpenState(getPool(), user.id, roleIdsFor(user.id)));
-    if (blocking.length) return res.status(409).json({ error: "Open state must settle through its own domain first", blocking });
+    if (blocking.length) return refuse(res, 409, "common.openStateMustSettleThrough", "Open state must settle through its own domain first", undefined, { blocking });
     const external = await anonymizeMember(getPool(), user, user.id, erasureDeps);
     // Lane C: a member is never told "deleted" about a store that did not
     // answer. The sentence says what happened here, and names the shortfall

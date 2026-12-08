@@ -179,7 +179,7 @@ import { isLapsed, listOrgRoles } from "../lib/orgChart";
 import { freezeSeatTerm } from "../repos/ballotSeatTerms";
 import { prerequisiteRefusal } from "../lib/rolePrerequisites";
 import { stampStep } from "../repos/applicationReview";
-import { refuseWith } from "../lib/refuse";
+import { refusalWords, refuse, refuseWith } from "../lib/refuse";
 
 /** Exported for the job that turns the season (season plans): it seats an adopted application on its day. */
 export { seatFromApplication } from "../lib/seatApplicationCloser";
@@ -650,15 +650,15 @@ export function register(app: Express, deps: Deps): void {
     let startsOn = input.startsOn;
     if (input.seasonId) {
       const season = calendar.seasons.find((s) => s.id === input.seasonId);
-      if (!season) return answer(400, { error: "There is no season by that id.", field: "seasonId" });
+      if (!season) return answer(400, { ...refusalWords("goal.thereNoSeasonId", "There is no season by that id."), field: "seasonId" });
       const ends = season.endsOn ? civilDateInstant(season.endsOn, tz) : null;
-      if (ends && ends.getTime() <= now.getTime()) return answer(409, { error: "That season has already ended.", field: "seasonId" });
+      if (ends && ends.getTime() <= now.getTime()) return answer(409, { ...refusalWords("seat.seasonAlreadyEnded", "That season has already ended."), field: "seasonId" });
       const begins = civilDateInstant(season.startsOn, tz);
       if (!startsOn && begins && begins.getTime() > now.getTime()) startsOn = season.startsOn;
     }
     const startsAt = startsOn ? civilDateInstant(startsOn, tz) : null;
     if (startsOn && !startsAt) {
-      return answer(400, { error: "That first day is not a date the calendar has.", field: "startsNoEarlierThan" });
+      return answer(400, { ...refusalWords("seat.firstDayNotDateCalendar", "That first day is not a date the calendar has."), field: "startsNoEarlierThan" });
     }
     const later = !!startsAt && startsAt.getTime() > now.getTime();
 
@@ -673,15 +673,15 @@ export function register(app: Express, deps: Deps): void {
     let supersedes: { id: string; version: number } | null = null;
     if (input.supersedesId) {
       const old = await readApplication(pool, input.supersedesId);
-      if (!old) return answer(404, { error: "There is no application by that id to amend.", field: "supersedesId" });
-      if (old.candidateUserId !== userId) return answer(403, { error: "Only the member who holds these terms can propose to amend them.", field: "supersedesId" });
+      if (!old) return answer(404, { ...refusalWords("seat.thereNoApplicationIdAmend", "There is no application by that id to amend."), field: "supersedesId" });
+      if (old.candidateUserId !== userId) return answer(403, { ...refusalWords("seat.onlyMemberWhoHoldsThese", "Only the member who holds these terms can propose to amend them."), field: "supersedesId" });
       const sameSeats = old.seatIds.length === input.seatIds.length && old.seatIds.every((s) => input.seatIds.includes(s));
       if (!sameSeats) {
-        return answer(409, { error: "An amendment names the same roles as the terms it replaces. Apply for other roles in an application of their own.", field: "seatIds" });
+        return answer(409, { ...refusalWords("seat.amendmentNamesSameRolesTerms", "An amendment names the same roles as the terms it replaces. Apply for other roles in an application of their own."), field: "seatIds" });
       }
       const oldView = old.textId ? await viewText(pool, old.textId, today(), tz) : null;
       if (old.status !== "adopted" || !oldView || oldView.derived.state !== "in-force") {
-        return answer(409, { error: "Only terms in force can be amended. These are not in force now.", field: "supersedesId" });
+        return answer(409, { ...refusalWords("seat.onlyTermsForceAmendedThese", "Only terms in force can be amended. These are not in force now."), field: "supersedesId" });
       }
       supersedes = { id: oldView.text.id, version: oldView.text.version };
     }
@@ -716,15 +716,15 @@ export function register(app: Express, deps: Deps): void {
     for (const id of input.seatIds) {
       // A role the proposal asks the village to create has no row and every place free.
       if (pending.has(id)) {
-        if (seats.some((s) => s.id === id)) return answer(409, { error: "A role by that id already exists. Save the draft again to give the new role an id of its own.", seatId: id });
+        if (seats.some((s) => s.id === id)) return answer(409, { ...refusalWords("seat.roleIdAlreadyExistsSave", "A role by that id already exists. Save the draft again to give the new role an id of its own."), seatId: id });
         continue;
       }
       const seat = seats.find((s) => s.id === id);
-      if (!seat) return answer(404, { error: "There is no role by that id.", seatId: id });
+      if (!seat) return answer(404, { ...refusalWords("common.thereNoRoleId", "There is no role by that id."), seatId: id });
       if (seat.isExample) {
-        return answer(409, { error: `${seat.name} is one of the platform's example roles. Apply for one of this village's own.`, seatId: id });
+        return answer(409, { ...refusalWords("seat.onePlatformSExampleRoles", "{name} is one of the platform's example roles. Apply for one of this village's own.", { name: seat.name }), seatId: id });
       }
-      if (!seat.active) return answer(409, { error: `${seat.name} is not a role the village fills right now.`, seatId: id });
+      if (!seat.active) return answer(409, { ...refusalWords("seat.notRoleVillageFillsRight", "{name} is not a role the village fills right now.", { name: seat.name }), seatId: id });
       const here = live.filter((l) => l.orgRoleId === id);
       if (here.some((l) => l.userId === userId)) continue; // already seated: the terms will link to that seating
       // An application for a later day is counted when that day comes.
@@ -788,7 +788,7 @@ export function register(app: Express, deps: Deps): void {
       if (e?.code === "SA_PENDING") return answer(409, { error: PENDING_MESSAGE, applicationId: e.applicationId });
       if (e?.code === "DOOR_REFUSED") return answer(Number(e.status) || 409, e.body ?? { error: String(e.message) });
       if (e?.code === "ER_LOCK_DEADLOCK" || e?.errno === 1213 || e?.errno === 1020) {
-        return answer(409, { error: "Another application for these roles was written at the same moment. Read your applications, then try again." });
+        return answer(409, { ...refusalWords("seat.anotherApplicationTheseRolesWritten", "Another application for these roles was written at the same moment. Read your applications, then try again.") });
       }
       return null;
     };
@@ -887,7 +887,7 @@ export function register(app: Express, deps: Deps): void {
     if (!viewer) return;
     const rawCandidate = req.query.candidate;
     if (rawCandidate !== undefined && (typeof rawCandidate !== "string" || !rawCandidate.trim() || rawCandidate.length > 64)) {
-      return res.status(400).json({ error: "That is not a member id.", field: "candidate" });
+      return refuse(res, 400, "seat.notMemberId", "That is not a member id.", undefined, { field: "candidate" });
     }
     const candidate = typeof rawCandidate === "string" ? rawCandidate.trim() : null;
     const rule = await adoptionRule(viewer);
@@ -1032,7 +1032,7 @@ export function register(app: Express, deps: Deps): void {
     if (!viewer) return;
     const id = String(req.params.id ?? "");
     const a = APPLICATION_ID.test(id) ? await readApplication(getPool(), id) : null;
-    if (!a) return res.status(404).json({ error: "There is no application by that id." });
+    if (!a) return refuse(res, 404, "common.thereNoApplicationId", "There is no application by that id.");
     // Who adopts it in this village, named while it waits (E8): members only, behind `terms.read` like the page.
     let whoAdopts: string | null = null;
     if (a.status === "awaiting-holder") {
@@ -1065,7 +1065,7 @@ export function register(app: Express, deps: Deps): void {
     const id = String(req.params.id ?? "");
     const a = APPLICATION_ID.test(id) ? await readApplication(getPool(), id) : null;
     if (!a) {
-      res.status(404).json({ error: "There is no application by that id." });
+      refuse(res, 404, "common.thereNoApplicationId", "There is no application by that id.");
       return null;
     }
     if (a.status !== "awaiting-holder") {
@@ -1207,7 +1207,7 @@ export function register(app: Express, deps: Deps): void {
     // Nothing adopted: the role changes made for it are put back.
     if (draftId && (outcome.kind === "lost" || outcome.kind === "cannot" || !stored)) await revertDraft(pool, draftId);
     if (outcome.kind === "lost" || !stored) {
-      return res.status(409).json({ error: "Somebody else decided this application a moment ago.", status: outcome.kind === "lost" ? outcome.status : null });
+      return refuse(res, 409, "seat.somebodyElseDecidedApplicationMoment", "Somebody else decided this application a moment ago.", undefined, { status: outcome.kind === "lost" ? outcome.status : null });
     }
     await tellOutcome({ getPool, notify, notifyAdmins }, stored, outcome, actorId, actorId);
     if (textId) await settleText(settleDeps, textId);
@@ -1262,7 +1262,7 @@ export function register(app: Express, deps: Deps): void {
         if (!moved) throw Object.assign(new Error("the application moved before its vote opened"), { code: "SA_MOVED" });
       }
     }).catch((e) => {
-      if (e?.code === "SA_MOVED") return { ok: false as const, status: 409, error: "Somebody else decided this application a moment ago." };
+      if (e?.code === "SA_MOVED") return { ok: false as const, status: 409, ...refusalWords("seat.somebodyElseDecidedApplicationMoment", "Somebody else decided this application a moment ago.") };
       throw e;
     });
     if (!opened.ok) return res.status(opened.status).json({ error: opened.error });
@@ -1285,12 +1285,12 @@ export function register(app: Express, deps: Deps): void {
     const id = String(req.params.id ?? "");
     const pool = getPool();
     const a = APPLICATION_ID.test(id) ? await readApplication(pool, id) : null;
-    if (!a) return res.status(404).json({ error: "There is no application by that id." });
-    if (a.candidateUserId !== userId) return res.status(403).json({ error: "Only the member who applied can withdraw an application." });
+    if (!a) return refuse(res, 404, "common.thereNoApplicationId", "There is no application by that id.");
+    if (a.candidateUserId !== userId) return refuse(res, 403, "seat.onlyMemberWhoAppliedWithdraw", "Only the member who applied can withdraw an application.");
     const latest = (await latestBallotsFor(pool, [a.id])).get(a.id) ?? null;
     if (a.status === "voting" && latest && latest.status === "passed") {
       // The village carried it (red team U1). Withdrawing now would undo a carried vote with nobody told.
-      return res.status(409).json({ error: "The village carried this application, so it can no longer be withdrawn. It lands when its window ends.", status: a.status, carried: true });
+      return refuse(res, 409, "seat.villageCarriedApplicationNoLonger", "The village carried this application, so it can no longer be withdrawn. It lands when its window ends.", undefined, { status: a.status, carried: true });
     }
     if (!(await withdrawable(a, latest))) {
       return res.status(409).json({ error: `This application is ${STATUS_WORDS[a.status].toLowerCase()}, so there is nothing to withdraw.`, status: a.status });
@@ -1317,7 +1317,7 @@ export function register(app: Express, deps: Deps): void {
       }
     }
     const moved = await setStatus(pool, a.id, [a.status], "withdrawn", { decided: true });
-    if (!moved) return res.status(409).json({ error: "This application moved a moment ago. Read it again." });
+    if (!moved) return refuse(res, 409, "seat.applicationMovedMomentAgoRead", "This application moved a moment ago. Read it again.");
     // The vote went with it, so the rest of its group wait for a decision again, each still its own application.
     if (a.status === "voting") for (const other of (a.together ?? []).filter((id) => id !== a.id)) await setStatus(pool, other, ["voting"], "awaiting-holder");
     // An adopted application's terms were aligned by both parties; withdrawn, they read as ended.

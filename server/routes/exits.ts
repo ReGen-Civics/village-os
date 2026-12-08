@@ -120,6 +120,7 @@ import { markExitSettling } from "../repos/exits";
 import { raiseCanvasRevisit } from "../lib/canvasRevisit";
 import { EXIT_POLICY_MOVED, exitPolicyTermsVersion, withExitPolicyLock } from "../lib/exitPolicyWrites";
 import { MECHANICS_PROPOSAL_DOOR, changeWords, exitBodyWithChange, exitFieldsNow, type ExitItemKind, type ExitVoteDoor } from "../lib/consequenceVote";
+import { refuse } from "../lib/refuse";
 
 export type ExitDeps = Pick<
   AppDeps,
@@ -437,7 +438,7 @@ export function register(app: Express, deps: ExitDeps): void {
   app.get("/api/admin/players/:id/exit-state", async (req, res) => {
     if (!(await deps.isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const target = await deps.members.byId(req.params.id);
-    if (!target) return res.status(404).json({ error: "Not found" });
+    if (!target) return refuse(res, 404, "common.notFound", "Not found");
     const states = await exitOpenState(deps.getPool(), target.id, deps.roleIdsFor(target.id), { formerMember: FORMER_MEMBER_HOLD });
     res.json({
       states,
@@ -507,7 +508,7 @@ export function register(app: Express, deps: ExitDeps): void {
     if (!(await deps.isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const { userId, kind, note } = req.body ?? {};
     const target = await deps.members.byId(String(userId ?? ""));
-    if (!target) return res.status(404).json({ error: "No such member" });
+    if (!target) return refuse(res, 404, "appreciation.send.noMember", "No such member");
     // An example identity is content, not a person who can leave. The exits
     // row would outlive the identities (retirement deletes users, not exits)
     // and the notify below is addressed to an account nobody can sign in to.
@@ -540,7 +541,7 @@ export function register(app: Express, deps: ExitDeps): void {
   app.post("/api/admin/exits/:id/settle-balances", async (req, res) => {
     if (!(await deps.isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const exit = await exitById(deps.getPool(), req.params.id);
-    if (!exit) return res.status(404).json({ error: "No such exit" });
+    if (!exit) return refuse(res, 404, "exit.noSuchExit", "No such exit");
     if (exit.status === "resolved" || exit.status === "cancelled") {
       return res.status(409).json({ error: `This exit is ${exit.status}` });
     }
@@ -559,19 +560,19 @@ export function register(app: Express, deps: ExitDeps): void {
   app.post("/api/admin/exits/:id/resolve", async (req, res) => {
     if (!(await deps.isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const exit = await exitById(deps.getPool(), req.params.id);
-    if (!exit) return res.status(404).json({ error: "No such exit" });
+    if (!exit) return refuse(res, 404, "exit.noSuchExit", "No such exit");
     if (exit.status === "resolved" || exit.status === "cancelled") {
       return res.status(409).json({ error: `This exit is already ${exit.status}` });
     }
     const target = await deps.members.byId(exit.userId);
-    if (!target) return res.status(404).json({ error: "Member not found" });
+    if (!target) return refuse(res, 404, "common.memberNotFound", "Member not found");
     const roleIds = deps.roleIdsFor(target.id);
     const blocking = blockingStates(await exitOpenState(deps.getPool(), target.id, roleIds));
     if (blocking.length) {
-      return res.status(409).json({
-        error: "Open state must settle through its own domain first",
-        blocking,
-      });
+      return refuse(res,
+        409,
+        "common.openStateMustSettleThrough",
+        "Open state must settle through its own domain first", undefined, { blocking });
     }
     const out = await resolveExit(deps.getPool(), { exitId: exit.id, target, actorId: deps.adminActor(req)?.id ?? null, agreementRef: req.body?.agreementRef, deps: deps.erasureDeps });
     // Seats vacate at resolve, whichever way it went, and the stewards hear which; a resolve a cancel stopped vacates none (409).

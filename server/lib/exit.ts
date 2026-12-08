@@ -49,6 +49,7 @@ import { liveSubscriptionsOf } from "../repos/productPurchases";
 import { stripeConfigured } from "./payments";
 import { cashWords, leftTheVillage, unpaidCashOf } from "./formerMember";
 import { usersRepo } from "../repos/users";
+import { refusalWords } from "./refuse";
 
 /*
  * UNITS IN THIS FILE, stated once so no future sweep has to guess.
@@ -222,15 +223,15 @@ export async function cancelExit(
 ): Promise<CancelExitOutcome> {
   return whileExitHeld(pool, exitId, async (hold): Promise<CancelExitOutcome> => {
     const userId = hold.exit.userId;
-    if (!hold.exit.open || !userId) return { status: 404, body: { error: "No open exit with that id" } };
+    if (!hold.exit.open || !userId) return { status: 404, body: { ...refusalWords("exit.noOpenExitId", "No open exit with that id") } };
     const member = await deps.memberById(userId);
     if (member && isTombstone({ email: String(member.email ?? "") })) return { status: 409, body: { error: ALREADY_CLOSED } };
     const erasure = await abandonErasure(pool, userId);
     if (erasure.outcome === "closed") return { status: 409, body: { error: ALREADY_CLOSED } };
     if (erasure.outcome === "running") {
-      return { status: 409, body: { error: "This member's account is being deleted right now. Try again in a few minutes." } };
+      return { status: 409, body: { ...refusalWords("exit.memberSAccountBeingDeleted", "This member's account is being deleted right now. Try again in a few minutes.") } };
     }
-    if (!(await hold.cancel())) return { status: 404, body: { error: "No open exit with that id" } };
+    if (!(await hold.cancel())) return { status: 404, body: { ...refusalWords("exit.noOpenExitId", "No open exit with that id") } };
     if (erasure.outcome === "abandoned") {
       await recordEvent(pool, {
         kind: "audit",
