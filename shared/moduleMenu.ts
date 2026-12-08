@@ -13,7 +13,8 @@
  * and `placesProblem` is the content route's and the proposal path's one check of them.
  *
  * THE RULES (client/src/config/navNest.test.ts holds the platform's own menu to the same):
- *   - a group shows five rows at most, Village six (the lead, 27 Nov 2026: "Allow six rows"); the account menu five;
+ *   - a group shows five rows at most, Village six (the lead, 27 Nov 2026: "Allow six rows"); the account menu six (the
+ *     lead, 8 Dec 2026: "27. I meant to just add it to this list here", for Your agents);
  *   - a folder holds five entries at most;
  *   - a place names a group the menu has, and a folder that group has;
  *   - the Module Library stays at the bottom of the menu.
@@ -135,8 +136,8 @@ export const MENU_SHAPE: readonly ShapeGroup[] = [
   {
     key: MENU_ACCOUNT,
     items: [
-      e("/profile", "My profile"),
-      e("/nest", "My profile"),
+      e("/profile"),
+      e("/nest"),
       e("/messages", undefined, "messaging", "Messages"),
       e(TASK_BOARD_PATH, undefined, "sessions", TASK_MENU.label),
       e("/governance/work", "Your things"),
@@ -153,8 +154,12 @@ export const MENU_SHAPE: readonly ShapeGroup[] = [
   },
 ];
 
-/** The most rows a group shows. Village six (the lead, 27 Nov 2026: "Allow six rows"); every other five. */
-export const ROWS_ALLOWED: Readonly<Record<string, number>> = { Village: 6 };
+/**
+ * The most rows a group shows. Village six (the lead, 27 Nov 2026: "Allow six rows"); the account menu six (the lead,
+ * 8 Dec 2026, on Your agents as its own row under My Profile: "27. I meant to just add it to this list here"); every
+ * other five. A folder still holds five (FOLDER_MAX).
+ */
+export const ROWS_ALLOWED: Readonly<Record<string, number>> = { Village: 6, [MENU_ACCOUNT]: 6 };
 export const ROWS_DEFAULT = 5;
 export const FOLDER_MAX = 5;
 

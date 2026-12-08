@@ -155,12 +155,6 @@ msgstr "Nunca envía dinero ni resúmenes, no aprueba ni paga nada, y nunca ve u
 
 # needs-native-review: the Macaw Nest for every member, 8 Dec 2026
 #: client/src/config/navWords.ts
-msgctxt "site menu: the folder holding your profile and your agents"
-msgid "My profile"
-msgstr "Mi perfil"
-
-# needs-native-review: the Macaw Nest for every member, 8 Dec 2026
-#: client/src/config/navWords.ts
 msgctxt "site menu: the Macaw Nest, every member's agent home"
 msgid "Your agents"
 msgstr "Sus agentes"
