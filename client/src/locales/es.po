@@ -7973,6 +7973,12 @@ msgctxt "draft page: state"
 msgid "Waiting for a decision"
 msgstr "Esperando una decisión"
 
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/modules/GoLiveCard.tsx
+msgctxt "GoLiveCard, button"
+msgid "Visitors and members"
+msgstr "Visitantes y miembros"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/NotifyPrefsPanel.tsx
 msgctxt "NotifyPrefsPanel, a"
@@ -9440,6 +9446,12 @@ msgstr "Próximos entregables"
 msgctxt "quest crews, after copying the invite link"
 msgid "Invite link copied."
 msgstr "Enlace de invitación copiado."
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/modules/GoLiveCard.tsx
+msgctxt "go-live card, why Visitors and members is unavailable, as a tooltip"
+msgid "{narrowDepsText} would need to reach visitors first"
+msgstr "{narrowDepsText} tendría que llegar primero a los visitantes"
 
 # needs-native-review: new words, 23 Nov 2026
 #: client/src/components/fireflyPath/limitProblems.ts
@@ -12503,9 +12515,9 @@ msgstr "¿Qué círculos tenemos?"
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/admin/greenhouse/leafSwitch.ts
 #: client/src/components/modules/useModuleSwitch.ts
-msgctxt "module switch, what the Everyone setting means"
-msgid "Everyone sees it, visitors too."
-msgstr "Todos lo ven, también las visitas."
+#~ msgctxt "module switch, what the Everyone setting means"
+#~ msgid "Everyone sees it, visitors too."
+#~ msgstr "Todos lo ven, también las visitas."
 
 # needs-native-review: hard-coded English made translatable (a06), 7 Dec 2026
 #: client/src/components/admin/goLivePlan.ts
@@ -19120,6 +19132,12 @@ msgctxt "role editor sera"
 msgid "Take Sera's words"
 msgstr "Tomar las palabras de Sera"
 
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse tile state"
+msgid "On for visitors and members"
+msgstr "Activo para visitantes y miembros"
+
 # needs-native-review: the portal's next moves, My roles one card per role, 27 Nov 2026
 #. placeholder {0}: part.pct
 #: client/src/components/profileDash/MyRoleCards.tsx
@@ -20462,9 +20480,9 @@ msgid "Who and when"
 msgstr "Quién y cuándo"
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
-msgctxt "greenhouse shelf row line"
-msgid "On for members, or for everyone."
-msgstr ""
+#~ msgctxt "greenhouse shelf row line"
+#~ msgid "On for members, or for everyone."
+#~ msgstr ""
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
@@ -20856,6 +20874,13 @@ msgstr "Lo que respalda una contribución mensual"
 msgctxt "Admin, aria-label"
 msgid "Question"
 msgstr "Pregunta"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/leafSwitch.ts
+#: client/src/components/modules/useModuleSwitch.ts
+msgctxt "module switch hint, while the village keeps an entrance"
+msgid "Nobody reaches it without passing the entrance."
+msgstr "Nadie llega sin pasar por la entrada."
 
 # needs-native-review: the one count on Admin Home and the review list, 27 Nov 2026
 #: client/src/components/reviewInbox/DecisionsLine.tsx
@@ -22791,6 +22816,12 @@ msgstr "Una nota para quienes ven esta tarjeta. {first} nunca la ve."
 msgctxt "path journey options, when a change did not save: the status code"
 msgid "That did not save ({0})."
 msgstr "Eso no se guardó ({0})."
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse shelf row line"
+msgid "On for members only, or for visitors and members."
+msgstr "Activo solo para miembros, o para visitantes y miembros."
 
 # needs-native-review: hard-coded English made translatable (a06), 7 Dec 2026
 #: client/src/components/admin/goLivePlan.ts
@@ -30851,9 +30882,9 @@ msgstr "Esta página es para quienes deciden sugerencias. Lo que usted envió es
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/admin/greenhouse/leafSwitch.ts
 #: client/src/components/modules/useModuleSwitch.ts
-msgctxt "module switch, what the Members setting means"
-msgid "Signed-in members see it."
-msgstr "Los miembros con sesión iniciada lo ven."
+#~ msgctxt "module switch, what the Members setting means"
+#~ msgid "Signed-in members see it."
+#~ msgstr "Los miembros con sesión iniciada lo ven."
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/openProposal/Walkthrough.tsx
@@ -30969,6 +31000,12 @@ msgstr "Reintentar"
 #~ msgctxt "StructureDraft, p"
 #~ msgid "Our existing role moves here from {0}. {1}"
 #~ msgstr "Nuestro rol existente pasa aquí desde {0}. {1}"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse leaf rung line, brief"
+msgid "Visitors and members: visitors too."
+msgstr "Visitantes y miembros: también visitantes."
 
 # needs-native-review: usted pass (the lead, 26 Nov 2026: usted everywhere), 2026-11-26
 # needs-native-review: new words, 23 Nov 2026
@@ -33661,6 +33698,13 @@ msgstr "Nada de ese tipo espera por usted."
 msgctxt "profile: the consent card"
 msgid "Asked for your consent"
 msgstr "Se pide su consentimiento"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/leafSwitch.ts
+#: client/src/components/modules/useModuleSwitch.ts
+msgctxt "module switch toast, where a module now stands"
+msgid "in preview"
+msgstr "en vista previa"
 
 # needs-native-review: hard-coded English made translatable (m01), 7 Dec 2026
 #: client/src/components/LookPanel.tsx
@@ -37067,9 +37111,9 @@ msgid "Where it is used: {0}."
 msgstr "Dónde se usa: {0}."
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
-msgctxt "greenhouse leaf rung line, brief"
-msgid "Members: every member."
-msgstr ""
+#~ msgctxt "greenhouse leaf rung line, brief"
+#~ msgid "Members: every member."
+#~ msgstr ""
 
 # needs-native-review: the places fold, 26 Nov 2026
 #: client/src/components/places/PhotoReportsPanel.tsx
@@ -37503,9 +37547,9 @@ msgid "Say: the village's answer on {name}"
 msgstr "Diga: la respuesta de la aldea sobre {name}"
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
-msgctxt "greenhouse leaf rung"
-msgid "Members"
-msgstr ""
+#~ msgctxt "greenhouse leaf rung"
+#~ msgid "Members"
+#~ msgstr ""
 
 # needs-native-review: visitor pages, 26 Nov 2026
 #: client/src/pages/GameMechanics.tsx
@@ -48505,6 +48549,12 @@ msgctxt "module tools, data"
 msgid "Tool links and click counts. Little here is personal."
 msgstr "Enlaces a herramientas y conteos de clics. Poco aquí es personal."
 
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse leaf rung"
+msgid "Members only"
+msgstr "Solo miembros"
+
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, Now: the lede"
 msgid "Every figure here is read from the village's own records, with the time it was read. Nothing here moves value."
@@ -48934,9 +48984,9 @@ msgstr "Hoy es el día {lunarDay} de {moonLength} en {said}"
 # needs-native-review: hard-coded English made translatable (z01), 7 Dec 2026
 #. placeholder {0}: narrowDeps.length
 #: client/src/components/modules/GoLiveCard.tsx
-msgctxt "go-live card, why Everyone is out of reach, naming the modules that open narrower"
-msgid "{0, plural, one {Everyone is out of reach for now: {narrowDepsText} opens narrower than that. Widen it first.} other {Everyone is out of reach for now: {narrowDepsText} opens narrower than that. Widen them first.}}"
-msgstr "{0, plural, one {Por ahora «Todos» queda fuera de alcance: {narrowDepsText} abre más angosto que eso. Amplíelo primero.} other {Por ahora «Todos» queda fuera de alcance: {narrowDepsText} abren más angostos que eso. Amplíelos primero.}}"
+#~ msgctxt "go-live card, why Everyone is out of reach, naming the modules that open narrower"
+#~ msgid "{0, plural, one {Everyone is out of reach for now: {narrowDepsText} opens narrower than that. Widen it first.} other {Everyone is out of reach for now: {narrowDepsText} opens narrower than that. Widen them first.}}"
+#~ msgstr "{0, plural, one {Por ahora «Todos» queda fuera de alcance: {narrowDepsText} abre más angosto que eso. Amplíelo primero.} other {Por ahora «Todos» queda fuera de alcance: {narrowDepsText} abren más angostos que eso. Amplíelos primero.}}"
 
 # needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
 #: client/src/components/governance/PracticeVote.tsx
@@ -64175,14 +64225,20 @@ msgstr "Invite a su primer miembro desde su propio perfil. Los miembros se unen 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/admin/greenhouse/leafSwitch.ts
 #: client/src/components/modules/useModuleSwitch.ts
-msgctxt "module switch, setting name"
-msgid "Everyone"
-msgstr "Todos"
+#~ msgctxt "module switch, setting name"
+#~ msgid "Everyone"
+#~ msgstr "Todos"
 
 #: client/src/pages/StewardJourney.tsx
 #~ msgctxt "steward front door"
 #~ msgid "Explore the map"
 #~ msgstr "Explorar el mapa"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse tile state"
+msgid "On for members only"
+msgstr "Activo solo para miembros"
 
 # needs-native-review: hard-coded English made translatable (a02), 7 Dec 2026
 #: client/src/components/admin/PathsStagesEditor.tsx
@@ -71873,6 +71929,13 @@ msgctxt "structure review, accepting failed: the server refused it"
 msgid "The server answered {0}"
 msgstr "El servidor respondió {0}"
 
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#. placeholder {0}: narrowDeps.length
+#: client/src/components/modules/GoLiveCard.tsx
+msgctxt "go-live card, why visitors are out of reach, naming the modules that open narrower"
+msgid "{0, plural, one {Visitors are out of reach for now: {narrowDepsText} opens narrower than that. Widen it first.} other {Visitors are out of reach for now: {narrowDepsText} opens narrower than that. Widen them first.}}"
+msgstr "{0, plural, one {Por ahora no llega a los visitantes: {narrowDepsText} se abre de forma más estrecha. Amplíelo primero.} other {Por ahora no llega a los visitantes: {narrowDepsText} se abren de forma más estrecha. Amplíelos primero.}}"
+
 # needs-native-review: Rights and agreements, one page from four, 27 Nov 2026
 #: client/src/pages/RightsAndAgreements.tsx
 msgctxt "rights and agreements page: who a chapter is for"
@@ -72225,6 +72288,12 @@ msgstr "Hecho"
 msgctxt "circle card heading, review"
 msgid "When we look at this again"
 msgstr "Cuándo volvemos a revisar esto"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/modules/TurnOnAction.tsx
+msgctxt "TurnOnAction, who should see it, radio choice"
+msgid "Visitors and members"
+msgstr "Visitantes y miembros"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/approvals/ApprovalInbox.tsx
@@ -77975,9 +78044,9 @@ msgid "On {0}"
 msgstr "El {0}"
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
-msgctxt "greenhouse tile state"
-msgid "On for members"
-msgstr ""
+#~ msgctxt "greenhouse tile state"
+#~ msgid "On for members"
+#~ msgstr ""
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/power/ShapePicker.tsx
@@ -78688,6 +78757,13 @@ msgstr "Por qué resolvió esta objeción como lo hizo, para el registro."
 msgctxt "Agents section, Stop it failed, with no reason"
 msgid "The stop did not go through. Reload to try again."
 msgstr "La parada no se completó. Vuelva a cargar la página para intentarlo de nuevo."
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#. placeholder {0}: m.name
+#: client/src/components/modules/GoLiveCard.tsx
+msgctxt "GoLiveCard, toast after going live"
+msgid "{0} is live for visitors and members"
+msgstr "{0} está activo para visitantes y miembros"
 
 # needs-native-review: the rows of /admin/review, 25 Nov 2026
 #: client/src/components/reviewInbox/sourceWords.ts
@@ -82429,6 +82505,12 @@ msgstr ""
 msgctxt "VoteResult, title"
 msgid "Participation"
 msgstr "Participación"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse leaf rung line"
+msgid "Visitors and members: visitors see it too, as well as every signed in member."
+msgstr "Visitantes y miembros: lo ven los visitantes y también cada miembro con sesión iniciada."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/comms/CommsPeople.tsx
@@ -86642,9 +86724,9 @@ msgstr "intercambiado"
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/modules/TurnOnAction.tsx
-msgctxt "TurnOnAction, who should see it, radio choice"
-msgid "Everyone, visitors too"
-msgstr "Todos, también las visitas"
+#~ msgctxt "TurnOnAction, who should see it, radio choice"
+#~ msgid "Everyone, visitors too"
+#~ msgstr "Todos, también las visitas"
 
 # needs-native-review: the six application stages, 27 Nov 2026
 #: client/src/components/openProposal/trackStageWords.ts
@@ -87560,6 +87642,13 @@ msgstr ""
 msgctxt "GameRolesTab, why a holder through an org chart role is below the floor"
 msgid "At {at}, below this group's {floor} floor, and holding it through an org chart role. Nothing changes by itself: a person decides."
 msgstr "En {at}, por debajo del mínimo {floor} de este grupo, y lo tiene por un rol del organigrama. Nada cambia por sí solo: una persona decide."
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/leafSwitch.ts
+#: client/src/components/modules/useModuleSwitch.ts
+msgctxt "module switch, what the Visitors and members setting means"
+msgid "Verified visitors and signed-in members see it."
+msgstr "Lo ven los visitantes verificados y los miembros con sesión iniciada."
 
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/OpenProposalsPanel.tsx
@@ -89129,9 +89218,9 @@ msgid "A welcome quest"
 msgstr "Una misión de bienvenida"
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
-msgctxt "greenhouse leaf rung"
-msgid "Everyone"
-msgstr ""
+#~ msgctxt "greenhouse leaf rung"
+#~ msgid "Everyone"
+#~ msgstr ""
 
 # needs-native-review: the road to launch, 28 Nov 2026
 #: client/src/components/road/roadWords.ts
@@ -91512,9 +91601,9 @@ msgid "Steward"
 msgstr "Custodio"
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
-msgctxt "greenhouse leaf rung line, brief"
-msgid "Everyone: visitors too."
-msgstr ""
+#~ msgctxt "greenhouse leaf rung line, brief"
+#~ msgid "Everyone: visitors too."
+#~ msgstr ""
 
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/roleProposal/proposalWordsMirror.ts
@@ -101702,6 +101791,13 @@ msgctxt "quest page: the strip for a member whose work is turned in"
 msgid "You turned this in. A steward will read it soon."
 msgstr "Usted entregó esto. Un custodio lo leerá pronto."
 
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/leafSwitch.ts
+#: client/src/components/modules/useModuleSwitch.ts
+msgctxt "module switch toast, where a module now stands"
+msgid "open to visitors and members"
+msgstr "abierto para visitantes y miembros"
+
 #: client/src/pages/RoleDraft.tsx
 #~ msgctxt "role draft stat"
 #~ msgid "Time"
@@ -105156,9 +105252,9 @@ msgstr "Usar el encuadre del mapa"
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/modules/GoLiveCard.tsx
-msgctxt "go-live card, why Everyone is unavailable, as a tooltip"
-msgid "{narrowDepsText} would need to reach everyone first"
-msgstr "{narrowDepsText} tendría que llegar primero a todas las personas"
+#~ msgctxt "go-live card, why Everyone is unavailable, as a tooltip"
+#~ msgid "{narrowDepsText} would need to reach everyone first"
+#~ msgstr "{narrowDepsText} tendría que llegar primero a todas las personas"
 
 # needs-native-review: the role proposal and its door, 26 Nov 2026
 #: client/src/components/openProposal/decideWords.ts
@@ -106392,6 +106488,12 @@ msgstr "Enviar para la próxima temporada"
 msgctxt "role card rows: how it is filled"
 msgid "Paid roles are consented by {circle}"
 msgstr "Los roles pagados los consiente {circle}"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/modules/TurnOnAction.tsx
+msgctxt "TurnOnAction, who should see it, radio choice"
+msgid "Members only"
+msgstr "Solo miembros"
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/modules/moduleWords.ts
@@ -109050,6 +109152,13 @@ msgctxt "map chip quests_open, label"
 msgid "Open quests"
 msgstr "Misiones abiertas"
 
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/leafSwitch.ts
+#: client/src/components/modules/useModuleSwitch.ts
+msgctxt "module switch toast, where a module now stands"
+msgid "off"
+msgstr "apagado"
+
 # needs-native-review: hard-coded English made translatable (m04), 7 Dec 2026
 #: client/src/components/governance/VoiceSpreadBand.tsx
 msgctxt "Voice spread band, the reading when Voice leans"
@@ -109145,6 +109254,13 @@ msgstr "+{0} misiones más"
 msgctxt "sounds panel, the sound wanted for a moment"
 msgid "A small wax seal snapping"
 msgstr "Un pequeño sello de cera que se rompe"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/moduleHistory.tsx
+#: client/src/components/modules/ModuleHistoryStrip.tsx
+msgctxt "module history, where a module was turned on"
+msgid "for visitors and members"
+msgstr "para visitantes y miembros"
 
 # needs-native-review: the Gate board's filters, 30 Nov 2026
 #: client/src/components/admin/gate/BoardFilters.tsx
@@ -109430,9 +109546,9 @@ msgstr "Ligera"
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/admin/greenhouse/moduleHistory.tsx
 #: client/src/components/modules/ModuleHistoryStrip.tsx
-msgctxt "module history, where a module was turned on"
-msgid "for members"
-msgstr "para los miembros"
+#~ msgctxt "module history, where a module was turned on"
+#~ msgid "for members"
+#~ msgstr "para los miembros"
 
 # needs-native-review: Governance Now, 2026-11-26
 #: client/src/components/governance/now/NowView.tsx
@@ -113290,6 +113406,12 @@ msgstr "Los hilos de esta luna entre personas que se agradecieron, con las caras
 #~ msgid "Your files and recordings are {size} more than one application can carry. Remove a file or a recording to send."
 #~ msgstr "Sus archivos y grabaciones superan en {size} lo que puede llevar una solicitud. Quite un archivo o una grabación para enviarla."
 
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse leaf rung line"
+msgid "Members only: every signed in member sees it in the menu and can use it. Visitors do not."
+msgstr "Solo miembros: cada miembro con sesión iniciada lo ve en el menú y puede usarlo. Los visitantes no."
+
 # needs-native-review: the dials for who consents to and advises on a role proposal, 8 Dec 2026
 #: client/src/pages/gameMechanicsDialWords4.ts
 msgctxt "game variable org.role_proposal_consent_roles, label"
@@ -114210,9 +114332,9 @@ msgid "{cleared} recorded as cancelled by hand."
 msgstr "{cleared} registrados como cancelados a mano."
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
-msgctxt "greenhouse tile state"
-msgid "On for everyone"
-msgstr ""
+#~ msgctxt "greenhouse tile state"
+#~ msgid "On for everyone"
+#~ msgstr ""
 
 # needs-native-review: the task board, 26 Nov 2026
 #: client/src/components/tasks/taskWords.ts
@@ -116311,9 +116433,9 @@ msgstr "Partes"
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/admin/greenhouse/leafSwitch.ts
 #: client/src/components/modules/useModuleSwitch.ts
-msgctxt "module switch, setting name"
-msgid "Members"
-msgstr "Miembros"
+#~ msgctxt "module switch, setting name"
+#~ msgid "Members"
+#~ msgstr "Miembros"
 
 # needs-native-review: hard-coded English made translatable (a09), 7 Dec 2026
 #: client/src/components/review/StructureSteps.tsx
@@ -119947,9 +120069,9 @@ msgid "Changes the village did not take"
 msgstr "Cambios que la aldea no tomó"
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
-msgctxt "greenhouse leaf rung line"
-msgid "Everyone: visitors see it too, signed in or not."
-msgstr ""
+#~ msgctxt "greenhouse leaf rung line"
+#~ msgid "Everyone: visitors see it too, signed in or not."
+#~ msgstr ""
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/pages/LoveLetter.tsx
@@ -120119,6 +120241,13 @@ msgstr "Empezar ya"
 #~ msgctxt "roles page, other ways to join: the game's door"
 #~ msgid "Choose the root you grow from, see this season's goals, and pick the roles you play."
 #~ msgstr "Elige la raíz de la que creces, mira las metas de esta temporada y escoge los roles que juegas."
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#. placeholder {0}: m.name
+#: client/src/components/modules/GoLiveCard.tsx
+msgctxt "GoLiveCard, toast after going live"
+msgid "{0} is live for members only"
+msgstr "{0} está activo solo para miembros"
 
 # needs-native-review: the Library, 29 Nov 2026
 #: client/src/components/admin/library/libraryWords.ts
@@ -122834,9 +122963,9 @@ msgid "Nothing has changed yet."
 msgstr "Todavía no ha cambiado nada."
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
-msgctxt "greenhouse leaf rung line"
-msgid "Members: every signed in member sees it in the menu and can use it."
-msgstr ""
+#~ msgctxt "greenhouse leaf rung line"
+#~ msgid "Members: every signed in member sees it in the menu and can use it."
+#~ msgstr ""
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/admin/CashPayoutsTab.tsx
@@ -122926,6 +123055,13 @@ msgstr "No se pudo cargar"
 msgctxt "admin compare"
 msgid "You can compare up to {MAX_COMPARE} at a time. Untick one to add another."
 msgstr "Puede comparar hasta {MAX_COMPARE} a la vez. Desmarque una para añadir otra."
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/leafSwitch.ts
+#: client/src/components/modules/useModuleSwitch.ts
+msgctxt "module switch, what the Members only setting means"
+msgid "Signed-in members see it. Visitors do not."
+msgstr "Lo ven los miembros con sesión iniciada. Los visitantes no."
 
 # needs-native-review: new words, 24 Nov 2026
 #: client/src/pages/Home.tsx
@@ -123279,6 +123415,13 @@ msgstr "La transferencia no se registró. Intente de nuevo en un momento."
 msgctxt "words editor, kind of email under the heading: always sent"
 msgid "Always sent: the reader asked for it"
 msgstr "Siempre se envía: la persona lo pidió"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/leafSwitch.ts
+#: client/src/components/modules/useModuleSwitch.ts
+msgctxt "module switch, setting name"
+msgid "Visitors and members"
+msgstr "Visitantes y miembros"
 
 # needs-native-review: proposal, never application, on the members' side (the lead, 30 Nov 2026)
 #: client/src/pages/RoleDraft.tsx
@@ -125710,6 +125853,13 @@ msgstr "Su retrato {portraitKey}"
 msgctxt "find anything: the search field's name"
 msgid "Find anything"
 msgstr "Buscar cualquier cosa"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/leafSwitch.ts
+#: client/src/components/modules/useModuleSwitch.ts
+msgctxt "module switch, setting name"
+msgid "Members only"
+msgstr "Solo miembros"
 
 # needs-native-review: the Tower (the Admin Garden's mail place), 29 Nov 2026
 #: client/src/components/admin/tower/towerWords.ts
@@ -129916,9 +130066,9 @@ msgstr "Pueden aprobar: {who}"
 
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/modules/GoLiveCard.tsx
-msgctxt "GoLiveCard, button"
-msgid "Everyone"
-msgstr "Todos"
+#~ msgctxt "GoLiveCard, button"
+#~ msgid "Everyone"
+#~ msgstr "Todos"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
@@ -130043,6 +130193,12 @@ msgstr "El fondo de valor se liquidó esta luna, repartido según el reconocimie
 msgctxt "proposed changes"
 msgid "Proposed"
 msgstr "Propuesto"
+
+# needs-native-review: proposal, never application; same words as the visitor's path step (8 Dec 2026)
+#: client/src/components/path/NextAct.tsx
+msgctxt "your path, the next act"
+msgid "Follow your proposal"
+msgstr "Siga su propuesta"
 
 # needs-native-review: module library, 26 Nov 2026
 #: client/src/components/admin/greenhouse/moduleNames.ts
@@ -138168,6 +138324,12 @@ msgstr "Pida a quien cuida las colas de la aldea que le pase una."
 msgid "Proposed by {0} on {1}."
 msgstr "Propuesta por {0} el {1}."
 
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse leaf rung"
+msgid "Visitors and members"
+msgstr "Visitantes y miembros"
+
 # needs-native-review: the guide's dock in Admin and on the road to launch, 28 Nov 2026
 #: client/src/components/admin/dock/dockSuggestions.ts
 msgctxt "guide dock, a suggested question"
@@ -139023,6 +139185,13 @@ msgstr "Lo que ha leído"
 msgctxt "VillageEmail, p"
 msgid "The village votes on most of these on the Game Mechanics page."
 msgstr "La aldea vota la mayoría de estos en la página de Mecánicas del Juego."
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/leafSwitch.ts
+#: client/src/components/modules/useModuleSwitch.ts
+msgctxt "module switch toast, where a module now stands"
+msgid "open to members only"
+msgstr "abierto solo para miembros"
 
 #: client/src/pages/RoleDraft.tsx
 #~ msgctxt "role draft step"
@@ -148444,6 +148613,12 @@ msgctxt "SeasonTimezoneField, button"
 msgid "This is right"
 msgstr "Esto está bien"
 
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse leaf rung line, brief"
+msgid "Members only: no visitors."
+msgstr "Solo miembros: sin visitantes."
+
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable village.satellite_provider, choice mapbox, hint"
@@ -148852,6 +149027,13 @@ msgstr "Participar"
 msgctxt "Admin, reports queue, toast after a thread is locked"
 msgid "Locked to new replies"
 msgstr "Cerrado a respuestas nuevas"
+
+# needs-native-review: a module's reach, visitors and members, 8 Dec 2026
+#: client/src/components/admin/greenhouse/moduleHistory.tsx
+#: client/src/components/modules/ModuleHistoryStrip.tsx
+msgctxt "module history, where a module was turned on"
+msgid "for members only"
+msgstr "solo para miembros"
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/calendar/MonthView.tsx
@@ -155217,9 +155399,9 @@ msgstr "El módulo Automatización de llamadas está apagado."
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/admin/greenhouse/moduleHistory.tsx
 #: client/src/components/modules/ModuleHistoryStrip.tsx
-msgctxt "module history, where a module was turned on"
-msgid "for everyone"
-msgstr "para todos"
+#~ msgctxt "module history, where a module was turned on"
+#~ msgid "for everyone"
+#~ msgstr "para todos"
 
 # needs-native-review: the road to launch, 28 Nov 2026
 #: client/src/components/road/roadWords.ts
@@ -158106,9 +158288,9 @@ msgstr "Sobre el rol"
 
 # needs-native-review: hard-coded English made translatable (m06), 7 Dec 2026
 #: client/src/components/modules/TurnOnAction.tsx
-msgctxt "TurnOnAction, who should see it, radio choice"
-msgid "Signed-in members"
-msgstr "Miembros con sesión iniciada"
+#~ msgctxt "TurnOnAction, who should see it, radio choice"
+#~ msgid "Signed-in members"
+#~ msgstr "Miembros con sesión iniciada"
 
 # needs-native-review: circle consent between meetings, 30 Nov 2026
 #: client/src/components/consent/ConsentSection.tsx

@@ -6732,6 +6732,11 @@ msgctxt "draft page: state"
 msgid "Waiting for a decision"
 msgstr "Waiting for a decision"
 
+#: client/src/components/modules/GoLiveCard.tsx
+msgctxt "GoLiveCard, button"
+msgid "Visitors and members"
+msgstr "Visitors and members"
+
 #: client/src/components/NotifyPrefsPanel.tsx
 msgctxt "NotifyPrefsPanel, a"
 msgid "<0/>Download everything the village holds about me"
@@ -7971,6 +7976,11 @@ msgstr "Next deliverables"
 msgctxt "quest crews, after copying the invite link"
 msgid "Invite link copied."
 msgstr "Invite link copied."
+
+#: client/src/components/modules/GoLiveCard.tsx
+msgctxt "go-live card, why Visitors and members is unavailable, as a tooltip"
+msgid "{narrowDepsText} would need to reach visitors first"
+msgstr "{narrowDepsText} would need to reach visitors first"
 
 #: client/src/components/fireflyPath/limitProblems.ts
 msgctxt "founding application check, a box over its limit"
@@ -10560,9 +10570,9 @@ msgstr "Which circles do we have?"
 
 #: client/src/components/admin/greenhouse/leafSwitch.ts
 #: client/src/components/modules/useModuleSwitch.ts
-msgctxt "module switch, what the Everyone setting means"
-msgid "Everyone sees it, visitors too."
-msgstr "Everyone sees it, visitors too."
+#~ msgctxt "module switch, what the Everyone setting means"
+#~ msgid "Everyone sees it, visitors too."
+#~ msgstr "Everyone sees it, visitors too."
 
 #: client/src/components/admin/goLivePlan.ts
 msgctxt "go live plan, account or tool stripe, the condition that makes it needed"
@@ -16169,6 +16179,11 @@ msgctxt "role editor sera"
 msgid "Take Sera's words"
 msgstr "Take Sera's words"
 
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse tile state"
+msgid "On for visitors and members"
+msgstr "On for visitors and members"
+
 #. placeholder {0}: part.pct
 #: client/src/components/profileDash/MyRoleCards.tsx
 msgctxt "profile My roles: the commitment of a member's only role"
@@ -17309,9 +17324,9 @@ msgid "Who and when"
 msgstr "Who and when"
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
-msgctxt "greenhouse shelf row line"
-msgid "On for members, or for everyone."
-msgstr "On for members, or for everyone."
+#~ msgctxt "greenhouse shelf row line"
+#~ msgid "On for members, or for everyone."
+#~ msgstr "On for members, or for everyone."
 
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module rites, benefit 5"
@@ -17646,6 +17661,12 @@ msgstr "What a monthly contribution supports"
 msgctxt "Admin, aria-label"
 msgid "Question"
 msgstr "Question"
+
+#: client/src/components/admin/greenhouse/leafSwitch.ts
+#: client/src/components/modules/useModuleSwitch.ts
+msgctxt "module switch hint, while the village keeps an entrance"
+msgid "Nobody reaches it without passing the entrance."
+msgstr "Nobody reaches it without passing the entrance."
 
 #: client/src/components/reviewInbox/DecisionsLine.tsx
 msgctxt "the one count"
@@ -19275,6 +19296,11 @@ msgstr "A note for the people who see this card. {first} never sees it."
 msgctxt "path journey options, when a change did not save: the status code"
 msgid "That did not save ({0})."
 msgstr "That did not save ({0})."
+
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse shelf row line"
+msgid "On for members only, or for visitors and members."
+msgstr "On for members only, or for visitors and members."
 
 #: client/src/components/admin/goLivePlan.ts
 msgctxt "go live plan, step 12 (metadata), point 1"
@@ -26084,9 +26110,9 @@ msgstr "This page is for people who decide suggestions. What you sent waits on"
 
 #: client/src/components/admin/greenhouse/leafSwitch.ts
 #: client/src/components/modules/useModuleSwitch.ts
-msgctxt "module switch, what the Members setting means"
-msgid "Signed-in members see it."
-msgstr "Signed-in members see it."
+#~ msgctxt "module switch, what the Members setting means"
+#~ msgid "Signed-in members see it."
+#~ msgstr "Signed-in members see it."
 
 #: client/src/components/openProposal/Walkthrough.tsx
 msgctxt "role application walkthrough, a step failed"
@@ -26184,6 +26210,11 @@ msgstr "Retry"
 #~ msgctxt "StructureDraft, p"
 #~ msgid "Our existing role moves here from {0}. {1}"
 #~ msgstr "Our existing role moves here from {0}. {1}"
+
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse leaf rung line, brief"
+msgid "Visitors and members: visitors too."
+msgstr "Visitors and members: visitors too."
 
 #: client/src/components/governance/PriceAsk.tsx
 msgctxt "price ask summary"
@@ -28453,6 +28484,12 @@ msgstr "Nothing of that kind is waiting on you."
 msgctxt "profile: the consent card"
 msgid "Asked for your consent"
 msgstr "Asked for your consent"
+
+#: client/src/components/admin/greenhouse/leafSwitch.ts
+#: client/src/components/modules/useModuleSwitch.ts
+msgctxt "module switch toast, where a module now stands"
+msgid "in preview"
+msgstr "in preview"
 
 #: client/src/components/LookPanel.tsx
 msgctxt "admin look, what a game token paints"
@@ -31337,9 +31374,9 @@ msgid "Where it is used: {0}."
 msgstr "Where it is used: {0}."
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
-msgctxt "greenhouse leaf rung line, brief"
-msgid "Members: every member."
-msgstr "Members: every member."
+#~ msgctxt "greenhouse leaf rung line, brief"
+#~ msgid "Members: every member."
+#~ msgstr "Members: every member."
 
 #: client/src/components/places/PhotoReportsPanel.tsx
 msgctxt "photo reports queue"
@@ -31708,9 +31745,9 @@ msgid "Say: the village's answer on {name}"
 msgstr "Say: the village's answer on {name}"
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
-msgctxt "greenhouse leaf rung"
-msgid "Members"
-msgstr "Members"
+#~ msgctxt "greenhouse leaf rung"
+#~ msgid "Members"
+#~ msgstr "Members"
 
 #: client/src/pages/GameMechanics.tsx
 msgctxt "a proposal's state chip"
@@ -41013,6 +41050,11 @@ msgctxt "module tools, data"
 msgid "Tool links and click counts. Little here is personal."
 msgstr "Tool links and click counts. Little here is personal."
 
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse leaf rung"
+msgid "Members only"
+msgstr "Members only"
+
 #: client/src/components/admin/store/storeWords.ts
 msgctxt "the Store, Now: the lede"
 msgid "Every figure here is read from the village's own records, with the time it was read. Nothing here moves value."
@@ -41378,9 +41420,9 @@ msgstr "Today is day {lunarDay} of {moonLength} in {said}"
 
 #. placeholder {0}: narrowDeps.length
 #: client/src/components/modules/GoLiveCard.tsx
-msgctxt "go-live card, why Everyone is out of reach, naming the modules that open narrower"
-msgid "{0, plural, one {Everyone is out of reach for now: {narrowDepsText} opens narrower than that. Widen it first.} other {Everyone is out of reach for now: {narrowDepsText} opens narrower than that. Widen them first.}}"
-msgstr "{0, plural, one {Everyone is out of reach for now: {narrowDepsText} opens narrower than that. Widen it first.} other {Everyone is out of reach for now: {narrowDepsText} opens narrower than that. Widen them first.}}"
+#~ msgctxt "go-live card, why Everyone is out of reach, naming the modules that open narrower"
+#~ msgid "{0, plural, one {Everyone is out of reach for now: {narrowDepsText} opens narrower than that. Widen it first.} other {Everyone is out of reach for now: {narrowDepsText} opens narrower than that. Widen them first.}}"
+#~ msgstr "{0, plural, one {Everyone is out of reach for now: {narrowDepsText} opens narrower than that. Widen it first.} other {Everyone is out of reach for now: {narrowDepsText} opens narrower than that. Widen them first.}}"
 
 #: client/src/components/governance/PracticeVote.tsx
 msgctxt "practice vote, label above the question field"
@@ -54231,14 +54273,19 @@ msgstr "Invite your first member from your own profile. Members join by invitati
 
 #: client/src/components/admin/greenhouse/leafSwitch.ts
 #: client/src/components/modules/useModuleSwitch.ts
-msgctxt "module switch, setting name"
-msgid "Everyone"
-msgstr "Everyone"
+#~ msgctxt "module switch, setting name"
+#~ msgid "Everyone"
+#~ msgstr "Everyone"
 
 #: client/src/pages/StewardJourney.tsx
 #~ msgctxt "steward front door"
 #~ msgid "Explore the map"
 #~ msgstr "Explore the map"
+
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse tile state"
+msgid "On for members only"
+msgstr "On for members only"
 
 #: client/src/components/admin/PathsStagesEditor.tsx
 msgctxt "paths editor, said after a save"
@@ -60743,6 +60790,12 @@ msgctxt "structure review, accepting failed: the server refused it"
 msgid "The server answered {0}"
 msgstr "The server answered {0}"
 
+#. placeholder {0}: narrowDeps.length
+#: client/src/components/modules/GoLiveCard.tsx
+msgctxt "go-live card, why visitors are out of reach, naming the modules that open narrower"
+msgid "{0, plural, one {Visitors are out of reach for now: {narrowDepsText} opens narrower than that. Widen it first.} other {Visitors are out of reach for now: {narrowDepsText} opens narrower than that. Widen them first.}}"
+msgstr "{0, plural, one {Visitors are out of reach for now: {narrowDepsText} opens narrower than that. Widen it first.} other {Visitors are out of reach for now: {narrowDepsText} opens narrower than that. Widen them first.}}"
+
 #: client/src/pages/RightsAndAgreements.tsx
 msgctxt "rights and agreements page: who a chapter is for"
 msgid "Stewards"
@@ -61040,6 +61093,11 @@ msgstr "Done"
 msgctxt "circle card heading, review"
 msgid "When we look at this again"
 msgstr "When we look at this again"
+
+#: client/src/components/modules/TurnOnAction.tsx
+msgctxt "TurnOnAction, who should see it, radio choice"
+msgid "Visitors and members"
+msgstr "Visitors and members"
 
 #: client/src/components/approvals/ApprovalInbox.tsx
 msgctxt "approval inbox"
@@ -65887,9 +65945,9 @@ msgid "On {0}"
 msgstr "On {0}"
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
-msgctxt "greenhouse tile state"
-msgid "On for members"
-msgstr "On for members"
+#~ msgctxt "greenhouse tile state"
+#~ msgid "On for members"
+#~ msgstr "On for members"
 
 #: client/src/components/power/ShapePicker.tsx
 msgctxt "ShapePicker, p"
@@ -66486,6 +66544,12 @@ msgstr "Why you ruled this objection the way you did, for the record."
 msgctxt "Agents section, Stop it failed, with no reason"
 msgid "The stop did not go through. Reload to try again."
 msgstr "The stop did not go through. Reload to try again."
+
+#. placeholder {0}: m.name
+#: client/src/components/modules/GoLiveCard.tsx
+msgctxt "GoLiveCard, toast after going live"
+msgid "{0} is live for visitors and members"
+msgstr "{0} is live for visitors and members"
 
 #: client/src/components/reviewInbox/sourceWords.ts
 msgctxt "review inbox: a row, the door"
@@ -69654,6 +69718,11 @@ msgstr "Reading."
 msgctxt "VoteResult, title"
 msgid "Participation"
 msgstr "Participation"
+
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse leaf rung line"
+msgid "Visitors and members: visitors see it too, as well as every signed in member."
+msgstr "Visitors and members: visitors see it too, as well as every signed in member."
 
 #: client/src/components/admin/comms/CommsPeople.tsx
 msgctxt "CommsPeople, th"
@@ -73213,9 +73282,9 @@ msgid "swapped"
 msgstr "swapped"
 
 #: client/src/components/modules/TurnOnAction.tsx
-msgctxt "TurnOnAction, who should see it, radio choice"
-msgid "Everyone, visitors too"
-msgstr "Everyone, visitors too"
+#~ msgctxt "TurnOnAction, who should see it, radio choice"
+#~ msgid "Everyone, visitors too"
+#~ msgstr "Everyone, visitors too"
 
 #: client/src/components/openProposal/trackStageWords.ts
 msgctxt "application stage"
@@ -73989,6 +74058,12 @@ msgstr "Live today · {0} · {holdersWords}"
 msgctxt "GameRolesTab, why a holder through an org chart role is below the floor"
 msgid "At {at}, below this group's {floor} floor, and holding it through an org chart role. Nothing changes by itself: a person decides."
 msgstr "At {at}, below this group's {floor} floor, and holding it through an org chart role. Nothing changes by itself: a person decides."
+
+#: client/src/components/admin/greenhouse/leafSwitch.ts
+#: client/src/components/modules/useModuleSwitch.ts
+msgctxt "module switch, what the Visitors and members setting means"
+msgid "Verified visitors and signed-in members see it."
+msgstr "Verified visitors and signed-in members see it."
 
 #: client/src/components/admin/OpenProposalsPanel.tsx
 msgctxt "OpenProposalsPanel, button"
@@ -75320,9 +75395,9 @@ msgid "A welcome quest"
 msgstr "A welcome quest"
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
-msgctxt "greenhouse leaf rung"
-msgid "Everyone"
-msgstr "Everyone"
+#~ msgctxt "greenhouse leaf rung"
+#~ msgid "Everyone"
+#~ msgstr "Everyone"
 
 #: client/src/components/road/roadWords.ts
 msgctxt "road to launch, the vote stone before it can be opened"
@@ -77336,9 +77411,9 @@ msgid "Steward"
 msgstr "Steward"
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
-msgctxt "greenhouse leaf rung line, brief"
-msgid "Everyone: visitors too."
-msgstr "Everyone: visitors too."
+#~ msgctxt "greenhouse leaf rung line, brief"
+#~ msgid "Everyone: visitors too."
+#~ msgstr "Everyone: visitors too."
 
 #: client/src/components/roleProposal/proposalWordsMirror.ts
 msgctxt "role proposal: submittedOn"
@@ -85948,6 +86023,12 @@ msgctxt "quest page: the strip for a member whose work is turned in"
 msgid "You turned this in. A steward will read it soon."
 msgstr "You turned this in. A steward will read it soon."
 
+#: client/src/components/admin/greenhouse/leafSwitch.ts
+#: client/src/components/modules/useModuleSwitch.ts
+msgctxt "module switch toast, where a module now stands"
+msgid "open to visitors and members"
+msgstr "open to visitors and members"
+
 #: client/src/pages/RoleDraft.tsx
 #~ msgctxt "role draft stat"
 #~ msgid "Time"
@@ -88857,9 +88938,9 @@ msgid "Use the map's frame"
 msgstr "Use the map's frame"
 
 #: client/src/components/modules/GoLiveCard.tsx
-msgctxt "go-live card, why Everyone is unavailable, as a tooltip"
-msgid "{narrowDepsText} would need to reach everyone first"
-msgstr "{narrowDepsText} would need to reach everyone first"
+#~ msgctxt "go-live card, why Everyone is unavailable, as a tooltip"
+#~ msgid "{narrowDepsText} would need to reach everyone first"
+#~ msgstr "{narrowDepsText} would need to reach everyone first"
 
 #: client/src/components/openProposal/decideWords.ts
 msgctxt "open proposal decide: status.confirmed"
@@ -89903,6 +89984,11 @@ msgstr "Submit for next season"
 msgctxt "role card rows: how it is filled"
 msgid "Paid roles are consented by {circle}"
 msgstr "Paid roles are consented by {circle}"
+
+#: client/src/components/modules/TurnOnAction.tsx
+msgctxt "TurnOnAction, who should see it, radio choice"
+msgid "Members only"
+msgstr "Members only"
 
 #: client/src/components/modules/moduleWords.ts
 msgctxt "module hypha, data"
@@ -92129,6 +92215,12 @@ msgctxt "map chip quests_open, label"
 msgid "Open quests"
 msgstr "Open quests"
 
+#: client/src/components/admin/greenhouse/leafSwitch.ts
+#: client/src/components/modules/useModuleSwitch.ts
+msgctxt "module switch toast, where a module now stands"
+msgid "off"
+msgstr "off"
+
 #: client/src/components/governance/VoiceSpreadBand.tsx
 msgctxt "Voice spread band, the reading when Voice leans"
 msgid "Voice leans toward the most active: the top groups have more say than their size."
@@ -92209,6 +92301,12 @@ msgstr "+{0} more quests"
 msgctxt "sounds panel, the sound wanted for a moment"
 msgid "A small wax seal snapping"
 msgstr "A small wax seal snapping"
+
+#: client/src/components/admin/greenhouse/moduleHistory.tsx
+#: client/src/components/modules/ModuleHistoryStrip.tsx
+msgctxt "module history, where a module was turned on"
+msgid "for visitors and members"
+msgstr "for visitors and members"
 
 #: client/src/components/admin/gate/BoardFilters.tsx
 msgctxt "admin gate board filters"
@@ -92448,9 +92546,9 @@ msgstr "Light"
 
 #: client/src/components/admin/greenhouse/moduleHistory.tsx
 #: client/src/components/modules/ModuleHistoryStrip.tsx
-msgctxt "module history, where a module was turned on"
-msgid "for members"
-msgstr "for members"
+#~ msgctxt "module history, where a module was turned on"
+#~ msgid "for members"
+#~ msgstr "for members"
 
 #: client/src/components/governance/now/NowView.tsx
 msgctxt "governance now: your voice, a right not yet held"
@@ -95708,6 +95806,11 @@ msgstr "This moon's threads between people who thanked each other, faces in alph
 #~ msgid "Your files and recordings are {size} more than one application can carry. Remove a file or a recording to send."
 #~ msgstr "Your files and recordings are {size} more than one application can carry. Remove a file or a recording to send."
 
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse leaf rung line"
+msgid "Members only: every signed in member sees it in the menu and can use it. Visitors do not."
+msgstr "Members only: every signed in member sees it in the menu and can use it. Visitors do not."
+
 #: client/src/pages/gameMechanicsDialWords4.ts
 msgctxt "game variable org.role_proposal_consent_roles, label"
 msgid "The roles that consent to a member's role proposal"
@@ -96490,9 +96593,9 @@ msgid "{cleared} recorded as cancelled by hand."
 msgstr "{cleared} recorded as cancelled by hand."
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
-msgctxt "greenhouse tile state"
-msgid "On for everyone"
-msgstr "On for everyone"
+#~ msgctxt "greenhouse tile state"
+#~ msgid "On for everyone"
+#~ msgstr "On for everyone"
 
 #: client/src/components/tasks/taskWords.ts
 msgctxt "task board: lede"
@@ -98269,9 +98372,9 @@ msgstr "Parties"
 
 #: client/src/components/admin/greenhouse/leafSwitch.ts
 #: client/src/components/modules/useModuleSwitch.ts
-msgctxt "module switch, setting name"
-msgid "Members"
-msgstr "Members"
+#~ msgctxt "module switch, setting name"
+#~ msgid "Members"
+#~ msgstr "Members"
 
 #: client/src/components/review/StructureSteps.tsx
 msgctxt "structure steps, the step the change is on"
@@ -101325,9 +101428,9 @@ msgid "Changes the village did not take"
 msgstr "Changes the village did not take"
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
-msgctxt "greenhouse leaf rung line"
-msgid "Everyone: visitors see it too, signed in or not."
-msgstr "Everyone: visitors see it too, signed in or not."
+#~ msgctxt "greenhouse leaf rung line"
+#~ msgid "Everyone: visitors see it too, signed in or not."
+#~ msgstr "Everyone: visitors see it too, signed in or not."
 
 #: client/src/pages/LoveLetter.tsx
 msgctxt "LoveLetter, placeholder"
@@ -101469,6 +101572,12 @@ msgstr "Start now"
 #~ msgctxt "roles page, other ways to join: the game's door"
 #~ msgid "Choose the root you grow from, see this season's goals, and pick the roles you play."
 #~ msgstr "Choose the root you grow from, see this season's goals, and pick the roles you play."
+
+#. placeholder {0}: m.name
+#: client/src/components/modules/GoLiveCard.tsx
+msgctxt "GoLiveCard, toast after going live"
+msgid "{0} is live for members only"
+msgstr "{0} is live for members only"
 
 #: client/src/components/admin/library/libraryWords.ts
 msgctxt "library room"
@@ -103767,9 +103876,9 @@ msgid "Nothing has changed yet."
 msgstr "Nothing has changed yet."
 
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
-msgctxt "greenhouse leaf rung line"
-msgid "Members: every signed in member sees it in the menu and can use it."
-msgstr "Members: every signed in member sees it in the menu and can use it."
+#~ msgctxt "greenhouse leaf rung line"
+#~ msgid "Members: every signed in member sees it in the menu and can use it."
+#~ msgstr "Members: every signed in member sees it in the menu and can use it."
 
 #: client/src/components/admin/CashPayoutsTab.tsx
 msgctxt "CashPayoutsTab, button"
@@ -103845,6 +103954,12 @@ msgstr "Failed to load"
 msgctxt "admin compare"
 msgid "You can compare up to {MAX_COMPARE} at a time. Untick one to add another."
 msgstr "You can compare up to {MAX_COMPARE} at a time. Untick one to add another."
+
+#: client/src/components/admin/greenhouse/leafSwitch.ts
+#: client/src/components/modules/useModuleSwitch.ts
+msgctxt "module switch, what the Members only setting means"
+msgid "Signed-in members see it. Visitors do not."
+msgstr "Signed-in members see it. Visitors do not."
 
 #: client/src/pages/Home.tsx
 #~ msgctxt "landing hero second act: the village's main site"
@@ -104142,6 +104257,12 @@ msgstr "The transfer was not recorded. Try again in a moment."
 msgctxt "words editor, kind of email under the heading: always sent"
 msgid "Always sent: the reader asked for it"
 msgstr "Always sent: the reader asked for it"
+
+#: client/src/components/admin/greenhouse/leafSwitch.ts
+#: client/src/components/modules/useModuleSwitch.ts
+msgctxt "module switch, setting name"
+msgid "Visitors and members"
+msgstr "Visitors and members"
 
 #: client/src/pages/RoleDraft.tsx
 msgid "Proposals are closed right now. Your selection stays here, and you can make a proposal when they open."
@@ -106201,6 +106322,12 @@ msgstr "Your {portraitKey} portrait"
 msgctxt "find anything: the search field's name"
 msgid "Find anything"
 msgstr "Find anything"
+
+#: client/src/components/admin/greenhouse/leafSwitch.ts
+#: client/src/components/modules/useModuleSwitch.ts
+msgctxt "module switch, setting name"
+msgid "Members only"
+msgstr "Members only"
 
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, the connection line, steps left, brief"
@@ -109749,9 +109876,9 @@ msgid "Can approve: {who}"
 msgstr "Can approve: {who}"
 
 #: client/src/components/modules/GoLiveCard.tsx
-msgctxt "GoLiveCard, button"
-msgid "Everyone"
-msgstr "Everyone"
+#~ msgctxt "GoLiveCard, button"
+#~ msgid "Everyone"
+#~ msgstr "Everyone"
 
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable village.default_locale, label"
@@ -109855,6 +109982,11 @@ msgstr "The value pool settled this moon, split by the recognition each person r
 msgctxt "proposed changes"
 msgid "Proposed"
 msgstr "Proposed"
+
+#: client/src/components/path/NextAct.tsx
+msgctxt "your path, the next act"
+msgid "Follow your proposal"
+msgstr "Follow your proposal"
 
 #: client/src/components/admin/greenhouse/moduleNames.ts
 #: client/src/components/modules/moduleWords.ts
@@ -116715,6 +116847,11 @@ msgstr "Ask whoever looks after the village queues to pass one on to you."
 msgid "Proposed by {0} on {1}."
 msgstr "Proposed by {0} on {1}."
 
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse leaf rung"
+msgid "Visitors and members"
+msgstr "Visitors and members"
+
 #: client/src/components/admin/dock/dockSuggestions.ts
 msgctxt "guide dock, a suggested question"
 msgid "What should I connect first?"
@@ -117443,6 +117580,12 @@ msgstr "What you have read"
 msgctxt "VillageEmail, p"
 msgid "The village votes on most of these on the Game Mechanics page."
 msgstr "The village votes on most of these on the Game Mechanics page."
+
+#: client/src/components/admin/greenhouse/leafSwitch.ts
+#: client/src/components/modules/useModuleSwitch.ts
+msgctxt "module switch toast, where a module now stands"
+msgid "open to members only"
+msgstr "open to members only"
 
 #: client/src/pages/RoleDraft.tsx
 #~ msgctxt "role draft step"
@@ -125401,6 +125544,11 @@ msgctxt "SeasonTimezoneField, button"
 msgid "This is right"
 msgstr "This is right"
 
+#: client/src/components/admin/greenhouse/greenhouseWords.ts
+msgctxt "greenhouse leaf rung line, brief"
+msgid "Members only: no visitors."
+msgstr "Members only: no visitors."
+
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable village.satellite_provider, choice mapbox, hint"
 msgid "Needs a Mapbox token."
@@ -125750,6 +125898,12 @@ msgstr "Take part"
 msgctxt "Admin, reports queue, toast after a thread is locked"
 msgid "Locked to new replies"
 msgstr "Locked to new replies"
+
+#: client/src/components/admin/greenhouse/moduleHistory.tsx
+#: client/src/components/modules/ModuleHistoryStrip.tsx
+msgctxt "module history, where a module was turned on"
+msgid "for members only"
+msgstr "for members only"
 
 #: client/src/components/calendar/MonthView.tsx
 msgctxt "MonthView, span"
@@ -131126,9 +131280,9 @@ msgstr "The Call Automation module is off."
 
 #: client/src/components/admin/greenhouse/moduleHistory.tsx
 #: client/src/components/modules/ModuleHistoryStrip.tsx
-msgctxt "module history, where a module was turned on"
-msgid "for everyone"
-msgstr "for everyone"
+#~ msgctxt "module history, where a module was turned on"
+#~ msgid "for everyone"
+#~ msgstr "for everyone"
 
 #: client/src/components/road/roadWords.ts
 msgctxt "road to launch, what a stone is for"
@@ -133574,9 +133728,9 @@ msgid "About the role"
 msgstr "About the role"
 
 #: client/src/components/modules/TurnOnAction.tsx
-msgctxt "TurnOnAction, who should see it, radio choice"
-msgid "Signed-in members"
-msgstr "Signed-in members"
+#~ msgctxt "TurnOnAction, who should see it, radio choice"
+#~ msgid "Signed-in members"
+#~ msgstr "Signed-in members"
 
 #: client/src/components/consent/ConsentSection.tsx
 msgctxt "decisions: the consent section"
