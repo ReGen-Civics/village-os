@@ -32,7 +32,8 @@ export type Horizon = (typeof HORIZONS)[number];
 export const STATUSES = ["open", "done", "removed"] as const;
 export type TaskStatus = (typeof STATUSES)[number];
 
-export const SOURCES = ["self", "journal", "session", "sera", "assistant", "redirect", "consent"] as const;
+/** `call`: a task a call's write-up suggested, offered to its role's holders (server/lib/callTaskOffers.ts). */
+export const SOURCES = ["self", "journal", "session", "sera", "assistant", "redirect", "consent", "call"] as const;
 export type TaskSource = (typeof SOURCES)[number];
 
 // ── Offers ───────────────────────────────────────────────────────────────
@@ -44,8 +45,11 @@ export type TaskSource = (typeof SOURCES)[number];
 // within the return window goes back to its role and onto that circle's agenda
 // items (server/lib/memberTaskOffers.ts). It is never moved onto another person.
 
-/** NULL on a row is an ordinary task. */
-export const OFFER_STATES = ["offered", "accepted", "returned"] as const;
+/**
+ * NULL on a row is an ordinary task. `taken`: the same offer went to every
+ * holder of a role and another holder accepted it first.
+ */
+export const OFFER_STATES = ["offered", "accepted", "returned", "taken"] as const;
 export type OfferState = (typeof OFFER_STATES)[number];
 
 /** Days an offer waits before it goes back to its role (`memberTasks.offerReturnDays`). */
@@ -117,6 +121,7 @@ export const REASONS = [
   "from_session",
   "from_journal",
   "from_library",
+  "from_call",
   "added_by_you",
   "chosen_today",
 ] as const;
@@ -259,7 +264,7 @@ export function reasonsFor(t: TaskForRank, today: string): ReasonCode[] {
   if (t.tier === "high") r.push("tier_high");
   if (t.horizon === "today") r.push("chosen_today");
   r.push(
-    t.source === "session" ? "from_session" : t.source === "journal" ? "from_journal" : t.source === "sera" ? "from_library" : t.source === "redirect" ? "handed_to_you" : "added_by_you",
+    t.source === "session" ? "from_session" : t.source === "journal" ? "from_journal" : t.source === "sera" ? "from_library" : t.source === "call" ? "from_call" : t.source === "redirect" ? "handed_to_you" : "added_by_you",
   );
   return r;
 }

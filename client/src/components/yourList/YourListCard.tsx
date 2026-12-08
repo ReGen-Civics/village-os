@@ -60,6 +60,7 @@ const REASON_MSGS: Record<ReasonCode, MessageDescriptor> = {
   from_session: msg({ message: "It came from a session.", context: "your list card: why a task is shown" }),
   from_journal: msg({ message: "You made it from your journal.", context: "your list card: why a task is shown" }),
   from_library: msg({ message: "It came from Organisational Memory.", context: "your list card: why a task is shown" }),
+  from_call: msg({ message: "It came from a call, for a role you hold.", context: "your list card: why a task is shown" }),
   added_by_you: msg({ message: "You added it.", context: "your list card: why a task is shown" }),
   chosen_today: msg({ message: "You chose today for it.", context: "your list card: why a task is shown" }),
 };

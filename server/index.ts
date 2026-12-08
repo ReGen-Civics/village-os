@@ -387,6 +387,7 @@ import { register as registerCharacterPortraitRoutes } from "./routes/characterP
 import { register as registerCompanionRoutes } from "./routes/companions";
 import { register as registerOnboardingRoutes } from "./routes/onboarding";
 import { exportMemberTasks, register as registerMemberTaskRoutes } from "./routes/memberTasks";
+import { offerCallTask } from "./lib/callTaskOffers";
 import { register as registerMemberTaskBridgeRoutes } from "./routes/memberTaskBridge";
 import { register as registerMemberAskRoutes } from "./routes/memberAsks";
 import { register as registerStockAvatarRoutes, STOCK_AVATAR_DIR, STOCK_ART_SUBDIR } from "./routes/stockAvatars";
@@ -14352,7 +14353,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
           userId: h.userId,
           type: "call_task_suggested",
           title: `From the call: ${String(task.description).slice(0, 120)}`,
-          body: `"${String(task.quote).slice(0, 300)}", suggested for ${task.role_id}. Accept or decline on the thread; nothing happens on its own.`,
+          body: `"${String(task.quote).slice(0, 300)}", suggested for ${task.role_id}. Once it is accepted it is offered on your board, where you accept it or hand it on; nothing happens on its own.`,
           link: `/forum/${thread.id}`,
           actorUserId: admin.id,
           dedupeKey: `calltask:${task.id}:u${h.userId}`,
@@ -14367,7 +14368,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
   });
 
   /** Accept/dismiss records a HUMAN decision. It moves no value, creates no
-   *  quest, applies nothing — suggestions are never timer-mutations. */
+   *  quest, applies nothing — suggestions are never timer-mutations. An
+   *  accepted task is OFFERED to its role's holders, never assigned: each one
+   *  accepts it or hands it on, and a role nobody holds gets an agenda item. */
   app.post("/api/admin/call-tasks/:id/:action", async (req, res, next) => {
     // As above: the enum is a guard now, and an unknown action falls through.
     if (req.params.action !== "accept" && req.params.action !== "dismiss") return next();
@@ -14384,7 +14387,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
       [status, adminActor(req)?.id ?? null, req.params.id],
     );
     if (!(r as any).affectedRows) return res.status(409).json({ error: "Already acted on, or no such suggestion" });
-    res.json({ success: true, status });
+    // Accepted: offered to the role's holders, who each accept or hand it on (server/lib/callTaskOffers.ts).
+    const offers = status === "accepted" ? await offerCallTask(getPool(), req.params.id, { timeZone: getSeasonConfig().timezone }) : null;
+    res.json({ success: true, status, ...(offers ? { offers } : {}) });
   });
 
   // Member exit (S52, F12): the published policy and a departure's steps, in server/routes/exits.ts.
