@@ -92,3 +92,23 @@ msgstr "Abrir las fechas y el calendario de esta luna"
 msgctxt "moon popover: the next moon's review send-by day"
 msgid "The next moon's review is due"
 msgstr "Vence la revisión de la próxima luna"
+
+# needs-native-review: the two due-date dials, 8 Dec 2026
+msgctxt "game variable moon.invoice_due_days_after_review, label"
+msgid "When a member's moon invoice is due"
+msgstr "Cuándo vence la factura de luna de un miembro"
+
+# needs-native-review: the two due-date dials, 8 Dec 2026
+msgctxt "game variable moon.invoice_due_days_after_review, description"
+msgid "How many days after the new moon review a member's invoice for that moon is due. 0 means the same day: the invoice goes in with the review, on the same day each moon (the lead's rule, 8 Dec 2026). The moon popover and My moon show the date. Works with: the review's send-by day, which the village's moon rhythm sets."
+msgstr "Cuántos días después de la revisión de luna nueva vence la factura de un miembro por esa luna. 0 significa el mismo día: la factura va con la revisión, el mismo día de cada luna (la regla de la persona líder, 8 dic 2026). La ventana de la luna y Mi luna muestran la fecha. Funciona con: el día de envío de la revisión, que fija el ritmo de lunas de la aldea."
+
+# needs-native-review: the two due-date dials, 8 Dec 2026
+msgctxt "game variable season.review_window_days, label"
+msgid "How long a member has for their season review"
+msgstr "Cuánto tiempo tiene un miembro para su revisión de temporada"
+
+# needs-native-review: the two due-date dials, 8 Dec 2026
+msgctxt "game variable season.review_window_days, description"
+msgid "A member's season review is due in the last this-many days of the season: it opens this many days before the season's last day and is due on that day. 7 is the last week, so a season ending 20 March asks for it from 13 to 20 March (the lead's rule, 8 Dec 2026). The moon popover shows the window."
+msgstr "La revisión de temporada de un miembro vence en los últimos tantos días de la temporada: se abre esa cantidad de días antes del último día de la temporada y vence ese día. 7 es la última semana, así que una temporada que termina el 20 de marzo la pide del 13 al 20 de marzo (la regla de la persona líder, 8 dic 2026). La ventana de la luna muestra el plazo."
