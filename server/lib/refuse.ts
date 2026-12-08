@@ -42,13 +42,17 @@ export function refusalWords(code: string, english: string, values?: RefusalValu
 
 /**
  * Answer with a refusal: `{ error, code, values? }` and, for a body that has always carried more (a field
- * name, the claim that was already there), `extra` after them. Same status as the line it replaces.
+ * name, the claim that was already there), `extra` spread FIRST, so an `extra` that holds `error` or `code` can never replace the
+ * words (it would turn one refusal into another). Same status as the line it replaces.
  */
 export function refuse(res: Response, status: number, code: string, english: string, values?: RefusalValues, extra?: Record<string, unknown>): Response {
-  return res.status(status).json({ ...refusalWords(code, english, values), ...extra });
+  return res.status(status).json({ ...extra, ...refusalWords(code, english, values) });
 }
 
-/** Answer with an outcome a library returned: its `error`, and its `code` and `values` when it has them. */
-export function refuseWith(res: Response, status: number, outcome: { error: string; code?: string; values?: RefusalValues }, extra?: Record<string, unknown>): Response {
-  return res.status(status).json({ error: outcome.error, ...(outcome.code ? { code: outcome.code, ...(outcome.values ? { values: outcome.values } : {}) } : {}), ...extra });
+/**
+ * Answer with an outcome a library returned: its `error`, and its `code` and `values` when it has them. An outcome whose `error` may be
+ * missing is accepted as it is: `json({ error: r.error })` said nothing for it too (the codemod hands every such line on, one for one).
+ */
+export function refuseWith(res: Response, status: number, outcome: { error?: string; code?: string; values?: RefusalValues }, extra?: Record<string, unknown>): Response {
+  return res.status(status).json({ ...extra, error: outcome.error, ...(outcome.code ? { code: outcome.code, ...(outcome.values ? { values: outcome.values } : {}) } : {}) });
 }

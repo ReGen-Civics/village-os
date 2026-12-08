@@ -908,13 +908,13 @@ const LAZY_PIECE_BYTES = 32000;
 /** And a "lazy-" group stops growing at this many bytes of source, smallest pieces first, so opening one piece never fetches a page's worth. */
 const LAZY_GROUP_BYTES = 80000;
 /**
- * lib/motionFeatures.ts, the animation engine App.tsx loads after the first page, and lib/serverWords/words.ts, the words of
+ * lib/motionFeatures.ts, the animation engine App.tsx loads after the first page, and lib/serverWords/words.ts with its families/, the words of
  * the server's refusals, which only a refusal that carries a code fetches: neither is ever a "lazy-" group member, so neither
  * rides in a file a first view or another piece loads.
  */
 /** The garden's own code, in its folders and the places' folders: never pooled with what /admin loads for every viewer. */
 const GARDEN_PIECE = /client\/src\/components\/admin\/(garden|gardenMount|fire|hall|gate|library|greenhouse|store|tower|spring|stage|ceiba|nest|watchtower)\//;
-const MOTION_FEATURES = /client[\\/]src[\\/]lib[\\/](?:motionFeatures|serverWords[\\/]words)\.ts$/;
+const MOTION_FEATURES = /client[\\/]src[\\/]lib[\\/](?:motionFeatures|serverWords[\\/](?:words|families[\\/][a-z]+))\.ts$/;
 
 /*
  * LAZY PIECES SHARE A FILE, AND A MODULE ONLY A GROUP IMPORTS RIDES IN IT

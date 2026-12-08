@@ -83,6 +83,7 @@ import {
   staysForUser,
 } from "../lib/stays";
 import { boolVar, numberVar, stringVar } from "../lib/variables";
+import { refuseWith } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -302,7 +303,7 @@ export function register(app: Express, deps: Deps): void {
     // Limits and suspensions rule BEFORE the provider question: "you are over
     // your 30-day limit" is the truthful refusal even where Stripe isn't set up.
     const check = await assertCanPurchase(getPool(), user.id, amountMinor);
-    if (!check.ok) return res.status(403).json({ error: check.error });
+    if (!check.ok) return refuseWith(res, 403, check);
     // The example rooms post real credit AND usd prices, so this route would
     // happily open a Stripe session and leave a pending stay_purchases row —
     // which is both a Stripe object and open state blocking module-off.
@@ -613,7 +614,7 @@ export function register(app: Express, deps: Deps): void {
       description: String(note ?? "Manual adjustment").slice(0, 255),
       idempotencyKey: id,
     });
-    if (!r.ok) return res.status(409).json({ error: r.error });
+    if (!r.ok) return refuseWith(res, 409, r);
     res.json({ success: true });
   });
 

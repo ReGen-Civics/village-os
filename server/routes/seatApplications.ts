@@ -179,6 +179,7 @@ import { isLapsed, listOrgRoles } from "../lib/orgChart";
 import { freezeSeatTerm } from "../repos/ballotSeatTerms";
 import { prerequisiteRefusal } from "../lib/rolePrerequisites";
 import { stampStep } from "../repos/applicationReview";
+import { refuseWith } from "../lib/refuse";
 
 /** Exported for the job that turns the season (season plans): it seats an adopted application on its day. */
 export { seatFromApplication } from "../lib/seatApplicationCloser";
@@ -1311,7 +1312,7 @@ export function register(app: Express, deps: Deps): void {
           reason: APPLICATION_WITHDRAWN_NOTE,
           withdrawerMayDiscardVotes: true,
         });
-        if (!out.ok) return res.status(409).json({ error: out.error });
+        if (!out.ok) return refuseWith(res, 409, out);
         await markNotApplicable(pool, ballot.id);
       }
     }

@@ -82,6 +82,7 @@ import {
   voterIdentityNow,
   votesFollowedBy,
 } from "../lib/delegation";
+import { refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "capabilityCtx" | "members" | "firstName">;
 
@@ -357,7 +358,7 @@ export function register(app: Express, deps: Deps): void {
     const ballotId = String(req.body?.ballotId ?? "").trim();
     if (!ballotId) return res.status(400).json({ error: "Taking a vote back names the vote it is on" });
     const result = await uncastDelegatedVote(getPool(), ballotId, String(user.id));
-    if (result.error) return res.status(400).json({ error: result.error });
+    if (result.error) return refuseWith(res, 400, result);
     res.json({
       success: true,
       removed: result.removed,

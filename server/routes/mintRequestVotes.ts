@@ -35,6 +35,7 @@ import type { BallotSetup } from "../lib/ballotSetup";
 import { MINT_REQUEST, mintRequestCloser, putMintRequestToVillage, type MintRequestDeps } from "../lib/mintRequests";
 import { capabilityDecision } from "../../shared/capabilities";
 import { deadlineInVillage } from "../lib/villageReaders";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "capabilityCtx" | "getPool" | "overLimit" | "notify" | "members"> & {
   /** The roll, the dials, the weights and the window: `roleBallotSetup` in server/index.ts. */
@@ -75,7 +76,7 @@ export function register(app: Express, deps: Deps): void {
     }
     const ctx = await capabilityCtx(user);
     if (!capabilityDecision("proposal.open", { ...ctx, isAdmin: false }).allowed) {
-      return res.status(403).json({ error: "Putting a grant to the village is for a member who holds proposal.open" });
+      return refuse(res, 403, "mint.puttingGrantVillageMemberWho", "Putting a grant to the village is for a member who holds proposal.open");
     }
     const opened = await putMintRequestToVillage(requestDeps, {
       requestId: String(req.params.id ?? ""),
