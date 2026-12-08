@@ -27,6 +27,7 @@ import { ALIAS_WORDS, KIND_ALIAS_NAMES, KIND_WORDS, PROPOSAL_KINDS, PROPOSAL_LIM
 import { CONTENT_DOCUMENTS, vocabularySlotsLine } from "../../shared/contentDocuments";
 import { ACCEPT_PROPOSAL_WORDS, approvalCovers, FULL_ACCESS_WORDS } from "../../shared/agentFullAccess";
 import { readLeadApproval } from "../../shared/agentAdmin";
+import { refusalWords } from "./refuse";
 
 /** The connector's own door for accepting as the holder, full access only (server/routes/proposedChanges.ts). */
 export const ACCEPT_AS_HOLDER_PATH = "/api/admin/proposals/accept-as-holder";
@@ -143,7 +144,7 @@ export const PROPOSAL_TOOLS: readonly ToolDef[] = [
     routes: ["GET /api/admin/proposals/queue", "POST /api/admin/proposals/discard-mine"],
     async run(args, ctx) {
       const named = Array.isArray(args.ids) ? Array.from(new Set(args.ids.filter((x): x is string => typeof x === "string" && !!x.trim()).map((x) => x.trim().slice(0, 60)))).sort().slice(0, 100) : [];
-      if (!named.length) return { ok: false, error: "Name the changes to put aside: ids or codes, from read_proposal_queue." };
+      if (!named.length) return { ok: false, ...refusalWords("agent.nameChangesPutAsideIds", "Name the changes to put aside: ids or codes, from read_proposal_queue.") };
       // What would be put aside, read fresh at both calls, so the token covers exactly the changes the member saw.
       const q = await ctx.dispatch("GET", "/api/admin/proposals/queue?decided=100");
       if (q.status !== 200) return refusal("The queue could not be read", q);
@@ -168,7 +169,7 @@ export const PROPOSAL_TOOLS: readonly ToolDef[] = [
         return { id, code: typeof c?.code === "string" ? c.code : null, summary: typeof c?.summary === "string" ? c.summary : null, willPutAside: can };
       });
       const going = items.filter((i) => i.willPutAside);
-      if (!going.length) return { ok: false, error: "None of these is yours and waiting, so nothing would be put aside. A person puts aside the others on the review page.", detail: { items } };
+      if (!going.length) return { ok: false, ...refusalWords("agent.noneTheseYoursWaitingNothing", "None of these is yours and waiting, so nothing would be put aside. A person puts aside the others on the review page."), detail: { items } };
       const echo = { putAside: going.map((i) => ({ id: i.id, code: i.code, summary: i.summary })) };
       if (args.confirmToken === undefined) {
         const { token, expiresAt } = ctx.mintConfirm("discard_my_proposals", echo);
@@ -209,12 +210,12 @@ export const PROPOSAL_TOOLS: readonly ToolDef[] = [
     },
     routes: ["GET /api/admin/proposals/queue", `POST ${ACCEPT_AS_HOLDER_PATH}`],
     async run(args, ctx) {
-      if (!ctx.fullAccess || !(await ctx.fullAccess.on())) return { ok: false, error: `${FULL_ACCESS_WORDS.notOn} A person accepts on the review page, /admin/proposals.` };
+      if (!ctx.fullAccess || !(await ctx.fullAccess.on())) return { ok: false, ...refusalWords("agent.personAcceptsReviewPageAdmin", "{notOn} A person accepts on the review page, /admin/proposals.", { notOn: FULL_ACCESS_WORDS.notOn }) };
       const action = args.action === "accept" || args.action === "discard" ? args.action : null;
-      if (!action) return { ok: false, error: "action is accept or discard." };
+      if (!action) return { ok: false, ...refusalWords("agent.actionAcceptDiscard", "action is accept or discard.") };
       const batchArg = typeof args.batchId === "string" ? args.batchId.trim().slice(0, 60) : "";
       const named = Array.isArray(args.itemIds) ? Array.from(new Set(args.itemIds.filter((x): x is string => typeof x === "string" && !!x.trim()).map((x) => x.trim().slice(0, 60)))) : [];
-      if (!batchArg && !named.length) return { ok: false, error: "Name a batch (batchId, or its code such as B-66) or the changes (itemIds)." };
+      if (!batchArg && !named.length) return { ok: false, ...refusalWords("agent.nameBatchBatchidItsCode", "Name a batch (batchId, or its code such as B-66) or the changes (itemIds).") };
       // The queue, read fresh at both calls, so the token covers exactly the changes the person saw listed.
       const q = await ctx.dispatch("GET", "/api/admin/proposals/queue?decided=1");
       if (q.status !== 200) return refusal("The queue could not be read", q);

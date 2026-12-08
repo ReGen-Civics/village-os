@@ -14,6 +14,7 @@ import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
 import { recordEvent } from "../lib/events";
 import { readPairs, remapGoalLinks, type RemapSeason } from "../lib/goalLinkRemap";
+import { refuse } from "../lib/refuse";
 
 export type GoalLinkDeps = Pick<AppDeps, "isAdmin" | "adminActor" | "getPool"> & {
   seasonState(): { seasons?: RemapSeason[]; timezone?: string };
@@ -37,7 +38,7 @@ export function registerGoalLinkRemap(app: Express, deps: GoalLinkDeps): void {
       out = await remapGoalLinks(getPool(), { seasonId, seasons: state.seasons ?? [], timeZone: state.timezone ?? "UTC", pairs: read.pairs, dryRun });
     } catch (e) {
       console.error("[seasons] moving goal links failed:", (e as Error)?.message ?? e);
-      return res.status(500).json({ error: "Moving the goal links failed and nothing moved. Try again." });
+      return refuse(res, 500, "season.movingGoalLinksFailedNothing", "Moving the goal links failed and nothing moved. Try again.");
     }
     if (!out.ok) return res.status(out.status).json({ error: out.error, ...(out.field ? { fields: [out.field] } : {}) });
     if (!dryRun && out.moved > 0) {

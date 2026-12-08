@@ -54,7 +54,7 @@
  */
 import { APPLICANT_DOOR_PREFIXES, applicantDoorGuard, notTheTeam } from "../lib/applicantDoorGuard";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 import { isSmokeSubmission, SMOKE_HEADER } from "../lib/smokeTest";
 import crypto from "node:crypto";
 import type { Express, Request, Response } from "express";
@@ -1247,7 +1247,7 @@ confirmedAt: p.confirmedAt,
     if (sh !== undefined) {
       if (!sh || typeof sh !== "object") return res.status(400).json({ error: SELF_HOSTED_WORDS.notAddress });
       const wrote = await writeSelfHosted(getPool(), { url: sh.url, model: sh.model });
-      if (!wrote.ok) return res.status(400).json({ error: wrote.error });
+      if (!wrote.ok) return refuseWith(res, 400, wrote);
       // Never the address itself in the log: it can name the village's own hosting.
       console.info(`[voice-transcription] self-hosted address ${typeof sh.url === "string" && sh.url.trim() ? "set" : "cleared"}`);
     }

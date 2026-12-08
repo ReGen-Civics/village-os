@@ -56,6 +56,7 @@ import {
 } from "../lib/moonRecap";
 import * as store from "../repos/moonRecaps";
 import { exportMoonReviews, forgetMoonReviews } from "../repos/moonRecaps";
+import { refuseWith } from "../lib/refuse";
 
 /** The member's data export and the erasure sweep read these through this module. */
 export { exportMoonReviews, forgetMoonReviews };
@@ -332,7 +333,7 @@ export function register(app: Express, deps: Deps): void {
     const uid = await writer(req, res);
     if (!uid) return;
     const out = await replyToReward(getPool(), uid, req.body, { notify: deps.notify });
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     res.json(out.value);
   });
 

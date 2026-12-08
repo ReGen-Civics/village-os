@@ -19,6 +19,7 @@ import {
   seatingFacts,
   withdrawRenewal,
 } from "../repos/roleAccess";
+import { refusalWords } from "./refuse";
 
 export interface CarryOnCard {
   assignmentId: string;
@@ -57,13 +58,13 @@ export type FileResult = { ok: true } | { ok: false; status: number; error: stri
 /** The holder files "carry on" with next moon's contribution. Their own seating, inside the last week. */
 export async function fileCarryOn(pool: Pool, userId: string, assignmentId: string, contribution: string, now: Date, clock: CycleClock): Promise<FileResult> {
   const text = String(contribution ?? "").trim();
-  if (!text) return { ok: false, status: 400, error: "Say what you will contribute next moon." };
-  if (text.length > CONTRIBUTION_MAX) return { ok: false, status: 400, error: `At most ${CONTRIBUTION_MAX} characters.` };
+  if (!text) return { ok: false, status: 400, ...refusalWords("moon.sayWhatContributeNextMoon", "Say what you will contribute next moon.") };
+  if (text.length > CONTRIBUTION_MAX) return { ok: false, status: 400, ...refusalWords("moon.mostCharacters", "At most {CONTRIBUTION_MAX} characters.", { CONTRIBUTION_MAX }) };
   const cards = await carryOnCardsFor(pool, userId, now, clock);
   const card = cards.find((c) => c.assignmentId === assignmentId);
-  if (!card) return { ok: false, status: 409, error: "This role is not open for carrying on yet." };
+  if (!card) return { ok: false, status: 409, ...refusalWords("moon.roleNotOpenCarryingYet", "This role is not open for carrying on yet.") };
   const seat = await seatingFacts(pool, assignmentId);
-  if (!seat || !seat.termEndsAt || seat.userId !== userId) return { ok: false, status: 404, error: "No such role." };
+  if (!seat || !seat.termEndsAt || seat.userId !== userId) return { ok: false, status: 404, ...refusalWords("common.noSuchRole", "No such role.") };
   await fileRenewal(pool, { assignmentId, orgRoleId: seat.orgRoleId, userId, forTermEndsAt: seat.termEndsAt, contribution: text });
   return { ok: true };
 }

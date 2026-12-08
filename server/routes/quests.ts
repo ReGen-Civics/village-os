@@ -62,7 +62,7 @@ import type { Express } from "express";
 import fs from "fs";
 import path from "path";
 import type { AppDeps } from "../lib/appDeps";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 import type { LimitState } from "../repos/rateHits";
 import { stageIndex } from "../../shared/gameConfig";
 import { stageName } from "../lib/villagePaths";
@@ -291,7 +291,7 @@ export function register(app: Express, deps: Deps): void {
     // received it must not have the projection written onto the row.
     delete body.pay;
     if (!input.ok) {
-      res.status(400).json({ error: input.error });
+      refuseWith(res, 400, input);
       return null;
     }
     // Every quest carries a value from the moment it is created (Rye, 2026-10-21).

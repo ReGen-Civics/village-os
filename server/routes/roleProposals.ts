@@ -134,6 +134,7 @@ type Deps = CardDeps &
   };
 
 import { providePathFacts } from "../lib/pathFacts";
+import { refuse } from "../lib/refuse";
 
 const BASE = "/api/governance/role-proposals";
 const WINDOW_MS = 10 * 60 * 1000;
@@ -745,7 +746,7 @@ export function register(app: Express, deps: Deps): void {
     const p = await owned(req, res, user);
     if (!p) return;
     const audience = audienceFrom(req.body, p.shareAudience);
-    if (!audience) return res.status(400).json({ error: "Pick members or anyone.", field: "audience" });
+    if (!audience) return refuse(res, 400, "role.pickMembersAnyone", "Pick members or anyone.", undefined, { field: "audience" });
     if (p.shareToken) await store.setShare(getPool(), p.id, p.shareToken, audience);
     else await freshToken(p, audience);
     await shareOut(res, p);
@@ -758,7 +759,7 @@ export function register(app: Express, deps: Deps): void {
     const p = await owned(req, res, user);
     if (!p) return;
     const audience = audienceFrom(req.body, p.shareAudience);
-    if (!audience) return res.status(400).json({ error: "Pick members or anyone.", field: "audience" });
+    if (!audience) return refuse(res, 400, "role.pickMembersAnyone", "Pick members or anyone.", undefined, { field: "audience" });
     await freshToken(p, audience);
     await shareOut(res, p);
   });

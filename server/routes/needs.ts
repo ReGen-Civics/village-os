@@ -75,6 +75,7 @@ import {
   isNeedSubject,
   isNeedWeight,
 } from "../../shared/needs";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "isAdmin" | "authedUser" | "getPool">;
 
@@ -140,10 +141,10 @@ export function register(app: Express, deps: Deps): void {
     const body = req.body ?? {};
     const entries = Array.isArray(body) ? body : body.needs;
     if (!Array.isArray(entries)) {
-      return res.status(400).json({ error: "Send a `needs` array." });
+      return refuse(res, 400, "need.sendNeedsArray", "Send a `needs` array.");
     }
     if (entries.length > MAX_SCOPE_ENTRIES) {
-      return res.status(400).json({ error: `That is more than ${MAX_SCOPE_ENTRIES} needs in one save.` });
+      return refuse(res, 400, "need.moreThanNeedsOneSave", "That is more than {MAX_SCOPE_ENTRIES} needs in one save.", { MAX_SCOPE_ENTRIES });
     }
     const wanted: ScopeInput[] = [];
     for (const raw of entries) {
@@ -159,7 +160,7 @@ export function register(app: Express, deps: Deps): void {
         sortOrder: raw?.sortOrder === undefined ? undefined : Number(raw.sortOrder),
       };
       if (raw?.depthTarget !== undefined && !isNeedDepth(raw.depthTarget)) {
-        return res.status(400).json({ error: "A depth is one of Deprived, Unmet, Alive, Satisfied or Thriving." });
+        return refuse(res, 400, "need.depthOneDeprivedUnmetAlive", "A depth is one of Deprived, Unmet, Alive, Satisfied or Thriving.");
       }
       const problem = scopeProblem(entry);
       if (problem) return res.status(400).json({ error: problem });
@@ -194,10 +195,10 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/admin/needs/retire", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const needKey = String(req.body?.needKey ?? "").trim();
-    if (!needKey) return res.status(400).json({ error: "Name the need to retire." });
+    if (!needKey) return refuse(res, 400, "need.nameNeedRetire", "Name the need to retire.");
     const pool = getPool();
     const r = await retireNeed(pool, needKey);
-    if (!r.found) return res.status(404).json({ error: "This village has not taken on that need." });
+    if (!r.found) return refuse(res, 404, "need.villageNotTakenNeed", "This village has not taken on that need.");
     if (r.changed) {
       void recordEvent(pool, {
         kind: "needs",
@@ -216,10 +217,10 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const body = req.body ?? {};
     if (!isNeedSubject(body.subjectType)) {
-      return res.status(400).json({ error: "A link is onto a quest, a role, a sink, a stay, an event or a place." });
+      return refuse(res, 400, "need.linkOntoQuestRoleSink", "A link is onto a quest, a role, a sink, a stay, an event or a place.");
     }
     if (body.weight !== undefined && !isNeedWeight(body.weight)) {
-      return res.status(400).json({ error: "A weight is primary or partial." });
+      return refuse(res, 400, "need.weightPrimaryPartial", "A weight is primary or partial.");
     }
     const actor = await authedUser(req);
     const pool = getPool();
@@ -238,7 +239,7 @@ export function register(app: Express, deps: Deps): void {
   app.delete("/api/admin/needs/links/:id", async (req, res) => {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     const gone = await unlinkNeed(getPool(), req.params.id);
-    if (!gone) return res.status(404).json({ error: "No link with that id." });
+    if (!gone) return refuse(res, 404, "need.noLinkId", "No link with that id.");
     res.json({ success: true });
   });
 
@@ -346,9 +347,9 @@ export function registerMemberCard(app: Express, deps: MemberDeps): void {
     const me = await authedUser(req);
     if (!me) return res.status(401).json({ error: "auth_required" });
     const needKey = String(req.body?.needKey ?? req.query?.needKey ?? "").trim();
-    if (!needKey) return res.status(400).json({ error: "Name the need you are taking back." });
+    if (!needKey) return refuse(res, 400, "need.nameNeedTakingBack", "Name the need you are taking back.");
     const gone = await deleteMemberNeed(getPool(), me.id, needKey);
-    if (!gone) return res.status(404).json({ error: "You have no answer on that need this moon." });
+    if (!gone) return refuse(res, 404, "need.noAnswerNeedMoon", "You have no answer on that need this moon.");
     res.json({ success: true });
   });
 
