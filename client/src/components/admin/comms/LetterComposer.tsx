@@ -31,6 +31,8 @@ import {
   type PreviewAnswer,
 } from "./lettersApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg, plural } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
 
 // Drawn only for a person who may write to applicants, so its code loads only for them.
 const ApplicantAudience = lazy(() => import("./ApplicantAudience"));
@@ -71,8 +73,12 @@ function choiceOf(a: LetterAudience | null | undefined): AudienceChoice {
 }
 
 function namesLine(p: PreviewAnswer): string {
-  const more = p.count - p.names.length;
-  return `It goes to ${p.count} ${p.count === 1 ? "person" : "people"}: ${p.names.join(", ")}${more > 0 ? ` and ${more} more` : ""}.`;
+  const count = p.count;
+  const more = count - p.names.length;
+  const names = p.names.join(", ");
+  const head = i18n._(msg({ message: plural(count, { one: `It goes to # person: ${names}`, other: `It goes to # people: ${names}` }), context: "letter composer, preview: how many people the letter goes to, and who" }));
+  const tail = more > 0 ? ` ${i18n._(msg({ message: `and ${more} more`, context: "letter composer, preview: how many more people there are than names shown" }))}` : "";
+  return `${head}${tail}.`;
 }
 
 /**
@@ -135,6 +141,7 @@ export default function LetterComposer({
   const [preview, setPreview] = useState<PreviewAnswer | null>(null);
   const [sendKey, setSendKey] = useState("");
   const [when, setWhen] = useState("");
+  const leftOut = preview?.leftOut ?? 0;
 
   /** Any change throws the preview and its confirmation away. */
   const edit = <T,>(set: (v: T) => void) => (v: T) => {
@@ -153,8 +160,8 @@ export default function LetterComposer({
           : pick === "people"
             ? t({ message: "Choose at least one person from the proposals.", context: "LetterComposer: a problem" })
             : kind === "path"
-              ? "Choose a path."
-              : "Choose a gathering.",
+              ? t({ message: "Choose a path.", context: "letter composer, a problem: no path chosen" })
+              : t({ message: "Choose a gathering.", context: "letter composer, a problem: no gathering chosen" }),
       ]);
       return null;
     }
@@ -181,7 +188,7 @@ export default function LetterComposer({
 
   const onSave = () =>
     run(async () => {
-      if (await save()) onDone("Saved.", true);
+      if (await save()) onDone(t({ message: "Saved.", context: "letter composer, note after saving the draft" }), true);
     });
 
   const onPreview = () =>
@@ -202,10 +209,10 @@ export default function LetterComposer({
       if (!answer.ok) return setNote(answer.error);
       setNote(
         answer.body.status === "sent"
-          ? `Sent to ${answer.body.sentTo}.`
+          ? t({ message: `Sent to ${answer.body.sentTo}.`, context: "letter composer, a test letter was sent to this address" })
           : answer.body.reason === "no_api_key" || answer.body.reason === "no_sender"
-            ? "Not sent. Finish the setup in Comms Settings first."
-            : "Not sent. Sent mail has the details.",
+            ? t({ message: "Not sent. Finish the setup in Comms Settings first.", context: "letter composer, a test letter was not sent: sending is not set up" })
+            : t({ message: "Not sent. Sent mail has the details.", context: "letter composer, a test letter was not sent: see Sent mail" }),
       );
     });
 
@@ -213,16 +220,23 @@ export default function LetterComposer({
     run(async () => {
       if (!id || !preview?.confirmToken) return;
       const scheduledFor = schedule ? localToIso(when) : null;
-      if (schedule && !scheduledFor) return setNote("Pick a date and time to send it.");
+      if (schedule && !scheduledFor) return setNote(t({ message: "Pick a date and time to send it.", context: "letter composer, scheduling without a time" }));
       const answer = await sendLetter(password, id, { confirmToken: preview.confirmToken, idempotencyKey: sendKey, scheduledFor });
       if (!answer.ok) return setNote(answer.error);
       const b = answer.body;
-      if (b.state === "scheduled") return onDone(`Scheduled for ${momentLabel(b.scheduledFor)}.`, false);
+      if (b.state === "scheduled") {
+        const moment = momentLabel(b.scheduledFor);
+        return onDone(t({ message: `Scheduled for ${moment}.`, context: "letter composer, note after scheduling a letter" }), false);
+      }
       const counts = b.counts;
+      const posted = counts?.posted ?? 0;
+      const skippedCount = counts?.skipped ?? 0;
       onDone(
         b.duplicate
-          ? "This letter already went. History has its numbers."
-          : `Sent. ${counts?.posted ?? 0} handed to the post office${counts?.skipped ? `, ${counts.skipped} skipped` : ""}.`,
+          ? t({ message: "This letter already went. History has its numbers.", context: "letter composer, note after sending a letter that already went" })
+          : skippedCount
+            ? t({ message: `Sent. ${posted} handed to the post office, ${skippedCount} skipped.`, context: "letter composer, note after sending: how many were handed over and how many skipped" })
+            : t({ message: `Sent. ${posted} handed to the post office.`, context: "letter composer, note after sending: how many were handed over" }),
         false,
       );
     });
@@ -231,11 +245,11 @@ export default function LetterComposer({
     <div className="space-y-4 rounded-lg border border-gray-200 bg-white p-4">
       <div className="grid gap-3">
         <label className="text-sm font-medium text-gray-900">
-          Subject
+          <Trans context="letter composer, label of the subject field">Subject</Trans>
           <input value={subject} maxLength={LETTER_LIMITS.subject} onChange={(e) => edit(setSubject)(e.target.value)} className={`${field} mt-1`} />
         </label>
         <label className="text-sm font-medium text-gray-900">
-          Preview line <span className="font-normal text-gray-500"><Trans context="LetterComposer, span">(optional, shown beside the subject in an inbox)</Trans></span>
+          <Trans context="letter composer, label of the preview line field">Preview line</Trans>{" "}<span className="font-normal text-gray-500"><Trans context="LetterComposer, span">(optional, shown beside the subject in an inbox)</Trans></span>
           <input value={preheader} maxLength={LETTER_LIMITS.preheader} onChange={(e) => edit(setPreheader)(e.target.value)} className={`${field} mt-1`} />
         </label>
         <fieldset className="text-sm text-gray-900">
@@ -243,10 +257,10 @@ export default function LetterComposer({
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <select aria-label={t({ message: "Audience", context: "LetterComposer, aria-label" })} value={kind} disabled={applicantsLocked} onChange={(e) => edit(setKind)(e.target.value as AudienceChoice)} className={field + " sm:w-auto"}>
               <optgroup label={t({ message: "The village's address book", context: "LetterComposer: audience group" })}>
-                <option value="members">Members who said yes to letters</option>
-                <option value="everyone">Everyone who said yes to letters</option>
-                <option value="path">People on a path</option>
-                <option value="gathering">People who came to a gathering</option>
+                <option value="members">{t({ message: "Members who said yes to letters", context: "letter composer, audience: members who said yes" })}</option>
+                <option value="everyone">{t({ message: "Everyone who said yes to letters", context: "letter composer, audience: everyone who said yes" })}</option>
+                <option value="path">{t({ message: "People on a path", context: "letter composer, audience: people on a path" })}</option>
+                <option value="gathering">{t({ message: "People who came to a gathering", context: "letter composer, audience: people who came to a gathering" })}</option>
               </optgroup>
               {(applicants || applicantsLocked) && (
                 <optgroup label={t({ message: "People who proposed for a role", context: "LetterComposer: audience group" })}>
@@ -293,7 +307,7 @@ export default function LetterComposer({
           <p className="mt-1 text-xs text-gray-500"><Trans context="LetterComposer, p">Letters reach only people who said yes to them. The preview says how many that is.</Trans></p>
         </fieldset>
         <label className="text-sm font-medium text-gray-900">
-          The letter
+          <Trans context="letter composer, label of the letter's body field">The letter</Trans>
           <textarea value={bodyMd} rows={12} onChange={(e) => edit(setBodyMd)(e.target.value)} className={`${field} mt-1 font-mono`} />
           <span className="mt-1 block text-xs font-normal text-gray-500">
             <Trans context="LetterComposer, span">Markdown: **bold**, _italic_, [a link](https://example.org), and a blank line between paragraphs. It is set inside the
@@ -328,9 +342,8 @@ export default function LetterComposer({
           {preview.count === 0 ? <NobodySaidYes /> : <p className="text-sm font-medium text-gray-900">{namesLine(preview)}</p>}
           {preview.leftOut > 0 && (
             <p className="text-sm text-gray-600">
-              <Trans context="LetterComposer, p">{preview.leftOut} more in this group {preview.leftOut === 1 ? "is" : "are"} left out: no yes to letters, a pause, or an
-              address that stopped taking email.
-            </Trans></p>
+              {t({ message: plural(leftOut, { one: "# more in this group is left out: no yes to letters, a pause, or an address that stopped taking email.", other: "# more in this group are left out: no yes to letters, a pause, or an address that stopped taking email." }), context: "letter composer, preview: how many in the group are left out, and why" })}
+            </p>
           )}
           {(preview.stopped ?? 0) > 0 && (
             <p className="text-sm text-muted-foreground" data-preview-stopped>
