@@ -1,0 +1,29 @@
+# needs-native-review: usage credits, a token that expires (credits lane), 8 Dec 2026
+#: client/src/components/admin/TokensTab.tsx
+msgctxt "tokens tab, toast after setting a token to expire"
+msgid "{tokName} now expires at the end of each month for the person given it. A venture's balance never expires"
+msgstr "{tokName} ahora vence al final de cada mes para la persona que lo recibió. El saldo de un emprendimiento nunca vence"
+
+# needs-native-review: usage credits, a token that expires (credits lane), 8 Dec 2026
+#: client/src/components/admin/TokensTab.tsx
+msgctxt "tokens tab, toast after clearing a token's expiry"
+msgid "{tokName} no longer expires"
+msgstr "{tokName} ya no vence"
+
+# needs-native-review: usage credits, a token that expires (credits lane), 8 Dec 2026
+#: client/src/components/admin/TokensTab.tsx
+msgctxt "tokens tab, expiry switch failed"
+msgid "Could not change whether it expires"
+msgstr "No se pudo cambiar si vence"
+
+# needs-native-review: usage credits, a token that expires (credits lane), 8 Dec 2026
+#: client/src/components/admin/TokensTab.tsx
+msgctxt "TokensTab, expiry switch on"
+msgid "Expires each month"
+msgstr "Vence cada mes"
+
+# needs-native-review: usage credits, a token that expires (credits lane), 8 Dec 2026
+#: client/src/components/admin/TokensTab.tsx
+msgctxt "TokensTab, expiry switch off"
+msgid "Never expires"
+msgstr "Nunca vence"

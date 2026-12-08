@@ -549,6 +549,17 @@ export const VARIABLES: VariableDef[] = [
     default: "false",
   },
   {
+    // 0465, credits lane: usage credits expire at a month's end for the person first given them
+    // (server/lib/usageCredits.ts). Ships off; whether expiry runs by itself is the lead's question 4.
+    key: "ledger.usage_expiry_on",
+    category: "Ledger",
+    label: "Credits marked to expire do expire at month end",
+    description:
+      "When on, at the start of each month in the village's timezone, whatever a member still holds of a token marked \"Expires each month\" in Admin, Tokens moves out of their account and is gone. Only what they held when the month ended is taken. A venture's balance never expires, and a member with a departure open is left for the departure to settle. Off, those credits do not expire. Tokens not marked to expire are never touched.",
+    type: "boolean",
+    default: "false",
+  },
+  {
     key: "ledger.org_service_routing",
     category: "Ledger",
     label: "A venture keeps the seat fees for its own gatherings",

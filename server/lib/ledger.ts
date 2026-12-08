@@ -53,6 +53,7 @@ import {
   reversalMirrorRows,
 } from "../repos/tokenLedger";
 import { refusalWords } from "./refuse";
+import { USAGE_EXPIRED, USAGE_EXPIRY_SOURCE, parseExpiryPolicy, type ExpiryPolicy } from "../../shared/usageCredits";
 
 export type TokenType = string;
 
@@ -82,6 +83,11 @@ export interface TokenDef {
   active: boolean;
   /** Standing-example token: display-only, retires on the first real one. */
   isExample?: boolean;
+  /**
+   * When balances of this token expire (credits lane, prototype). null is never, which is every token before
+   * usage credits. See shared/usageCredits.ts for why only member accounts' balances are ever read.
+   */
+  expiryPolicy?: ExpiryPolicy | null;
 }
 
 /** The default recognition token. The others are read from chain. */
@@ -110,7 +116,7 @@ const registry = new Map<string, TokenDef>();
  */
 export async function loadTokenRegistry(pool: Pool): Promise<void> {
   const [rows] = await pool.query<RowDataPacket[]>(
-    "SELECT slug, name, description, kind, governance, transferable, decimals, active, is_example FROM tokens",
+    "SELECT slug, name, description, kind, governance, transferable, decimals, active, is_example, expiry_policy FROM tokens",
   );
   registry.clear();
   for (const r of rows) {
@@ -124,6 +130,7 @@ export async function loadTokenRegistry(pool: Pool): Promise<void> {
       decimals: Number(r.decimals ?? 0),
       active: !!r.active,
       isExample: Number(r.is_example ?? 0) === 1,
+      expiryPolicy: parseExpiryPolicy(r.expiry_policy),
     });
   }
 }
@@ -1839,6 +1846,38 @@ export async function checkLedgerInvariants(pool: Pool): Promise<InvariantReport
     problems.push(
       `${r.kind} token "${r.slug}" is marked transferable: only credit tokens are ever sent between members`,
     );
+  }
+
+  /*
+   * USAGE CREDITS (credits lane, prototype; shared/usageCredits.ts). Three ADDED checks, none relaxed:
+   *
+   *  B1. A token that expires is never marked transferable. Member-to-member sending is the one move that would
+   *      put a usage credit with somebody other than its first holder, and the expiry reads member accounts on
+   *      the promise that nobody else's credits are in them.
+   *  B2. No ledger row moves an expiring token from one member account to another, however it got written.
+   *  B3. The expiry sink only ever receives, and only from the expiry itself.
+   */
+  const [expiringSendable] = await pool.query<RowDataPacket[]>(
+    "SELECT slug FROM tokens WHERE expiry_policy IS NOT NULL AND transferable = 1",
+  );
+  for (const r of expiringSendable) {
+    problems.push(`token "${r.slug}" expires and is marked transferable: usage credits are never sent member to member`);
+  }
+  const [expiringP2p] = await pool.query<RowDataPacket[]>(
+    "SELECT l.token_type, COUNT(*) n FROM token_ledger l JOIN tokens t ON t.slug = l.token_type " +
+      "JOIN ledger_accounts f ON f.id = l.from_account JOIN ledger_accounts d ON d.id = l.to_account " +
+      "WHERE t.expiry_policy IS NOT NULL AND f.kind = 'member' AND d.kind = 'member' GROUP BY l.token_type",
+  );
+  for (const r of expiringP2p) {
+    problems.push(`expiring token "${r.token_type}" has ${r.n} member-to-member row(s): a usage credit stays with its first holder`);
+  }
+  const [sinkMisuse] = await pool.query<RowDataPacket[]>(
+    "SELECT COUNT(*) n FROM token_ledger WHERE from_account = ? OR (to_account = ? AND CAST(source AS BINARY) <> ?)",
+    [USAGE_EXPIRED, USAGE_EXPIRED, USAGE_EXPIRY_SOURCE],
+  );
+  const sinkRows = Number(sinkMisuse[0]?.n ?? 0);
+  if (sinkRows > 0) {
+    problems.push(`${USAGE_EXPIRED} has ${sinkRows} row(s) that are not expiries: it only ever receives, and only from ${USAGE_EXPIRY_SOURCE}`);
   }
 
   const [hypha] = await pool.query<RowDataPacket[]>(
