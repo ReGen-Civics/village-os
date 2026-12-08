@@ -25,7 +25,8 @@ import { refusalWords, refuse, refuseWith } from "./refuse";
  *
  * The first describe proves the verifier can go red (a changed status, a dropped field, a changed sentence, swapped values, a
  * handed-on refusal of another variable, an unknown import). The second runs it over `git diff` of this branch against the merge
- * base with origin/main: it is skipped where origin/main is not available (a shallow checkout) and always runs in a lane's worktree.
+ * base with origin/main: it is skipped where origin/main is not available (a shallow checkout), and it runs only on a rewrite branch
+ * (REFUSE_VERIFY=1 in a lane's worktree, or a pull request from a wt/i18n-* branch in CI). Everywhere else it is skipped.
  */
 
 // --- the evaluation: free names are stand-ins that print as their path -------------------------------------------------
@@ -655,34 +656,12 @@ function baseRef(): string | null {
 }
 
 const base = baseRef();
+// This half checks a translation lane's own rewrite against main, so it runs only on such a branch: with REFUSE_VERIFY=1 in a
+// lane's worktree, or in CI on a pull request from a wt/i18n-* branch. On main the diff is empty (the control has nothing to
+// mutate), and on any other branch an ordinary new refusal is not a rewrite, so it must not judge them (main went red on this, 8 Dec 2026).
+const onRewriteBranch = process.env.REFUSE_VERIFY === "1" || /^wt\/i18n-/.test(process.env.GITHUB_HEAD_REF ?? "");
 
-/**
- * Whether this branch wrote a refusal rewrite at all: a line in a changed server file (tests aside) that calls `refuse(res, N, "code", ...)`,
- * `refusalWords(...)` or `refuseWith(...)` and that the merge base does not have. The verifier below is strict on purpose (any unit that is
- * not one of the four rewrites fails the file, so a hand edit cannot hide inside a codemod batch). That strictness belongs to a branch that
- * rewrites refusals. Once the 2b batch landed on main, every other branch (and main itself, whose diff against its own merge base is
- * empty) met it too: an ordinary hand edit to a file that names a helper failed the first test, and the CONTROL found no rewritten route
- * to mutate. A branch that wrote no rewrite has none to verify, so the block is skipped there and says why; a codemod batch still runs it
- * whole. The first describe above (the verifier going red on purpose) runs on every branch.
- */
-function branchRewritesRefusals(): boolean {
-  if (!base) return false;
-  const files = git("diff", "--name-only", "--diff-filter=M", base, "HEAD", "--", "server")
-    .split("\n")
-    .filter((f) => /\.ts$/.test(f) && !/\.(test|spec)\.ts$/.test(f) && f !== "server/lib/refuse.ts");
-  const REWRITE = /refuse\(res, \d{3}, "[^"]+", |refusalWords\(|refuseWith\(/;
-  for (const f of files) {
-    const text = fs.readFileSync(path.join(ROOT, f), "utf8");
-    if (!REWRITE.test(text)) continue;
-    const was = new Set(git("show", `${base}:${f}`).split("\n").map((l) => l.trim()));
-    if (text.split("\n").some((l) => REWRITE.test(l) && !was.has(l.trim()))) return true;
-  }
-  return false;
-}
-const rewrote = branchRewritesRefusals();
-if (base && !rewrote) console.log(`refuse-rewrite verifier: this branch wrote no refusal rewrite against ${base.slice(0, 9)}; nothing to verify`);
-
-describe.skipIf(!base || !rewrote)("every refusal this branch rewrote keeps its status and its other fields (git diff against origin/main)", () => {
+describe.skipIf(!base || !onRewriteBranch)("every refusal this branch rewrote keeps its status and its other fields (git diff against origin/main)", () => {
   it("is faithful in each changed server file", async () => {
     const changed = git("diff", "--name-only", "--diff-filter=M", base as string, "HEAD", "--", "server")
       .split("\n")
