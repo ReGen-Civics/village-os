@@ -217,6 +217,20 @@ describe("the room's card in the agenda stage", () => {
     await waitFor(() => expect(log).toEqual([{ door: "settleLibrary", args: [41, { as: "resolved", answer: "Consented as written" }] }]));
   });
 
+  // QA, 8 Dec 2026: the server lets only somebody who has joined the room settle an item ("Join the room first."), and
+  // the list's `canSettle` does not ask whether they joined. An admin or the person who brought it, looking in without
+  // joining, was offered Resolve and Dismiss, and the press ended in a refusal.
+  it("offers Resolve and Dismiss only to somebody who has joined the room, as it offers Add", async () => {
+    offered = [card({ id: 43, title: "Village potluck date", canSettle: true, mine: true })];
+    const view = makeView({ me: { userId: 4, joined: false, facilitates: false, secretary: false, admin: true } });
+    render(<RoomBrought view={view} actions={doors()} />);
+    const section = await screen.findByRole("region", { name: broughtFor("Water") });
+    const row = within(section).getByText("Village potluck date").closest("li")!;
+    expect(within(section).getByText(ROOM_COPY.joinFirst)).toBeInTheDocument();
+    expect(within(row).queryByRole("button", { name: LIBRARY_COPY.resolve })).toBeNull();
+    expect(within(row).queryByRole("button", { name: LIBRARY_COPY.dismiss })).toBeNull();
+  });
+
   // Seen in the 1440 screenshot (8 Dec 2026): an item with no other circles drew a bare "0" under its title.
   it("draws no stray number for an item with no other circles and no date", async () => {
     offered = [card({ id: 71, title: "Water tank repair budget", alsoCircles: [], neededBy: null })];
