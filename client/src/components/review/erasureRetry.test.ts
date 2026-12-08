@@ -6,6 +6,7 @@
  * the page stays under its line ratchet.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { i18n } from "@lingui/core";
 
 const said: Array<[string, string]> = [];
 vi.mock("sonner", () => ({
@@ -16,6 +17,9 @@ vi.mock("sonner", () => ({
 }));
 
 import { announceErasureRetry } from "./erasureRetry";
+
+i18n.load("en", {});
+i18n.activate("en");
 
 beforeEach(() => {
   said.length = 0;

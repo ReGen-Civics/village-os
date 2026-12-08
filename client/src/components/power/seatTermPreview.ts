@@ -21,6 +21,8 @@
  *
  * Pure. The caller hands in the season payload and the clock.
  */
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { civilDateKey } from "@shared/lunar";
 import { resolveSeatTerm, type CalendarSeason, type SeatCalendar } from "@shared/seatTerms";
 
@@ -68,7 +70,9 @@ export function previewSeatTerm(
   if (!t.ok) return { state: "refused", code: t.code, error: t.error };
   return {
     state: "ok",
-    line: t.followsSeason ? `Ends with the season on ${t.endsOn}.` : `Ends on ${t.endsOn}.`,
+    line: t.followsSeason
+      ? i18n._(msg({ message: `Ends with the season on ${t.endsOn}.`, context: "role term preview, the term ends with the season" }))
+      : i18n._(msg({ message: `Ends on ${t.endsOn}.`, context: "role term preview, the term ends on a date" })),
     endsOn: t.endsOn,
     followsSeason: t.followsSeason,
     caution: t.caution,

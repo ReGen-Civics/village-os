@@ -34,6 +34,8 @@ import QuestRootsEditor from "./QuestRootsEditor";
 import QuestStepNeedsEditor from "./QuestStepNeedsEditor";
 import QuestSafetyEditor from "@/components/admin/QuestSafetyEditor";
 
+const DIFFICULTIES = ["Beginner", "Intermediate", "Advanced"]; // i18n-ok: the stored values ringFor compares exactly, not words shown
+
 export default function QuestsTab({ password }: { password: string }) {
   const { t } = useLingui();
   const [quests, setQuests] = useState<any[]>([]);
@@ -91,11 +93,11 @@ export default function QuestsTab({ password }: { password: string }) {
       });
       if (!res.ok) {
         const b = await res.json().catch(() => null);
-        throw new Error(b?.error || "That did not work");
+        throw new Error(b?.error || t({ message: "That did not work", context: "admin quests, error toast when a save fails" }));
       }
       return await res.json();
     } catch (e: any) {
-      toast.error(e?.message || "That did not work");
+      toast.error(e?.message || t({ message: "That did not work", context: "admin quests, error toast when a save fails" }));
       return null;
     }
   };
@@ -116,17 +118,17 @@ export default function QuestsTab({ password }: { password: string }) {
         <h3 className="font-semibold text-foreground mb-3"><Trans context="QuestsTab, h3">Post a quest</Trans></h3>
         {fromProfile && <p className="text-xs text-muted-foreground mb-3"><Trans context="QuestsTab, p">From your ReGen Civics profile{fromProfile.needLabel ? `, a quest that grows ${fromProfile.needLabel}` : ""}. Nothing is posted until you press Post quest. Add what it asks for, and a reward if you want one.</Trans></p>}
         <div className="grid sm:grid-cols-4 gap-2 items-end">
-          <label className="text-xs text-muted-foreground">Title
+          <label className="text-xs text-muted-foreground"><Trans context="admin quests, field label">Title</Trans>
             <input value={adding.title} onChange={(e) => setAdding({ ...adding, title: e.target.value })} className={`${inputCls} w-full mt-1`} />
           </label>
-          <label className="text-xs text-muted-foreground">What it asks for
+          <label className="text-xs text-muted-foreground"><Trans context="admin quests, field label">What it asks for</Trans>
             <input value={adding.description} onChange={(e) => setAdding({ ...adding, description: e.target.value })} className={`${inputCls} w-full mt-1`} />
           </label>
           {/* The state carried a circle from the day this form shipped and no
               field was ever bound to it, so every admin-posted quest landed
               with an empty circle: filtered off every chip on the board, and
               unplaceable on the map. */}
-          <label className="text-xs text-muted-foreground">Circle
+          <label className="text-xs text-muted-foreground"><Trans context="admin quests, field label">Circle</Trans>
             <input value={adding.circle} onChange={(e) => setAdding({ ...adding, circle: e.target.value })}
               list="quest-circles" placeholder={t({ message: "Which circle?", context: "QuestsTab, placeholder" })} className={`${inputCls} w-full mt-1`} />
             <datalist id="quest-circles">
@@ -135,7 +137,7 @@ export default function QuestsTab({ password }: { password: string }) {
           </label>
           <button
             onClick={async () => {
-              if (!adding.title.trim()) return toast.error("Give it a title");
+              if (!adding.title.trim()) return toast.error(t({ message: "Give it a title", context: "admin quests, error when posting without a title" }));
               const pay = draftToBody(addingPay, offered ?? [], currency, { required: true });
               if (!pay.ok) return toast.error(pay.error);
               const d = await call("/admin/quests", { ...adding, valueMinor: pay.valueMinor, valueTokens: pay.valueTokens, cashMinor: pay.cashMinor });
@@ -148,7 +150,7 @@ export default function QuestsTab({ password }: { password: string }) {
                   const set = await call(`/quests/${encodeURIComponent(d.id)}/pay`, { work: engineUse.work, set: { totalMinor: engineUse.totalMinor } }, "PUT");
                   if (set?.state === "set") toast.success(t({ message: "Posted, priced by the village's rule", context: "quest editor" }));
                   else toast.success(t({ message: "Posted. The price was not recorded beside the rule, so set it on the pricing desk.", context: "quest editor" }));
-                } else toast.success("Posted");
+                } else toast.success(t({ message: "Posted", context: "admin quests, toast after posting a quest" }));
                 setEngineUse(null);
                 setAdding({ title: "", description: "", circle: "" });
                 setAddingPay(options ? draftFrom(null, options.quest, options.currency) : { value: "", tokens: {} });
@@ -179,11 +181,11 @@ export default function QuestsTab({ password }: { password: string }) {
           <button
             type="button"
             onClick={async () => {
-              if (!window.confirm("Clear the starter quests you have not kept? They are removed for good.")) return;
+              if (!window.confirm(t({ message: "Clear the starter quests you have not kept? They are removed for good.", context: "admin quests, confirm clearing the starters" }))) return;
               const r = await call("/admin/modules/quests/examples/clear");
               if (r) {
                 forgetExamplesCache("quests", { confirmed: true });
-                toast.success("Starters cleared");
+                toast.success(t({ message: "Starters cleared", context: "admin quests, toast after clearing the starters" }));
                 load();
               }
             }}
@@ -246,6 +248,7 @@ export default function QuestsTab({ password }: { password: string }) {
               commitmentText: typeof q.commitmentPct === "number" ? String(q.commitmentPct) : "",
             };
             const d = draft[q.id] ?? base;
+            const status = d.status ?? "Open"; // i18n-ok: the stored status value the server compares, not words shown
             // The dirty check projects every editable field, story layer
             // included, so a change buried in a collapsed section still
             // lights the Save button.
@@ -274,20 +277,20 @@ export default function QuestsTab({ password }: { password: string }) {
                   <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
                 </summary>
                 <div className="mt-3 grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
-                  <label className="text-xs text-muted-foreground">Title
+                  <label className="text-xs text-muted-foreground"><Trans context="admin quests, field label">Title</Trans>
                     <input value={d.title ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, title: e.target.value } })} className={`${inputCls} w-full mt-1`} />
                   </label>
-                  <label className="text-xs text-muted-foreground">What it asks for
+                  <label className="text-xs text-muted-foreground"><Trans context="admin quests, field label">What it asks for</Trans>
                     <input value={d.description ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, description: e.target.value } })} className={`${inputCls} w-full mt-1`} />
                   </label>
-                  <label className="text-xs text-muted-foreground">Circle
+                  <label className="text-xs text-muted-foreground"><Trans context="admin quests, field label">Circle</Trans>
                     <input value={d.circle ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, circle: e.target.value } })}
                       list="quest-circles" className={`${inputCls} w-full mt-1`} />
                   </label>
-                  <label className="text-xs text-muted-foreground">Status
-                    <select value={d.status ?? "Open"} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, status: e.target.value } })} className={`${inputCls} w-full mt-1`}>
-                      <option value="Open">Open</option>
-                      <option value="Closed">Closed</option>
+                  <label className="text-xs text-muted-foreground"><Trans context="admin quests, field label">Status</Trans>
+                    <select value={status} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, status: e.target.value } })} className={`${inputCls} w-full mt-1`}>
+                      <option value="Open"><Trans context="admin quests, status option">Open</Trans></option>
+                      <option value="Closed"><Trans context="admin quests, status option">Closed</Trans></option>
                     </select>
                   </label>
                 </div>
@@ -322,7 +325,7 @@ export default function QuestsTab({ password }: { password: string }) {
                         so every admin-posted quest kept whatever the seed left
                         behind. Difficulty is the load-bearing one: ringFor
                         reads it to place the quest on the board. */}
-                    <label className="text-xs text-muted-foreground">Difficulty
+                    <label className="text-xs text-muted-foreground"><Trans context="admin quests, field label">Difficulty</Trans>
                       {/* A select, because the three words are a vocabulary
                           the board reads: QuestCard colours by them,
                           the Quests filter chips match on them exactly, and
@@ -331,52 +334,52 @@ export default function QuestsTab({ password }: { password: string }) {
                           and move the quest out of Start here with nothing
                           said. */}
                       <select value={d.difficulty ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, difficulty: e.target.value } })} className={`${inputCls} w-full mt-1`}>
-                        <option value="">Not set</option>
-                        <option value="Beginner">Beginner</option>
-                        <option value="Intermediate">Intermediate</option>
-                        <option value="Advanced">Advanced</option>
+                        <option value=""><Trans context="admin quests, difficulty option">Not set</Trans></option>
+                        <option value="Beginner"><Trans context="admin quests, difficulty option">Beginner</Trans></option>
+                        <option value="Intermediate"><Trans context="admin quests, difficulty option">Intermediate</Trans></option>
+                        <option value="Advanced"><Trans context="admin quests, difficulty option">Advanced</Trans></option>
                         {/* A stored value outside the three shows itself. A
                             select whose value matches no option renders blank,
                             which would read as "Not set" over a row that holds
                             something, and the founder would save the blank
                             believing they changed nothing. */}
-                        {d.difficulty && !["Beginner", "Intermediate", "Advanced"].includes(d.difficulty) && (
-                          <option value={d.difficulty}>{d.difficulty} (not one of the three)</option>
+                        {d.difficulty && !DIFFICULTIES.includes(d.difficulty) && (
+                          <option value={d.difficulty}><Trans context="admin quests, difficulty option for a stored value outside the three">{d.difficulty} (not one of the three)</Trans></option>
                         )}
                       </select>
                     </label>
-                    <label className="text-xs text-muted-foreground">Time it takes
+                    <label className="text-xs text-muted-foreground"><Trans context="admin quests, field label">Time it takes</Trans>
                       <input value={d.duration ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, duration: e.target.value } })} placeholder={t({ message: "90 minutes, Two mornings, Flexible", context: "QuestsTab, placeholder" })} className={`${inputCls} w-full mt-1`} />
                     </label>
                     {/* 0383: how much of a person it asks, 1 to 100. The Open work board sizes and orders by it. Nothing that pays reads it. */}
                     <label className="text-xs text-muted-foreground"><Trans context="admin quests: the percent of a person a quest asks">Commitment it asks (%)</Trans>
                       <input type="number" inputMode="numeric" min={1} max={100} step={5} value={d.commitmentText ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, commitmentText: e.target.value } })} placeholder={t({ message: "1 to 100", context: "admin quests: the commitment field placeholder" })} className={`${inputCls} w-full mt-1`} data-quest-commitment-pct={q.id} />
                     </label>
-                    <label className="text-xs text-muted-foreground">Subtitle
+                    <label className="text-xs text-muted-foreground"><Trans context="admin quests, field label">Subtitle</Trans>
                       <input value={d.subtitle ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, subtitle: e.target.value } })} className={`${inputCls} w-full mt-1`} />
                     </label>
-                    <label className="text-xs text-muted-foreground">First step
+                    <label className="text-xs text-muted-foreground"><Trans context="admin quests, field label">First step</Trans>
                       <input value={d.firstStep ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, firstStep: e.target.value } })} className={`${inputCls} w-full mt-1`} />
                     </label>
-                    <label className="text-xs text-muted-foreground sm:col-span-2">Why it matters
+                    <label className="text-xs text-muted-foreground sm:col-span-2"><Trans context="admin quests, field label">Why it matters</Trans>
                       <textarea value={d.story ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, story: e.target.value } })} rows={3} className={`${inputCls} w-full mt-1 resize-y`} />
                     </label>
                     {/* A textarea, because the quest page prints this as a
                         pull quote under Why it matters and the seeded ones run
                         to two full sentences. */}
-                    <label className="text-xs text-muted-foreground sm:col-span-2">What changes because of it
+                    <label className="text-xs text-muted-foreground sm:col-span-2"><Trans context="admin quests, field label">What changes because of it</Trans>
                       <textarea value={d.impact ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, impact: e.target.value } })} rows={2} className={`${inputCls} w-full mt-1 resize-y`} />
                     </label>
-                    <label className="text-xs text-muted-foreground">Steps, one per line
+                    <label className="text-xs text-muted-foreground"><Trans context="admin quests, field label">Steps, one per line</Trans>
                       <textarea value={d.stepsText ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, stepsText: e.target.value } })} rows={4} className={`${inputCls} w-full mt-1 resize-y`} />
                     </label>
-                    <label className="text-xs text-muted-foreground">Tips, one per line
+                    <label className="text-xs text-muted-foreground"><Trans context="admin quests, field label">Tips, one per line</Trans>
                       <textarea value={d.tipsText ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, tipsText: e.target.value } })} rows={4} className={`${inputCls} w-full mt-1 resize-y`} />
                     </label>
-                    <label className="text-xs text-muted-foreground">What they'll share
+                    <label className="text-xs text-muted-foreground"><Trans context="admin quests, field label">What they'll share</Trans>
                       <input value={d.deliverable ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, deliverable: e.target.value } })} className={`${inputCls} w-full mt-1`} />
                     </label>
-                    <label className="text-xs text-muted-foreground">Poster path
+                    <label className="text-xs text-muted-foreground"><Trans context="admin quests, field label">Poster path</Trans>
                       <input value={d.imageUrl ?? ""} onChange={(e) => setDraft({ ...draft, [q.id]: { ...d, imageUrl: e.target.value } })} placeholder={t({ message: "/api/uploads/quest-01.webp", context: "QuestsTab, placeholder" })} className={`${inputCls} w-full mt-1`} />
                     </label>
                   </div>
@@ -454,7 +457,7 @@ export default function QuestsTab({ password }: { password: string }) {
                         });
                         if (r) {
                           if (!r.startersLeft) forgetExamplesCache("quests", { confirmed: true });
-                          toast.success("Kept. It is a real quest now");
+                          toast.success(t({ message: "Kept. It is a real quest now", context: "admin quests, toast after keeping a starter" }));
                           setDraft({ ...draft, [q.id]: undefined });
                           load();
                         }
@@ -481,7 +484,7 @@ export default function QuestsTab({ password }: { password: string }) {
                         difficulty: d.difficulty ?? "", duration: d.duration ?? "", impact: d.impact ?? "", commitmentPct: String(d.commitmentText ?? "").trim() || null,
                         steps: linesToList(d.stepsText ?? ""), tips: linesToList(d.tipsText ?? ""),
                       }, "PUT");
-                      if (r) { toast.success("Saved"); setDraft({ ...draft, [q.id]: undefined }); load(); }
+                      if (r) { toast.success(t({ message: "Saved", context: "admin quests, toast after saving a quest" })); setDraft({ ...draft, [q.id]: undefined }); load(); }
                     }}
                     className={BTN_PRIMARY}
                   >
@@ -500,9 +503,10 @@ export default function QuestsTab({ password }: { password: string }) {
                   </button>
                   <button
                     onClick={async () => {
-                      if (!window.confirm(`Delete "${q.title}"? Members will no longer see it.`)) return;
+                      const title = q.title;
+                      if (!window.confirm(t({ message: `Delete "${title}"? Members will no longer see it.`, context: "admin quests, confirm deleting a quest" }))) return;
                       const r = await call(`/admin/quests/${q.id}`, undefined, "DELETE");
-                      if (r) { toast.success("Deleted"); load(); }
+                      if (r) { toast.success(t({ message: "Deleted", context: "admin quests, toast after deleting a quest" })); load(); }
                     }}
                     className="inline-flex min-h-11 items-center px-2 text-sm text-destructive hover:underline"
                   >

@@ -6,6 +6,8 @@
  * finished ones, and says so on the row.
  */
 import { needsAction } from "@shared/formsWaiting";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 // The rule itself is shared with the server's one count (shared/formsWaiting.ts), so the two cannot differ.
 export { needsAction };
@@ -21,7 +23,7 @@ export function prettyLabel(value: string | null | undefined): string {
 
 export function submittedLabel(iso: string | null | undefined): string {
   const when = new Date(iso ?? "");
-  if (Number.isNaN(when.getTime())) return "Date not recorded";
+  if (Number.isNaN(when.getTime())) return i18n._(msg({ message: "Date not recorded", context: "admin, a form submission whose date was not saved" }));
   return when.toLocaleString([], { month: "short", day: "numeric", year: "numeric" });
 }
 
@@ -43,8 +45,10 @@ export function requestRow(input: {
   const open = needsAction(status);
   return {
     id: String(input.id ?? ""),
-    title: String(input.name || "").trim() || "Untitled",
+    title: String(input.name || "").trim() || i18n._(msg({ message: "Untitled", context: "admin, a form submission with no name" })),
     detail: `${prettyLabel(input.type || "request")} · ${submittedLabel(input.submittedAt)} · ${prettyLabel(status)}`,
-    next: open ? "Open it and answer." : "Already answered. Open the form to read it.",
+    next: open
+      ? i18n._(msg({ message: "Open it and answer.", context: "admin, a form submission still waiting for an answer" }))
+      : i18n._(msg({ message: "Already answered. Open the form to read it.", context: "admin, a form submission that has been answered" })),
   };
 }

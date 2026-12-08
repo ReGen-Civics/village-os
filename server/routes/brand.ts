@@ -36,6 +36,7 @@ import { sanitiseMapSkin } from "../../shared/mapSkin";
 import { normaliseProjectCurrency } from "../../shared/money";
 import { BRAND_CURRENCY_FIELD } from "../../shared/brandVote";
 import { GAME_CONFIG } from "../../shared/gameConfig";
+import { badGuidePdf } from "../../shared/guidePdfs";
 
 /** The brand document as this module hands it back and takes it in. */
 type BrandDocument = Record<string, any>;
@@ -76,6 +77,10 @@ export function register(app: Express, deps: Deps): void {
     // normalises to blank rather than being refused: shared/money.ts.
     const badCurrency = normaliseProjectCurrency(req.body.project);
     if (badCurrency) return res.status(400).json({ error: badCurrency });
+    // The two how-to guides hold one of this village's own uploaded PDFs or nothing, never an outside link (shared/guidePdfs.ts).
+    if (badGuidePdf(req.body.images)) {
+      return res.status(400).json({ error: "A how-to guide has to be a PDF you uploaded here. Use Upload PDF, then save." });
+    }
     const current = getBrand();
     /*
      * THE CURRENCY IS SET AT LAUNCH (Rye, 2026-11-05: "currency lock: YES, set

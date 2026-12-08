@@ -22,7 +22,7 @@ import SeatGlyph, { HitArea, seatStateWords } from "./SeatGlyph";
 import { TermArc } from "./TermMarkers";
 import CapacityArc, { arcFor } from "./CapacityArc";
 import type { PowerSeat, Selection } from "./types";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 export default function SeatRing({
   pos,
@@ -61,6 +61,7 @@ export default function SeatRing({
   pxPerWorld: number;
   morph: object;
 }) {
+  const { t } = useLingui();
   const roles = pos.roles.map((rp) => seatById.get(rp.id)).filter((s): s is PowerSeat => !!s);
 
   // Where each linking role meets the circle: its glyph up close, the middle of
@@ -130,9 +131,11 @@ export default function SeatRing({
               role="button"
               tabIndex={interactive ? 0 : -1}
               pointerEvents={interactive ? undefined : "none"}
-              aria-label={`${seat?.name ?? rp.id}, a role in ${circleName}, ${words}${
-                seat?.representsCircle ? ", and it speaks for this circle where it links out" : ""
-              }. Press Enter to open it`}
+              aria-label={
+                seat?.representsCircle
+                  ? t({ message: `${seat?.name ?? rp.id}, a role in ${circleName}, ${words}, and it speaks for this circle where it links out. Press Enter to open it`, context: "map, a role that speaks for its circle, read aloud" })
+                  : t({ message: `${seat?.name ?? rp.id}, a role in ${circleName}, ${words}. Press Enter to open it`, context: "map, a role in a circle, read aloud" })
+              }
               onClick={(e: ReactMouseEvent) => {
                 // A tap on a seat NEVER moves the camera (spec 1).
                 e.stopPropagation();

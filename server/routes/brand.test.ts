@@ -105,3 +105,32 @@ describe("the village's currency is set at launch", () => {
     expect((await put({ fiatCurrency: "USD" })).status, "and then it is set").toBe(409);
   });
 });
+
+describe("the two how-to guides hold an uploaded PDF or nothing", () => {
+  const putImages = async (images: Record<string, unknown>) => {
+    const res = await fetch(`${base}/api/admin/brand`, { // module-review-ok: the test client dialling its own in-process server on 127.0.0.1
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ images }),
+    });
+    return { status: res.status, body: await res.json() };
+  };
+
+  it("stores an uploaded PDF address, and an empty one that takes the guide away", async () => {
+    const set = await putImages({ fixesGuidePdf: "/api/uploads/brand-1733600000000-ab12c.pdf" });
+    expect(set.status).toBe(200);
+    expect(stored.images.fixesGuidePdf).toBe("/api/uploads/brand-1733600000000-ab12c.pdf");
+    const cleared = await putImages({ fixesGuidePdf: "" });
+    expect(cleared.status).toBe(200);
+    expect(stored.images.fixesGuidePdf).toBe("");
+  });
+
+  it("refuses an outside link or a file that is not a PDF, in a sentence, and stores nothing", async () => {
+    for (const bad of ["https://example.org/guide.pdf", "/api/uploads/brand-1-a.webp", "/api/uploads/../x.pdf"]) {
+      const r = await putImages({ editWordsGuidePdf: bad });
+      expect(r.status, bad).toBe(400);
+      expect(r.body.error).toContain("PDF you uploaded here");
+    }
+    expect(stored.images?.editWordsGuidePdf).toBeUndefined();
+  });
+});

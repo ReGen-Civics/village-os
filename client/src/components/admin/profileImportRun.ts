@@ -26,6 +26,8 @@ import {
   type ImportPlan,
 } from "@shared/regenImport";
 import { decidesByLabel, needName } from "@shared/regenImport";
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 
 export type StepKind = "needs" | "whole" | "draft" | "publish" | "decides" | "links" | "forming" | "revert" | "withdraw";
@@ -44,6 +46,7 @@ export interface DraftPreview {
 }
 
 /** The title every draft this screen makes starts with, so the screen can find its own again. */
+// i18n-ok: key, the draft title shared/regenImport.ts writes starts with this and openImportDrafts matches on it
 export const IMPORT_DRAFT_PREFIX = "Started from ";
 
 async function send(password: string, path: string, method: string, body?: unknown): Promise<{ ok: boolean; status: number; json: any }> {
@@ -56,7 +59,7 @@ async function send(password: string, path: string, method: string, body?: unkno
     const json = await res.json().catch(() => null);
     return { ok: res.ok, status: res.status, json };
   } catch {
-    return { ok: false, status: 0, json: { error: "That did not reach the server. Nothing after it was sent." } };
+    return { ok: false, status: 0, json: { error: i18n._(msg({ message: "That did not reach the server. Nothing after it was sent.", context: "profile import, a call that never reached the server" })) } };
   }
 }
 
@@ -67,8 +70,8 @@ export async function readLive(password: string): Promise<{ ok: true; live: Live
     send(password, "/org", "GET"),
     send(password, "/season", "GET"),
   ]);
-  if (!scope.ok) return { ok: false, error: refusal(scope.json, "What this village is for could not be read, so the file cannot be compared against it yet.") };
-  if (!org.ok) return { ok: false, error: refusal(org.json, "The org chart could not be read, so the file cannot be compared against it yet.") };
+  if (!scope.ok) return { ok: false, error: refusal(scope.json, i18n._(msg({ message: "What this village is for could not be read, so the file cannot be compared against it yet.", context: "profile import, the needs scope could not be read" }))) };
+  if (!org.ok) return { ok: false, error: refusal(org.json, i18n._(msg({ message: "The org chart could not be read, so the file cannot be compared against it yet.", context: "profile import, the org chart could not be read" }))) };
   const rows: any[] = Array.isArray(scope.json?.scope) ? scope.json.scope : [];
   const circles: any[] = Array.isArray(org.json?.circles) ? org.json.circles : [];
   const roles: any[] = Array.isArray(org.json?.roles) ? org.json.roles : [];
@@ -135,20 +138,20 @@ export async function loadKept(
   const scope = scopeBodyFor(plan, choices);
   if (scope) {
     const r = await send(password, "/admin/needs/scope", "PUT", scope);
-    const label = `${scope.needs.length} human need${scope.needs.length === 1 ? "" : "s"}`;
+    const label = i18n._(msg({ message: plural(scope.needs.length, { one: "# human need", other: "# human needs" }), context: "profile import, a step: how many human needs were saved" }));
     if (!r.ok) {
-      steps.push({ kind: "needs", label, ok: false, message: refusal(r.json, "The needs were not saved, so nothing after them was sent.") });
+      steps.push({ kind: "needs", label, ok: false, message: refusal(r.json, i18n._(msg({ message: "The needs were not saved, so nothing after them was sent.", context: "profile import, the needs write was refused" }))) });
       return { steps, draftId: null, preview: null, stopped: true };
     }
-    steps.push({ kind: "needs", label, ok: true, message: "Saved on What this village is for." });
+    steps.push({ kind: "needs", label, ok: true, message: i18n._(msg({ message: "Saved on What this village is for.", context: "profile import, the needs write went through" })) });
   }
   if (choices.totality && plan.totality) {
     const r = await send(password, "/admin/variables/needs.totality_target_pct", "PUT", { value: plan.totality.pct });
     steps.push({
       kind: "whole",
-      label: `${plan.totality.pct} percent of your people's human needs`,
+      label: i18n._(msg({ message: `${plan.totality.pct} percent of your people's human needs`, context: "profile import, a step: the whole-village figure" })),
       ok: r.ok,
-      message: r.ok ? "Saved." : refusal(r.json, "That figure was not saved."),
+      message: r.ok ? i18n._(msg({ message: "Saved.", context: "profile import, the whole-village figure was saved" })) : refusal(r.json, i18n._(msg({ message: "That figure was not saved.", context: "profile import, the whole-village figure was refused" }))),
     });
   }
 
@@ -162,27 +165,27 @@ export async function loadKept(
   const made = await send(password, "/admin/org/drafts", "POST", words);
   const draftId = made.ok && made.json?.id ? String(made.json.id) : null;
   if (!draftId) {
-    steps.push({ kind: "draft", label: words.title, ok: false, message: refusal(made.json, "The draft could not be made. Nothing in your org chart changed.") });
+    steps.push({ kind: "draft", label: words.title, ok: false, message: refusal(made.json, i18n._(msg({ message: "The draft could not be made. Nothing in your org chart changed.", context: "profile import, the draft could not be made" }))) });
     return { steps, draftId: null, preview: null, stopped: true };
   }
   for (const c of changes) {
     const r = await send(password, `/admin/org/drafts/${encodeURIComponent(draftId)}/changes`, "POST", c);
     if (!r.ok) {
-      const why = refusal(r.json, "A line of the draft was refused.");
+      const why = refusal(r.json, i18n._(msg({ message: "A line of the draft was refused.", context: "profile import, one line of the draft was refused" })));
       const gone = await send(password, `/review/drafts/${encodeURIComponent(draftId)}/withdraw`, "POST", {});
       steps.push({
         kind: "draft",
         label: words.title,
         ok: false,
         message: gone.ok
-          ? `${why} The half-made draft was withdrawn, so nothing in your org chart changed.`
-          : `${why} Nothing in your org chart changed. The half-made draft is still open, listed above as a draft from an earlier load: withdraw it there.`,
+          ? i18n._(msg({ message: `${why} The half-made draft was withdrawn, so nothing in your org chart changed.`, context: "profile import, a draft line was refused and the half-made draft was withdrawn" }))
+          : i18n._(msg({ message: `${why} Nothing in your org chart changed. The half-made draft is still open, listed above as a draft from an earlier load: withdraw it there.`, context: "profile import, a draft line was refused and the half-made draft is still open" })),
       });
       // Never the draft on screen: a half-made draft is withdrawn, never published.
       return { steps, draftId: null, preview: null, stopped: true };
     }
   }
-  steps.push({ kind: "draft", label: words.title, ok: true, message: `${changes.length} line${changes.length === 1 ? "" : "s"}, waiting for you to read and publish.` });
+  steps.push({ kind: "draft", label: words.title, ok: true, message: i18n._(msg({ message: plural(changes.length, { one: "# line, waiting for you to read and publish.", other: "# lines, waiting for you to read and publish." }), context: "profile import, the draft was made" })) });
   return { steps, draftId, preview: await previewOf(password, draftId), stopped: false };
 }
 
@@ -194,8 +197,8 @@ export async function publishAndFinish(
   draftId: string,
 ): Promise<StepResult[]> {
   const r = await send(password, `/admin/org/drafts/${encodeURIComponent(draftId)}/publish`, "POST", {});
-  if (!r.ok) return [{ kind: "publish", label: "The draft", ok: false, message: refusal(r.json, "The draft was not published. Nothing in your org chart changed.") }];
-  const steps: StepResult[] = [{ kind: "publish", label: "The draft", ok: true, message: `Published: ${Number(r.json?.applied ?? 0)} change${Number(r.json?.applied) === 1 ? "" : "s"} applied at once.` }];
+  if (!r.ok) return [{ kind: "publish", label: i18n._(msg({ message: "The draft", context: "profile import, a step's name, the draft" })), ok: false, message: refusal(r.json, i18n._(msg({ message: "The draft was not published. Nothing in your org chart changed.", context: "profile import, the publish was refused" }))) }];
+  const steps: StepResult[] = [{ kind: "publish", label: i18n._(msg({ message: "The draft", context: "profile import, a step's name, the draft" })), ok: true, message: i18n._(msg({ message: plural(Number(r.json?.applied ?? 0), { one: "Published: # change applied at once.", other: "Published: # changes applied at once." }), context: "profile import, the draft was published" })) }];
   if (plan && choices) steps.push(...(await finish(password, plan, choices)));
   return steps;
 }
@@ -208,27 +211,27 @@ async function finish(password: string, plan: ImportPlan, choices: ImportChoices
   for (const d of after.decides) {
     const body = d.decidesBy === "other" ? { decidesBy: d.decidesBy, decidesByGloss: d.decidesByGloss } : { decidesBy: d.decidesBy };
     const r = await send(password, `/org/circles/${encodeURIComponent(d.circleId)}/decides`, "PUT", body);
-    steps.push({ kind: "decides", label: `${d.circleName} decides: ${decidesByLabel(d.decidesBy, d.decidesByGloss)}`, ok: r.ok, message: r.ok ? "Declared." : refusal(r.json, "Not declared.") });
+    steps.push({ kind: "decides", label: i18n._(msg({ message: `${d.circleName} decides: ${decidesByLabel(d.decidesBy, d.decidesByGloss)}`, context: "profile import, a step: how a circle decides" })), ok: r.ok, message: r.ok ? i18n._(msg({ message: "Declared.", context: "profile import, a circle's way of deciding was saved" })) : refusal(r.json, i18n._(msg({ message: "Not declared.", context: "profile import, a circle's way of deciding was refused" }))) });
   }
   for (const l of after.links) {
     const { seatName, ...body } = l;
     const r = await send(password, "/admin/needs/links", "POST", body);
     const need = needName(l.needKey, plan.needs.concat(plan.ownNeeds).find((n) => n.needKey === l.needKey)?.label);
-    steps.push({ kind: "links", label: `${seatName} meets ${need}`, ok: r.ok, message: r.ok ? "Tagged." : refusal(r.json, "Not tagged.") });
+    steps.push({ kind: "links", label: i18n._(msg({ message: `${seatName} meets ${need}`, context: "profile import, a step: a role meets a human need" })), ok: r.ok, message: r.ok ? i18n._(msg({ message: "Tagged.", context: "profile import, a role was tagged with a need" })) : refusal(r.json, i18n._(msg({ message: "Not tagged.", context: "profile import, a role tag was refused" }))) });
   }
   for (const f of after.forming) {
     const r = await send(password, `/admin/circles/${encodeURIComponent(f.circleId)}`, "PUT", { status: "forming" });
-    steps.push({ kind: "forming", label: `${f.circleName} is forming`, ok: r.ok, message: r.ok ? "Marked forming." : refusal(r.json, "Not changed.") });
+    steps.push({ kind: "forming", label: i18n._(msg({ message: `${f.circleName} is forming`, context: "profile import, a step: a circle is marked forming" })), ok: r.ok, message: r.ok ? i18n._(msg({ message: "Marked forming.", context: "profile import, a circle was marked forming" })) : refusal(r.json, i18n._(msg({ message: "Not changed.", context: "profile import, a circle's status was refused" }))) });
   }
   return steps;
 }
 
 export async function revertImportDraft(password: string, draftId: string): Promise<StepResult> {
   const r = await send(password, `/admin/org/drafts/${encodeURIComponent(draftId)}/revert`, "POST", {});
-  return { kind: "revert", label: "The draft", ok: r.ok, message: r.ok ? "Reverted. What was there before it is back, and the roles it made are resting." : refusal(r.json, "The draft was not reverted.") };
+  return { kind: "revert", label: i18n._(msg({ message: "The draft", context: "profile import, a step's name, the draft" })), ok: r.ok, message: r.ok ? i18n._(msg({ message: "Reverted. What was there before it is back, and the roles it made are resting.", context: "profile import, the draft was reverted" })) : refusal(r.json, i18n._(msg({ message: "The draft was not reverted.", context: "profile import, the revert was refused" }))) };
 }
 
 export async function withdrawImportDraft(password: string, draftId: string): Promise<StepResult> {
   const r = await send(password, `/review/drafts/${encodeURIComponent(draftId)}/withdraw`, "POST", {});
-  return { kind: "withdraw", label: "The draft", ok: r.ok, message: r.ok ? "Withdrawn. Nothing in it was applied." : refusal(r.json, "The draft was not withdrawn.") };
+  return { kind: "withdraw", label: i18n._(msg({ message: "The draft", context: "profile import, a step's name, the draft" })), ok: r.ok, message: r.ok ? i18n._(msg({ message: "Withdrawn. Nothing in it was applied.", context: "profile import, the draft was withdrawn" })) : refusal(r.json, i18n._(msg({ message: "The draft was not withdrawn.", context: "profile import, the withdrawal was refused" }))) };
 }

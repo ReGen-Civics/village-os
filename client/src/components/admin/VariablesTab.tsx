@@ -66,6 +66,7 @@ import { legacyChoice } from "@shared/choiceValue";
 const ADMIN_MOVES = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
 
 /** The categories Game Mechanics lists first, in this order. The rest keep the order the server sent. */
+// i18n-ok: a category key the server sends and the sort compares against; the heading that shows it is drawn from the server's own label
 export const FIRST_CATEGORIES: readonly string[] = ["Connector"];
 
 export function orderCategories<T>(entries: Array<[string, T]>): Array<[string, T]> {
@@ -175,10 +176,10 @@ export default function VariablesTab({ password }: { password: string }) {
         // A dial the village now decides is refused with `proposeInstead`: its card keeps the sentence and the door.
         setToPropose((p) => {
           const { [v.key]: _gone, ...rest } = p;
-          return body && proposesInstead(body) ? { ...rest, [v.key]: refusal(body, "Invalid value") } : rest;
+          return body && proposesInstead(body) ? { ...rest, [v.key]: refusal(body, t({ message: "Invalid value", context: "Game Mechanics, a dial's value was refused with no reason given" })) } : rest;
         });
         if (res.ok) return null;
-        return refusal(body, "Invalid value");
+        return refusal(body, t({ message: "Invalid value", context: "Game Mechanics, a dial's value was refused with no reason given" }));
       },
     })));
     setDrafts((d) => Object.fromEntries(Object.entries(d).filter(([k]) => failedKeys.has(k))));
@@ -298,7 +299,7 @@ export default function VariablesTab({ password }: { password: string }) {
               // village gives its recognition token. A village that renames the token
               // keeps its keys, so useTokenName() would print a word that matches
               // nothing in this search box.
-              ? `Nothing matches "${search}". Try one word, or part of a key like "gratitude" or "quest".`
+              ? t({ message: `Nothing matches "${search}". Try one word, or part of a key like "gratitude" or "quest".`, context: "Game Mechanics search: no dial matches what was typed" })
               : t({ message: plural(matched.length, { one: `# of ${total} dials matches`, other: `# of ${total} dials match` }), context: "Game Mechanics search: every match over every dial" })}
           </p>
         )}
@@ -367,8 +368,8 @@ export default function VariablesTab({ password }: { password: string }) {
                             onChange={(e) => setDrafts((d) => ({ ...d, [v.key]: e.target.value }))}
                             className="text-sm border border-gray-200 rounded-lg px-2 py-1.5 bg-white"
                           >
-                            <option value="true">on</option>
-                            <option value="false">off</option>
+                            <option value="true">{t({ message: "on", context: "Game Mechanics, a dial's choice: switched on" })}</option>
+                            <option value="false">{t({ message: "off", context: "Game Mechanics, a dial's choice: switched off" })}</option>
                           </select>
                         ) : v.type === "choice" ? (
                           <select
@@ -404,7 +405,7 @@ export default function VariablesTab({ password }: { password: string }) {
                         {!v.isDefault && (
                           <button
                             onClick={() => setDrafts((d) => ({ ...d, [v.key]: String(v.default) }))}
-                            title={`Back to the platform default (${v.default})`}
+                            title={t({ message: `Back to the platform default (${v.default})`, context: "Game Mechanics, tooltip on the reset button of a dial" })}
                             className="text-xs text-gray-500 hover:text-gray-700 border border-gray-200 rounded-lg px-2.5 py-1.5"
                           >
                             <Trans context="VariablesTab, button">Reset

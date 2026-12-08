@@ -17,6 +17,8 @@
  * 15 (roles in the open state), in the same words; both now read the seat's
  * state through `seatWord`.
  */
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import type { PowerCircle, PowerSeat } from "./types";
 
 /** A seat's state as the legend tallies it, with the server's word winning. */
@@ -100,7 +102,6 @@ export function circleCounts(
   };
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /**
  * The whole map in one line: "6 circles at work, 11 forming, 16 openings."
@@ -108,10 +109,10 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  * village with every place held says so.
  */
 export function headlineFor(c: VillageCounts): string {
-  if (!c.circles) return "No circles yet.";
-  const parts = [`${plural(c.atWork, "circle", "circles")} at work`];
-  if (c.forming) parts.push(`${c.forming} forming`);
-  if (c.openings) parts.push(plural(c.openings, "opening", "openings"));
-  else if (c.places) parts.push("every role held");
+  if (!c.circles) return i18n._(msg({ message: "No circles yet.", context: "map headline, a village with no circles" }));
+  const parts = [i18n._(msg({ message: `${plural(c.atWork, { one: "# circle at work", other: "# circles at work" })}`, context: "map headline, circles at work" }))];
+  if (c.forming) parts.push(i18n._(msg({ message: `${c.forming} forming`, context: "map headline, circles forming" })));
+  if (c.openings) parts.push(i18n._(msg({ message: `${plural(c.openings, { one: "# opening", other: "# openings" })}`, context: "map headline, openings" })));
+  else if (c.places) parts.push(i18n._(msg({ message: "every role held", context: "map headline, every role is held" })));
   return `${parts.join(", ")}.`;
 }

@@ -192,7 +192,7 @@ export default function Legend({
               {power.shape === "other" && power.shapeGloss ? power.shapeGloss : shape.gloss}
             </>
           ) : (
-            "This village has not declared its shape yet."
+            <Trans context="Legend, shape line when the village has declared none">This village has not declared its shape yet.</Trans>
           )}
         </p>
       </div>

@@ -106,14 +106,14 @@ export default function SubmissionDesk({
           }),
         });
         const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(refusal(body, "That reason did not save. The rest were left as they were."));
+        if (!res.ok) throw new Error(refusal(body, t({ message: "That reason did not save. The rest were left as they were.", context: "submission desk, reason did not save" })));
         if (mode === "remove") {
           const removed = await fetch(`${API_BASE}/admin/submissions/${encodeURIComponent(row.id)}`, { method: "DELETE", headers: authHeaders(password) });
-          if (!removed.ok) throw new Error("The reason was kept, and that request is still here.");
+          if (!removed.ok) throw new Error(t({ message: "The reason was kept, and that request is still here.", context: "submission desk, reason kept, request still here" }));
         } else {
           const status = mode === "done" ? "accepted" : "in-conversation";
           const moved = await putSubmissionStatus(password, row.id, status, row.type, {}, row as any);
-          if (!moved) throw new Error("The reason was kept, and that request is still here.");
+          if (!moved) throw new Error(t({ message: "The reason was kept, and that request is still here.", context: "submission desk, reason kept, request still here" }));
         }
         done += 1;
       }
@@ -122,7 +122,7 @@ export default function SubmissionDesk({
       setNote("");
       onChanged();
     } catch (err) {
-      setProblem(err instanceof Error ? err.message : "That did not finish.");
+      setProblem(err instanceof Error ? err.message : t({ message: "That did not finish.", context: "submission desk, bulk action did not finish" }));
       if (done > 0) onChanged();
     }
     setBusy(false);
@@ -139,10 +139,10 @@ export default function SubmissionDesk({
             aria-label={t({ message: "Form type", context: "SubmissionDesk, aria-label" })}
             className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-gray-200 px-3 text-base text-gray-900 sm:flex-none sm:text-sm"
           >
-            <option value="all">All types</option>
-            {FORM_TYPES.map((t) => <option key={t} value={t}>{prettyType(t)}</option>)}
+            <option value="all"><Trans context="submission desk, form type filter">All types</Trans></option>
+            {FORM_TYPES.map((ft) => <option key={ft} value={ft}>{prettyType(ft)}</option>)}
           </select>
-          <button type="button" onClick={onChanged} aria-label="Look again for new submissions" className={`${TAP} border border-gray-200 bg-white text-gray-900`}><Trans context="SubmissionDesk, button">Look again</Trans></button>
+          <button type="button" onClick={onChanged} aria-label={t({ message: "Look again for new submissions", context: "submission desk, look again button, spoken name" })} className={`${TAP} border border-gray-200 bg-white text-gray-900`}><Trans context="SubmissionDesk, button">Look again</Trans></button>
         </div>
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -174,7 +174,7 @@ export default function SubmissionDesk({
           </div>
           {mode && mode !== "done" && (
             <fieldset className="mt-3">
-              <legend className="text-sm font-medium text-gray-900">{mode === "remove" ? "Why remove them?" : "Why hand them on?"}</legend>
+              <legend className="text-sm font-medium text-gray-900">{mode === "remove" ? t({ message: "Why remove them?", context: "submission desk, question when removing" }) : t({ message: "Why hand them on?", context: "submission desk, question when handing on" })}</legend>
               <div className="mt-2 flex flex-wrap gap-1">
                 {(mode === "remove" ? REMOVE_CHOICES : REDIRECT_CHOICES).map((c) => (
                   <label key={c} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-900">
@@ -185,27 +185,27 @@ export default function SubmissionDesk({
               </div>
               {mode === "redirect" && (
                 <label className="mt-2 block text-sm text-gray-700">
-                  Who should have these?
+                  <Trans context="submission desk, hand on field">Who should have these?</Trans>
                   <select className="mt-1 block min-h-[44px] w-full rounded-lg border border-gray-200 bg-white px-3 text-base text-gray-900" value={to} onChange={(e) => setTo(e.target.value)}>
-                    <option value="">Choose a person or a role</option>
-                    {people.map((p) => <option key={p.id} value={`p:${p.id}`}>{p.name || "A member"}</option>)}
+                    <option value=""><Trans context="submission desk, hand on picker placeholder">Choose a person or a role</Trans></option>
+                    {people.map((p) => <option key={p.id} value={`p:${p.id}`}>{p.name || t({ message: "A member", context: "submission desk, a person with no name in the picker" })}</option>)}
                     {roles.map((r) => <option key={r.id} value={`r:${r.id}`}>{r.name}</option>)}
                   </select>
                 </label>
               )}
               <label className="mt-2 block text-sm text-gray-700">
-                A note, if you want one
+                <Trans context="submission desk, note field">A note, if you want one</Trans>
                 <textarea className="mt-1 block min-h-20 w-full rounded-lg border border-gray-200 px-3 py-2 text-base" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
               </label>
               <p className="mt-2 text-sm text-gray-700">
-                {mode === "remove" ? "This takes the selected requests out of the list." : "This keeps them and marks them in conversation. Nothing is deleted."}
+                {mode === "remove" ? t({ message: "This takes the selected requests out of the list.", context: "submission desk, what removing does" }) : t({ message: "This keeps them and marks them in conversation. Nothing is deleted.", context: "submission desk, what handing on does" })}
               </p>
             </fieldset>
           )}
           {mode && (
             <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" className={`${TAP} bg-teal-deep text-white disabled:opacity-40`} disabled={busy || (mode === "redirect" && !to)} onClick={() => holdUndo(`Applying this to ${targets.length} requests.`, () => { void run(); }, `submissions:${targets.map((row) => row.id).join(",")}`)}>
-                {mode === "done" ? "Mark them done" : mode === "remove" ? "Remove them" : "Hand them on"}
+              <button type="button" className={`${TAP} bg-teal-deep text-white disabled:opacity-40`} disabled={busy || (mode === "redirect" && !to)} onClick={() => holdUndo(t({ message: `Applying this to ${targets.length} requests.`, context: "submission desk, undo line while a bulk action waits" }), () => { void run(); }, `submissions:${targets.map((row) => row.id).join(",")}`)}>
+                {mode === "done" ? t({ message: "Mark them done", context: "submission desk, apply button" }) : mode === "remove" ? t({ message: "Remove them", context: "submission desk, apply button" }) : t({ message: "Hand them on", context: "submission desk, apply button" })}
               </button>
               <button type="button" className={`${TAP} border border-gray-300 bg-white text-gray-900`} onClick={() => setMode(null)}><Trans context="SubmissionDesk, button">Cancel</Trans></button>
             </div>

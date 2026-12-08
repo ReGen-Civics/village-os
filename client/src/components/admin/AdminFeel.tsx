@@ -3,7 +3,7 @@
  * a weekly line, and the switches for all of them.
  */
 import { useEffect, useState } from "react";
-import { TOUR_STEPS, bumpWeek, feelOn, setFeel, showEverything, simpleNav, weekCount, type FeelKey } from "./adminFeelState";
+import { TOUR_STEPS, tourStepWords, bumpWeek, feelOn, setFeel, showEverything, simpleNav, weekCount, type FeelKey } from "./adminFeelState";
 import { readHandledCount } from "./handledToday";
 import { Trans, useLingui } from "@lingui/react/macro";
 
@@ -33,7 +33,7 @@ export function TourCard({ wait = false }: { wait?: boolean }) {
   return (
     <section className="mb-4 rounded-xl border border-gray-200 bg-white p-4 text-gray-900" aria-label={t({ message: "Tour", context: "AdminFeel, aria-label" })}>
       <p className="text-sm text-gray-600"><Trans context="AdminFeel, p">Step {step + 1} of {TOUR_STEPS.length}</Trans></p>
-      <p className="mt-1 text-base">{TOUR_STEPS[step]}</p>
+      <p className="mt-1 text-base">{tourStepWords(step)}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {!last && <button type="button" className="inline-flex min-h-[44px] items-center rounded-lg bg-teal-deep px-3 text-sm text-white" onClick={() => setStep((n) => n + 1)}><Trans context="AdminFeel, button">Next</Trans></button>}
         <button type="button" className="inline-flex min-h-[44px] items-center rounded-lg border border-gray-300 px-3 text-sm" onClick={() => { markTourSeen(); setOpen(false); }}>{last ? t({ message: "Done", context: "AdminFeel, tour card, last step button" }) : t({ message: "Skip", context: "AdminFeel, tour card, skip button" })}</button>

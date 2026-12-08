@@ -47,10 +47,10 @@ async function answerJoinRequest(password: string, id: string, answer: "accept" 
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      toast.error(typeof data?.error === "string" && data.error ? data.error : "Could not answer the request");
+      toast.error(typeof data?.error === "string" && data.error ? data.error : i18n._(msg({ message: "Could not answer the request", context: "submission desk: answering a request to join failed" })));
       return false;
     }
-    const message = typeof data?.message === "string" ? data.message : "Done";
+    const message = typeof data?.message === "string" ? data.message : i18n._(msg({ message: "Done", context: "submission desk: a request to join was answered" }));
     const link = typeof data?.link === "string" && data.link ? data.link : null;
     if (!link) {
       toast.success(message);
@@ -70,7 +70,7 @@ async function answerJoinRequest(password: string, id: string, answer: "accept" 
     });
     return true;
   } catch {
-    toast.error("Could not answer the request");
+    toast.error(i18n._(msg({ message: "Could not answer the request", context: "submission desk: answering a request to join failed" })));
     return false;
   }
 }
@@ -110,23 +110,23 @@ export async function putSubmissionStatus(
     const data = await res.json();
     if (!res.ok) {
       if (typeof data?.error === "string" && data.error) toast.error(data.error);
-      else toast.error("Could not update status");
+      else toast.error(i18n._(msg({ message: "Could not update status", context: "submission desk: the status change failed" })));
       return false;
     }
-    if (data.rewarded) toast.success("Accepted. The member was welcomed into the game.");
-    else if (data.admitted) toast.success("Accepted. They hold membership now.");
+    if (data.rewarded) toast.success(i18n._(msg({ message: "Accepted. The member was welcomed into the game.", context: "submission desk: a form accepted and the member welcomed" })));
+    else if (data.admitted) toast.success(i18n._(msg({ message: "Accepted. They hold membership now.", context: "submission desk: a form accepted and they hold membership" })));
     // The investor gate (server/routes/investorAccess.ts): who accepting the interest form let in, or could not.
     else if (data.investor?.letIn === true) toast.success(i18n._(msg({ message: "Accepted. They can read the investor page now.", context: "submission desk: an investor interest form accepted" })));
     else if (data.investor?.letIn === false) toast.success(i18n._(msg({ message: "Declined. They can no longer read the investor page.", context: "submission desk: an accepted investor interest form declined" })));
     else if (status === "accepted" && data.investor && data.investor.holder === null) toast.success(i18n._(msg({ message: "Accepted. This form came from an address the entrance never proved, so nobody was let in. Ask them to confirm their email with the code and send the form again.", context: "submission desk: an investor interest form accepted from an unproven address" })));
     // A stranger signed with no account, so the accept stands and admits nobody.
-    else if (data.admitted === false) toast.success("Accepted. This signing carries no account, so nobody was admitted. Invite them to join.");
+    else if (data.admitted === false) toast.success(i18n._(msg({ message: "Accepted. This signing carries no account, so nobody was admitted. Invite them to join.", context: "submission desk: a signing with no account accepted" })));
     // A yes or a no to a request to join goes through `answerJoinRequest` above, which emails it.
-    else if (data.notified) toast.success("Status updated. The person who sent it has been told.");
-    else toast.success("Status updated");
+    else if (data.notified) toast.success(i18n._(msg({ message: "Status updated. The person who sent it has been told.", context: "submission desk: a status changed and the sender was told" })));
+    else toast.success(i18n._(msg({ message: "Status updated", context: "submission desk: a status changed" })));
     return true;
   } catch {
-    toast.error("Could not update status");
+    toast.error(i18n._(msg({ message: "Could not update status", context: "submission desk: the status change failed" })));
     return false;
   }
 }

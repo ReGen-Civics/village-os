@@ -5,6 +5,7 @@
  * one-change `update_seat` draft carrying only the words that changed.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { i18n } from "@lingui/core";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { resetUnsavedForTests } from "@/lib/unsavedChanges";
 
@@ -12,6 +13,8 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import RoleCcosEditor, { CCOS_EDITOR_WORDS } from "./RoleCcosEditor";
 import { ROLE_CCOS_WORDS as W } from "@shared/roleCcos";
+
+i18n.loadAndActivate({ locale: "en", messages: {} });
 
 const role = { id: "intake", name: "Onboarding Lead", existsWhile: "people are still arriving", authorities: ["Invite to a role"], timeCommitment: null };
 
@@ -25,7 +28,7 @@ function setup() {
   });
   const onSaved = vi.fn();
   render(<RoleCcosEditor role={role} call={call} onSaved={onSaved} />);
-  fireEvent.click(screen.getByRole("button", { name: new RegExp(CCOS_EDITOR_WORDS.open) }));
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(i18n._(CCOS_EDITOR_WORDS.open)) }));
   return { calls, onSaved };
 }
 
@@ -66,14 +69,14 @@ describe("RoleCcosEditor", () => {
       target: { value: Array.from({ length: 9 }, (_, i) => `Task ${i + 1}`).join("\n") },
     });
     await barSave();
-    expect(await screen.findByText(new RegExp(CCOS_EDITOR_WORDS.fix))).toBeTruthy();
+    expect(await screen.findByText(new RegExp(i18n._(CCOS_EDITOR_WORDS.fix)))).toBeTruthy();
     expect(calls).toEqual([]);
   });
 
   it("raises no save bar until something changed", () => {
     setup();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-    expect(screen.queryByRole("button", { name: CCOS_EDITOR_WORDS.save })).toBeNull();
+    expect(screen.queryByRole("button", { name: i18n._(CCOS_EDITOR_WORDS.save) })).toBeNull();
   });
 
   it("saves only the changed words through a one-change update_seat draft, then publishes it", async () => {

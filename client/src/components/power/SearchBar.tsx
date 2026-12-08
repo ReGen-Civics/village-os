@@ -222,7 +222,7 @@ export default function SearchBar({
     })
       .then(async (r) => {
         const d = await r.json();
-        if (!r.ok) throw new Error(d.message ?? d.error ?? "Could not ask");
+        if (!r.ok) throw new Error(d.message ?? d.error ?? t({ message: "Could not ask", context: "map search, error when the question could not be asked" }));
         setAskAnswer(d);
         onAskResult?.(d);
       })
@@ -274,7 +274,7 @@ export default function SearchBar({
             disabled={busy || query.trim().length < 3}
             className="text-sm bg-teal-deep text-white rounded-xl px-4 font-medium disabled:opacity-40"
           >
-            {busy ? "…" : "Ask"}
+            {busy ? "…" : t({ message: "Ask", context: "map search, button that asks the assistant" })}
           </button>
         )}
       </div>
@@ -316,7 +316,7 @@ export default function SearchBar({
           {askAnswer.error && <p role="alert" className="text-red-600 text-xs">{askAnswer.error}</p>}
           {askAnswer.match && (
             <p className="text-foreground">
-              That sounds like{" "}
+              <Trans context="SearchBar, answer lead-in before a suggested match">That sounds like</Trans>{" "}
               <button
                 type="button"
                 className="font-semibold text-teal-deep"

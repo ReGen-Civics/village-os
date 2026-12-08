@@ -33,6 +33,8 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { authToken } from "@/lib/gameApi";
 import type { Door } from "@shared/seraDecides";
 import SeraCompare from "@/components/review/SeraCompare";
@@ -78,7 +80,7 @@ export type SeraRead =
   | { phase: "listed"; count: CountAnswer; list: ListAnswer };
 
 /** Said wherever the agent's own name could not be read. */
-const NEUTRAL_AGENT = "The outside service";
+const NEUTRAL_AGENT = msg({ message: "The outside service", context: "review, Sera differences: the agent's name when it cannot be read" });
 
 const errorOf = (b: unknown): string | null =>
   b && typeof b === "object" && typeof (b as { error?: unknown }).error === "string" ? (b as { error: string }).error : null;
@@ -87,7 +89,7 @@ function agentFromGuide(g: unknown): string {
   const options = g && typeof g === "object" ? (g as { options?: unknown }).options : null;
   const row = Array.isArray(options) ? options.find((o) => o && typeof o === "object" && (o as { id?: unknown }).id === "saberra") : null;
   const name = row && typeof (row as { name?: unknown }).name === "string" ? (row as { name: string }).name.trim() : "";
-  return name || NEUTRAL_AGENT;
+  return name || i18n._(NEUTRAL_AGENT);
 }
 
 /**
@@ -96,6 +98,7 @@ function agentFromGuide(g: unknown): string {
  * (review S6). Who decides and who sets pay ride on the count (review S2).
  */
 export function useSeraDifferences() {
+  const { t } = useLingui();
   const [read, setRead] = useState<SeraRead>({ phase: "loading" });
   const load = useCallback(async () => {
     const token = authToken();
@@ -105,7 +108,7 @@ export function useSeraDifferences() {
       const c = await answer(await fetch("/api/saberra/differences/count", { headers: { Authorization: `Bearer ${token}` } }));
       // Off, or signed out: the section is not this reader's, and says nothing.
       if (c.status === 401 || c.status === 403 || c.status === 404) return setRead({ phase: "off" });
-      if (!c.ok) return setRead({ phase: "failed", error: errorOf(c.body) ?? "Could not read the differences" });
+      if (!c.ok) return setRead({ phase: "failed", error: errorOf(c.body) ?? t({ message: "Could not read the differences", context: "review, Sera differences: failure reading the count" }) });
       const count = readCount(c.body);
       if (!count) return setRead({ phase: "off" });
       // A reader the list would refuse is never sent to it (QA Q5): no 401 on every member's page. A reader who may set
@@ -118,14 +121,14 @@ export function useSeraDifferences() {
         const guide = await fetch("/api/guide", { headers: { Authorization: `Bearer ${token}` } }).then(answer).catch(() => null);
         return setRead({ phase: "member", count, agent: agentFromGuide(guide?.ok ? guide.body : null) });
       }
-      if (!l.ok) return setRead({ phase: "failed", error: errorOf(l.body) ?? "Could not read the differences" });
+      if (!l.ok) return setRead({ phase: "failed", error: errorOf(l.body) ?? t({ message: "Could not read the differences", context: "review, Sera differences: failure reading the list" }) });
       const list = readList(l.body);
-      if (!list) return setRead({ phase: "failed", error: "The list came back in a shape this page cannot read" });
+      if (!list) return setRead({ phase: "failed", error: t({ message: "The list came back in a shape this page cannot read", context: "review, Sera differences: the list had an unreadable shape" }) });
       setRead({ phase: "listed", count, list });
     } catch {
-      setRead({ phase: "failed", error: "Could not reach the server" });
+      setRead({ phase: "failed", error: t({ message: "Could not reach the server", context: "review, Sera differences: failure reading, no connection" }) });
     }
-  }, []);
+  }, [t]);
   return { read, load };
 }
 

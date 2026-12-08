@@ -21,6 +21,7 @@
  * A static row looks static, so nothing promises a tap it does not answer.
  */
 import { useId, type ReactNode } from "react";
+import { useLingui } from "@lingui/react/macro";
 import FramelessImg from "@/components/FramelessImg";
 import { ChevronRight, Hourglass, Plus, UserRound } from "lucide-react";
 import { Firefly } from "@/components/sacred/living";
@@ -88,6 +89,7 @@ function SpotRow({
   spot: Spot;
   onPickPerson?: (holderKey: string, name: string | null) => void;
 }) {
+  const { t } = useLingui();
   const subId = useId();
   const sub = spot.sub ? (
     <span
@@ -112,7 +114,7 @@ function SpotRow({
       <button
         type="button"
         onClick={() => onPickPerson(key, spot.title)}
-        aria-label={`Show every role ${spot.title} holds`}
+        aria-label={t({ message: `Show every role ${spot.title} holds`, context: "role sheet, button to see every role one person holds" })}
         aria-describedby={sub ? subId : undefined}
         className={`${ROW} hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring`}
       >

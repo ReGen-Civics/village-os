@@ -211,7 +211,7 @@ export default function ConnectionPage({ password, words, data, apply, onOpenTab
             <ChevronDown className="size-5 transition-transform group-open:rotate-180" aria-hidden="true" />
           </span>
         </summary>
-        <ModuleSettingsSection moduleId="comms" moduleName="Village Comms" lifecycle={data.lifecycle} moduleNames={{}} password={password} />
+        <ModuleSettingsSection moduleId="comms" moduleName={t({ message: "Village Comms", context: "module comms, name" })} lifecycle={data.lifecycle} moduleNames={{}} password={password} />
         <p className="text-sm text-foreground">{words.dialsElsewhere}</p>
         <ul className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           {DIALS_ELSEWHERE.map((key) => (

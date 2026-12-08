@@ -19,6 +19,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 /** `subscriptions` on `GET /api/review/erasure`. */
 export interface OwedCancelsSummary {
@@ -37,10 +39,12 @@ export interface OwedCancelPass {
 /** What Finish says about the owed cancels: their own work, said on its own. */
 export function announceOwedCancels(pass: OwedCancelPass | undefined): void {
   if (!pass?.owed) return;
+  const cleared = pass.cleared;
+  const owed = pass.owed;
   toast.success(
     !pass.connected
-      ? "Stripe is not connected, so the owed cancels still need a person in the Stripe dashboard."
-      : `${pass.cleared} of ${pass.owed} owed recurring payments are now cancelled in Stripe.`,
+      ? i18n._(msg({ message: "Stripe is not connected, so the owed cancels still need a person in the Stripe dashboard.", context: "review, ask again: Stripe is not connected" }))
+      : i18n._(msg({ message: `${cleared} of ${owed} owed recurring payments are now cancelled in Stripe.`, context: "review, ask again: owed cancels settled" })),
   );
 }
 
@@ -63,6 +67,7 @@ export default function OwedCancels({
   const { t } = useLingui();
   const [confirming, setConfirming] = useState(false);
   if (!summary || summary.count <= 0) return null;
+  const count = summary.count;
 
   const confirm = async () => {
     setConfirming(true);
@@ -74,8 +79,11 @@ export default function OwedCancels({
       });
       const d = (await r.json().catch(() => ({}))) as { cleared?: number; error?: string };
       if (r.status === 409) toast.error(t({ message: "More arrived since this card was read. Check the new count and confirm again.", context: "OwedCancels, toast" }));
-      else if (!r.ok) toast.error(d?.error ?? "That did not go through");
-      else toast.success(d.cleared === 1 ? "Recorded as cancelled by hand." : `${d.cleared ?? 0} recorded as cancelled by hand.`);
+      else if (!r.ok) toast.error(d?.error ?? t({ message: "That did not go through", context: "OwedCancels, toast" }));
+      else {
+        const cleared = d.cleared ?? 0;
+        toast.success(d.cleared === 1 ? t({ message: "Recorded as cancelled by hand.", context: "OwedCancels, toast after one was recorded" }) : t({ message: `${cleared} recorded as cancelled by hand.`, context: "OwedCancels, toast after several were recorded" }));
+      }
     } catch {
       toast.error(t({ message: "Could not reach the server", context: "OwedCancels, toast" }));
     } finally {
@@ -88,8 +96,8 @@ export default function OwedCancels({
     <div data-owed-cancels="" className="bg-card border border-border rounded-xl p-5">
       <h2 className="text-sm font-semibold text-foreground">
         {summary.count === 1
-          ? "A departed member's recurring payment still needs cancelling in Stripe"
-          : `${summary.count} departed members' recurring payments still need cancelling in Stripe`}
+          ? t({ message: "A departed member's recurring payment still needs cancelling in Stripe", context: "OwedCancels, h2 for one payment" })
+          : t({ message: `${count} departed members' recurring payments still need cancelling in Stripe`, context: "OwedCancels, h2 for several payments" })}
       </h2>
       <p className="text-sm text-muted-foreground mt-2">
         <Trans context="OwedCancels, p">Their erasure, or their exit as a former member, could not cancel it, because Stripe was not connected or did not answer{aged}. The admins'
@@ -102,14 +110,14 @@ export default function OwedCancels({
           disabled={busy || confirming}
           onClick={onFinish}
         >
-          {busy ? "Finishing" : "Finish them"}
+          {busy ? t({ message: "Finishing", context: "OwedCancels, button while the cancels are being finished" }) : t({ message: "Finish them", context: "OwedCancels, button that finishes the owed cancels" })}
         </button>
         <button
           className="text-sm border border-border rounded-lg px-3 py-2 font-medium disabled:opacity-40"
           disabled={busy || confirming || !summary.asOf}
           onClick={() => void confirm()}
         >
-          {confirming ? "Recording" : "I cancelled these by hand"}
+          {confirming ? t({ message: "Recording", context: "OwedCancels, button while the by-hand answer is sent" }) : t({ message: "I cancelled these by hand", context: "OwedCancels, button that records the cancels were done by hand" })}
         </button>
       </div>
     </div>
