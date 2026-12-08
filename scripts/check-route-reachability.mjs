@@ -73,6 +73,11 @@ const ALLOWLIST = {
   // purpose. Excluded from the route list by the deriver too; belt and braces.
   "/404": "the not-found page, reached by failing to reach something else",
 
+  // A verified visitor's own pages (the lead, 7 Dec 2026: visitors fill out their profile as members do). A visitor
+  // has no member nav, so their profile's About you section (client/src/components/visitor/VisitorAboutYou.tsx) is
+  // the door by design, and each page links back to it.
+  "/visitor/characters": "a visitor's roots, reached from About you on their visitor profile, which has no member nav",
+
   // The road to launch, behind the village's dial (client/src/pages/AdminRoad.tsx). Every door to it is built from
   // `ROAD_PATH` and `roadStonePath` in shared/roadStones.ts, never a literal: the old launch page and the old setup
   // game send an admin here (shared/roadDoors.ts), every stone links the next, and the road lists all fourteen.
