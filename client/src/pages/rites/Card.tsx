@@ -7,6 +7,7 @@
  * with their Voice. A former member's Voice rests: it shows, it counts on no
  * new ballot (server/lib/governanceWeights.ts), and it wakes when they return.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -17,7 +18,7 @@ import { Avatar, BottomNav, Chip, MemberCard, RitesWorld, TopBar } from "@/compo
 import { ritesGet, type CrewView, type MeView, type RecordView, type RitesError } from "@/components/rites/ritesApi";
 import ModuleGate from "@/components/modules/ModuleGate";
 
-const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
+const fmt = (n: number) => Math.round(n).toLocaleString(displayLocale("en-US"));
 
 export default function Card() {
   const { t } = useLingui();
@@ -78,7 +79,7 @@ export default function Card() {
                     <span>
                       <b>{e.title}</b>
                       <br />
-                      <span className="w">{new Date(e.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+                      <span className="w">{new Date(e.at).toLocaleDateString(displayLocale("en-GB"), { day: "numeric", month: "short" })}</span>
                     </span>
                     <span className="n">+{fmt(e.n)}</span>
                   </li>

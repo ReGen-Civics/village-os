@@ -7,6 +7,7 @@
  * `useLetter` answers null when the module is off, not public, or the link is
  * not good, and the sign-up page goes on exactly as before.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { useEffect, useState } from "react";
 import { Trans } from "@lingui/react/macro";
 import { PageLanguageBar } from "@/i18n/PageLanguageBar";
@@ -72,7 +73,7 @@ export default function Letter({ letter, onOpen }: { letter: LetterView; onOpen:
               <div className="nums" style={{ marginTop: 16 }}>
                 {letter.counts.map((c) => (
                   <div key={c.label}>
-                    <b>{c.n.toLocaleString("en-US")}</b>
+                    <b>{c.n.toLocaleString(displayLocale("en-US"))}</b>
                     <span>{c.label}</span>
                   </div>
                 ))}

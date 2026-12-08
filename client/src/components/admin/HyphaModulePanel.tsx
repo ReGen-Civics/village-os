@@ -27,6 +27,7 @@ import { AlertTriangle, Check, RefreshCw, Search } from "lucide-react";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 import { HYPHA_FIRST_STEPS } from "@shared/hypha";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { select } from "@lingui/core/macro";
 
 const card = "border border-gray-200 rounded-xl px-4 py-4 bg-white";
 const btn =
@@ -624,11 +625,17 @@ export default function HyphaModulePanel({ password, vars, onVariableSaved }: {
           </Trans></p>
         ) : (
           <ul className="mt-2 space-y-1.5">
-            {orphans.map((o) => (
+            {orphans.map((o) => {
+              const verdict = o.verdict;
+              const agreement = o.agreementId ? "given" : "none";
+              const agreementId = o.agreementId;
+              const marker = o.marker ? "given" : "none";
+              const markerValue = o.marker;
+              return (
               <li key={o.id} className="border border-amber-200 bg-amber-50 rounded-lg px-3 py-2 text-sm">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <span className="text-amber-900">
-                    <Trans context="HyphaModulePanel, span">{o.verdict} · agreement {o.agreementId || "none given"} · marker {o.marker || "none given"}</Trans>
+                    {t({ message: `${verdict} · agreement ${select(agreement, { given: `${agreementId}`, other: "none given" })} · marker ${select(marker, { given: `${markerValue}`, other: "none given" })}`, context: "Hypha panel, one orphan record: verdict, agreement and marker" })}
                   </span>
                   <span className="text-xs text-amber-800">{new Date(o.receivedAt).toLocaleString()}</span>
                 </div>
@@ -641,7 +648,8 @@ export default function HyphaModulePanel({ password, vars, onVariableSaved }: {
                   <Trans context="HyphaModulePanel, button">Say what this was
                 </Trans></button>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </div>

@@ -247,7 +247,9 @@ export default function FailuresTab({ password }: { password: string }) {
                 {/* The title was written while the thing was failing, so it is
                     quoted as what the report said, never restated as true now. */}
                 <p className="break-words text-gray-900">
-                  <Trans context="FailuresTab, p">{item.area}, cleared {item.resolvedSecondsAgo != null ? `${duration(item.resolvedSecondsAgo)} ago` : "recently"}</Trans>
+                  {item.resolvedSecondsAgo != null
+                    ? <Trans context="FailuresTab, a resolved item, how long ago it cleared">{item.area}, cleared {duration(item.resolvedSecondsAgo)} ago</Trans>
+                    : <Trans context="FailuresTab, a resolved item whose clearing time is unknown">{item.area}, cleared recently</Trans>}
                 </p>
                 <p className="break-words text-gray-600"><Trans context="FailuresTab, p">It said: {item.title}</Trans></p>
               </li>

@@ -243,9 +243,9 @@ function ForumReportCard({ r, open, busy, act }: { r: any; open: boolean; busy: 
         <div className="min-w-0">
           <p className="font-medium text-gray-900 break-words">{r.threadTitle}</p>
           <p className="text-xs text-gray-500 mt-0.5">
-            <Trans context="Admin, p">{r.severity === "hard" ? "Serious report" : "Flagged"} by {r.reporter} ·{" "}
-            {new Date(r.at).toLocaleDateString()}
-            {r.replyId ? " · on a reply" : ""}</Trans>
+            {r.severity === "hard"
+              ? (r.replyId ? t({ message: `Serious report by ${r.reporter} · ${new Date(r.at).toLocaleDateString()} · on a reply`, context: "Admin, forum report card, who reported it and when, a hard report on a reply" }) : t({ message: `Serious report by ${r.reporter} · ${new Date(r.at).toLocaleDateString()}`, context: "Admin, forum report card, who reported it and when, a hard report" }))
+              : (r.replyId ? t({ message: `Flagged by ${r.reporter} · ${new Date(r.at).toLocaleDateString()} · on a reply`, context: "Admin, forum report card, who reported it and when, a flag on a reply" }) : t({ message: `Flagged by ${r.reporter} · ${new Date(r.at).toLocaleDateString()}`, context: "Admin, forum report card, who reported it and when, a flag" }))}
           </p>
           {r.reason && <p className="text-sm text-gray-600 mt-2 break-words">"{r.reason}"</p>}
           {/* Who closed it and when. Written on every close since the
@@ -722,7 +722,7 @@ function prettyType(t: string) {
 
 // ── Submissions Tab ───────────────────────────────────────────────────────────
 
-export function SubmissionsTab({ password, oneSystem = false }: { password: string; oneSystem?: boolean }) { const { t } = useLingui(); // one line: Admin.tsx's length is ratcheted
+export function SubmissionsTab({ password, oneSystem = false }: { password: string; oneSystem?: boolean }) { const { t, i18n } = useLingui(); // one line: Admin.tsx's length is ratcheted
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [filter, setFilter] = useSubmissionFilter();
   const [loading, setLoading] = useState(true);
@@ -781,7 +781,7 @@ export function SubmissionsTab({ password, oneSystem = false }: { password: stri
                   </span>
                   {s.userId && <span className="text-xs text-emerald-600" title={t({ message: "Submitted while signed in", context: "Admin, submissions list, tooltip on the member dot" })}><Trans context="Admin, span">● member</Trans></span>}
                   <span className="text-xs text-muted-foreground">
-                    {new Date(s.submittedAt).toLocaleDateString("en-US", {
+                    {new Date(s.submittedAt).toLocaleDateString(i18n.locale && i18n.locale !== "en" ? i18n.locale : "en-US", {
                       month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit"
                     })}
                   </span>
@@ -988,8 +988,7 @@ export function IntegrationsTab({ password }: { password: string }) { const { t 
                     </span>
                   ) : s?.configured ? (
                     <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1">
-                      <Trans context="Admin, span">Connected · ••••{s.last4}
-                      {s.source === "env" ? " · from host env" : s.setBy ? ` · set by ${s.setBy}` : ""}</Trans>
+                      {s.source === "env" ? t({ message: `Connected · ••••${s.last4} · from host env`, context: "Admin, integrations, a key is connected and comes from the host environment" }) : s.setBy ? t({ message: `Connected · ••••${s.last4} · set by ${s.setBy}`, context: "Admin, integrations, a key is connected and says who set it" }) : t({ message: `Connected · ••••${s.last4}`, context: "Admin, integrations, a key is connected" })}
                     </span>
                   ) : (
                     <span className="text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2.5 py-1">
@@ -2745,10 +2744,10 @@ export function VillageBrainTab({ password }: { password: string }) { const { t 
                     }`}
                   >
                     {s.status === "confirmed"
-                      ? `confirmed${s.confirmedBy ? ` by ${s.confirmedBy}` : ""}`
+                      ? (s.confirmedBy ? t({ message: `confirmed by ${s.confirmedBy}`, context: "Admin, village brain, a section status badge, confirmed by a named person" }) : t({ message: "confirmed", context: "Admin, village brain, a section status badge, confirmed" }))
                       : s.status === "proposed"
-                        ? `from ${s.source ?? "elsewhere"}, not confirmed`
-                        : "not yet written"}
+                        ? (s.source ? t({ message: `from ${s.source}, not confirmed`, context: "Admin, village brain, a section status badge, proposed by a named source and not yet confirmed" }) : t({ message: "from elsewhere, not confirmed", context: "Admin, village brain, a section status badge, proposed by an unnamed source and not yet confirmed" }))
+                        : t({ message: "not yet written", context: "Admin, village brain, a section status badge, nothing written yet" })}
                   </span>
                 </div>
                 <p className="text-xs text-gray-500 mt-1">{s.feeds}</p>
@@ -2911,10 +2910,10 @@ function DraftQueueTab({ password }: { password: string }) { const { t } = useLi
             {esc.length > 0 && (
               <div className="mt-3 border border-amber-200 bg-amber-50 rounded-lg p-3">
                 <p className="text-sm font-medium text-amber-900">
-                  <Trans context="Admin, p">This asks for {esc.length === 1 ? "a power" : "powers"} no existing role has.
-                  Tick each one you mean to grant. Anything you leave unticked is removed before
-                  the role is created.
-                </Trans></p>
+                  {esc.length === 1
+                    ? t({ message: "This asks for a power no existing role has. Tick each one you mean to grant. Anything you leave unticked is removed before the role is created.", context: "Admin, draft queue, a role draft asks for one power no role has" })
+                    : t({ message: "This asks for powers no existing role has. Tick each one you mean to grant. Anything you leave unticked is removed before the role is created.", context: "Admin, draft queue, a role draft asks for several powers no role has" })}
+                </p>
                 <div className="mt-2 space-y-2">
                   {esc.map((e) => (
                     <label key={e.capability} className="flex items-start gap-2 text-sm text-amber-900">
@@ -3092,8 +3091,9 @@ function SeasonPatternsTab({ password }: { password: string }) { const { t } = u
                   onChange={(e) => void toggle(r.kind, r.id, e.target.checked)} />
                 <span className={governed(r.kind, r.id) ? "" : "text-gray-500"}>{r.name}</span>
                 <span className="text-xs text-muted-foreground">
-                  {r.kind === "circle" ? "circle" : "role"}
-                  {!governed(r.kind, r.id) && " · permanent"}
+                  {governed(r.kind, r.id)
+                    ? (r.kind === "circle" ? t({ message: "circle", context: "Admin, season patterns, a row's kind: a circle" }) : t({ message: "role", context: "Admin, season patterns, a row's kind: a role" }))
+                    : (r.kind === "circle" ? t({ message: "circle · permanent", context: "Admin, season patterns, a circle that sits in no shape and is permanent" }) : t({ message: "role · permanent", context: "Admin, season patterns, a role that sits in no shape and is permanent" }))}
                 </span>
               </label>
             ))}
@@ -3801,7 +3801,7 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
                       not a block: whoever activates a stay is the one who
                       knows whether the room is really full. */}
                   <span className={`ml-2 text-xs font-normal ${a.overCapacity ? "text-amber-700" : "text-muted-foreground"}`}>
-                    <Trans context="Admin, span">{a.activeStays ?? 0} of {a.capacity} {a.overCapacity ? "over capacity" : "in residence"}</Trans>
+                    {a.overCapacity ? <Trans context="Admin, stays, a room's occupancy when it is over capacity">{a.activeStays ?? 0} of {a.capacity} over capacity</Trans> : <Trans context="Admin, stays, a room's occupancy when it has room">{a.activeStays ?? 0} of {a.capacity} in residence</Trans>}
                   </span>
                 </p>
                 {/* Both write routes refuse an example room, and the price one
@@ -4057,8 +4057,8 @@ function StaysAdminTab({ password, onOpenTab }: { password: string; onOpenTab: (
         <h3 className="font-semibold text-gray-900 mb-1"><Trans context="Admin, h3">Payment guardrails</Trans></h3>
         <p className="text-xs text-gray-500 mb-3">
           <Trans context="Admin, p">Disputes and chargebacks suspend purchasing automatically, across every
-          module. Lift a suspension once the situation is resolved.
-          {payments && !payments.stripeConfigured && t({ message: " Stripe is NOT configured. Card checkout is off; manual payments still work.", context: "Admin, stays, payment guardrails, added when card payments are not set up" })}</Trans>
+          module. Lift a suspension once the situation is resolved.</Trans>
+          {payments && !payments.stripeConfigured && t({ message: " Stripe is NOT configured. Card checkout is off; manual payments still work.", context: "Admin, stays, payment guardrails, added when card payments are not set up" })}
         </p>
         {(payments?.suspensions ?? []).filter((s: any) => !s.lifted_at).map((s: any) => (
           <div key={s.id} className="flex items-center justify-between border-t border-gray-50 py-2 text-sm">
@@ -4258,8 +4258,9 @@ export function ExchangeAdminTab({ password }: { password: string }) { const { t
                       <p className="text-xs text-amber-700 mt-0.5">{tok.reason}</p>
                     ) : (
                       <p className="text-xs text-gray-500 mt-0.5">
-                        <Trans context="Admin, p">{price ? `${money(price.priceMinor)} each` : "no price posted"} · {stock} in stock
-                        {s?.purchasable ? " · LISTED" : " · not listed"}</Trans>
+                        {price
+                          ? (s?.purchasable ? t({ message: `${money(price.priceMinor)} each · ${stock} in stock · LISTED`, context: "Admin, exchange, a token's price and stock line, priced and on sale" }) : t({ message: `${money(price.priceMinor)} each · ${stock} in stock · not listed`, context: "Admin, exchange, a token's price and stock line, priced and not on sale" }))
+                          : (s?.purchasable ? t({ message: `no price posted · ${stock} in stock · LISTED`, context: "Admin, exchange, a token's price and stock line, no price and on sale" }) : t({ message: `no price posted · ${stock} in stock · not listed`, context: "Admin, exchange, a token's price and stock line, no price and not on sale" }))}
                       </p>
                     )}
                   </div>
@@ -4735,7 +4736,7 @@ function BadgesAdminTab({ password }: { password: string }) { const { t } = useL
                   <td className="py-2 pr-3 font-medium text-gray-900">{a.user_name ?? "(anonymized)"}</td>
                   <td className="py-2 pr-3">{a.badge_name} <span className="text-xs text-muted-foreground">({a.badge_kind})</span></td>
                   <td className="py-2 pr-3">{a.count > 1 ? `×${a.count}` : "-"}</td>
-                  <td className="py-2 pr-3 text-gray-500">{String(a.awarded_by ?? "").startsWith("ballot:") ? "vote" : a.awarded_by ? "steward" : "engine"}</td>
+                  <td className="py-2 pr-3 text-gray-500">{String(a.awarded_by ?? "").startsWith("ballot:") ? t({ message: "vote", context: "Admin, badges, who awarded a badge: by a vote" }) : a.awarded_by ? t({ message: "steward", context: "Admin, badges, who awarded a badge: by a steward" }) : t({ message: "engine", context: "Admin, badges, who awarded a badge: by the automatic engine" })}</td>
                   <td className="py-2 pr-3 text-gray-500">{a.note ?? ""}</td>
                   <td className="py-2 pr-3 text-gray-500">{a.expires_at ? new Date(a.expires_at).toLocaleDateString() : "-"}</td>
                   <td className="py-2 text-right">
@@ -5517,11 +5518,10 @@ export function ExitsAdminTab({ password }: { password: string }) { const { t } 
             </label>
             {stale.length > 0 && (
               <p className="text-xs text-amber-900 mt-2 pl-7">
-                <Trans context="Admin, p">Not yet available. {stale.join(", ")} {stale.length === 1 ? "is" : "are"} still
-                word for word what the platform ships. Ticking this would publish the platform's
-                boilerplate as the village's settled exit terms. Write {stale.length === 1 ? "it" : "them"} in
-                the community's own words first.
-              </Trans></p>
+                {stale.length === 1
+                  ? <Trans context="Admin, exit terms, why the draft banner cannot come off while one section is still the platform's wording">Not yet available. {stale.join(", ")} is still word for word what the platform ships. Ticking this would publish the platform's boilerplate as the village's settled exit terms. Write it in the community's own words first.</Trans>
+                  : <Trans context="Admin, exit terms, why the draft banner cannot come off while several sections are still the platform's wording">Not yet available. {stale.join(", ")} are still word for word what the platform ships. Ticking this would publish the platform's boilerplate as the village's settled exit terms. Write them in the community's own words first.</Trans>}
+              </p>
             )}
           </div>
 
@@ -5999,7 +5999,7 @@ function IntentsAdminTab({ password }: { password: string }) { const { i18n } = 
           {(demand?.unmatched ?? []).map((i: any, idx: number) => (
             <li key={idx} className="py-2 text-sm text-gray-700">
               <span className="text-xs uppercase text-muted-foreground mr-2">{i.kind}</span>
-              {i.text ?? <span className="italic text-muted-foreground"><Trans context="Admin, span">incognito: topics only ({(i.topics ?? []).join(", ") || "untagged"})</Trans></span>}
+              {i.text ?? <span className="italic text-muted-foreground">{(i.topics ?? []).join(", ") ? <Trans context="Admin, intents, an incognito intent shows only its topics">incognito: topics only ({(i.topics ?? []).join(", ")})</Trans> : <Trans context="Admin, intents, an incognito intent with no topics">incognito: topics only (untagged)</Trans>}</span>}
             </li>
           ))}
         </ul>
@@ -6229,8 +6229,8 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
                     <Trans context="Admin, p">Opened {day(openCycle.startsAt)}, closes {day(openCycle.endsAt)}.
                   </Trans></p>
                   <p className="text-sm text-gray-600">
-                    <Trans context="Admin, p">{openCycle.daysRemaining} {openCycle.daysRemaining === 1 ? "day" : "days"} left.
-                    {openCycle.moonPhaseName ? ` The moon is ${String(openCycle.moonPhaseName).toLowerCase()}.` : ""}</Trans>
+                    {t({ message: plural(openCycle.daysRemaining, { one: "# day left.", other: "# days left." }), context: "Admin, cycles, time left in the open lunation" })}
+                    {openCycle.moonPhaseName ? ` ${t({ message: `The moon is ${String(openCycle.moonPhaseName).toLowerCase()}.`, context: "Admin, cycles, the moon phase of the open lunation" })}` : ""}
                   </p>
                   <p className="text-xs text-muted-foreground mt-2">
                     <Trans context="Admin, p">A lunation settles once it has ended. This one is still running.
@@ -6347,7 +6347,7 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
                     <div className="px-4 py-2.5 bg-gray-50 flex flex-wrap items-baseline justify-between gap-2">
                       <p className="font-medium text-gray-900"><Trans context="Admin, p">Lunation {c.cycleNumber}</Trans></p>
                       <p className="text-xs text-gray-500">
-                        <Trans context="Admin, p">{day(c.startsAt)} to {day(c.endsAt)} · {c.recipients} {c.recipients === 1 ? "member" : "members"} · {c.credited.toLocaleString()} {c.token}</Trans>
+                        {t({ message: `${day(c.startsAt)} to ${day(c.endsAt)} · ${plural(c.recipients, { one: "# member", other: "# members" })} · ${c.credited.toLocaleString()} ${c.token}`, context: "Admin, cycles, history line of a closed lunation: dates, how many members, how much was credited" })}
                       </p>
                     </div>
                     {/*
@@ -6382,7 +6382,7 @@ function CyclesTab({ password }: { password: string }) { const { t } = useLingui
                             <td className="px-4 py-2 text-gray-900">{s.name}</td>
                             <td className="px-4 py-2 text-gray-600">{s.received}</td>
                             <td className="px-4 py-2 text-gray-600">
-                              {s.distinctSenders} {s.distinctSenders === 1 ? "person" : "people"}
+                              {t({ message: plural(s.distinctSenders, { one: "# person", other: "# people" }), context: "Admin, cycles, how many distinct people sent to one receiver" })}
                             </td>
                             <td className="px-4 py-2 text-gray-900">{s.credited.toLocaleString()}</td>
                           </tr>
@@ -7092,8 +7092,8 @@ function ProductsAdminTab({ password }: { password: string }) { const { t } = us
                 <div key={o.id} className="text-sm text-gray-600 flex items-center justify-between gap-3 flex-wrap border-b border-gray-50 pb-1.5">
                   <span>
                     #{o.receipt_no}: {o.product_name} · ${(o.amount_minor / 100).toFixed(2)}
-                    {o.periods_paid > 1 && ` · ${o.periods_paid} periods`}
-                    {" · "}{o.user_name ?? o.payer_email ?? "anonymous"}
+                    {o.periods_paid > 1 && ` · ${t({ message: plural(o.periods_paid, { one: "# period", other: "# periods" }), context: "Admin, products, how many periods an order paid for" })}`}
+                    {" · "}{o.user_name ?? o.payer_email ?? t({ message: "anonymous", context: "Admin, products, an order whose payer is unknown" })}
                     {" · "}
                     <span className={o.status === "paid" ? "text-emerald-600" : o.status === "reversed" ? "text-red-600" : "text-amber-600"}>{o.status}</span>
                   </span>
@@ -7166,14 +7166,14 @@ export function FeedbackAdminTab({ password }: { password: string }) { const { t
       <div className="mb-6">
         <h2 className="text-xl font-bold text-gray-900"><Trans context="Admin, h2">Feedback</Trans></h2>
         <p className="text-sm text-gray-500 mt-1">
-          <Trans context="Admin, p">Bugs and ideas from your members.{" "}
+          <Trans context="Admin, feedback, line under the heading">Bugs and ideas from your members.</Trans>{" "}
           {data?.relayOn
-            ? "The platform relay is ON: a copy of each item (content only, never who) also reaches the team who maintain this software, so a fix can ship to every village."
+            ? t({ message: "The platform relay is ON: a copy of each item (content only, never who) also reaches the team who maintain this software, so a fix can ship to every village.", context: "Admin, feedback, relay status when the relay is on" })
             : data?.relayDialOn && data?.hubConfigured === false
-            ? "The platform relay is switched on and this server has no hub address, so nothing is being sent. Everything stays local to this village until FEEDBACK_HUB_URL is set."
-            : "The platform relay is OFF: everything stays local to this village."}{" "}
-          The switch lives in Game Mechanics → platform.feedback_relay.
-        </Trans></p>
+            ? t({ message: "The platform relay is switched on and this server has no hub address, so nothing is being sent. Everything stays local to this village until FEEDBACK_HUB_URL is set.", context: "Admin, feedback, relay status when it is on but no hub address is set" })
+            : t({ message: "The platform relay is OFF: everything stays local to this village.", context: "Admin, feedback, relay status when the relay is off" })}{" "}
+          <Trans context="Admin, feedback, where the relay switch lives">The switch lives in Game Mechanics → platform.feedback_relay.</Trans>
+        </p>
       </div>
       {loading && !data ? (
         <div className="text-center py-12 text-muted-foreground"><Trans context="Admin, div">Loading…</Trans></div>

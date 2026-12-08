@@ -537,12 +537,16 @@ export default function VotingWeightsPanel({
           <p className="text-sm text-muted-foreground mt-3"><Trans context="VotingWeightsPanel, p">Nobody's weight has been changed yet.</Trans></p>
         ) : (
           <ul className="mt-3 space-y-2.5">
-            {history.map((h) => (
+            {history.map((h) => {
+              const oldWeightText = h.oldWeight === null ? "" : weightText(h.oldWeight);
+              const newWeightText = weightText(h.newWeight);
+              return (
               <li key={h.id} className="text-sm border-b border-gray-50 pb-2.5 last:border-0 last:pb-0">
                 <span className="font-medium text-foreground">{nameOf(h.userId)}</span>
                 <span className="text-muted-foreground tabular-nums">
-                  {h.oldWeight === null ? " set to " : ` ${weightText(h.oldWeight)} to `}
-                  {weightText(h.newWeight)}
+                  {" "}{h.oldWeight === null
+                    ? t({ message: `set to ${newWeightText}`, context: "voting weights history, a weight set for the first time" })
+                    : t({ message: `${oldWeightText} to ${newWeightText}`, context: "voting weights history, a weight changed from one value to another" })}
                 </span>
                 <span className="text-muted-foreground">
                   <Trans context="VotingWeightsPanel, span">{" by "}
@@ -550,7 +554,8 @@ export default function VotingWeightsPanel({
                 </span>
                 <p className="text-muted-foreground leading-relaxed">{h.note}</p>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </div>

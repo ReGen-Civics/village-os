@@ -50,6 +50,7 @@
  * so it moves as the setter types; the server prices the inputs again on save
  * and decides (PUT /api/org/roles/:id/pay). Admin is light-only by ruling.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { toast } from "sonner";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -81,7 +82,7 @@ const toMinor = (text: string, currency: string): number | null => {
 };
 
 /** "20 Nov 2026", in the reader's own zone. */
-const dayWords = (iso: string): string => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
+const dayWords = (iso: string): string => new Intl.DateTimeFormat(displayLocale("en-GB"), { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
 
 export default function RolePayWithEngine({
   role,

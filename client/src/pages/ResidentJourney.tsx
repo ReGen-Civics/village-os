@@ -517,7 +517,7 @@ export default function ResidentJourney() {
                 <span className="font-display text-5xl md:text-6xl font-bold text-notice">
                   {figureWithCurrency(dues.amount, dues.currency, fiatCurrency)}
                 </span>
-                <span className="text-xl text-muted-foreground"> / {dues.period || "month"}</span>
+                <span className="text-xl text-muted-foreground"> / {dues.period || t({ message: "month", context: "resident journey, dues figure, the period when the village names none" })}</span>
               </div>
             )}
             <p className="text-muted-foreground mb-6">

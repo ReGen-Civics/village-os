@@ -21,6 +21,8 @@ import { storedText, writeStored } from "@/lib/safeStorage";
 import type { ModuleLifecycle, ModuleReadiness } from "@shared/modules";
 import SetupNeeded from "@/components/modules/SetupNeeded";
 import { useCatalyst } from "@/lib/gameApi";
+import { i18n } from "@lingui/core";
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 interface AdminModule {
@@ -85,7 +87,7 @@ export function GoLiveCard({
   const narrowDeps = m.requires
     .filter((dep) => rank(lookup[dep]?.lifecycle ?? "off") < RANK.public)
     .map((dep) => lookup[dep]?.name ?? dep);
-  const narrowDepsText = narrowDeps.join(" and ");
+  const narrowDepsText = new Intl.ListFormat(i18n.locale || "en", { style: "long", type: "conjunction" }).format(narrowDeps);
   const preferMembers = m.dataClass === "member-pii";
 
   const choose = async (lifecycle: "members" | "public") => {
@@ -157,9 +159,8 @@ export function GoLiveCard({
       </div>
       {!everyoneAllowed && narrowDeps.length > 0 && (
         <p className="text-xs text-gray-600 mt-2">
-          <Trans context="GoLiveCard, p">Everyone is out of reach for now: {narrowDeps.join(" and ")} opens narrower than that.
-          Widen {narrowDeps.length === 1 ? "it" : "them"} first.
-        </Trans></p>
+          {t({ message: plural(narrowDeps.length, { one: `Everyone is out of reach for now: ${narrowDepsText} opens narrower than that. Widen it first.`, other: `Everyone is out of reach for now: ${narrowDepsText} opens narrower than that. Widen them first.` }), context: "go-live card, why Everyone is out of reach, naming the modules that open narrower" })}
+        </p>
       )}
     </div>
   );

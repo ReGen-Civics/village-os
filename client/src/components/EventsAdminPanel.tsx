@@ -689,7 +689,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
                     : "text-notice bg-notice/10 border-notice/40"}`}>{statusWords[g.status] ?? g.status}</span>
                   {g.recurrence && (
                     <span className="ml-2 text-xs px-1.5 py-0.5 rounded border align-middle text-muted-foreground bg-muted border-border">
-                      {describeRecurrence(g.recurrence) ?? "repeats"}{g.occurrenceKey ? `, ${g.occurrenceKey}` : ""}
+                      {describeRecurrence(g.recurrence) ?? t({ message: "repeats", context: "events admin, tag on a recurring event whose rule has no plain words" })}{g.occurrenceKey ? `, ${g.occurrenceKey}` : ""}
                     </span>
                   )}
                   {g.layer !== "village" && (
@@ -753,7 +753,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
                       {/* A deleted member's answer still counts toward the room,
                           so it stays listed with the tombstone spelled out. */}
                       {/* A guest (5.8) shows the name they gave, marked, and never an address. */}
-                      <span>{r.name ?? (r.guest ? "a guest" : "a member who has since left")}{r.guest && r.name ? " (guest)" : ""}{r.occurrenceKey ? <span className="text-muted-foreground"> ({r.occurrenceKey})</span> : null}</span>
+                      <span>{r.name ?? (r.guest ? t({ message: "a guest", context: "events admin, RSVP list: a guest who gave no name" }) : t({ message: "a member who has since left", context: "events admin, RSVP list: the answer of a member whose account is gone" }))}{r.guest && r.name ? " " + t({ message: "(guest)", context: "events admin, RSVP list: marks a named guest" }) : ""}{r.occurrenceKey ? <span className="text-muted-foreground"> ({r.occurrenceKey})</span> : null}</span>
                       <span className="text-muted-foreground">{r.status}</span>
                     </li>
                   ))}

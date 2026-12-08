@@ -75,8 +75,7 @@ export function RemoveHolderDialog({
   onRemove: () => void;
 }) {
   const { t } = useLingui();
-  const one = leftEmpty.length === 1;
-  const who = isSelf ? "you are" : `${memberName} is`;
+  const emptied = leftEmpty.length;
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onKeep(); }}>
       <DialogContent className={CONTENT}>
@@ -100,7 +99,9 @@ export function RemoveHolderDialog({
               <ul className="list-disc pl-5 space-y-1">
                 {powers.map((p) => <li key={p}>{p}</li>)}
               </ul>
-              <p><Trans context="PowerGroupDialogs, p">{isSelf ? "You stop" : "They stop"} being able to do it straight away.</Trans></p>
+              <p>{isSelf
+                ? <Trans context="PowerGroupDialogs, remove a holder, you lose the powers at once">You stop being able to do it straight away.</Trans>
+                : <Trans context="PowerGroupDialogs, remove a holder, they lose the powers at once">They stop being able to do it straight away.</Trans>}</p>
             </>
           )}
           {isSelf && (
@@ -111,14 +112,14 @@ export function RemoveHolderDialog({
           )}
           {leftEmpty.length > 0 && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900 space-y-1">
-              <p><Trans context="PowerGroupDialogs, p">Nobody else holds {one ? "this power" : "these powers"}, and the village has taken {one ? "it" : "them"} on:</Trans></p>
+              <p>{t({ message: plural(emptied, { one: "Nobody else holds this power, and the village has taken it on:", other: "Nobody else holds these powers, and the village has taken them on:" }), context: "PowerGroupDialogs, powers nobody else would hold" })}</p>
               <ul className="list-disc pl-5">
                 {leftEmpty.map((title) => <li key={title}>{title}</li>)}
               </ul>
               <p>
-                <Trans context="PowerGroupDialogs, p">Once {who} out, nobody can use {one ? "it" : "them"} until someone is appointed to a
-                group that carries {one ? "it" : "them"}.
-              </Trans></p>
+                {isSelf
+                  ? t({ message: plural(emptied, { one: "Once you are out, nobody can use it until someone is appointed to a group that carries it.", other: "Once you are out, nobody can use them until someone is appointed to a group that carries them." }), context: "PowerGroupDialogs, you are removing yourself, powers left unheld" })
+                  : t({ message: plural(emptied, { one: `Once ${memberName} is out, nobody can use it until someone is appointed to a group that carries it.`, other: `Once ${memberName} is out, nobody can use them until someone is appointed to a group that carries them.` }), context: "PowerGroupDialogs, removing another member, powers left unheld" })}</p>
             </div>
           )}
         </div>

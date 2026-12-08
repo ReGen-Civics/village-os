@@ -404,10 +404,13 @@ export default function HousingAdminPanel({ password }: { password: string }) {
                       </a>
                     )}
                     <div className="text-xs text-muted-foreground mt-0.5">
-                      {res.homeType}
-                      {res.structureKey ? ` in ${res.structureKey}` : " with no hamlet chosen"}
-                      {res.arrivedFrom === "map" ? ", from the map" : ""}
-                      {askedOn(res.createdAt) ? `, ${askedOn(res.createdAt)}` : ""}
+                      {[
+                        res.structureKey
+                          ? t({ message: `${res.homeType} in ${res.structureKey}`, context: "housing admin, request row: the home type asked for and the hamlet chosen" })
+                          : t({ message: `${res.homeType} with no hamlet chosen`, context: "housing admin, request row: the home type asked for when no hamlet was chosen" }),
+                        res.arrivedFrom === "map" ? t({ message: "from the map", context: "housing admin, request row: the request came from the map" }) : "",
+                        askedOn(res.createdAt),
+                      ].filter(Boolean).join(", ")}
                     </div>
                   </div>
                   <select

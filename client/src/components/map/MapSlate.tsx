@@ -37,6 +37,7 @@ import { useVillageName } from "@/hooks/useVillageName";
 import { sceneSummary } from "@shared/mapScene";
 import { MASTERPLAN_ACCEPT, MASTERPLAN_TYPES, type MasterplanRecord } from "@shared/mapFromMasterplan";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 
 /** What is waiting for review, counted the way the map's own offer counts it. */
 export interface WaitingDraft {
@@ -93,7 +94,6 @@ export function useMapSlate(): Slate {
   return slate;
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const sizeOf = (bytes: number) =>
   bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
@@ -177,7 +177,7 @@ export function MasterplanCard() {
             {plan.originalName || plan.filename}
           </a>
           <span className="text-muted-foreground">
-            {plan.kind === "pdf" ? "PDF" : plan.width && plan.height ? `picture, ${plan.width} by ${plan.height}` : "picture"}, {sizeOf(plan.bytes)}
+            {plan.kind === "pdf" ? t({ message: "PDF", context: "masterplan card, kind of the uploaded file" }) : plan.width && plan.height ? t({ message: `picture, ${plan.width} by ${plan.height}`, context: "masterplan card, kind and pixel size of the uploaded picture" }) : t({ message: "picture", context: "masterplan card, kind of the uploaded file" })}, {sizeOf(plan.bytes)}
           </span>
         </div>
       )}
@@ -284,9 +284,8 @@ export default function BlankSlate({ slate, onOpenBoard, onLeave }: {
           <Step n={3} title={t({ message: "Review it on the map, then publish", context: "MapSlate, title" })} icon={<MapIcon className="w-5 h-5 shrink-0" aria-hidden="true" />}>
             {d ? (
               <p className="text-sm text-foreground mb-3">
-                <Trans context="MapSlate, p">A draft is waiting for you: {plural(d.buildings, "building")}, {plural(d.features, "feature")} and{" "}
-                {plural(d.flows, "flow")}, in {plural(d.changes, "change")}.
-              </Trans></p>
+                {t({ message: `A draft is waiting for you: ${plural(d.buildings, { one: "# building", other: "# buildings" })}, ${plural(d.features, { one: "# feature", other: "# features" })} and ${plural(d.flows, { one: "# flow", other: "# flows" })}, in ${plural(d.changes, { one: "# change", other: "# changes" })}.`, context: "MapSlate, p" })}
+              </p>
             ) : (
               <p className="text-sm text-muted-foreground mb-3">
                 <Trans context="MapSlate, p">A draft from your agent waits here for you. You can also draw the land yourself in build mode.

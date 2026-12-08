@@ -3,6 +3,7 @@ import { ADMIN_FILTERS_ID } from "./adminFilters";
 import { CheckCircle2, Circle, LogOut, MinusCircle, Search, Trash2 } from "lucide-react";
 import type { PathLadder } from "@shared/pathLadders";
 import { formatTokenAmount } from "@/lib/tokenAmount";
+import { andList } from "@/lib/andList";
 import { StageFloorPicker } from "./StageFloorPicker";
 import { useGameConfig } from "@/lib/gameApi";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -323,13 +324,11 @@ export function PlayersKey({
             ))}
           </ul>
           <p className="mt-3 text-xs text-muted-foreground">
-            <Trans context="PlayerCard, p">{founderWindow
-              ? t({ message: "Admins set access. A founder can still give the Founder access, until the village's launch vote has carried.", context: "PlayerCard, who sets access while the launch vote is still ahead" })
+            {founderWindow
+              ? t({ message: "Admins set access. A founder can still give the Founder access, until the village's launch vote has carried. Specific powers on top of this come from Power groups.", context: "PlayerCard, who sets access while the launch vote is still ahead" })
               : gameStarted
-              ? "The founder role ended when the village started its Game. Admins now set access, and nobody new can be made a founder."
-              : "Until the village starts its Game, only a founder can change access. The founder role ends at launch, and admins take it over."}{" "}
-            Specific powers on top of this come from Power groups.
-          </Trans></p>
+              ? t({ message: "The founder role ended when the village started its Game. Admins now set access, and nobody new can be made a founder. Specific powers on top of this come from Power groups.", context: "PlayerCard, who sets access after the Game has started" })
+              : t({ message: "Until the village starts its Game, only a founder can change access. The founder role ends at launch, and admins take it over. Specific powers on top of this come from Power groups.", context: "PlayerCard, who sets access before the Game has started" })}</p>
         </section>
         <section>
           <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{ladderLabel(stages, ladderTitle)}</h3>
@@ -397,6 +396,7 @@ export function PlayerCard({
 }) {
   const { t } = useLingui();
   const access = accessOf(p.role);
+  const adminViaList = andList(p.adminVia ?? []);
   const ladderTitle = useGameConfig()?.ladder?.title;
   const at = stages.findIndex((s) => s.id === p.stageComputed);
   const floor = p.stageGranted ? stages.findIndex((s) => s.id === p.stageGranted) : -1;
@@ -460,7 +460,7 @@ export function PlayerCard({
           <p className="mt-2 text-xs text-muted-foreground">{i18n._(ACCESS[access].does)}</p>
           {p.adminVia && p.adminVia.length > 0 && access === "member" && (
             <p className="mt-1 text-xs text-muted-foreground">
-              <Trans context="PlayerCard, p">Opens the admin panel through {p.adminVia.join(" and ")}, while they hold it.
+              <Trans context="PlayerCard, p">Opens the admin panel through {adminViaList}, while they hold it.
             </Trans></p>
           )}
         </section>

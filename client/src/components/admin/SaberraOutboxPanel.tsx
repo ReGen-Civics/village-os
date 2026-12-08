@@ -28,7 +28,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { OutboxKind, OutboxStatus, OutboxView } from "@shared/saberraBridge";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
 import { i18n, type MessageDescriptor } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
+import { msg, plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 const KIND_WORDS: Record<OutboxKind, MessageDescriptor> = {
@@ -51,7 +51,6 @@ const STATUS_INK: Record<OutboxStatus, string> = {
 };
 
 /** "1 entry", "3 entries". */
-const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
 /** A read believed only in its own shape: counts, kinds and a list. */
 function readable(d: unknown): d is OutboxView {
@@ -98,7 +97,13 @@ export default function SaberraOutboxPanel({ password }: { password: string }) {
     void load();
   }, [load]);
 
-  const failedItems = view ? count(view.counts.failed, "item") : "";
+  const queuedCount = view?.counts.queued ?? 0;
+  const failedCount = view?.counts.failed ?? 0;
+  const sentCount = view?.counts.sent ?? 0;
+  const heldCount = view?.counts.held ?? 0;
+  const journalCount = view?.byKind.journal_entry ?? 0;
+  const signalCount = view?.byKind.team_signal ?? 0;
+  const pendingDeletes = view?.pendingVendorDelete ?? 0;
   return (
     <section className="border-t border-gray-100 pt-4" aria-labelledby="saberra-outbox-heading">
       <h3 id="saberra-outbox-heading" className="font-semibold text-gray-900 mb-1">
@@ -126,30 +131,28 @@ export default function SaberraOutboxPanel({ password }: { password: string }) {
           <ul className="text-sm text-gray-700 space-y-1 mb-3" aria-label={t({ message: "Counts", context: "SaberraOutboxPanel, aria-label" })}>
             <li>
               <span className="font-medium text-gray-900"><Trans context="SaberraOutboxPanel, span">Waiting: </Trans></span>
-              {count(view.counts.queued, "item")}
-              {view.counts.failed > 0 ? t({ message: `, and ${failedItems} to try again`, context: "sera outbox, waiting line, items that will be tried again" }) : ""}.
+              {failedCount > 0
+                ? t({ message: `${plural(queuedCount, { one: "# item", other: "# items" })}, and ${plural(failedCount, { one: "# item", other: "# items" })} to try again.`, context: "sera outbox, waiting line, with items that will be tried again" })
+                : t({ message: plural(queuedCount, { one: "# item.", other: "# items." }), context: "sera outbox, waiting line" })}
             </li>
             <li>
               <span className="font-medium text-gray-900"><Trans context="SaberraOutboxPanel, span">Sent: </Trans></span>
-              {count(view.counts.sent, "item")}.
+              {t({ message: plural(sentCount, { one: "# item.", other: "# items." }), context: "sera outbox, sent line" })}
             </li>
             <li>
-              <Trans context="SaberraOutboxPanel, li"><span className="font-medium text-gray-900">Withdrawn: </span>
-              {count(view.counts.held, "item")}, made private, deleted, or written by a member who left.
-            </Trans></li>
+              <span className="font-medium text-gray-900"><Trans context="SaberraOutboxPanel, span">Withdrawn: </Trans></span>
+              {t({ message: `${plural(heldCount, { one: "# item", other: "# items" })}, made private, deleted, or written by a member who left.`, context: "sera outbox, withdrawn line" })}
+            </li>
             <li>
-              <Trans context="SaberraOutboxPanel, li"><span className="font-medium text-gray-900">By kind: </span>
-              {count(view.byKind.journal_entry, "journal entry", "journal entries")} and{" "}
-              {count(view.byKind.team_signal, "team signal")}.
-            </Trans></li>
+              <span className="font-medium text-gray-900"><Trans context="SaberraOutboxPanel, span">By kind: </Trans></span>
+              {t({ message: `${plural(journalCount, { one: "# journal entry", other: "# journal entries" })} and ${plural(signalCount, { one: "# team signal", other: "# team signals" })}.`, context: "sera outbox, by kind line" })}
+            </li>
             <li>
-              <Trans context="SaberraOutboxPanel, li"><span className="font-medium text-gray-900">Members who left: </span>
-              {view.pendingVendorDelete === 0
-                ? "none waiting."
-                : `${count(view.pendingVendorDelete, "code-name")} kept, marked pending.`}{" "}
-              When a member leaves, their items here are cleared and their code-name waits for Saberra
-              to confirm a delete. Saberra has no delete endpoint yet, so it stays pending.
-            </Trans></li>
+              {pendingDeletes === 0
+                ? <><span className="font-medium text-gray-900"><Trans context="SaberraOutboxPanel, span">Members who left: </Trans></span><Trans context="SaberraOutboxPanel, li, no leavers waiting">none waiting. When a member leaves, their items here are cleared and their code-name waits for Saberra
+                  to confirm a delete. Saberra has no delete endpoint yet, so it stays pending.
+                </Trans></>
+                : <><span className="font-medium text-gray-900"><Trans context="SaberraOutboxPanel, span">Members who left: </Trans></span>{t({ message: `${plural(pendingDeletes, { one: "# code-name kept, marked pending.", other: "# code-names kept, marked pending." })} When a member leaves, their items here are cleared and their code-name waits for Saberra to confirm a delete. Saberra has no delete endpoint yet, so it stays pending.`, context: "sera outbox, members who left line, with code-names waiting" })}</>}</li>
           </ul>
 
           {view.items.length === 0 ? (
@@ -174,7 +177,7 @@ export default function SaberraOutboxPanel({ password }: { password: string }) {
                       <td className="py-2 pr-3 tabular-nums">{item.period}</td>
                       <td className="py-2 pr-3 font-mono text-xs">{item.codeName ?? t({ message: "the team", context: "sera outbox, code-name column when the item is a team signal" })}</td>
                       <td className="py-2 pr-3 tabular-nums">
-                        {item.kind === "team_signal" ? t({ message: "numbers only", context: "sera outbox, length column for a team signal" }) : count(item.chars, "character")}
+                        {item.kind === "team_signal" ? t({ message: "numbers only", context: "sera outbox, length column for a team signal" }) : t({ message: plural(item.chars, { one: "# character", other: "# characters" }), context: "sera outbox, length column" })}
                       </td>
                       <td className="py-2">
                         <span className={`inline-block rounded-full px-2 py-0.5 text-xs ${STATUS_INK[item.status] ?? STATUS_INK.queued}`}>

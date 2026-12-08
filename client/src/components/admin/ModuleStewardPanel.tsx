@@ -59,7 +59,8 @@ import {
 import type { ModuleTier } from "@shared/modules";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { i18n } from "@lingui/core";
-import { plural } from "@lingui/core/macro";
+import { andList } from "@/lib/andList";
+import { plural, select } from "@lingui/core/macro";
 
 export default function ModuleStewardPanel({
   m,
@@ -84,10 +85,11 @@ export default function ModuleStewardPanel({
   const { settingsOpen, setSettingsOpen, focusKey, setFocusKey, clearFocusKey } = useModuleDeepLink(true);
 
   const served = asLifecycle(m.served ?? m.lifecycle);
+  const servedDiffers = served !== lifecycle ? "yes" : "no";
   const names: Record<string, string> = Object.fromEntries(all.map((x: any) => [x.id, x.name]));
   const lookup = Object.fromEntries(all.map((x: any) => [x.id, { name: x.name, lifecycle: x.lifecycle }]));
   const demotedCount: number = m.demotedBecause?.length ?? 0;
-  const demotedList = (m.demotedBecause ?? []).map((id: string) => names[id] ?? id).join(" and ");
+  const demotedList = andList((m.demotedBecause ?? []).map((id: string) => names[id] ?? id));
   const lifecycleWord = demotedCount > 0 ? i18n._(LIFECYCLE_LABEL[lifecycle]).toLowerCase() : "";
 
   const clearExamples = async () => {
@@ -162,6 +164,7 @@ export default function ModuleStewardPanel({
     .map((id) => all.find((x: any) => x.id === id))
     .filter((x: any) => x?.showingExamples)
     .map((x: any) => String(x.name));
+  const twinList = andList(twins);
   const hasVillageImage = typeof m.config?.imageUrl === "string" && m.config.imageUrl.length > 0;
   const health = healthLine({
     vendorName: m.vendor?.legalName ?? null,
@@ -309,9 +312,9 @@ export default function ModuleStewardPanel({
           ) : (
             <div className="mt-2 space-y-2">
               <p>
-                <Trans context="ModuleStewardPanel, p">{twins.length ? `This clears ${twins.join(" and ")} too, because they show the same rows. ` : ""}
-                They are removed for good, and turning the module off and on does not bring them back.
-              </Trans></p>
+                {twins.length
+                  ? <Trans context="ModuleStewardPanel, confirm clearing examples, with other modules that share them">This clears {twinList} too, because they show the same rows. They are removed for good, and turning the module off and on does not bring them back.</Trans>
+                  : <Trans context="ModuleStewardPanel, confirm clearing examples">They are removed for good, and turning the module off and on does not bring them back.</Trans>}</p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={clearExamples} disabled={busy} className="min-h-[44px] px-3 rounded-md bg-amber-700 text-white font-medium">
                   <Trans context="ModuleStewardPanel, button">Clear them
@@ -385,9 +388,7 @@ export default function ModuleStewardPanel({
             trying out. A steward passes that check, so say so here. */}
         {hasVillageImage && (served === "off" || served === "preview") && (
           <p className="text-xs text-gray-600 mb-2">
-            <Trans context="ModuleStewardPanel, p">You are the only one seeing it. While this module is {served === "off" ? "off" : "in preview"}, members and
-            visitors get the platform art. Yours appears for everyone once it is live for members.
-            {served !== lifecycle && " That is what is being served right now, whatever this is set to, because the module is missing something it requires."}</Trans>
+            {t({ message: `You are the only one seeing it. While this module is ${select(served, { off: "off", other: "in preview" })}, members and visitors get the platform art. Yours appears for everyone once it is live for members.${select(servedDiffers, { yes: " That is what is being served right now, whatever this is set to, because the module is missing something it requires.", other: "" })}`, context: "module steward panel, card image note while the module is not yet live" })}
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3">
@@ -422,7 +423,9 @@ function ListingDetail({ m, names }: { m: any; names: Record<string, string> }) 
         )}
         {m.provides && <span><Trans context="ModuleStewardPanel, span">domain: <span className="text-gray-800">{m.provides}</span></Trans></span>}
         <span>
-          <Trans context="ModuleStewardPanel, span">contract doc: <span className={m.hasContractDoc ? "text-gray-800" : "text-amber-700"}>{m.hasContractDoc ? "on the shelf" : "none yet"}</span></Trans>
+          {m.hasContractDoc
+            ? <Trans context="ModuleStewardPanel, listing detail, a contract doc exists">contract doc: <span className="text-gray-800">on the shelf</span></Trans>
+            : <Trans context="ModuleStewardPanel, listing detail, no contract doc yet">contract doc: <span className="text-amber-700">none yet</span></Trans>}
         </span>
       </div>
       {m.builtBy && <p className="text-gray-600"><Trans context="ModuleStewardPanel, p">Built by {m.builtBy}</Trans></p>}
