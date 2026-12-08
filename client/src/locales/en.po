@@ -952,9 +952,9 @@ msgid "Reading your notebook."
 msgstr "Reading your notebook."
 
 #: client/src/components/admin/gate/CardTimeline.tsx
-msgctxt "admin gate story, links to the open proposal the member arrived by"
-msgid "{name} came in through an open proposal, where this story began."
-msgstr "{name} came in through an open proposal, where this story began."
+#~ msgctxt "admin gate story, links to the open proposal the member arrived by"
+#~ msgid "{name} came in through an open proposal, where this story began."
+#~ msgstr "{name} came in through an open proposal, where this story began."
 
 #: client/src/components/valuation/RolePayWithEngine.tsx
 msgctxt "role pay"
@@ -7866,9 +7866,9 @@ msgid "See the circles"
 msgstr "See the circles"
 
 #: client/src/components/admin/gate/InboundBoard.tsx
-msgctxt "admin gate inbound, said to a reader who may not move these forms"
-msgid "You can vote, comment and read each story here. Moving a form takes the power over the forms people send, which an admin can give."
-msgstr "You can vote, comment and read each story here. Moving a form takes the power over the forms people send, which an admin can give."
+#~ msgctxt "admin gate inbound, said to a reader who may not move these forms"
+#~ msgid "You can vote, comment and read each story here. Moving a form takes the power over the forms people send, which an admin can give."
+#~ msgstr "You can vote, comment and read each story here. Moving a form takes the power over the forms people send, which an admin can give."
 
 #: client/src/components/setupGame/SpringPlot.tsx
 msgctxt "SpringPlot, h3"
@@ -10824,9 +10824,9 @@ msgid "No AI chooses, ranks or scores anyone here: you decide who is qualified, 
 msgstr "No AI chooses, ranks or scores anyone here: you decide who is qualified, and accepting happens on each proposal's own page."
 
 #: client/src/components/admin/gate/Board.tsx
-msgctxt "admin gate board, a card whose booking from the calendar was flagged"
-msgid "A booking from the calendar needs a look. The story says why."
-msgstr "A booking from the calendar needs a look. The story says why."
+#~ msgctxt "admin gate board, a card whose booking from the calendar was flagged"
+#~ msgid "A booking from the calendar needs a look. The story says why."
+#~ msgstr "A booking from the calendar needs a look. The story says why."
 
 #: client/src/components/sessions/roomWords.ts
 msgctxt "live session room: thankSent"
@@ -28473,6 +28473,11 @@ msgctxt "PlayerCard, placeholder"
 msgid "Name, handle or email"
 msgstr "Name, handle or email"
 
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, links to the open proposal the member arrived by"
+msgid "{name} came in through an open proposal, where this timeline began."
+msgstr "{name} came in through an open proposal, where this timeline began."
+
 #. placeholder {0}: vars.length
 #. placeholder {1}: dialSearch ? "matching " : ""
 #. placeholder {2}: vars.length === 1 ? "" : "s"
@@ -39657,6 +39662,11 @@ msgstr "The window a proposal that takes a role back opens in, in the same words
 msgctxt "my token pay"
 msgid "Approved, issues to your account at launch"
 msgstr "Approved, issues to your account at launch"
+
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, did not load"
+msgid "The timeline did not load."
+msgstr "The timeline did not load."
 
 #: client/src/components/sessions/libraryCopy.ts
 msgctxt "the agenda library: the room's card, a button"
@@ -69870,9 +69880,9 @@ msgid "no roles yet"
 msgstr "no roles yet"
 
 #: client/src/components/admin/gate/CardTimeline.tsx
-msgctxt "admin gate card, open the applicant's whole story"
-msgid "Story"
-msgstr "Story"
+#~ msgctxt "admin gate card, open the applicant's whole story"
+#~ msgid "Story"
+#~ msgstr "Story"
 
 #: client/src/components/admin/gate/CardTimeline.tsx
 msgctxt "admin gate story"
@@ -70319,9 +70329,9 @@ msgid "Anyone can build a module for this platform. Every free module earns a sh
 msgstr "Anyone can build a module for this platform. Every free module earns a share of the builders' pool each lunar cycle, sized by how many members open it. Nothing has been paid out yet."
 
 #: client/src/components/admin/gate/CardTimeline.tsx
-msgctxt "admin gate story, did not load"
-msgid "The story did not load."
-msgstr "The story did not load."
+#~ msgctxt "admin gate story, did not load"
+#~ msgid "The story did not load."
+#~ msgstr "The story did not load."
 
 #: client/src/lib/serverWords/families/agent.ts
 msgctxt "server message: agent accounts"
@@ -72533,6 +72543,11 @@ msgstr "Three proposals in a row closed before the people they affected had read
 #~ msgctxt "portal entrance: the privacy line, the code by email, shown only while the village sends codes"
 #~ msgid "We email you a code to confirm your address - which you need to do if you want to go further in the process and stay in touch."
 #~ msgstr "We email you a code to confirm your address - which you need to do if you want to go further in the process and stay in touch."
+
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, a person's own letter, what became of it"
+msgid "Sent to {first}. It is in their timeline."
+msgstr "Sent to {first}. It is in their timeline."
 
 #: client/src/components/admin/OpsEmailSwitch.tsx
 msgctxt "admin ops report email"
@@ -77262,6 +77277,11 @@ msgstr "Notes held until the agreement: {notesHeld}."
 msgctxt "sign-in dialog, description under the title"
 msgid "Please login with Manus to continue"
 msgstr "Please login with Manus to continue"
+
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, a person's own letter, what became of it"
+msgid "It did not go. The timeline says why; try again later."
+msgstr "It did not go. The timeline says why; try again later."
 
 #: client/src/components/admin/tower/towerWords.ts
 msgctxt "the Tower, automatic, a message that is on"
@@ -83857,6 +83877,11 @@ msgstr "Each member can find their Gene Keys lines and Human Design type from th
 msgctxt "companions, a draft's editable field: a message body"
 msgid "Message"
 msgstr "Message"
+
+#: client/src/components/admin/gate/InboundBoard.tsx
+msgctxt "admin gate inbound, said to a reader who may not move these forms"
+msgid "You can vote, comment and read each timeline here. Moving a form takes the power over the forms people send, which an admin can give."
+msgstr "You can vote, comment and read each timeline here. Moving a form takes the power over the forms people send, which an admin can give."
 
 #: client/src/components/HousingTiersPanel.tsx
 msgctxt "HousingTiersPanel, span"
@@ -93867,6 +93892,11 @@ msgctxt "PurposeStatementPanel, p"
 msgid "This village looks after all of its powers now, so the statement is the village's to change. Anybody who can open a proposal can take a change of purpose to the whole roll."
 msgstr "This village looks after all of its powers now, so the statement is the village's to change. Anybody who can open a proposal can take a change of purpose to the whole roll."
 
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate card, open the applicant's whole timeline"
+msgid "Timeline"
+msgstr "Timeline"
+
 #: client/src/components/EventsAdminPanel.tsx
 msgctxt "EventsAdminPanel, p"
 msgid "The preview renders this week's brief for you and sends nothing."
@@ -101727,6 +101757,11 @@ msgctxt "resources panel, in words, a circle's standing budget"
 msgid "Holds {0} as a standing envelope."
 msgstr "Holds {0} as a standing envelope."
 
+#: client/src/components/admin/gate/CardTimeline.tsx
+msgctxt "admin gate story, not for this reader"
+msgid "This timeline is for the people who see the cards."
+msgstr "This timeline is for the people who see the cards."
+
 #: client/src/components/fireflyPath/Thresholds.tsx
 #~ msgctxt "founding application confirm"
 #~ msgid "That link has run out or was already used. If you opened it before, your application is already with us, and the email we sent then has the link to its page. If not, send your application again and open the new link within {OPEN_CONFIRM_HOURS} hours."
@@ -105121,9 +105156,9 @@ msgid " · {0} can come{1}{2}"
 msgstr " · {0} can come{1}{2}"
 
 #: client/src/components/admin/gate/WriteLetter.tsx
-msgctxt "admin gate card, a person's own letter, what became of it"
-msgid "Waiting to go to {first}. It is in their story."
-msgstr "Waiting to go to {first}. It is in their story."
+#~ msgctxt "admin gate card, a person's own letter, what became of it"
+#~ msgid "Waiting to go to {first}. It is in their story."
+#~ msgstr "Waiting to go to {first}. It is in their story."
 
 #: client/src/components/yourList/RoleHandoffs.tsx
 msgctxt "task handed to a role"
@@ -106568,6 +106603,11 @@ msgctxt "close dialog, label of the outcome note for a binding vote"
 msgid "What did the village decide?"
 msgstr "What did the village decide?"
 
+#: client/src/components/admin/gate/Board.tsx
+msgctxt "admin gate board, a card whose booking from the calendar was flagged"
+msgid "A booking from the calendar needs a look. The timeline says why."
+msgstr "A booking from the calendar needs a look. The timeline says why."
+
 #: client/src/components/admin/greenhouse/greenhouseWords.ts
 msgctxt "greenhouse shelf row"
 msgid "Running"
@@ -106809,9 +106849,9 @@ msgid "in {h} h {m} min"
 msgstr "in {h} h {m} min"
 
 #: client/src/components/admin/gate/WriteLetter.tsx
-msgctxt "admin gate card, a person's own letter, what became of it"
-msgid "It did not go. The story says why; try again later."
-msgstr "It did not go. The story says why; try again later."
+#~ msgctxt "admin gate card, a person's own letter, what became of it"
+#~ msgid "It did not go. The story says why; try again later."
+#~ msgstr "It did not go. The story says why; try again later."
 
 #: client/src/components/admin/comms/TimePollEditor.tsx
 msgctxt "time poll, toast after pinning a time"
@@ -123964,9 +124004,9 @@ msgid "Water"
 msgstr "Water"
 
 #: client/src/components/admin/gate/CardTimeline.tsx
-msgctxt "admin gate story, not for this reader"
-msgid "This story is for the people who see the cards."
-msgstr "This story is for the people who see the cards."
+#~ msgctxt "admin gate story, not for this reader"
+#~ msgid "This story is for the people who see the cards."
+#~ msgstr "This story is for the people who see the cards."
 
 #: client/src/components/review/erasureRetry.ts
 msgctxt "review, ask again: sweeps completed"
@@ -124642,6 +124682,11 @@ msgstr "Call Automation"
 msgctxt "the Store, pay: a stone"
 msgid "1. The work"
 msgstr "1. The work"
+
+#: client/src/components/admin/gate/WriteLetter.tsx
+msgctxt "admin gate card, a person's own letter, what became of it"
+msgid "Waiting to go to {first}. It is in their timeline."
+msgstr "Waiting to go to {first}. It is in their timeline."
 
 #: client/src/components/playerCard/playerCardMessages.ts
 msgctxt "player card, works with line"
@@ -149876,9 +149921,9 @@ msgid "Your first {0}"
 msgstr "Your first {0}"
 
 #: client/src/components/admin/gate/WriteLetter.tsx
-msgctxt "admin gate card, a person's own letter, what became of it"
-msgid "Sent to {first}. It is in their story."
-msgstr "Sent to {first}. It is in their story."
+#~ msgctxt "admin gate card, a person's own letter, what became of it"
+#~ msgid "Sent to {first}. It is in their story."
+#~ msgstr "Sent to {first}. It is in their story."
 
 #: client/src/components/admin/gate/ApplicantsDownload.tsx
 msgctxt "admin gate board, the applicants download's all choice"
