@@ -246,6 +246,7 @@ function ExampleBoxes({
   examples: string[];
   onChange: (next: string[]) => void;
 }) {
+  const { t } = useLingui();
   return (
     <fieldset className="border-0 p-0 m-0">
       <legend className="text-xs font-medium text-gray-700"><Trans context="ArchetypesPanel, legend">What this looks like</Trans></legend>
@@ -257,7 +258,7 @@ function ExampleBoxes({
           <Field
             key={i}
             id={`${idBase}-example-${i + 1}`}
-            label={`Example ${i + 1}`}
+            label={t({ message: `Example ${i + 1}`, context: "ArchetypesPanel, label of one of the four example boxes" })}
             value={value}
             onChange={(next) => onChange(examples.map((v, j) => (j === i ? next : v)))}
           />
@@ -282,7 +283,7 @@ export default function ArchetypesPanel({ password }: { password: string }) {
     try {
       const res = await fetch(`${API_BASE}/admin/archetypes`, { headers: authHeaders(password) });
       if (!res.ok) {
-        setLoadError(await sentenceFor(res, "The classes did not load"));
+        setLoadError(await sentenceFor(res, t({ message: "The classes did not load", context: "ArchetypesPanel, error line when the class list did not load" })));
         setRows([]);
         return;
       }
@@ -296,7 +297,7 @@ export default function ArchetypesPanel({ password }: { password: string }) {
       setRows(list);
       setDrafts(Object.fromEntries(list.map((r) => [r.key, wordsOf(r)])));
     } catch {
-      setLoadError("The classes did not load. The server did not answer.");
+      setLoadError(t({ message: "The classes did not load. The server did not answer.", context: "ArchetypesPanel, error line when the server did not answer" }));
       setRows([]);
     }
   }, [password]);
@@ -329,7 +330,7 @@ export default function ArchetypesPanel({ password }: { password: string }) {
           sigil: words.sigil.trim(),
         }),
       });
-      if (!res.ok) return await sentenceFor(res, "That did not save");
+      if (!res.ok) return await sentenceFor(res, t({ message: "That did not save", context: "ArchetypesPanel, error line when a class did not save" }));
       const d = await res.json().catch(() => null);
       const saved: ArchetypeRow | null = d?.archetype ?? null;
       // `key: r.key` LAST, after the echo is spread. A response body cannot
@@ -381,10 +382,10 @@ export default function ArchetypesPanel({ password }: { password: string }) {
       });
       if (!res.ok) {
         setRows(before);
-        toast.error(await sentenceFor(res, "The order did not save"));
+        toast.error(await sentenceFor(res, t({ message: "The order did not save", context: "ArchetypesPanel, error line when the class order did not save" })));
         return;
       }
-      setMoveNote(`${moved.name || moved.key} is now number ${target + 1} of ${next.length}`);
+      setMoveNote(t({ message: `${moved.name || moved.key} is now number ${target + 1} of ${next.length}`, context: "ArchetypesPanel, screen reader note after a class moved" }));
     } catch {
       setRows(before);
       toast.error(t({ message: "The order did not save. The server did not answer.", context: "ArchetypesPanel, toast" }));
@@ -416,7 +417,7 @@ export default function ArchetypesPanel({ password }: { password: string }) {
         }),
       });
       if (!res.ok) {
-        toast.error(await sentenceFor(res, "The class was not added"));
+        toast.error(await sentenceFor(res, t({ message: "The class was not added", context: "ArchetypesPanel, error line when a new class was not added" })));
         return;
       }
       const d = await res.json().catch(() => null);
@@ -431,7 +432,7 @@ export default function ArchetypesPanel({ password }: { password: string }) {
       }
       setNewClass(blankSeed());
       setAdding(false);
-      toast.success(`"${newClass.name.trim()}" added. Its key is fixed from now on`);
+      toast.success(t({ message: `"${newClass.name.trim()}" added. Its key is fixed from now on`, context: "ArchetypesPanel, toast after a class was added" }));
     } catch {
       toast.error(t({ message: "The class was not added. The server did not answer.", context: "ArchetypesPanel, toast" }));
     } finally {
@@ -507,12 +508,14 @@ export default function ArchetypesPanel({ password }: { password: string }) {
                     that nothing may change it ever.
                   */}
                   <p className="text-[11px] text-gray-500 mt-0.5">
-                    Identifier{" "}
-                    <code className="font-mono text-gray-700 bg-gray-50 px-1 rounded">
-                      {row.key}
-                    </code>
-                    . Fixed for good. Every member who has chosen this class has it stored against
-                    this word, so a new one would match nobody.
+                    <Trans context="ArchetypesPanel, note under a class name about its fixed identifier">
+                      Identifier{" "}
+                      <code className="font-mono text-gray-700 bg-gray-50 px-1 rounded">
+                        {row.key}
+                      </code>
+                      . Fixed for good. Every member who has chosen this class has it stored against
+                      this word, so a new one would match nobody.
+                    </Trans>
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -524,7 +527,7 @@ export default function ArchetypesPanel({ password }: { password: string }) {
                   <button
                     type="button"
                     className={moveCls}
-                    aria-label={`Move ${label} up`}
+                    aria-label={t({ message: `Move ${label} up`, context: "ArchetypesPanel, aria-label of the move up button" })}
                     disabled={i === 0}
                     onClick={() => void move(i, -1)}
                   >
@@ -533,7 +536,7 @@ export default function ArchetypesPanel({ password }: { password: string }) {
                   <button
                     type="button"
                     className={moveCls}
-                    aria-label={`Move ${label} down`}
+                    aria-label={t({ message: `Move ${label} down`, context: "ArchetypesPanel, aria-label of the move down button" })}
                     disabled={i === list.length - 1}
                     onClick={() => void move(i, 1)}
                   >
@@ -548,14 +551,14 @@ export default function ArchetypesPanel({ password }: { password: string }) {
                   label={t({ message: "Name", context: "ArchetypesPanel, label" })}
                   value={words.name}
                   onChange={(v) => setWords({ name: v })}
-                  hint="What this class is called, for example The Builder."
+                  hint={t({ message: "What this class is called, for example The Builder.", context: "ArchetypesPanel, hint under the class name box" })}
                 />
                 <Field
                   id={`${base}-subtitle`}
                   label={t({ message: "Subtitle", context: "ArchetypesPanel, label" })}
                   value={words.subtitle}
                   onChange={(v) => setWords({ subtitle: v })}
-                  hint="The kind of contribution, in a few words."
+                  hint={t({ message: "The kind of contribution, in a few words.", context: "ArchetypesPanel, hint under the subtitle box" })}
                 />
               </div>
 
@@ -566,7 +569,7 @@ export default function ArchetypesPanel({ password }: { password: string }) {
                   rows={3}
                   value={words.blurb}
                   onChange={(v) => setWords({ blurb: v })}
-                  hint="One or two sentences on what this class does here."
+                  hint={t({ message: "One or two sentences on what this class does here.", context: "ArchetypesPanel, hint under the description box" })}
                 />
               </div>
 
@@ -585,7 +588,7 @@ export default function ArchetypesPanel({ password }: { password: string }) {
                   value={words.sigil}
                   list="arch-sigil-options"
                   onChange={(v) => setWords({ sigil: v })}
-                  hint="The name of a glyph in the shared library. A name, never a file path."
+                  hint={t({ message: "The name of a glyph in the shared library. A name, never a file path.", context: "ArchetypesPanel, hint under the sigil box of an existing class" })}
                 />
               </div>
 
@@ -613,7 +616,7 @@ export default function ArchetypesPanel({ password }: { password: string }) {
           aria-expanded={adding}
           onClick={() => setAdding(!adding)}
         >
-          {adding ? "Close" : "Add a class"}
+          {adding ? t({ message: "Close", context: "ArchetypesPanel, button that closes the new class form" }) : t({ message: "Add a class", context: "ArchetypesPanel, button that opens the new class form" })}
         </button>
 
         {adding ? (
@@ -623,7 +626,7 @@ export default function ArchetypesPanel({ password }: { password: string }) {
               label={t({ message: "Identifier", context: "ArchetypesPanel, label" })}
               value={newClass.key}
               onChange={(v) => setNewClass({ ...newClass, key: v })}
-              hint="One lowercase word, no spaces, for example gardening. This is the only moment it can be set. From the first member who picks this class, their character is stored against this word and it can never be changed."
+              hint={t({ message: "One lowercase word, no spaces, for example gardening. This is the only moment it can be set. From the first member who picks this class, their character is stored against this word and it can never be changed.", context: "ArchetypesPanel, hint under the identifier box of a new class" })}
             />
             {keyTaken ? (
               <p role="alert" className="text-[11px] text-red-600">
@@ -636,7 +639,7 @@ export default function ArchetypesPanel({ password }: { password: string }) {
                 label={t({ message: "Name", context: "ArchetypesPanel, label" })}
                 value={newClass.name}
                 onChange={(v) => setNewClass({ ...newClass, name: v })}
-                hint="What members see. This one you can change later."
+                hint={t({ message: "What members see. This one you can change later.", context: "ArchetypesPanel, hint under the name box of a new class" })}
               />
               <Field
                 id="arch-new-subtitle"
@@ -664,7 +667,7 @@ export default function ArchetypesPanel({ password }: { password: string }) {
                 value={newClass.sigil}
                 list="arch-sigil-options"
                 onChange={(v) => setNewClass({ ...newClass, sigil: v })}
-                hint="The name of a glyph in the shared library."
+                hint={t({ message: "The name of a glyph in the shared library.", context: "ArchetypesPanel, hint under the sigil box of a new class" })}
               />
             </div>
             <button
@@ -673,7 +676,7 @@ export default function ArchetypesPanel({ password }: { password: string }) {
               disabled={!canAdd || addingNow}
               onClick={() => void add()}
             >
-              {addingNow ? "Adding…" : "Add this class"}
+              {addingNow ? t({ message: "Adding…", context: "ArchetypesPanel, new class button while it works" }) : t({ message: "Add this class", context: "ArchetypesPanel, new class submit button" })}
             </button>
           </div>
         ) : null}

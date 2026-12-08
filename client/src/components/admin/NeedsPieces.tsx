@@ -93,8 +93,9 @@ export function DepthLadder({
   draft: NeedDraft;
   onPick: (key: string, depth: NeedDepth) => void;
 }) {
+  const { t } = useLingui();
   return (
-    <div role="radiogroup" aria-label={`How far this village means to get on ${draft.label}`} className="grid gap-1.5">
+    <div role="radiogroup" aria-label={t({ message: `How far this village means to get on ${draft.label}`, context: "needs panel, the depth ladder for one need" })} className="grid gap-1.5">
       {NEED_DEPTHS.map((d) => (
         <label key={d} className="flex items-start gap-2 text-sm cursor-pointer">
           <input

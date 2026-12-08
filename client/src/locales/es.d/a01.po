@@ -1,0 +1,2404 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminFeel.tsx
+msgctxt "AdminFeel, button label when everything already shows"
+msgid "Showing everything"
+msgstr "Mostrando todo"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminFeel.tsx
+msgctxt "AdminFeel, button that lifts the simple menu"
+msgid "Show everything"
+msgstr "Mostrar todo"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminFeel.tsx
+msgctxt "AdminFeel, gentle quest list item"
+msgid "Answer your first request"
+msgstr "Responda su primera solicitud"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminFeel.tsx
+msgctxt "AdminFeel, gentle quest list item"
+msgid "Look at your connections"
+msgstr "Revise sus conexiones"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminFeel.tsx
+msgctxt "AdminFeel, gentle quest list, before a finished item"
+msgid "Done. "
+msgstr "Hecho. "
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminFeel.tsx
+msgctxt "AdminFeel, switch for the all-clear line"
+msgid "All clear line"
+msgstr "Línea de todo en orden"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminFeel.tsx
+msgctxt "AdminFeel, switch for the gentle quests"
+msgid "Gentle quests"
+msgstr "Misiones suaves"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminFeel.tsx
+msgctxt "AdminFeel, switch for the tour card"
+msgid "Tour"
+msgstr "Recorrido"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminFeel.tsx
+msgctxt "AdminFeel, switch for the weekly recap"
+msgid "Weekly recap"
+msgstr "Resumen semanal"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminFeel.tsx
+msgctxt "AdminFeel, tour card, last step button"
+msgid "Done"
+msgstr "Listo"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminFeel.tsx
+msgctxt "AdminFeel, tour card, skip button"
+msgid "Skip"
+msgstr "Omitir"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminGate.tsx
+msgctxt "admin sign-in card, button"
+msgid "Sign in"
+msgstr "Iniciar sesión"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminGate.tsx
+msgctxt "admin sign-in card, button while it works"
+msgid "Signing in..."
+msgstr "Iniciando sesión..."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminGate.tsx
+msgctxt "admin sign-in card, error when nothing answered"
+msgid "Could not reach the village. Try again in a moment."
+msgstr "No se pudo comunicar con la aldea. Intente de nuevo en un momento."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminGate.tsx
+msgctxt "admin sign-in card, error when the credentials were refused"
+msgid "Wrong email or password. Use your own account's password here. The ADMIN_PASSWORD setting only creates the first founder, at /claim."
+msgstr "Correo o contraseña incorrectos. Use la contraseña de su propia cuenta aquí. El ajuste ADMIN_PASSWORD solo crea a la primera persona fundadora, en /claim."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminGate.tsx
+msgctxt "admin sign-in card, heading before the village's name is known"
+msgid "Admin"
+msgstr "Administración"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminGate.tsx
+msgctxt "admin sign-in card, heading with the village's name"
+msgid "{villageName} Admin"
+msgstr "Administración de {villageName}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminHelp.tsx
+msgctxt "admin help, the open answer, region label with the tab name"
+msgid "What is this? {0}"
+msgstr "¿Qué es esto? {0}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminMobileNav.tsx
+msgctxt "admin bottom bar, fallback label for the menu button"
+msgid "Sections"
+msgstr "Secciones"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminQueueState.tsx
+msgctxt "admin queue state, empty list after something was handled today"
+msgid "Done for tonight"
+msgstr "Listo por esta noche"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminQueueState.tsx
+msgctxt "admin queue state, empty list after something was handled today, second line"
+msgid "Nothing is waiting. It will keep until morning."
+msgstr "Nada está esperando. Se puede dejar para la mañana."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminQueueState.tsx
+msgctxt "admin queue state, empty list on a first visit"
+msgid "Nothing is waiting yet"
+msgstr "Todavía no hay nada en espera"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminQueueState.tsx
+msgctxt "admin queue state, empty list on a first visit, second line"
+msgid "New requests will show up here."
+msgstr "Las solicitudes nuevas aparecerán aquí."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AdminQueueState.tsx
+msgctxt "admin queue state, error text when no message was given"
+msgid "The list did not load. Try again in a moment."
+msgstr "La lista no cargó. Intente de nuevo en un momento."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AgentsPanel.tsx
+msgctxt "agents panel, confirm before marking an account as a person's again"
+msgid "Mark {0} as a person's account again? Its agent tokens end, and it can hold roles again."
+msgstr "¿Marcar {0} como cuenta de una persona otra vez? Sus tokens de agente terminan, y puede volver a tener roles."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AgentsPanel.tsx
+msgctxt "agents panel, confirm before marking an account as an agent's"
+msgid "Mark {0} as an agent account? Its tokens end, and it can hold no role from now on."
+msgstr "¿Marcar {0} como cuenta de agente? Sus tokens terminan, y de ahora en adelante no puede tener ningún rol."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AgentsPanel.tsx
+msgctxt "agents panel, label above the account picker"
+msgid "Account"
+msgstr "Cuenta"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AgentsPanel.tsx
+msgctxt "agents panel, path list save button"
+msgid "Save"
+msgstr "Guardar"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AgentsPanel.tsx
+msgctxt "agents panel, path list save button while it works"
+msgid "Saving"
+msgstr "Guardando"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AgentsPanel.tsx
+msgctxt "agents panel, toast after marking an account as a person's again"
+msgid "{0} is a person's account again."
+msgstr "{0} vuelve a ser la cuenta de una persona."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AgentsPanel.tsx
+msgctxt "agents panel, toast after marking an account as an agent's"
+msgid "{0} is now an agent account."
+msgstr "{0} ahora es una cuenta de agente."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AgentsPanel.tsx
+msgctxt "agents panel, toast when marking an account did not save"
+msgid "That did not save."
+msgstr "Eso no se guardó."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AgentsPanel.tsx
+msgctxt "agents panel, toast when the path list did not save"
+msgid "That list did not save."
+msgstr "Esa lista no se guardó."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/AppointToRole.tsx
+msgctxt "AppointToRole, first option of the member picker"
+msgid "Appoint a member…"
+msgstr "Nombrar a un miembro…"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, aria-label of the move down button"
+msgid "Move {label} down"
+msgstr "Bajar {label}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, aria-label of the move up button"
+msgid "Move {label} up"
+msgstr "Subir {label}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, button that closes the new class form"
+msgid "Close"
+msgstr "Cerrar"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, button that opens the new class form"
+msgid "Add a class"
+msgstr "Agregar una clase"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, error line when a class did not save"
+msgid "That did not save"
+msgstr "Eso no se guardó"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, error line when a new class was not added"
+msgid "The class was not added"
+msgstr "No se agregó la clase"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, error line when the class list did not load"
+msgid "The classes did not load"
+msgstr "Las clases no cargaron"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, error line when the class order did not save"
+msgid "The order did not save"
+msgstr "El orden no se guardó"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, error line when the server did not answer"
+msgid "The classes did not load. The server did not answer."
+msgstr "Las clases no cargaron. El servidor no respondió."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, hint under the class name box"
+msgid "What this class is called, for example The Builder."
+msgstr "Cómo se llama esta clase, por ejemplo El Constructor."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, hint under the description box"
+msgid "One or two sentences on what this class does here."
+msgstr "Una o dos frases sobre lo que hace esta clase aquí."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, hint under the identifier box of a new class"
+msgid "One lowercase word, no spaces, for example gardening. This is the only moment it can be set. From the first member who picks this class, their character is stored against this word and it can never be changed."
+msgstr "Una palabra en minúsculas, sin espacios, por ejemplo gardening. Este es el único momento en que se puede definir. Desde el primer miembro que elija esta clase, su personaje queda guardado con esta palabra y nunca se podrá cambiar."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, hint under the name box of a new class"
+msgid "What members see. This one you can change later."
+msgstr "Lo que ven los miembros. Este sí se puede cambiar después."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, hint under the sigil box of a new class"
+msgid "The name of a glyph in the shared library."
+msgstr "El nombre de un glifo de la biblioteca compartida."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, hint under the sigil box of an existing class"
+msgid "The name of a glyph in the shared library. A name, never a file path."
+msgstr "El nombre de un glifo de la biblioteca compartida. Un nombre, nunca una ruta de archivo."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, hint under the subtitle box"
+msgid "The kind of contribution, in a few words."
+msgstr "El tipo de aporte, en pocas palabras."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, label of one of the four example boxes"
+msgid "Example {0}"
+msgstr "Ejemplo {0}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, new class button while it works"
+msgid "Adding…"
+msgstr "Agregando…"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, new class submit button"
+msgid "Add this class"
+msgstr "Agregar esta clase"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, note under a class name about its fixed identifier"
+msgid "Identifier <0>{0}</0>. Fixed for good. Every member who has chosen this class has it stored against this word, so a new one would match nobody."
+msgstr "Identificador <0>{0}</0>. Fijo para siempre. Cada miembro que ha elegido esta clase la tiene guardada con esta palabra, así que una nueva no coincidiría con nadie."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, screen reader note after a class moved"
+msgid "{0} is now number {1} of {2}"
+msgstr "{0} ahora es el número {1} de {2}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ArchetypesPanel.tsx
+msgctxt "ArchetypesPanel, toast after a class was added"
+msgid "\"{0}\" added. Its key is fixed from now on"
+msgstr "\"{0}\" agregada. Su clave queda fija de ahora en adelante"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BadgeMultipliersEditor.tsx
+msgctxt "badge multipliers editor, button that closes the editor"
+msgid "Hide pay multipliers"
+msgstr "Ocultar multiplicadores de pago"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BadgeMultipliersEditor.tsx
+msgctxt "badge multipliers editor, button that opens the editor"
+msgid "Pay multipliers"
+msgstr "Multiplicadores de pago"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BadgeMultipliersEditor.tsx
+msgctxt "badge multipliers editor, error when a factor is out of range"
+msgid "The multiplier on {0} is a number from 1 to {MAX_FACTOR}."
+msgstr "El multiplicador de {0} es un número de 1 a {MAX_FACTOR}."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BadgeMultipliersEditor.tsx
+msgctxt "badges tab, button that switches a badge back on"
+msgid "Reactivate"
+msgstr "Reactivar"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BadgeMultipliersEditor.tsx
+msgctxt "badges tab, button that switches a badge off"
+msgid "Deactivate"
+msgstr "Desactivar"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, badge on a field the live site has not caught up with"
+msgid "Live site is behind"
+msgstr "El sitio en vivo está atrasado"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, badge on a field with an unsaved edit"
+msgid "Unsaved"
+msgstr "Sin guardar"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, banner when the live site disagrees with the saved settings"
+msgid "{0, plural, one {Your saved settings and the live site disagree on # field.} other {Your saved settings and the live site disagree on # fields.}}"
+msgstr "{0, plural, one {Su configuración guardada y el sitio en vivo no coinciden en # campo.} other {Su configuración guardada y el sitio en vivo no coinciden en # campos.}}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, check button"
+msgid "Check again"
+msgstr "Revisar de nuevo"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, check button while it works"
+msgid "Checking..."
+msgstr "Revisando..."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, error line when the live settings did not reload"
+msgid "The live settings could not be reloaded."
+msgstr "No se pudo recargar la configuración en vivo."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, error line when the preview did not load"
+msgid "The preview could not be loaded."
+msgstr "No se pudo cargar la vista previa."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, explanation under the disagreement banner"
+msgid "The site serves the settings it read when it last started, so a change written straight to the database does not reach it on its own. Reloading catches it up with no deploy."
+msgstr "El sitio sirve la configuración que leyó cuando arrancó por última vez, así que un cambio escrito directamente en la base de datos no le llega por sí solo. Al recargar, se pone al día sin necesidad de un despliegue."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, heading when the saved settings could not be read"
+msgid "We could not read your saved settings."
+msgstr "No pudimos leer su configuración guardada."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, image slot with no image"
+msgid "none"
+msgstr "ninguna"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, line under a field the live site has not caught up with"
+msgid "The live site is showing {0} for this."
+msgstr "El sitio en vivo muestra {0} para esto."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, line under a field: an unsaved edit"
+msgid "Typed here, saved once you press Save."
+msgstr "Escrito aquí, se guarda cuando usted presione Guardar."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, line under a field: never set"
+msgid "Never set. The platform value shows here."
+msgstr "Nunca se definió. Aquí se muestra el valor de la plataforma."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, line under a field: saved as blank"
+msgid "Saved as blank. The platform value shows here."
+msgstr "Guardado en blanco. Aquí se muestra el valor de la plataforma."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, line under a field: the platform value is inherited"
+msgid "The platform value shows here."
+msgstr "Aquí se muestra el valor de la plataforma."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, line under a field: the saved value could not be read"
+msgid "We could not read what you have saved for this one."
+msgstr "No pudimos leer lo que usted guardó para este."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, line under a field: the village's own value"
+msgid "Your own value."
+msgstr "Su propio valor."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, note when the saved settings could not be read"
+msgid "Fields below marked \"could not read\" are exactly that. None of them is a blank field."
+msgstr "Los campos de abajo marcados como \"no se pudo leer\" son justamente eso. Ninguno de ellos es un campo en blanco."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, panel heading"
+msgid "Check before you save"
+msgstr "Revise antes de guardar"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, panel intro"
+msgid "Read straight from your saved settings each time this runs, so it shows what the record holds and what your unsaved edits will change."
+msgstr "Se lee directamente de su configuración guardada cada vez que esto corre, así que muestra lo que contiene el registro y lo que cambiarán sus ediciones sin guardar."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, reload button"
+msgid "Reload the live settings"
+msgstr "Recargar la configuración en vivo"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, reload button while it works"
+msgid "Reloading..."
+msgstr "Recargando..."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, result after a reload that changed nothing"
+msgid "The live settings already matched what is saved, so something else explains what you are seeing."
+msgstr "La configuración en vivo ya coincidía con lo guardado, así que lo que usted ve tiene otra explicación."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, result after a reload that changed something"
+msgid "The live settings moved to match what is saved."
+msgstr "La configuración en vivo cambió para coincidir con lo guardado."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, shown while the settings load"
+msgid "Reading your saved settings..."
+msgstr "Leyendo su configuración guardada..."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, state chip: the field has a saved value"
+msgid "Set"
+msgstr "Definido"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, state chip: the field was saved empty"
+msgid "Blank"
+msgstr "En blanco"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, state chip: the saved value could not be read"
+msgid "Could not read"
+msgstr "No se pudo leer"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandPreviewPanel.tsx
+msgctxt "brand preview, what the live site shows when the field is empty"
+msgid "nothing"
+msgstr "nada"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandTextField.tsx
+msgctxt "BrandTextField, checkbox label that clears the field"
+msgid "Show nothing here"
+msgstr "No mostrar nada aquí"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandTextField.tsx
+msgctxt "BrandTextField, line under a box naming the platform's own value"
+msgid "Platform default: {defaultVal}"
+msgstr "Valor de la plataforma: {defaultVal}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/BrandTextField.tsx
+msgctxt "BrandTextField, line under a cleared box"
+msgid "Nothing shows on the site here."
+msgstr "Aquí no se muestra nada en el sitio."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, a line's dates, after Owed"
+msgid ". Claimed {0}"
+msgstr ". Reclamado {0}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, a line's dates, after Owed"
+msgid ". Not claimed yet"
+msgstr ". Todavía sin reclamar"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, a line's dates, after Owed"
+msgid ". Recorded paid {0}"
+msgstr ". Pago registrado {0}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, a line's dates, after Owed, with who recorded it"
+msgid ". Recorded paid {0} by {1}"
+msgstr ". Pago registrado {0} por {1}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, aria-label of a line's checkbox"
+msgid "Include {0}"
+msgstr "Incluir {0}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, before a member's total on the paid tab"
+msgid "Paid "
+msgstr "Pagado "
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, before a member's total on the to-pay tab"
+msgid "Owed "
+msgstr "Adeudado "
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, claimed filter option"
+msgid "All lines"
+msgstr "Todas las líneas"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, claimed filter option"
+msgid "Claimed by the member"
+msgstr "Reclamadas por el miembro"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, claimed filter option"
+msgid "Not claimed yet"
+msgstr "Todavía sin reclamar"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, currency filter option"
+msgid "Every currency"
+msgstr "Todas las monedas"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, empty paid list"
+msgid "No payments recorded yet."
+msgstr "Todavía no hay pagos registrados."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, empty to-pay list"
+msgid "Nothing here is waiting to be paid."
+msgstr "Nada aquí está esperando un pago."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, error after the sign-in ran out while exporting"
+msgid "Your sign-in has run out, so the export did not download."
+msgstr "Su sesión venció, así que la exportación no se descargó."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, error after the sign-in ran out while recording a transfer"
+msgid "Your sign-in has run out, so the transfer was not recorded."
+msgstr "Su sesión venció, así que la transferencia no se registró."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, error when recording a transfer failed to reach the server"
+msgid "The transfer was not recorded. Try again in a moment."
+msgstr "La transferencia no se registró. Intente de nuevo en un momento."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, error when recording a transfer was refused"
+msgid "The transfer was not recorded."
+msgstr "La transferencia no se registró."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, error when the export failed to reach the server"
+msgid "The export did not download."
+msgstr "La exportación no se descargó."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, error when the export was refused"
+msgid "The export did not download."
+msgstr "La exportación no se descargó."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, label of the bank reference box"
+msgid "Bank reference or note"
+msgstr "Referencia bancaria o nota"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, label of the claimed filter"
+msgid "Claimed"
+msgstr "Reclamadas"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, label of the currency filter"
+msgid "Currency"
+msgstr "Moneda"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, label of the transfer date box"
+msgid "Day the transfer went out"
+msgstr "Día en que salió la transferencia"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, notice after a transfer was recorded"
+msgid "{0, plural, one {Recorded. # line is paid, and {who} has been told.} other {Recorded. # lines are paid, and {who} has been told.}}"
+msgstr "{0, plural, one {Registrado. # línea está pagada, y se le avisó a {who}.} other {Registrado. # líneas están pagadas, y se le avisó a {who}.}}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, shown when signed out"
+msgid "Sign in to read the cash the village owes."
+msgstr "Inicie sesión para ver el efectivo que debe la aldea."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, shown when the account lacks the treasurer's key"
+msgid "Paying cash out needs the treasurer's key, and this account does not hold it."
+msgstr "Pagar en efectivo requiere la llave de tesorería, y esta cuenta no la tiene."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, shown when the list did not load"
+msgid "The list did not load. Try again in a moment."
+msgstr "La lista no cargó. Intente de nuevo en un momento."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, shown when the list was refused"
+msgid "Only a holder of the treasurer's key can read the cash the village owes."
+msgstr "Solo quien tenga la llave de tesorería puede ver el efectivo que debe la aldea."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, tab label for the paid lines"
+msgid "Paid"
+msgstr "Pagadas"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, tab label with how many lines wait"
+msgid "To pay ({0})"
+msgstr "Por pagar ({0})"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, totals heading on the paid tab"
+msgid "Paid"
+msgstr "Pagado"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "cash desk, totals heading on the to-pay tab"
+msgid "Still to pay"
+msgstr "Por pagar todavía"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/CashPayoutsTab.tsx
+msgctxt "CashPayoutsTab, p"
+msgid "Owed {0}"
+msgstr "Adeudado {0}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, button that opens the raw box"
+msgid "Edit JSON"
+msgstr "Editar JSON"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, button that opens the raw box beside a friendly editor"
+msgid "Raw JSON (advanced edits)"
+msgstr "JSON sin procesar (ediciones avanzadas)"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, card field label"
+msgid "Bio"
+msgstr "Biografía"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, card field label"
+msgid "Circle (shown under the title)"
+msgstr "Círculo (se muestra bajo el título)"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, card field label"
+msgid "Name"
+msgstr "Nombre"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, card field label"
+msgid "Photo URL"
+msgstr "URL de la foto"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, card field label"
+msgid "Role title"
+msgstr "Título del rol"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, confirm before removing a card"
+msgid "Remove \"{entry}\"?"
+msgstr "¿Quitar \"{entry}\"?"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, confirm before removing a row"
+msgid "Remove \"{name}\"?"
+msgstr "¿Quitar \"{name}\"?"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, error when a save did not reach the server"
+msgid "This save did not reach the server. The live page is unchanged."
+msgstr "Este guardado no llegó al servidor. La página en vivo no cambió."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, error when a section could not be read"
+msgid "This section could not be read ({0}), so what it holds right now is unknown. Saving is blocked until a read succeeds, because saving from here could overwrite real content with a blank."
+msgstr "No se pudo leer esta sección ({0}), así que no se sabe qué contiene ahora. Guardar está bloqueado hasta que una lectura tenga éxito, porque guardar desde aquí podría sobrescribir contenido real con uno en blanco."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, error when the request did not reach the server"
+msgid "This section could not be read: the request did not reach the server. Saving is blocked until a read succeeds."
+msgstr "No se pudo leer esta sección: la solicitud no llegó al servidor. Guardar está bloqueado hasta que una lectura tenga éxito."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, error when the server refused a save"
+msgid "The server refused this save ({0}). The live page is unchanged."
+msgstr "El servidor rechazó este guardado ({0}). La página en vivo no cambió."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, name used in the remove confirm when a card has no name"
+msgid "this entry"
+msgstr "esta entrada"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, name used in the remove confirm when a row has no title"
+msgid "this one"
+msgstr "este"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, refusal to save an error envelope as content"
+msgid "This looks like an error message (\"{said}\"), not content. Saving it would publish it. Clear the box to start this section from scratch."
+msgstr "Esto parece un mensaje de error (\"{said}\"), no contenido. Guardarlo lo publicaría. Vacíe el cuadro para empezar esta sección desde cero."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, refusal to save before a successful read"
+msgid "This section has not been read successfully yet, so there is nothing safe to save over. Press refresh first."
+msgstr "Esta sección todavía no se ha leído con éxito, así que no hay nada seguro sobre lo cual guardar. Presione actualizar primero."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, role status option"
+msgid "Filled"
+msgstr "Ocupado"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, role status option"
+msgid "Forming"
+msgstr "En formación"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, role status option"
+msgid "Open Role"
+msgstr "Rol abierto"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, role status option"
+msgid "Partially Filled"
+msgstr "Parcialmente ocupado"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/ContentEditorTab.tsx
+msgctxt "content editor, the raw box does not hold valid JSON"
+msgid "Invalid JSON: {0}"
+msgstr "JSON no válido: {0}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "failures report, a length of time in days"
+msgid "{days, plural, one {# day} other {# days}}"
+msgstr "{days, plural, one {# día} other {# días}}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "failures report, a length of time in hours"
+msgid "{hours, plural, one {# hour} other {# hours}}"
+msgstr "{hours, plural, one {# hora} other {# horas}}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "failures report, a length of time in minutes"
+msgid "{minutes, plural, one {# minute} other {# minutes}}"
+msgstr "{minutes, plural, one {# minuto} other {# minutos}}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "failures report, empty list after a failed run"
+msgid "Nothing is listed, and the last run failed, so an empty list proves nothing."
+msgstr "No hay nada en la lista, y la última corrida falló, así que una lista vacía no prueba nada."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "failures report, empty list before a run finished"
+msgid "Nothing is listed because the report has not finished a run here yet."
+msgstr "No hay nada en la lista porque el informe todavía no ha terminado una corrida aquí."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "failures report, error when the report could not be read"
+msgid "The report could not be read."
+msgstr "No se pudo leer el informe."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "failures report, error when the request did not reach the server"
+msgid "The report could not be read. Check your connection, then reload."
+msgstr "No se pudo leer el informe. Revise su conexión y luego recargue."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "failures report, freshness line before any run"
+msgid "The report has not run on this server yet. It first runs shortly after the server starts."
+msgstr "El informe todavía no se ha corrido en este servidor. Corre por primera vez poco después de que el servidor arranca."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "failures report, freshness line when the last run failed"
+msgid "The report's last run failed, so the list below may be out of date. It said: {said}"
+msgstr "La última corrida del informe falló, así que la lista de abajo puede estar desactualizada. Dijo: {said}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "failures report, freshness line when the last run is overdue"
+msgid "The report last ran {ago} ago and should run every {every}, so the list below may be out of date."
+msgstr "El informe corrió por última vez hace {ago} y debería correr cada {every}, así que la lista de abajo puede estar desactualizada."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "failures report, freshness line when the last run ran out of time"
+msgid "The report's last run ran out of time before reading every area, so parts of the list below may be out of date."
+msgstr "La última corrida del informe se quedó sin tiempo antes de leer todas las áreas, así que partes de la lista de abajo pueden estar desactualizadas."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "failures report, freshness line when the last run was skipped"
+msgid "The report's last run found another run already under way, so the list below may still be filling in."
+msgstr "En la última corrida del informe ya había otra corrida en marcha, así que la lista de abajo todavía puede estar llenándose."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "failures report, freshness line when the report is current"
+msgid "Checked {ago} ago. The report checks again every {every}."
+msgstr "Revisado hace {ago}. El informe vuelve a revisar cada {every}."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "failures report, freshness line when the scheduler is off after earlier runs"
+msgid "The scheduler is switched off on this server, so this report has stopped updating. The list below is from its last run."
+msgstr "El programador está apagado en este servidor, así que este informe dejó de actualizarse. La lista de abajo es de su última corrida."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "failures report, freshness line when the scheduler is off and no run ever happened"
+msgid "The scheduler is switched off on this server, so this report has never run here and nothing below has been checked."
+msgstr "El programador está apagado en este servidor, así que este informe nunca se ha corrido aquí y no se ha revisado nada de lo de abajo."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "failures report, freshness line while the first run is under way"
+msgid "The report's first run is under way. Reload in a few minutes."
+msgstr "La primera corrida del informe está en marcha. Recargue en unos minutos."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "failures report, how often the report runs when it is every hour"
+msgid "hour"
+msgstr "hora"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "failures report, reload button"
+msgid "Reload"
+msgstr "Recargar"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/FailuresTab.tsx
+msgctxt "failures report, reload button while it works"
+msgid "Reading"
+msgstr "Leyendo"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, aria-label of the remove button on a holder"
+msgid "Remove {0} from {1}"
+msgstr "Quitar a {0} de {1}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, confirm before a group is given admin access"
+msgid "Everyone in {name} will be able to open the admin panel while they hold it. It gives no power the group does not already carry."
+msgstr "Todas las personas en {name} podrán abrir el panel de administración mientras lo tengan. No da ningún poder que el grupo no lleve ya."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, name used when a group's name is unknown"
+msgid "This group"
+msgstr "Este grupo"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, name used when a member's name is unknown"
+msgid "This member"
+msgstr "Este miembro"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, reason a stage change failed"
+msgid "The stage did not change"
+msgstr "La etapa no cambió"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, reason a stage change was refused"
+msgid "Only an admin can change a stage"
+msgstr "Solo una persona administradora puede cambiar una etapa"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, reason an appointment was refused"
+msgid "it was refused"
+msgstr "se rechazó"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, reason when a refusal came with no sentence"
+msgid "failed"
+msgstr "falló"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, toast after a group lost admin access"
+msgid "{name} no longer opens the admin panel"
+msgstr "{name} ya no abre el panel de administración"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, toast after a group was given admin access"
+msgid "{name} can open the admin panel"
+msgstr "{name} puede abrir el panel de administración"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, toast when a change threw"
+msgid "Change failed"
+msgstr "El cambio falló"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, toast when raising a stage failed"
+msgid "{why}. Nobody was appointed."
+msgstr "{why}. No se nombró a nadie."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, toast when the admin access flip did not save"
+msgid "That did not save"
+msgstr "Eso no se guardó"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, toast when the stage rose and the appointment went through"
+msgid "{name} is at {target} now, and appointed"
+msgstr "{name} ahora está en {target}, y el nombramiento quedó hecho"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GameRolesTab.tsx
+msgctxt "GameRolesTab, toast when the stage rose but the appointment failed"
+msgid "{name} is at {target} now, but the appointment did not go through: {refused}"
+msgstr "{name} ahora está en {target}, pero el nombramiento no se concretó: {refused}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GoLivePackagePanel.tsx
+msgctxt "go-live package, a command the repository could not confirm"
+msgid "Unverified."
+msgstr "Sin verificar."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GoLivePackagePanel.tsx
+msgctxt "go-live package, a prerequisite the repository could not confirm, with its note"
+msgid "Unverified. {0}"
+msgstr "Sin verificar. {0}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GoLivePackagePanel.tsx
+msgctxt "go-live package, badge on a step only a person can do"
+msgid "Only you can do this one"
+msgstr "Solo usted puede hacer este"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GoLivePackagePanel.tsx
+msgctxt "go-live package, download button"
+msgid "Download the go-live package"
+msgstr "Descargar el paquete de salida en vivo"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GoLivePackagePanel.tsx
+msgctxt "go-live package, heading above the download button"
+msgid "Take this with you"
+msgstr "Llévese esto con usted"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GoLivePackagePanel.tsx
+msgctxt "go-live package, heading of the prerequisites"
+msgid "Before any command here can run"
+msgstr "Antes de que se pueda correr cualquier comando de aquí"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GoLivePackagePanel.tsx
+msgctxt "go-live package, heading of the repository references"
+msgid "Where the detail lives in the repository"
+msgstr "Dónde está el detalle en el repositorio"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GoLivePackagePanel.tsx
+msgctxt "go-live package, heading of the steps"
+msgid "The steps"
+msgstr "Los pasos"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GoLivePackagePanel.tsx
+msgctxt "go-live package, heading of the variables table"
+msgid "The variables"
+msgstr "Las variables"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GoLivePackagePanel.tsx
+msgctxt "go-live package, intro of the prerequisites"
+msgid "Accounts and access, in the order you need them. Each one says what it is for and what it costs. Where this platform's own repository could not confirm something, the entry says so instead of guessing."
+msgstr "Cuentas y accesos, en el orden en que los necesita. Cada uno dice para qué sirve y cuánto cuesta. Donde el repositorio de esta plataforma no pudo confirmar algo, la entrada lo dice en vez de adivinar."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GoLivePackagePanel.tsx
+msgctxt "go-live package, intro of the variables table"
+msgid "What each one is, and what breaks without it. The full list, with the reasoning, is in .env.example."
+msgstr "Qué es cada una, y qué se rompe sin ella. La lista completa, con el razonamiento, está en .env.example."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GoLivePackagePanel.tsx
+msgctxt "go-live package, label before a prerequisite's cost"
+msgid "Cost:"
+msgstr "Costo:"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GoLivePackagePanel.tsx
+msgctxt "go-live package, note after the download"
+msgid "Saved as {0}. Check your downloads folder."
+msgstr "Guardado como {0}. Revise su carpeta de descargas."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GoLivePackagePanel.tsx
+msgctxt "go-live package, variables table column head"
+msgid "Needed"
+msgstr "Necesaria"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GoLivePackagePanel.tsx
+msgctxt "go-live package, variables table column head"
+msgid "Variable"
+msgstr "Variable"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GoLivePackagePanel.tsx
+msgctxt "go-live package, variables table column head"
+msgid "What breaks without it"
+msgstr "Qué se rompe sin ella"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GoLivePackagePanel.tsx
+msgctxt "go-live package, variables table column head"
+msgid "Where it is set"
+msgstr "Dónde se define"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/GoLivePackagePanel.tsx
+msgctxt "go-live package, what the download holds"
+msgid "One markdown file with every step below, the commands, the variables and the repository references. Save it, hand it to a developer, or give it to your own AI assistant, which explains each step and runs a command only after you say yes. It carries none of your secrets: every value in it is a placeholder."
+msgstr "Un archivo markdown con cada paso de abajo, los comandos, las variables y las referencias del repositorio. Guárdelo, entréguelo a alguien que programe o déselo a su propio asistente de IA, que explica cada paso y corre un comando solo después de que usted diga que sí. No lleva ninguno de sus secretos: todos los valores que contiene son marcadores de posición."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "handover, button that takes a power back"
+msgid "Bring it back"
+msgstr "Traerlo de vuelta"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "handover, button that takes a power back with the glass"
+msgid "Reach past the village and bring it back"
+msgstr "Pasar por encima de la aldea y traerlo de vuelta"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "handover, confirm before a power escalates: one power"
+msgid "No other power group in the village carries this power, so {roleName} would be the first."
+msgstr "Ningún otro grupo de poder de la aldea lleva este poder, así que {roleName} sería el primero."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "handover, confirm before a power escalates: several powers"
+msgid "No other power group in the village carries these powers, so {roleName} would be the first."
+msgstr "Ningún otro grupo de poder de la aldea lleva estos poderes, así que {roleName} sería el primero."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "handover, confirm before a power escalates: what anyone in the group could do"
+msgid "Anyone in it could {consequence}."
+msgstr "Cualquier persona en él podría {consequence}."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "handover, confirm before a power escalates: what the two buttons do, one power"
+msgid "OK gives {roleName} the power. Cancel leaves the group as it is."
+msgstr "Aceptar le da el poder a {roleName}. Cancelar deja el grupo como está."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "handover, confirm before a power escalates: what the two buttons do, several powers"
+msgid "OK gives {roleName} all of them. Cancel leaves the group as it is."
+msgstr "Aceptar le da todos los poderes a {roleName}. Cancelar deja el grupo como está."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "handover, confirm before taking a power back with the glass"
+msgid "Reach past the village and take this power back? The village sees this on its own feed, with your name on it."
+msgstr "¿Pasar por encima de la aldea y recuperar este poder? La aldea lo ve en su propia página de novedades, con su nombre."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "handover, first option of the power group picker"
+msgid "Choose a power group"
+msgstr "Elija un grupo de poder"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "handover, how a power came to its holder"
+msgid "An admin handed it over."
+msgstr "Una persona administradora lo entregó."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "handover, how a power came to its holder"
+msgid "The village voted it across."
+msgstr "La aldea votó para traspasarlo."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "handover, reason a handover was refused"
+msgid "The handover did not go through"
+msgstr "El traspaso no se concretó"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "handover, reason a power change was refused"
+msgid "The change did not go through"
+msgstr "El cambio no se concretó"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "handover, reason taking a power back was refused"
+msgid "That did not go through"
+msgstr "Eso no se concretó"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "handover, toast after a power was given to a group"
+msgid "{0} carries it now"
+msgstr "{0} lo lleva ahora"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "handover, toast when a handover threw"
+msgid "The handover did not go through"
+msgstr "El traspaso no se concretó"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "handover, toast when a power change threw"
+msgid "The change did not go through"
+msgstr "El cambio no se concretó"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "handover, toast when taking a power back threw"
+msgid "That did not go through"
+msgstr "Eso no se concretó"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "handover, warning that nobody holds the group a power is being given to"
+msgid "Nobody holds {roleName} yet. The power waits there until someone is appointed."
+msgstr "Nadie tiene {roleName} todavía. El poder espera ahí hasta que se nombre a alguien."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HandoverTab.tsx
+msgctxt "HandoverTab, p"
+msgid "{holderName} holds this."
+msgstr "{holderName} tiene esto."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HealthStrip.tsx
+msgctxt "HealthStrip, the strip when every connection works"
+msgid "Connections are fine."
+msgstr "Las conexiones están bien."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HealthStrip.tsx
+msgctxt "HealthStrip, the strip when some connections need the admin"
+msgid "{needs, plural, one {# connection needs you.} other {# connections need you.}}"
+msgstr "{needs, plural, one {# conexión necesita su atención.} other {# conexiones necesitan su atención.}}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HomeBase.tsx
+msgctxt "Home, checkbox label for starting on the form list"
+msgid "Start on the form list instead"
+msgstr "Empezar en la lista de formularios más bien"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HomeBase.tsx
+msgctxt "Home, heading of the waiting role applications list"
+msgid "Role proposals waiting"
+msgstr "Propuestas de rol en espera"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HomeBase.tsx
+msgctxt "Home, shown when the card did not load"
+msgid "This did not load. Try again in a moment."
+msgstr "Esto no cargó. Intente de nuevo en un momento."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HomeBase.tsx
+msgctxt "Home, the card's mark word when nothing waits"
+msgid "All clear"
+msgstr "Todo en orden"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HomeBase.tsx
+msgctxt "Home, the card's mark word when something blocks the opening"
+msgid "Needs you"
+msgstr "Lo necesita"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HomeBase.tsx
+msgctxt "Home, the card's mark word when something waits"
+msgid "Waiting"
+msgstr "En espera"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HomeBase.tsx
+msgctxt "Home, the card's sentence when nothing waits"
+msgid "Nothing is waiting on you."
+msgstr "Nada está esperando por usted."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HomeBase.tsx
+msgctxt "Home, the card's sentence when something blocks the opening"
+msgid "{blocking, plural, one {# thing needs you before the village can open.} other {# things need you before the village can open.}}"
+msgstr "{blocking, plural, one {# cosa lo necesita antes de que la aldea pueda abrir.} other {# cosas lo necesitan antes de que la aldea pueda abrir.}}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, chain read button"
+msgid "Read Base again"
+msgstr "Leer Base de nuevo"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, chain read button while it works"
+msgid "Reading Base…"
+msgstr "Leyendo Base…"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, how many of the account's tokens are shown"
+msgid "Showing {0} of {1} token(s) this account holds."
+msgstr "Mostrando {0} de {1} token(s) que tiene esta cuenta."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, lookup button"
+msgid "List what this account holds"
+msgstr "Listar lo que tiene esta cuenta"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, lookup button while it works"
+msgid "Looking…"
+msgstr "Buscando…"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, prompt when closing an orphan outcome"
+msgid "What did this outcome turn out to be? An orphan closed with no words is one nobody can audit."
+msgstr "¿En qué terminó este resultado? Un huérfano cerrado sin palabras es uno que nadie puede auditar."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, reason a contract was not confirmed"
+msgid "Nothing was stored"
+msgstr "No se guardó nada"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, reason a contract was not unbound"
+msgid "Could not unbind"
+msgstr "No se pudo desvincular"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, reason a variable did not save"
+msgid "Could not save"
+msgstr "No se pudo guardar"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, reason an orphan could not be answered"
+msgid "Could not answer that one"
+msgstr "No se pudo responder ese"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, reason the account lookup failed"
+msgid "The lookup failed"
+msgstr "La búsqueda falló"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, reason the bridge status could not be read"
+msgid "Could not read the bridge"
+msgstr "No se pudo leer el puente"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, reason the chain read failed"
+msgid "Could not read Base"
+msgstr "No se pudo leer Base"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, text alternative of the diagram that shows where the account address is"
+msgid "A browser window with the Hypha profile menu open at the top right. The account address sits under your name with a copy button beside it."
+msgstr "Una ventana del navegador con el menú del perfil de Hypha abierto arriba a la derecha. La dirección de la cuenta aparece bajo su nombre, con un botón de copiar al lado."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, the platform points at nothing yet"
+msgid "The platform points at nothing yet, so nothing is read for this token."
+msgstr "La plataforma todavía no apunta a nada, así que no se lee nada para este token."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, toast after a contract was confirmed"
+msgid "Confirmed"
+msgstr "Confirmado"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, toast after a contract was unbound"
+msgid "Unbound"
+msgstr "Desvinculado"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, toast after a variable was saved"
+msgid "Saved as {variableKey}"
+msgstr "Guardado como {variableKey}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, toast after an orphan was answered"
+msgid "Answered"
+msgstr "Respondido"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, toast after the chain was read"
+msgid "Read"
+msgstr "Leído"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, toast when a contract was not confirmed"
+msgid "Nothing was stored"
+msgstr "No se guardó nada"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, toast when a contract was not unbound"
+msgid "Could not unbind"
+msgstr "No se pudo desvincular"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, toast when a variable did not save"
+msgid "Could not save"
+msgstr "No se pudo guardar"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, toast when an orphan could not be answered"
+msgid "Could not answer that one"
+msgstr "No se pudo responder ese"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, toast when the account lookup failed"
+msgid "The lookup failed"
+msgstr "La búsqueda falló"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, toast when the bridge status could not be read"
+msgid "Could not read the bridge"
+msgstr "No se pudo leer el puente"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, toast when the chain read failed"
+msgid "Could not read Base"
+msgstr "No se pudo leer Base"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, variable save button"
+msgid "Save"
+msgstr "Guardar"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, variable save button while it works"
+msgid "Saving…"
+msgstr "Guardando…"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/HyphaModulePanel.tsx
+msgctxt "HyphaModulePanel, what the platform points at"
+msgid "Platform points at <0>{0}</0>"
+msgstr "La plataforma apunta a <0>{0}</0>"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/InvoluntaryExitDialog.tsx
+msgctxt "involuntary exit dialog, answer button for a ground"
+msgid "Does not apply"
+msgstr "No aplica"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/InvoluntaryExitDialog.tsx
+msgctxt "involuntary exit dialog, answer button for a ground"
+msgid "No"
+msgstr "No"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/InvoluntaryExitDialog.tsx
+msgctxt "involuntary exit dialog, answer button for a ground"
+msgid "Yes"
+msgstr "Sí"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/InvoluntaryExitDialog.tsx
+msgctxt "involuntary exit dialog, confirm button"
+msgid "Open involuntary exit"
+msgstr "Abrir salida involuntaria"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/InvoluntaryExitDialog.tsx
+msgctxt "involuntary exit dialog, confirm button while it works"
+msgid "Opening…"
+msgstr "Abriendo…"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "land tab, who can see where the land is: option name"
+msgid "Exactly where"
+msgstr "Dónde exactamente"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "land tab, who can see where the land is: option name"
+msgid "Nobody"
+msgstr "Nadie"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "land tab, who can see where the land is: option name"
+msgid "Roughly where"
+msgstr "Más o menos dónde"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "land tab, who can see where the land is: what Exactly where does"
+msgid "The coordinates you typed, as you typed them."
+msgstr "Las coordenadas que escribió, tal como las escribió."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "land tab, who can see where the land is: what Nobody does"
+msgid "Visitors get no point on a map at all."
+msgstr "Las personas visitantes no reciben ningún punto en el mapa."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "land tab, who can see where the land is: what Roughly where does"
+msgid "Rounded to about a kilometre - the valley, not the driveway."
+msgstr "Redondeado a cerca de un kilómetro: el valle, no el camino de entrada."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, confirm before removing a piece of land"
+msgid "Remove {name}? The map stops offering it."
+msgstr "¿Quitar {name}? El mapa deja de ofrecerlo."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, confirm before removing a piece of land that has a picture"
+msgid "Remove {name}? Its picture is deleted with it. The map stops offering it."
+msgstr "¿Quitar {name}? Su imagen se elimina con él. El mapa deja de ofrecerlo."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, confirm before removing the picture"
+msgid "Remove this picture? The map goes back to its own ground, and the file is deleted."
+msgstr "¿Quitar esta imagen? El mapa vuelve a su propio terreno, y el archivo se elimina."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, fetch button"
+msgid "Fetch the picture"
+msgstr "Traer la imagen"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, fetch button while it works"
+msgid "Fetching..."
+msgstr "Trayendo..."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, how the pasted coordinates were read"
+msgid "Read as {0}:"
+msgstr "Leído como {0}:"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, name used in the remove confirm when the land has no name"
+msgid "this piece of land"
+msgstr "este pedazo de tierra"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, note under the picture when it sets its own frame"
+msgid "This picture sets its own frame. The map measures and places everything against it, and shows none of another place's names."
+msgstr "Esta imagen define su propio encuadre. El mapa mide y ubica todo según ella, y no muestra ningún nombre de otro lugar."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, note under the picture when its frame is the map's"
+msgid "This picture matches the map's own frame, so the map keeps its coastline and place names."
+msgstr "Esta imagen coincide con el encuadre propio del mapa, así que el mapa conserva su costa y los nombres de sus lugares."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, note when the pasted coordinates look swapped"
+msgid "those two look like they arrived the other way round."
+msgstr "esos dos parecen haber llegado al revés."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, note when the picture's frame is not the map's frame"
+msgid "This map's buildings were placed on a frame centred at <0>{SEED_LAT}, {SEED_LON}</0> and {SEED_SPAN} m across. A picture framed anywhere else moves the ground under every one of them."
+msgstr "Los edificios de este mapa se colocaron sobre un encuadre centrado en <0>{SEED_LAT}, {SEED_LON}</0> y de {SEED_SPAN} m de ancho. Una imagen encuadrada en cualquier otro lugar mueve el terreno bajo cada uno de ellos."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, remove land button"
+msgid "Remove this piece of land"
+msgstr "Quitar este pedazo de tierra"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, remove land button while it works"
+msgid "Removing..."
+msgstr "Quitando..."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, save button"
+msgid "Save this location"
+msgstr "Guardar esta ubicación"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, save button while it works"
+msgid "Saving..."
+msgstr "Guardando..."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, tab name of a piece of land with no name"
+msgid "The land"
+msgstr "La tierra"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, the way the pasted coordinates were read"
+msgid "a Google Maps link"
+msgstr "un enlace de Google Maps"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, the way the pasted coordinates were read"
+msgid "a pair of decimal numbers"
+msgstr "un par de números decimales"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, the way the pasted coordinates were read"
+msgid "degrees, minutes and seconds"
+msgstr "grados, minutos y segundos"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/LandTab.tsx
+msgctxt "LandTab, toast when a piece of land could not be removed"
+msgid "That piece of land could not be removed"
+msgstr "No se pudo quitar ese pedazo de tierra"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, label of the as-of date box"
+msgid "True as of"
+msgstr "Válido al"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, label of the chip name box"
+msgid "Name on the chip"
+msgstr "Nombre en el indicador"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, label of the icon picker"
+msgid "Icon"
+msgstr "Ícono"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, label of the link box"
+msgid "Page it opens"
+msgstr "Página que abre"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, label of the number format picker"
+msgid "Large numbers"
+msgstr "Números grandes"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, label of the source picker"
+msgid "What it reads"
+msgstr "Qué lee"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, label of the typed number box"
+msgid "Your number"
+msgstr "Su número"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, label of the unit box"
+msgid "Unit after the number"
+msgstr "Unidad después del número"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, line under a chip that reads a live number"
+msgid "The map shows {value}, {sub}."
+msgstr "El mapa muestra {value}, {sub}."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, line under a chip visitors cannot see, with the reason"
+msgid "Visitors do not see this chip. {why}"
+msgstr "Las personas visitantes no ven este indicador. {why}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, line under a chip with a typed number"
+msgid "The map shows {value}, {sub}."
+msgstr "El mapa muestra {value}, {sub}."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, line under a chip with no source yet"
+msgid "The map shows its example number, marked as an example."
+msgstr "El mapa muestra su número de ejemplo, marcado como ejemplo."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, name of a chip just added"
+msgid "New chip"
+msgstr "Indicador nuevo"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, name used for a chip with no name"
+msgid "Chip {0}"
+msgstr "Indicador {0}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, number format option"
+msgid "In full, like 12,400"
+msgstr "Completo, como 12,400"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, number format option"
+msgid "Short, like 12.4k"
+msgstr "Corto, como 12.4k"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, save button"
+msgid "Save the chips"
+msgstr "Guardar los indicadores"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, save button while it works"
+msgid "Saving..."
+msgstr "Guardando..."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, source option"
+msgid "A number I type"
+msgstr "Un número que yo escribo"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, source option"
+msgid "Not set yet (shows an example)"
+msgstr "Sin definir todavía (muestra un ejemplo)"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapChipsPanel.tsx
+msgctxt "map chips, source option suffix for numbers only members see"
+msgid ", members only"
+msgstr ", solo para miembros"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapVocabularyPanel.tsx
+msgctxt "MapVocabularyPanel, hint under the areas words box"
+msgid "Zone one, food forest, the flats."
+msgstr "Zona uno, bosque comestible, los planos."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapVocabularyPanel.tsx
+msgctxt "MapVocabularyPanel, hint under the paths words box"
+msgid "Track, lane, camino. The first is the default."
+msgstr "Trocha, callejón, camino. La primera es la predeterminada."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapVocabularyPanel.tsx
+msgctxt "MapVocabularyPanel, hint under the water words box"
+msgid "Creek, spring, quebrada."
+msgstr "Arroyo, nacimiento, quebrada."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapVocabularyPanel.tsx
+msgctxt "MapVocabularyPanel, label of the areas words box"
+msgid "Areas and zones"
+msgstr "Áreas y zonas"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapVocabularyPanel.tsx
+msgctxt "MapVocabularyPanel, label of the paths words box"
+msgid "Paths and roads"
+msgstr "Senderos y caminos"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapVocabularyPanel.tsx
+msgctxt "MapVocabularyPanel, label of the phase name box"
+msgid "What it is called"
+msgstr "Cómo se llama"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapVocabularyPanel.tsx
+msgctxt "MapVocabularyPanel, label of the phase number box"
+msgid "Phase number"
+msgstr "Número de fase"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapVocabularyPanel.tsx
+msgctxt "MapVocabularyPanel, label of the water words box"
+msgid "Water"
+msgstr "Agua"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapVocabularyPanel.tsx
+msgctxt "MapVocabularyPanel, note when media types are already named"
+msgid "{0} named medium(s) travel with this document and are edited on the map itself. Saving here keeps them."
+msgstr "{0} medio(s) con nombre viajan con este documento y se editan en el mapa mismo. Guardar aquí los conserva."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapVocabularyPanel.tsx
+msgctxt "MapVocabularyPanel, note when no media types are named"
+msgid "Media types are named on the map itself and travel with this document."
+msgstr "Los tipos de medio se nombran en el mapa mismo y viajan con este documento."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapVocabularyPanel.tsx
+msgctxt "MapVocabularyPanel, save button"
+msgid "Save the words"
+msgstr "Guardar las palabras"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MapVocabularyPanel.tsx
+msgctxt "MapVocabularyPanel, save button while it works"
+msgid "Saving…"
+msgstr "Guardando…"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MemberAdminView.tsx
+msgctxt "MemberAdminView, a power group that carries no powers"
+msgid "No powers yet"
+msgstr "Todavía sin poderes"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MemberAdminView.tsx
+msgctxt "MemberAdminView, who holds a power, when a group looks after it"
+msgid "The village holds this, looked after by {0}."
+msgstr "La aldea tiene esto, cuidado por {0}."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/admin/MemberAdminView.tsx
+msgctxt "MemberAdminView, who holds a power, when no group does"
+msgid "The stewards hold this for now."
+msgstr "Los custodios tienen esto por ahora."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, a gathering with no spots left"
+msgid "full"
+msgstr "lleno"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, an external calendar that was never fetched"
+msgid "never fetched"
+msgstr "nunca consultado"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, aria-label of a moon name box"
+msgid "Name of moon {0} of the lunar year"
+msgstr "Nombre de la luna {0} del año lunar"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, attach calendar button"
+msgid "Attach calendar"
+msgstr "Adjuntar calendario"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, attach calendar button while it works"
+msgid "Attaching..."
+msgstr "Adjuntando..."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, button that hides a gathering's answers"
+msgid "Hide answers"
+msgstr "Ocultar respuestas"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, button that hides a gathering's recap"
+msgid "Hide recap"
+msgstr "Ocultar resumen"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, button that hides a gathering's slots"
+msgid "Hide slots"
+msgstr "Ocultar puestos"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, button that hides a gathering's time vote"
+msgid "Hide time vote"
+msgstr "Ocultar votación de hora"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, button that shows a gathering's answers"
+msgid "Answers"
+msgstr "Respuestas"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, button that shows a gathering's recap"
+msgid "Recap"
+msgstr "Resumen"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, button that shows a gathering's slots"
+msgid "Slots"
+msgstr "Puestos"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, button that shows a gathering's time vote"
+msgid "Time vote"
+msgstr "Votación de hora"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, button that starts a time vote on a gathering"
+msgid "Vote on the time"
+msgstr "Votar la hora"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, confirm before deleting a gathering"
+msgid "Delete \"{gatheringTitle}\"? Answers to it go too."
+msgstr "¿Eliminar \"{gatheringTitle}\"? Las respuestas también se van."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, confirm before detaching an external calendar"
+msgid "Detach \"{calendarName}\"? Its imported items leave the calendar."
+msgstr "¿Desvincular \"{calendarName}\"? Sus elementos importados salen del calendario."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, div"
+msgid "{0} (ends {1}) · {2} item(s)"
+msgstr "{0} (termina en {1}) · {2} elemento(s)"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, fetch calendar button"
+msgid "Fetch now"
+msgstr "Consultar ahora"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, fetch calendar button while it works"
+msgid "Fetching..."
+msgstr "Consultando..."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, gathering form heading when adding"
+msgid "Add a gathering"
+msgstr "Agregar un encuentro"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, gathering form heading when editing"
+msgid "Edit gathering"
+msgstr "Editar encuentro"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, gathering form, end box label"
+msgid "Ends (optional)"
+msgstr "Termina (opcional)"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, gathering form, link box example"
+msgid "https:// or /quests/..."
+msgstr "https:// o /quests/..."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, gathering form, link box label"
+msgid "Link (optional)"
+msgstr "Enlace (opcional)"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, gathering form, online link box label"
+msgid "Online link"
+msgstr "Enlace en línea"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, gathering form, place box example"
+msgid "The greenhouse"
+msgstr "El invernadero"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, gathering form, place box label"
+msgid "Where (in words)"
+msgstr "Dónde (en palabras)"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, gathering form, price picker option for no price"
+msgid "Free"
+msgstr "Gratis"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, gathering form, save button when adding"
+msgid "Add gathering"
+msgstr "Agregar encuentro"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, gathering form, save button when editing"
+msgid "Save changes"
+msgstr "Guardar cambios"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, gathering form, save button while it works"
+msgid "Saving..."
+msgstr "Guardando..."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, gathering form, start box label"
+msgid "Starts"
+msgstr "Empieza"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, gathering form, title box example"
+msgid "Harvest work party"
+msgstr "Jornada de cosecha"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, gathering form, title box label"
+msgid "Title"
+msgstr "Título"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, how many are going out of the capacity"
+msgid "{0} of {1} going"
+msgstr "{0} de {1} asisten"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, how many are going when there is no limit"
+msgid "{0} going, no limit"
+msgstr "{0} asisten, sin límite"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, label of the weekly brief switch"
+msgid "Send the weekly brief"
+msgstr "Enviar el resumen semanal"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, status line of an external calendar not yet fetched"
+msgid "Waiting for the first fetch"
+msgstr "Esperando la primera consulta"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, status line of an external calendar whose last fetch failed, no reason given"
+msgid "Last fetch failed: unknown"
+msgstr "La última consulta falló: desconocido"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, status line of an external calendar whose last fetch failed, with the reason"
+msgid "Last fetch failed: {0}"
+msgstr "La última consulta falló: {0}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, status line of an external calendar whose last fetch worked"
+msgid "Last fetch ok"
+msgstr "La última consulta salió bien"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, toast after a calendar fetch worked"
+msgid "{0} item(s), {1} retired"
+msgstr "{0} elemento(s), {1} retirado(s)"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, toast after a gathering's status changed"
+msgid "Marked {status}"
+msgstr "Marcado como {status}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, toast when the calendar fetch failed"
+msgid "Fetch failed"
+msgstr "La consulta falló"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, toast when the calendar fetch was refused"
+msgid "That did not work"
+msgstr "Eso no funcionó"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, weekly brief preview button"
+msgid "Preview for me"
+msgstr "Vista previa para mí"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, weekly brief preview button while it works"
+msgid "Working..."
+msgstr "Trabajando..."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "EventsAdminPanel, when an external calendar was last fetched"
+msgid "fetched {0}"
+msgstr "consultado {0}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "gathering form, repeat choice"
+msgid "Does not repeat"
+msgstr "No se repite"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "gathering form, repeat choice"
+msgid "Every cycle close"
+msgstr "Cada cierre de ciclo"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "gathering form, repeat choice"
+msgid "Every full moon"
+msgstr "Cada luna llena"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "gathering form, repeat choice"
+msgid "Every month, on the start's day"
+msgstr "Cada mes, el día de inicio"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "gathering form, repeat choice"
+msgid "Every new moon"
+msgstr "Cada luna nueva"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "gathering form, repeat choice"
+msgid "Every solstice and equinox"
+msgstr "Cada solsticio y equinoccio"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "gathering form, repeat choice"
+msgid "Every week, on the start's weekday"
+msgstr "Cada semana, el día de la semana del inicio"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "weekly brief, the evening picker"
+msgid "Friday"
+msgstr "Viernes"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "weekly brief, the evening picker"
+msgid "Monday"
+msgstr "Lunes"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "weekly brief, the evening picker"
+msgid "Saturday"
+msgstr "Sábado"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "weekly brief, the evening picker"
+msgid "Sunday"
+msgstr "Domingo"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "weekly brief, the evening picker"
+msgid "Thursday"
+msgstr "Jueves"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "weekly brief, the evening picker"
+msgid "Tuesday"
+msgstr "Martes"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/EventsAdminPanel.tsx
+msgctxt "weekly brief, the evening picker"
+msgid "Wednesday"
+msgstr "Miércoles"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/HousingAdminPanel.tsx
+msgctxt "housing reservations, status picker option"
+msgid "Contacted"
+msgstr "Contactado"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/HousingAdminPanel.tsx
+msgctxt "housing reservations, status picker option"
+msgid "New"
+msgstr "Nuevo"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/HousingAdminPanel.tsx
+msgctxt "housing reservations, status picker option"
+msgid "Reserved"
+msgstr "Reservado"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/HousingAdminPanel.tsx
+msgctxt "housing reservations, status picker option"
+msgid "Withdrawn"
+msgstr "Retirado"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/HousingAdminPanel.tsx
+msgctxt "HousingAdminPanel, a home kind whose numbers are not set yet"
+msgid "Unset, shows as an example"
+msgstr "Sin definir, se muestra como ejemplo"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/HousingAdminPanel.tsx
+msgctxt "HousingAdminPanel, error when a home's numbers did not save"
+msgid "That did not save."
+msgstr "Eso no se guardó."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/HousingAdminPanel.tsx
+msgctxt "HousingAdminPanel, error when a reservation's status did not save"
+msgid "That status did not save."
+msgstr "Ese estado no se guardó."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/HousingAdminPanel.tsx
+msgctxt "HousingAdminPanel, how many homes of a kind are open"
+msgid "{0} open of {1}"
+msgstr "{0} abiertos de {1}"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/HousingAdminPanel.tsx
+msgctxt "HousingAdminPanel, note after a status change wrote to the person"
+msgid "{0} has been emailed."
+msgstr "Se le envió un correo a {0}."
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/HousingAdminPanel.tsx
+msgctxt "HousingAdminPanel, taken-counted-by option"
+msgid "The number I type"
+msgstr "El número que yo escribo"
+
+# needs-native-review: hard-coded English made translatable (a01), 7 Dec 2026
+#: client/src/components/HousingAdminPanel.tsx
+msgctxt "HousingAdminPanel, taken-counted-by option, with how many reservations"
+msgid "Reservations ({0})"
+msgstr "Reservaciones ({0})"

@@ -53,7 +53,7 @@ export default function ConsentCard({
           onChange={(e) => setRead(e.target.checked)}
           className="mt-0.5 w-5 h-5 accent-teal-deep"
         />
-        I have read this, and all four are true here.
+        <Trans context="ConsentCard, tick label">I have read this, and all four are true here.</Trans>
       </label>
       <div className="mt-2 flex flex-wrap gap-2">
         <button

@@ -16,6 +16,9 @@
 import { LimitSigns } from "@/components/form/LimitSigns";
 import { useState, type ReactNode } from "react";
 import { useLingui } from "@lingui/react/macro";
+// A value import of the runtime: the build compiles the English of a file that imports it.
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import GrowingField from "@/components/form/GrowingField";
 import {
   ABOUT_BASED_MAX,
@@ -279,7 +282,20 @@ export interface ServedAboutYou {
   backgroundCheck: BackgroundCheck | null;
 }
 
-const CONSENT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+const CONSENT_MONTHS = [
+  msg({ message: "Jan", context: "role application, about you, month shown in the consent day" }),
+  msg({ message: "Feb", context: "role application, about you, month shown in the consent day" }),
+  msg({ message: "Mar", context: "role application, about you, month shown in the consent day" }),
+  msg({ message: "Apr", context: "role application, about you, month shown in the consent day" }),
+  msg({ message: "May", context: "role application, about you, month shown in the consent day" }),
+  msg({ message: "Jun", context: "role application, about you, month shown in the consent day" }),
+  msg({ message: "Jul", context: "role application, about you, month shown in the consent day" }),
+  msg({ message: "Aug", context: "role application, about you, month shown in the consent day" }),
+  msg({ message: "Sep", context: "role application, about you, month shown in the consent day" }),
+  msg({ message: "Oct", context: "role application, about you, month shown in the consent day" }),
+  msg({ message: "Nov", context: "role application, about you, month shown in the consent day" }),
+  msg({ message: "Dec", context: "role application, about you, month shown in the consent day" }),
+] as const;
 /**
  * The consent day as `formatDay` in shared/roleSheet.ts writes it ("10 Nov 2026", local time). Written here
  * on purpose (batch 153): importing roleSheet into this component reshuffled rollup's small-chunk merging until
@@ -287,7 +303,7 @@ const CONSENT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", 
  */
 function consentDay(at: string): string {
   const t = new Date(at);
-  return Number.isNaN(t.getTime()) ? "" : `${t.getDate()} ${CONSENT_MONTHS[t.getMonth()]} ${t.getFullYear()}`;
+  return Number.isNaN(t.getTime()) ? "" : `${t.getDate()} ${i18n._(CONSENT_MONTHS[t.getMonth()])} ${t.getFullYear()}`;
 }
 
 export function AboutYouView({ about }: { about: ServedAboutYou | null | undefined }) {

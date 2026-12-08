@@ -294,6 +294,7 @@ function ProviderPicker({
 }) {
   const { t } = useLingui();
   const label = (p: HelperProvider) =>
+    // i18n-ok: Sera is the assistant's own name, a brand word
     p === "sera" ? names.sera || "Sera" : t({ message: "Claude", context: "admin helper, the Anthropic provider's name" });
   return (
     <div role="radiogroup" aria-label={t({ message: "Who answers", context: "admin helper, provider choice" })} className="mt-2 inline-flex rounded-full border border-border p-0.5">

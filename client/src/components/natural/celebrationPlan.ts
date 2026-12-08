@@ -19,6 +19,8 @@
  * the list of which events earn which.
  */
 
+import { t } from "@lingui/core/macro";
+
 export const CELEBRATION_KINDS = ["seeds", "blossom", "fireflies", "dawn", "ripples"] as const;
 export type CelebrationKind = (typeof CELEBRATION_KINDS)[number];
 
@@ -137,9 +139,9 @@ export function celebrationPlan(
  * on screen instead of playing out.
  */
 export const STILL_STATE: Record<CelebrationKind, string> = {
-  seeds: "Seeds resting where the wind set them down.",
-  blossom: "One blossom, fully open.",
-  fireflies: "Fireflies holding their light in the dark.",
-  dawn: "Full daylight over the horizon.",
-  ripples: "Still rings on the water.",
+  get seeds() { return t({ message: "Seeds resting where the wind set them down.", context: "celebration, still picture for reduced motion, read aloud" }); },
+  get blossom() { return t({ message: "One blossom, fully open.", context: "celebration, still picture for reduced motion, read aloud" }); },
+  get fireflies() { return t({ message: "Fireflies holding their light in the dark.", context: "celebration, still picture for reduced motion, read aloud" }); },
+  get dawn() { return t({ message: "Full daylight over the horizon.", context: "celebration, still picture for reduced motion, read aloud" }); },
+  get ripples() { return t({ message: "Still rings on the water.", context: "celebration, still picture for reduced motion, read aloud" }); },
 };

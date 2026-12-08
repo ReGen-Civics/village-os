@@ -33,22 +33,26 @@ import { OPEN_STATUSES } from "@shared/seatApplications";
 import { applySeatsHref } from "@shared/seatApplyLinks";
 import { civilDayWords } from "@shared/seasonPlans";
 import RolesCommitment from "@/components/commitment/RolesCommitment";
+import { t } from "@lingui/core/macro";
 
 export const YOUR_ROLES_WORDS = {
-  heading: "Your roles",
-  holding: "Roles you are doing for the village.",
-  noSeats: "You are not holding a role for the village's work yet.",
-  until: (on: string) => `Until ${civilDayWords(on)}`,
-  ended: "Its term has ended",
-  apply: "Make a proposal for a role",
-  plan: "Plan your season",
-  applyLine: "Pick up to three roles in one proposal. The village decides, or a role holder does.",
-  membersOnly: "Proposing for a role opens at the member rung. Once you reach it, you can make a proposal here.",
-  openHeading: "Your open proposals",
-  fits: "Find roles that fit your character",
-  every: "See every role",
-  failed: "Your roles did not load.",
-  retry: "Retry",
+  get heading() { return t({ message: "Your roles", context: "profile, your roles section heading" }); },
+  get holding() { return t({ message: "Roles you are doing for the village.", context: "profile, your roles section, line above the roles held" }); },
+  get noSeats() { return t({ message: "You are not holding a role for the village's work yet.", context: "profile, your roles section, no role held" }); },
+  until: (on: string) => {
+    const day = civilDayWords(on);
+    return t({ message: `Until ${day}`, context: "profile, your roles section, when a role's term ends" });
+  },
+  get ended() { return t({ message: "Its term has ended", context: "profile, your roles section, a role whose term is over" }); },
+  get apply() { return t({ message: "Make a proposal for a role", context: "profile, your roles section, button to propose for a role" }); },
+  get plan() { return t({ message: "Plan your season", context: "profile, your roles section, link to plan the season" }); },
+  get applyLine() { return t({ message: "Pick up to three roles in one proposal. The village decides, or a role holder does.", context: "profile, your roles section, how a proposal works" }); },
+  get membersOnly() { return t({ message: "Proposing for a role opens at the member rung. Once you reach it, you can make a proposal here.", context: "profile, your roles section, proposing is not open yet" }); },
+  get openHeading() { return t({ message: "Your open proposals", context: "profile, your roles section, heading above open proposals" }); },
+  get fits() { return t({ message: "Find roles that fit your character", context: "profile, your roles section, link to roles that suit the character" }); },
+  get every() { return t({ message: "See every role", context: "profile, your roles section, link to every role" }); },
+  get failed() { return t({ message: "Your roles did not load.", context: "profile, your roles section, the read failed" }); },
+  get retry() { return t({ message: "Retry", context: "profile, your roles section, button to read again" }); },
 } as const;
 
 const PRIMARY =

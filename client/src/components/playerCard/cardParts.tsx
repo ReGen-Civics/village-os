@@ -20,6 +20,7 @@ import { proposeRoleWords, savePersonalWords } from "./playerCardApi";
 import { CardTerm } from "./CcosTerm";
 import GrowingTextField from "@/components/form/GrowingTextField";
 import MicInput from "@/components/form/MicInput";
+import { t } from "@lingui/core/macro";
 
 export const TAP =
   "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring";
@@ -236,7 +237,10 @@ export interface ChangedWords {
   isNew: boolean;
 }
 
-export const CHANGED_WORDS = { changed: "Changed from the posted role", isNew: "New" } as const;
+export const CHANGED_WORDS = {
+  get changed() { return t({ message: "Changed from the posted role", context: "role proposal card, mark on a section whose words differ from the posted role" }); },
+  get isNew() { return t({ message: "New", context: "role proposal card, mark on a role that is new" }); },
+} as const;
 
 export const ChangedContext = createContext<ChangedWords | null>(null);
 

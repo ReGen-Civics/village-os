@@ -68,6 +68,7 @@ import { gateLine, nameList } from "./gateCopy";
 import { internalPath } from "@/lib/internalPath";
 import { BTN_PRIMARY, BTN_SECONDARY, WORLD } from "@/components/journey/look";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 
 
 const DOOR_PRIMARY = BTN_PRIMARY;
@@ -148,15 +149,26 @@ function GateShell({ name, children }: { name: string; children: React.ReactNode
  * nothing true to say, so it says nothing.
  */
 function StillOpen({ signedIn }: { signedIn: boolean }) {
+  const { t } = useLingui();
   const { modules } = useModules();
   const names = modules.map((m) => m.name).filter(Boolean);
   if (!names.length) return null;
-  const reach = signedIn ? "open to you right now" : "open without an account";
+  const all = nameList(names);
+  const first = nameList(names.slice(0, 3));
+  const count = names.length;
+  let line: string;
+  if (count <= 3) {
+    line = signedIn
+      ? t({ message: `Still open to you right now: ${all}.`, context: "sign-in gate, what a signed-in reader can still reach, up to three parts" })
+      : t({ message: `Still open without an account: ${all}.`, context: "sign-in gate, what a visitor can still reach, up to three parts" });
+  } else {
+    line = signedIn
+      ? t({ message: `${count} parts of this village are open to you right now, including ${first}.`, context: "sign-in gate, what a signed-in reader can still reach, more than three parts" })
+      : t({ message: `${count} parts of this village are open without an account, including ${first}.`, context: "sign-in gate, what a visitor can still reach, more than three parts" });
+  }
   return (
     <p className="text-sm text-muted-foreground leading-relaxed">
-      {names.length <= 3
-        ? `Still ${reach}: ${nameList(names)}.`
-        : `${names.length} parts of this village are ${reach}, including ${nameList(names.slice(0, 3))}.`}
+      {line}
     </p>
   );
 }
@@ -173,13 +185,14 @@ export function SignInToSee({
   moduleId?: string;
   name: string;
   next?: string;
-  behind?: string;
+  /** A line, or a message descriptor (gateCopy.ts's PAGE_GATE_LINES) read in the reader's language. */
+  behind?: string | MessageDescriptor;
 }) {
   const { t } = useLingui();
   const [location] = useLocation();
   const { user, loading } = useAuth();
   const target = internalPath(next ?? location) ?? "/";
-  const line = behind ?? gateLine(moduleId);
+  const line = behind ? (typeof behind === "string" ? behind : i18n._(behind)) : gateLine(moduleId);
 
   // The session is still being read. Claiming anything about this reader here
   // is how a signed-in member got told to sign in.
@@ -239,9 +252,10 @@ export function SignInToSee({
  * fact about what this reader CAN still reach stays underneath it.
  */
 export function ModuleOff({ name }: { name: string }) {
+  const { t } = useLingui();
   const cfg = useGameConfig();
   const { user } = useAuth();
-  const project = cfg?.project?.name ?? "This village";
+  const project = cfg?.project?.name ?? t({ message: "This village", context: "sign-in gate, the village's name when none is set" });
   return (
     <GateShell name={name}>
       <p className="text-muted-foreground mb-6 max-w-md mx-auto">
@@ -293,7 +307,7 @@ export default function ModuleGate({
   name: string;
   next?: string;
   /** This page's own line, for a module id that covers more than one surface. */
-  behind?: string;
+  behind?: string | MessageDescriptor;
 }) {
   const { signInToSee, failed } = useModules();
   if (failed) return <CatalogUnread name={name} />;

@@ -143,10 +143,10 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
       if (!res.ok) {
         // Any OTHER failure is genuinely unknown ground. Do not offer an
         // empty document to save over content that may well exist.
-        setLoadError(
-          `This section could not be read (${res.status}), so what it holds right now is unknown. ` +
-          `Saving is blocked until a read succeeds, because saving from here could overwrite real content with a blank.`,
-        );
+        setLoadError(t({
+          message: `This section could not be read (${res.status}), so what it holds right now is unknown. Saving is blocked until a read succeeds, because saving from here could overwrite real content with a blank.`,
+          context: "content editor, error when a section could not be read",
+        }));
         setRaw("");
         setLoading(false);
         return;
@@ -155,10 +155,10 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
       setBaseline(JSON.stringify(data, null, 2));
       setRaw(JSON.stringify(withHanded(data), null, 2));
     } catch {
-      setLoadError(
-        "This section could not be read: the request did not reach the server. " +
-        "Saving is blocked until a read succeeds.",
-      );
+      setLoadError(t({
+        message: "This section could not be read: the request did not reach the server. Saving is blocked until a read succeeds.",
+        context: "content editor, error when the request did not reach the server",
+      }));
       setRaw("");
     }
     setLoading(false);
@@ -178,7 +178,7 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
      * successful read establishing that the section is empty.
      */
     if (loadError) {
-      const why = "This section has not been read successfully yet, so there is nothing safe to save over. Press refresh first.";
+      const why = t({ message: "This section has not been read successfully yet, so there is nothing safe to save over. Press refresh first.", context: "content editor, refusal to save before a successful read" });
       setSaveError(why);
       return { ok: false, reason: why };
     }
@@ -186,8 +186,9 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
     try {
       parsed = JSON.parse(raw);
     } catch (e: any) {
-      setParseError("Invalid JSON: " + e.message);
-      return { ok: false, reason: "Invalid JSON: " + e.message };
+      const bad = t({ message: `Invalid JSON: ${e.message}`, context: "content editor, the raw box does not hold valid JSON" });
+      setParseError(bad);
+      return { ok: false, reason: bad };
     }
     /*
      * The last line of defence, and it is deliberately narrow: a document
@@ -200,7 +201,8 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
       const keys = Object.keys(parsed);
       if (keys.length === 1 && keys[0] === "error") {
-        const why = `This looks like an error message ("${String((parsed as any).error)}"), not content. Saving it would publish it. Clear the box to start this section from scratch.`;
+        const said = String((parsed as any).error);
+        const why = t({ message: `This looks like an error message ("${said}"), not content. Saving it would publish it. Clear the box to start this section from scratch.`, context: "content editor, refusal to save an error envelope as content" });
         setSaveError(why);
         return { ok: false, reason: why };
       }
@@ -249,12 +251,12 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
         return { ok: true };
       }
       const body = await res.json().catch(() => null);
-      const why = refusal(body, `The server refused this save (${res.status}). The live page is unchanged.`);
+      const why = refusal(body, t({ message: `The server refused this save (${res.status}). The live page is unchanged.`, context: "content editor, error when the server refused a save" }));
       setSaveError(why);
       setSaving(false);
       return { ok: false, reason: why };
     } catch {
-      const why = "This save did not reach the server. The live page is unchanged.";
+      const why = t({ message: "This save did not reach the server. The live page is unchanged.", context: "content editor, error when a save did not reach the server" });
       setSaveError(why);
       setSaving(false);
       return { ok: false, reason: why };
@@ -345,7 +347,7 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
       context: "ContentEditorTab, the Money and Value Claims room, what it holds",
     }),
   };
-  const rawLabel = isCards || spec ? "Raw JSON (advanced edits)" : "Edit JSON";
+  const rawLabel = isCards || spec ? t({ message: "Raw JSON (advanced edits)", context: "content editor, button that opens the raw box beside a friendly editor" }) : t({ message: "Edit JSON", context: "content editor, button that opens the raw box" });
   // The raw editor opens by itself when it is the place to look, and never closes by itself under somebody's hands.
   const friendlyHidden = raw.trim() !== "" && ((!!spec && !docData) || (isCards && !cardsData));
   const mustShowRaw = !loading && (!!parseError || friendlyHidden || (!isCards && !spec && !holdsNothing(raw)));
@@ -354,11 +356,11 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
 
   // field spec: [key, label, kind, options?]
   const CARD_FIELDS: Array<[string, string, "text" | "long" | "lines" | "select", string[]?]> = [
-    ["name", "Name", "text"],
-    ["role", "Role title", "text"],
-    ["circle", "Circle (shown under the title)", "text"],
-    ["photo", "Photo URL", "text"],
-    ["bio", "Bio", "long"],
+    ["name", t({ message: "Name", context: "content editor, card field label" }), "text"],
+    ["role", t({ message: "Role title", context: "content editor, card field label" }), "text"],
+    ["circle", t({ message: "Circle (shown under the title)", context: "content editor, card field label" }), "text"],
+    ["photo", t({ message: "Photo URL", context: "content editor, card field label" }), "text"],
+    ["bio", t({ message: "Bio", context: "content editor, card field label" }), "long"],
   ];
 
   return (
@@ -469,8 +471,8 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  const name = String(row?.[g.titlePath[0]] ?? "").trim() || "this one";
-                                  if (window.confirm(`Remove "${name}"?`)) write(rows.filter((_, j) => j !== i));
+                                  const name = String(row?.[g.titlePath[0]] ?? "").trim() || t({ message: "this one", context: "content editor, name used in the remove confirm when a row has no title" });
+                                  if (window.confirm(t({ message: `Remove "${name}"?`, context: "content editor, confirm before removing a row" }))) write(rows.filter((_, j) => j !== i));
                                 }}
                                 className="inline-flex min-h-11 items-center px-2 text-xs text-muted-foreground hover:text-red-600"
                               >
@@ -527,7 +529,10 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
                         <ArrowDown className="w-3.5 h-3.5" />
                       </button>
                       <button
-                        onClick={() => { if (window.confirm(`Remove "${card.name || "this entry"}"?`)) mutateCards((a) => a.splice(idx, 1)); }}
+                        onClick={() => {
+                          const entry = card.name || t({ message: "this entry", context: "content editor, name used in the remove confirm when a card has no name" });
+                          if (window.confirm(t({ message: `Remove "${entry}"?`, context: "content editor, confirm before removing a card" }))) mutateCards((a) => a.splice(idx, 1));
+                        }}
                         className="inline-flex min-h-11 items-center px-2 text-xs text-muted-foreground hover:text-red-600"
                       >
                         <Trans context="ContentEditorTab, button">Remove
@@ -559,7 +564,7 @@ function SectionEditorTab({ password, sectionKey, sectionLabel }: {
                           >
                             {(options ?? []).map((o) => (
                               <option key={o} value={o}>
-                                {o === "open" ? "Open Role" : o === "filled" ? "Filled" : o === "partial" ? "Partially Filled" : o === "forming" ? "Forming" : o}
+                                {o === "open" ? t({ message: "Open Role", context: "content editor, role status option" }) : o === "filled" ? t({ message: "Filled", context: "content editor, role status option" }) : o === "partial" ? t({ message: "Partially Filled", context: "content editor, role status option" }) : o === "forming" ? t({ message: "Forming", context: "content editor, role status option" }) : o}
                               </option>
                             ))}
                           </select>

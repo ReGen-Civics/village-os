@@ -85,6 +85,7 @@ export function GoLiveCard({
   const narrowDeps = m.requires
     .filter((dep) => rank(lookup[dep]?.lifecycle ?? "off") < RANK.public)
     .map((dep) => lookup[dep]?.name ?? dep);
+  const narrowDepsText = narrowDeps.join(" and ");
   const preferMembers = m.dataClass === "member-pii";
 
   const choose = async (lifecycle: "members" | "public") => {
@@ -138,7 +139,7 @@ export function GoLiveCard({
         <button
           disabled={busy || !everyoneAllowed}
           onClick={() => choose("public")}
-          title={everyoneAllowed ? undefined : `${narrowDeps.join(" and ")} would need to reach everyone first`}
+          title={everyoneAllowed ? undefined : t({ message: `${narrowDepsText} would need to reach everyone first`, context: "go-live card, why Everyone is unavailable, as a tooltip" })}
           className={`${preferMembers ? secondary : primary} ${everyoneAllowed ? "" : "cursor-not-allowed"}`}
         >
           <Trans context="GoLiveCard, button">Everyone

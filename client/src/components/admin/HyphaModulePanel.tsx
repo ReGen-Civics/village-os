@@ -81,8 +81,8 @@ function HyphaCopyDiagram() {
       strokeWidth="1.5"
     >
       <title id="hypha-copy-diagram-title">
-        A browser window with the Hypha profile menu open at the top right. The
-        account address sits under your name with a copy button beside it.
+        <Trans context="HyphaModulePanel, text alternative of the diagram that shows where the account address is">A browser window with the Hypha profile menu open at the top right. The
+        account address sits under your name with a copy button beside it.</Trans>
       </title>
       <rect x="4" y="4" width="232" height="132" rx="6" opacity="0.4" />
       <line x1="4" y1="24" x2="236" y2="24" opacity="0.4" />
@@ -140,10 +140,10 @@ export default function HyphaModulePanel({ password, vars, onVariableSaved }: {
       // instead of showing an error, because off is a state and not a fault.
       if (res.status === 404) { setStatus({ moduleOff: true }); return; }
       const d = await res.json();
-      if (!res.ok) throw new Error(refusal(d, "Could not read the bridge"));
+      if (!res.ok) throw new Error(refusal(d, t({ message: "Could not read the bridge", context: "HyphaModulePanel, reason the bridge status could not be read" })));
       setStatus(d);
     } catch (e: any) {
-      toast.error(e?.message || "Could not read the bridge");
+      toast.error(e?.message || t({ message: "Could not read the bridge", context: "HyphaModulePanel, toast when the bridge status could not be read" }));
       setStatus(null);
     } finally {
       setLoading(false);
@@ -164,13 +164,13 @@ export default function HyphaModulePanel({ password, vars, onVariableSaved }: {
       const d = await res.json();
       // Kept BEFORE the throw: a 409 is the answer that most needs the steps.
       if (Array.isArray(d?.firstSteps)) setLookupSteps(d.firstSteps);
-      if (!res.ok) throw new Error(refusal(d, "The lookup failed"));
+      if (!res.ok) throw new Error(refusal(d, t({ message: "The lookup failed", context: "HyphaModulePanel, reason the account lookup failed" })));
       setCandidates(d.candidates ?? []);
       if ((d.candidates ?? []).length === 0) {
         toast.error(t({ message: "Nothing found on that account. Issue yourself some of the token on Hypha first", context: "HyphaModulePanel, toast" }));
       }
     } catch (e: any) {
-      toast.error(e?.message || "The lookup failed");
+      toast.error(e?.message || t({ message: "The lookup failed", context: "HyphaModulePanel, toast when the account lookup failed" }));
     } finally {
       setBusy("");
     }
@@ -185,11 +185,11 @@ export default function HyphaModulePanel({ password, vars, onVariableSaved }: {
         body: JSON.stringify({ tokenSlug: slug, contractAddress }),
       });
       const d = await res.json();
-      if (!res.ok) throw new Error(refusal(d, "Nothing was stored"));
-      toast.success(refusal(d, "Confirmed"));
+      if (!res.ok) throw new Error(refusal(d, t({ message: "Nothing was stored", context: "HyphaModulePanel, reason a contract was not confirmed" })));
+      toast.success(refusal(d, t({ message: "Confirmed", context: "HyphaModulePanel, toast after a contract was confirmed" })));
       await load();
     } catch (e: any) {
-      toast.error(e?.message || "Nothing was stored");
+      toast.error(e?.message || t({ message: "Nothing was stored", context: "HyphaModulePanel, toast when a contract was not confirmed" }));
     } finally {
       setBusy("");
     }
@@ -214,12 +214,12 @@ export default function HyphaModulePanel({ password, vars, onVariableSaved }: {
         body: JSON.stringify({ value: address }),
       });
       const d = await res.json();
-      if (!res.ok) throw new Error(refusal(d, "Could not save"));
-      toast.success(`Saved as ${variableKey}`);
+      if (!res.ok) throw new Error(refusal(d, t({ message: "Could not save", context: "HyphaModulePanel, reason a variable did not save" })));
+      toast.success(t({ message: `Saved as ${variableKey}`, context: "HyphaModulePanel, toast after a variable was saved" }));
       await load();
       onVariableSaved();
     } catch (e: any) {
-      toast.error(e?.message || "Could not save");
+      toast.error(e?.message || t({ message: "Could not save", context: "HyphaModulePanel, toast when a variable did not save" }));
     } finally {
       setBusy("");
     }
@@ -233,11 +233,11 @@ export default function HyphaModulePanel({ password, vars, onVariableSaved }: {
         headers: authHeaders(password),
       });
       const d = await res.json();
-      if (!res.ok) throw new Error(refusal(d, "Could not unbind"));
-      toast.success(refusal(d, "Unbound"));
+      if (!res.ok) throw new Error(refusal(d, t({ message: "Could not unbind", context: "HyphaModulePanel, reason a contract was not unbound" })));
+      toast.success(refusal(d, t({ message: "Unbound", context: "HyphaModulePanel, toast after a contract was unbound" })));
       await load();
     } catch (e: any) {
-      toast.error(e?.message || "Could not unbind");
+      toast.error(e?.message || t({ message: "Could not unbind", context: "HyphaModulePanel, toast when a contract was not unbound" }));
     } finally {
       setBusy("");
     }
@@ -252,18 +252,18 @@ export default function HyphaModulePanel({ password, vars, onVariableSaved }: {
         body: "{}",
       });
       const d = await res.json();
-      if (!res.ok) throw new Error(refusal(d, "Could not read Base"));
-      toast.success(refusal(d, "Read"));
+      if (!res.ok) throw new Error(refusal(d, t({ message: "Could not read Base", context: "HyphaModulePanel, reason the chain read failed" })));
+      toast.success(refusal(d, t({ message: "Read", context: "HyphaModulePanel, toast after the chain was read" })));
       await load();
     } catch (e: any) {
-      toast.error(e?.message || "Could not read Base");
+      toast.error(e?.message || t({ message: "Could not read Base", context: "HyphaModulePanel, toast when the chain read failed" }));
     } finally {
       setBusy("");
     }
   };
 
   const resolveOrphan = async (id: string) => {
-    const note = window.prompt("What did this outcome turn out to be? An orphan closed with no words is one nobody can audit.");
+    const note = window.prompt(t({ message: "What did this outcome turn out to be? An orphan closed with no words is one nobody can audit.", context: "HyphaModulePanel, prompt when closing an orphan outcome" }));
     if (!note?.trim()) return;
     setBusy(`orphan:${id}`);
     try {
@@ -273,11 +273,11 @@ export default function HyphaModulePanel({ password, vars, onVariableSaved }: {
         body: JSON.stringify({ note: note.trim() }),
       });
       const d = await res.json();
-      if (!res.ok) throw new Error(refusal(d, "Could not answer that one"));
-      toast.success(refusal(d, "Answered"));
+      if (!res.ok) throw new Error(refusal(d, t({ message: "Could not answer that one", context: "HyphaModulePanel, reason an orphan could not be answered" })));
+      toast.success(refusal(d, t({ message: "Answered", context: "HyphaModulePanel, toast after an orphan was answered" })));
       await load();
     } catch (e: any) {
-      toast.error(e?.message || "Could not answer that one");
+      toast.error(e?.message || t({ message: "Could not answer that one", context: "HyphaModulePanel, toast when an orphan could not be answered" }));
     } finally {
       setBusy("");
     }
@@ -388,7 +388,7 @@ export default function HyphaModulePanel({ password, vars, onVariableSaved }: {
                     onClick={() => saveVariable(key, draft.trim(), `var:${key}`)}
                     className={primary}
                   >
-                    {busy === `var:${key}` ? "Saving…" : "Save"}
+                    {busy === `var:${key}` ? t({ message: "Saving…", context: "HyphaModulePanel, variable save button while it works" }) : t({ message: "Save", context: "HyphaModulePanel, variable save button" })}
                   </button>
                 </div>
                 {v.description && (
@@ -441,7 +441,7 @@ export default function HyphaModulePanel({ password, vars, onVariableSaved }: {
           />
           <button type="button" onClick={lookup} disabled={busy === "lookup"} className={primary}>
             <Search className="w-4 h-4 inline mr-1.5" />
-            {busy === "lookup" ? "Looking…" : "List what this account holds"}
+            {busy === "lookup" ? t({ message: "Looking…", context: "HyphaModulePanel, lookup button while it works" }) : t({ message: "List what this account holds", context: "HyphaModulePanel, lookup button" })}
           </button>
         </div>
         {/*
@@ -470,7 +470,7 @@ export default function HyphaModulePanel({ password, vars, onVariableSaved }: {
             */}
             {hint.trim() && (
               <p className="text-xs text-muted-foreground mb-1">
-                Showing {shown.length} of {candidates.length} token(s) this account holds.{" "}
+                <Trans context="HyphaModulePanel, how many of the account's tokens are shown">Showing {shown.length} of {candidates.length} token(s) this account holds.</Trans>{" "}
                 <button type="button" onClick={() => setHint("")} className="text-teal-deep underline">
                   <Trans context="HyphaModulePanel, button">Clear the filter
                 </Trans></button>
@@ -547,7 +547,7 @@ export default function HyphaModulePanel({ password, vars, onVariableSaved }: {
           <h4 className="font-medium text-gray-900 text-sm"><Trans context="HyphaModulePanel, h4">Token contracts</Trans></h4>
           <button type="button" onClick={refresh} disabled={busy === "refresh"} className={btn}>
             <RefreshCw className="w-3.5 h-3.5 inline mr-1.5" />
-            {busy === "refresh" ? "Reading Base…" : "Read Base again"}
+            {busy === "refresh" ? t({ message: "Reading Base…", context: "HyphaModulePanel, chain read button while it works" }) : t({ message: "Read Base again", context: "HyphaModulePanel, chain read button" })}
           </button>
         </div>
         <div className="mt-3 space-y-2">
@@ -573,9 +573,9 @@ export default function HyphaModulePanel({ password, vars, onVariableSaved }: {
               ) : null}
               <p className="text-xs text-gray-500 mt-1">
                 {s.pointerAddress ? (
-                  <>Platform points at <code className="select-all">{s.pointerAddress}</code></>
+                  <Trans context="HyphaModulePanel, what the platform points at">Platform points at <code className="select-all">{s.pointerAddress}</code></Trans>
                 ) : (
-                  <>The platform points at nothing yet, so nothing is read for this token.</>
+                  <Trans context="HyphaModulePanel, the platform points at nothing yet">The platform points at nothing yet, so nothing is read for this token.</Trans>
                 )}
               </p>
               {s.binding && !s.agrees && (
