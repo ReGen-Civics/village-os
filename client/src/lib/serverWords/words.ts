@@ -91,6 +91,30 @@ export function serverWord(code: string, values?: Record<string, string | number
   return runtime._({ ...SERVER_WORDS[code], values });
 }
 
+/** The values a message may name: strings and numbers, whatever else the server sent is dropped. */
+function plainValues(values: unknown): Record<string, string | number> | undefined {
+  if (!values || typeof values !== "object") return undefined;
+  const out: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(values)) if (typeof v === "string" || typeof v === "number") out[k] = v;
+  return out;
+}
+
+/**
+ * The same response with `error` replaced by the message for the body's `code`, in the reader's language, and
+ * everything else as it was; the response itself when the code is unknown or the words are the server's own.
+ */
+export function wordedResponse(res: Response, body: { error: string; code: string; values?: unknown }): Response {
+  const said = serverWord(body.code, plainValues(body.values));
+  if (said === null || said === body.error) return res;
+  const headers = new Headers(res.headers);
+  // The body is a new, plain one: a length or an encoding that described the old bytes would lie about it.
+  headers.delete("content-length");
+  headers.delete("content-encoding");
+  const next = new Response(JSON.stringify({ ...body, error: said }), { status: res.status, statusText: res.statusText, headers });
+  for (const key of ["url", "redirected"] as const) Object.defineProperty(next, key, { value: res[key] });
+  return next;
+}
+
 /**
  * EDIT WORDS CAN FIND A REFUSAL, WHENEVER IT WAS DRAWN.
  *
