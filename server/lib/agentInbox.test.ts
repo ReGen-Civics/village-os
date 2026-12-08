@@ -33,7 +33,7 @@ describe("the derived secret", () => {
     let touched = 0;
     const pool = { query: async () => { touched += 1; return [[]]; } } as any;
     const r = await setInbox(pool, "u-1", "https://example.com/hook", {} as NodeJS.ProcessEnv, 0);
-    expect(r).toEqual({ ok: false, status: 503, error: NO_MEMBER_SECRETS_KEY_SENTENCE });
+    expect(r).toEqual({ ok: false, status: 503, error: NO_MEMBER_SECRETS_KEY_SENTENCE, code: "common.deploymentNoMemberSecretsKey" });
     expect(touched).toBe(0);
   });
 

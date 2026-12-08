@@ -142,7 +142,7 @@ describe.skipIf(!configured)("GET /api/canvas/decision-matrix", () => {
     it("tells a signed-in account the village has not admitted whose the canvas is", async () => {
       const r = await call("stranger");
       expect(r.status).toBe(403);
-      expect(r.body).toEqual({ error: CANVAS_MEMBERS_ONLY });
+      expect(r.body).toEqual({ error: CANVAS_MEMBERS_ONLY, code: "common.canvasItsSeasonVillagesMembers" });
     });
 
     it("gives an admitted member the whole matrix, and an admin too", async () => {
@@ -207,7 +207,7 @@ describe.skipIf(!configured)("GET /api/canvas/decision-matrix", () => {
       breakPool = true;
       const r = await call("member");
       expect(r.status).toBe(503);
-      expect(r.body).toEqual({ error: MATRIX_UNREADABLE });
+      expect(r.body).toEqual({ error: MATRIX_UNREADABLE, code: "common.whoHoldsVillagesPowersCould" });
     });
 
     /*

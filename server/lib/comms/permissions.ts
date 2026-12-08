@@ -386,7 +386,7 @@ async function setMemberNotices(deps: PeopleDeps, member: any, on: boolean): Pro
   const updated = await deps.members.update(String(member.id), (u: any) => {
     u.prefs = { ...(u.prefs ?? {}), notify: { ...(u.prefs?.notify ?? {}), emailsOff: !on } };
   });
-  return updated ? { ok: true } : { ok: false, status: 404, error: "That account is not here any more." };
+  return updated ? { ok: true } : { ok: false, status: 404, ...refusalWords("comms.accountNotHereAnyMore", "That account is not here any more.") };
 }
 
 /**

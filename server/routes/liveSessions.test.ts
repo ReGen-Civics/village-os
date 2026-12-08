@@ -342,7 +342,7 @@ describe("who may reach a live session", () => {
     );
     const out = await call(handlers, key, req);
     expect(out.status).toBe(429);
-    expect(out.body).toEqual({ error: SESSION_REFUSALS.slowDown });
+    expect(out.body).toEqual({ error: SESSION_REFUSALS.slowDown, code: "common.lotOnceGiveMomentTry" });
     expect(buckets).toHaveLength(1);
     expect(buckets[0]).toMatch(/^sessions-[a-z]+:m-ana$/);
     expect(queries).toEqual([]);
@@ -373,7 +373,7 @@ describe("who may reach a live session", () => {
     for (const key of ["GET /api/sessions/:id", "POST /api/sessions/:id/join", "GET /api/sessions/:id/minutes.md"]) {
       const out = await call(handlers, key, { params: { id: "twelve" } });
       expect(out.status, key).toBe(404);
-      expect(out.body).toEqual({ error: SESSION_REFUSALS.notFound });
+      expect(out.body).toEqual({ error: SESSION_REFUSALS.notFound, code: "common.thereNoSessionNumber" });
     }
     expect(queries).toEqual([]);
   });

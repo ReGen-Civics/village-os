@@ -215,7 +215,7 @@ describe.skipIf(!configured)("uploads streamed to disk, and parts sent ahead, on
     fd.append("proposal", JSON.stringify(proposal()));
     fd.append("files", new Blob([new Uint8Array(pdfOf(2 * MiB))]), "cv.pdf");
     fd.append("files", new Blob([Buffer.from("<script>alert(1)</script>")]), "page.html");
-    expect(await postForm(fd)).toEqual({ status: 400, body: { error: ATTACHMENT_WORDS.fileWrongType, field: "files" } });
+    expect(await postForm(fd)).toEqual({ status: 400, body: { error: ATTACHMENT_WORDS.fileWrongType, code: "proposal.attachPdfWordDocxPng", field: "files" } });
     await settle(() => streaming().length === 0);
     expect(streaming()).toEqual([]);
 
@@ -258,11 +258,11 @@ describe.skipIf(!configured)("uploads streamed to disk, and parts sent ahead, on
     const small = new FormData();
     small.append("proposal", JSON.stringify(proposal()));
     small.append("files", new Blob([new Uint8Array(pdfOf(1000))]), "cv.pdf");
-    expect(await postForm(small)).toEqual({ status: 503, body: { error: ATTACHMENT_WORDS.uploadBusy } });
+    expect(await postForm(small)).toEqual({ status: 503, body: { error: ATTACHMENT_WORDS.uploadBusy, code: "open.receivingLotUploadsRightNow" } });
     const part = new FormData();
     part.append("kind", "files");
     part.append("part", new Blob([new Uint8Array(pdfOf(1000))]), "cv.pdf");
-    expect(await postForm(part, "/api/open-proposals/parts")).toEqual({ status: 503, body: { error: ATTACHMENT_WORDS.uploadBusy } });
+    expect(await postForm(part, "/api/open-proposals/parts")).toEqual({ status: 503, body: { error: ATTACHMENT_WORDS.uploadBusy, code: "open.receivingLotUploadsRightNow" } });
     // CONTROL: with room again, the same post goes.
     state.free = null;
     expect((await postForm(small)).status).toBe(200);
@@ -319,24 +319,24 @@ describe.skipIf(!configured)("uploads streamed to disk, and parts sent ahead, on
 
   it("refuses a part that is not what it says, an unknown id, and a part named in the wrong list, keeping nothing", async () => {
     const before = staged().length;
-    expect(await sendPart("files", Buffer.from("<script>alert(1)</script>"), "cv.pdf")).toEqual({ status: 400, body: { error: ATTACHMENT_WORDS.fileWrongType, field: "files" } });
-    expect(await sendPart("voice", Buffer.from("<html></html>"), "voice-1.webm")).toEqual({ status: 400, body: { error: VOICE_WORDS.wrongType, field: "voice" } });
+    expect(await sendPart("files", Buffer.from("<script>alert(1)</script>"), "cv.pdf")).toEqual({ status: 400, body: { error: ATTACHMENT_WORDS.fileWrongType, code: "proposal.attachPdfWordDocxPng", field: "files" } });
+    expect(await sendPart("voice", Buffer.from("<html></html>"), "voice-1.webm")).toEqual({ status: 400, body: { error: VOICE_WORDS.wrongType, code: "common.couldntReadOneRecordingsRecord", field: "voice" } });
     expect(await sendPart("files", pdfOf(PROPOSAL_FILE_MAX_BYTES + 1), "big.pdf")).toEqual({ status: 413, body: { error: ATTACHMENT_WORDS.fileTooBig, field: "files" } });
-    expect(await sendPart("other", pdfOf(100), "cv.pdf")).toEqual({ status: 400, body: { error: ATTACHMENT_WORDS.fileUnreadable, field: "files" } });
+    expect(await sendPart("other", pdfOf(100), "cv.pdf")).toEqual({ status: 400, body: { error: ATTACHMENT_WORDS.fileUnreadable, code: "common.couldntReadOneThoseFiles", field: "files" } });
     expect(staged()).toHaveLength(before);
     await settle(() => streaming().length === 0);
     expect(streaming()).toEqual([]);
 
     const sent = state.sent.length;
     const unknown = await postJson(proposal({ parts: { files: [`up-${"0".repeat(32)}`] } }));
-    expect(unknown).toEqual({ status: 400, body: { error: ATTACHMENT_WORDS.uploadGone, field: "files" } });
+    expect(unknown).toEqual({ status: 400, body: { error: ATTACHMENT_WORDS.uploadGone, code: "open.somethingAttachedDidNotReach", field: "files" } });
     const file = await sendPart("files", pdfOf(100), "cv.pdf");
     const wrongList = await postJson(proposal({ voice: { consent: true, seconds: [10], transcript: "" }, parts: { voice: [file.body.id] } }));
-    expect(wrongList).toEqual({ status: 400, body: { error: ATTACHMENT_WORDS.uploadGone, field: "voice" } });
+    expect(wrongList).toEqual({ status: 400, body: { error: ATTACHMENT_WORDS.uploadGone, code: "open.somethingAttachedDidNotReach", field: "voice" } });
     // One past the count is refused with the count's own words, even when every part arrived ahead.
     const many: string[] = [];
     for (let i = 0; i <= PROPOSAL_FILES_MAX; i += 1) many.push((await sendPart("files", pdfOf(100), `f${i}.pdf`)).body.id);
-    expect(await postJson(proposal({ parts: { files: many } }))).toEqual({ status: 400, body: { error: ATTACHMENT_WORDS.tooManyFiles, field: "files" } });
+    expect(await postJson(proposal({ parts: { files: many } }))).toEqual({ status: 400, body: { error: ATTACHMENT_WORDS.tooManyFiles, code: "proposal.attachUpFiles", field: "files" } });
     expect(state.sent.length).toBe(sent);
     // CONTROL: the refused application left its parts, so the same ids, within the count, still go.
     expect((await postJson(proposal({ parts: { files: many.slice(0, PROPOSAL_FILES_MAX) } }))).status).toBe(200);

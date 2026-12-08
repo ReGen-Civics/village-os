@@ -120,6 +120,7 @@ import { signLink, type LinkPayload } from "./links";
 import { post, type PostOfficeDeps } from "./postOffice";
 import { loadEmailVillage, renderTemplate, type EmailVillage } from "./render";
 import { toPollOption } from "./timePollSummary";
+import { refusalWords } from "../refuse";
 
 // ── What the vote is handed ─────────────────────────────────────────────────
 
@@ -178,12 +179,12 @@ function seriesWeekday(row: CalendarRow): number | null {
 
 /** Why a gathering cannot take a vote of this mode, or null. */
 function gatheringProblem(row: CalendarRow | null, mode: PollMode): { status: number; error: string } | null {
-  if (!row || row.removedAt) return { status: 404, error: "No such gathering." };
-  if (row.kind !== "gathering" && row.kind !== "festival") return { status: 409, error: "Only a gathering or a festival can vote on its time." };
-  if (row.status === "cancelled") return { status: 409, error: "This gathering is cancelled." };
-  if (mode === "once" && row.recurrence) return { status: 409, error: "This gathering repeats. Use a weekly vote for a series." };
+  if (!row || row.removedAt) return { status: 404, ...refusalWords("comms.noSuchGathering", "No such gathering.") };
+  if (row.kind !== "gathering" && row.kind !== "festival") return { status: 409, ...refusalWords("comms.onlyGatheringFestivalVoteIts", "Only a gathering or a festival can vote on its time.") };
+  if (row.status === "cancelled") return { status: 409, ...refusalWords("comms.gatheringCancelled", "This gathering is cancelled.") };
+  if (mode === "once" && row.recurrence) return { status: 409, ...refusalWords("comms.gatheringRepeatsUseWeeklyVote", "This gathering repeats. Use a weekly vote for a series.") };
   if (mode === "weekly" && seriesWeekday(row) === null) {
-    return { status: 409, error: "A weekly vote needs a gathering that repeats every week on one day." };
+    return { status: 409, ...refusalWords("comms.weeklyVoteNeedsGatheringRepeats", "A weekly vote needs a gathering that repeats every week on one day.") };
   }
   return null;
 }
@@ -1088,9 +1089,9 @@ export function timeVoteAction(deps: TimePollDeps): ActionHandler {
     async act(payload, body): Promise<ActResult> {
       const pollId = pollIdOf(payload);
       const personKey = personOf(payload);
-      if (!pollId || !personKey) return { ok: false, status: 404, error: "This vote is gone." };
+      if (!pollId || !personKey) return { ok: false, status: 404, ...refusalWords("comms.voteGone", "This vote is gone.") };
       const m = typeof body.choice === "string" ? body.choice.match(/^(yes|no):([A-Za-z0-9_]{1,64})$/) : null;
-      if (!m) return { ok: false, status: 400, error: "Pick a time." };
+      if (!m) return { ok: false, status: 400, ...refusalWords("comms.pickTime", "Pick a time.") };
       if (!(await linkPersonStands(deps, personKey))) return VOTER_GONE;
       const result = await vote(deps, pollId, personKey, m[1] === "yes" ? { add: m[2] } : { remove: m[2] });
       if (!result.ok) return { ok: false, status: result.status, error: result.error };

@@ -64,6 +64,7 @@
  * what a set of vouches MEANS.
  */
 import { SUBJECT_THRESHOLDS, VILLAGE_LAUNCH } from "../../shared/ballotSubjects";
+import { refusalWords } from "./refuse";
 
 /** A stored vouch, in the shape this file needs. */
 export interface Vouch {
@@ -220,7 +221,7 @@ export function refuseVouch(input: {
   needed?: number;
 }): VouchRefusal {
   if (!input.voucherUserId || !input.vouchedUserId) {
-    return { error: "A vouch needs somebody giving it and somebody receiving it." };
+    return { ...refusalWords("vouch.vouchNeedsSomebodyGivingSomebody", "A vouch needs somebody giving it and somebody receiving it.") };
   }
   // Before every other rule, including the village's own dial: whatever the
   // village has set, there is nobody here to receive this one.
@@ -229,10 +230,10 @@ export function refuseVouch(input: {
   if (closed) return closed;
   if (input.voucherUserId === input.vouchedUserId) {
     // The whole mechanism is other people saying they know you.
-    return { error: "You cannot vouch for yourself." };
+    return { ...refusalWords("vouch.cannotVouchYourself", "You cannot vouch for yourself.") };
   }
   if (input.vouchedIsMember) {
-    return { error: "They are already a member of this village." };
+    return { ...refusalWords("vouch.theyAlreadyMemberVillage", "They are already a member of this village.") };
   }
   const mine = input.existing.find((v) => String(v.voucherUserId) === input.voucherUserId);
   if (mine) {
@@ -246,7 +247,7 @@ export function refuseVouch(input: {
     const raising = (input.kind ?? "member") === "super" && String(mine.kind) !== "super";
     // Three vouches has to mean three people, so the second press says so
     // rather than quietly doing nothing.
-    if (!raising) return { error: "You have already vouched for them. A vouch is given once." };
+    if (!raising) return { ...refusalWords("vouch.alreadyVouchedThemVouchGiven", "You have already vouched for them. A vouch is given once.") };
   }
   return null;
 }

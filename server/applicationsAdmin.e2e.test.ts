@@ -414,7 +414,7 @@ describe.skipIf(!DB_CONFIGURED)("the admin side of applications, driven as each 
       const founder = await ask(P.founder.token);
       expect(founder, JSON.stringify(founder)).toMatchObject({ ok: true, outside: { total: desk.length } });
       expect(JSON.stringify(founder)).not.toMatch(/"(score|rank|vote|votes|up|down)"/);
-      expect(await ask(P.agent.token)).toEqual({ ok: false, error: "An agent account reads no application." });
+      expect(await ask(P.agent.token)).toEqual({ ok: false, error: "An agent account reads no application.", code: "admin.agentAccountReadsNoApplication" });
     } finally {
       await closePool().catch(() => undefined);
       process.env.DATABASE_URL = before.url;

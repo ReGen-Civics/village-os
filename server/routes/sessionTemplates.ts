@@ -76,6 +76,7 @@ import { addBoardItem, boardPayload, patchBoardItem, setOwnLine, thisWeekOf, wee
 import { BOARD_API, PRIORITY_REFUSALS, WEEK_API } from "../../shared/priorities";
 import { liveCircles } from "./sessionRhythm";
 import { MOON_REVIEW_MODULE_ID, SEASON_VIEW_API, TEMPLATES_API, TEMPLATE_LIMITS, TEMPLATE_REFUSALS as R } from "../../shared/sessionTemplates";
+import { refusalWords, refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "isAdmin" | "getPool" | "overLimit" | "members" | "circlesRepo" | "guardCapability" | "mayAct" | "lapseContext" | "seasonState">;
 
@@ -100,7 +101,7 @@ export function register(app: Express, deps: Deps): void {
     try {
       const user = await authedUser(req);
       if (user && !isAdmitted(user, GAME_CONFIG.stages) && !(await isAdmin(req))) {
-        return res.status(403).json({ error: R.membersOnly });
+        return refuse(res, 403, "session.meetingTemplatesVillagesMembers", R.membersOnly);
       }
       next();
     } catch (e) {
@@ -134,7 +135,7 @@ export function register(app: Express, deps: Deps): void {
     }
     const userId = String(user.id);
     if (bucket && (await overLimit(`${bucket.key}:${userId}`, bucket.max, HOUR_MS))) {
-      res.status(429).json({ error: R.slowDown });
+      refuse(res, 429, "session.lotChangesOnceTryAgain", R.slowDown);
       return null;
     }
     return { userId, admin: await isAdmin(req) };
@@ -144,7 +145,7 @@ export function register(app: Express, deps: Deps): void {
   const keeper = async (req: Request, res: Response) => {
     const who = await signedIn(req, res, { key: "session-templates", max: TEMPLATE_LIMITS.writesPerHour });
     if (!who) return null;
-    if (!(await guardCapability(req, res, "session.template", { status: 403, body: { error: R.mayNotKeep } }))) return null;
+    if (!(await guardCapability(req, res, "session.template", { status: 403, body: { ...refusalWords("session.keepingMeetingTemplatesPeopleWho", R.mayNotKeep) } }))) return null;
     return { ...who, no: await ensureMemberNo(getPool(), who.userId) };
   };
   const idOf = (req: Request) => parseId(req.params?.id);
@@ -173,7 +174,7 @@ export function register(app: Express, deps: Deps): void {
     const who = await keeper(req, res);
     if (!who) return;
     const id = idOf(req);
-    if (id == null) return res.status(404).json({ error: R.notFound });
+    if (id == null) return refuse(res, 404, "session.templateNotHereAnyMore", R.notFound);
     answer(res, await changeTemplate(getPool(), who.no, id, req.body, circleIds()), (v) => v);
   });
 
@@ -181,7 +182,7 @@ export function register(app: Express, deps: Deps): void {
     const who = await keeper(req, res);
     if (!who) return;
     const id = idOf(req);
-    if (id == null) return res.status(404).json({ error: R.notFound });
+    if (id == null) return refuse(res, 404, "session.templateNotHereAnyMore", R.notFound);
     answer(res, await duplicateTemplate(getPool(), who.no, id), (v) => v);
   });
 
@@ -189,7 +190,7 @@ export function register(app: Express, deps: Deps): void {
     const who = await keeper(req, res);
     if (!who) return;
     const id = idOf(req);
-    if (id == null) return res.status(404).json({ error: R.notFound });
+    if (id == null) return refuse(res, 404, "session.templateNotHereAnyMore", R.notFound);
     answer(res, await archiveTemplate(getPool(), who.no, id, req.body), (v) => v);
   });
 
@@ -197,7 +198,7 @@ export function register(app: Express, deps: Deps): void {
     const who = await keeper(req, res);
     if (!who) return;
     const id = idOf(req);
-    if (id == null) return res.status(404).json({ error: R.notFound });
+    if (id == null) return refuse(res, 404, "session.templateNotHereAnyMore", R.notFound);
     answer(res, await moveTemplate(getPool(), id, req.body), (v) => v);
   });
 
@@ -219,9 +220,9 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const userId = String(user.id);
-    if (await overLimit(`session-templates-room:${userId}`, TEMPLATE_LIMITS.roomWritesPerHour, HOUR_MS)) return res.status(429).json({ error: R.slowDown });
+    if (await overLimit(`session-templates-room:${userId}`, TEMPLATE_LIMITS.roomWritesPerHour, HOUR_MS)) return refuse(res, 429, "session.lotChangesOnceTryAgain", R.slowDown);
     const shareId = parseId(req.params?.shareId);
-    if (shareId == null) return res.status(404).json({ error: R.tensionNotFound });
+    if (shareId == null) return refuse(res, 404, "session.tensionNotHereAnyMore", R.tensionNotFound);
     const viewer = { no: await memberNo(getPool(), userId), admin: await isAdmin(req) };
     const out = await regroupTension(getPool(), shareId, req.body, viewer);
     if (!out.ok) return res.status(out.status).json({ error: out.error });
@@ -273,7 +274,7 @@ export function register(app: Express, deps: Deps): void {
   const boardKeeper = async (req: Request, res: Response) => {
     const who = await signedIn(req, res, { key: "session-templates", max: TEMPLATE_LIMITS.writesPerHour });
     if (!who) return null;
-    if (!(await guardCapability(req, res, "session.template", { status: 403, body: { error: PRIORITY_REFUSALS.mayNotKeep } }))) return null;
+    if (!(await guardCapability(req, res, "session.template", { status: 403, body: { ...refusalWords("session.keepingBoardPeopleWhoMay", PRIORITY_REFUSALS.mayNotKeep) } }))) return null;
     return who;
   };
 
@@ -287,7 +288,7 @@ export function register(app: Express, deps: Deps): void {
   app.patch(`${BOARD_API}/:id`, async (req, res) => {
     if (!(await boardKeeper(req, res))) return;
     const id = idOf(req);
-    if (id == null) return res.status(404).json({ error: PRIORITY_REFUSALS.itemNotFound });
+    if (id == null) return refuse(res, 404, "session.priorityNotBoard", PRIORITY_REFUSALS.itemNotFound);
     const out = await patchBoardItem(getPool(), season(), id, req.body);
     if (!out.ok) return res.status(out.status).json({ error: out.error });
     res.json(await boardPayload(getPool(), season(), true));
@@ -302,7 +303,7 @@ export function register(app: Express, deps: Deps): void {
   const afterWrite = async (res: Response, sessionId: number, asker: { no: number | null; admin: boolean }, out: Outcome<null>) => {
     if (!out.ok) return res.status(out.status).json({ error: out.error });
     const view = await roomView(getPool(), sessionId, asker, lookup, season(), Date.now(), timeZone());
-    if (!view) return res.status(404).json({ error: R.roomNotFound });
+    if (!view) return refuse(res, 404, "session.sessionNotHere", R.roomNotFound);
     res.json(view);
   };
 
@@ -315,12 +316,12 @@ export function register(app: Express, deps: Deps): void {
     }
     const userId = String(user.id);
     if (await overLimit(`session-templates-room:${userId}`, TEMPLATE_LIMITS.roomWritesPerHour, HOUR_MS)) {
-      res.status(429).json({ error: R.slowDown });
+      refuse(res, 429, "session.lotChangesOnceTryAgain", R.slowDown);
       return null;
     }
     const sessionId = sessionOf(req);
     if (sessionId == null) {
-      res.status(404).json({ error: R.roomNotFound });
+      refuse(res, 404, "session.sessionNotHere", R.roomNotFound);
       return null;
     }
     return { sessionId, userId, asker: { no: await memberNo(getPool(), userId), admin: await isAdmin(req) } };
@@ -330,9 +331,9 @@ export function register(app: Express, deps: Deps): void {
     const who = await signedIn(req, res, null);
     if (!who) return;
     const sessionId = sessionOf(req);
-    if (sessionId == null) return res.status(404).json({ error: R.roomNotFound });
+    if (sessionId == null) return refuse(res, 404, "session.sessionNotHere", R.roomNotFound);
     const view = await roomView(getPool(), sessionId, { no: await memberNo(getPool(), who.userId), admin: who.admin }, lookup, season(), Date.now(), timeZone());
-    if (!view) return res.status(404).json({ error: R.roomNotFound });
+    if (!view) return refuse(res, 404, "session.sessionNotHere", R.roomNotFound);
     res.setHeader("Cache-Control", "private, no-cache");
     res.json(view);
   });
@@ -359,7 +360,7 @@ export function register(app: Express, deps: Deps): void {
     const w = await roomWriter(req, res);
     if (!w) return;
     const pid = parseId(req.params?.pid);
-    if (pid == null) return res.status(404).json({ error: R.priorityNotFound });
+    if (pid == null) return refuse(res, 404, "session.priorityNotHereAnyMore", R.priorityNotFound);
     await afterWrite(res, w.sessionId, w.asker, await patchPriority(getPool(), w.sessionId, w.asker, pid, req.body, goals()));
   });
 
@@ -373,7 +374,7 @@ export function register(app: Express, deps: Deps): void {
     const w = await roomWriter(req, res);
     if (!w) return;
     const forNo = parseId(req.params?.no);
-    if (forNo == null) return res.status(404).json({ error: PRIORITY_REFUSALS.noLine });
+    if (forNo == null) return refuse(res, 404, "session.thereNoTopPriorityMark", PRIORITY_REFUSALS.noLine);
     await afterWrite(res, w.sessionId, w.asker, await topMarkAct(getPool(), w.sessionId, w.asker, forNo, req.body, timeZone()));
   });
 
@@ -393,7 +394,7 @@ export function register(app: Express, deps: Deps): void {
     const w = await roomWriter(req, res);
     if (!w) return;
     const shareId = parseId(req.params?.shareId);
-    if (shareId == null) return res.status(404).json({ error: R.shareNotFound });
+    if (shareId == null) return refuse(res, 404, "session.shareNotHereAnyMore", R.shareNotFound);
     await afterWrite(res, w.sessionId, w.asker, await patchShare(getPool(), w.sessionId, w.asker, shareId, req.body, goals()));
   });
 
@@ -401,7 +402,7 @@ export function register(app: Express, deps: Deps): void {
     const w = await roomWriter(req, res);
     if (!w) return;
     const entryId = parseId(req.params?.entryId);
-    if (entryId == null) return res.status(404).json({ error: R.entryNotFound });
+    if (entryId == null) return refuse(res, 404, "session.entryNotHereAnyMore", R.entryNotFound);
     answer(res, await patchEntryServes(getPool(), w.sessionId, w.asker, entryId, req.body, goals()), (v) => v);
   });
 
@@ -409,7 +410,7 @@ export function register(app: Express, deps: Deps): void {
     const w = await roomWriter(req, res);
     if (!w) return;
     const shareId = parseId(req.params?.shareId);
-    if (shareId == null) return res.status(404).json({ error: R.shareNotFound });
+    if (shareId == null) return refuse(res, 404, "session.shareNotHereAnyMore", R.shareNotFound);
     const pool = getPool();
     const out = await bringShare(pool, w.sessionId, w.asker, shareId, req.body, async (input) => {
       const brought = await bringItem(pool, { userId: w.userId, admin: w.asker.admin }, input, circleIds(), { lookup, circleName, lapseContext: deps.lapseContext });

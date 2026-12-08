@@ -49,7 +49,7 @@ import { liveConsequence } from "../lib/capabilityConsequence";
 import { EXAMPLE_REFUSAL_BODY, isExampleUser } from "../lib/examples";
 import type { WeightModeSnapshot } from "../lib/governanceWeights";
 import { deadlineInVillage } from "../lib/villageReaders";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "capabilityCtx" | "getPool" | "notify" | "notifyAdmins" | "members" | "firstName"> & {
   /** Whether the badges module is on. A vote about a badge the village cannot see is refused. */
@@ -167,7 +167,7 @@ export function register(app: Express, deps: Deps): void {
       electorate: setup.electorate,
       purposeAlignment: req.body?.purposeAlignment,
     });
-    if (!result.ok) return res.status(409).json({ error: result.error, ballotId: result.alreadyOpen?.id ?? null });
+    if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
 
     void deps.notifyRoll(result.ballot, {
       type: "ballot_opened",

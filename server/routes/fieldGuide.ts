@@ -28,7 +28,7 @@ import type { AssistantPath } from "../lib/assistantUsage";
 import { seraGuideAsk } from "../lib/seraGuideCall";
 import { guideStateFor } from "./guideChoice";
 import { FIELD_DRAFT_MAX, FIELD_LABEL_MAX, FIELD_PURPOSE_MAX, FIELD_TEXT_MAX, type FieldGuideAnswer } from "../../shared/fieldGuide";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 export interface FieldGuideDeps extends Pick<AppDeps, "authedUser" | "clientIp" | "overLimit"> {
   villageName(): string;
@@ -74,7 +74,7 @@ export function register(app: Express, deps: FieldGuideDeps): void {
     const purpose = clip(req.body?.field?.purpose, FIELD_PURPOSE_MAX);
     const current = clip(req.body?.text, FIELD_TEXT_MAX);
     const clean = sanitizeMessages(req.body?.messages);
-    if (!clean.ok) return res.status(400).json({ error: clean.error });
+    if (!clean.ok) return refuseWith(res, 400, clean);
 
     const state = guideStateFor(me, me.prefs?.guide, deps.villageGuideName());
     const sera = state.answering === "saberra" ? seraGuideAsk() : null;
@@ -95,7 +95,7 @@ export function register(app: Express, deps: FieldGuideDeps): void {
       sera,
     });
     await deps.noteAssistantUsage("fieldHelp", DEFAULT_ASSISTANT_MODEL, call, uid);
-    if (!call.ok) return res.status(call.status).json({ error: call.status === 503 ? "The guide can't answer right now. Your words are safe in the box." : "The guide could not answer just now. Try again in a moment." });
+    if (!call.ok) return call.status === 503 ? refuse(res, call.status, "field.guideTAnswerRightNow", "The guide can't answer right now. Your words are safe in the box.") : refuse(res, call.status, "common.guideCouldNotAnswerJust", "The guide could not answer just now. Try again in a moment.");
 
     const read = readReplyFields(call.text, ["reply", "draft"] as const, { stopReason: call.stopReason, proseField: "reply" });
     const answer: FieldGuideAnswer = {

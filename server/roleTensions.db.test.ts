@@ -168,8 +168,8 @@ describe.skipIf(!configured)("raise a tension with a role, on a real schema", ()
   });
 
   it("a visitor is asked to sign in and a guest is refused, before anything is written", async () => {
-    expect(await raise(null, "seat-water", "The water rota names nobody for Sundays.")).toEqual({ status: 401, body: { error: TENSION_REFUSALS.signIn } });
-    expect(await raise("g-gus", "seat-water", "The water rota names nobody for Sundays.")).toEqual({ status: 403, body: { error: TENSION_REFUSALS.membersOnly } });
+    expect(await raise(null, "seat-water", "The water rota names nobody for Sundays.")).toEqual({ status: 401, body: { error: TENSION_REFUSALS.signIn, code: "role.signRaiseTensionRole" } });
+    expect(await raise("g-gus", "seat-water", "The water rota names nobody for Sundays.")).toEqual({ status: 403, body: { error: TENSION_REFUSALS.membersOnly, code: "role.onlyMembersRaiseTensionRole" } });
     expect(await q("SELECT `id` FROM `role_tensions`")).toEqual([]);
     // A guest reads no counts and may not raise.
     expect(await read("g-gus", "seat-water")).toEqual({ mayRaise: false, open: 0, answered: 0, tensions: [] });
@@ -183,7 +183,7 @@ describe.skipIf(!configured)("raise a tension with a role, on a real schema", ()
     expect(await raise("m-ana", "seat-nope", "Words")).toEqual({ status: 404, body: { error: TENSION_REFUSALS.noRole } });
     expect(await raise("m-ana", "seat-empty", "Nobody keeps the bees.")).toEqual({ status: 409, body: { error: TENSION_REFUSALS.noHolders } });
     limited = true;
-    expect(await raise("m-ana", "seat-water", "The water rota names nobody for Sundays.")).toEqual({ status: 429, body: { error: TENSION_REFUSALS.tooMany } });
+    expect(await raise("m-ana", "seat-water", "The water rota names nobody for Sundays.")).toEqual({ status: 429, body: { error: TENSION_REFUSALS.tooMany, code: "role.lotTensionsHourWaitLittle" } });
     limited = false;
     expect(await q("SELECT `id` FROM `role_tensions`")).toEqual([]);
     // Exactly 600 characters is allowed. The control for the 601 above.

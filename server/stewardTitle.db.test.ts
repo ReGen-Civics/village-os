@@ -36,11 +36,11 @@ describe("what a new steward may hold", () => {
   });
 
   it("refuses the veto, a key that is not a hand-on power, a key the village holds, an empty list and a non-list", () => {
-    expect(stewardScope(["steward.veto"], [])).toEqual({ ok: false, error: STEWARD_TITLE_WORDS.veto });
+    expect(stewardScope(["steward.veto"], [])).toEqual({ ok: false, error: STEWARD_TITLE_WORDS.veto, code: "steward.vetoComesOnlyStewardRole" });
     expect(stewardScope(["ballot.vote"], [])).toEqual({ ok: false, error: STEWARD_TITLE_WORDS.notHandOn("ballot.vote") });
     expect(stewardScope(["cash.pay"], ["cash.pay"])).toEqual({ ok: false, error: STEWARD_TITLE_WORDS.villageHolds("cash.pay") });
-    expect(stewardScope([], [])).toEqual({ ok: false, error: STEWARD_TITLE_WORDS.nonePicked });
-    expect(stewardScope("all", [])).toEqual({ ok: false, error: STEWARD_TITLE_WORDS.notAList });
+    expect(stewardScope([], [])).toEqual({ ok: false, error: STEWARD_TITLE_WORDS.nonePicked, code: "steward.chooseLeastOnePowerLeave" });
+    expect(stewardScope("all", [])).toEqual({ ok: false, error: STEWARD_TITLE_WORDS.notAList, code: "steward.sendPowersListKeysLeave" });
   });
 });
 
@@ -102,7 +102,7 @@ describe.skipIf(!configured)("a steward made on the real tables", () => {
     viewer = null;
     expect((await call("POST", { userId: "u-ivo", confirm: true })).status).toBe(401);
     viewer = "u-rook";
-    expect(await call("POST", { userId: "u-ivo", confirm: true })).toEqual({ status: 403, json: { error: STEWARD_DOOR_WORDS.notFounder } });
+    expect(await call("POST", { userId: "u-ivo", confirm: true })).toEqual({ status: 403, json: { error: STEWARD_DOOR_WORDS.notFounder, code: "steward.beforeGameStartsFounderMakes" } });
     viewer = "u-ivo";
     expect((await call("POST", { userId: "u-ivo", confirm: true })).status).toBe(403);
     expect((await stewardsByTitle(pool)).length).toBe(0);
@@ -111,7 +111,7 @@ describe.skipIf(!configured)("a steward made on the real tables", () => {
   it("a founder makes a steward with a scope, recorded in one act, and the snapshot reads the powers through the title", async () => {
     const before = await readPowerSnapshot(pool);
     viewer = "u-ana";
-    expect((await call("POST", { userId: "u-ivo" })).json).toEqual({ error: STEWARD_DOOR_WORDS.unconfirmed });
+    expect((await call("POST", { userId: "u-ivo" })).json).toEqual({ error: STEWARD_DOOR_WORDS.unconfirmed, code: "steward.confirmThenPersonHoldsEvery" });
     const made = await call("POST", { userId: "u-ivo", capabilities: ["library.keep", "org.seat"], reason: "keeps the library", confirm: true });
     expect(made.status, JSON.stringify(made.json)).toBe(200);
     expect(made.json.capabilities).toEqual(HANDOVER_SET.filter((c) => c === "library.keep" || c === "org.seat"));

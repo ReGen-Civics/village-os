@@ -73,7 +73,7 @@ describe("the admin role routes refuse the CCOS words", () => {
     it(`POST and PUT refuse ${key} with 400 and the sentence, touching nothing`, async () => {
       queries.length = 0;
       const made = await call("POST /api/admin/org/roles", { body: { name: "Water Steward", [key]: value } });
-      expect(made).toEqual({ status: 400, body: { error: CCOS_WORDS_REFUSAL } });
+      expect(made).toEqual({ status: 400, body: { error: CCOS_WORDS_REFUSAL, code: "org.theseRoleWordsChangeConsent" } });
       const edited = await call("PUT /api/admin/org/roles/:id", { params: { id: "r1" }, body: { aim: "An aim", [ROLE_CCOS_COLUMNS[key]]: value } });
       expect(edited.status).toBe(400);
       expect(edited.body.error).toBe(CCOS_WORDS_REFUSAL);

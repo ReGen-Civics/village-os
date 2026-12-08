@@ -48,7 +48,7 @@ import { guidePromptName } from "@shared/guideName";
 import { guideVoiceOf } from "@shared/guideVoice";
 import { stringVar } from "../lib/variables";
 import type { GuideAnswer, RoleGuideStep } from "@shared/roleGuide";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "clientIp" | "overLimit" | "members" | "seasonState" | "mayAct"> & {
   lapse: () => LapseContext;
@@ -168,7 +168,7 @@ export function register(app: Express, deps: Deps): void {
       sera,
     });
     await noteUsage(pool, call, uid);
-    if (!call.ok) return res.status(call.status).json({ error: call.error });
+    if (!call.ok) return refuseWith(res, call.status, call);
 
     const read = readReplyFields(call.text, ["card", "question"] as const, { stopReason: call.stopReason, proseField: "question" });
     const reading = read?.card

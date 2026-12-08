@@ -208,7 +208,7 @@ describe("the gate both destructive routes call", () => {
 
     const out = await gate(req, res, row, "delete-account");
 
-    expect(out).toEqual({ ok: false, body: { error: PASSWORD_NEEDS_RESET } });
+    expect(out).toEqual({ ok: false, body: { error: PASSWORD_NEEDS_RESET, code: "identity.passwordNeedsSettingAgainBefore" } });
     expect(asked, "the legacy branch answers before any password check").toBe(0);
     expect(PASSWORD_NEEDS_RESET).not.toBe(PASSWORD_REFUSAL["delete-account"]);
   });
@@ -223,17 +223,17 @@ describe("the gate both destructive routes call", () => {
   it("GOOGLE OFF: a member with no password is refused in words, with a cookie or without", async () => {
     const w = world({ google: false });
     const bare = await w.gate(w.req({}), w.res, w.row, "delete-account");
-    expect(bare).toEqual({ ok: false, body: { error: NO_WAY_TO_CONFIRM, confirmWith: "none" } });
+    expect(bare).toEqual({ ok: false, body: { error: NO_WAY_TO_CONFIRM, code: "identity.accountNoPasswordVillageNo", confirmWith: "none" } });
     const token = w.confirmFor("delete-account");
     const carried = await w.gate(w.req({}, { [confirmCookieName("delete-account")]: token }), w.res, w.row, "delete-account");
-    expect(carried).toEqual({ ok: false, body: { error: NO_WAY_TO_CONFIRM, confirmWith: "none" } });
+    expect(carried).toEqual({ ok: false, body: { error: NO_WAY_TO_CONFIRM, code: "identity.accountNoPasswordVillageNo", confirmWith: "none" } });
   });
 
   it("a member with no password and no Google link is told the same way forward", async () => {
     const w = world({ linked: false });
     expect(await w.gate(w.req({ password: "anything" }), w.res, w.row, "request-exit")).toEqual({
       ok: false,
-      body: { error: NO_WAY_TO_CONFIRM, confirmWith: "none" },
+      body: { error: NO_WAY_TO_CONFIRM, code: "identity.accountNoPasswordVillageNo", confirmWith: "none" },
     });
   });
 

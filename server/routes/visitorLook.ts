@@ -186,7 +186,7 @@ export function registerVisitorLook(app: Express, ctx: VisitorLookContext): void
           return refuse(res, 400, "common.pictureKeptItsHiddenData", "That picture kept its hidden data through the strip, so it was not stored. Try another.");
         }
         const missing = /sharp/i.test(String(e?.message ?? ""));
-        return res.status(missing ? 503 : 400).json({ error: missing ? "Pictures cannot be stored here right now." : "That picture could not be read. Try another." });
+        return missing ? refuse(res, missing ? 503 : 400, "visitor.picturesCannotStoredHereRight", "Pictures cannot be stored here right now.") : refuse(res, missing ? 503 : 400, "common.pictureCouldNotReadTry", "That picture could not be read. Try another.");
       }
     });
   });

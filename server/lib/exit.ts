@@ -152,7 +152,7 @@ export async function createExit(
   // A FORMER MEMBER ALREADY LEFT (the e2e sweep, E4). Their exit is resolved, and a second one opened a second
   // departure for somebody who has none to make. Admitting them again is the only way back, and a member who is
   // admitted again may leave again: `leftTheVillage` answers false from that moment.
-  if (await leftTheVillage(pool, await usersRepo(pool).byId(input.userId))) return { ok: false, error: FORMER_MEMBER_EXIT };
+  if (await leftTheVillage(pool, await usersRepo(pool).byId(input.userId))) return { ok: false, ...refusalWords("exit.theyAlreadyLeftVillageFormer", FORMER_MEMBER_EXIT) };
   const id = `exit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const noticeEnds = input.noticeDays > 0 ? new Date(Date.now() + input.noticeDays * 24 * 3600 * 1000) : null;
   await pool.query(
@@ -225,9 +225,9 @@ export async function cancelExit(
     const userId = hold.exit.userId;
     if (!hold.exit.open || !userId) return { status: 404, body: { ...refusalWords("exit.noOpenExitId", "No open exit with that id") } };
     const member = await deps.memberById(userId);
-    if (member && isTombstone({ email: String(member.email ?? "") })) return { status: 409, body: { error: ALREADY_CLOSED } };
+    if (member && isTombstone({ email: String(member.email ?? "") })) return { status: 409, body: { ...refusalWords("exit.accountAlreadyClosedDepartureCannot", ALREADY_CLOSED) } };
     const erasure = await abandonErasure(pool, userId);
-    if (erasure.outcome === "closed") return { status: 409, body: { error: ALREADY_CLOSED } };
+    if (erasure.outcome === "closed") return { status: 409, body: { ...refusalWords("exit.accountAlreadyClosedDepartureCannot", ALREADY_CLOSED) } };
     if (erasure.outcome === "running") {
       return { status: 409, body: { ...refusalWords("exit.memberSAccountBeingDeleted", "This member's account is being deleted right now. Try again in a few minutes.") } };
     }

@@ -274,14 +274,14 @@ describe.skipIf(!configured)("companions against a real schema", () => {
     if (!vendor.ok) return;
     expect(mailtoFor(vendor.item.payload!)).toBe("mailto:shop%40farm.example?subject=Six%20trays&body=Could%20you%20hold%20six%3F");
     // Control: Ben's own address, typed in another case, is refused and stores nothing.
-    expect(await email("BEN@example.test", "vendor-mail-2")).toEqual({ ok: false, error: MEMBER_ADDRESS });
+    expect(await email("BEN@example.test", "vendor-mail-2")).toEqual({ ok: false, error: MEMBER_ADDRESS, code: "companion.addressBelongsMemberVillageMembers" });
     // A purchase's vendor line is free text; a member's address inside it is refused the same way.
     const purchase = await landItem(env(), ana, { type: "draft", kind: "purchase", title: "Trays", payload: { budgetId: "b-any", amountMinor: 100, toOutside: "Ben's stall, ben@example.test" }, quote: "trays", sourceRef: "chat:41", origin: "chat" });
-    expect(purchase).toEqual({ ok: false, error: MEMBER_ADDRESS });
+    expect(purchase).toEqual({ ok: false, error: MEMBER_ADDRESS, code: "companion.addressBelongsMemberVillageMembers" });
     // At the yes it is asked again: the vendor joined the village after the draft landed.
     await pool.query("INSERT INTO users (id, name, email, handle, password_hash, is_example) VALUES ('u-shop', 'Farm Shop', 'Shop@Farm.example', 'farmshop', '', 0)"); // module-review-ok: a fixture member on the scratch schema, the vendor turned member
     try {
-      expect(await planConfirm(pool, "u-ana", vendor.item.id, undefined)).toEqual({ ok: false, status: 409, error: MEMBER_ADDRESS });
+      expect(await planConfirm(pool, "u-ana", vendor.item.id, undefined)).toEqual({ ok: false, status: 409, error: MEMBER_ADDRESS, code: "companion.addressBelongsMemberVillageMembers" });
     } finally {
       await pool.query("DELETE FROM users WHERE id = 'u-shop'"); // module-review-ok: removing the fixture member this test added
     }
@@ -299,7 +299,7 @@ describe.skipIf(!configured)("companions against a real schema", () => {
     expect(vendor.ok && vendor.input.payload).toEqual({ subject: "Trays", text: "Hold six", toOutside: "shop@farm.example" });
     // A member's own address never crosses, whatever its case.
     const members = new Set(["ana@example.test"]);
-    expect(recordToLandInput({ ...base, draft_kind: "email", to_outside: "Ana@Example.test", subject: "Trays", draft_text: "Hold six" }, role, members)).toEqual({ ok: false, error: MEMBER_ADDRESS });
+    expect(recordToLandInput({ ...base, draft_kind: "email", to_outside: "Ana@Example.test", subject: "Trays", draft_text: "Hold six" }, role, members)).toEqual({ ok: false, error: MEMBER_ADDRESS, code: "companion.addressBelongsMemberVillageMembers" });
     // to_outside on a kind that writes to no outsider, and an address anywhere else, are still refused whole.
     expect(recordToLandInput({ ...base, draft_kind: "message", to_outside: "shop@farm.example", draft_text: "hi", to_role_ref: "x" }, role).ok).toBe(false);
     expect(recordToLandInput({ ...base, draft_kind: "email", subject: "Trays", draft_text: "write to shop@farm.example" }, role).ok).toBe(false);

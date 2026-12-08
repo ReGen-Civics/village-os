@@ -67,6 +67,7 @@ import {
   isItemAim,
   type ItemAim,
 } from "./sessions";
+import { maySettleRoomItem, roomRights } from "./capabilities";
 import { circleWords } from "./sessionTasks";
 import { readRhythmKey } from "./sessionRhythm";
 
@@ -162,7 +163,8 @@ export function maySendTension(
   const no = viewer.no != null && viewer.no > 0 ? viewer.no : null;
   if (no == null) return false;
   if (!session.open) return viewer.wasThere;
-  return entry.authorNo === no || session.facilitatorNo === no || session.secretaryNo === no;
+  const rights = roomRights(session, viewer);
+  return entry.authorNo === no || rights.facilitates || rights.secretary;
 }
 
 /** One open room's own list, and the door that brings items onto its agenda. */
@@ -468,8 +470,8 @@ export function maySettleIn(
   room: { circleId: string | null; facilitatorNo: number; secretaryNo: number | null },
 ): boolean {
   if (!mayTakeInto(item, viewer, room.circleId)) return false;
-  const no = viewer.no != null && viewer.no > 0 ? viewer.no : null;
-  return viewer.admin || brought(item, viewer) || (no != null && (room.facilitatorNo === no || room.secretaryNo === no));
+  // Who settles is the gate's rule (shared/capabilities.ts, `maySettleRoomItem`); whether the item fits the room is ours.
+  return maySettleRoomItem(roomRights(room, viewer), brought(item, viewer));
 }
 
 /**

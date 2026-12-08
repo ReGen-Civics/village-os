@@ -20,7 +20,7 @@ import { VILLAGE_DOC_KEY, hasOpenOnboardingItems, dayIn, fileCheckin, servePaths
 import { roleHasCompanion } from "../lib/companions";
 import { stringVar } from "../lib/variables";
 import { providePathFacts } from "../lib/pathFacts";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "overLimit" | "isAdmin" | "guardCapability"> & { village: () => { timeZone: string } };
 
@@ -68,7 +68,7 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return;
     if (await overLimit(`onboarding-tick:${me}`, 60, 60 * 60 * 1000)) return void refuse(res, 429, "onboarding.slowDownLittleTryAgain", "Slow down a little and try again.");
     const r = await tick(env(), me, String(req.params.id), String(req.params.key));
-    if (!r.ok) return void res.status(r.status).json({ error: r.error });
+    if (!r.ok) return void refuseWith(res, r.status, r);
     res.json({ ok: true, paths: await servePaths(env(), me) });
   });
 
@@ -77,7 +77,7 @@ export function register(app: Express, deps: Deps): void {
     if (!me) return;
     if (await overLimit(`onboarding-checkin:${me}`, 20, 60 * 60 * 1000)) return void refuse(res, 429, "onboarding.slowDownLittleTryAgain", "Slow down a little and try again.");
     const r = await fileCheckin(env(), me, String(req.params.id), Number(req.params.day), req.body);
-    if (!r.ok) return void res.status(r.status).json({ error: r.error });
+    if (!r.ok) return void refuseWith(res, r.status, r);
     res.json({ ok: true, paths: await servePaths(env(), me) });
   });
 

@@ -13,5 +13,8 @@ export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
   "character.candidateNoLongerWaiting": msg({ message: "That candidate is no longer waiting.", context: "server message: character portraits" }),
+  "character.picturesCannotProcessedDeploymentRight": msg({ message: "Pictures cannot be processed on this deployment right now.", context: "server message: character portraits" }),
+  "character.thereNoPicturePathShow": msg({ message: "There is no picture on that path to show yet.", context: "server message: character portraits" }),
+  "character.thereNothingPathTakeBack": msg({ message: "There is nothing on that path to take back.", context: "server message: character portraits" }),
   "character.thereNothingWaitingDecide": msg({ message: "There is nothing waiting for you to decide on.", context: "server message: character portraits" }),
 };

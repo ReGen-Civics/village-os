@@ -32,6 +32,7 @@ import {
   VOICE_TRANSCRIBE_STORED_PER_HOUR,
   VOICE_TRANSCRIBE_WAITING_MAX,
 } from "../../shared/voiceTranscribe";
+import { refusalWords } from "../lib/refuse";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -66,7 +67,7 @@ async function capsAllow(deps: StoredTranscribeDeps, who: string): Promise<Store
   ];
   for (const [key, max, windowMs, words] of caps) {
     const got = await limit(key, max, windowMs).catch(() => "unavailable" as const);
-    if (got === "unavailable") return { status: 503, body: { error: STORED_TRANSCRIBE_WORDS.unavailable } };
+    if (got === "unavailable") return { status: 503, body: { ...refusalWords("open.couldntWriteRecordingDownJustNowRecordin", STORED_TRANSCRIBE_WORDS.unavailable) } };
     if (got === "over") return { status: 429, body: { error: words } };
   }
   return null;
@@ -81,7 +82,7 @@ export async function writeDownStored(deps: StoredTranscribeDeps, p: StoredOpenP
   const providers = deps.providers ?? (async () => []);
   const transcribe = deps.transcribe ?? (async (input: TranscribeInput) => transcribeTake(input, { providers: await providers() }));
   if (!deps.proposalFileDir) return { status: 404, body: { error: "not_found" } };
-  if (!deps.transcribe && !(await providers()).length) return { status: 409, body: { error: STORED_TRANSCRIBE_WORDS.off, on: false } };
+  if (!deps.transcribe && !(await providers()).length) return { status: 409, body: { ...refusalWords("open.writingRecordingsDownIsntSwitchedAdminSw", STORED_TRANSCRIBE_WORDS.off), on: false } };
   const refused = await capsAllow(deps, who);
   if (refused) {
     log(`[voice-written] ${door} proposal=${p.id} recording=${note.id} result=capped`);
@@ -95,7 +96,7 @@ export async function writeDownStored(deps: StoredTranscribeDeps, p: StoredOpenP
   // A failure says why each service failed (server/lib/voiceTranscription.ts `triedField`), as the applicant's door does.
   const why = !got.ok && got.reason !== "off" && got.reason !== "cancelled" ? ` tried=${triedField(got.tried)}` : "";
   log(`[voice-written] ${door} proposal=${p.id} recording=${note.id} seconds=${Math.round(note.seconds)} by=${got.ok ? got.by : "none"} result=${got.ok ? (got.text ? "written" : "no-words") : got.reason} ms=${ms}${why}`);
-  if (!got.ok) return got.reason === "off" ? { status: 409, body: { error: STORED_TRANSCRIBE_WORDS.off, on: false } } : { status: 503, body: { error: STORED_TRANSCRIBE_WORDS.unavailable } };
+  if (!got.ok) return got.reason === "off" ? { status: 409, body: { ...refusalWords("open.writingRecordingsDownIsntSwitchedAdminSw", STORED_TRANSCRIBE_WORDS.off), on: false } } : { status: 503, body: { ...refusalWords("open.couldntWriteRecordingDownJustNowRecordin", STORED_TRANSCRIBE_WORDS.unavailable) } };
   if (!got.text) return { status: 200, body: { written: null, note: STORED_TRANSCRIBE_WORDS.heardNothing } };
   const written: WrittenWords = { text: got.text, at: (deps.now ?? (() => new Date()))().toISOString(), by: got.by };
   if (!(await setVoiceWritten(deps.getPool(), p.id, note.id, written))) return { status: 404, body: { error: "not_found" } };
@@ -118,7 +119,7 @@ export function waitingRunGoing(): boolean {
  * transcript as it lands. A second press while one runs is told so.
  */
 export function startWaitingRun(deps: StoredTranscribeDeps, proposals: readonly StoredOpenProposal[], who: string): StoredOutcome {
-  if (waitingRun) return { status: 409, body: { error: STORED_TRANSCRIBE_WORDS.running, running: true } };
+  if (waitingRun) return { status: 409, body: { ...refusalWords("open.recordingsAlreadyBeingWrittenDown", STORED_TRANSCRIBE_WORDS.running), running: true } };
   const queue = proposals.flatMap((p) => waitingRecordings(p).map((note) => ({ p, note })));
   const taken = queue.slice(0, VOICE_TRANSCRIBE_WAITING_MAX);
   if (!taken.length) return { status: 200, body: { started: 0, waiting: 0 } };

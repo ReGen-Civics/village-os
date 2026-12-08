@@ -30,6 +30,7 @@ import { requireModule } from "../lib/modules";
 import { adviceFor, askAdvice, decideAdvice, giveAdvice, withdrawAdvice, type AdviceDeps } from "../lib/sessionAdvice";
 import { liveCircles } from "./sessionRhythm";
 import { ADVICE_API, ADVICE_LIMITS, ADVICE_NOTICES, ADVICE_REFUSALS } from "../../shared/sessionAdvice";
+import { refuse } from "../lib/refuse";
 
 /**
  * What this module touches, and why. `circlesRepo` says which circles are
@@ -69,7 +70,7 @@ export function register(app: Express, deps: Deps): void {
     }
     const userId = String(user.id);
     if (limited && (await overLimit(`sessions-advice:${userId}`, ADVICE_LIMITS.writesPerHour, HOUR_MS))) {
-      res.status(429).json({ error: ADVICE_REFUSALS.slowDown });
+      refuse(res, 429, "session.lotOnceTryAgainLittle", ADVICE_REFUSALS.slowDown);
       return null;
     }
     return { userId, admin: await isAdmin(req) };

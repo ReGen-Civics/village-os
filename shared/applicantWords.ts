@@ -1302,10 +1302,33 @@ export const APPLICANT_STEPS: Record<ApplicantLanguage, Record<ApplicantStepKey,
   },
 };
 
-/** The steps in order, in one language, with the timing line filled in. */
-export function applicantSteps(lang: ApplicantLanguage | null | undefined, replyMoons: number | null): Array<{ key: ApplicantStepKey; name: string; when: string }> {
-  const table = APPLICANT_STEPS[lang && isApplicantLanguage(lang) ? lang : DEFAULT_APPLICANT_LANGUAGE];
-  return APPLICANT_STEP_KEYS.map((key) => ({ key, name: table[key].name, when: table[key].when(replyMoons) }));
+/**
+ * "Received" for a proposal that needed no address confirmed: one sent from an address the device already proved at
+ * the entrance is confirmed as it is sent, so the page says it has arrived, never "the moment you confirm your
+ * address" (the lead, 8 Dec 2026: "Go with your suggestions").
+ */
+export const RECEIVED_ALREADY: Record<ApplicantLanguage, string> = {
+  en: "Your proposal has reached us.",
+  // needs-native-review: new words, 8 Dec 2026
+  es: "Su propuesta ya nos llegó.",
+};
+
+/**
+ * The steps in order, in one language, with the timing line filled in. `reachedAlready`: the proposal needed no
+ * address confirmed, so "Received" says it has arrived (RECEIVED_ALREADY).
+ */
+export function applicantSteps(
+  lang: ApplicantLanguage | null | undefined,
+  replyMoons: number | null,
+  opts: { reachedAlready?: boolean } = {},
+): Array<{ key: ApplicantStepKey; name: string; when: string }> {
+  const language = lang && isApplicantLanguage(lang) ? lang : DEFAULT_APPLICANT_LANGUAGE;
+  const table = APPLICANT_STEPS[language];
+  return APPLICANT_STEP_KEYS.map((key) => ({
+    key,
+    name: table[key].name,
+    when: key === "received" && opts.reachedAlready ? RECEIVED_ALREADY[language] : table[key].when(replyMoons),
+  }));
 }
 
 /** The tables. `Record<ApplicantLanguage, ...>` makes a language without a table, or a table with a missing line, a compile error. */

@@ -74,6 +74,7 @@ import path from "node:path";
 import { letterAnswered } from "../lib/letterWatch";
 import { APPLICANT_LETTER_WORDS, readApplicantLetter } from "../../shared/applicantLetter";
 import { sendApplicantLetter } from "../lib/applicantLetter";
+import { refuse } from "../lib/refuse";
 
 /** A status token: the first email's random one is 32 characters, a signed link's is about 130. */
 const TOKEN_MAX = 300;
@@ -485,7 +486,7 @@ export function registerApplicationReview(app: Express, deps: DecideRouteDeps & 
     const viewer = await reader(req, res);
     if (!viewer) return;
     const actorId = String(viewer.id);
-    if (await overLimit(`open-proposal-decide:${actorId}`, 10, 10 * MINUTE)) return res.status(429).json({ error: DECIDE_WORDS.tooMany });
+    if (await overLimit(`open-proposal-decide:${actorId}`, 10, 10 * MINUTE)) return refuse(res, 429, "common.lotDecisionsFewMinutesWait", DECIDE_WORDS.tooMany);
     const id = String(req.params.id ?? "");
     const pool = getPool();
     const p = OPEN_PROPOSAL_ID.test(id) ? await store.readOpenProposal(pool, id) : null;

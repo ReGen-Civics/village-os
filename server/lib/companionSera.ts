@@ -248,7 +248,7 @@ export function recordToLandInput(
   if (outside) {
     if (rec.draft_kind !== "email" && rec.draft_kind !== "purchase") return { ok: false, ...refusalWords("companion.outsideEmailPurchaseRecordNeither", "to_outside is for an email or a purchase, and this record is neither.") };
     if (rec.draft_kind === "email" && !ONE_ADDRESS.test(outside)) return { ok: false, ...refusalWords("companion.outsideEmailHoldsOneAddress", "to_outside on an email holds one address, the vendor's.") };
-    if (outsideAddressesOf({ toOutside: outside }).some((a) => memberAddresses.has(a))) return { ok: false, error: MEMBER_ADDRESS };
+    if (outsideAddressesOf({ toOutside: outside }).some((a) => memberAddresses.has(a))) return { ok: false, ...refusalWords("companion.addressBelongsMemberVillageMembers", MEMBER_ADDRESS) };
   }
   const type = rec.item_type === "Question" ? "question" : rec.item_type === "Draft" ? "draft" : null;
   if (!type) return { ok: false, ...refusalWords("companion.itemTypeMustQuestionDraft", "item_type must be Question or Draft.") };

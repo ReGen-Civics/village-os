@@ -86,7 +86,7 @@ import { hasSections, sectionsForReader, villagePayFrom, type PayReader, type Ro
 import { lastEditedOf, sectionsFor, sectionsForMany } from "../lib/roleCardSections";
 import { noSharedCache, readerLocale, roleCardTranslation } from "../lib/contentTranslationRead";
 import { publishRefusal } from "../lib/publishIsAPerson";
-import { refusalWords, refuse } from "../lib/refuse";
+import { refusalWords, refuse, refuseWith } from "../lib/refuse";
 
 type Gate = {
   authedUser(req: any): Promise<any | null>;
@@ -395,7 +395,7 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
       sourceKind: "human",
       openCap: null,
     });
-    if (!draft.ok) return res.status(409).json({ error: draft.error });
+    if (!draft.ok) return refuseWith(res, 409, draft);
     const creates: Record<string, unknown> = { ...wordsPayload(role.words), circleId, seats: 1, recruiting: false };
     if (params.pay) creates.termsOffer = { v: 1, pay: params.pay };
     const steps: Array<{ op: "create_seat" | "update_seat"; payload: Record<string, unknown> }> = [{ op: "create_seat", payload: creates }];
@@ -407,7 +407,7 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
       const added = await addChange(pool, draft.id, { op: step.op, orgRoleId: id, payload: step.payload });
       if (!added.ok) {
         await withdrawDraft(pool, draft.id);
-        return res.status(409).json({ error: added.error });
+        return refuseWith(res, 409, added);
       }
     }
     const loaded = await getDraft(pool, draft.id);
@@ -557,7 +557,7 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
       sections: body.sections,
       circleId: body.circleId,
     });
-    if (!out.ok) return res.status(out.status).json({ error: out.error, message: out.error, ...(out.fields ? { fields: out.fields } : {}) });
+    if (!out.ok) return refuseWith(res, out.status, out, { message: out.error, ...(out.fields ? { fields: out.fields } : {}) });
     const found = await roleOf(res, String(req.params.id ?? ""));
     if (!found) return;
     res.json({ success: true, draftId: out.draftId, changed: out.changed, state: await editorState(pool, found.role) });
@@ -600,7 +600,7 @@ export function registerRoleEditRoutes(app: Express, gate0: Gate): void {
       if (!contentOnly) return res.status(403).json({ error: "structure", message: CARD_DOOR_STRUCTURE });
     }
     const out = await revertEdit({ pool: g.getPool(), publish: g.publishDeps }, found.role.id, String(req.params.draftId ?? ""), me.userId);
-    if (!out.ok) return res.status(out.status).json({ error: out.error, message: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out, { message: out.error });
     const again = await roleOf(res, found.role.id);
     if (!again) return;
     res.json({ success: true, state: await editorState(g.getPool(), again.role) });

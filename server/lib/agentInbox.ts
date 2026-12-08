@@ -215,7 +215,7 @@ export async function setInbox(
   env: NodeJS.ProcessEnv = process.env,
   sessionVersion: number,
 ): Promise<SetInboxResult> {
-  if (!memberSecretsKey(env)) return { ok: false, status: 503, error: NO_MEMBER_SECRETS_KEY_SENTENCE };
+  if (!memberSecretsKey(env)) return { ok: false, status: 503, ...refusalWords("common.deploymentNoMemberSecretsKey", NO_MEMBER_SECRETS_KEY_SENTENCE) };
   const url = String(rawUrl ?? "").trim();
   if (!url || url.length > 2048) return { ok: false, status: 400, ...refusalWords("agent.giveUrlAgentListens", "Give the URL your agent listens on") };
   const guard = await guardOutboundUrl(url);
@@ -241,11 +241,11 @@ export async function setInbox(
   if (!held.ok) {
     // An inbox that fails its holder is removed where it is found.
     await forgetInboxOf(pool, userId);
-    return { ok: false, status: 403, error: INBOX_HOLDER_GONE };
+    return { ok: false, status: 403, ...refusalWords("agent.accountNoLongerHoldAgent", INBOX_HOLDER_GONE) };
   }
   const inbox = await getInbox(pool, userId);
   const secret = inbox ? inboxSecret(inbox.id, env) : null;
-  if (!inbox || !secret) return { ok: false, status: 503, error: NO_MEMBER_SECRETS_KEY_SENTENCE };
+  if (!inbox || !secret) return { ok: false, status: 503, ...refusalWords("common.deploymentNoMemberSecretsKey", NO_MEMBER_SECRETS_KEY_SENTENCE) };
   await recordEvent(pool, {
     kind: "agent_inbox",
     text: `set an agent inbox (${new URL(url).hostname})`,

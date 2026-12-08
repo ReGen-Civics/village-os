@@ -554,6 +554,8 @@ describe.skipIf(!DB_CONFIGURED)("your agent over HTTP", () => {
     // In plain words, and naming which of her tokens it was.
     expect(minted.what).toMatch(/^Made a token \(vat_/);
     expect(minted.by).toEqual({ kind: "token", name: "ana laptop", prefix: expect.stringMatching(/^vat_/) });
+    // And in parts, for the page to word in the reader's language (shared/agentActWords.ts agentActParts).
+    expect(minted.parts).toEqual({ form: "minted", prefix: expect.stringMatching(/^vat_/), scopes: expect.arrayContaining([expect.any(String)]), until: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
     const [mine] = await pool.query<any[]>("SELECT DISTINCT actor_user_id FROM health_events WHERE id IN (?)", [acts.json.acts.map((a: any) => a.id)]); // module-review-ok: the e2e harness reading its own scratch schema
     expect(mine.map((r: any) => r.actor_user_id)).toEqual([ana.id]);
     const carasIds = new Set(((await call("GET", "/api/agent/nest/acts", undefined, cara.token)).json.acts as any[]).map((a) => a.id));
@@ -1148,7 +1150,7 @@ describe.skipIf(!DB_CONFIGURED)("the guide's applications read, as the person as
       const bot = await register("Ledger Bot", "guide-apps-bot");
       ids.set(bot.token, bot.id);
       await pool.query("UPDATE users SET is_agent = 1, role = 'admin' WHERE id = ?", [bot.id]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
-      expect(await ask(bot.token)).toEqual({ ok: false, error: "An agent account reads no application." });
+      expect(await ask(bot.token)).toEqual({ ok: false, error: "An agent account reads no application.", code: "admin.agentAccountReadsNoApplication" });
 
       expect(await ask(founderToken, true)).toMatchObject({ ok: false, error: expect.stringContaining("approval of AI agents") });
       // Control: once the Anchor's approval is recorded, the founder's own connector reads what the founder reads.

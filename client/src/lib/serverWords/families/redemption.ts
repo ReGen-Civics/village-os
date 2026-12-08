@@ -12,6 +12,8 @@ import { msg } from "@lingui/core/macro";
 export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
+  "redemption.askPositiveAmountsMostDecimal": msg({ message: "Ask for {name} in positive amounts with at most {places} decimal places.", context: "server message: redemption" }),
+  "redemption.askWholePositiveAmounts": msg({ message: "Ask for {name} in whole positive amounts.", context: "server message: redemption" }),
   "redemption.holdWhatThereRedeem": msg({ message: "You hold {free} {value}, and that is what there is to redeem", context: "server message: redemption store" }),
   "redemption.nameTokenWouldLikeRedeem": msg({ message: "Name the token you would like to redeem.", context: "server message: redemption" }),
   "redemption.noSuchRedemption": msg({ message: "no such redemption", context: "server message: redemption store" }),

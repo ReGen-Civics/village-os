@@ -240,7 +240,7 @@ export function register(app: Express, deps: Deps): void {
       return refuse(res, 409, "member.runDryRunAgainFirst", "Run the dry run again first; the confirmation has expired or does not match.");
     }
     const r = await callPrivacyTool(HARD_DELETE_TOOL, confirming ? { owner_id: owner, confirm: true } : { owner_id: owner });
-    if (!r.ok) return res.status(r.needsFullScope ? 412 : 502).json({ error: r.error, needsFullScope: !!r.needsFullScope });
+    if (!r.ok) return refuseWith(res, r.needsFullScope ? 412 : 502, r, { needsFullScope: !!r.needsFullScope });
     const read = readHardDelete(r.value);
     if (confirming) {
       hardDeletePending.delete(userId);

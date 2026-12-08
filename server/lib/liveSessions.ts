@@ -64,6 +64,7 @@
  * actions nobody holds and runs the close. The routes run it lazily, as the
  * list is read and before a room is read or joined.
  */
+import { roomRights, type RoomRights } from "../../shared/capabilities";
 import { createHash } from "node:crypto";
 import type { Pool, PoolConnection } from "mysql2/promise";
 import * as repo from "../repos/liveSessions";
@@ -545,21 +546,11 @@ const entryOut = (e: EntryRec, names: Map<number, Named>, seats: SeatBook): Sess
 
 // ── Roles in a room ─────────────────────────────────────────────────────────
 
-export interface Roles {
-  facilitates: boolean;
-  secretary: boolean;
-  admin: boolean;
-  /** The facilitator, or an admin. */
-  runs: boolean;
-  /** The facilitator, an admin, or the secretary. */
-  notes: boolean;
-}
+/** What one person holds in one room. The rule lives in the one gate (shared/capabilities.ts, `roomRights`). */
+export type Roles = RoomRights;
 
 export function rolesIn(s: Pick<SessionRec, "facilitatorNo" | "secretaryNo">, who: Viewer): Roles {
-  const facilitates = who.no != null && who.no > 0 && s.facilitatorNo === who.no;
-  const secretary = who.no != null && who.no > 0 && s.secretaryNo === who.no;
-  const runs = facilitates || who.admin;
-  return { facilitates, secretary, admin: who.admin, runs, notes: runs || secretary };
+  return roomRights(s, who);
 }
 
 /** May this person read the session at all. */

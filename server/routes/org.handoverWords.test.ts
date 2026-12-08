@@ -73,7 +73,7 @@ describe("the admin role routes refuse the handover words", () => {
       queries.length = 0;
       const out = await call("POST /api/admin/org/roles", { body: { name: "Water Steward", [key]: key === "runbook" ? "Words" : ["One"] } });
       expect(out.status).toBe(400);
-      expect(out.body).toEqual({ error: HANDOVER_WORDS_REFUSAL });
+      expect(out.body).toEqual({ error: HANDOVER_WORDS_REFUSAL, code: "org.bringMeNotMineHold" });
       expect(queries).toEqual([]);
     });
 

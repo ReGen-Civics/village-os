@@ -74,7 +74,7 @@ import {
   type FindIndex,
 } from "../../shared/findAnything";
 import { FIND_PAGES, audienceAdmits, lifecycleAdmits, pageEntry, type FindReader } from "../../shared/findPages";
-import { refuse } from "../lib/refuse";
+import { refusalWords, refuse } from "../lib/refuse";
 
 /**
  * An Admin search entry as Find anything draws it: a tab or a page beside Admin is a page, and a control, an act or
@@ -124,8 +124,8 @@ export const INDEX_READS_PER_HOUR = 240;
 export const GUIDE_ASKS_PER_HOUR = 20;
 
 /** The two refusals a reader can meet, told apart so the dialog says which: this hour, or today. */
-export const HOUR_SPENT: FindGuideLimit = { error: "That's a lot of asking for one hour. The search still works; ask again in a little while.", limit: "hour" };
-export const DAY_SPENT: FindGuideLimit = { error: "The guide has rested for today. The search still works on its own.", limit: "day" };
+export const HOUR_SPENT: FindGuideLimit = { ...refusalWords("search.thatsLotAskingOneHour", "That's a lot of asking for one hour. The search still works; ask again in a little while."), limit: "hour" };
+export const DAY_SPENT: FindGuideLimit = { ...refusalWords("search.guideRestedTodaySearchStill", "The guide has rested for today. The search still works on its own."), limit: "day" };
 
 const clip = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 

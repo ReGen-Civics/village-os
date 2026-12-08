@@ -57,7 +57,7 @@ import { villageBallotMethod, type BallotMethod } from "../../shared/governanceE
 import { civilParts } from "../../shared/lunar";
 import { deadlineInVillage } from "../lib/villageReaders";
 import { CANVAS_MEMBERS_ONLY, mayReadCanvas } from "./canvas";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -151,7 +151,7 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/governance/agreements", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
-    if (!(await mayReadCanvas(deps, req, user))) return res.status(403).json({ error: CANVAS_MEMBERS_ONLY });
+    if (!(await mayReadCanvas(deps, req, user))) return refuse(res, 403, "common.canvasItsSeasonVillagesMembers", CANVAS_MEMBERS_ONLY);
     res.json({ agreements: (await listAgreements(getPool())).map((a) => served(a, circleName)) });
   });
 
@@ -159,7 +159,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const ctx = await capabilityCtx(user);
-    if (!hasCapability("proposal.open", ctx)) return res.status(403).json({ error: AGREEMENT_OPEN_REFUSAL });
+    if (!hasCapability("proposal.open", ctx)) return refuse(res, 403, "governance.puttingAgreementWholeVillageTakes", AGREEMENT_OPEN_REFUSAL);
 
     const parsed = parseAgreement(req.body, {
       today: todayIn(deps.villageTimezone()),
@@ -169,7 +169,7 @@ export function register(app: Express, deps: Deps): void {
     const a = parsed.agreement;
     const pool = getPool();
     if ((await openBallotCountBy(pool, AGREEMENT, String(user.id))) > 0) {
-      return res.status(409).json({ error: AGREEMENT_ONE_OPEN_REFUSAL });
+      return refuse(res, 409, "governance.alreadyAgreementBeforeVillageLet", AGREEMENT_ONE_OPEN_REFUSAL);
     }
 
     const villageMethod = villageBallotMethod(stringVar("governance.default_method"));
@@ -204,7 +204,7 @@ export function register(app: Express, deps: Deps): void {
       openedBy: String(user.id),
       electorate: await buildElectorate(),
     });
-    if (!result.ok) return res.status(409).json({ error: result.error, ballotId: result.alreadyOpen?.id ?? null });
+    if (!result.ok) return refuseWith(res, 409, result, { ballotId: result.alreadyOpen?.id ?? null });
 
     const stored: StoredAgreement = {
       ...a,

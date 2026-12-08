@@ -98,9 +98,9 @@ describe.skipIf(!configured)("an agent account has no voice (MySQL)", () => {
   it("never hands its voice to anybody, and never holds anybody's", async () => {
     await clearDelegations();
     const gives = await setDelegation(pool, ELI, MARA);
-    expect(gives).toEqual({ ok: false, error: AGENT_DELEGATION });
+    expect(gives).toEqual({ ok: false, error: AGENT_DELEGATION, code: "delegation.agentAccountDoesNotVote" });
     const holds = await setDelegation(pool, RUTH, ELI);
-    expect(holds).toEqual({ ok: false, error: AGENT_DELEGATION });
+    expect(holds).toEqual({ ok: false, error: AGENT_DELEGATION, code: "delegation.agentAccountDoesNotVote" });
     const [rows] = await pool.query<any[]>("SELECT delegator_id FROM delegations WHERE delegator_id IN (?, ?)", [ELI, RUTH]); // module-review-ok: fixture SQL against the S5 scratch schema, never a production table
     expect(rows).toEqual([]);
     // A person may still hand their voice to a person.

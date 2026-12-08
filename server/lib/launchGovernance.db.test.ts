@@ -81,7 +81,7 @@ const title = (id: string): string => {
 };
 
 /** The refusal naming exactly one row. */
-const refusedOn = (id: string) => ({ error: "1 item(s) on the journey still block the launch vote.", open: [title(id)] });
+const refusedOn = (id: string) => ({ error: "1 item(s) on the journey still block the launch vote.", code: "launch.itemsJourneyStillBlockLaunch", values: { length: 1 }, open: [title(id)] });
 
 const item = async (id: string) => {
   const found = (await launchStatus(pool, deps())).items.find((i) => i.id === id);

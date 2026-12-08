@@ -164,7 +164,7 @@ describe("with the sessions module on", () => {
 
   it("refuses a guest at every door with the room's one sentence", async () => {
     for (const [method, path, body] of DOORS) {
-      expect(await call("m-guest", method, path, body), `${method} ${path}`).toEqual({ status: 403, body: { error: SESSION_REFUSALS.membersOnly } });
+      expect(await call("m-guest", method, path, body), `${method} ${path}`).toEqual({ status: 403, body: { error: SESSION_REFUSALS.membersOnly, code: "live.liveSessionsVillagesMembersSign" } });
     }
   });
 
@@ -179,11 +179,11 @@ describe("with the sessions module on", () => {
     expect(out.status).toBe(200);
     expect(Object.keys(out.body).sort()).toEqual(["circleBack", "earlierCount", "finished", "holding", "seatsHold", "today"]);
     // And the room's own door still answers one segment, with its own refusal.
-    expect(await call("m-ana", "GET", "/api/sessions/tasks")).toEqual({ status: 404, body: { error: SESSION_REFUSALS.notFound } });
+    expect(await call("m-ana", "GET", "/api/sessions/tasks")).toEqual({ status: 404, body: { error: SESSION_REFUSALS.notFound, code: "common.thereNoSessionNumber" } });
   });
 
   it("answers a task id that is not a number with the task's own 404, before any work", async () => {
-    expect(await call("m-ana", "PATCH", "/api/sessions/tasks/seed", { op: "done", version: 1 })).toEqual({ status: 404, body: { error: TASK_REFUSALS.notFound } });
+    expect(await call("m-ana", "PATCH", "/api/sessions/tasks/seed", { op: "done", version: 1 })).toEqual({ status: 404, body: { error: TASK_REFUSALS.notFound, code: "session.taskIsntHere" } });
     // A number the state layer does not hold is the same answer from the lib.
     expect(await call("m-ana", "PATCH", "/api/sessions/tasks/7", { op: "done", version: 1 })).toEqual({ status: 404, body: { error: TASK_REFUSALS.notFound } });
     // An answer of the wrong shape never reaches the state layer.
@@ -193,7 +193,7 @@ describe("with the sessions module on", () => {
   it("bounds the answers each person gives in an hour", async () => {
     // This hour's answers are already spent.
     hits.set("sessions-task-answer:m-ana", TASK_LIMITS.answersPerHour);
-    expect(await call("m-ana", "PATCH", "/api/sessions/tasks/7", { op: "done", version: 1 })).toEqual({ status: 429, body: { error: TASK_REFUSALS.tooMany } });
+    expect(await call("m-ana", "PATCH", "/api/sessions/tasks/7", { op: "done", version: 1 })).toEqual({ status: 429, body: { error: TASK_REFUSALS.tooMany, code: "session.thatsLotAnswersHourTry" } });
   });
 
   it("serves the member's own count at /tasks/count, fresh, with nothing a cache may keep", async () => {
@@ -207,7 +207,7 @@ describe("with the sessions module on", () => {
   });
 
   it("answers It's done on a task that is not there, or not a number, with the task's own 404", async () => {
-    expect(await call("m-ana", "POST", "/api/sessions/tasks/seed/done", {})).toEqual({ status: 404, body: { error: TASK_REFUSALS.notFound } });
+    expect(await call("m-ana", "POST", "/api/sessions/tasks/seed/done", {})).toEqual({ status: 404, body: { error: TASK_REFUSALS.notFound, code: "session.taskIsntHere" } });
     expect(await call("m-ana", "POST", "/api/sessions/tasks/7/done", {})).toEqual({ status: 404, body: { error: TASK_REFUSALS.notFound } });
     // No body at all is fine: the server reads the version itself.
     expect(await call("m-ana", "POST", "/api/sessions/tasks/7/done")).toEqual({ status: 404, body: { error: TASK_REFUSALS.notFound } });
@@ -215,29 +215,29 @@ describe("with the sessions module on", () => {
 
   it("counts It's done against the same hour's answers as the PATCH", async () => {
     hits.set("sessions-task-answer:m-ana", TASK_LIMITS.answersPerHour);
-    expect(await call("m-ana", "POST", "/api/sessions/tasks/7/done", {})).toEqual({ status: 429, body: { error: TASK_REFUSALS.tooMany } });
+    expect(await call("m-ana", "POST", "/api/sessions/tasks/7/done", {})).toEqual({ status: 429, body: { error: TASK_REFUSALS.tooMany, code: "session.thatsLotAnswersHourTry" } });
     // One answer left: a press of It's done spends it, and the PATCH after it is refused.
     hits.set("sessions-task-answer:m-ana", TASK_LIMITS.answersPerHour - 1);
     expect((await call("m-ana", "POST", "/api/sessions/tasks/7/done", {})).status).toBe(404);
-    expect(await call("m-ana", "PATCH", "/api/sessions/tasks/7", { op: "done", version: 1 })).toEqual({ status: 429, body: { error: TASK_REFUSALS.tooMany } });
+    expect(await call("m-ana", "PATCH", "/api/sessions/tasks/7", { op: "done", version: 1 })).toEqual({ status: 429, body: { error: TASK_REFUSALS.tooMany, code: "session.thatsLotAnswersHourTry" } });
   });
 
   it("answers Accept as accomplished on a task that is not there, or not a number, with the task's own 404", async () => {
-    expect(await call("m-ana", "POST", "/api/sessions/tasks/seed/accept", {})).toEqual({ status: 404, body: { error: TASK_REFUSALS.notFound } });
+    expect(await call("m-ana", "POST", "/api/sessions/tasks/seed/accept", {})).toEqual({ status: 404, body: { error: TASK_REFUSALS.notFound, code: "session.taskIsntHere" } });
     expect(await call("m-ana", "POST", "/api/sessions/tasks/7/accept", { note: "Fine" })).toEqual({ status: 404, body: { error: TASK_REFUSALS.notFound } });
     expect(await call("m-ana", "POST", "/api/sessions/tasks/7/accept")).toEqual({ status: 404, body: { error: TASK_REFUSALS.notFound } });
   });
 
   it("counts Accept as accomplished against the same hour's answers", async () => {
     hits.set("sessions-task-answer:m-ana", TASK_LIMITS.answersPerHour);
-    expect(await call("m-ana", "POST", "/api/sessions/tasks/7/accept", {})).toEqual({ status: 429, body: { error: TASK_REFUSALS.tooMany } });
+    expect(await call("m-ana", "POST", "/api/sessions/tasks/7/accept", {})).toEqual({ status: 429, body: { error: TASK_REFUSALS.tooMany, code: "session.thatsLotAnswersHourTry" } });
   });
 
   it("refuses the task emails while the session is open, and to anybody who does not run it", async () => {
-    expect(await call("m-ana", "POST", "/api/sessions/12/task-emails", {})).toEqual({ status: 409, body: { error: TASK_REFUSALS.stillOpen } });
+    expect(await call("m-ana", "POST", "/api/sessions/12/task-emails", {})).toEqual({ status: 409, body: { error: TASK_REFUSALS.stillOpen, code: "session.sessionStillOpenTaskEmails" } });
     world.status = "closed";
-    expect(await call("m-ben", "POST", "/api/sessions/12/task-emails", {})).toEqual({ status: 403, body: { error: SESSION_REFUSALS.facilitatorOnly } });
-    expect(await call("m-ana", "POST", "/api/sessions/abc/task-emails", {})).toEqual({ status: 404, body: { error: SESSION_REFUSALS.notFound } });
+    expect(await call("m-ben", "POST", "/api/sessions/12/task-emails", {})).toEqual({ status: 403, body: { error: SESSION_REFUSALS.facilitatorOnly, code: "session.onlyPersonFacilitatingDo" } });
+    expect(await call("m-ana", "POST", "/api/sessions/abc/task-emails", {})).toEqual({ status: 404, body: { error: SESSION_REFUSALS.notFound, code: "common.thereNoSessionNumber" } });
   });
 
   it("lets the facilitator press three times in an hour, and answers the fourth press 429", async () => {
@@ -247,7 +247,7 @@ describe("with the sessions module on", () => {
       expect(out.status, `press ${press}`).toBe(200);
       expect(out.body).toMatchObject({ people: 0, queued: 0, skipped: {} });
     }
-    expect(await call("m-ana", "POST", "/api/sessions/12/task-emails", {})).toEqual({ status: 429, body: { error: TASK_REFUSALS.sendsTooMany } });
+    expect(await call("m-ana", "POST", "/api/sessions/12/task-emails", {})).toEqual({ status: 429, body: { error: TASK_REFUSALS.sendsTooMany, code: "session.taskEmailsWentOutFew" } });
     // An admin who did not facilitate may press too.
     expect((await call("m-founder", "POST", "/api/sessions/12/task-emails", {})).status).toBe(200);
   });

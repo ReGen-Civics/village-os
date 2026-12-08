@@ -40,7 +40,7 @@ import {
 import { canSign, rotateSigningKey, signingKey, signingKeyAtRest } from "../lib/villageExport";
 import { claimRotationCosign, releaseRotationCosign } from "../repos/signingKeyRow";
 import { exportWitnesses } from "./villageExport";
-import { refuse } from "../lib/refuse";
+import { refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "isAdmin" | "authedUser" | "adminActor" | "getPool" | "notify" | "members" | "isPresent">;
 
@@ -113,7 +113,7 @@ export function register(app: Express, deps: Deps): void {
       currentKid: signingKey().kid,
     });
 
-    if (decision.kind === "refuse") return res.status(decision.status).json({ error: decision.error });
+    if (decision.kind === "refuse") return refuseWith(res, decision.status, decision);
 
     if (decision.kind === "ask") {
       const pending = decision.existing ?? (await askForRotation(pool, actor, signingKey().kid));
@@ -157,7 +157,7 @@ export function register(app: Express, deps: Deps): void {
     const out = await rotateSigningKey(pool);
     if (!out.ok) {
       if (pending) await releaseRotationCosign(pool, pending.id);
-      return res.status(503).json({ error: out.error });
+      return refuseWith(res, 503, out);
     }
     await clearPendingRotation(pool);
 

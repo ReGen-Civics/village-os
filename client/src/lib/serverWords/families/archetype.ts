@@ -15,6 +15,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "archetype.everyEntryKeysClassKey": msg({ message: "Every entry in keys has to be a class key. Send strings only.", context: "server message: archetypes" }),
   "archetype.keyLowercaseLettersOnlyThem": msg({ message: "A key is lowercase letters only, 1 to {KEY_MAX} of them, with no spaces, digits or punctuation. It is permanent, so the village's own wording belongs in the name.", context: "server message: archetypes" }),
   "archetype.newClassNeedsKeyPermanent": msg({ message: "A new class needs a key. It is the permanent identifier the game joins on, and it can never be changed.", context: "server message: archetypes" }),
+  "archetype.orderNameEveryClassExactly": msg({ message: "The order has to name every class exactly once. This one {parts}.", context: "server message: archetypes" }),
   "archetype.villageAlreadyClassKeyedCalled": msg({ message: "This village already has a class keyed \"{key}\", called {name}. Keys are permanent, so pick a different one or edit that class.", context: "server message: archetypes" }),
   "archetype.villageAlreadyClassKeyedKeys": msg({ message: "This village already has a class keyed \"{key}\". Keys are permanent, so pick a different one or edit that class.", context: "server message: archetypes" }),
   "archetype.villageNoClassKeyed": msg({ message: "This village has no class keyed \"{key}\".", context: "server message: archetypes" }),

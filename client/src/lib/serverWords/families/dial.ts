@@ -14,6 +14,8 @@ export const compiledBy = i18n;
 export const words: Readonly<Record<string, MessageDescriptor>> = {
   "dial.dialNotOneVillageGoverns": msg({ message: "This dial is not one the village governs. It belongs to whoever runs the deployment, and it stays with them.", context: "server message: dial write" }),
   "dial.hyphaSpaceSlugCannotLonger": msg({ message: "A Hypha space slug cannot be longer than 120 characters.", context: "server message: dial write" }),
+  "dial.launchVoteNeedsLeastThree": msg({ message: "The launch vote needs at least three yeses, so this number cannot be below three.", context: "server message: dial write" }),
+  "dial.quorumFallbackItsOwnDoor": msg({ message: "The quorum fallback has its own door. A steward or an admin switches it on through the failsafe, and switching it off is the village's to decide by proposing a change to the dial.", context: "server message: dial write" }),
   "dial.valueRequired": msg({ message: "A value is required", context: "server message: dial write" }),
   "dial.villageStartedItsGameHow": msg({ message: "The village started its Game, so how a vote is weighed is the village's to decide. Raise it as a proposal.", context: "server message: dial write" }),
 };

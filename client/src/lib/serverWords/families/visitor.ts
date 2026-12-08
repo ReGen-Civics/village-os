@@ -12,5 +12,6 @@ import { msg } from "@lingui/core/macro";
 export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
+  "visitor.picturesCannotStoredHereRight": msg({ message: "Pictures cannot be stored here right now.", context: "server message: visitor look" }),
   "visitor.walkUpPathsLeaveOne": msg({ message: "You can walk up to {VISITOR_ROOTS_MAX} paths. Leave one first.", context: "server message: visitor look" }),
 };

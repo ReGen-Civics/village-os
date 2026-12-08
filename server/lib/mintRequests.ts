@@ -60,6 +60,7 @@ import {
   releaseApprovalClaim,
   type MintRequestRow,
 } from "../repos/adminMintRequests";
+import { refusalWords } from "./refuse";
 
 export { MINT_REQUEST };
 export type { MintRequestRow };
@@ -290,10 +291,10 @@ export async function putMintRequestToVillage(
   const fail = (status: number, body: Record<string, unknown>): PutToVillage => ({ ok: false, status, body });
   const { pool } = deps;
   const request = await mintRequestById(pool, input.requestId);
-  if (!request) return fail(404, { error: "No such grant" });
+  if (!request) return fail(404, { ...refusalWords("mint.noSuchGrant", "No such grant") });
   if (request.status !== "pending") return fail(409, { error: `This grant is already ${request.status}` });
   const running = await openBallotFor(pool, MINT_REQUEST, request.id);
-  if (running) return fail(409, { error: "The village is already voting on this grant.", ballotId: running.id });
+  if (running) return fail(409, { ...refusalWords("mint.villageAlreadyVotingGrant", "The village is already voting on this grant."), ballotId: running.id });
   const checked = await grantRefusal(deps, request);
   if (checked.refused) {
     const r = checked.refused as Extract<MintDecision, { ok: false }>;

@@ -39,7 +39,7 @@ export type PrivacyCall = { ok: true; value: unknown } | { ok: false; error: str
 
 export async function callPrivacyTool(tool: string, args: Record<string, unknown>): Promise<PrivacyCall> {
   const client = privacyClient();
-  if (!client) return { ok: false, needsFullScope: true, error: NEEDS_FULL_SCOPE };
+  if (!client) return { ok: false, needsFullScope: true, ...refusalWords("saberra.needsFullScopeConnectionSera", NEEDS_FULL_SCOPE) };
   const session = await openSession(client);
   if (!session) return { ok: false, ...refusalWords("saberra.seraDidNotOpenSession", "Sera did not open a session for the privacy connection.") };
   const listing = await listTools(client, session);

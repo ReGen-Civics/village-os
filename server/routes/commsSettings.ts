@@ -384,7 +384,7 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
     if (!(await guardCapability(req, res, "comms.manage", REFUSED))) return;
     // Checked before anything is made at the provider: a webhook whose secret
     // this village cannot keep would only send reports nobody can verify.
-    if (!villageSecretsConfigured()) return res.status(503).json({ error: NO_VILLAGE_SECRETS_KEY_SENTENCE });
+    if (!villageSecretsConfigured()) return refuse(res, 503, "common.deploymentNoVillageSecretsKey", NO_VILLAGE_SECRETS_KEY_SENTENCE);
     const url = webhookUrl(commsPostOffice.origin());
     if (!url) {
       return refuse(res,
@@ -428,7 +428,7 @@ export function register(app: Express, deps: CommsSettingsDeps): void {
         400,
         "comms.doesNotLookLikeResend", "That does not look like a Resend signing secret. It starts with whsec_, and Resend shows it on the webhook's page.");
     }
-    if (!villageSecretsConfigured()) return res.status(503).json({ error: NO_VILLAGE_SECRETS_KEY_SENTENCE });
+    if (!villageSecretsConfigured()) return refuse(res, 503, "common.deploymentNoVillageSecretsKey", NO_VILLAGE_SECRETS_KEY_SENTENCE);
     await putSecret(pool, "resend_webhook_secret", secret, actor.id);
     await recordCommsSettings(pool, { webhookConnectedAt: nowIso(), webhookConnectedBy: actor.name, webhookId: null });
     res.json(await settingsPayload(req));

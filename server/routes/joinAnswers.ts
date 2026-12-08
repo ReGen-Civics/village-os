@@ -78,6 +78,7 @@ import { singlePublicAddress } from "../lib/publicAddress";
 import { submissionStatusNotice } from "../lib/submissionNotices";
 import { whileSessionHolds } from "../lib/sessionHold";
 import { createInviteOn, inviteById, reissueInviteOn, revokeInvite } from "../repos/memberInvites";
+import { refusalWords } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "members" | "guardCapability" | "submissionsRepo" | "commsPostOffice" | "deploymentOrigin" | "projectName" | "escapeHtml" | "notify"> & {
   /** The one mail door. A suite hands in a fake to watch what would go out. */
@@ -147,8 +148,8 @@ export function joinAnswerDoor(deps: JoinAnswerDeps) {
   /** The request by id, or the refusal to send. */
   function find(id: string): { ok: true; found: JoinRequestFound } | { ok: false; answer: JoinAnswer } {
     const row = submissionsRepo.all().find((s: any) => String(s.id) === id);
-    if (!row) return { ok: false, answer: { status: 404, body: { error: JOIN_ANSWER_WORDS.notFound } } };
-    if (String(row.type ?? "") !== JOIN_REQUEST_TYPE) return { ok: false, answer: { status: 400, body: { error: JOIN_ANSWER_WORDS.notARequest } } };
+    if (!row) return { ok: false, answer: { status: 404, body: { ...refusalWords("join.thereNoRequestId", JOIN_ANSWER_WORDS.notFound) } } };
+    if (String(row.type ?? "") !== JOIN_REQUEST_TYPE) return { ok: false, answer: { status: 400, body: { ...refusalWords("join.notRequestJoin", JOIN_ANSWER_WORDS.notARequest) } } };
     const data = (row.data ?? {}) as Record<string, unknown>;
     return { ok: true, found: { id, row, account: row.userId ? String(row.userId) : null, address: singlePublicAddress(data.email), typed: String(data.email ?? "").trim(), firstName: greetingName(data.name) } };
   }
@@ -254,7 +255,7 @@ export function joinAnswerDoor(deps: JoinAnswerDeps) {
     // matches only an unused row, so a link used at any moment before it is read back as used.
     const invite = await inviteById(pool, joinInviteId(id));
     const withdrawn = invite ? await revokeInvite(pool, invite.id, invite.inviterUserId) : false;
-    if (invite && !withdrawn && (await inviteById(pool, invite.id))?.usedByUserId) return { status: 409, body: { error: JOIN_ANSWER_WORDS.alreadyJoined } };
+    if (invite && !withdrawn && (await inviteById(pool, invite.id))?.usedByUserId) return { status: 409, body: { ...refusalWords("join.theyAlreadyJoinedTheirInvitation", JOIN_ANSWER_WORDS.alreadyJoined) } };
     await setStatus(id, "declined");
     // Sent while signed in: the bell tells them too, as a status move always did.
     if (account) await ring(row, "declined");

@@ -13,6 +13,11 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { useEffect } from "react";
 import { Router } from "wouter";
 
+// The module is on in these tests (the hook asks nothing while it is off: see the off case in SeraDifferences.test.tsx).
+vi.mock("@/modules/ModuleProvider", async (orig) => {
+  const real = await orig<typeof import("@/modules/ModuleProvider")>();
+  return { ...real, useModuleOn: (id: string) => (id === "saberra" ? true : real.useModuleOn(id)) };
+});
 vi.mock("@/lib/gameApi", () => ({ authToken: () => "a-token" }));
 
 import SeraDifferences, { useSeraDifferences } from "./SeraDifferences";
