@@ -137,8 +137,8 @@ export interface RoomActions {
   toolFeedback(text: string, opts?: WriteOptions): Promise<WriteResult>;
   /** DELETE the session: discard an open room, or delete a closed record. Never toasts; the confirm says a refusal itself. */
   discard(): Promise<WriteResult>;
-  /** "I have left": the person reads as away at once. Also said by the page itself when it closes or unmounts. */
-  leave(): Promise<void>;
+  /** "I have left": the person reads as away at once. Also said by the page itself when it closes or unmounts. True on the server's yes. */
+  leave(): Promise<boolean>;
   /**
    * What this viewer may bring into this open room from the agenda library
    * (shared/sessionLibrary.ts). A read, so it asks for nothing else after it;
@@ -193,11 +193,12 @@ export interface SessionRoom {
  * "I have left" (POST /:id/leave), sent with keepalive so it still goes out while the page closes. Best effort: a
  * miss leaves the person here until the presence window runs out, which is what happened before it existed.
  */
-async function sayLeft(base: string): Promise<void> {
+async function sayLeft(base: string): Promise<boolean> {
   try {
-    await gameFetch(`${base}/leave`, { method: "POST", body: "{}", keepalive: true });
+    const res = await gameFetch(`${base}/leave`, { method: "POST", body: "{}", keepalive: true });
+    return res.ok;
   } catch {
-    /* the window runs out instead */
+    return false; // the window runs out instead
   }
 }
 
@@ -480,9 +481,7 @@ export function useSessionRoom(
     },
     toolFeedback: (text, opts) => write("POST", "/tool-feedback", { text }, opts),
     discard: () => write("DELETE", "", undefined, { quiet: true }),
-    leave: async () => {
-      if (base) await sayLeft(base);
-    },
+    leave: async () => (base ? sayLeft(base) : false),
     library: async () => {
       if (!base) return null;
       try {

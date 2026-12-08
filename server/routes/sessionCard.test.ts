@@ -477,7 +477,8 @@ describe.skipIf(!configured)("session cards against a real schema", () => {
   });
 
   it("leaves out somebody who joined but is no longer present", async () => {
-    await q("UPDATE `live_session_people` SET `last_seen_at` = DATE_SUB(NOW(), INTERVAL 10 MINUTE) WHERE `session_id` = ? AND `member_no` = (SELECT `no` FROM `live_session_members` WHERE `user_id` = 'm-juno')", [sessionId]); // module-review-ok: fixture SQL against the S5 scratch schema
+    // Juno left the room (POST /leave clears last seen, 7 Dec 2026). A quiet page inside the 15 minute window stays in.
+    await q("UPDATE `live_session_people` SET `last_seen_at` = NULL WHERE `session_id` = ? AND `member_no` = (SELECT `no` FROM `live_session_members` WHERE `user_id` = 'm-juno')", [sessionId]); // module-review-ok: fixture SQL against the S5 scratch schema
     const card = (await pull()).body.cards[0];
     expect(card.collective.map((c: any) => c.text).join(" ")).not.toMatch(/Juno/);
     expect(card.welcomed).not.toContain("Juno");
