@@ -1,0 +1,298 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: proposal form"
+msgid "That's a lot of tries from this connection in a short while. Please wait about an hour and try again."
+msgstr "Son muchos intentos desde esta conexión en poco tiempo. Por favor espere cerca de una hora e intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: proposal form"
+msgid "The village has no season running right now, so there's nothing to propose for this moon. Check back soon."
+msgstr "La aldea no tiene una temporada en curso en este momento, así que no hay nada que proponer para esta luna. Vuelva a mirar pronto."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: proposal form"
+msgid "The village hasn't set its next season yet, so there's nothing to propose for right now. Check back soon."
+msgstr "La aldea todavía no ha definido su próxima temporada, así que por ahora no hay nada que proponer. Vuelva a mirar pronto."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: proposal form"
+msgid "This email address already has three proposals waiting today. Check your inbox for the confirmation links, or try again tomorrow."
+msgstr "Esta dirección de correo ya tiene tres propuestas en espera hoy. Revise su bandeja de entrada para encontrar los enlaces de confirmación, o intente de nuevo mañana."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: proposal form"
+msgid "This page isn't taking proposals right now."
+msgstr "Esta página no está recibiendo propuestas en este momento."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: proposal form"
+msgid "We couldn't send the confirmation email just now. Try again later."
+msgstr "No pudimos enviar el correo de confirmación en este momento. Intente de nuevo más tarde."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: proposal form"
+msgid "We're receiving a lot of proposals right now and can't send another confirmation email yet. Please try again in about an hour."
+msgstr "Estamos recibiendo muchas propuestas en este momento y todavía no podemos enviar otro correo de confirmación. Por favor intente de nuevo en cerca de una hora."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: proposal form"
+msgid "We've already received five proposals from this connection in the last hour, so we can't take another one yet. Nothing you wrote is lost on this page. Please try again in about an hour, or send from a different connection."
+msgstr "Ya recibimos cinco propuestas desde esta conexión en la última hora, así que todavía no podemos recibir otra. Nada de lo que escribió se pierde en esta página. Por favor intente de nuevo en cerca de una hora, o envíela desde otra conexión."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: proposal, the link in the confirmation email"
+msgid "That link has been opened many times from this connection. Please wait about an hour and try again."
+msgstr "Este enlace se ha abierto muchas veces desde esta conexión. Por favor espere cerca de una hora e intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: proposal, the link in the confirmation email"
+msgid "That link has run out or was already used. If you opened it before, your proposal is already with us, and the email we sent then has the link to its page. If not, send your proposal again and open the new link within 48 hours."
+msgstr "Ese enlace ya venció o ya se usó. Si lo abrió antes, su propuesta ya está con nosotros, y el correo que le enviamos entonces tiene el enlace a su página. Si no, envíe su propuesta de nuevo y abra el nuevo enlace dentro de 48 horas."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: quest board"
+msgid "Quest not found"
+msgstr "No se encontró la misión"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: quest claim"
+msgid "Already claimed"
+msgstr "Ya fue reclamada"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: quest claim"
+msgid "This quest is closed, so it is not taking new claims. The board has others open."
+msgstr "Esta misión está cerrada, así que no recibe nuevos reclamos. En el tablero hay otras abiertas."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: quest claim"
+msgid "This quest is reserved for {role}. Ask a founder about joining."
+msgstr "Esta misión está reservada para {role}. Pregunte a un fundador cómo unirse."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: quest claim"
+msgid "This quest opens at the {stage} stage. Keep walking the path and it will unlock."
+msgstr "Esta misión se abre en la etapa {stage}. Siga avanzando por el camino y se desbloqueará."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: quest turn-in"
+msgid "No active claim for this quest"
+msgstr "No hay un reclamo activo para esta misión"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: quest turn-in"
+msgid "Share a link or a few words as evidence of your work"
+msgstr "Comparta un enlace o unas palabras como evidencia de su trabajo"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: quest turn-in"
+msgid "Step {step} needs something from you before you turn this in."
+msgstr "El paso {step} necesita algo de su parte antes de entregar esto."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: quest turn-in"
+msgid "Steps {steps} need something from you before you turn this in."
+msgstr "Los pasos {steps} necesitan algo de su parte antes de entregar esto."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sending appreciation"
+msgid "A few words of appreciation are required"
+msgstr "Se necesitan unas palabras de agradecimiento"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sending appreciation"
+msgid "No member found with that email"
+msgstr "No se encontró ningún miembro con ese correo"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sending appreciation"
+msgid "No member here with that id"
+msgstr "No hay ningún miembro aquí con ese identificador"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sending appreciation"
+msgid "No such member"
+msgstr "No existe ese miembro"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sending appreciation"
+msgid "No villager with that handle. A member's handle sits under their name on their profile page."
+msgstr "No hay ningún habitante con ese identificador. El identificador de cada miembro está bajo su nombre en su página de perfil."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sending appreciation"
+msgid "Only {left} left in your budget this cycle"
+msgstr "Solo quedan {left} en su presupuesto de este ciclo"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sending appreciation"
+msgid "Recipient and a positive amount are required"
+msgstr "Se necesitan un destinatario y una cantidad positiva"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sending appreciation"
+msgid "Send {token} in whole amounts, such as {examples}."
+msgstr "Envíe {token} en cantidades enteras, por ejemplo {examples}."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sending appreciation"
+msgid "Send {token} to others"
+msgstr "Envíe {token} a otras personas"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sending appreciation"
+msgid "That is a standing example, not a member. Appreciation flows to real people."
+msgstr "Eso es un ejemplo permanente, no un miembro. El agradecimiento fluye hacia personas reales."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sending appreciation"
+msgid "You have already acknowledged this"
+msgstr "Ya reconoció esto"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sending appreciation"
+msgid "Your sending budget unlocks as you progress on the path"
+msgstr "Su presupuesto para enviar se desbloquea a medida que avanza por el camino"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sign-in"
+msgid "Invalid credentials"
+msgstr "Credenciales no válidas"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sign-in"
+msgid "Missing email or password"
+msgstr "Falta el correo o la contraseña"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sign-in and sign-up, too many tries"
+msgid "Too many attempts. Try again in a few minutes."
+msgstr "Son muchos intentos. Intente de nuevo en unos minutos."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sign-up"
+msgid "Add your name."
+msgstr "Agregue su nombre."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sign-up"
+msgid "Choose a password of at least 8 characters."
+msgstr "Elija una contraseña de al menos 8 caracteres."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sign-up"
+msgid "Choose a password under 200 characters."
+msgstr "Elija una contraseña de menos de 200 caracteres."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sign-up"
+msgid "Email already exists"
+msgstr "Ese correo ya existe"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sign-up"
+msgid "Keep your name under 120 characters."
+msgstr "Mantenga su nombre en menos de 120 caracteres."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sign-up"
+msgid "Missing required fields"
+msgstr "Faltan campos obligatorios"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: sign-up"
+msgid "That address cannot hold an account. Sign up with the address you read your mail at."
+msgstr "Esa dirección no puede tener una cuenta. Regístrese con la dirección donde lee su correo."
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: voting"
+msgid "A no in consent mode is an objection, and an objection carries its reasoning. Say why"
+msgstr "Un no en modo de consentimiento es una objeción, y una objeción lleva su razonamiento. Diga por qué"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: voting"
+msgid "A vote is yes, no, or abstain"
+msgstr "Un voto es sí, no o abstención"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: voting"
+msgid "A warning on your account is holding voting back at the moment, so you were not on the roll when this vote opened"
+msgstr "Una advertencia en su cuenta está deteniendo la votación por el momento, así que usted no estaba en la lista cuando se abrió esta votación"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: voting"
+msgid "No such ballot"
+msgstr "No existe esa votación"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: voting"
+msgid "The voting period has ended. Votes are locked until a human closes the ballot"
+msgstr "El período de votación terminó. Los votos quedan bloqueados hasta que una persona cierre la votación"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: voting"
+msgid "You are not on this ballot's roll. It froze when this vote opened and you were not on it then. A vote opened from now on takes the roll as it stands at that moment"
+msgstr "Usted no está en la lista de esta votación. Se fijó cuando se abrió la votación y usted no estaba en ella en ese momento. Una votación que se abra de ahora en adelante toma la lista tal como esté en ese momento"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: voting"
+msgid "You are not on this ballot's roll. Voting is not open to your account at the moment, so you were not on the roll when this vote opened"
+msgstr "Usted no está en la lista de esta votación. Votar no está abierto para su cuenta por el momento, así que usted no estaba en la lista cuando se abrió esta votación"
+
+# needs-native-review: hard-coded English made translatable (server2a), 7 Dec 2026
+#: client/src/lib/serverWords/words.ts
+msgctxt "server message: voting"
+msgid "You are outside this ballot's electorate, so this vote is not open to you"
+msgstr "Usted está fuera del electorado de esta votación, así que este voto no está abierto para usted"
