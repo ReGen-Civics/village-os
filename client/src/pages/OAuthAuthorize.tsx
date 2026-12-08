@@ -32,7 +32,8 @@ const SCOPE_WORDS: Record<OfferedScope, MessageDescriptor> = {
   "moon.review": msg({ message: "If you review recaps: read the review queue and the role signals, never with amounts", context: "agent sign-in page, what a tool may do, one line per permission" }),
   admin: msg({ message: "As you, an admin: call the admin paths this village opened to agents, each write after a confirm. Erasure, powers, money and secrets stay with people", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "sera.undoable": msg({ message: "Sera's tools for this agent account: links, suggestions and drafts, each one undoable for 30 days", context: "agent sign-in page, what a tool may do, one line per permission" }),
-  "sessions.write": msg({ message: "Add items to the agenda library for a circle's sessions, each one after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
+  // The lead's words, 7 Dec 2026. Ticked by default (OAUTH_DEFAULT_SCOPES); each item still asks for your yes.
+  "sessions.write": msg({ message: "Let my Claude add agenda items to my circles' library", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "consent.answer": msg({ message: "Answer a proposal sent to your circle for consent, in your words, each answer after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
 };
 
