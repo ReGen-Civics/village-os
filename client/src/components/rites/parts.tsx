@@ -4,6 +4,7 @@
  * as the village's own; every colour from the village's look or the platform's
  * night world. Shapes only here.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { Link } from "wouter";
 import { encodeQr, qrPath } from "@shared/qr";
@@ -171,7 +172,7 @@ export interface CardProps {
   foot?: ReactNode;
 }
 
-const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
+const fmt = (n: number) => Math.round(n).toLocaleString(displayLocale("en-US"));
 
 /** The member's card: mark, stage, name, the two numbers, the stamps. */
 export function MemberCard({ name, stageWord, mark, markHint, meta, stamps, fresh, numbers = [], numbersFirst = false, foot }: CardProps) {

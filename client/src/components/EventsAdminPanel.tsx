@@ -17,6 +17,8 @@ import GatheringEmailSettings from "@/components/comms/GatheringEmailSettings";
 import HostRecapPanel, { hostToolsFor } from "@/components/comms/HostRecapPanel";
 import TimePollEditor from "@/components/admin/comms/TimePollEditor";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import { ChevronDown } from "lucide-react";
 import { BTN_PRIMARY, BTN_SECONDARY, TICK } from "@/components/journey/look";
 
@@ -62,15 +64,18 @@ const EMPTY = {
 type Form = typeof EMPTY;
 
 /** The rhythms a founder can pick from a list; anything finer is the API's. */
-const REPEATS: Array<{ value: string; label: string }> = [
-  { value: "none", label: "Does not repeat" },
-  { value: "weekly", label: "Every week, on the start's weekday" },
-  { value: "monthly", label: "Every month, on the start's day" },
-  { value: "lunar:new_moon", label: "Every new moon" },
-  { value: "lunar:full_moon", label: "Every full moon" },
-  { value: "lunar:cycle_close", label: "Every cycle close" },
-  { value: "solar:either", label: "Every solstice and equinox" },
+const REPEATS: Array<{ value: string; label: MessageDescriptor }> = [
+  { value: "none", label: msg({ message: "Does not repeat", context: "gathering form, repeat choice" }) },
+  { value: "weekly", label: msg({ message: "Every week, on the start's weekday", context: "gathering form, repeat choice" }) },
+  { value: "monthly", label: msg({ message: "Every month, on the start's day", context: "gathering form, repeat choice" }) },
+  { value: "lunar:new_moon", label: msg({ message: "Every new moon", context: "gathering form, repeat choice" }) },
+  { value: "lunar:full_moon", label: msg({ message: "Every full moon", context: "gathering form, repeat choice" }) },
+  { value: "lunar:cycle_close", label: msg({ message: "Every cycle close", context: "gathering form, repeat choice" }) },
+  { value: "solar:either", label: msg({ message: "Every solstice and equinox", context: "gathering form, repeat choice" }) },
 ];
+
+/** The fixed choices with their labels said in the reader's language. Called when drawn, so a language switch redraws. */
+const repeatList = (): Array<{ value: string; label: string }> => REPEATS.map((r) => ({ value: r.value, label: i18n._(r.label) }));
 
 /** The civil date a `datetime-local` value names, as typed: no instant, so no zone can shift it. */
 function typedDate(startsAtLocal: string): { year: number; month: number; day: number } | null {
@@ -87,13 +92,14 @@ function typedDate(startsAtLocal: string): { year: number; month: number; day: n
  */
 export function repeatChoicesFor(startsAtLocal: string): Array<{ value: string; label: string }> {
   const d = typedDate(startsAtLocal);
-  if (!d) return REPEATS;
+  const fixed = repeatList();
+  if (!d) return fixed;
   const nth = nthWeekdayRulesFor(d.year, d.month, d.day).map((r) => ({
     value: `monthly-nth:${r.nth}:${r.weekday}`,
     label: describeRecurrence({ freq: "monthly", byNthWeekday: r }) ?? "",
   }));
-  const at = REPEATS.findIndex((r) => r.value === "monthly") + 1;
-  return [...REPEATS.slice(0, at), ...nth, ...REPEATS.slice(at)];
+  const at = fixed.findIndex((r) => r.value === "monthly") + 1;
+  return [...fixed.slice(0, at), ...nth, ...fixed.slice(at)];
 }
 
 export function repeatToRecurrence(repeat: string, startsAtLocal: string): Recurrence | null {
@@ -143,7 +149,15 @@ interface AdminSlot {
 }
 
 const SLOT_KIND_CHOICES = ["dish", "ride", "childcare", "setup", "other"] as const;
-const WEEKDAY_CHOICES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const WEEKDAY_CHOICES: MessageDescriptor[] = [
+  msg({ message: "Sunday", context: "weekly brief, the evening picker" }),
+  msg({ message: "Monday", context: "weekly brief, the evening picker" }),
+  msg({ message: "Tuesday", context: "weekly brief, the evening picker" }),
+  msg({ message: "Wednesday", context: "weekly brief, the evening picker" }),
+  msg({ message: "Thursday", context: "weekly brief, the evening picker" }),
+  msg({ message: "Friday", context: "weekly brief, the evening picker" }),
+  msg({ message: "Saturday", context: "weekly brief, the evening picker" }),
+];
 const EMPTY_SLOT = { kind: "dish", label: "", needed: "1", note: "" };
 
 export default function EventsAdminPanel({ password }: { password: string }) {
@@ -369,11 +383,12 @@ export default function EventsAdminPanel({ password }: { password: string }) {
       method: "PUT", headers: { ...auth, "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
-    if (res.ok) { toast.success(`Marked ${status}`); load(); } else toast.error(t({ message: "That did not work", context: "EventsAdminPanel, toast" }));
+    if (res.ok) { toast.success(t({ message: `Marked ${status}`, context: "EventsAdminPanel, toast after a gathering's status changed" })); load(); } else toast.error(t({ message: "That did not work", context: "EventsAdminPanel, toast" }));
   };
 
   const remove = async (g: CalendarItem) => {
-    if (!window.confirm(`Delete "${g.title}"? Answers to it go too.`)) return;
+    const gatheringTitle = g.title;
+    if (!window.confirm(t({ message: `Delete "${gatheringTitle}"? Answers to it go too.`, context: "EventsAdminPanel, confirm before deleting a gathering" }))) return;
     const res = await fetch(`/api/admin/events/${g.id}`, { method: "DELETE", headers: auth });
     if (res.ok) { toast.success(t({ message: "Deleted", context: "EventsAdminPanel, toast" })); load(); } else toast.error(t({ message: "That did not work", context: "EventsAdminPanel, toast" }));
   };
@@ -422,15 +437,16 @@ export default function EventsAdminPanel({ password }: { password: string }) {
     try {
       const res = await fetch(`/api/admin/events/calendars/${c.id}/poll`, { method: "POST", headers: auth });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) toast.error(d?.error ?? "That did not work");
-      else toast[d.poll?.ok ? "success" : "error"](d.poll?.ok ? `${d.poll.imported} item(s), ${d.poll.retired} retired` : d.poll?.error ?? "Fetch failed");
+      if (!res.ok) toast.error(d?.error ?? t({ message: "That did not work", context: "EventsAdminPanel, toast when the calendar fetch was refused" }));
+      else toast[d.poll?.ok ? "success" : "error"](d.poll?.ok ? t({ message: `${d.poll.imported} item(s), ${d.poll.retired} retired`, context: "EventsAdminPanel, toast after a calendar fetch worked" }) : d.poll?.error ?? t({ message: "Fetch failed", context: "EventsAdminPanel, toast when the calendar fetch failed" }));
       loadCalendars(); load();
     } catch { toast.error(t({ message: "That did not work", context: "EventsAdminPanel, toast" })); }
     setCalBusy(null);
   };
 
   const removeCalendar = async (c: ExternalCalendar) => {
-    if (!window.confirm(`Detach "${c.name}"? Its imported items leave the calendar.`)) return;
+    const calendarName = c.name;
+    if (!window.confirm(t({ message: `Detach "${calendarName}"? Its imported items leave the calendar.`, context: "EventsAdminPanel, confirm before detaching an external calendar" }))) return;
     const res = await fetch(`/api/admin/events/calendars/${c.id}`, { method: "DELETE", headers: auth });
     if (res.ok) { toast.success(t({ message: "Detached", context: "EventsAdminPanel, toast" })); loadCalendars(); load(); } else toast.error(t({ message: "That did not work", context: "EventsAdminPanel, toast" }));
   };
@@ -499,7 +515,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
       <details key={editing ? `edit-${editing}` : "add"} open={!!editing} className="group border border-border rounded-xl p-5 mb-6" data-events-form="">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
           <h3 className="font-semibold text-foreground">
-            {editing ? "Edit gathering" : "Add a gathering"}
+            {editing ? t({ message: "Edit gathering", context: "EventsAdminPanel, gathering form heading when editing" }) : t({ message: "Add a gathering", context: "EventsAdminPanel, gathering form heading when adding" })}
           </h3>
           <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
         </summary>
@@ -510,10 +526,10 @@ export default function EventsAdminPanel({ password }: { password: string }) {
           </Trans></p>
         )}
         <div className="grid md:grid-cols-2 gap-4 mb-4">
-          {field("Title", "title", "text", "Harvest work party")}
-          {field("Where (in words)", "locationText", "text", "The greenhouse")}
-          {field("Starts", "startsAt", "datetime-local")}
-          {field("Ends (optional)", "endsAt", "datetime-local")}
+          {field(t({ message: "Title", context: "EventsAdminPanel, gathering form, title box label" }), "title", "text", t({ message: "Harvest work party", context: "EventsAdminPanel, gathering form, title box example" }))}
+          {field(t({ message: "Where (in words)", context: "EventsAdminPanel, gathering form, place box label" }), "locationText", "text", t({ message: "The greenhouse", context: "EventsAdminPanel, gathering form, place box example" }))}
+          {field(t({ message: "Starts", context: "EventsAdminPanel, gathering form, start box label" }), "startsAt", "datetime-local")}
+          {field(t({ message: "Ends (optional)", context: "EventsAdminPanel, gathering form, end box label" }), "endsAt", "datetime-local")}
           <div>
             <label className="block text-xs font-medium text-muted-foreground mb-1" htmlFor="ev-capacity">
               <Trans context="EventsAdminPanel, label">Capacity
@@ -539,7 +555,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
               <select value={form.seatToken}
                 onChange={(e) => setForm({ ...form, seatToken: e.target.value })}
                 className={input}>
-                <option value="">Free</option>
+                <option value="">{t({ message: "Free", context: "EventsAdminPanel, gathering form, price picker option for no price" })}</option>
                 {payableTokens.map((t) => (
                   <option key={t.slug} value={t.slug}>{t.name}</option>
                 ))}
@@ -576,7 +592,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
               {ATTENDANCE_MODES.map((m) => <option key={m} value={m}>{modeWords[m]}</option>)}
             </select>
           </div>
-          {form.attendanceMode !== "offline" && field("Online link", "onlineUrl", "text", "https://")}
+          {form.attendanceMode !== "offline" && field(t({ message: "Online link", context: "EventsAdminPanel, gathering form, online link box label" }), "onlineUrl", "text", "https://")}
           <div>
             <label className="block text-xs font-medium text-muted-foreground mb-1" htmlFor="ev-kind"><Trans context="EventsAdminPanel, label">Kind</Trans></label>
             <select id="ev-kind" value={form.kind}
@@ -604,7 +620,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
             </select>
             <p className="text-xs text-muted-foreground mt-0.5"><Trans context="EventsAdminPanel, p">A moon or sun rhythm lands on the village date of the sky event, at the start's time of day. A weekday of the month is offered from the start's date.</Trans></p>
           </div>
-          {field("Link (optional)", "link", "text", "https:// or /quests/...")}
+          {field(t({ message: "Link (optional)", context: "EventsAdminPanel, gathering form, link box label" }), "link", "text", t({ message: "https:// or /quests/...", context: "EventsAdminPanel, gathering form, link box example" }))}
           <label className="flex min-h-11 cursor-pointer items-center gap-3 md:pt-5" htmlFor="ev-allday">
             <input id="ev-allday" type="checkbox" className={TICK} checked={form.allDay}
               onChange={(e) => setForm({ ...form, allDay: e.target.checked })} />
@@ -619,7 +635,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
         <div className="flex flex-wrap items-center gap-2 mt-4">
           <button onClick={save} disabled={saving}
             className={BTN_PRIMARY}>
-            {saving ? "Saving..." : editing ? "Save changes" : "Add gathering"}
+            {saving ? t({ message: "Saving...", context: "EventsAdminPanel, gathering form, save button while it works" }) : editing ? t({ message: "Save changes", context: "EventsAdminPanel, gathering form, save button when editing" }) : t({ message: "Add gathering", context: "EventsAdminPanel, gathering form, save button when adding" })}
           </button>
           {editing && (
             <button onClick={() => { setEditing(null); setEditingVoted(false); setForm(EMPTY); }}
@@ -673,7 +689,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
                     : "text-notice bg-notice/10 border-notice/40"}`}>{statusWords[g.status] ?? g.status}</span>
                   {g.recurrence && (
                     <span className="ml-2 text-xs px-1.5 py-0.5 rounded border align-middle text-muted-foreground bg-muted border-border">
-                      {describeRecurrence(g.recurrence) ?? "repeats"}{g.occurrenceKey ? `, ${g.occurrenceKey}` : ""}
+                      {describeRecurrence(g.recurrence) ?? t({ message: "repeats", context: "events admin, tag on a recurring event whose rule has no plain words" })}{g.occurrenceKey ? `, ${g.occurrenceKey}` : ""}
                     </span>
                   )}
                   {g.layer !== "village" && (
@@ -687,29 +703,29 @@ export default function EventsAdminPanel({ password }: { password: string }) {
                 </div>
                 <div className="text-xs text-muted-foreground mt-0.5">
                   {g.capacity === null
-                    ? `${g.goingCount} going, no limit`
-                    : `${g.goingCount} of ${g.capacity} going`}
-                  {g.spotsLeft === 0 ? " · full" : ""}
+                    ? t({ message: `${g.goingCount} going, no limit`, context: "EventsAdminPanel, how many are going when there is no limit" })
+                    : t({ message: `${g.goingCount} of ${g.capacity} going`, context: "EventsAdminPanel, how many are going out of the capacity" })}
+                  {g.spotsLeft === 0 ? ` · ${t({ message: "full", context: "EventsAdminPanel, a gathering with no spots left" })}` : ""}
                 </div>
               </div>
               <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
                 <button onClick={() => toggleRsvps(g)}
                   className="px-2.5 py-1 text-xs border border-border rounded-lg hover:bg-muted">
-                  {openRsvps === g.id ? "Hide answers" : "Answers"}
+                  {openRsvps === g.id ? t({ message: "Hide answers", context: "EventsAdminPanel, button that hides a gathering's answers" }) : t({ message: "Answers", context: "EventsAdminPanel, button that shows a gathering's answers" })}
                 </button>
                 <button onClick={() => toggleSlots(g)}
                   className="px-2.5 py-1 text-xs border border-border rounded-lg hover:bg-muted">
-                  {openSlots === g.id ? "Hide slots" : "Slots"}
+                  {openSlots === g.id ? t({ message: "Hide slots", context: "EventsAdminPanel, button that hides a gathering's slots" }) : t({ message: "Slots", context: "EventsAdminPanel, button that shows a gathering's slots" })}
                 </button>
                 {hostToolsFor(g) && (
                   <button onClick={() => setOpenRecap(openRecap === `${g.id}:${g.occurrenceKey}` ? null : `${g.id}:${g.occurrenceKey}`)}
                     className="px-2.5 py-1 text-xs border border-border rounded-lg hover:bg-muted">
-                    {openRecap === `${g.id}:${g.occurrenceKey}` ? "Hide recap" : "Recap"}
+                    {openRecap === `${g.id}:${g.occurrenceKey}` ? t({ message: "Hide recap", context: "EventsAdminPanel, button that hides a gathering's recap" }) : t({ message: "Recap", context: "EventsAdminPanel, button that shows a gathering's recap" })}
                   </button>
                 )}
                 <button onClick={() => setOpenPoll(openPoll === `${g.id}:${g.occurrenceKey}` ? null : `${g.id}:${g.occurrenceKey}`)}
                   className="px-2.5 py-1 text-xs border border-border rounded-lg hover:bg-muted">
-                  {openPoll === `${g.id}:${g.occurrenceKey}` ? "Hide time vote" : g.timePoll ? "Time vote" : "Vote on the time"}
+                  {openPoll === `${g.id}:${g.occurrenceKey}` ? t({ message: "Hide time vote", context: "EventsAdminPanel, button that hides a gathering's time vote" }) : g.timePoll ? t({ message: "Time vote", context: "EventsAdminPanel, button that shows a gathering's time vote" }) : t({ message: "Vote on the time", context: "EventsAdminPanel, button that starts a time vote on a gathering" })}
                 </button>
                 <button onClick={() => edit(g)}
                   className="inline-flex min-h-11 items-center px-3 text-xs border border-border rounded-lg hover:bg-muted"><Trans context="EventsAdminPanel, button">Edit</Trans></button>
@@ -737,7 +753,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
                       {/* A deleted member's answer still counts toward the room,
                           so it stays listed with the tombstone spelled out. */}
                       {/* A guest (5.8) shows the name they gave, marked, and never an address. */}
-                      <span>{r.name ?? (r.guest ? "a guest" : "a member who has since left")}{r.guest && r.name ? " (guest)" : ""}{r.occurrenceKey ? <span className="text-muted-foreground"> ({r.occurrenceKey})</span> : null}</span>
+                      <span>{r.name ?? (r.guest ? t({ message: "a guest", context: "events admin, RSVP list: a guest who gave no name" }) : t({ message: "a member who has since left", context: "events admin, RSVP list: the answer of a member whose account is gone" }))}{r.guest && r.name ? " " + t({ message: "(guest)", context: "events admin, RSVP list: marks a named guest" }) : ""}{r.occurrenceKey ? <span className="text-muted-foreground"> ({r.occurrenceKey})</span> : null}</span>
                       <span className="text-muted-foreground">{r.status}</span>
                     </li>
                   ))}
@@ -822,14 +838,14 @@ export default function EventsAdminPanel({ password }: { password: string }) {
             <label className="flex items-center gap-2 text-sm text-muted-foreground">
               <input type="checkbox" checked={brief.enabled}
                 onChange={(e) => saveBrief({ ...brief, enabled: e.target.checked })} disabled={briefBusy} />
-              Send the weekly brief
+              <Trans context="EventsAdminPanel, label of the weekly brief switch">Send the weekly brief</Trans>
             </label>
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-0.5" htmlFor="brief-day"><Trans context="EventsAdminPanel, label">Evening</Trans></label>
               <select id="brief-day" value={String(brief.day)} disabled={briefBusy}
                 onChange={(e) => saveBrief({ ...brief, day: Number(e.target.value) })}
                 className="text-xs border border-border rounded-lg px-2 py-1.5 bg-card">
-                {WEEKDAY_CHOICES.map((w, i) => <option key={w} value={i}>{w}</option>)}
+                {WEEKDAY_CHOICES.map((w, i) => <option key={i} value={i}>{i18n._(w)}</option>)}
               </select>
             </div>
             <div>
@@ -842,7 +858,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
             </div>
             <button onClick={previewBrief} disabled={briefBusy}
               className="px-3 py-1.5 text-xs border border-border rounded-lg hover:bg-muted disabled:opacity-50">
-              {briefBusy ? "Working..." : "Preview for me"}
+              {briefBusy ? t({ message: "Working...", context: "EventsAdminPanel, weekly brief preview button while it works" }) : t({ message: "Preview for me", context: "EventsAdminPanel, weekly brief preview button" })}
             </button>
           </div>
           <p className="text-xs text-muted-foreground mt-2"><Trans context="EventsAdminPanel, p">The preview renders this week's brief for you and sends nothing.</Trans></p>
@@ -880,7 +896,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
               <li key={m.index} className="flex flex-wrap items-center gap-2">
                 <span className="w-28 text-xs text-muted-foreground shrink-0"><Trans context="EventsAdminPanel, span">Moon {m.index} of the year</Trans></span>
                 <input
-                  aria-label={`Name of moon ${m.index} of the lunar year`}
+                  aria-label={t({ message: `Name of moon ${m.index} of the lunar year`, context: "EventsAdminPanel, aria-label of a moon name box" })}
                   value={nameDrafts[m.index] ?? m.name}
                   onChange={(e) => setNameDrafts((p) => ({ ...p, [m.index]: e.target.value }))}
                   className={`${input} ${m.isExample && nameDrafts[m.index] === undefined ? "text-muted-foreground italic" : ""}`}
@@ -930,7 +946,7 @@ export default function EventsAdminPanel({ password }: { password: string }) {
           </div>
           <button onClick={addCalendar} disabled={calBusy === "add" || !calForm.name.trim() || !calForm.url.trim()}
             className={BTN_PRIMARY}>
-            {calBusy === "add" ? "Attaching..." : "Attach calendar"}
+            {calBusy === "add" ? t({ message: "Attaching...", context: "EventsAdminPanel, attach calendar button while it works" }) : t({ message: "Attach calendar", context: "EventsAdminPanel, attach calendar button" })}
           </button>
 
           {calendars.length > 0 && (
@@ -944,17 +960,17 @@ export default function EventsAdminPanel({ password }: { password: string }) {
                       {c.colour && <span className="ml-2 inline-block h-3 w-3 rounded-full align-middle" style={{ background: c.colour }} aria-hidden="true" />}
                     </div>
                     <div className="text-xs text-muted-foreground mt-0.5">
-                      <Trans context="EventsAdminPanel, div">{c.urlHost} (ends {c.urlLast4}) · {c.importedCount} item(s)
-                      {c.lastPolledAt ? ` · fetched ${new Date(c.lastPolledAt).toLocaleString()}` : " · never fetched"}</Trans>
+                      <Trans context="EventsAdminPanel, div">{c.urlHost} (ends {c.urlLast4}) · {c.importedCount} item(s)</Trans>
+                      {" · "}{c.lastPolledAt ? <Trans context="EventsAdminPanel, when an external calendar was last fetched">fetched {new Date(c.lastPolledAt).toLocaleString()}</Trans> : <Trans context="EventsAdminPanel, an external calendar that was never fetched">never fetched</Trans>}
                     </div>
                     <div className={`text-xs mt-0.5 ${c.lastStatus === "failed" ? "text-red-700" : "text-muted-foreground"}`}>
-                      {c.lastStatus === "failed" ? `Last fetch failed: ${c.lastError ?? "unknown"}` : c.lastStatus === "ok" ? "Last fetch ok" : "Waiting for the first fetch"}
+                      {c.lastStatus === "failed" ? (c.lastError ? t({ message: `Last fetch failed: ${c.lastError}`, context: "EventsAdminPanel, status line of an external calendar whose last fetch failed, with the reason" }) : t({ message: "Last fetch failed: unknown", context: "EventsAdminPanel, status line of an external calendar whose last fetch failed, no reason given" })) : c.lastStatus === "ok" ? t({ message: "Last fetch ok", context: "EventsAdminPanel, status line of an external calendar whose last fetch worked" }) : t({ message: "Waiting for the first fetch", context: "EventsAdminPanel, status line of an external calendar not yet fetched" })}
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button onClick={() => pollCalendar(c)} disabled={calBusy === c.id}
                       className="px-2.5 py-1 text-xs border border-border rounded-lg hover:bg-muted disabled:opacity-50">
-                      {calBusy === c.id ? "Fetching..." : "Fetch now"}
+                      {calBusy === c.id ? t({ message: "Fetching...", context: "EventsAdminPanel, fetch calendar button while it works" }) : t({ message: "Fetch now", context: "EventsAdminPanel, fetch calendar button" })}
                     </button>
                     <button onClick={() => removeCalendar(c)}
                       className="px-2.5 py-1 text-xs border border-red-200 text-red-700 rounded-lg"><Trans context="EventsAdminPanel, button">Detach</Trans></button>

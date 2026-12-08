@@ -17,6 +17,9 @@ import { ADMIN_TABS, tabFromSearch } from "./adminAreas";
 import { navGroups } from "./adminNavGroups";
 import { OUTSIDE_TAB } from "./gardenOutside/outsideAddress";
 import { LEFT_ADMIN, MOVED_TABS, leftAdminTarget, settleTabAddress, settledSearch, tabLanding } from "./adminTabAliases";
+import { i18n } from "@lingui/core";
+i18n.load("en", {});
+i18n.activate("en"); // navGroups() and the admin helpers say their words through Lingui
 
 const ROOT = path.resolve(__dirname, "../../../..");
 // `outside`: a page beside Admin, drawn in its place in the garden (gardenOutside/outsideAddress.ts); anyone else is sent

@@ -77,6 +77,9 @@ export default function SetupSection({
 }) {
   const { t } = useLingui();
   const row = rows.find((r) => r.key === id);
+  const blankList = row ? row.blank.join(", ") : "";
+  const filled = row?.filled;
+  const total = row?.total;
 
   /* Counted, from data.
      THE CHECK IS THE READING'S OWN AND NOTHING ELSE MAY BORROW IT. A founder
@@ -91,12 +94,12 @@ export default function SetupSection({
         className={`flex items-center gap-1.5 text-xs font-medium shrink-0 ${measuredDone ? "text-emerald-600" : "text-muted-foreground"}`}
         title={
           row.blank.length
-            ? `Counted from what you have saved. Still empty: ${row.blank.join(", ")}.`
+            ? t({ message: `Counted from what you have saved. Still empty: ${blankList}.`, context: "setup step, hint on the count, with the empty fields" })
             : row.detail ?? t({ message: "Counted from what you have saved. Every field on this step has a value.", context: "SetupSection, title" })
         }
       >
         {measuredDone && <CheckCircle2 className="w-4 h-4" />}
-        {row.filled} of {row.total} filled in
+        <Trans context="setup step, how many fields are filled in">{filled} of {total} filled in</Trans>
       </span>
     ) : null;
 
@@ -107,7 +110,7 @@ export default function SetupSection({
     row?.state === "unknown" ? (
       <span
         className="flex items-center gap-1.5 text-xs font-medium shrink-0 text-muted-foreground"
-        title="Nothing here has been read back yet, so this screen says nothing about this step either way."
+        title={t({ message: "Nothing here has been read back yet, so this screen says nothing about this step either way.", context: "setup step, hint on a step nobody has read" })}
       >
         <Trans context="SetupSection, span"><CircleDashed className="w-3.5 h-3.5" />
         Not counted
@@ -134,7 +137,7 @@ export default function SetupSection({
           className="h-4 w-4 accent-teal-deep"
         />
         {row.declaredDone ? <PenLine className="w-3.5 h-3.5" /> : null}
-        {row.declaredDone ? "You marked this done" : "Done"}
+        {row.declaredDone ? t({ message: "You marked this done", context: "setup step, note beside a step the founder ticked" }) : t({ message: "Done", context: "setup step, tick box label on a step" })}
       </label>
     ) : null;
 

@@ -87,9 +87,15 @@ export default function AiAgentsApprovalPanel({ password }: { password: string }
       </p>
       {doc.approved ? (
         <p className="text-sm text-foreground">
-          <Trans>
-            Approved by {doc.by?.name || "a member"} on {doc.at ? new Date(doc.at).toLocaleDateString() : ""}. {doc.note}
-          </Trans>
+          {doc.by?.name ? (
+            <Trans context="AI agents approval panel, who approved and when">
+              Approved by {doc.by.name} on {doc.at ? new Date(doc.at).toLocaleDateString() : ""}. {doc.note}
+            </Trans>
+          ) : (
+            <Trans context="AI agents approval panel, approved by someone not named">
+              Approved by a member on {doc.at ? new Date(doc.at).toLocaleDateString() : ""}. {doc.note}
+            </Trans>
+          )}
         </p>
       ) : (
         <p className="text-sm text-foreground">

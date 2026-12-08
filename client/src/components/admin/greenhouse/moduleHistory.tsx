@@ -8,6 +8,8 @@
  */
 import { lifecycleWords } from "@shared/moduleSwitch";
 import { useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { EYEBROW, LINK } from "@/components/journey/look";
 
 export interface HistoryEvent {
@@ -20,9 +22,21 @@ export interface HistoryEvent {
 
 export function historySentence(e: HistoryEvent): string {
   const to = lifecycleWords(e.to).toLowerCase();
-  const reach: Record<string, string> = { preview: "in preview", members: "for members", public: "for everyone" };
-  const what = e.to === "off" ? "Turned off" : e.from === "off" ? `Turned on ${reach[e.to] ?? ""}`.trim() : `Moved to ${to}`;
-  return e.ballot ? `${what}, by the village's vote` : e.by ? `${what} by ${e.by}` : what;
+  const reach: Record<string, string> = {
+    preview: i18n._(msg({ message: "in preview", context: "module history, where a module was turned on" })),
+    members: i18n._(msg({ message: "for members", context: "module history, where a module was turned on" })),
+    public: i18n._(msg({ message: "for everyone", context: "module history, where a module was turned on" })),
+  };
+  const reachWords = reach[e.to] ?? "";
+  const what = e.to === "off"
+    ? i18n._(msg({ message: "Turned off", context: "module history, a module was turned off" }))
+    : e.from === "off"
+      ? i18n._(msg({ message: `Turned on ${reachWords}`, context: "module history, a module was turned on, with where" })).trim()
+      : i18n._(msg({ message: `Moved to ${to}`, context: "module history, a module moved to another setting" }));
+  const by = e.by;
+  return e.ballot
+    ? i18n._(msg({ message: `${what}, by the village's vote`, context: "module history, who did it: a vote" }))
+    : by ? i18n._(msg({ message: `${what} by ${by}`, context: "module history, who did it: a person" })) : what;
 }
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });

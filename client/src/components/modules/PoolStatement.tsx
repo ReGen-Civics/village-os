@@ -20,7 +20,9 @@
  */
 import { useEffect, useState } from "react";
 import InfoTip from "@/components/InfoTip";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 interface PoolModule {
   id: string;
@@ -60,13 +62,14 @@ const pct = (n: number) => `${Math.round(n * 100)}%`;
  * `accrued` are both owed; what separates them is whether there is an account
  * to settle against, which is what these two sentences say.
  */
-const WHERE_IT_GOES: Record<PoolModule["settlement"], string> = {
-  payable: "Owed to the builder",
-  accrued: "Held for the builder",
-  recycled: "Back into the pool",
+const WHERE_IT_GOES: Record<PoolModule["settlement"], MessageDescriptor> = {
+  payable: msg({ message: "Owed to the builder", context: "builders' pool table, where a module's share goes" }),
+  accrued: msg({ message: "Held for the builder", context: "builders' pool table, where a module's share goes" }),
+  recycled: msg({ message: "Back into the pool", context: "builders' pool table, where a module's share goes" }),
 };
 
 export default function PoolStatement() {
+  const { t } = useLingui();
   const [data, setData] = useState<PoolPayload | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -90,6 +93,11 @@ export default function PoolStatement() {
   if (failed || !data) return null;
 
   const used = data.modules.filter((m) => m.membersReached > 0);
+  const distributed = num(data.totals.distributed);
+  const poolTotal = num(data.totals.pool);
+  const recycled = num(data.totals.recycled);
+  const accrued = num(data.totals.accrued);
+  const addUp = num(data.totals.payable + data.totals.accrued + data.totals.recycled);
 
   return (
     <section className="mt-10 rounded-xl border border-border bg-card p-4 sm:p-6 min-w-0">
@@ -129,15 +137,15 @@ export default function PoolStatement() {
       </dl>
 
       <p className="text-sm text-foreground mt-3">
-        {num(data.totals.distributed)} of {num(data.totals.pool)} $ReGen is owed to builders outside
-        the platform, and {num(data.totals.recycled)} returns to the pool.{" "}
+        <Trans context="PoolStatement, p">{distributed} of {poolTotal} $ReGen is owed to builders outside
+        the platform, and {recycled} returns to the pool.</Trans>{" "}
         {data.totals.accrued > 0 && (
           <>
-            {num(data.totals.accrued)} of what is owed is held for a builder who has no ReGen Civics
-            account linked yet.{" "}
+            <Trans context="PoolStatement, p">{accrued} of what is owed is held for a builder who has no ReGen Civics
+            account linked yet.</Trans>{" "}
           </>
         )}
-        The two add up to {num(data.totals.payable + data.totals.accrued + data.totals.recycled)}.
+        <Trans context="PoolStatement, p">The two add up to {addUp}.</Trans>
       </p>
 
       {used.length === 0 ? (
@@ -161,7 +169,7 @@ export default function PoolStatement() {
               {used.map((m) => (
                 <tr key={m.id} className="border-b border-border/50 last:border-0">
                   <td className="py-2 pr-3 text-foreground">{m.name}</td>
-                  <td className="py-2 pr-3 text-muted-foreground">{m.builtBy ?? "The platform"}</td>
+                  <td className="py-2 pr-3 text-muted-foreground">{m.builtBy ?? t({ message: "The platform", context: "builders' pool table, who built a module when no one outside did" })}</td>
                   <td className="py-2 pr-3 text-right tabular-nums text-foreground">
                     {num(m.membersReached)}
                   </td>
@@ -170,7 +178,7 @@ export default function PoolStatement() {
                   <td
                     className={`py-2 ${m.settlement === "recycled" ? "text-notice" : "text-foreground"}`}
                   >
-                    {WHERE_IT_GOES[m.settlement]}
+                    {i18n._(WHERE_IT_GOES[m.settlement])}
                   </td>
                 </tr>
               ))}

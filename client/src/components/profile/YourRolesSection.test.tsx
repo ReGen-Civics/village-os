@@ -13,6 +13,7 @@
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { i18n } from "@lingui/core";
 
 vi.mock("wouter", () => ({
   Link: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
@@ -58,6 +59,7 @@ const app = (id: string, over: Record<string, unknown> = {}) => ({
 const hrefOf = (name: RegExp | string) => screen.getByRole("link", { name }).getAttribute("href");
 
 beforeEach(() => {
+  i18n.loadAndActivate({ locale: "en", messages: {} });
   fetchMine.mockReset();
   fetchApplications.mockReset();
 });

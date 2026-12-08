@@ -13,7 +13,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { chartAt, skyAt, zonedToUtc } from "@shared/geneKeysSky";
-import { plainReading, readRoom, type CardView, type CardsAnswer } from "@shared/sessionCard";
+import { dayMeaning, plainReading, readRoom, type CardView, type CardsAnswer } from "@shared/sessionCard";
 import type { SessionItem } from "@shared/sessions";
 import { makeView } from "@/components/sessions/__tests__/roomFixture";
 import type { RoomActions } from "@/components/sessions/useSessionRoom";
@@ -97,7 +97,14 @@ describe("pull a card", () => {
     expect(screen.getByText(CARD_WORDS.lede)).toBeTruthy();
     api.pull.mockResolvedValue(answer([cardOf()]));
     fireEvent.click(screen.getByRole("button", { name: CARD_WORDS.pull }));
-    await waitFor(() => expect(screen.getByText(`Gate ${SKY.gates.Sun.gate}.${SKY.gates.Sun.line}`)).toBeTruthy());
+    // The heading is the day's meaning; no gate or line number leads the card (the lead, 7 Dec 2026).
+    await waitFor(() => expect(screen.getByText(dayMeaning(SKY).theme)).toBeTruthy());
+    expect(screen.queryByText(`Gate ${SKY.gates.Sun.gate}.${SKY.gates.Sun.line}`)).toBeNull();
+    expect(reading.collective[0].text).toBe(dayMeaning(SKY).lead);
+    // The numbers wait in a fold, closed.
+    const fold = screen.getByText("Details: today's sky, in numbers").closest("details")!;
+    expect(fold.open).toBe(false);
+    expect(fold.textContent).toContain(`Sun in gate ${SKY.gates.Sun.gate}, line ${SKY.gates.Sun.line}`);
     expect(api.pull).toHaveBeenCalledWith(7);
     // Both skies, each labelled with its system.
     expect(screen.getAllByText("Human Design and Gene Keys").length).toBeGreaterThan(0);

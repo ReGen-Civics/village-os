@@ -121,8 +121,8 @@ export default function AgentsPanel({ password, players }: { password: string; p
   const mark = async (userId: string, isAgent: boolean) => {
     // Either way the account's tokens end, so the person is asked first.
     const ask = isAgent
-      ? `Mark ${nameOf(userId)} as an agent account? Its tokens end, and it can hold no role from now on.`
-      : `Mark ${nameOf(userId)} as a person's account again? Its agent tokens end, and it can hold roles again.`;
+      ? t({ message: `Mark ${nameOf(userId)} as an agent account? Its tokens end, and it can hold no role from now on.`, context: "agents panel, confirm before marking an account as an agent's" })
+      : t({ message: `Mark ${nameOf(userId)} as a person's account again? Its agent tokens end, and it can hold roles again.`, context: "agents panel, confirm before marking an account as a person's again" });
     if (!window.confirm(ask)) return;
     const r = await fetch(`${API_BASE}/admin/players/${encodeURIComponent(userId)}/agent`, {
       method: "PUT",
@@ -130,8 +130,8 @@ export default function AgentsPanel({ password, players }: { password: string; p
       body: JSON.stringify({ isAgent }),
     });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) return toast.error(refusal(d, "That did not save."));
-    toast.success(isAgent ? `${nameOf(userId)} is now an agent account.` : `${nameOf(userId)} is a person's account again.`);
+    if (!r.ok) return toast.error(refusal(d, t({ message: "That did not save.", context: "agents panel, toast when marking an account did not save" })));
+    toast.success(isAgent ? t({ message: `${nameOf(userId)} is now an agent account.`, context: "agents panel, toast after marking an account as an agent's" }) : t({ message: `${nameOf(userId)} is a person's account again.`, context: "agents panel, toast after marking an account as a person's again" }));
     setPick("");
     void load();
   };
@@ -145,7 +145,7 @@ export default function AgentsPanel({ password, players }: { password: string; p
         body: JSON.stringify({ document: { paths: draft } }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) return toast.error(refusal(d, "That list did not save."));
+      if (!r.ok) return toast.error(refusal(d, t({ message: "That list did not save.", context: "agents panel, toast when the path list did not save" })));
       toast.success(t({ message: "Saved the agent paths.", context: "AgentsPanel, toast" }));
       void load();
     } finally {
@@ -216,7 +216,7 @@ export default function AgentsPanel({ password, players }: { password: string; p
         ))}
         <div className="flex flex-wrap items-end gap-2 pt-2">
           <label className="w-full text-sm text-foreground sm:w-auto">
-            Account
+            <Trans context="agents panel, label above the account picker">Account</Trans>
             <select aria-label={t({ message: "Account to mark as an agent's", context: "AgentsPanel, aria-label" })} className={field} value={pick} onChange={(e) => setPick(e.target.value)}>
               <option value="" />
               {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -263,7 +263,7 @@ export default function AgentsPanel({ password, players }: { password: string; p
           </Trans></button>
           <button type="button" className={button} aria-expanded={pasteOpen} onClick={() => setPasteOpen((o) => !o)}><Trans context="agent paths">Paste a list</Trans></button>
           <button type="button" className={button} onClick={() => resetDraft(paths.shipped.paths)}><Trans context="AgentsPanel, button">Back to the shipped list</Trans></button>
-          <button type="button" className={primary} disabled={saving} onClick={() => void save()}>{saving ? "Saving" : "Save"}</button>
+          <button type="button" className={primary} disabled={saving} onClick={() => void save()}>{saving ? t({ message: "Saving", context: "agents panel, path list save button while it works" }) : t({ message: "Save", context: "agents panel, path list save button" })}</button>
         </div>
         {pasteOpen && (
           <div className="space-y-2 rounded-lg border border-border p-3">

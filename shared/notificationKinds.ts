@@ -315,6 +315,12 @@ export const NOTIFICATION_KINDS: Record<string, NotificationKind> = {
     group: "decisions",
     celebrate: false,
   },
+  // A role proposal sent to the roles a village names to advise (shared/proposalAskedRoles.ts): bell only,
+  // like the consent ask. It never waits on the adviser: advice never counts toward consent.
+  role_proposal_advice_ask: {
+    group: "decisions",
+    celebrate: false,
+  },
   // A circle asked to consent between meetings (shared/circleConsent.ts):
   // emailed at once, because silence counts only when the email was accepted.
   consent_ask: {

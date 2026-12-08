@@ -50,6 +50,9 @@ import ProtocolsEditor from "@/components/admin/ProtocolsEditor";
 import HiddenMapConfigPanel from "@/components/admin/HiddenMapConfigPanel";
 import SaveBar, { saveEach, type SaveResult } from "@/components/SaveBar";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg, plural } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
+import type { MessageDescriptor } from "@lingui/core";
 
 /** A variable row as GET /api/admin/variables sends it. */
 interface Dial {
@@ -119,12 +122,12 @@ const CONFIG_PANELS: Record<string, (p: { password: string }) => ReactElement> =
  * when is not a control to duplicate: it is shown once, in one place, and this
  * says where.
  */
-const ELSEWHERE: Record<string, { tab: string; what: string }> = {
-  exchange: { tab: "exchange-admin", what: "Selling tokens for fiat is opened on the Exchange screen, behind the caution card the server version-stamps." },
-  library: { tab: "library-admin", what: "Selling library credits for fiat is opened on the Library screen, behind its own caution card." },
-  events: { tab: "events-admin", what: "The weekly brief that goes out with the calendar is set on the Calendar screen." },
-  health: { tab: "health-admin", what: "The floors each vital sign is measured against are set on the Village Health screen." },
-  map: { tab: "circles-map", what: "How this village says power is held is declared on the living map itself." },
+const ELSEWHERE: Record<string, { tab: string; what: MessageDescriptor }> = {
+  exchange: { tab: "exchange-admin", what: msg({ message: "Selling tokens for fiat is opened on the Exchange screen, behind the caution card the server version-stamps.", context: "module settings, where a setting lives elsewhere: exchange" }) },
+  library: { tab: "library-admin", what: msg({ message: "Selling library credits for fiat is opened on the Library screen, behind its own caution card.", context: "module settings, where a setting lives elsewhere: library" }) },
+  events: { tab: "events-admin", what: msg({ message: "The weekly brief that goes out with the calendar is set on the Calendar screen.", context: "module settings, where a setting lives elsewhere: events" }) },
+  health: { tab: "health-admin", what: msg({ message: "The floors each vital sign is measured against are set on the Village Health screen.", context: "module settings, where a setting lives elsewhere: health" }) },
+  map: { tab: "circles-map", what: msg({ message: "How this village says power is held is declared on the living map itself.", context: "module settings, where a setting lives elsewhere: map" }) },
 };
 
 /**
@@ -133,13 +136,7 @@ const ELSEWHERE: Record<string, { tab: string; what: string }> = {
  * moment it is made. No confirmation step: the sentence is the warning.
  * Rye, 2026-10-09, on the email record: "show it and put a dial".
  */
-const ECHO: Record<string, (value: string) => string> = {
-  "comms.retention_months": (value) => {
-    const n = Math.trunc(Number(value));
-    if (!Number.isFinite(n) || n < 1) return "";
-    return `Each email is kept ${n} month${n === 1 ? "" : "s"} with its words, except essential mail, which keeps none, and whoever runs the village's email can read them.`;
-  },
-};
+const ECHO_KEYS = new Set(["comms.retention_months"]);
 
 const inputCls =
   "border border-gray-200 rounded-lg px-3 py-2 text-sm min-h-[44px] focus:outline-none focus:ring-2 focus:ring-teal-deep";
@@ -176,6 +173,13 @@ export default function ModuleSettingsSection({
   onFocused?: () => void;
 }) {
   const { t } = useLingui();
+  /** The sentence a dial says back, for a dial whose number IS the exposure (see ECHO_KEYS). */
+  const echoFor = (key: string, value: string): string => {
+    if (key !== "comms.retention_months") return "";
+    const n = Math.trunc(Number(value));
+    if (!Number.isFinite(n) || n < 1) return "";
+    return t({ message: `Each email is kept ${plural(n, { one: "# month", other: "# months" })} with its words, except essential mail, which keeps none, and whoever runs the village's email can read them.`, context: "module settings, the sentence under the email retention dial" });
+  };
   const [dials, setDials] = useState<Dial[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -265,7 +269,7 @@ export default function ModuleSettingsSection({
       const d = await res.json().catch(() => ({}));
       markPropose(dial.key, res.ok ? null : d);
       if (!res.ok) {
-        const sentence = refusal(d, "That value was refused");
+        const sentence = refusal(d, t({ message: "That value was refused", context: "module settings, fallback when the server gives no reason" }));
         setRefused((r) => ({ ...r, [dial.key]: sentence }));
         toast.error(sentence);
         return;
@@ -281,7 +285,7 @@ export default function ModuleSettingsSection({
       window.dispatchEvent(new Event("module:saved"));
       await load();
     } catch {
-      const sentence = "That did not reach the server, so nothing was saved.";
+      const sentence = t({ message: "That did not reach the server, so nothing was saved.", context: "module settings, a save that never arrived" });
       setRefused((r) => ({ ...r, [dial.key]: sentence }));
       toast.error(sentence);
     } finally {
@@ -313,7 +317,7 @@ export default function ModuleSettingsSection({
           setRefused((r) => { const n = { ...r }; delete n[v.key]; return n; });
           return null;
         }
-        const sentence = refusal(d, "That value was refused");
+        const sentence = refusal(d, t({ message: "That value was refused", context: "module settings, fallback when the server gives no reason" }));
         setRefused((r) => ({ ...r, [v.key]: sentence }));
         return sentence;
       },
@@ -461,13 +465,13 @@ export default function ModuleSettingsSection({
                       )}
                       {others.length > 0 && (
                         <p className="text-xs text-gray-600 mt-0.5">
-                          Shared with {others.map((id) => moduleNames[id] ?? id).join(", ")}. Changing it here changes it there.
+                          <Trans context="module settings, a dial shared with other modules">Shared with {others.map((id) => moduleNames[id] ?? id).join(", ")}. Changing it here changes it there.</Trans>
                         </p>
                       )}
                       {v.applyTiming === "cycle-close" && (
                         <p className="text-xs text-gray-600 mt-0.5"><Trans context="ModuleSettingsSection, p">A change here takes effect at the next cycle close.</Trans></p>
                       )}
-                      {ECHO[v.key] && <p className="text-xs text-gray-700 mt-1" aria-live="polite">{ECHO[v.key](draft)}</p>}
+                      {ECHO_KEYS.has(v.key) && <p className="text-xs text-gray-700 mt-1" aria-live="polite">{echoFor(v.key, draft)}</p>}
                     </div>
                     {v.movedToSecret ? (
                       <p className="text-xs text-gray-700 max-w-[260px]">
@@ -485,8 +489,8 @@ export default function ModuleSettingsSection({
                         onChange={(e) => setDrafts((d) => ({ ...d, [v.key]: e.target.value }))}
                         className={`${inputCls} bg-white`}
                       >
-                        <option value="true">on</option>
-                        <option value="false">off</option>
+                        <option value="true">{t({ message: "on", context: "module settings, yes/no dial choice" })}</option>
+                        <option value="false">{t({ message: "off", context: "module settings, yes/no dial choice" })}</option>
                       </select>
                     ) : v.type === "choice" ? (
                       <select
@@ -537,14 +541,14 @@ export default function ModuleSettingsSection({
                         disabled={saving === v.key}
                         className={saveCls}
                       >
-                        {saving === v.key ? "Saving…" : "This is right"}
+                        {saving === v.key ? t({ message: "Saving…", context: "module settings, confirm button while saving" }) : t({ message: "This is right", context: "module settings, confirm a dial's shown value" })}
                       </button>
                     )}
                     {!v.isDefault && (
                       <button
                         type="button"
                         onClick={() => save(v, v.default)}
-                        title={`Back to the platform default (${v.default})`}
+                        title={t({ message: `Back to the platform default (${v.default})`, context: "module settings, reset button tooltip" })}
                         className={resetCls}
                       >
                         <Trans context="ModuleSettingsSection, button">Reset
@@ -585,7 +589,7 @@ export default function ModuleSettingsSection({
 
           {elsewhere && (
             <p className="text-xs text-gray-600 mt-4">
-              {elsewhere.what}{" "}
+              {i18n._(elsewhere.what)}{" "}
               <a href={`/admin?tab=${elsewhere.tab}`} className="text-teal-deep underline">
                 <Trans context="ModuleSettingsSection, a">Open it
               </Trans></a>

@@ -25,11 +25,11 @@ export default function SeasonPlanWindowFields({ value, onChange }: { value: Pla
       </Trans></p>
       <div className="grid grid-cols-2 gap-2">
         <label className="text-xs text-stone-700">
-          Opens
+          <Trans context="season plans window, date field">Opens</Trans>
           <input type="date" value={opensOn} onChange={(e) => set({ opensOn: e.target.value })} className="mt-1 w-full rounded-lg border border-stone-200 px-2 py-2 text-sm" />
         </label>
         <label className="text-xs text-stone-700">
-          Last day
+          <Trans context="season plans window, date field">Last day</Trans>
           <input type="date" value={closesOn} onChange={(e) => set({ closesOn: e.target.value })} className="mt-1 w-full rounded-lg border border-stone-200 px-2 py-2 text-sm" />
         </label>
       </div>

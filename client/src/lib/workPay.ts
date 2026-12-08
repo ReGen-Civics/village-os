@@ -21,6 +21,7 @@
  *
  * Pure apart from `useDisplayRates`, which reads the day's rates once per page.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { useEffect, useState } from "react";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -121,7 +122,7 @@ export function valueWords(
 /** A token amount as a member reads it: whole numbers plain, fractions to the token's own places. */
 function amountWords(amount: number): string {
   const rounded = Math.round(amount * 100) / 100;
-  return Number.isInteger(rounded) ? rounded.toLocaleString("en") : rounded.toLocaleString("en", { maximumFractionDigits: 2 });
+  return Number.isInteger(rounded) ? rounded.toLocaleString(displayLocale("en")) : rounded.toLocaleString(displayLocale("en"), { maximumFractionDigits: 2 });
 }
 
 /** "40 Village Credits". */

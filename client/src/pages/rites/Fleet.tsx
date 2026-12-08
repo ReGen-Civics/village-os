@@ -8,6 +8,7 @@
  * A module that is off or refuses simply leaves its part out. Nothing here
  * names a place where anything was planted.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { Trans } from "@lingui/react/macro";
@@ -176,7 +177,7 @@ export default function Fleet() {
                     <div className="top">
                       <div>
                         <p style={{ fontFamily: "var(--font-display)", fontSize: 21, lineHeight: 1.1 }}>{g.title}</p>
-                        <p className="small muted">{new Date(g.start).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}</p>
+                        <p className="small muted">{new Date(g.start).toLocaleDateString(displayLocale("en-GB"), { day: "numeric", month: "long" })}</p>
                       </div>
                       <Chip place="gathering" places={data.places} />
                     </div>
@@ -225,7 +226,7 @@ export default function Fleet() {
                   {data.voice ? (
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 12 }}>
                       <span className="small">
-                        {data.voice.name}: <b>{Math.round(data.voice.n).toLocaleString("en-US")}</b>
+                        {data.voice.name}: <b>{Math.round(data.voice.n).toLocaleString(displayLocale("en-US"))}</b>
                       </span>
                       <Link className="btn gold small" href="/governance">
                         <Trans context="rites">Vote</Trans>

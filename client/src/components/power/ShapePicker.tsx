@@ -63,8 +63,8 @@ export default function ShapePicker({
     })
       .then(async (r) => {
         const d = await r.json();
-        if (!r.ok) throw new Error(d.error ?? "Could not save");
-        setStatus("Declared. The map now draws it.");
+        if (!r.ok) throw new Error(d.error ?? t({ message: "Could not save", context: "shape picker, error when declaring the shape failed" }));
+        setStatus(t({ message: "Declared. The map now draws it.", context: "shape picker, status after the shape was declared" }));
         onSaved(d.power);
       })
       .catch((e) => setStatus(e.message))
@@ -109,10 +109,12 @@ export default function ShapePicker({
             disabled={busy}
             className="text-xs bg-teal-deep text-white rounded-lg px-3 py-1.5 font-medium disabled:opacity-40"
           >
-            {busy ? "…" : "Declare this shape"}
+            {busy ? "…" : t({ message: "Declare this shape", context: "shape picker, button that declares the shape" })}
           </button>
           <button type="button" onClick={() => onPreview(null)} className="text-xs text-muted-foreground">
-            <Trans context="ShapePicker, button">Back to {saved ? "the declared shape" : "circles"}</Trans>
+            {saved
+              ? <Trans context="ShapePicker, button that drops the preview and goes back to the declared shape">Back to the declared shape</Trans>
+              : <Trans context="ShapePicker, button that drops the preview and goes back to the circles">Back to circles</Trans>}
           </button>
         </div>
       )}

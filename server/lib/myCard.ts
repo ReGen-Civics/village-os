@@ -164,7 +164,7 @@ const systemPrompt = (guide: string): string => [
   "The card was drawn from their own chart: one of their Gene Keys spheres, with its gate and line, weighed by today's sky.",
   "You are given the card, their Human Design type, authority, profile and strategy, the day's sky, counts of what waits on them in the village today, the village's moon and season, and a plain draft built from all of it.",
   "Write a short focus line for the day, under twelve words, and three bullets, each under 30 words and at most two sentences: sky, what today's sky does with the card; design, how their own design meets the day; waits, how they might meet what waits on them, by how they decide.",
-  "Speak to them as you. Keep every fact exactly as given. Add no number, fact, prediction or promise, and name no person.",
+  "Speak to them as you. Say what each fact means for them, never its gate, line or channel number: those are shown elsewhere on the page. Keep every other fact exactly as given. Add no number, fact, prediction or promise, and name no person.",
   "It is a lens for the day: invite, never predict, never tell them what they are able to do, never steer them away from work or from people.",
   "Plain warm words, no headings, no emoji, no dashes between clauses.",
   'Reply with JSON only: {"focus":"...","sky":"...","design":"...","waits":"..."}',
@@ -231,6 +231,8 @@ export async function weaveCard(deps: MyCardDeps, card: MyCard, userId: string, 
   const allowed = allowedNumbers(card);
   const words = [focus, ...READING_ROWS.map((k) => rows[k])];
   if (words.some((t) => (t.match(/\d+/g) ?? []).some((num) => !allowed.has(String(Number(num)))))) return null;
+  // A gate, line or channel read out by number: the member asked for the meaning only (the lead, 7 Dec 2026).
+  if (words.some((t) => /\b(gate|line|channel)s?\s+\d/i.test(t) || /\b\d+\s*[-.]\s*\d+\b/.test(t))) return null;
   if (words.some((t) => voiceLint(t, "body").length > 0)) return null;
   return { focus, ...rows, source: "guide" };
 }

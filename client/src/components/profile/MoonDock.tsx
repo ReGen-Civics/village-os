@@ -265,7 +265,7 @@ export default function MoonDock() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        aria-label={`${name}. ${open ? "Hide" : "Show"} this moon's calendar.`}
+        aria-label={open ? t({ message: `${name}. Hide this moon's calendar.`, context: "moon dock, button label when the calendar is open" }) : t({ message: `${name}. Show this moon's calendar.`, context: "moon dock, button label when the calendar is closed" })}
         // The breath, and the still version for anyone who asked for one.
         animate={reduced ? undefined : { scale: [1, 1.045, 1] }}
         transition={reduced ? undefined : { duration: 20, repeat: Infinity, ease: "easeInOut" }}

@@ -42,30 +42,34 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Hand } from "lucide-react";
 import { authToken, type ProgressionCapability } from "@/lib/gameApi";
 import { NOTE_IS_PUBLIC } from "@shared/powerHands";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+// A value import of the runtime: the build compiles the English of a file that imports it.
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import GrowingTextField from "@/components/form/GrowingTextField";
 
 export type RowHand = NonNullable<ProgressionCapability["hand"]>;
 
 const headers = (): Record<string, string> => {
-  const t = authToken();
-  return t ? { Authorization: `Bearer ${t}` } : {};
+  const token = authToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
 /**
  * Where a hand that is up stands, keyed by the status union, so a status the
  * server adds is a compile error here and never an empty line on the profile.
  */
-const STANDING: Record<RowHand["status"], string> = {
-  new: "Your hand is up",
-  reviewing: "Your hand is up, and somebody is reading it",
-  "in-conversation": "Your hand is up, and somebody is talking with you about it",
+const STANDING: Record<RowHand["status"], MessageDescriptor> = {
+  new: msg({ message: "Your hand is up", context: "power card, where a raised hand stands" }),
+  reviewing: msg({ message: "Your hand is up, and somebody is reading it", context: "power card, where a raised hand stands" }),
+  "in-conversation": msg({ message: "Your hand is up, and somebody is talking with you about it", context: "power card, where a raised hand stands" }),
 };
 
 /** The server's latest word on a row's hand, kept against the payload row it answered. */
 const answered = new WeakMap<ProgressionCapability, RowHand>();
 
 export default function PowerHand({ row }: { row: ProgressionCapability }) {
+  const { t } = useLingui();
   const [hand, setHand] = useState<RowHand | null>(answered.get(row) ?? row.hand ?? null);
   const [raising, setRaising] = useState(false);
   const [note, setNote] = useState("");
@@ -111,8 +115,8 @@ export default function PowerHand({ row }: { row: ProgressionCapability }) {
         setNote("");
         setFocusTo("hand");
       }
-      if (!r.ok) throw new Error(d?.message ?? d?.error ?? "Could not raise your hand");
-      setSaid("Hand raised. The founding team will be in touch.");
+      if (!r.ok) throw new Error(d?.message ?? d?.error ?? t({ message: "Could not raise your hand", context: "power card, raising a hand failed" }));
+      setSaid(t({ message: "Hand raised. The founding team will be in touch.", context: "power card, a hand was raised" }));
     } catch (e) {
       setSaid(e instanceof Error ? e.message : String(e));
     } finally {
@@ -125,7 +129,7 @@ export default function PowerHand({ row }: { row: ProgressionCapability }) {
       {hand ? (
         <span ref={handRef} tabIndex={-1} className="inline-flex items-center gap-1 text-xs font-semibold text-notice outline-none">
           <Hand className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          {STANDING[hand.status]}
+          {i18n._(STANDING[hand.status])}
         </span>
       ) : !row.recommended ? null : raising ? (
         <span className="mt-2 flex flex-col gap-2">
@@ -153,7 +157,7 @@ export default function PowerHand({ row }: { row: ProgressionCapability }) {
               type="button"
               onClick={() => void raise()}
               aria-disabled={busy}
-              aria-label={`Raise my hand for ${row.label}`}
+              aria-label={t({ message: `Raise my hand for ${row.label}`, context: "power card, raise-hand button" })}
               className="min-h-11 rounded-lg border border-notice/40 bg-notice/15 px-4 text-sm font-semibold text-notice aria-disabled:opacity-60"
             >
               <Trans context="PowerHand, button">Raise my hand
@@ -178,7 +182,7 @@ export default function PowerHand({ row }: { row: ProgressionCapability }) {
             setSaid("");
             setRaising(true);
           }}
-          aria-label={`Raise my hand for ${row.label}`}
+          aria-label={t({ message: `Raise my hand for ${row.label}`, context: "power card, raise-hand button" })}
           className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-foreground hover:bg-muted"
         >
           <Trans context="PowerHand, button"><Hand className="h-4 w-4 shrink-0" aria-hidden="true" />

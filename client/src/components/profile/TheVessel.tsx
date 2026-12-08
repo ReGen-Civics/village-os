@@ -42,9 +42,12 @@ import { gameFetch, type GameMe, type GameStagePublic } from "@/lib/gameApi";
 import { announceProfileChange } from "@/lib/profileRefresh";
 import { Trans, useLingui } from "@lingui/react/macro";
 import MicInput from "@/components/form/MicInput";
+// A value import of the runtime: the build compiles the English of a file that imports it.
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 
 /** "2 times" / "1 time", so a multiplier of one does not read as "1 times". */
-const times = (n: number): string => `${n} time${n === 1 ? "" : "s"}`;
+const times = (n: number): string => i18n._(msg({ message: plural(n, { one: "# time", other: "# times" }), context: "the vessel, how many times a multiplier counts" }));
 
 export default function TheVessel({
   gratitude,
@@ -157,13 +160,13 @@ export default function TheVessel({
          * was passed. Replacing any of those with a house message would tell a
          * member something less true than what the server already said.
          */
-        setSaid({ tone: "no", text: String(body?.message ?? body?.error ?? "That did not go through.") });
+        setSaid({ tone: "no", text: String(body?.message ?? body?.error ?? t({ message: "That did not go through.", context: "the vessel, giving was refused with no reason" })) });
         return;
       }
       setHandle("");
       setAmount("");
       setMessage("");
-      setSaid({ tone: "ok", text: `Sent. ${tokenName} is on its way.` });
+      setSaid({ tone: "ok", text: t({ message: `Sent. ${tokenName} is on its way.`, context: "the vessel, giving worked" }) });
       /*
        * TELL THE WHOLE PAGE, not just the parent. ProfileSheet's "you have not
        * thanked anyone yet this season" and ProfileJourney's Recognition Flows
@@ -175,7 +178,7 @@ export default function TheVessel({
       announceProfileChange();
       onGiven?.();
     } catch {
-      setSaid({ tone: "no", text: "Could not reach the village. Try again." });
+      setSaid({ tone: "no", text: t({ message: "Could not reach the village. Try again.", context: "the vessel, giving failed to connect" }) });
     } finally {
       setSending(false);
     }
@@ -333,9 +336,9 @@ export default function TheVessel({
           className="mt-3 min-h-11 rounded-lg border border-notice/70 bg-teal-deep px-5 py-2 font-medium text-white disabled:opacity-50"
         >
           {sending
-            ? "Sending…"
+            ? t({ message: "Sending…", context: "the vessel, give button while sending" })
             : remaining > 0
-              ? "Give"
+              ? t({ message: "Give", context: "the vessel, give button" })
               : /*
                  * SPENT IT, OR NEVER HAD IT. Two different sentences, because
                  * a village can set a rung's multiplier to 0 (a documented,
@@ -344,8 +347,8 @@ export default function TheVessel({
                  * spending they never did.
                  */
                 total > 0
-                ? "Nothing left to give this moon"
-                : "This rung has no sending allowance yet"}
+                ? t({ message: "Nothing left to give this moon", context: "the vessel, give button when the allowance is spent" })
+                : t({ message: "This rung has no sending allowance yet", context: "the vessel, give button when the rung has no allowance" })}
         </button>
         {/*
           THE LIVE REGION IS ALWAYS MOUNTED, AND THAT IS THE WHOLE POINT.

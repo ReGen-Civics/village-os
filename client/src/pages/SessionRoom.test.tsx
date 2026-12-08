@@ -160,8 +160,11 @@ describe("the open room", () => {
     room = makeView({ me: { userId: 1, joined: true, facilitates: true, secretary: false, admin: false } });
     render(<SessionRoom />);
     const bar = await screen.findByRole("region", { name: ROOM_COPY.youFacilitate });
-    // One Begin on the page, in the bar, and no Next stage beside it until the clock runs.
-    expect(screen.getAllByRole("button", { name: ROOM_COPY.beginSession })).toHaveLength(1);
+    // One Begin in the bar, and no Next stage beside it until the clock runs. The
+    // next step bar held at the foot of the screen offers the same Begin (7 Dec 2026).
+    expect(within(bar).getAllByRole("button", { name: ROOM_COPY.beginSession })).toHaveLength(1);
+    const step = screen.getByRole("region", { name: ROOM_COPY.nextStepLabel });
+    expect(within(step).getByRole("button", { name: ROOM_COPY.beginSession })).toBeInTheDocument();
     expect(within(bar).queryByRole("button", { name: new RegExp(`^${ROOM_COPY.nextStage}`) })).not.toBeInTheDocument();
     fireEvent.click(within(bar).getByRole("button", { name: ROOM_COPY.beginSession }));
     await waitFor(() => expect(posted("/act")[0]?.body).toEqual({ action: { type: "start" } }));

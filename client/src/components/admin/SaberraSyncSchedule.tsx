@@ -27,6 +27,8 @@ import { toast } from "sonner";
 import { MODULES_BY_ID, SABERRA_POLL_SCHEDULES, saberraPollSchedule, type SaberraPollSchedule } from "@shared/modules";
 import type { SyncFailureWhy, SyncKind, SyncRun, SyncRunsAnswer } from "@shared/saberraSyncLog";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 
 const MODULE_ID = "saberra";
@@ -37,39 +39,45 @@ const btnCls =
   "min-h-[44px] px-3 text-sm rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-deep disabled:opacity-40";
 
 /** How each schedule is offered. */
-export const SCHEDULE_WORDS: Record<SaberraPollSchedule, string> = {
-  off: "Off",
-  daily: "Daily",
-  "every-6-hours": "Every 6 hours",
+export const SCHEDULE_WORDS: Record<SaberraPollSchedule, MessageDescriptor> = {
+  off: msg({ message: "Off", context: "sera sync, schedule choice" }),
+  daily: msg({ message: "Daily", context: "sera sync, schedule choice" }),
+  "every-6-hours": msg({ message: "Every 6 hours", context: "sera sync, schedule choice" }),
 };
 
 /** How a kind is named on this screen, as the server's `KIND_LABEL` names it. */
-const KIND_WORDS: Record<SyncKind, string> = {
-  circle: "circle",
-  role: "role",
-  roleAssignment: "role assignment",
-  tension: "tension",
-  risk: "risk",
+const KIND_WORDS: Record<SyncKind, MessageDescriptor> = {
+  circle: msg({ message: "circle", context: "sera sync, kind of record" }),
+  role: msg({ message: "role", context: "sera sync, kind of record" }),
+  roleAssignment: msg({ message: "role assignment", context: "sera sync, kind of record" }),
+  tension: msg({ message: "tension", context: "sera sync, kind of record" }),
+  risk: msg({ message: "risk", context: "sera sync, kind of record" }),
 };
+
+const kindName = (k: SyncKind): string => (KIND_WORDS[k] ? i18n._(KIND_WORDS[k]) : k);
 
 /** How a call failed, as `server/lib/saberraClient.ts` names it. */
-export const WHY_WORDS: Record<SyncFailureWhy, string> = {
-  "no-session": "no session was open",
-  refused: "the call did not go through",
-  unreadable: "the reply could not be read",
-  "vendor-error": "the service said no",
+export const WHY_WORDS: Record<SyncFailureWhy, MessageDescriptor> = {
+  "no-session": msg({ message: "no session was open", context: "sera sync, why a call failed" }),
+  refused: msg({ message: "the call did not go through", context: "sera sync, why a call failed" }),
+  unreadable: msg({ message: "the reply could not be read", context: "sera sync, why a call failed" }),
+  "vendor-error": msg({ message: "the service said no", context: "sera sync, why a call failed" }),
 };
 
-const OUTCOME_WORDS: Record<SyncRun["outcome"], string> = {
-  landed: "Sent to the review queue",
-  "no-change": "No changes",
-  failed: "Failed",
-  "not-run": "Not run",
+/** Why a call failed, in words; an unknown reason reads as a plain failure. */
+export const whyWords = (why: string): string =>
+  WHY_WORDS[why as SyncFailureWhy] ? i18n._(WHY_WORDS[why as SyncFailureWhy]) : i18n._(msg({ message: "it failed", context: "sera sync, a failure with no known reason" }));
+
+const OUTCOME_WORDS: Record<SyncRun["outcome"], MessageDescriptor> = {
+  landed: msg({ message: "Sent to the review queue", context: "sera sync, outcome of a run" }),
+  "no-change": msg({ message: "No changes", context: "sera sync, outcome of a run" }),
+  failed: msg({ message: "Failed", context: "sera sync, outcome of a run" }),
+  "not-run": msg({ message: "Not run", context: "sera sync, outcome of a run" }),
 };
 
-const TRIGGER_WORDS: Record<SyncRun["trigger"], string> = {
-  scheduled: "Scheduled",
-  "by-hand": "By hand",
+const TRIGGER_WORDS: Record<SyncRun["trigger"], MessageDescriptor> = {
+  scheduled: msg({ message: "Scheduled", context: "sera sync, what started a run" }),
+  "by-hand": msg({ message: "By hand", context: "sera sync, what started a run" }),
 };
 
 const OUTCOME_TONE: Record<SyncRun["outcome"], string> = {
@@ -82,7 +90,7 @@ const OUTCOME_TONE: Record<SyncRun["outcome"], string> = {
 /** "1 record", "3 records". */
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-const kindList = (kinds: SyncKind[]) => kinds.map((k) => KIND_WORDS[k] ?? k).join(", ");
+const kindList = (kinds: SyncKind[]) => kinds.map((k) => kindName(k)).join(", ");
 
 /** "Wed, Oct 15, 6:00 PM CST" in the village's zone, or the browser's when the zone will not format. */
 export function villageTime(iso: string, timeZone: string): string {
@@ -103,7 +111,7 @@ export function villageTime(iso: string, timeZone: string): string {
 }
 
 /** "twice", "four times". */
-const times = (factor: number) => (factor === 2 ? "twice" : factor === 4 ? "four times" : `${factor} times`);
+const times = (factor: number) => (factor === 2 ? i18n._(msg({ message: "twice", context: "sera sync, how many times as long" })) : factor === 4 ? i18n._(msg({ message: "four times", context: "sera sync, how many times as long" })) : i18n._(msg({ message: `${factor} times`, context: "sera sync, how many times as long" })));
 
 /** The schedule select and its save, beside the button. */
 export function ScheduleControl({
@@ -115,6 +123,7 @@ export function ScheduleControl({
   save: (patch: Record<string, unknown>) => Promise<boolean>;
   onSaved: () => void;
 }) {
+  const { t } = useLingui();
   const stored = saberraPollSchedule(config);
   // What a founder picked, or null for "show what is stored": derived, never
   // copied in by an effect, for the reason the address fields give.
@@ -125,7 +134,7 @@ export function ScheduleControl({
 
   const onSave = async () => {
     if (draft === null || draft === stored) {
-      setProblem("The schedule has not changed, so there is nothing to save.");
+      setProblem(t({ message: "The schedule has not changed, so there is nothing to save.", context: "sera sync, refusal when nothing changed" }));
       return;
     }
     // The merged result is what the server validates, so the browser does too.
@@ -139,11 +148,12 @@ export function ScheduleControl({
     try {
       if (await save({ pollSchedule: draft })) {
         setDraft(null);
-        toast.success(draft === "off" ? "Saved. Syncs run only when somebody presses Sync now" : `Saved. The module syncs ${SCHEDULE_WORDS[draft].toLowerCase()}`);
+        const how = i18n._(SCHEDULE_WORDS[draft]).toLowerCase();
+        toast.success(draft === "off" ? t({ message: "Saved. Syncs run only when somebody presses Sync now", context: "sera sync, toast after saving the schedule off" }) : t({ message: `Saved. The module syncs ${how}`, context: "sera sync, toast after saving a schedule" }));
         onSaved();
       }
     } catch {
-      setProblem("That did not reach the server, so nothing was saved.");
+      setProblem(t({ message: "That did not reach the server, so nothing was saved.", context: "sera sync, refusal when the save did not reach the server" }));
     } finally {
       setSaving(false);
     }
@@ -153,7 +163,7 @@ export function ScheduleControl({
     <div>
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-xs text-gray-600">
-          Sync by itself
+          <Trans context="sera sync, schedule field">Sync by itself</Trans>
           <select
             value={value}
             onChange={(e) => setDraft(e.target.value as SaberraPollSchedule)}
@@ -162,13 +172,13 @@ export function ScheduleControl({
           >
             {SABERRA_POLL_SCHEDULES.map((s) => (
               <option key={s} value={s}>
-                {SCHEDULE_WORDS[s]}
+                {i18n._(SCHEDULE_WORDS[s])}
               </option>
             ))}
           </select>
         </label>
         <button type="button" className={btnCls} disabled={saving || draft === null} onClick={onSave}>
-          {saving ? "Saving…" : "Save schedule"}
+          {saving ? t({ message: "Saving…", context: "sera sync, save button while saving" }) : t({ message: "Save schedule", context: "sera sync, save button" })}
         </button>
       </div>
       {problem && (
@@ -195,14 +205,15 @@ function readAnswer(d: unknown): SyncRunsAnswer | null {
 
 /** When the schedule next calls the service, or why it will not. */
 function nextLine(a: SyncRunsAnswer, now: number): string {
-  if (a.schedule === "off") return "Off. A sync runs only when somebody presses Sync now.";
-  if (!a.schedulerOn) return "This server runs no background work, so no scheduled sync will run here. Sync now still works.";
-  if (a.blocked === "no-address") return "Waiting for a service address. The schedule calls the service once one is saved above.";
-  if (a.blocked) return "Waiting for a key this server can use. The schedule calls the service once one is set in Integrations.";
-  if (!a.nextAt) return "The next scheduled sync could not be worked out.";
+  if (a.schedule === "off") return i18n._(msg({ message: "Off. A sync runs only when somebody presses Sync now.", context: "sera sync, next sync line, schedule off" }));
+  if (!a.schedulerOn) return i18n._(msg({ message: "This server runs no background work, so no scheduled sync will run here. Sync now still works.", context: "sera sync, next sync line, no scheduler" }));
+  if (a.blocked === "no-address") return i18n._(msg({ message: "Waiting for a service address. The schedule calls the service once one is saved above.", context: "sera sync, next sync line, no address" }));
+  if (a.blocked) return i18n._(msg({ message: "Waiting for a key this server can use. The schedule calls the service once one is set in Integrations.", context: "sera sync, next sync line, no key" }));
+  if (!a.nextAt) return i18n._(msg({ message: "The next scheduled sync could not be worked out.", context: "sera sync, next sync line, unknown" }));
   const at = Date.parse(a.nextAt);
-  if (!Number.isFinite(at) || at - now <= 5 * 60 * 1000) return "Next scheduled sync: due now, at the server's next check, within five minutes.";
-  return `Next scheduled sync: ${villageTime(a.nextAt, a.timezone)}.`;
+  if (!Number.isFinite(at) || at - now <= 5 * 60 * 1000) return i18n._(msg({ message: "Next scheduled sync: due now, at the server's next check, within five minutes.", context: "sera sync, next sync line, due now" }));
+  const when = villageTime(a.nextAt, a.timezone);
+  return i18n._(msg({ message: `Next scheduled sync: ${when}.`, context: "sera sync, next sync line, with the time" }));
 }
 
 /**
@@ -225,37 +236,64 @@ function runLines(r: SyncRun): string[] {
   const lines: string[] = [];
   if (r.error) lines.push(r.error);
   if (r.outcome === "landed") {
+    const records = count(r.records, "record");
+    const landed = count(r.landed, "suggestion");
+    const rebatched = r.rebatched;
+    const superseded = r.superseded;
+    const refused = r.refused;
+    const facts = count(r.facts, "fact");
     lines.push(
-      `${count(r.records, "record")} read. ${count(r.landed, "suggestion")} reached the review queue: ` +
-        `${r.rebatched} carried forward unchanged, ${r.superseded} replaced by a changed claim, ${r.refused} refused. ` +
-        `${count(r.facts, "fact")} stored.`,
+      i18n._(msg({ message: `${records} read. ${landed} reached the review queue: ${rebatched} carried forward unchanged, ${superseded} replaced by a changed claim, ${refused} refused. ${facts} stored.`, context: "sera sync, run line, what a run sent to the queue" })),
     );
     if (r.gone > 0) {
-      lines.push(`${count(r.gone, "waiting suggestion")} withdrawn: the service stopped sending ${r.gone === 1 ? "its record" : "their records"}.`);
+      lines.push(
+        i18n._(
+          msg({
+            message: plural(r.gone, {
+              one: "# waiting suggestion withdrawn: the service stopped sending its record.",
+              other: "# waiting suggestions withdrawn: the service stopped sending their records.",
+            }),
+            context: "sera sync, run line, suggestions withdrawn",
+          }),
+        ),
+      );
     }
   } else if (r.outcome === "no-change") {
+    const records = count(r.records, "record");
     lines.push(
-      `${count(r.records, "record")} read, the same as the last sync that reached the review queue. Nothing in the queue was touched.`,
+      i18n._(msg({ message: `${records} read, the same as the last sync that reached the review queue. Nothing in the queue was touched.`, context: "sera sync, run line, nothing changed" })),
     );
   } else if (r.outcome === "failed" && r.records > 0) {
-    lines.push(`${count(r.records, "record")} read before it stopped.`);
+    const records = count(r.records, "record");
+    lines.push(i18n._(msg({ message: `${records} read before it stopped.`, context: "sera sync, run line, a failed run" })));
   }
-  if (r.failed.length > 0) lines.push(r.failed.map((f) => `${KIND_WORDS[f.kind] ?? f.kind}: ${WHY_WORDS[f.why] ?? "it failed"}`).join(". ") + ".");
-  if (r.truncated.length > 0) lines.push(`Cut short, because the service holds more than one sync reads: ${kindList(r.truncated)}.`);
-  if (r.held > 0) lines.push(`${count(r.held, "record")} held back from the queue.`);
-  if (r.addresses > 0) lines.push(`${count(r.addresses, "record")} carried an email address, and those fields were dropped.`);
+  if (r.failed.length > 0) lines.push(r.failed.map((f) => `${kindName(f.kind)}: ${whyWords(f.why)}`).join(". ") + ".");
+  if (r.truncated.length > 0) {
+    const kinds = kindList(r.truncated);
+    lines.push(i18n._(msg({ message: `Cut short, because the service holds more than one sync reads: ${kinds}.`, context: "sera sync, run line, cut short" })));
+  }
+  if (r.held > 0) {
+    const held = count(r.held, "record");
+    lines.push(i18n._(msg({ message: `${held} held back from the queue.`, context: "sera sync, run line, held back" })));
+  }
+  if (r.addresses > 0) {
+    const withEmail = count(r.addresses, "record");
+    lines.push(i18n._(msg({ message: `${withEmail} carried an email address, and those fields were dropped.`, context: "sera sync, run line, email addresses dropped" })));
+  }
   if (r.circles) {
     const c = r.circles;
+    const { placed, unresolved, absent, several, inArchived } = c;
+    const shapes = c.shapes.join("; ");
     lines.push(
-      `Circles: ${c.placed} placed, ${c.unresolved} unresolved, ${c.absent} with none, ${c.several} naming several, ` +
-        `${c.inArchived} in an archived circle.` +
-        (c.shapes.length > 0 ? ` The circle field arrived as: ${c.shapes.join("; ")}.` : ""),
+      i18n._(msg({ message: `Circles: ${placed} placed, ${unresolved} unresolved, ${absent} with none, ${several} naming several, ${inArchived} in an archived circle.`, context: "sera sync, run line, where circles landed" })) +
+        (c.shapes.length > 0 ? " " + i18n._(msg({ message: `The circle field arrived as: ${shapes}.`, context: "sera sync, run line, the shape the circle field arrived in" })) : ""),
     );
   }
   // What was asked for and how that was decided, on one line.
+  const skippedKinds = kindList(r.skipped);
   const asked = [
-    r.skipped.length > 0 ? `Not offered by the service, so not asked for: ${kindList(r.skipped)}.` : "",
-    r.plan === "schema" ? "Kinds chosen from the service's own schema." : r.plan === "mail" ? "Kinds chosen from the service's mail, as a guess." : "",
+    r.skipped.length > 0 ? i18n._(msg({ message: `Not offered by the service, so not asked for: ${skippedKinds}.`, context: "sera sync, run line, kinds not asked for" })) : "",
+    r.plan === "schema" ? i18n._(msg({ message: "Kinds chosen from the service's own schema.", context: "sera sync, run line, how kinds were chosen" })) : r.plan === "mail" ? i18n._(msg({ message: "Kinds chosen from the service's mail, as a guess.", context: "sera sync, run line, how kinds were chosen" })) : "",
   ].filter((part) => part !== "");
   if (asked.length > 0) lines.push(asked.join(" "));
   return lines;
@@ -276,16 +314,16 @@ export function SyncRunLog({ password, version }: { password: string; version: n
         if (!live) return;
         if (!res.ok) {
           setAnswer(null);
-          setProblem(refusal(d, "The sync log could not be read."));
+          setProblem(refusal(d, i18n._(msg({ message: "The sync log could not be read.", context: "sera sync, sync log, refusal" }))));
           return;
         }
         const read = readAnswer(d);
         setAnswer(read);
-        setProblem(read ? null : "The sync log came back in a shape this screen cannot read.");
+        setProblem(read ? null : i18n._(msg({ message: "The sync log came back in a shape this screen cannot read.", context: "sera sync, sync log, unreadable answer" })));
       } catch {
         if (!live) return;
         setAnswer(null);
-        setProblem("The sync log could not be read, because the request did not reach the server.");
+        setProblem(i18n._(msg({ message: "The sync log could not be read, because the request did not reach the server.", context: "sera sync, sync log, request failed" })));
       }
     })();
     return () => {
@@ -322,13 +360,13 @@ export function SyncRunLog({ password, version }: { password: string; version: n
             {runs.map((r) => (
               <li key={`${r.at}-${r.trigger}`} className="border border-gray-100 rounded-lg px-3 py-2">
                 <p className="text-sm">
-                  <span className={`font-semibold ${OUTCOME_TONE[r.outcome]}`}>{OUTCOME_WORDS[r.outcome]}</span>
+                  <span className={`font-semibold ${OUTCOME_TONE[r.outcome]}`}>{i18n._(OUTCOME_WORDS[r.outcome])}</span>
                   <span className="text-gray-500">
                     {" · "}
-                    {TRIGGER_WORDS[r.trigger]}
+                    {i18n._(TRIGGER_WORDS[r.trigger])}
                     {" · "}
                     <time dateTime={r.at}>{villageTime(r.at, answer.timezone)}</time>
-                    {r.outcome !== "not-run" && ` · ${(r.ms / 1000).toFixed(1)} seconds`}
+                    {r.outcome !== "not-run" && <>{" · "}{t({ message: `${(r.ms / 1000).toFixed(1)} seconds`, context: "sera sync, how long a run took" })}</>}
                   </span>
                 </p>
                 <ul className="text-xs text-gray-600 mt-1 space-y-0.5">

@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { CONTROL_ENTRIES, dialEntry } from "@shared/adminSearch";
 import { navGroups } from "../adminNavGroups";
 import { isSearchShortcut, pageEntries, searchEntries } from "./adminSearchModel";
+import { i18n } from "@lingui/core";
+i18n.load("en", {});
+i18n.activate("en"); // navGroups() and the admin helpers say their words through Lingui
 
 describe("pageEntries", () => {
   it("names each menu page once, by its one name, with the menu's own label as a synonym", () => {

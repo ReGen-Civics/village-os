@@ -39,6 +39,8 @@ import InfoTip from "@/components/InfoTip";
 import { decimalsOf, formatTokenAmount } from "@/lib/tokenAmount";
 import { failureWords } from "@/lib/failureWords";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 
 /**
  * The one truth every token shares, behind a balance row: the ledger.
@@ -58,6 +60,16 @@ const headers = (): Record<string, string> => {
 
 /** The exchange charges in US dollars (Stripe is sent `usd`), so a price is shown in the currency it is charged in. */
 const usd = (minor: number) => formatMoney(Number(minor || 0), "USD");
+
+// An order's stored status stays English (the server's key); the line shows its words.
+const ORDER_STATUS_WORD: Record<string, MessageDescriptor> = {
+  pending: msg({ message: "pending", context: "wallet, an order line, status of an order still waiting" }),
+  paid: msg({ message: "paid", context: "wallet, an order line, status of an order that was paid" }),
+  disputed: msg({ message: "disputed", context: "wallet, an order line, status of an order under dispute" }),
+  reversed: msg({ message: "reversed", context: "wallet, an order line, status of an order that was reversed" }),
+  cancelled: msg({ message: "cancelled", context: "wallet, an order line, status of an order that was cancelled" }),
+};
+const orderStatusWord = (status: string): string => (ORDER_STATUS_WORD[status] ? i18n._(ORDER_STATUS_WORD[status]) : status);
 
 export default function Wallet() {
   const { t } = useLingui();
@@ -325,7 +337,7 @@ export default function Wallet() {
                   <div className="flex-1">
                     <p className="text-sm font-medium text-foreground">{l.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {l.priceMinor != null ? `${usd(l.priceMinor)} each` : "price coming soon"}
+                      {l.priceMinor != null ? t({ message: `${usd(l.priceMinor)} each`, context: "wallet, a shop listing, price of one" }) : t({ message: "price coming soon", context: "wallet, a shop listing with no price yet" })}
                       {!l.inStock && <span className="text-amber-600"> <Trans context="Wallet, span">· out of stock</Trans></span>}
                       {l.stockCount != null && l.stockCount > 0 && <span> <Trans context="Wallet, span">· {l.stockCount} in stock</Trans></span>}
                     </p>
@@ -415,7 +427,7 @@ export default function Wallet() {
                       : `${o.quantity} ${tokenOf(o.token_slug)} · ${usd(o.amount_minor)}`}{" "}
                     ·{" "}
                     <span className={["disputed", "reversed"].includes(o.status) ? "text-red-600" : o.status === "paid" ? "text-emerald-600" : ""}>
-                      {o.kind === "swap" && o.status === "paid" ? "swapped" : o.status}
+                      {o.kind === "swap" && o.status === "paid" ? t({ message: "swapped", context: "wallet, an order line, status of a completed swap" }) : orderStatusWord(o.status)}
                     </span>
                   </p>
                 ))}

@@ -3,6 +3,8 @@
  * step with it (the one setup road, item 40); this file keeps the client-only parts beside it, under the name every
  * importer already uses.
  */
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import type { ContentEditor } from "./wizardFacts";
 
 export * from "@shared/setupMeasure";
@@ -19,6 +21,9 @@ export * from "@shared/setupMeasure";
  */
 export { PAGE_OFF_HINT, contentEditorHint, useWizardFacts } from "./wizardFacts";
 
+/** An editor's name, in the reader's language: call it where it is drawn, so a language switch redraws it. */
+export const contentEditorLabel = (c: ContentEditor): string => i18n._(c.label);
+
 export const SETUP_CONTENT_EDITORS: readonly ContentEditor[] = [
   /*
    * ORG CHART AND TEAM PAGE WERE MISSING FROM THIS LIST, and they are the two
@@ -30,14 +35,14 @@ export const SETUP_CONTENT_EDITORS: readonly ContentEditor[] = [
    * First in the list on purpose: people are the thing a visitor looks for
    * first and the thing a village is most answerable for.
    */
-  { tab: "org-chart", label: "Org Chart", hint: "Your circles, your roles, and who holds them. This is what /roles and /team show." },
-  { tab: "team", label: "Team Page", hint: "The portraits and short bios on /team, for the people you want a card for.", brochure: true },
-  { tab: "faqs", label: "FAQs", hint: "The Common Questions on each journey page.", brochure: true },
-  { tab: "milestones", label: "Build Progress", hint: "Your real build milestones shown on the homepage.", brochure: true },
-  { tab: "training-modules", label: "Training modules", hint: "Your community's onboarding/learning modules." },
-  { tab: "visit-config", label: "Visit program", hint: "Visit types, logistics, and booking copy.", brochure: true },
-  { tab: "investor-summary", label: "Investor summary", hint: "The plain-language money facts on the investor page.", brochure: true },
-  { tab: "season", label: "Season", hint: "The current season banner (name, theme, dates)." },
-  { tab: "quests-admin", label: "Quests", hint: "Keep the starter quests that fit, clear the rest, and post your own." },
+  { tab: "org-chart", label: msg({ message: "Org Chart", context: "admin setup wizard, content step, an editor name" }), hint: msg({ message: "Your circles, your roles, and who holds them. This is what /roles and /team show.", context: "admin setup wizard, content step, an editor hint" }) },
+  { tab: "team", label: msg({ message: "Team Page", context: "admin setup wizard, content step, an editor name" }), hint: msg({ message: "The portraits and short bios on /team, for the people you want a card for.", context: "admin setup wizard, content step, an editor hint" }), brochure: true },
+  { tab: "faqs", label: msg({ message: "FAQs", context: "admin setup wizard, content step, an editor name" }), hint: msg({ message: "The Common Questions on each journey page.", context: "admin setup wizard, content step, an editor hint" }), brochure: true },
+  { tab: "milestones", label: msg({ message: "Build Progress", context: "admin setup wizard, content step, an editor name" }), hint: msg({ message: "Your real build milestones shown on the homepage.", context: "admin setup wizard, content step, an editor hint" }), brochure: true },
+  { tab: "training-modules", label: msg({ message: "Training modules", context: "admin setup wizard, content step, an editor name" }), hint: msg({ message: "Your community's onboarding/learning modules.", context: "admin setup wizard, content step, an editor hint" }) },
+  { tab: "visit-config", label: msg({ message: "Visit program", context: "admin setup wizard, content step, an editor name" }), hint: msg({ message: "Visit types, logistics, and booking copy.", context: "admin setup wizard, content step, an editor hint" }), brochure: true },
+  { tab: "investor-summary", label: msg({ message: "Investor summary", context: "admin setup wizard, content step, an editor name" }), hint: msg({ message: "The plain-language money facts on the investor page.", context: "admin setup wizard, content step, an editor hint" }), brochure: true },
+  { tab: "season", label: msg({ message: "Season", context: "admin setup wizard, content step, an editor name" }), hint: msg({ message: "The current season banner (name, theme, dates).", context: "admin setup wizard, content step, an editor hint" }) },
+  { tab: "quests-admin", label: msg({ message: "Quests", context: "admin setup wizard, content step, an editor name" }), hint: msg({ message: "Keep the starter quests that fit, clear the rest, and post your own.", context: "admin setup wizard, content step, an editor hint" }) },
 ];
 

@@ -242,14 +242,17 @@ export default function MintDesk({ password, tokens, members, mintCap, onChanged
             </Trans>
           </p>
           <div className="space-y-2">
-            {grants.map((g) => (
+            {grants.map((g) => {
+              const grantAmount = Number(g.amount).toLocaleString();
+              const grantToken = g.tokenName;
+              const grantRecipient = g.toName ?? g.toUserId;
+              return (
               <div key={g.id} className={look.row}>
                 <div className="flex-1 min-w-64">
                   <p className="text-sm text-foreground">
                     {/* `admin_mint_requests.amount` holds WHOLE tokens: the route stores
                         what was typed and converts only at the post. */}
-                    <strong>{Number(g.amount).toLocaleString()} {g.tokenName}</strong>
-                    {" to "}{g.toName ?? g.toUserId}
+                    <Trans context="hand-mint grants record, what was granted and to whom"><strong>{grantAmount} {grantToken}</strong> to {grantRecipient}</Trans>
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {g.reason}
@@ -274,7 +277,8 @@ export default function MintDesk({ password, tokens, members, mintCap, onChanged
                   </div>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

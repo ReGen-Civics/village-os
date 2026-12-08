@@ -136,6 +136,7 @@ function CrossingCard({ ballot, t, fresh }: { ballot: Ballot; t: PowerFacts; fre
   // read, and it says nothing instead of naming something it made up.
   if (t.toRoleId === null) return null;
   const toWhom = t.toRoleName ?? t.toRoleId;
+  const since = crossedOn ?? i18n._(msg({ message: "the day this vote closed", context: "power transfer card, a power crossing to the village: stands in for the date when the record has none" }));
 
   return (
     <section
@@ -238,9 +239,10 @@ function CrossingCard({ ballot, t, fresh }: { ballot: Ballot; t: PowerFacts; fre
             that was written down. */}
         {crossed && (
           <p className="mt-4 rounded-lg border border-open/40 bg-card/60 px-4 py-3 text-sm text-foreground leading-relaxed">
-            <Trans context="TransferCeremony, p">{toWhom} has looked after this since {crossedOn ?? "the day this vote closed"}, by a vote of the whole
-            village{ballot.closedBy ? `, closed by ${ballot.closedBy}` : ""}.
-            {ballot.outcomeNote ? ` The village's words on it: ${ballot.outcomeNote}` : ""}</Trans>
+            {ballot.closedBy
+              ? <Trans context="TransferCeremony, the crossing sentence when the record names who closed the vote">{toWhom} has looked after this since {since}, by a vote of the whole village, closed by {ballot.closedBy}.</Trans>
+              : <Trans context="TransferCeremony, the crossing sentence when the record does not name who closed the vote">{toWhom} has looked after this since {since}, by a vote of the whole village.</Trans>}
+            {ballot.outcomeNote ? <>{" "}<Trans context="TransferCeremony, the village's own note on a vote's outcome">The village's words on it: {ballot.outcomeNote}</Trans></> : null}
           </p>
         )}
 

@@ -17,6 +17,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const gameFetch = vi.fn();
 vi.mock("@/lib/gameApi", () => ({ gameFetch: (...a: unknown[]) => gameFetch(...a) }));
 
+import { i18n } from "@lingui/core";
 import { relaySceneMessage } from "./sceneRelay";
 
 const reply = (ok: boolean, body: unknown, status = ok ? 200 : 400) => ({ ok, status, json: async () => body });
@@ -32,6 +33,7 @@ const pushConfig = vi.fn(async () => {
 });
 
 beforeEach(() => {
+  i18n.loadAndActivate({ locale: "en", messages: {} });
   order = [];
   sent = [];
   gameFetch.mockReset();

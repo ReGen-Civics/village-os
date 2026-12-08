@@ -249,7 +249,7 @@ export default function EachAgentView({ token, onOpenView }: EachAgentViewProps)
           )}
           <p className="kit-quiet">
             {w.yourWhere}{" "}
-            <a className="kit-more" href="/profile/settings">{w.yourAgentLink}</a>
+            <a className="kit-more" href="/nest">{w.yourAgentLink}</a>
           </p>
         </article>
       </section>

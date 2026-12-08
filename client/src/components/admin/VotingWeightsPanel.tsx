@@ -39,6 +39,8 @@ import BreathingLoader from "@/components/natural/BreathingLoader";
 import InfoTip from "@/components/InfoTip";
 import { sortMembersByName } from "@shared/memberOrder";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
 import { BTN_PRIMARY, BTN_SECONDARY, FIELD } from "@/components/journey/look";
 
 type WeightMode = "equal" | "token" | "custom";
@@ -72,24 +74,11 @@ interface ChangeRow {
  *  never reads two ways across the two surfaces. */
 const weightText = (n: number): string => String(Math.round((Number.isFinite(n) ? n : 0) * 10000) / 10000);
 
-const MODE_LABEL: Record<WeightMode, string> = {
-  equal: "One person, one vote",
-  token: "Token balance",
-  custom: "Custom allocation",
+const MODE_LABEL: Record<WeightMode, MessageDescriptor> = {
+  equal: msg({ message: "One person, one vote", context: "voting weights, the name of the way weight is assigned: everyone the same" }),
+  token: msg({ message: "Token balance", context: "voting weights, the name of the way weight is assigned: from a token balance" }),
+  custom: msg({ message: "Custom allocation", context: "voting weights, the name of the way weight is assigned: from the table below" }),
 };
-
-/**
- * What the live mode means for this table, said plainly. The table is kept
- * under every mode: a village that switches to custom next season should find
- * last season's allocations where it left them.
- */
-function modeLine(mode: WeightMode, token: string | null): string {
-  if (mode === "custom") return "Custom is live. Each number below is what that member's vote carries on the next ballot.";
-  if (mode === "token") {
-    return `Weight comes from each member's balance of ${token ?? "the weight token"} at the moment a ballot opens. This table is kept, and it takes effect the day the village moves to custom.`;
-  }
-  return "Every eligible member weighs one. This table is kept, and it takes effect the day the village moves to custom.";
-}
 
 const inputCls = `${FIELD} text-sm`;
 
@@ -98,7 +87,20 @@ export default function VotingWeightsPanel({
 }: {
   password: string;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
+  /**
+   * What the live mode means for this table, said plainly. The table is kept
+   * under every mode: a village that switches to custom next season should find
+   * last season's allocations where it left them.
+   */
+  const modeLine = (mode: WeightMode, token: string | null): string => {
+    if (mode === "custom") return t({ message: "Custom is live. Each number below is what that member's vote carries on the next ballot.", context: "voting weights, what the live mode means: custom" });
+    if (mode === "token") {
+      const tokenWord = token ?? t({ message: "the weight token", context: "voting weights, the name of the weight token when the server sent none" });
+      return t({ message: `Weight comes from each member's balance of ${tokenWord} at the moment a ballot opens. This table is kept, and it takes effect the day the village moves to custom.`, context: "voting weights, what the live mode means: token balance" });
+    }
+    return t({ message: "Every eligible member weighs one. This table is kept, and it takes effect the day the village moves to custom.", context: "voting weights, what the live mode means: one person, one vote" });
+  };
   const auth = useMemo(() => ({ Authorization: `Bearer ${password}` }), [password]);
   const [data, setData] = useState<WeightsPayload | null>(null);
   const [history, setHistory] = useState<ChangeRow[]>([]);
@@ -148,9 +150,9 @@ export default function VotingWeightsPanel({
       if (m) return m.name;
       // The actor on a bulk pass run from the runbook is the literal string
       // "admin", and a member who has left keeps their row in the trail.
-      return userId === "admin" ? "A steward" : "Someone no longer here";
+      return userId === "admin" ? t({ message: "A steward", context: "voting weights, the record: who made a change run from the runbook" }) : t({ message: "Someone no longer here", context: "voting weights, the record: who made a change when that member has left" });
     },
-    [data],
+    [data, t],
   );
 
   const saveOne = async (m: WeightMember) => {
@@ -165,10 +167,12 @@ export default function VotingWeightsPanel({
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(body?.message ?? body?.error ?? "That weight did not save");
+        toast.error(body?.message ?? body?.error ?? t({ message: "That weight did not save", context: "voting weights, toast: a weight was refused with no reason given" }));
         return;
       }
-      toast.success(`${m.name} now weighs ${weightText(weight)}`);
+      const who = m.name;
+      const weightNow = weightText(weight);
+      toast.success(t({ message: `${who} now weighs ${weightNow}`, context: "voting weights, toast: one member's weight was saved" }));
       setDraft((d) => {
         const next = { ...d };
         delete next[m.id];
@@ -198,10 +202,12 @@ export default function VotingWeightsPanel({
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(body?.message ?? body?.error ?? "That pass did not save");
+        toast.error(body?.message ?? body?.error ?? t({ message: "That pass did not save", context: "voting weights, toast: a bulk pass was refused with no reason given" }));
         return;
       }
-      toast.success(`${changes.length} member(s) now weigh ${weightText(weight)}`);
+      const howMany = changes.length;
+      const weightNow = weightText(weight);
+      toast.success(t({ message: `${howMany} member(s) now weigh ${weightNow}`, context: "voting weights, toast: a bulk pass was saved" }));
       setPicked(new Set());
       setBulkWeight("");
       setBulkReason("");
@@ -255,8 +261,10 @@ export default function VotingWeightsPanel({
    */
   const members = sortMembersByName(data.members);
   const total = members.reduce((s, m) => s + m.weight, 0);
+  const totalText = weightText(total);
   const noWeight = data.membersWithNoWeight;
   const everyone = members.length;
+  const pickedCount = picked.size;
   const allPicked = picked.size > 0 && picked.size === members.length;
   const bulkNumber = Number(bulkWeight);
   const bulkReady =
@@ -286,8 +294,8 @@ export default function VotingWeightsPanel({
       <div className="bg-card border border-border rounded-xl p-5 mb-4">
         <h3 className="flex items-center gap-2 font-semibold text-foreground">
           <Scale className="w-4 h-4 text-notice" aria-hidden="true" />
-          <InfoTip tip="How voting weight is assigned is one setting for the whole village. Equal gives everyone the same vote, token reads a balance, custom uses the table below.">
-            {MODE_LABEL[data.mode]}
+          <InfoTip tip={t({ message: "How voting weight is assigned is one setting for the whole village. Equal gives everyone the same vote, token reads a balance, custom uses the table below.", context: "voting weights, tooltip on the name of the live mode" })}>
+            {i18n._(MODE_LABEL[data.mode])}
           </InfoTip>
         </h3>
         <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">{modeLine(data.mode, data.token)}</p>
@@ -313,12 +321,12 @@ export default function VotingWeightsPanel({
           />
         </p>
         <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-          The allocated weight across the village adds up to {weightText(total)}.
+          <Trans context="voting weights, the standing count: the whole village's weight added up">The allocated weight across the village adds up to {totalText}.</Trans>
           {data.mode === "custom" && total === 0 && (
             <>
               {" "}
-              A ballot refuses to open while the electorate's total weight is zero. Allocate weight before opening a
-              ballot.
+              <Trans context="voting weights, the standing count: a warning when custom is live and the total is zero">A ballot refuses to open while the electorate's total weight is zero. Allocate weight before opening a
+              ballot.</Trans>
             </>
           )}
         </p>
@@ -346,7 +354,7 @@ export default function VotingWeightsPanel({
         </Trans></p>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
           <label className="w-full text-xs text-muted-foreground sm:w-auto">
-            Weight for everyone picked
+            <Trans context="voting weights, bulk pass: label of the one weight">Weight for everyone picked</Trans>
             <input
               type="number"
               min={0}
@@ -357,7 +365,7 @@ export default function VotingWeightsPanel({
             />
           </label>
           <label className="w-full text-xs text-muted-foreground sm:w-auto sm:min-w-[220px] sm:flex-1">
-            Why the whole pass
+            <Trans context="voting weights, bulk pass: label of the one reason">Why the whole pass</Trans>
             <input
               value={bulkReason}
               onChange={(e) => setBulkReason(e.target.value)}
@@ -372,15 +380,15 @@ export default function VotingWeightsPanel({
             onClick={() => void saveBulk()}
             className={BTN_PRIMARY}
           >
-            {bulkSaving ? "Saving..." : `Set ${picked.size} member(s)`}
+            {bulkSaving ? t({ message: "Saving...", context: "voting weights, button while it saves" }) : t({ message: `Set ${pickedCount} member(s)`, context: "voting weights, bulk pass: the button that sets the picked members' weight" })}
           </button>
         </div>
         <p className="text-xs text-muted-foreground mt-2">
           {picked.size === 0
-            ? "Nobody is picked yet."
+            ? t({ message: "Nobody is picked yet.", context: "voting weights, bulk pass: nobody is ticked yet" })
             : bulkReason.trim()
-              ? `${picked.size} picked.`
-              : `${picked.size} picked. The reason is what makes this saveable.`}
+              ? t({ message: `${pickedCount} picked.`, context: "voting weights, bulk pass: how many are ticked" })
+              : t({ message: `${pickedCount} picked. The reason is what makes this saveable.`, context: "voting weights, bulk pass: how many are ticked, and the reason is still missing" })}
         </p>
       </div>
 
@@ -394,7 +402,7 @@ export default function VotingWeightsPanel({
             onClick={() => setPicked(allPicked ? new Set() : new Set(members.map((m) => m.id)))}
             className={BTN_SECONDARY}
           >
-            {allPicked ? "Clear the ticks" : "Tick everyone"}
+            {allPicked ? t({ message: "Clear the ticks", context: "voting weights, button that unticks every member" }) : t({ message: "Tick everyone", context: "voting weights, button that ticks every member" })}
           </button>
         </div>
 
@@ -413,6 +421,9 @@ export default function VotingWeightsPanel({
             const negative = proposed.trim() !== "" && Number.isFinite(asNumber) && asNumber < 0;
             const note = (reason[m.id] ?? "").trim();
             const ready = changed && !negative && note.length > 0 && saving !== m.id;
+            const who = m.name;
+            const weightWas = weightText(m.weight);
+            const weightWillBe = weightText(asNumber);
             return (
               <div key={m.id} className="border border-border rounded-lg p-3">
                 {/*
@@ -426,7 +437,7 @@ export default function VotingWeightsPanel({
                     <input
                       type="checkbox"
                       checked={picked.has(m.id)}
-                      aria-label={`Include ${m.name} in the bulk pass`}
+                      aria-label={t({ message: `Include ${who} in the bulk pass`, context: "voting weights, aria-label of a member's tick box" })}
                       onChange={(e) =>
                         setPicked((p) => {
                           const next = new Set(p);
@@ -441,20 +452,20 @@ export default function VotingWeightsPanel({
                   </label>
 
                   <p className="text-xs text-muted-foreground pb-2">
-                    Weight now
+                    <Trans context="voting weights, table: column label for a member's weight today">Weight now</Trans>
                     <br />
                     <span className="text-sm font-medium text-foreground tabular-nums">{weightText(m.weight)}</span>
                     {m.weight === 0 && <span className="text-muted-foreground"> <Trans context="VotingWeightsPanel, span">(none)</Trans></span>}
                   </p>
 
                   <label className="text-xs text-muted-foreground">
-                    New weight
+                    <Trans context="voting weights, table: label of the box for a member's new weight">New weight</Trans>
                     <input
                       type="number"
                       min={0}
                       step="any"
                       value={proposed}
-                      aria-label={`New weight for ${m.name}`}
+                      aria-label={t({ message: `New weight for ${who}`, context: "voting weights, aria-label of the box for a member's new weight" })}
                       onChange={(e) => setDraft({ ...draft, [m.id]: e.target.value })}
                       className={`${inputCls} mt-1 block`}
                     />
@@ -463,11 +474,11 @@ export default function VotingWeightsPanel({
                   <button
                     type="button"
                     disabled={!ready}
-                    aria-label={`Save the new weight for ${m.name}`}
+                    aria-label={t({ message: `Save the new weight for ${who}`, context: "voting weights, aria-label of a member's save button" })}
                     onClick={() => void saveOne(m)}
                     className={`${BTN_SECONDARY} justify-self-start`}
                   >
-                    {saving === m.id ? "Saving..." : "Save"}
+                    {saving === m.id ? t({ message: "Saving...", context: "voting weights, button while it saves" }) : t({ message: "Save", context: "voting weights, table: a member's save button" })}
                   </button>
                 </div>
 
@@ -478,7 +489,7 @@ export default function VotingWeightsPanel({
                 */}
                 {changed && (
                   <label className="text-xs text-muted-foreground block mt-2">
-                    Why {m.name} moves from {weightText(m.weight)} to {weightText(asNumber)}
+                    <Trans context="voting weights, table: label of the reason box a change opens">Why {who} moves from {weightWas} to {weightWillBe}</Trans>
                     {/*
                       An explicit aria-label, because a wrapping <label> takes
                       its accessible name from EVERY string inside it: without
@@ -490,7 +501,7 @@ export default function VotingWeightsPanel({
                       value={reason[m.id] ?? ""}
                       maxLength={500}
                       autoFocus
-                      aria-label={`Why ${m.name} moves from ${weightText(m.weight)} to ${weightText(asNumber)}`}
+                      aria-label={t({ message: `Why ${who} moves from ${weightWas} to ${weightWillBe}`, context: "voting weights, aria-label of the reason box a change opens" })}
                       aria-describedby={`${m.id}-reason-hint`}
                       placeholder={t({ message: "Elected to the finance role this season", context: "VotingWeightsPanel, placeholder" })}
                       onChange={(e) => setReason({ ...reason, [m.id]: e.target.value })}
@@ -526,12 +537,16 @@ export default function VotingWeightsPanel({
           <p className="text-sm text-muted-foreground mt-3"><Trans context="VotingWeightsPanel, p">Nobody's weight has been changed yet.</Trans></p>
         ) : (
           <ul className="mt-3 space-y-2.5">
-            {history.map((h) => (
+            {history.map((h) => {
+              const oldWeightText = h.oldWeight === null ? "" : weightText(h.oldWeight);
+              const newWeightText = weightText(h.newWeight);
+              return (
               <li key={h.id} className="text-sm border-b border-gray-50 pb-2.5 last:border-0 last:pb-0">
                 <span className="font-medium text-foreground">{nameOf(h.userId)}</span>
                 <span className="text-muted-foreground tabular-nums">
-                  {h.oldWeight === null ? " set to " : ` ${weightText(h.oldWeight)} to `}
-                  {weightText(h.newWeight)}
+                  {" "}{h.oldWeight === null
+                    ? t({ message: `set to ${newWeightText}`, context: "voting weights history, a weight set for the first time" })
+                    : t({ message: `${oldWeightText} to ${newWeightText}`, context: "voting weights history, a weight changed from one value to another" })}
                 </span>
                 <span className="text-muted-foreground">
                   <Trans context="VotingWeightsPanel, span">{" by "}
@@ -539,7 +554,8 @@ export default function VotingWeightsPanel({
                 </span>
                 <p className="text-muted-foreground leading-relaxed">{h.note}</p>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </div>

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { i18n } from "@lingui/core";
 import type { PathLadder } from "@shared/pathLadders";
 import {
   NO_FILTER,
@@ -66,6 +67,10 @@ const DETAIL: PlayerDetail = {
   ],
   stageSet: { at: "2026-10-26T12:00:00Z", by: "Rye" },
 };
+
+// howReached and ladderLabel draw words through i18n._, which needs an active locale (English is the source).
+i18n.load("en", {});
+i18n.activate("en");
 
 afterEach(cleanup);
 

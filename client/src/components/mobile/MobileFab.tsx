@@ -17,6 +17,12 @@
  * features with its wrench and spark (FixesMark). Inside Admin, where this corner
  * draws nothing, the app's root still stands that round button (FixDeskRoot).
  *
+ * EDIT WORDS IS ANOTHER (Rye, 7-8 Dec 2026: "give both page edit and fixes and features buttons within the list when you
+ * click on scarlet - do the same for mobile"). For a person who may edit words (and only for them: `useCanEditWords`) the
+ * row above Fixes & features is the same switch the account menu, the drawer and the More sheet carry
+ * (words/EditWordsMenuRow.tsx): a tap turns Edit words on or off and shuts the menu. Both rows carry a small link to
+ * the village's own how-to PDF beside them when Admin has uploaded one (feedback/GuideDownload.tsx).
+ *
  * ONE corner element. The lotus used to open a column of shortcuts that
  * repeated the menu, and the profile drew its companions in a corner of their
  * own just above it (#1646). Now the companions ARE the button, standing
@@ -95,6 +101,9 @@ import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 import { useEntranceStands } from "@/lib/entranceStatus";
 import { FixesMark } from "@/components/feedback/FooterFixes";
+import { GuideDownloadLink, type GuideId } from "@/components/feedback/GuideDownload";
+import { EditWordsMark } from "@/components/words/EditWordsMark";
+import { setEditing, useCanEditWords, useEditing } from "@/components/words/wordsSwitch";
 import { openGuideFeedback } from "@/lib/guideFeedback";
 
 /**
@@ -143,6 +152,10 @@ export type CornerRow = {
   guidePanel?: boolean;
   /** Fixes & features: opens the form over the page as it stands (the app's root hosts it). */
   fixes?: boolean;
+  /** Edit words: a switch, drawn only for a person who may edit words (the same one the account menu carries). */
+  editWords?: boolean;
+  /** The how-to guide whose download link stands beside the row, once the village has uploaded its PDF. */
+  download?: GuideId;
   /** The face the row wears, in a circle: a companion's, or the guide's. */
   face?: { look: CompanionLook; url: string | null };
 };
@@ -176,15 +189,12 @@ export function personalCompanion(army: readonly CompanionView[] | null): Compan
  * opens its panel: the chat, "How things work here", and Admin's helper for an admin. A member with nothing to show
  * there goes straight to the guide's help, and a visitor to the guide on Work with us.
  */
-export function cornerRows(o: { signedIn: boolean; admin: boolean; army: readonly CompanionView[] | null; guide: string; t: T }): CornerRow[] {
+export function cornerRows(o: { signedIn: boolean; admin: boolean; army: readonly CompanionView[] | null; guide: string; t: T; canEditWords?: boolean }): CornerRow[] {
   const rows: CornerRow[] = [];
   const personal = personalCompanion(o.army);
-  for (const c of o.army ?? []) {
-    if (c === personal) continue;
-    rows.push({ key: `companion-${c.id}`, label: c.name, sub: waitingWords(draftsWaiting([c]), o.t), companion: c, face: { look: c.look, url: c.lookUrl } });
-  }
   // The guide's row opens its panel for everybody since "Share feedback" moved in (the fold of /feedback,
   // 26 Nov 2026): the guide's help, the feedback door, and Admin's helper for an admin sit there together.
+  // It comes first in the list, above the other companions (Rye, 8 Dec 2026: "Have scarlet come first in the list").
   rows.push({
     key: "guide",
     label: o.guide,
@@ -192,17 +202,48 @@ export function cornerRows(o: { signedIn: boolean; admin: boolean; army: readonl
     guidePanel: true,
     face: guideFace(o.army),
   });
+  for (const c of o.army ?? []) {
+    if (c === personal) continue;
+    rows.push({ key: `companion-${c.id}`, label: c.name, sub: waitingWords(draftsWaiting([c]), o.t), companion: c, face: { look: c.look, url: c.lookUrl } });
+  }
   // Fixes & features is woven into the companions' button (Rye, 7 Dec 2026: "weave in the fixes and features button
   // into the Scarlet button so that when we click on that we see the various character and the fixes and features
   // button"). It is the row nearest the button, for everybody, a visitor too; the phone's own round button is gone.
+  // Edit words stands just above it (Rye, 7-8 Dec 2026), so Fixes & features stays the row nearest the button. In this list
+  // it is for an admin who may edit words and nobody else (Rye, 8 Dec 2026: "have 'edit words' only show for admins").
+  if (o.canEditWords && o.admin) {
+    rows.push({
+      key: "editWords",
+      label: o.t(msg({ message: "Edit words", context: "the corner: the row that switches Edit words on or off" })),
+      sub: o.t(msg({ message: "Tap any words to change them", context: "the corner: under the Edit words row" })),
+      editWords: true,
+      download: "editWords",
+    });
+  }
   rows.push({
     key: "fixes",
     label: o.t(msg({ message: "Fixes & features", context: "the corner: the row that opens the form for a fix or an idea" })),
     sub: o.t(msg({ message: "Report a problem or suggest an idea", context: "the corner: under the Fixes & features row" })),
     fixes: true,
+    download: "fixes",
   });
   if (!o.signedIn) rows.push({ key: "signin", label: o.t(msg({ message: "Sign in", context: "the corner: a visitor's row" })), href: "/login" });
   return rows;
+}
+
+/**
+ * The rows cut into runs: each run of rows with a how-to guide becomes one grid, so their download links line up in one
+ * column, and every other row stands alone as before. Pure.
+ */
+export function segments(rows: readonly CornerRow[]): { grid: boolean; from: number; rows: CornerRow[] }[] {
+  const out: { grid: boolean; from: number; rows: CornerRow[] }[] = [];
+  rows.forEach((row, i) => {
+    const grid = !!row.download;
+    const last = out[out.length - 1];
+    if (last && last.grid && grid) last.rows.push(row);
+    else out.push({ grid, from: i, rows: [row] });
+  });
+  return out;
 }
 
 /** The face the guide wears: the member's personal companion's, or the village's macaw. Pure. */
@@ -250,7 +291,11 @@ export default function MobileFab() {
   const entrance = useEntranceStands(location, !!user);
   // Which panel is open: the companions', or the guide's (its chat, its help, Admin's helper for an admin). The
   // Fixes & features form is not hosted here: the app's root hosts it on every page (components/feedback/FixDeskRoot.tsx).
-  const [panel, setPanel] = useState<false | "companions" | "guide">(false);  const rows = cornerRows({ signedIn: !!user, admin, army, guide: guideName, t });
+  const [panel, setPanel] = useState<false | "companions" | "guide">(false);
+  // Whether the server says this person may edit words, and whether the switch is on (words/wordsSwitch.ts).
+  const canEditWords = useCanEditWords();
+  const editing = useEditing();
+  const rows = cornerRows({ signedIn: !!user, admin, army, guide: guideName, t, canEditWords });
   const standing = (army ?? []).slice(0, STANDING);
   const waiting = draftsWaiting(army ?? []);
   // A link to /profile#companions (and the welcome tour) opens the panel once the companions are read.
@@ -263,7 +308,7 @@ export default function MobileFab() {
   const focusOnOpen = useRef(false);
 
   const menuItems = () =>
-    Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="switch"]') ?? []);
 
   const toggle = useCallback((e?: React.MouseEvent) => {
     // "press" is 10ms, the number this line used to spell out. The util in
@@ -442,18 +487,26 @@ export default function MobileFab() {
           }`}
           style={{ transition: `visibility 0s linear ${open ? "0s" : "400ms"}` }}
         >
-          {rows.map((a, i) => {
+          {(() => {
+          const drawRow = (a: CornerRow, i: number, gridRow?: number) => {
             // Nearest the trigger reveals first, so the stack springs upward.
             const delay = open ? `${(rows.length - 1 - i) * 38}ms` : `${i * 18}ms`;
-            const cls =
-              "group/row flex flex-row-reverse md:flex-row items-center gap-2.5 outline-none transition-[transform,opacity] duration-300 focus-visible:opacity-100 " +
-              (open ? "opacity-100 translate-x-0 scale-100" : "opacity-0 -translate-x-5 md:translate-x-5 scale-90");
+            const shown = open ? "opacity-100 translate-x-0 scale-100" : "opacity-0 -translate-x-5 md:translate-x-5 scale-90";
+            const base = "group/row flex flex-row-reverse md:flex-row items-center gap-2.5 outline-none focus-visible:opacity-100";
+            const cls = `${base} transition-[transform,opacity] duration-300 ${shown}`;
             const style: React.CSSProperties = { transitionDelay: delay, transitionTimingFunction: SPRING };
 
             const inner = (
               <>
                 <span className="flex max-w-[16rem] select-none flex-col items-start md:items-end rounded-xl border border-border bg-card px-3 py-1.5 text-left md:text-right shadow-lg transition-colors group-hover/row:bg-muted">
-                  <span className="flex items-center gap-2 text-sm font-semibold text-card-foreground">{a.label}</span>
+                  <span className="flex items-center gap-2 text-sm font-semibold text-card-foreground">
+                    {a.label}
+                    {a.editWords ? (
+                      <span aria-hidden="true" className="ml-auto text-xs font-normal text-muted-foreground">
+                        {editing ? t({ message: "On", context: "edit words: the switch's state, on" }) : t({ message: "Off", context: "edit words: the switch's state, off" })}
+                      </span>
+                    ) : null}
+                  </span>
                   {a.sub ? <span className="text-xs text-muted-foreground">{a.sub}</span> : null}
                 </span>
                 {a.face ? (
@@ -461,11 +514,12 @@ export default function MobileFab() {
                   <span className="flex shrink-0 rounded-full shadow-lg transition-transform duration-200 group-hover/row:scale-105 group-active/row:scale-95">
                     <Face look={a.face.look} url={a.face.url} size="md" />
                   </span>
-                ) : a.fixes ? (
+                ) : a.fixes || a.editWords ? (
                   // Filled the way the form's own primary buttons are (BTN_PRIMARY in journey/look.ts), so it reads as
-                  // the one call in the menu; the wrench and the spark say what it takes.
+                  // the one call in the menu; the wrench and the spark say what it takes. Edit words wears its pencil
+                  // on lines in the same round mark.
                   <span className="flex w-12 h-12 flex-shrink-0 items-center justify-center rounded-full border border-notice bg-notice text-background shadow-lg transition-transform duration-200 group-hover/row:scale-105 group-active/row:scale-95">
-                    <FixesMark className="size-6" />
+                    {a.editWords ? <EditWordsMark className="size-6" /> : <FixesMark className="size-6" />}
                   </span>
                 ) : (
                   <span className="flex w-12 h-12 flex-shrink-0 items-center justify-center rounded-full border border-border bg-card text-card-foreground shadow-lg transition-transform duration-200 group-hover/row:scale-105 group-active/row:scale-95">
@@ -484,6 +538,7 @@ export default function MobileFab() {
               if (a.companion) setPanel("companions");
               else if (a.guidePanel) setPanel("guide");
               else if (a.fixes) openGuideFeedback();
+              else if (a.editWords) setEditing(!editing);
             };
 
             if (a.href) {
@@ -493,12 +548,48 @@ export default function MobileFab() {
                 </Link>
               );
             }
+            if (a.download) {
+              // A row with a how-to guide: its main button and the download link are two siblings, never one inside the
+              // other, and two cells of the guides' grid (below), so every download link stands in one column whatever
+              // each label's width. On a phone the link stands right of the row; from `md` up (rows right-aligned) left.
+              const cell = { ...style, gridRow };
+              return [
+                <button
+                  key={a.key}
+                  type="button"
+                  onClick={closeThenRun}
+                  className={`${cls} col-start-1 justify-self-start md:col-start-2 md:justify-self-end`}
+                  style={cell}
+                  role={a.editWords ? "switch" : "menuitem"}
+                  aria-checked={a.editWords ? editing : undefined}
+                  data-edit-words-row={a.editWords ? "" : undefined}
+                  tabIndex={open ? 0 : -1}
+                >
+                  {inner}
+                </button>,
+                <span key={`${a.key}-guide`} className={`col-start-2 md:col-start-1 flex transition-[transform,opacity] duration-300 ${shown}`} style={cell}>
+                  <GuideDownloadLink guide={a.download} tone="chip" role="menuitem" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)} />
+                </span>,
+              ];
+            }
             return (
               <button key={a.key} type="button" onClick={closeThenRun} className={cls} style={style} role="menuitem" tabIndex={open ? 0 : -1}>
                 {inner}
               </button>
             );
-          })}
+          };
+          return segments(rows).map((seg) =>
+            seg.grid ? (
+              // The rows with a how-to guide share one two-column grid, so their download links line up (Rye, 8 Dec
+              // 2026: "line them up"). A link draws nothing while its guide is not uploaded, and its column then is empty.
+              <div key={`guides-${seg.from}`} className="grid grid-cols-[auto_auto] items-center gap-x-1 gap-y-2.5" data-guide-rows="">
+                {seg.rows.map((a, j) => drawRow(a, seg.from + j, j + 1))}
+              </div>
+            ) : (
+              seg.rows.map((a, j) => drawRow(a, seg.from + j))
+            ),
+          );
+          })()}
         </div>
 
         {/* Trigger: the companions standing, or the guide's spiral for anybody without one yet. The ring

@@ -16,6 +16,7 @@
 import { authToken } from "@/lib/gameApi";
 import { turnOnChangeSet, turnOnTitle, type PlanModule } from "@shared/moduleSwitch";
 import type { ModuleLifecycle } from "@shared/modules";
+import { t } from "@lingui/core/macro";
 
 const headers = (): Record<string, string> => ({
   Authorization: `Bearer ${authToken() ?? ""}`,
@@ -24,8 +25,8 @@ const headers = (): Record<string, string> => ({
 
 const sentence = (d: any, fallback: string): string => {
   for (const v of [d?.message, d?.error]) {
-    const t = v == null ? "" : String(v).trim();
-    if (t && t !== "auth_required") return t;
+    const text = v == null ? "" : String(v).trim();
+    if (text && text !== "auth_required") return text;
   }
   return fallback;
 };
@@ -57,11 +58,11 @@ export async function switchInOrder(
         body: JSON.stringify({ lifecycle: to, ...(opts.examples === false ? { examples: false } : {}) }),
       });
     } catch {
-      return finish(done, { id: m.id, name: m.name, message: "That did not go through. Try again in a moment.", proposeInstead: false });
+      return finish(done, { id: m.id, name: m.name, message: t({ message: "That did not go through. Try again in a moment.", context: "module switch, a request to turn a module on or off failed to connect" }), proposeInstead: false });
     }
     const d = await res.json().catch(() => ({}));
     if (!res.ok) {
-      return finish(done, { id: m.id, name: m.name, message: sentence(d, "That change was refused."), proposeInstead: !!d?.proposeInstead });
+      return finish(done, { id: m.id, name: m.name, message: sentence(d, t({ message: "That change was refused.", context: "module switch, the village refused a module change" })), proposeInstead: !!d?.proposeInstead });
     }
     done.push(m.id);
   }
@@ -122,12 +123,12 @@ export async function proposeTurnOn(
     const d = await res.json().catch(() => ({}));
     if (!res.ok) {
       const problems = Array.isArray(d?.problems) ? d.problems.map((p: any) => String(p?.problem ?? "")).filter(Boolean) : [];
-      return { ok: false, message: problems.length ? problems.join(". ") : sentence(d, "The proposal was refused.") };
+      return { ok: false, message: problems.length ? problems.join(". ") : sentence(d, t({ message: "The proposal was refused.", context: "module switch, the village refused a proposal to turn a module on" })) };
     }
     window.dispatchEvent(new Event("modules:changed"));
     return { ok: true, id: String(d.id), status: String(d.status), message: String(d.message ?? "") };
   } catch {
-    return { ok: false, message: "That did not go through. Try again in a moment." };
+    return { ok: false, message: t({ message: "That did not go through. Try again in a moment.", context: "module switch, a proposal to turn a module on failed to connect" }) };
   }
 }
 

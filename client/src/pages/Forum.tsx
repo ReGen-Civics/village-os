@@ -19,8 +19,9 @@ import { ExampleRefusal, readRefusal } from "@/components/ExampleRefusal";
 import { toast } from "sonner";
 import { REPORT_FAILED, reportFeedback } from "@/lib/reportFeedback";
 import VoiceArea from "@/components/voice/VoiceArea";
-import { i18n } from "@lingui/core";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import { useLingui, Trans } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
 import { failureWords } from "@/lib/failureWords";
 import MicInput from "@/components/form/MicInput";
 
@@ -28,6 +29,14 @@ const headers = (): Record<string, string> => {
   const t = authToken();
   return t ? { Authorization: `Bearer ${t}`, "Content-Type": "application/json" } : { "Content-Type": "application/json" };
 };
+
+// The stored kind stays English (the server's key); the badge shows its words.
+const KIND_WORD: Record<string, MessageDescriptor> = {
+  decision: msg({ message: "decision", context: "forum, thread kind badge for a decision" }),
+  event: msg({ message: "event", context: "forum, thread kind badge for an event" }),
+  announcement: msg({ message: "announcement", context: "forum, thread kind badge for an announcement" }),
+};
+const kindWord = (kind: string): string => (KIND_WORD[kind] ? i18n._(KIND_WORD[kind]) : kind);
 
 const KIND_BADGE: Record<string, string> = {
   decision: "bg-purple-50 text-purple-700 border border-purple-200",
@@ -187,7 +196,7 @@ function ThreadList() {
                       an example is the only marker that cannot go stale. */}
                   {row.isExample && <ExampleChip />}
                   {KIND_BADGE[row.kind] && (
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${KIND_BADGE[row.kind]}`}>{row.kind}</span>
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${KIND_BADGE[row.kind]}`}>{kindWord(row.kind)}</span>
                   )}
                 </div>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
@@ -448,7 +457,7 @@ function ThreadView({ id }: { id: string }) {
               {thread.lockedAt && <Lock className="w-4 h-4 text-gray-400" />}
               <h1 className="font-display text-xl font-bold text-foreground">{thread.title ?? t({ message: "Post", context: "forum, heading of a thread that has no title" })}</h1>
               {KIND_BADGE[thread.kind] && (
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${KIND_BADGE[thread.kind]}`}>{thread.kind}</span>
+                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${KIND_BADGE[thread.kind]}`}>{kindWord(thread.kind)}</span>
               )}
             </div>
             <p className="text-xs text-muted-foreground mb-4">

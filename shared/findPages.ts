@@ -101,6 +101,7 @@ export const FIND_PAGES: readonly FindPage[] = [
   { path: "/modules", audience: "everyone", help: "The parts of the village, and which are on.", synonyms: ["module library", "modules", "features"] },
   // Yours.
   { path: "/profile", audience: "signedIn", help: "Your own page: your paths, your work and your things.", synonyms: ["my profile", "me", "account", "my page"] },
+  { path: "/nest", audience: "signedIn", title: "Your agents", help: "Your agents: make a token, connect Claude, answer what your agent asks, and see what your agents did.", synonyms: ["agent", "agents", "token", "make a token", "connect claude", "connector", "api key", "agent token", "your agent", "macaw nest"] },
   { path: "/profile/settings", audience: "signedIn", title: "Settings", help: "Your email, password, language and notices.", synonyms: ["settings", "password", "email", "notifications", "language", "preferences", "change password"] },
   { path: "/messages", audience: "member", module: "messaging", help: "Your messages and the shared work chats.", synonyms: ["inbox", "chat", "direct message", "dm"] },
   { path: "/profile#my-tasks", audience: "signedIn", module: "sessions", title: "My tasks", help: "The tasks waiting on you.", synonyms: ["tasks", "to do", "task board"] },

@@ -120,7 +120,7 @@ export default function MemberAdminView({ userName, onSignOut }: { userName: str
                 <li key={p.capability}>
                   <span className="font-medium text-foreground">{p.title}</span>
                   <span className="block text-muted-foreground">
-                    {p.heldBy ? `The village holds this, looked after by ${p.heldBy.roleName ?? p.heldBy.roleId}.` : "The stewards hold this for now."}
+                    {p.heldBy ? t({ message: `The village holds this, looked after by ${p.heldBy.roleName ?? p.heldBy.roleId}.`, context: "MemberAdminView, who holds a power, when a group looks after it" }) : t({ message: "The stewards hold this for now.", context: "MemberAdminView, who holds a power, when no group does" })}
                   </span>
                 </li>
               ))}
@@ -132,7 +132,7 @@ export default function MemberAdminView({ userName, onSignOut }: { userName: str
                 .map((g) => (
                   <li key={g.id}>
                     <span className="font-medium text-foreground">{g.name}</span>
-                    <span className="block text-muted-foreground">{g.capabilities.length ? g.capabilities.map(capabilityLabel).join("; ") : "No powers yet"}</span>
+                    <span className="block text-muted-foreground">{g.capabilities.length ? g.capabilities.map(capabilityLabel).join("; ") : t({ message: "No powers yet", context: "MemberAdminView, a power group that carries no powers" })}</span>
                   </li>
                 ))}
             </ul>

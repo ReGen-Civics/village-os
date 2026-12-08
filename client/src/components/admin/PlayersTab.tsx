@@ -119,7 +119,7 @@ export default function PlayersTab({ password }: { password: string }) {
     if (erasing) eraseSheet.current?.scrollIntoView?.({ block: "start" });
   }, [erasing]);
   const remove = async (id: string, email: string) => {
-    if (!confirm(`Delete player ${email}? This removes their account. Their past quest claims and ledger entries are kept.`)) return;
+    if (!confirm(t({ message: `Delete player ${email}? This removes their account. Their past quest claims and ledger entries are kept.`, context: "players tab, confirm before deleting a player" }))) return;
     try {
       const res = await fetch(`${API_BASE}/admin/players/${id}`, {
         method: "DELETE",
@@ -134,7 +134,7 @@ export default function PlayersTab({ password }: { password: string }) {
   /** Null when it landed, the reason when it did not. A "no" to a question is a reason too, so the change stays on the bar. */
   const setRole = async (id: string, role: string, name: string): Promise<string | null> => {
     const declined = t({ message: "Not changed: you answered no.", context: "PlayersTab, access declined" });
-    if (role === "founder" && !confirm(`Make ${name} a FOUNDER? Founders manage admins and can only be demoted by another founder.`)) return declined;
+    if (role === "founder" && !confirm(t({ message: `Make ${name} a FOUNDER? Founders manage admins and can only be demoted by another founder.`, context: "players tab, confirm before making a founder" }))) return declined;
     try {
       const put = (body: object) => fetch(`${API_BASE}/admin/users/${id}/role`, {
         method: "PUT",
@@ -145,7 +145,7 @@ export default function PlayersTab({ password }: { password: string }) {
       let data = await res.json();
       // The server asks before raising an account whose address nobody proved (R104).
       if (res.status === 409 && data?.code === "address_unproved") {
-        if (!confirm(`${data.error}\n\nGive ${name} ${role} access anyway?`)) return declined;
+        if (!confirm(t({ message: `${data.error}\n\nGive ${name} ${role} access anyway?`, context: "players tab, confirm after the server asks about an unproved address" }))) return declined;
         res = await put({ role, addressUnprovedOk: true });
         data = await res.json();
       }
@@ -181,7 +181,7 @@ export default function PlayersTab({ password }: { password: string }) {
     setDrafts((all) => ({ ...all, [id]: { ...all[id], ...patch } }));
 
   const revokeSessions = async (id: string, name: string) => {
-    if (!confirm(`Sign ${name} out everywhere? They keep their account and password. Every active session ends, and so do their agent tokens, agent inbox, own model key and private calendar address.`)) return;
+    if (!confirm(t({ message: `Sign ${name} out everywhere? They keep their account and password. Every active session ends, and so do their agent tokens, agent inbox, own model key and private calendar address.`, context: "players tab, confirm before signing a player out everywhere" }))) return;
     try {
       const res = await fetch(`${API_BASE}/admin/users/${id}/revoke-sessions`, {
         method: "POST",

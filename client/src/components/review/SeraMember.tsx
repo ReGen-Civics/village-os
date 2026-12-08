@@ -15,6 +15,7 @@
  * ONE STORY ABOUT WHO DECIDES (review 30). When the reader may open the vote,
  * the page says the village decides, and never also that the admins do.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { useEffect, useId, useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { headlineCount } from "@shared/seraWaiting";
@@ -23,7 +24,7 @@ import { changes, type CountAnswer, type CountDraft } from "@/lib/seraReview";
 import { draftDoors, errorWords, publishDraftThrough, putDraftToVillage, type DraftDoors } from "@/lib/seraAnswer";
 import { card, primary } from "@/components/review/seraStyles";
 
-const dayMonth = (iso: string): string => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(iso));
+const dayMonth = (iso: string): string => new Intl.DateTimeFormat(displayLocale("en-GB"), { day: "numeric", month: "short" }).format(new Date(iso));
 
 /** One draft from the list, and what this reader may do with it. */
 function MemberDraft({ draft, doors, onDone }: { draft: CountDraft; doors: DraftDoors | null; onDone: (words: string) => Promise<void> }) {

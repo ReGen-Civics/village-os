@@ -13,6 +13,7 @@
  */
 import { useEffect, useState } from "react";
 import { authToken, gameFetch } from "@/lib/gameApi";
+import { plural, t } from "@lingui/core/macro";
 
 export const MESSAGES_UNREAD_URL = "/api/messages/unread";
 
@@ -23,7 +24,7 @@ export function readUnread(v: unknown): number | null {
 }
 
 export function unreadWords(n: number): string {
-  return n === 1 ? "1 unread message" : `${n} unread messages`;
+  return t({ message: plural(n, { one: "# unread message", other: "# unread messages" }), context: "message count badge, read aloud beside the number" });
 }
 
 export interface MessageCountBadgeProps {

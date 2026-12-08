@@ -133,3 +133,29 @@ describe("a card with a covering link", () => {
     }
   });
 });
+
+describe("the how-to guide's download link and Edit words' own switch (Rye, 7-8 Dec 2026)", () => {
+  it("lets an icon-only download link do what it does, beside a button with words, in the footer and in a menu", () => {
+    index.known.add("Fixes & features");
+    html(
+      `<footer><div id="wrap"><button id="b"><svg aria-hidden="true"></svg><span>Fixes & features</span></button>` +
+        `<a id="dl" href="/api/uploads/x-1-a.pdf" download aria-label="Download the guide"><svg id="mark" aria-hidden="true"></svg></a></div></footer>` +
+        `<div role="menu"><div id="frame"><button><span>Fixes & features</span></button><a id="dl2" href="/api/uploads/x-1-a.pdf" download><svg id="mark2" aria-hidden="true"></svg></a></div></div>`,
+    );
+    for (const at of ["#dl", "#mark", "#dl2", "#mark2"]) expect(tapKind(q(at)).kind, at).toBe("normal");
+  });
+
+  it("still opens the editor on the button's own words beside it", () => {
+    index.known.add("Fixes & features");
+    html(`<main><div><button id="b"><span id="w">Fixes & features</span></button><a id="dl" href="/x.pdf" download><svg id="m"></svg></a></div></main>`);
+    expect(tapKind(q("#w")).kind).toBe("editor");
+    expect(tapKind(q("#m")).kind).toBe("normal");
+  });
+
+  it("leaves Edit words' own switch alone wherever it is drawn, so the way to turn it off is never taken as words", () => {
+    index.known.add("Edit words");
+    html(`<div role="menu"><button role="switch" aria-checked="true" data-edit-words-row><span id="w">Edit words</span></button></div>`);
+    expect(isLeftAlone(q("#w"))).toBe(true);
+    expect(isLeftAlone(q("button"))).toBe(true);
+  });
+});

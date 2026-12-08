@@ -4,6 +4,7 @@
  * panel. It renders nothing until a module has been added from its page or a
  * starter set, so a founder who never plans never sees it.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { Link } from "wouter";
 import { ClipboardList } from "lucide-react";
 import TurnOnAction from "./TurnOnAction";
@@ -13,7 +14,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 
 const money = (amount: number, currency: string) => {
   try {
-    const fmt = new Intl.NumberFormat("en", { style: "currency", currency });
+    const fmt = new Intl.NumberFormat(displayLocale("en"), { style: "currency", currency });
     const digits = fmt.resolvedOptions().maximumFractionDigits ?? 2;
     return fmt.format(amount / Math.pow(10, digits));
   } catch {
@@ -27,6 +28,8 @@ export default function PlanBasketPanel({ all, viewer }: { all: BasketModule[]; 
   if (!viewer.canSwitch || viewer.launched || ids.length === 0) return null;
   const s = planSummary(ids, all);
   const pickedNames = ids.map((id) => all.find((m) => m.id === id)?.name ?? id);
+  const pulledNames = s.pulledIn.map((m) => m.name).join(", ");
+  const fundsNames = s.fundsCard.map((m) => m.name).join(", ");
   return (
     <section aria-labelledby="plan-basket" className="mb-8 rounded-xl border border-notice/40 bg-notice/10 p-4 sm:p-5">
       <h2 id="plan-basket" className="flex items-center gap-2 font-semibold text-foreground">
@@ -40,7 +43,7 @@ export default function PlanBasketPanel({ all, viewer }: { all: BasketModule[]; 
             <button
               type="button"
               onClick={() => writeBasket(ids.filter((x) => x !== id))}
-              aria-label={`Take ${pickedNames[i]} out of the plan`}
+              aria-label={t({ message: `Take ${pickedNames[i]} out of the plan`, context: "plan basket, remove-one button" })}
               className="min-h-[36px] min-w-[36px] text-muted-foreground"
             >
               ×
@@ -49,7 +52,7 @@ export default function PlanBasketPanel({ all, viewer }: { all: BasketModule[]; 
         ))}
       </ul>
       <div className="mt-3 space-y-1 text-sm text-muted-foreground">
-        {s.pulledIn.length > 0 && <p>Also turns on, because the plan needs them: {s.pulledIn.map((m) => m.name).join(", ")}.</p>}
+        {s.pulledIn.length > 0 && <p><Trans context="plan basket, modules the plan pulls in">Also turns on, because the plan needs them: {pulledNames}.</Trans></p>}
         {s.prices.length === 0 ? (
           <p><Trans context="PlanBasketPanel, p">No extra charge.</Trans></p>
         ) : (
@@ -61,7 +64,7 @@ export default function PlanBasketPanel({ all, viewer }: { all: BasketModule[]; 
           </>
         )}
         {s.fundsCard.length > 0 && (
-          <p>{s.fundsCard.map((m) => m.name).join(", ")} touch money, so you read the funds conditions before they turn on.</p>
+          <p><Trans context="plan basket, modules that touch money">{fundsNames} touch money, so you read the funds conditions before they turn on.</Trans></p>
         )}
         {s.blocked.map((b) => (
           <p key={b.name}>{b.name} {b.why}.</p>

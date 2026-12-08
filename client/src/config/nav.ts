@@ -335,6 +335,9 @@ export const NAV: readonly NavEntry[] = [
  */
 export const ACCOUNT_MENU: readonly NavLink[] = [
   { href: "/profile", label: "My Profile" }, // i18n-ok: key, translated at draw time in config/navWords.ts
+  // YOUR AGENTS, its own row under My Profile (the lead, 8 Dec 2026: "27. I meant to just add it to this list here"):
+  // the Macaw Nest, every member's agent home. The account menu's sixth row (ROWS_ALLOWED, shared/moduleMenu.ts).
+  { href: "/nest", label: "Your agents", roles: ["member", "admin", "founder"] }, // i18n-ok: key, translated at draw time in config/navWords.ts
   // Direct messages and the shared work chats, with the member's own unread count. Its one menu door.
   { href: "/messages", label: "Messages", module: "messaging", count: "messages", newcomers: "never" }, // i18n-ok: key, translated at draw time in config/navWords.ts
   // The live-session task board on the profile, with the member's own count of what waits on them beside it.

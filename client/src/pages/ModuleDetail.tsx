@@ -162,16 +162,25 @@ export default function ModuleDetail() {
             can see the state, in plain words, not only in an admin banner. */}
         {m.withdrawn && (
           <p className="mt-4 text-sm text-orange-800 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2">
-            <Trans context="ModuleDetail, p">No longer offered since {m.withdrawn.since}.
-            {m.withdrawn.replacedBy ? ` ${names[m.withdrawn.replacedBy] ?? m.withdrawn.replacedBy} replaces it.` : ""}
-            {" "}A village already running it keeps running it.
-          </Trans></p>
+            {(() => {
+              const since = m.withdrawn.since;
+              const replacedBy = m.withdrawn.replacedBy;
+              const replacer = replacedBy ? names[replacedBy] ?? replacedBy : "";
+              return replacedBy
+                ? <Trans context="ModuleDetail, p">No longer offered since {since}. {replacer} replaces it. A village already running it keeps running it.</Trans>
+                : <Trans context="ModuleDetail, p">No longer offered since {since}. A village already running it keeps running it.</Trans>;
+            })()}
+          </p>
         )}
         {m.demotedBecause && m.demotedBecause.length > 0 && (
           <p className="mt-4 text-sm text-orange-800 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2">
-            <Trans context="ModuleDetail, p">Resting for now. It needs {m.demotedBecause.join(" and ")}, which {m.demotedBecause.length === 1 ? "is" : "are"} off
-            here, and it comes back the moment {m.demotedBecause.length === 1 ? "that is" : "those are"} on again.
-          </Trans></p>
+            {(() => {
+              const needs = new Intl.ListFormat(i18n.locale || "en", { style: "long", type: "conjunction" }).format(m.demotedBecause);
+              return m.demotedBecause.length === 1
+                ? <Trans context="ModuleDetail, p">Resting for now. It needs {needs}, which is off here, and it comes back the moment that is on again.</Trans>
+                : <Trans context="ModuleDetail, p">Resting for now. It needs {needs}, which are off here, and it comes back the moment those are on again.</Trans>;
+            })()}
+          </p>
         )}
 
         {m.card && (

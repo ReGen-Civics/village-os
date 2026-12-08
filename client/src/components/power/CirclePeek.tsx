@@ -26,6 +26,8 @@ import { cssColourForCircle } from "@shared/circleView";
 import type { PowerCircle, PowerData } from "./types";
 import { circleCounts } from "./villageCounts";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg, plural } from "@lingui/core/macro";
 
 /** How far up a swipe travels, in px, before it counts as asking for the card. */
 export const PEEK_SWIPE_PX = 24;
@@ -33,9 +35,16 @@ export const PEEK_SWIPE_PX = 24;
 /** One line of counts: what is inside, then how many seats are held. */
 export function peekSummary(circle: PowerCircle, data: PowerData): string {
   const { held, places, inside } = circleCounts(circle.id, data);
-  const seatLine = places > 0 ? `${held} of ${places} held` : "no roles yet";
-  if (inside === 0) return seatLine.charAt(0).toUpperCase() + seatLine.slice(1);
-  return `${inside} circle${inside === 1 ? "" : "s"} inside · ${seatLine}`;
+  if (inside === 0) {
+    return places > 0
+      ? i18n._(msg({ message: `${held} of ${places} held`, context: "circle peek, places held, alone on the line" }))
+      : i18n._(msg({ message: "No roles yet", context: "circle peek, a circle with nothing inside and no roles" }));
+  }
+  const seatLine =
+    places > 0
+      ? i18n._(msg({ message: `${held} of ${places} held`, context: "circle peek, places held, after the circle count" }))
+      : i18n._(msg({ message: "no roles yet", context: "circle peek, no roles, after the circle count" }));
+  return i18n._(msg({ message: `${plural(inside, { one: "# circle inside", other: "# circles inside" })} · ${seatLine}`, context: "circle peek, circles inside then places held" }));
 }
 
 export default function CirclePeek({
