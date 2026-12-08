@@ -11,8 +11,9 @@ import { describe, expect, it } from "vitest";
 import { chartAt, moonVoidUntil, skyAt, zonedToUtc } from "./geneKeysSky";
 import * as Astronomy from "astronomy-engine";
 import { voiceLint } from "./comms/voiceLint";
+import { oppositeGate } from "./geneKeys";
 import {
-  SIGNS, callNames, moodOf, moonPhaseName, parseSky, plainReading, readRoom, skyLines, suggestionsFor, type CardPerson, type CardSky,
+  SIGNS, callNames, dayMeaning, moodOf, moonPhaseName, parseSky, plainReading, readRoom, skyLines, suggestionsFor, type CardPerson, type CardSky,
 } from "./sessionCard";
 
 const WREN = chartAt(zonedToUtc(1990, 6, 15, 14, 30, "America/New_York"));
@@ -115,14 +116,39 @@ describe("the plain reading", () => {
     expect(card.welcomed).toEqual(["Sam"]);
     expect(Object.keys(card.lines).sort()).toEqual(["m-kai", "m-wren"]);
     expect(card.lines["m-sam"]).toBeUndefined();
-    expect(card.collective.map((c) => c.system)).toEqual(["human-design", "western"]);
+    expect(card.collective.map((c) => c.system)).toEqual(["human-design", "western", "human-design"]);
   });
 
-  it("names everyone in the room in its first line, and says who was read when that is not everyone", () => {
-    const first = card.collective[0].text;
+  it("leads with what the day means and what it asks of the group, in plain words", () => {
+    const lead = card.collective[0].text;
+    expect(lead).toBe(dayMeaning(AUG).lead);
+    expect(lead).toMatch(/^Today is about .+\. What it asks of us: /);
+    expect(dayMeaning(AUG).theme).not.toMatch(/\d/);
+  });
+
+  it("says the day in plain words for every centre the Sun can stand in: no centre name, no gate, no number (call intake, 7 Dec 2026)", () => {
+    const names = /\b(Head|Ajna|Throat|Heart|Spleen|Solar|Plexus|Sacral|Root|gate|line|channel|centre|center)\b|\bG\b|\d/i;
+    const seen = new Set<string>();
+    for (let gate = 1; gate <= 64; gate++) {
+      const m = dayMeaning({ gates: { Sun: { gate, line: 1 }, Earth: { gate: oppositeGate(gate), line: 1 } } });
+      expect(m.lead, `gate ${gate}`).not.toMatch(names);
+      expect(m.theme, `gate ${gate}`).not.toMatch(names);
+      expect(voiceLint(m.lead, "body"), m.lead).toEqual([]);
+      seen.add(m.theme);
+    }
+    // Every one of the nine centres gives its own theme.
+    expect(seen.size).toBe(9);
+  });
+
+  it("writes no gate, line or channel number anywhere in the reading or anyone's own line", () => {
+    for (const w of [...card.collective.map((c) => c.text), ...Object.values(card.lines)]) expect(w, w).not.toMatch(/\d/);
+  });
+
+  it("names everyone in the room after the meaning, and says who was read when that is not everyone", () => {
+    const first = card.collective[2].text;
     expect(first).toMatch(/^Here today: Wren, Kai and Sam\. Read from their own lines: Wren and Kai, /);
     expect(first).not.toMatch(/Between you/);
-    const all = plainReading(readRoom(people.filter((p) => p.chart), AUG)).collective[0].text;
+    const all = plainReading(readRoom(people.filter((p) => p.chart), AUG)).collective[2].text;
     expect(all).toMatch(/^Here today: Wren and Kai\. Between you, /);
   });
 

@@ -69,6 +69,8 @@ export { pageBehindEntrance } from "../../shared/entrance";
 
 export interface EntranceRouteDeps {
   getPool(): Pool;
+  /** The uploads volume, for a verified visitor's photo (server/routes/visitorLook.ts). */
+  uploadsDir?: string;
   authedUser(req: Request): Promise<any | null>;
   boolVar(key: string): boolean;
   stringVar(key: string): string;
@@ -135,6 +137,12 @@ const HUMAN_WORDS: Record<string, string> = {
 /** What the entrance hands the routes after it: the gate's own answer for a write (`entrancePasses`). */
 export interface EntranceHandle {
   passes(req: Request): Promise<boolean>;
+  /**
+   * The address this device proved with a code, as its key (`emailKeyOf`), or null: no entry, an entry not yet
+   * verified, or a test entry. Read by the application form, which confirms an application from that same address
+   * as it is sent (server/routes/openProposals.ts).
+   */
+  verifiedAddress(req: Request): Promise<string | null>;
 }
 
 export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle {
@@ -170,7 +178,12 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
   // The gate, in front of every route registered after this call.
   const gateDeps = { boolVar: deps.boolVar, authedUser: deps.authedUser, isAgent: deps.isAgent, passToken: deps.passToken, eventPassFor };
   app.use(entranceMiddleware(gateDeps, entered));
-  const handle: EntranceHandle = { passes: entrancePasses(gateDeps, entered) };
+  const verifiedAddress = async (req: Request): Promise<string | null> => {
+    const id = ownEntry(req);
+    const e = id ? await entryLook(deps.getPool(), id) : null;
+    return e && e.verified && !e.isTest && e.emailKey ? e.emailKey : null;
+  };
+  const handle: EntranceHandle = { passes: entrancePasses(gateDeps, entered), verifiedAddress };
   const secureOf = (req: Request) => req.secure || String(req.headers["x-forwarded-proto"] ?? "").split(",")[0].trim() === "https";
 
   const siteKey = (): string | null => {
@@ -602,6 +615,7 @@ export function register(app: Express, deps: EntranceRouteDeps): EntranceHandle 
     escapeHtml: deps.mail.escapeHtml,
     projectName: deps.mail.projectName,
     origin: () => (deps.mail.origin ? deps.mail.origin() : ""),
+    uploadsDir: deps.uploadsDir,
   });
 
   // Send everyone who asked for updates and has not reached the email list yet (a first setup, or a failed call).
