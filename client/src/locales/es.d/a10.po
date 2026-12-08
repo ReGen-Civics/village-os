@@ -1,0 +1,1864 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, badges, checkbox label: the badge can be earned more than once"
+msgid "stacks"
+msgstr "se acumula"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, badges, confirm before revoking a badge"
+msgid "Revoke this badge?"
+msgstr "¿Revocar esta insignia?"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, badges, empty choice in a badge picker"
+msgid "Badge…"
+msgstr "Insignia…"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, badges, empty choice in a member picker"
+msgid "Member…"
+msgstr "Miembro…"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, badges, new badge form field"
+msgid "Description"
+msgstr "Descripción"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, badges, new badge form field"
+msgid "Name"
+msgstr "Nombre"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, badges, new badge form field for an earned badge's metric"
+msgid "Metric (settled events only)"
+msgstr "Métrica (solo eventos liquidados)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, badges, new badge form field for how many times it can stack"
+msgid "Max stack"
+msgstr "Máximo acumulable"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, badges, new badge form field for the count that earns it"
+msgid "Threshold"
+msgstr "Umbral"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, badges, new badge form field for the kind of badge"
+msgid "Kind"
+msgstr "Tipo"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, badges, toast after a badge is awarded"
+msgid "Awarded"
+msgstr "Otorgada"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, badges, toast after earned badges are evaluated"
+msgid "{0} new tier(s) across {1} earned badge(s)"
+msgstr "{0} nivel(es) nuevo(s) entre {1} insignia(s) ganada(s)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, call recordings, heading over the suggested tasks"
+msgid "Suggested tasks, each one evidenced from the tape"
+msgstr "Tareas sugeridas, cada una respaldada por la grabación"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, call recordings, how to set up the Riverside webhook"
+msgid "Point Riverside's webhook at this village and every finished call arrives here on its own, ready to transcribe and synthesize. In Riverside, add a webhook with this URL and set the shared secret as the <0>x-riverside-secret</0> header."
+msgstr "Apunte el webhook de Riverside a esta aldea y cada llamada terminada llegará aquí por sí sola, lista para transcribir y sintetizar. En Riverside, agregue un webhook con esta dirección y use el secreto compartido como encabezado <0>x-riverside-secret</0>."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, call recordings, toast after a recording is ingested"
+msgid "Ingested ({0} segment(s))"
+msgstr "Ingresada ({0} segmento(s))"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, call recordings, toast after a recording is synthesized"
+msgid "{0} task(s) kept, {1} dropped by the evidence rule"
+msgstr "{0} tarea(s) conservada(s), {1} descartada(s) por la regla de evidencia"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, call recordings, toast after a synthesis is published"
+msgid "Published: {0} role-holder(s) notified"
+msgstr "Publicado: {0} persona(s) con rol notificada(s)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, call recordings, toast after the synthesis text is saved"
+msgid "Saved"
+msgstr "Guardado"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, call recordings, toast after the webhook address is copied"
+msgid "Webhook URL copied"
+msgstr "Dirección del webhook copiada"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, call recordings, toast when copying the webhook address fails"
+msgid "Couldn't copy. Select and copy the URL by hand"
+msgstr "No se pudo copiar. Seleccione y copie la dirección a mano"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, circles map, role without a circle in the picker"
+msgid "unassigned"
+msgstr "sin asignar"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, circles map, toast after an alias is added"
+msgid "\"{alias}\" now resolves to {0}"
+msgstr "\"{alias}\" ahora lleva a {0}"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, drafts queue, accept button"
+msgid "Accept"
+msgstr "Aceptar"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, drafts queue, accept button when some escalations are unticked"
+msgid "Accept without the unticked"
+msgstr "Aceptar sin las casillas sin marcar"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, drafts queue, message when the queue cannot be read"
+msgid "Could not read the queue"
+msgstr "No se pudo leer la cola"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, drafts queue, name shown when a draft has none"
+msgid "Untitled"
+msgstr "Sin título"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, exit policy, badge on a term that is still the platform's text"
+msgid "Still the platform's words"
+msgstr "Todavía son las palabras de la plataforma"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, exit policy, badge on a term the village has written"
+msgid "The village's own words"
+msgstr "Son las palabras propias de la aldea"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, exit policy, empty choice in a circle picker"
+msgid "not stated on the page"
+msgstr "no se indica en la página"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, exit policy, field for the notice period in days"
+msgid "Notice period (days)"
+msgstr "Período de aviso (días)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, exit policy, hint under the questions asked before an involuntary exit"
+msgid "A steward answers each one yes, no, or does not apply when opening a departure. The answers go on the record."
+msgstr "Una persona custodia responde cada una con sí, no o no aplica al abrir una salida. Las respuestas quedan en el registro."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, exit policy, hint under the restorative path steps"
+msgid "Printed under Repair before departure. Its content reaches only the people in the room; these are the steps, never the content."
+msgstr "Se imprime bajo Reparar antes de la salida. Su contenido llega solo a las personas presentes en la sala; estos son los pasos, nunca el contenido."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, exit policy, hint under the voluntary departure steps"
+msgid "Printed as the numbered list under Choosing to leave."
+msgstr "Se imprime como la lista numerada bajo Elegir irse."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, exit policy, picker for the circle that decides an involuntary exit"
+msgid "Which circle decides an involuntary exit"
+msgstr "Qué círculo decide una salida involuntaria"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, exit policy, picker for the circle that hears an appeal"
+msgid "Which circle hears an appeal"
+msgstr "Qué círculo atiende una apelación"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, exit policy, toast after the policy is published"
+msgid "Policy published"
+msgstr "Política publicada"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, FAQ editor, journey pathway tab"
+msgid "Investor"
+msgstr "Inversionista"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, FAQ editor, journey pathway tab"
+msgid "Prosperity"
+msgstr "Prosperidad"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, FAQ editor, journey pathway tab"
+msgid "Resident"
+msgstr "Residente"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, FAQ editor, journey pathway tab"
+msgid "Steward"
+msgstr "Custodio"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, FAQ editor, save bar when the server cannot be reached"
+msgid "That did not reach the server. Your edits are still here."
+msgstr "Eso no llegó al servidor. Sus cambios siguen aquí."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, FAQ editor, save bar when the server refuses"
+msgid "The server refused that ({0}). Your edits are still here."
+msgstr "El servidor rechazó eso ({0}). Sus cambios siguen aquí."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, health readings, prompt before withdrawing a reading"
+msgid "Why is this reading being withdrawn?\n\nIt stays on the record, marked as withdrawn, and stops counting toward the totals."
+msgstr "¿Por qué se retira esta lectura?\n\nQueda en el registro, marcada como retirada, y deja de contar para los totales."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, health readings, record form field for the metric"
+msgid "Metric"
+msgstr "Métrica"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, health readings, record form field for the note"
+msgid "Note (what happened, where)"
+msgstr "Nota (qué pasó, dónde)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, health readings, record form field for the number"
+msgid "Value"
+msgstr "Valor"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, health readings, record form field for the unit"
+msgid "Unit"
+msgstr "Unidad"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, integrations, a managed listing the plan covers"
+msgid "Included in your plan"
+msgstr "Incluido en su plan"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, integrations, a managed listing the plan does not cover"
+msgid "Not on your plan"
+msgstr "No está en su plan"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, integrations, confirm before clearing a saved key"
+msgid "Clear this key? If the host environment provides one, it takes over; otherwise this integration disconnects."
+msgstr "¿Quitar esta clave? Si el entorno del servidor ofrece una, esa toma su lugar; si no, esta integración se desconecta."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, integrations, key field placeholder when a key is already saved"
+msgid "Replace key ({0})"
+msgstr "Reemplazar clave ({0})"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, integrations, the Stripe events to subscribe to"
+msgid "<0>charge.dispute.created</0>: a buyer charges back"
+msgstr "<0>charge.dispute.created</0>: una persona compradora anula el cobro"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, integrations, the Stripe events to subscribe to"
+msgid "<0>charge.refunded</0>: money is given back"
+msgstr "<0>charge.refunded</0>: se devuelve el dinero"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, integrations, the Stripe events to subscribe to"
+msgid "<0>checkout.session.async_payment_succeeded</0>: a bank transfer or direct debit clears, days later"
+msgstr "<0>checkout.session.async_payment_succeeded</0>: una transferencia bancaria o un débito directo se acredita, días después"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, integrations, the Stripe events to subscribe to"
+msgid "<0>checkout.session.completed</0>: a purchase is made"
+msgstr "<0>checkout.session.completed</0>: se hace una compra"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, integrations, the Stripe events to subscribe to"
+msgid "<0>invoice.paid</0>: a subscription renews for another period"
+msgstr "<0>invoice.paid</0>: una suscripción se renueva por otro período"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, integrations, warning under the Stripe events"
+msgid "Miss <0>invoice.paid</0> and recurring products keep charging people every month while delivering only the first one. Miss <1>checkout.session.async_payment_succeeded</1> and anyone paying by bank transfer is charged and never receives anything."
+msgstr "Si falta <0>invoice.paid</0>, los productos recurrentes siguen cobrando a las personas cada mes y solo entregan el primero. Si falta <1>checkout.session.async_payment_succeeded</1>, quien pague por transferencia bancaria recibe el cobro y nunca recibe nada."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, introductions, count tile"
+msgid "Active intents"
+msgstr "Intenciones activas"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, introductions, count tile"
+msgid "Model calls this moon"
+msgstr "Llamadas al modelo esta luna"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, introductions, count tile"
+msgid "Opened this moon"
+msgstr "Abiertas esta luna"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, introductions, count tile"
+msgid "Surfaced this moon"
+msgstr "Surgidas esta luna"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor contacts, hint under the business address"
+msgid "Receives business, contact and work-with-us enquiries."
+msgstr "Recibe consultas de negocios, de contacto y de quienes quieren trabajar con nosotros."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor contacts, hint under the investor address"
+msgid "Receives investor enquiries, calls, and every request for the packet below."
+msgstr "Recibe las consultas de inversionistas, las llamadas y cada solicitud del paquete que aparece abajo."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor contacts, save button"
+msgid "Save"
+msgstr "Guardar"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor contacts, save button while it saves"
+msgid "Saving..."
+msgstr "Guardando..."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor summary, save button"
+msgid "Save"
+msgstr "Guardar"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor summary, save button while it saves"
+msgid "Saving..."
+msgstr "Guardando..."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor vault, a document that goes out in the packet"
+msgid "In the packet"
+msgstr "En el paquete"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor vault, a document that stays private"
+msgid "Private"
+msgstr "Privado"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor vault, how many documents are in the packet"
+msgid "{0} of {1} in the packet."
+msgstr "{0} de {1} en el paquete."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor vault, upload button"
+msgid "Upload"
+msgstr "Subir"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, investor vault, upload button while it sends"
+msgid "Uploading..."
+msgstr "Subiendo..."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, hint inside the figure box"
+msgid "how many"
+msgstr "cuántos"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, hint inside the figure box"
+msgid "how much"
+msgstr "cuánto"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, hint inside the figure box"
+msgid "up or down by"
+msgstr "sube o baja en"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, hint inside the figure box"
+msgid "what it came to"
+msgstr "a cuánto llegó"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, hint inside the figure box"
+msgid "what your model says"
+msgstr "lo que dice su modelo"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, hint inside the note box"
+msgid "acres, hectares, manzanas (blank shows acres)"
+msgstr "acres, hectáreas, manzanas (en blanco muestra acres)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, hint inside the note box"
+msgid "for which phase"
+msgstr "para qué fase"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, hint inside the note box"
+msgid "over what period"
+msgstr "en qué período"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, hint inside the note box"
+msgid "what the model assumes"
+msgstr "lo que supone el modelo"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, hint inside the note box"
+msgid "when it was made"
+msgstr "cuándo se hizo"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, name of a figure"
+msgid "Appraised value"
+msgstr "Valor tasado"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, name of a figure"
+msgid "Change in land value"
+msgstr "Cambio en el valor de la tierra"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, name of a figure"
+msgid "Guest rooms"
+msgstr "Habitaciones para huéspedes"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, name of a figure"
+msgid "Planned homes"
+msgstr "Hogares planeados"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, name of a figure"
+msgid "Projected return"
+msgstr "Retorno proyectado"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, name of a figure"
+msgid "Size of the land"
+msgstr "Tamaño de la tierra"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, name of a figure"
+msgid "Target raise"
+msgstr "Meta de recaudación"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, which page shows the figure"
+msgid "Investor page"
+msgstr "Página de inversionistas"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, which page shows the figure"
+msgid "Master plan"
+msgstr "Plan maestro"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, land and money, which page shows the figure"
+msgid "Master plan, investor page"
+msgstr "Plan maestro, página de inversionistas"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, library, confirm before closing credit sales"
+msgid "Close credit sales? Existing holders keep every credit; the listing is refused from the next sale on."
+msgstr "¿Cerrar la venta de créditos? Quienes ya los tienen conservan cada crédito; el listado se rechaza desde la próxima venta."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, library, confirm before opening credit sales"
+msgid "Accept caution card {0} and open library-credit sales? Your name and the time are recorded."
+msgstr "¿Aceptar la tarjeta de precaución {0} y abrir la venta de créditos de biblioteca? Se registran su nombre y la hora."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, library, confirm before writing an item off"
+msgid "Write this item off the shelves?"
+msgstr "¿Dar de baja este artículo de los estantes?"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, library, empty choice in a category picker"
+msgid "Category…"
+msgstr "Categoría…"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, library, empty choice in a donor picker"
+msgid "Donor…"
+msgstr "Donante…"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, library, open loan line, credits held in escrow"
+msgid "· escrow {0}"
+msgstr "· depósito en garantía {0}"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, library, open loan line, when it is due"
+msgid "· due {0}"
+msgstr "· vence {0}"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, library, the name of the credits, opening a sentence about where they are named"
+msgid "Library credits"
+msgstr "Créditos de biblioteca"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, library, toast after a loan is picked up"
+msgid "Picked up. Due {0}"
+msgstr "Retirado. Vence {0}"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, library, toast after a loan is settled"
+msgid "Settled {o}: {0} released, {1} to the pool"
+msgstr "Liquidado {o}: {0} liberados, {1} al fondo"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, library, toast after an intake is recorded"
+msgid "Recorded: {0} credit(s) awarded"
+msgstr "Registrado: {0} crédito(s) otorgado(s)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, library, toast after an intake needs a second sign-off"
+msgid "Recorded. Awaiting a second steward's sign-off"
+msgstr "Registrado. Falta la firma de una segunda persona custodia"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, library, toast after credit sales close"
+msgid "Credit sales closed"
+msgstr "Venta de créditos cerrada"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, library, toast after credit sales open"
+msgid "Credit sales open. List and price library-credit on the Exchange screen"
+msgstr "Venta de créditos abierta. Liste y fije el precio de los créditos de biblioteca en la pantalla de Intercambio"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, library, toast after the second sign-off"
+msgid "Signed off: {0} credit(s) awarded"
+msgstr "Firmado: {0} crédito(s) otorgado(s)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, member exit, confirm before resolving an exit"
+msgid "Resolve this exit? A member still holding tokens, or owed cash by the village, stays on as a former member, with their account and balances, and their membership and roles end. An account with nothing of value left becomes a tombstone: identity removed, contributions kept."
+msgstr "¿Resolver esta salida? Un miembro que aún tiene tokens, o a quien la aldea le debe efectivo, sigue como miembro anterior, con su cuenta y sus saldos, y terminan su membresía y sus roles. Una cuenta sin nada de valor se convierte en lápida: se quita la identidad y se conservan las contribuciones."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, member exit, empty choice in the member picker"
+msgid "Pick a member…"
+msgstr "Elija un miembro…"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, member exit, toast after balances are swept"
+msgid "Swept: {0}"
+msgstr "Traspasado: {0}"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, message when a list cannot reach the server"
+msgid "Could not reach the server"
+msgstr "No se pudo conectar con el servidor"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, milestones, how long since a milestone changed"
+msgid "{d, plural, one {Updated # day ago} other {Updated # days ago}}"
+msgstr "{d, plural, one {Actualizado hace # día} other {Actualizado hace # días}}"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, milestones, how long since a milestone changed"
+msgid "Updated today"
+msgstr "Actualizado hoy"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, milestones, stale-milestone notice: the titles, then a nudge"
+msgid "{0}. A quick note keeps the public tracker honest."
+msgstr "{0}. Una nota breve mantiene honesto el tablero público."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, milestones, status choice"
+msgid "Complete"
+msgstr "Completado"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, milestones, status choice"
+msgid "Future"
+msgstr "Futuro"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, milestones, status choice"
+msgid "In Progress"
+msgstr "En curso"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, milestones, status choice"
+msgid "Planned"
+msgstr "Planeado"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, milestones, tail added to a stale milestone's age"
+msgid ", worth a fresh look"
+msgstr ", vale la pena revisarlo de nuevo"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, moon close, button to ask the village"
+msgid "Ask the village now"
+msgstr "Preguntar a la aldea ahora"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, moon close, button to land decisions"
+msgid "Land what the village has decided"
+msgstr "Aterrizar lo que la aldea ha decidido"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, moon close, button while decisions land"
+msgid "Landing…"
+msgstr "Aterrizando…"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, moon close, button while the village is asked"
+msgid "Asking…"
+msgstr "Preguntando…"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, moon close, confirm button"
+msgid "Yes, settle it"
+msgstr "Sí, liquidarlo"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, moon close, confirm button while it settles"
+msgid "Settling..."
+msgstr "Liquidando..."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, moon close, history line for a closed lunation"
+msgid "{0, plural, one {# member} other {# members}} acknowledged, {1} released."
+msgstr "{0, plural, one {# miembro reconocido} other {# miembros reconocidos}}, {1} liberados."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, moon close, history line for a closed lunation with nothing released"
+msgid "{0, plural, one {# member} other {# members}} acknowledged."
+msgstr "{0, plural, one {# miembro reconocido} other {# miembros reconocidos}}."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, moon close, line after landing due decisions"
+msgid "{0} decision(s) were due and {1} landed."
+msgstr "{0} decisión(es) estaban pendientes y {1} se aplicaron."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, moon close, line when the landing did not run"
+msgid "The landing did not run."
+msgstr "La aplicación no se ejecutó."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, moon close, refusal when a close is refused"
+msgid "The close was refused."
+msgstr "Se rechazó el cierre."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, moon close, refusal when no decision could be landed"
+msgid "Nothing could be landed."
+msgstr "No se pudo aplicar nada."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, moon close, refusal when the village cannot be asked"
+msgid "The village could not be asked."
+msgstr "No se pudo preguntar a la aldea."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, moon close, shown when no lunation is due"
+msgid "Nothing is due. Every finished lunation is already settled."
+msgstr "No hay nada pendiente. Toda lunación terminada ya está liquidada."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, moon close, shown when the pool setting blocks a close"
+msgid "Fix the pool setting on its module card under Modules first. The server refuses this close."
+msgstr "Corrija primero el ajuste del fondo en su tarjeta de módulo, en Módulos. El servidor rechaza este cierre."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, moon close, shown when the preview could not read the lunations"
+msgid "The preview stopped before it could list anything. The message above says why."
+msgstr "La vista previa se detuvo antes de poder listar algo. El mensaje de arriba explica por qué."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, products, a product only members may buy"
+msgid "· members only"
+msgstr "· solo para miembros"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, products, a product that grants tokens"
+msgid "· grants {0} {1}"
+msgstr "· otorga {0} {1}"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, products, button on a product that is hidden"
+msgid "Hidden"
+msgstr "Oculto"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, products, button on a product that is on offer"
+msgid "Offered"
+msgstr "Ofrecido"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, products, how often a product is paid"
+msgid "monthly"
+msgstr "mensual"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, products, how often a product is paid"
+msgid "one-time"
+msgstr "una sola vez"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, products, how often a product is paid"
+msgid "yearly"
+msgstr "anual"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, products, payment provider choice"
+msgid "Manual (cash/bank)"
+msgstr "Manual (efectivo o banco)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, products, payment provider choice"
+msgid "Stripe (card)"
+msgstr "Stripe (tarjeta)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, products, payment provider choice"
+msgid "Zeffy (fee-free link)"
+msgstr "Zeffy (enlace sin comisión)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, products, toast after a manual payment is confirmed"
+msgid "Confirmed"
+msgstr "Confirmado"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, products, toast after a product is created"
+msgid "Product created"
+msgstr "Producto creado"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, reports queue, prompt when hiding a post"
+msgid "Why is this being hidden? The author is told."
+msgstr "¿Por qué se oculta esto? Se le avisa a la persona autora."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, reports queue, toast after a hidden post is put back"
+msgid "Back in the open"
+msgstr "De vuelta a la vista"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, reports queue, toast after a post is hidden"
+msgid "Hidden"
+msgstr "Oculto"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, reports queue, toast after a report is dismissed"
+msgid "Dismissed"
+msgstr "Descartado"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, reports queue, toast after a report is marked handled"
+msgid "Marked handled"
+msgstr "Marcado como atendido"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, reports queue, toast after a thread is locked"
+msgid "Locked to new replies"
+msgstr "Cerrado a respuestas nuevas"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, reports queue, toast when a forum report action fails"
+msgid "Failed"
+msgstr "Falló"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, reports queue, toast when a message report action fails"
+msgid "That report could not be updated."
+msgstr "No se pudo actualizar ese reporte."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, seasons, button to queue another season"
+msgid "Queue the next season"
+msgstr "Poner en cola la próxima temporada"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, seasons, cadence choice"
+msgid "Custom / set by hand"
+msgstr "Personalizado / definido a mano"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, seasons, cadence choice"
+msgid "Lunar (~29.5 days)"
+msgstr "Lunar (~29.5 días)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, seasons, cadence choice"
+msgid "Quarterly (3 months)"
+msgstr "Trimestral (3 meses)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, seasons, cadence choice"
+msgid "Solstices & equinoxes"
+msgstr "Solsticios y equinoccios"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, seasons, field label above the name of a new shape"
+msgid "New shape"
+msgstr "Forma nueva"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, seasons, refusal when the seasons do not save"
+msgid "The seasons did not save."
+msgstr "Las temporadas no se guardaron."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, seasons, refusal when the server cannot be reached"
+msgid "The seasons did not reach the server."
+msgstr "Las temporadas no llegaron al servidor."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, seasons, state of a season"
+msgid "Past"
+msgstr "Pasada"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, seasons, state of a season"
+msgid "Running now"
+msgstr "En curso ahora"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, seasons, state of a season"
+msgid "Upcoming"
+msgstr "Próxima"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, seasons, toast after a season roll applies"
+msgid "{0} change(s) applied"
+msgstr "{0} cambio(s) aplicado(s)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, autopay switch shown as off"
+msgid "off"
+msgstr "apagado"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, autopay switch shown as on"
+msgid "on"
+msgstr "encendido"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, button to activate a requested stay"
+msgid "Activate"
+msgstr "Activar"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, button to re-rate an active stay"
+msgid "Re-rate"
+msgstr "Recalcular tarifa"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, choice to correct a credit balance"
+msgid "Adjust"
+msgstr "Ajustar"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, choice to gift credits"
+msgid "Comp"
+msgstr "Regalar"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, confirm before ending a stay"
+msgid "End this stay?"
+msgstr "¿Terminar esta estadía?"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, confirm before holding credits back for a refund"
+msgid "Hold the credits back for a refund? You then refund the money where it was paid."
+msgstr "¿Retener los créditos para un reembolso? Después usted devuelve el dinero donde se pagó."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, empty choice in a member picker"
+msgid "Member…"
+msgstr "Miembro…"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, empty choice in a room picker"
+msgid "Room…"
+msgstr "Habitación…"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, label above the token choice for a room's prices"
+msgid "Which village token"
+msgstr "Qué token de la aldea"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, new room form field"
+msgid "Description"
+msgstr "Descripción"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, new room form field"
+msgid "Room name"
+msgstr "Nombre de la habitación"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, new room form field for how many it sleeps"
+msgid "Sleeps"
+msgstr "Capacidad"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, payment guardrails, added when card payments are not set up"
+msgid " Stripe is NOT configured. Card checkout is off; manual payments still work."
+msgstr " Stripe NO está configurado. El pago con tarjeta está apagado; los pagos manuales siguen funcionando."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, room button to switch a room off"
+msgid "Deactivate"
+msgstr "Desactivar"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, room button to switch a room on"
+msgid "Activate"
+msgstr "Activar"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, room price field"
+msgid "Credits/night (guest)"
+msgstr "Créditos por noche (huésped)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, room price field"
+msgid "Credits/night (member)"
+msgstr "Créditos por noche (miembro)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, room price field"
+msgid "USD/night (guest)"
+msgstr "USD por noche (huésped)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, room price field"
+msgid "USD/night (member)"
+msgstr "USD por noche (miembro)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, room price field for a village token"
+msgid "{name}/night (guest)"
+msgstr "{name} por noche (huésped)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, room price field for a village token"
+msgid "{name}/night (member)"
+msgstr "{name} por noche (miembro)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, the name of the credits, opening a sentence about where they are named"
+msgid "Stay credits"
+msgstr "Créditos de estadía"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, the stay-credit choice when activating a stay"
+msgid "Stay Credits"
+msgstr "Créditos de estadía"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, toast after a manual purchase"
+msgid "{0} credit(s) granted"
+msgstr "{0} crédito(s) otorgado(s)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, toast after a payment suspension is lifted"
+msgid "Lifted"
+msgstr "Levantada"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, toast after a stay is activated"
+msgid "Active at {0}/night ({1})"
+msgstr "Activa a {0} por noche ({1})"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, toast after credits are adjusted"
+msgid "Adjusted"
+msgstr "Ajustado"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, toast after credits are comped"
+msgid "Comped"
+msgstr "Regalado"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, stays, toast after nights are posted"
+msgid "{0} night(s) posted across {1} stay(s)"
+msgstr "{0} noche(s) registrada(s) en {1} estadía(s)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, submissions list, name shown when a form carries no name"
+msgid "Anonymous"
+msgstr "Anónimo"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, submissions list, tooltip on the member dot"
+msgid "Submitted while signed in"
+msgstr "Enviado con la sesión iniciada"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token listings, button to put a token on sale"
+msgid "List for purchase"
+msgstr "Poner a la venta"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token listings, button to take a token off sale"
+msgid "Delist"
+msgstr "Quitar de la venta"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token listings, empty choice in a token picker"
+msgid "Token…"
+msgstr "Token…"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token listings, price field"
+msgid "Price (USD each)"
+msgstr "Precio (USD cada uno)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token listings, price reason field"
+msgid "Why this price? (required)"
+msgstr "¿Por qué este precio? (obligatorio)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token listings, toast after a price is posted"
+msgid "Price posted"
+msgstr "Precio publicado"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token listings, toast after a token is put on sale"
+msgid "Listed"
+msgstr "En venta"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token listings, toast after a token is taken off sale"
+msgid "Delisted"
+msgstr "Fuera de venta"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token listings, toast after the treasury is stocked"
+msgid "Treasury now holds {0}"
+msgstr "La tesorería ahora tiene {0}"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token swapping, button when swapping is closed"
+msgid "Open swapping"
+msgstr "Abrir el intercambio"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token swapping, button when swapping is open"
+msgid "Save caps"
+msgstr "Guardar topes"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token swapping, cap field"
+msgid "Per member / cycle"
+msgstr "Por miembro / ciclo"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token swapping, cap field"
+msgid "Swapped out / cycle"
+msgstr "Intercambiado / ciclo"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token swapping, confirm before opening swapping"
+msgid "Accept caution card {0} and open token-for-token swapping? Your name and the time are recorded."
+msgstr "¿Aceptar la tarjeta de precaución {0} y abrir el intercambio de token por token? Se registran su nombre y la hora."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token swapping, confirm before turning swapping off"
+msgid "Turn swapping off? Members keep every token they hold; no new swaps can start."
+msgstr "¿Apagar el intercambio? Los miembros conservan cada token que tienen; no se puede iniciar ningún intercambio nuevo."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token swapping, toast after caps are saved"
+msgid "Caps saved"
+msgstr "Topes guardados"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token swapping, toast after swapping closes for a token"
+msgid "Swapping closed"
+msgstr "Intercambio cerrado"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token swapping, toast after swapping is paused"
+msgid "Swapping paused"
+msgstr "Intercambio en pausa"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token swapping, toast after swapping is turned off"
+msgid "Swapping is off"
+msgstr "El intercambio está apagado"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token swapping, toast after swapping is turned on"
+msgid "Swapping is on. Set caps per token below"
+msgstr "El intercambio está encendido. Fije los topes por token abajo"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token swapping, toast after swapping opens for a token"
+msgid "Swapping opened"
+msgstr "Intercambio abierto"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, token swapping, toast after swapping resumes"
+msgid "Swapping resumed"
+msgstr "Intercambio reanudado"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, tools hub, button word choice for a tool"
+msgid "Join"
+msgstr "Unirse"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, tools hub, button word choice for a tool"
+msgid "Open"
+msgstr "Abrir"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, tools hub, button word choice for a tool"
+msgid "View"
+msgstr "Ver"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, tools hub, category picker's empty choice"
+msgid "Category…"
+msgstr "Categoría…"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, tools hub, confirm before removing a tool"
+msgid "Remove this tool? Click history is kept."
+msgstr "¿Quitar esta herramienta? El historial de clics se conserva."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, tools hub, form button for a new tool"
+msgid "Add tool"
+msgstr "Agregar herramienta"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, tools hub, form button when editing"
+msgid "Save changes"
+msgstr "Guardar cambios"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, tools hub, form heading for a new tool"
+msgid "Add a tool"
+msgstr "Agregar una herramienta"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, tools hub, form heading when editing a tool"
+msgid "Edit: {0}"
+msgstr "Editar: {0}"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, tools hub, link check button"
+msgid "Check links now"
+msgstr "Revisar enlaces ahora"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, tools hub, link check button while it runs"
+msgid "Checking…"
+msgstr "Revisando…"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, tools hub, toast after the link check"
+msgid "Checked {0} link(s)"
+msgstr "Se revisaron {0} enlace(s)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, tools hub, tooltip on a link that could not be reached"
+msgid "HTTP unreachable"
+msgstr "HTTP sin respuesta"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, tools hub, tooltip with a link's status code"
+msgid "HTTP {0}"
+msgstr "HTTP {0}"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, tools hub, who may see a tool"
+msgid "Everyone (public)"
+msgstr "Todos (público)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, tools hub, who may see a tool"
+msgid "Members (signed in)"
+msgstr "Miembros (con sesión iniciada)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, tools hub, who may see a tool"
+msgid "Specific roles"
+msgstr "Roles específicos"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, training modules, a module type"
+msgid "Article"
+msgstr "Artículo"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, training modules, a module type"
+msgid "Live Session"
+msgstr "Sesión en vivo"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, training modules, a module type"
+msgid "Practice"
+msgstr "Práctica"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, training modules, a module type"
+msgid "Video"
+msgstr "Video"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, training modules, a module type"
+msgid "Workshop"
+msgstr "Taller"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, training modules, checkbox on a module form"
+msgid "Finishing this one is required"
+msgstr "Es obligatorio terminar este"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, uploads sweep, confirm button"
+msgid "Yes, remove these {0} file(s)"
+msgstr "Sí, quitar estos {0} archivo(s)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, uploads sweep, confirm button while it works"
+msgid "Removing..."
+msgstr "Quitando..."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, uploads sweep, result line above the removed names"
+msgid "Removed {0} file(s):"
+msgstr "Se quitaron {0} archivo(s):"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, uploads sweep, result line after a removal"
+msgid "Nothing was removed."
+msgstr "No se quitó nada."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, uploads sweep, toast after files are removed"
+msgid "Removed {0} file(s), {1}"
+msgstr "Se quitaron {0} archivo(s), {1}"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, uploads sweep, when no file is shown to be unused"
+msgid "No file on the volume has been shown to be unused."
+msgstr "No se ha demostrado que algún archivo del volumen esté sin uso."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, village brain, line under the sections about the record"
+msgid "The record holds {0, plural, one {# entry} other {# entries}} across {1} section(s), derived from calls, decisions and closed cycles."
+msgstr "El registro tiene {0, plural, one {# entrada} other {# entradas}} en {1} sección(es), derivadas de llamadas, decisiones y ciclos cerrados."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, village brain, message when the brief cannot be read"
+msgid "Could not read the brief"
+msgstr "No se pudo leer el resumen"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, village brain, section button for a confirmed section"
+msgid "Save"
+msgstr "Guardar"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, village brain, section button for a draft section"
+msgid "Save and confirm"
+msgstr "Guardar y confirmar"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, village brain, section button while it saves"
+msgid "Saving"
+msgstr "Guardando"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, village brain, sections still blank"
+msgid "Still blank: {0}. The guide will ask about these when a conversation touches them, one at a time."
+msgstr "Todavía en blanco: {0}. La guía preguntará por esto cuando una conversación lo toque, una cosa a la vez."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, village dues, preview when no amount is set"
+msgid "Not shown until you set an amount"
+msgstr "No se muestra hasta que fije un monto"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, village settings, refusal when settings are not accepted"
+msgid "The settings were not accepted."
+msgstr "No se aceptaron los ajustes."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/Admin.tsx
+msgctxt "Admin, village settings, refusal when the server cannot be reached"
+msgid "The save could not reach the server."
+msgstr "El guardado no pudo llegar al servidor."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, a dial value that has not been set"
+msgid "not set"
+msgstr "sin definir"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, a settled proposal's title and who proposed it"
+msgid "{0} · by {1}"
+msgstr "{0} · por {1}"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, a switch dial's value when it is off"
+msgid "Off"
+msgstr "Apagado"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, a switch dial's value when it is on"
+msgid "On"
+msgstr "Encendido"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, an amendment's before value when the dial had no stored value"
+msgid "default"
+msgstr "por defecto"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, button on a proposal linked to the chain and synced"
+msgid "On-chain #{0} linked ✓"
+msgstr "En cadena #{0} vinculada ✓"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, button on a proposal linked to the chain, sync pending"
+msgid "On-chain #{0} linked (hub sync pending, click to retry)"
+msgstr "En cadena #{0} vinculada (sincronización con el centro pendiente, haga clic para reintentar)"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, button on a proposal that passed on Hypha"
+msgid "Verify & apply"
+msgstr "Verificar y aplicar"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, button on a proposal the village carried"
+msgid "Apply this"
+msgstr "Aplicar esto"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, button that takes a staged change back"
+msgid "Unstage change to {0}"
+msgstr "Quitar el cambio en {0}"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, button to link a proposal to the chain"
+msgid "Link the on-chain proposal"
+msgstr "Vincular la propuesta en cadena"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, choice for a switch dial"
+msgid "Off"
+msgstr "Apagado"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, choice for a switch dial"
+msgid "On"
+msgstr "Encendido"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, composer button for a member who is not yet qualified"
+msgid "Save as draft"
+msgstr "Guardar como borrador"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, composer button for a qualified member"
+msgid "Open the proposal"
+msgstr "Abrir la propuesta"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, composer button while it sends"
+msgid "Proposing…"
+msgstr "Proponiendo…"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, confirm before a founder adopts a proposal"
+msgid "Adopt \"{0}\"? These dials are founder-held, so before the Game starts a founder adopts them. Every change lands on the public ledger under this proposal's reference."
+msgstr "¿Adoptar \"{0}\"? Estos diales los guardan las personas fundadoras, así que antes de que empiece el Juego una persona fundadora los adopta. Cada cambio queda en el libro público bajo la referencia de esta propuesta."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, confirm before applying a proposal that passed on Hypha"
+msgid "Apply \"{0}\" now? Verify it actually passed on Hypha first. Every change lands on the public ledger under this proposal's reference."
+msgstr "¿Aplicar \"{0}\" ahora? Verifique primero que de verdad se aprobó en Hypha. Cada cambio queda en el libro público bajo la referencia de esta propuesta."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, confirm before applying a proposal that passed on Hypha, with its reference"
+msgid "Apply \"{0}\" now? Verify it actually passed on Hypha first ({1}). Every change lands on the public ledger under this proposal's reference."
+msgstr "¿Aplicar \"{0}\" ahora? Verifique primero que de verdad se aprobó en Hypha ({1}). Cada cambio queda en el libro público bajo la referencia de esta propuesta."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, confirm before applying a proposal the village carried"
+msgid "Apply \"{0}\" now? The village carried this at its own vote and it is waiting on a hand. Every change lands on the public ledger under this proposal's reference."
+msgstr "¿Aplicar \"{0}\" ahora? La aldea lo aprobó en su propia votación y está esperando una mano. Cada cambio queda en el libro público bajo la referencia de esta propuesta."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, confirm before opening a village vote on a proposal"
+msgid "Open the village vote on \"{0}\"? Everyone on the roll is asked, and the voting weights freeze as they stand today."
+msgstr "¿Abrir la votación de la aldea sobre \"{0}\"? Se le pregunta a todas las personas del padrón, y los pesos de voto se congelan como están hoy."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, count under the dial search box"
+msgid "{0} of {1} dials match."
+msgstr "{0} de {1} diales coinciden."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, count under the dial search box with no search"
+msgid "{0} dials in {allCategoryCount} categories."
+msgstr "{0} diales en {allCategoryCount} categorías."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, empty choice in the list of objections a proposal may answer"
+msgid "Nothing to name"
+msgstr "Nada que nombrar"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, hint beside the composer button for a member who is not yet qualified"
+msgid "A qualified member's sponsorship opens it."
+msgstr "El respaldo de un miembro calificado la abre."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, hint beside the composer button for a qualified member"
+msgid "Opens for village support immediately."
+msgstr "Se abre de inmediato para el apoyo de la aldea."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, label on the field where a member stages a dial's new value"
+msgid "Proposed value for {0}"
+msgstr "Valor propuesto para {0}"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, link to a proposal's closed vote"
+msgid "See that vote"
+msgstr "Ver esa votación"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, link to a proposal's open vote"
+msgid "See the vote"
+msgstr "Ver la votación"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, note on a proposal that passed and is waiting"
+msgid "The village carried this at its own vote."
+msgstr "La aldea aprobó esto en su propia votación."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, note on a proposal that passed on Hypha and is waiting"
+msgid "This carried on Hypha and the verified result has come home."
+msgstr "Esto se aprobó en Hypha y el resultado verificado ya llegó a casa."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, prompt after a proposal passed on Hypha"
+msgid "It passed? Paste the Hypha proposal link (or id) so a steward can verify and apply:"
+msgstr "¿Se aprobó? Pegue el enlace (o el id) de la propuesta de Hypha para que una persona custodia pueda verificar y aplicar:"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, prompt to link a proposal to Hypha"
+msgid "Paste the Hypha proposal's URL (from your browser after creating it) so the on-chain vote can find this proposal:"
+msgstr "Pegue la dirección de la propuesta de Hypha (desde su navegador, después de crearla) para que la votación en cadena pueda encontrar esta propuesta:"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, prompt to re-link a proposal to Hypha"
+msgid "Linked to on-chain proposal #{0}. Paste a corrected Hypha proposal URL to re-link:"
+msgstr "Vinculada a la propuesta en cadena #{0}. Pegue una dirección corregida de la propuesta de Hypha para volver a vincularla:"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, shown after a proposal is saved"
+msgid "Proposed."
+msgstr "Propuesta enviada."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, shown after a vote opens on a proposal"
+msgid "The village vote is open, and everyone on the roll has been asked."
+msgstr "La votación de la aldea está abierta y se le preguntó a todas las personas del padrón."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, shown after a vote opens on a proposal that answers an objection"
+msgid "The village vote is open, everyone on the roll has been asked, and the objection you named now points at it."
+msgstr "La votación de la aldea está abierta, se le preguntó a todas las personas del padrón, y la objeción que usted nombró ahora apunta a ella."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, shown after copying when the village has no Hypha set up"
+msgid "Document copied. This village has no Hypha configured yet. A founder sets it under Admin → Game Mechanics → Hypha."
+msgstr "Documento copiado. Esta aldea todavía no tiene Hypha configurado. Una persona fundadora lo define en Admin → Mecánicas del juego → Hypha."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, shown after Hypha opens with the document on the clipboard"
+msgid "Hypha opened and the document is on your clipboard. Keep {0}… in the title, and when the proposal exists, paste its URL back here with \"Link the on-chain proposal\". The chain reports outcomes by number, and that link is how the result finds its way home."
+msgstr "Hypha se abrió y el documento está en su portapapeles. Conserve {0}… en el título y, cuando exista la propuesta, pegue aquí su dirección con \"Vincular la propuesta en cadena\". La cadena informa los resultados por número, y ese enlace es como el resultado encuentra el camino a casa."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, shown after the proposal document is copied"
+msgid "Proposal document copied. Paste it into the Hypha proposal, and keep the [gm:…] marker in the title."
+msgstr "Documento de la propuesta copiado. Péguelo en la propuesta de Hypha y conserve la marca [gm:…] en el título."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, shown when a proposal action failed to reach the server"
+msgid "That did not work. Try again."
+msgstr "Eso no funcionó. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, shown when a proposal action is refused"
+msgid "That did not work"
+msgstr "Eso no funcionó"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, shown when a proposal could not be saved"
+msgid "Something went wrong"
+msgstr "Algo salió mal"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, shown when copying the proposal document fails"
+msgid "Couldn't copy. Open the document and copy it by hand."
+msgstr "No se pudo copiar. Abra el documento y cópielo a mano."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, shown when saving a proposal failed to reach the server"
+msgid "Something went wrong. Try again."
+msgstr "Algo salió mal. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, shown when the Hypha handoff cannot be prepared"
+msgid "Couldn't prepare the handoff. Try again."
+msgstr "No se pudo preparar el traspaso. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, tooltip on the withdraw button"
+msgid "Proposer or {0} only"
+msgstr "Solo quien propuso o {0}"
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, why a passed proposal is waiting: a cycle-timed dial"
+msgid "One of these dials only moves at a cycle close, so the whole set applies together at the next one."
+msgstr "Uno de estos diales solo se mueve al cierre de un ciclo, así que todo el conjunto se aplica junto en el próximo."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, why a passed proposal is waiting: nothing on the ledger yet"
+msgid "Nothing has reached the amendment ledger under it yet, and a steward can see why from the apply."
+msgstr "Todavía no llega nada al libro de enmiendas bajo esta propuesta, y una persona custodia puede ver por qué al aplicarla."
+
+# needs-native-review: hard-coded English made translatable (a10), 7 Dec 2026
+#: client/src/pages/GameMechanics.tsx
+msgctxt "GameMechanics, why a passed proposal is waiting: the brake is off"
+msgid "Applying it is a steward's own act while the founders' auto-apply brake is off."
+msgstr "Aplicarla es un acto propio de una persona custodia mientras el freno de aplicación automática de las personas fundadoras esté apagado."
