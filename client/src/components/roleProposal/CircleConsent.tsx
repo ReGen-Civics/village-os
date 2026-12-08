@@ -102,7 +102,7 @@ export function ConsentSummary({
           <p className="font-semibold text-foreground" data-state-heading="">
             {decided ? H.adopted : H.states[consent.state]}
           </p>
-          <p className="text-foreground">{decided ?? stateLine(consent.state, consent.closesOn, CW)}</p>
+          <p className="text-foreground">{decided ?? stateLine(consent.state, consent.closesOn, CW, consent.needs)}</p>
         </div>
       </div>
       <ConsentTally consent={consent} />

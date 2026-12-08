@@ -21,7 +21,8 @@
  */
 import type { Express } from "express";
 import type { AppDeps } from "../lib/appDeps";
-import { addChange, createDraft, listDrafts, openDraftCap } from "../lib/orgDrafts";
+import { addChange, createDraft, getDraft, listDrafts, openDraftCap, withdrawDraft } from "../lib/orgDrafts";
+import { draftReadiness } from "../lib/orgDraftDecide";
 import { recordEvent } from "../lib/events";
 import { readConfigDocument, writeConfigDocument } from "../repos/appConfigDocs";
 import { isAgentAccount } from "../repos/agentAccounts";
@@ -133,8 +134,20 @@ export function register(app: Express, deps: Deps): void {
     let changeId: string | null = null;
     if (Object.keys(ask.fields).length) {
       const c = await addChange(pool, made.id, { op: "update_seat", orgRoleId: ask.roleId, payload: ask.fields });
-      if (!c.ok) return res.status(400).json({ error: "bad_change", message: c.error });
+      if (!c.ok) {
+        await withdrawDraft(pool, made.id);
+        return res.status(400).json({ error: "bad_change", message: c.error });
+      }
       changeId = c.id;
+      // A change that publishing would refuse is never filed (the lead, 7 Dec 2026: three filed role changes could not
+      // be approved). Read by the same check publishing runs, so the connector hears why now and files it again.
+      const draft = await getDraft(pool, made.id);
+      const ready = draft ? await draftReadiness(pool, draft) : { blocked: 1, blockedLines: [], changes: 0 };
+      if (ready.blocked > 0) {
+        await withdrawDraft(pool, made.id);
+        const first = ready.blockedLines[0]?.blocked;
+        return res.status(400).json({ error: "cannot_publish", message: `${first ? first.replace(/[.\s]+$/, "") : "This change does not fit the role as it stands"}. Nothing was filed. Change the words and propose it again.` });
+      }
     }
     res.json({
       success: true,
@@ -142,8 +155,8 @@ export function register(app: Express, deps: Deps): void {
       changeId,
       published: false,
       message: changeId
-        ? "The change is a draft and nothing is live. A holder of the power to decide on the village's structure reads it in Review and publishes it with one click."
-        : "The asks are written on a draft with no change in it. A person reads them in Review and makes the change on the role.",
+        ? "The change is a draft and nothing is live. A holder of the power to decide on the village's structure reads it in Approvals and publishes it with one click."
+        : "The asks are written on a draft with no change in it. A person reads them in Approvals and makes the change on the role.",
     });
   });
 

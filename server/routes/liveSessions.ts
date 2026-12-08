@@ -10,6 +10,7 @@
  *   DELETE /api/sessions/:id                      { ok }: discard an open session, or delete a closed record
  *   POST   /api/sessions/:id/join                 { ok }
  *   POST   /api/sessions/:id/here                 { ok }
+ *   POST   /api/sessions/:id/leave                { ok }, the viewer has left (closing the page, leaving it)
  *   POST   /api/sessions/:id/arrival              { score, wish? } -> { ok }
  *   POST   /api/sessions/:id/items                { title, aim, minutes, fromSessionId? } -> { id }
  *   PATCH  /api/sessions/:id/items/:itemId        { title?, aim?, minutes?, position?, status?, presenterUserId? } -> { ok }
@@ -94,6 +95,7 @@ import {
   joinSession,
   listSessions,
   markHere,
+  markLeft,
   mayBeStale,
   maySee,
   memberNo,
@@ -454,6 +456,18 @@ export function register(app: Express, deps: Deps): void {
     if (id == null) return refuse(res, 404, "common.thereNoSessionNumber", R.notFound);
     const pool = getPool();
     answer(res, await markHere(pool, id, await memberNo(pool, uid)), () => ({ ok: true }));
+  });
+
+  // Left the room: closing the page, leaving the room's page, or "Leave the room" (the lead, 7 Dec 2026).
+  app.post("/api/sessions/:id/leave", async (req, res) => {
+    const user = await authedUser(req);
+    if (!user) return res.status(401).json({ error: "auth_required" });
+    const uid = String(user.id);
+    if (await overLimit(`sessions-here:${uid}`, HERES_PER_HOUR, HOUR_MS)) return slow(res);
+    const id = parseId(req.params?.id);
+    if (id == null) return res.status(404).json({ error: R.notFound });
+    const pool = getPool();
+    answer(res, await markLeft(pool, id, await memberNo(pool, uid)), () => ({ ok: true }));
   });
 
   app.post("/api/sessions/:id/arrival", async (req, res) => {

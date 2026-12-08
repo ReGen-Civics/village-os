@@ -12,6 +12,9 @@
  * Every change waits for the server's answer before the card moves. A removed
  * task can be brought back with Undo, here and for 30 days in "Removed".
  *
+ * Tasks offered to the member wait above the list under "Offered to you"
+ * (OfferedToYou.tsx) until they accept, hand on, or say later.
+ *
  * Done, Remove and Redirect wait ten seconds before they are sent (`holdUndo`),
  * and the card draws the Undo bar for that wait itself. It used to be mounted
  * in Admin only, so on the profile the wait showed nothing to stop it.
@@ -23,10 +26,11 @@ import { daysBetween } from "@shared/memberTasks";
 import type { FeedbackContext } from "@shared/memberTaskFeedback";
 import ReasonSheet, { type ReasonPick } from "./ReasonSheet";
 import RoleHandoffs from "./RoleHandoffs";
+import OfferedToYou from "./OfferedToYou";
 import { holdUndo } from "@/components/admin/adminUndo";
 import UndoBar from "@/components/admin/UndoBar";
 import {
-  addTask, changeTier, markDone, newFeedbackId, pinTask, readFeedbackSwitch, readList, redirectTask, removeTask, saveFeedbackSwitch, undoTask,
+  acceptOffer, addTask, changeTier, laterOffer, markDone, newFeedbackId, pinTask, readFeedbackSwitch, readList, redirectTask, removeTask, saveFeedbackSwitch, undoTask,
   type ListPayload, type ListTask, type RankedTask,
 } from "./yourListApi";
 // A value import of the runtime, so the build compiles these messages (client/src/config/navWords.ts says why).
@@ -56,6 +60,7 @@ const REASON_MSGS: Record<ReasonCode, MessageDescriptor> = {
   from_session: msg({ message: "It came from a session.", context: "your list card: why a task is shown" }),
   from_journal: msg({ message: "You made it from your journal.", context: "your list card: why a task is shown" }),
   from_library: msg({ message: "It came from Organisational Memory.", context: "your list card: why a task is shown" }),
+  from_call: msg({ message: "It came from a call, for a role you hold.", context: "your list card: why a task is shown" }),
   added_by_you: msg({ message: "You added it.", context: "your list card: why a task is shown" }),
   chosen_today: msg({ message: "You chose today for it.", context: "your list card: why a task is shown" }),
 };
@@ -91,6 +96,7 @@ function TaskRow({ task, busy, onDone, onPick, onPin, onTier, others, selected, 
         </span>
         {task.dueOn && <span className={HINT}><Trans context="YourListCard, span">Due {task.dueOn}</Trans></span>}
       </div>
+      {task.origin?.line && <p className={`${HINT} mt-1`}>{task.origin.line}</p>}
       {task.requestedBy && <p className={`${HINT} mt-1`}><Trans context="YourListCard, p">Asked by {task.requestedBy}</Trans></p>}
       {task.waitingForRole && <p className={`${HINT} mt-1`}><Trans context="YourListCard, p">This one belongs to a role nobody holds yet. A steward will see it.</Trans></p>}
       {task.privateDetail && (
@@ -264,6 +270,17 @@ export default function YourListCard() {
       </form>
 
       <RoleHandoffs refresh={listTick} />
+
+      <OfferedToYou
+        offers={live.offers ?? []}
+        busy={busy}
+        onAccept={(task) => act(() => acceptOffer(task))}
+        onLater={(task) => act(() => laterOffer(task))}
+        onNotMine={(task, p) => holdUndo(t({ message: "Handing this task on.", context: "YourListCard, undo" }), () => {
+          const press = { feedbackId: newFeedbackId(), reason: p.reason, note: p.note, context: { shownIn: null, rankScore: null, daysOnList: Math.max(0, daysBetween(task.createdOn, live.today)), surface: "profile" as const } };
+          void act(() => redirectTask(task, press, { toUserId: p.toUserId, toRoleId: p.toRoleId, handoffNote: p.handoffNote, ...(p.handoffDueOn ? { handoffDueOn: p.handoffDueOn } : {}) }), (gone) => setUndo(gone));
+        }, `task:${task.id}`)}
+      />
 
       {problem && <p role="alert" className="mt-2 text-sm text-foreground">{problem}</p>}
       {undo && (

@@ -58,6 +58,14 @@ describe("page titles", () => {
     expect(pageTitleFor("/role-applications/x")).toBe(PAGE_TITLES["/role-applications"]);
   });
 
+  it("names the visitor's own pages as their visit, never the Plan a visit page whose key is a prefix of theirs", () => {
+    // "/visit" is a prefix of "/visitor" as a string, so without a key of their own every visitor page took its name.
+    for (const path of ["/visitor", "/visitor/characters", "/visitor/gene-keys", "/visitor/sign-in"]) {
+      expect(documentTitle(path, "Village")).toBe("Your visit · Village");
+    }
+    expect(documentTitle("/visit", "Village")).toBe("Plan a visit · Village");
+  });
+
   it("has no key that no route can reach", () => {
     const dead = Object.keys(PAGE_TITLES).filter((key) => !routes.some((p) => sample(p) === key || sample(p).startsWith(key)));
     expect(dead).toEqual([]);

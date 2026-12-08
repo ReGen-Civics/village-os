@@ -165,7 +165,7 @@ describe("the switch, after launch", () => {
 
   it("lets an admin who is not the holder narrow, and keeps the wider rungs dead", () => {
     panel({ lifecycle: "members", served: "members" }, { mode: "steward", launched: true, canSwitch: false, canPause: true });
-    expect(screen.getByRole("button", { name: "Everyone" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Visitors and members" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Preview" })).not.toBeDisabled();
     expect(screen.getByRole("button", { name: "Off" })).not.toBeDisabled();
     expect(screen.getByText(/widening this is the village's call/)).toBeInTheDocument();

@@ -3296,9 +3296,6 @@ refuses a member, or when, changed.
 
 **Giving gratitude** (`checkGive`, `server/lib/economy.ts`):
 
-- `Give <recognitionName()> in whole positive hearts`
-- `Send <recognitionName()> to others`
-- `You can still give <remaining> this moon`
 - `<cap> is the most you can give one person this moon, and you have given them <alreadyToThisPerson>. That leaves <left> for them`
 
 **Asking to redeem tokens for something real** (`redemptionRefusal`, `server/lib/redemption.ts`):

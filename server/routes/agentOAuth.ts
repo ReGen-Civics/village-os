@@ -50,7 +50,7 @@ type Deps = Pick<AppDeps, "authedUser" | "getPool" | "overLimit"> & {
   extraScopes: (user: any) => Promise<AgentScope[]>;
 };
 
-/** What the consent page offers this member, and which of the scopes write. Writes and extras are never ticked. */
+/** What the consent page offers this member, and which of the scopes write. Ticked: OAUTH_DEFAULT_SCOPES only; extras never. */
 const scopeOffer = (extras: readonly AgentScope[]) =>
   offeredScopes(extras).map((s) => ({ scope: s, write: !["moon.read", "moon.review", "roles.read", "applicants.read"].includes(s), ticked: OAUTH_DEFAULT_SCOPES.includes(s) }));
 

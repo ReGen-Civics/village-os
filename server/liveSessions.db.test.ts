@@ -100,6 +100,17 @@ describe.skipIf(!configured)("a live session against a real schema", () => {
   const beat = async (id: number, ...who: string[]) => {
     for (const w of who) expect((await as(w, "POST /api/sessions/:id/here", { params: room(id) })).status, w).toBe(200);
   };
+  /**
+   * Somebody who left opens the room again a while later (0462): their page's beat brings them back. A beat that
+   * lands within seconds of the leave was sent before it and does not (LATE_BEAT_MS), so the leave is set a minute back.
+   */
+  const cameBack = async (id: number, who: string) => {
+    await q(
+      "UPDATE `live_session_people` p JOIN `live_session_members` m ON m.`no` = p.`member_no` SET p.`left_at` = ? WHERE p.`session_id` = ? AND m.`user_id` = ? AND p.`left_at` IS NOT NULL",
+      [new Date(Date.now() - 60_000), id, who],
+    );
+    await beat(id, who);
+  };
 
   // The story's own ids, filled in as it goes.
   let sid = 0;
@@ -301,6 +312,30 @@ describe.skipIf(!configured)("a live session against a real schema", () => {
     expect(JSON.stringify(signedOut.body)).not.toContain("Cai");
   });
 
+  // The lead, 7 Dec 2026: "give it a 15 min window". A phone locked in a pocket sends no beat and is still here;
+  // leaving says so at once.
+  it("keeps somebody whose page went quiet here for the window, and leaving makes them away at once", async () => {
+    await beat(sid, "m-ana", "m-ben");
+    const [{ no: benNo }] = await q("SELECT `no` FROM `live_session_members` WHERE `user_id` = 'm-ben'");
+    const present = async () => (await view("m-ana", sid)).body.people.filter((p: any) => p.present).map((p: any) => p.name).sort();
+    // Ten minutes without a beat: a locked phone. Still here.
+    await q("UPDATE `live_session_people` SET `last_seen_at` = ? WHERE `session_id` = ? AND `member_no` = ?", [new Date(Date.now() - 10 * 60_000), sid, benNo]);
+    expect(await present()).toContain("Ben Ortiz");
+    // Past the window: away.
+    await q("UPDATE `live_session_people` SET `last_seen_at` = ? WHERE `session_id` = ? AND `member_no` = ?", [new Date(Date.now() - 16 * 60_000), sid, benNo]);
+    expect(await present()).not.toContain("Ben Ortiz");
+    await beat(sid, "m-ben");
+    expect(await present()).toContain("Ben Ortiz");
+    // Leaving: away at once, and no version moves.
+    const before = (await view("m-ana", sid)).body.version;
+    expect((await as("m-ben", "POST /api/sessions/:id/leave", { params: room(sid) })).body).toEqual({ ok: true });
+    expect(await present()).not.toContain("Ben Ortiz");
+    expect((await view("m-ana", sid)).body.version).toBe(before);
+    // Somebody who never joined leaving is a quiet yes that changes nothing.
+    expect((await as("m-cai", "POST /api/sessions/:id/leave", { params: room(sid) })).status).toBe(200);
+    await cameBack(sid, "m-ben");
+  });
+
   it("decides a proposal only once everyone here consents, and only the facilitator marks it", async () => {
     await beat(sid, "m-ana", "m-ben", "m-dee");
     const answer = (who: string, value: string, text?: string) =>
@@ -329,11 +364,12 @@ describe.skipIf(!configured)("a live session against a real schema", () => {
     expect((await answer("m-dee", "consent")).status).toBe(200);
     expect((await answer("m-ana", "consent")).status).toBe(200);
 
-    // Dee steps away. Two answers against the two people here was "everyone" to
-    // the old arithmetic, but Ben is here and has not been heard.
+    // Dee leaves the room (POST /leave, 7 Dec 2026). Two answers against the two
+    // people here was "everyone" to the old arithmetic, but Ben is here and has
+    // not been heard.
     const [{ no: deeNo }] = await q("SELECT `no` FROM `live_session_members` WHERE `user_id` = 'm-dee'");
     const [{ last_seen_at: deeSeen }] = await q("SELECT `last_seen_at` FROM `live_session_people` WHERE `session_id` = ? AND `member_no` = ?", [sid, deeNo]);
-    await q("UPDATE `live_session_people` SET `last_seen_at` = ? WHERE `session_id` = ? AND `member_no` = ?", [new Date(Date.now() - 10 * 60_000), sid, deeNo]);
+    expect((await as("m-dee", "POST /api/sessions/:id/leave", { params: room(sid) })).status).toBe(200);
     const seen = await view("m-ana", sid);
     const here = seen.body.people.filter((p: any) => p.present).map((p: any) => p.name);
     expect(here.sort()).toEqual(["Ana Reyes", "Ben Ortiz"]);
@@ -345,7 +381,7 @@ describe.skipIf(!configured)("a live session against a real schema", () => {
     expect((await view("m-cai", sid)).body.waiting).toEqual({});
     expect(await mark()).toMatchObject({ status: 409, body: { error: SESSION_REFUSALS.decisionNotConsented } });
     await q("UPDATE `live_session_people` SET `last_seen_at` = ? WHERE `session_id` = ? AND `member_no` = ?", [deeSeen, sid, deeNo]);
-    await beat(sid, "m-dee");
+    await cameBack(sid, "m-dee");
 
     // New words start a new round: the answers to the old words are gone, so it cannot be marked on them.
     expect((await answer("m-ben", "consent")).status).toBe(200);
@@ -715,6 +751,44 @@ describe.skipIf(!configured)("a live session against a real schema", () => {
     await age(gateRota, 7 * HOUR, 7 * HOUR);
     expect((await view("m-dee", gateRota)).body.status).toBe("closed");
     expect((await view("m-ana", talking)).body.status).toBe("open");
+  });
+
+  // QA, 8 Dec 2026: leaving (POST /leave) used to empty last seen. When everybody left, the quiet close then read a
+  // room nobody was ever seen in: it stopped the running item's clock at the room's opening, before the item started,
+  // and the item's minutes were lost. Leaving now keeps when the person was last seen and says when they left.
+  it("stops an abandoned room's clock when its people were last seen, after they all left", async () => {
+    const HOUR = 60 * 60_000;
+    const base = Math.floor(Date.now() / 1000) * 1000;
+    const id = (await as("m-eve", "POST /api/sessions", { body: { title: "Compost turn", durationMin: 60 } })).body.id as number;
+    const pile = (await as("m-eve", "POST /api/sessions/:id/items", { params: room(id), body: { title: "Turn the pile", aim: "report", minutes: 10 } })).body.id;
+    await as("m-eve", "POST /api/sessions/:id/act", { params: room(id), body: { action: { type: "item", itemId: pile } } });
+    // Opened seven hours ago; the item came on screen five minutes in; Eve was last seen ten minutes in, and then left.
+    await q("UPDATE `live_sessions` SET `created_at` = ? WHERE `id` = ?", [new Date(base - 7 * HOUR), id]);
+    await q("UPDATE `live_session_items` SET `started_at` = ? WHERE `id` = ?", [new Date(base - 7 * HOUR + 5 * 60_000), pile]);
+    await q("UPDATE `live_session_people` SET `joined_at` = ?, `last_seen_at` = ? WHERE `session_id` = ?", [new Date(base - 7 * HOUR), new Date(base - 7 * HOUR + 10 * 60_000), id]);
+    expect((await as("m-eve", "POST /api/sessions/:id/leave", { params: room(id) })).status).toBe(200);
+    expect((await view("m-eve", id)).body.people.filter((p: any) => p.present)).toEqual([]);
+
+    await as("m-ben", "GET /api/sessions");
+    expect(await q("SELECT `status` FROM `live_sessions` WHERE `id` = ?", [id])).toEqual([{ status: "closed" }]);
+    // The item ran from five minutes in to ten minutes in, when Eve was last seen: five minutes, never nothing.
+    expect(await q("SELECT `status`, `used_seconds` FROM `live_session_items` WHERE `id` = ?", [pile])).toEqual([{ status: "done", used_seconds: 300 }]);
+  });
+
+  // QA, 8 Dec 2026: a "still here" sent just before the page closed can reach the server after the leave. It must not
+  // bring the person back for the whole presence window. Coming back for real does.
+  it("does not let a beat that was already on its way bring back somebody who left", async () => {
+    const id = (await as("m-eve", "POST /api/sessions", { body: { title: "Seed swap", durationMin: 60 } })).body.id as number;
+    expect((await as("m-ana", "POST /api/sessions/:id/join", { params: room(id) })).status).toBe(200);
+    const present = async () => (await view("m-eve", id)).body.people.filter((p: any) => p.present).map((p: any) => p.name).sort();
+    expect(await present()).toContain("Ana Reyes");
+    expect((await as("m-ana", "POST /api/sessions/:id/leave", { params: room(id) })).status).toBe(200);
+    // The late beat lands just after the leave.
+    await beat(id, "m-ana");
+    expect(await present()).not.toContain("Ana Reyes");
+    // A while later she opens the room again, and her page says she is here.
+    await cameBack(id, "m-ana");
+    expect(await present()).toContain("Ana Reyes");
   });
 
   // ── Editing in the room ────────────────────────────────────────────────

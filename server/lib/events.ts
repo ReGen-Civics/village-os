@@ -164,7 +164,14 @@ export async function recentEvents(
   pool: Pool,
   audience: "public" | "admin",
   limit = 30,
+  /**
+   * Modules whose lines this reader may not see, by `origin_module_id`. A line that names no module is
+   * kept. Filtered in SQL so the limit still counts lines the reader gets.
+   */
+  hiddenOrigins: readonly string[] = [],
 ): Promise<EventRow[]> {
+  const hidden = hiddenOrigins.length > 0;
+  const capped = Math.max(1, Math.min(500, limit));
   const [rows] = await pool.query<RowDataPacket[]>(
     // Example events are illustrative, not history. This spine feeds the
     // public Pulse and the feed's "village happenings", so an unfiltered read
@@ -174,8 +181,9 @@ export async function recentEvents(
     "SELECT id, kind, text, actor_user_id, actor_kind, origin_module_id, entity_type, entity_ref, audience, at " +
       "FROM health_events WHERE audience = ? AND is_example = 0" +
       (audience === "public" ? ` AND NOT ${SEAT_JOURNAL_ROWS_SQL}` : "") +
+      (hidden ? " AND (origin_module_id IS NULL OR origin_module_id NOT IN (?))" : "") +
       " ORDER BY at DESC, id DESC LIMIT ?",
-    [audience, Math.max(1, Math.min(500, limit))],
+    hidden ? [audience, [...hiddenOrigins], capped] : [audience, capped],
   );
   const events = rows.map(rowToEvent);
   if (audience !== "public") return events;

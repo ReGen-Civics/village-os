@@ -75,6 +75,7 @@ import { call as alignCall } from "@/components/alignment/alignmentsApi";
 
 import { ApplicantGeneKeys } from "@/components/geneKeys/ProfileGeneKeys";
 import CircleConsent from "@/components/roleProposal/CircleConsent";
+import ProposalAdvice from "@/components/roleProposal/ProposalAdvice";
 import BeyondTheRoleRead from "@/components/beyond/BeyondTheRoleRead";
 import { consentWords } from "@/components/roleProposal/consentWords";
 import YourTurn from "@/components/governance/YourTurn";
@@ -449,7 +450,7 @@ function SeatApplication() {
               )}
             </section>
 
-            {app.you && !app.you.isCandidate && <HeldByThem applicationRef={app.id} />}
+            {app.you && !app.you.isCandidate && app.readsSavedSplit && <HeldByThem applicationRef={app.id} />}
             {app.offer && <TermsWeOffer offer={app.offer} mayEdit={!!app.you?.mayEditTerms} savePath={`/api/governance/role-applications/${encodeURIComponent(app.id)}/terms`} onSaved={() => void load()} prefill={prefillFromSearch(window.location.search)} />}
             <AboutYouView about={app.aboutYou} />
             {/* Beyond the role: the candidate's own words back, read-only (the lead, 1 Dec 2026). Nothing when empty. */}
@@ -484,6 +485,15 @@ function SeatApplication() {
               </div>
             )}
 
+            {/* Advice on a role proposal, from the roles the village names to advise: never counted toward consent. */}
+            {app.proposal && (
+              <ProposalAdvice
+                applicationId={app.id}
+                advice={app.proposal.advice}
+                mayAdvise={!!app.proposal.mayAdvise}
+              />
+            )}
+
             {/* Who adopts it in this village, read on the server from who holds the power (E8). */}
             {app.status === "awaiting-holder" && app.whoAdopts && (
               <p className="text-sm text-foreground" data-who-adopts="">
@@ -505,7 +515,7 @@ function SeatApplication() {
             {app.status === "adopted" && app.startsOn && <p className="text-foreground">{i18n._(APPLICATION_WORDS.laterLine)}</p>}
 
             <Suspense fallback={null}>
-              {app.you?.isCandidate ? <OwnReferences applicationRef={app.id} /> : app.you ? <Walkthrough applicationRef={app.id} decideHref="#sa-holder-card" onChanged={() => void load()} /> : null}
+              {app.you?.isCandidate ? <OwnReferences applicationRef={app.id} /> : app.you && app.readsWalkthrough ? <Walkthrough applicationRef={app.id} decideHref="#sa-holder-card" onChanged={() => void load()} /> : null}
             </Suspense>
 
             {app.you && app.status === "awaiting-holder" && app.you.holdsThePower && (

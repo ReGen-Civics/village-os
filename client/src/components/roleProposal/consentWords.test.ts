@@ -11,6 +11,7 @@ import { ADOPTED_HEADING, STATE_HEADINGS } from "./proposalWords";
 
 const SAMPLES = {
   open: [["2026-11-09"]],
+  openNeeds: [[2]],
   askTitle: [[[]], [["Gate keeper"]], [["Gate keeper", "Orchard keeper", "Seed saver"]]],
   askBody: [["2026-11-09"]],
   askedYou: [["2026-11-09"]],

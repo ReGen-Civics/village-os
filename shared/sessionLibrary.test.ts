@@ -26,6 +26,11 @@ import {
   mayTakeInto,
   offeredFor,
   planTakes,
+  cleanSettle,
+  isFor,
+  maySettleIn,
+  readDay,
+  suggestionOrder,
   type LibraryCard,
   type LibrarySubject,
   type LibraryViewer,
@@ -253,5 +258,80 @@ describe("the words", () => {
     expect(broughtIdFromHash("brought-12")).toBe(12);
     expect(broughtIdFromHash("#task-12")).toBeNull();
     expect(broughtIdFromHash("#brought-0")).toBeNull();
+  });
+});
+
+// ── The library asks and settles (0460, the lead, 7 Dec 2026) ───────────────
+
+describe("an item suggested for several circles", () => {
+  const both = item({ circleId: "garden", alsoCircleIds: ["kitchen"] });
+  it("is read by the people of any of its circles, and taken by a room of any of them", () => {
+    expect(canSeeBrought(both, viewer({ standing: new Set(["kitchen"]) }))).toBe(true);
+    expect(canSeeBrought(both, viewer({ standing: new Set(["water"]) }))).toBe(false);
+    const kitchen = viewer({ standing: new Set(["kitchen"]) });
+    expect(mayTakeInto(both, kitchen, "kitchen")).toBe(true);
+    expect(mayTakeInto(both, kitchen, "garden")).toBe(true);
+    expect(mayTakeInto(both, kitchen, "water")).toBe(false);
+    // A room with no circle takes only items for no circle, as before.
+    expect(mayTakeInto(both, kitchen, null)).toBe(false);
+  });
+
+  it("is offered by the start card for any of its circles", () => {
+    const c = card({ id: 4, circleId: "garden", alsoCircles: [{ id: "kitchen", name: "Kitchen" }] });
+    expect(isFor(c, "kitchen")).toBe(true);
+    expect(offeredFor([c], "kitchen").map((x) => x.id)).toEqual([4]);
+    expect(offeredFor([c], "water")).toEqual([]);
+  });
+});
+
+describe("the questions an item is asked", () => {
+  const live = new Set(["garden", "kitchen", "water"]);
+  it("reads its circles as one list, its own first, and each answer", () => {
+    expect(cleanBrought({ title: "Ratify", circleIds: ["garden", "kitchen", "garden"], outcomeWanted: "  consent  ", neededBy: "2026-12-14" }, live)).toEqual({
+      ok: true,
+      value: { title: "Ratify", aim: null, note: null, circleId: "garden", alsoCircleIds: ["kitchen"], outcomeWanted: "consent", neededBy: "2026-12-14" },
+    });
+    // circleId, when sent too, goes first.
+    expect(cleanBrought({ title: "x", circleId: "kitchen", circleIds: ["garden", "kitchen"] }, live)).toMatchObject({ ok: true, value: { circleId: "kitchen", alsoCircleIds: ["garden"] } });
+    // Nothing asked: the body it always was.
+    expect(cleanBrought({ title: "x", circleId: "garden" }, live)).toEqual({ ok: true, value: { title: "x", aim: null, note: null, circleId: "garden" } });
+  });
+
+  it("refuses a circle that is not live, too many circles, and a day that is not one", () => {
+    expect(cleanBrought({ title: "x", circleIds: ["garden", "moon"] }, live)).toMatchObject({ ok: false, status: 400 });
+    expect(cleanBrought({ title: "x", circleIds: ["a", "b", "c", "d", "e", "f", "g"] }, new Set(["a", "b", "c", "d", "e", "f", "g"]))).toMatchObject({ ok: false, error: LIBRARY_REFUSALS.tooManyCircles });
+    expect(cleanBrought({ title: "x", neededBy: "2026-02-30" }, live)).toMatchObject({ ok: false, error: LIBRARY_REFUSALS.neededByBad });
+    expect(cleanBroughtPatch({ neededBy: "" }, live)).toEqual({ ok: true, value: { neededBy: null } });
+    expect([readDay("2026-12-14"), readDay("2026-13-01"), readDay("14/12/2026"), readDay(20261214)]).toEqual(["2026-12-14", null, null, null]);
+  });
+});
+
+describe("settling an item in a room", () => {
+  const room = { circleId: "garden", facilitatorNo: 1, secretaryNo: 2 };
+  it("is for the room's facilitator or secretary, whoever added it, and admins, on an item the room may take", () => {
+    const it_ = item({ broughtByNo: 3 });
+    const garden = (no: number) => viewer({ no, standing: new Set(["garden"]) });
+    expect([1, 2, 3, 9].map((no) => maySettleIn(it_, garden(no), room))).toEqual([true, true, true, false]);
+    expect(maySettleIn(it_, viewer({ no: 9, admin: true }), room)).toBe(true);
+    // Not waiting, or not this room's circle: nobody.
+    expect(maySettleIn(item({ status: "on_agenda" }), garden(1), room)).toBe(false);
+    expect(maySettleIn(item({ circleId: "kitchen" }), viewer({ no: 1, standing: new Set(["kitchen"]) }), room)).toBe(false);
+  });
+
+  it("needs a short answer to resolve and none to dismiss", () => {
+    expect(cleanSettle({ as: "resolved", answer: "  Seven to seven " })).toEqual({ ok: true, value: { as: "resolved", answer: "Seven to seven" } });
+    expect(cleanSettle({ as: "resolved" })).toMatchObject({ ok: false, error: LIBRARY_REFUSALS.answerNeeded });
+    expect(cleanSettle({ as: "dismissed", answer: "ignored" })).toEqual({ ok: true, value: { as: "dismissed", answer: null } });
+    expect(cleanSettle({ as: "later" })).toMatchObject({ ok: false, error: LIBRARY_REFUSALS.settleHow });
+  });
+
+  it("orders the room's suggestions by what is needed soonest, then the newest", () => {
+    const list = [
+      card({ id: 1, broughtAt: "2026-12-01T00:00:00Z" }),
+      card({ id: 2, broughtAt: "2026-12-05T00:00:00Z" }),
+      card({ id: 3, broughtAt: "2026-11-01T00:00:00Z", neededBy: "2026-12-20" }),
+      card({ id: 4, broughtAt: "2026-11-02T00:00:00Z", neededBy: "2026-12-10" }),
+    ];
+    expect([...list].sort(suggestionOrder).map((c) => c.id)).toEqual([4, 3, 2, 1]);
   });
 });

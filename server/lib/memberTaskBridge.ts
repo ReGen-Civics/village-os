@@ -375,7 +375,7 @@ export async function syncMember(
   }
   const { items, removed } = pulled;
   const plan = planImport(items, link.owner, await heldFromLibrary(pool, link.userId));
-  const res = await runImport(pool, link.userId, link.owner, plan, today, null);
+  const res = await runImport(pool, link.userId, link.owner, plan, today, null, { offerAll: boolVar("memberTasks.libraryOffers") });
   let closed = 0;
   for (const e of removed) {
     const act = removalAction(e);

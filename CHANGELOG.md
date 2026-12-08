@@ -42,7 +42,31 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ---
 
-## 1.4.64 (2026-12-08)
+## 1.4.69 (2026-12-08)
+
+### What changed for your village
+
+- **The admin helper hands the AI only what it needs.** When the helper reads applications, only a named list of fields reaches the AI provider (ids, role, status, stage, consent, dates, the applicant's name and their own words); any new field is left out by default. Newly left out: the applicant's email, their answers about where they live, objection reasons and advice given.
+- **Your agents' history reads in plain words, in your language.** The Nest's list of what your agents did names each permission in words, where it showed codes, and reads in Spanish for Spanish readers.
+- **No refused requests behind the scenes.** Your work and a role application page no longer ask for things the reader may not see (the outside record's count while that module is off, the saved split and the walkthrough for someone who may not read them), so a member's page sends no refused requests.
+- **Visitor reach is checked in one place.** Pages that mix modules ask the visitor doors' own check; nothing a reader sees changes.
+- **Includes 1.4.68, which was never released on its own.** The Spanish refusal words from the 1.4.68 batch reach villages with this release.
+
+### For contributors
+
+- The refusal rewrite verifier runs its strict check only on a branch that rewrote a refusal. Since 1.4.68 it failed every other branch, and main.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.67 is safe.
+
+---
+
+## 1.4.68 (2026-12-08)
 
 ### What changed for your village
 
@@ -54,7 +78,92 @@ Nothing. Your village's own pages, role cards and emails keep the words you wrot
 
 ### Does it touch your data
 
-No migration. Going back to 1.4.63 is safe.
+No migration. Going back to 1.4.67 is safe.
+
+---
+
+## 1.4.67 (2026-12-08)
+
+### What changed for your village
+
+- **The Fire's Approvals become one desk.** Waiting items are grouped by kind (roles and structure, settings and page words, seatings, the village map, and the rest), each group folds with a count, and each card folds to one line that opens to "Now" and "If you approve". Filters show what is ready, what needs a fix first, and what lapses soon; ticks stay inside one group, so one press never approves two kinds. Your work becomes the same desk of folding groups, and the separate Held room is retired: its suggestions now sit in the connector's group, and every old Held link opens there. Who may approve anything is unchanged.
+- **A role card change that cannot be published says why.** A change that breaks the role card rules (for example more than 6 accountabilities) is refused when filed, and one already filed shows the reason with no Approve button, so it can be fixed on the draft page.
+- **Decisions are not lost.** "Decided in the last 30 days" lists every draft published or put back through any door, a draft put back on its own page shows as put back, and a circle's decision log records consent reached between meetings.
+- **Live Sessions: leaving keeps the record right.** When everyone leaves a room, its clock now stops at the last moment anyone was seen, so the minutes keep the running item's time; a late "still here" can no longer bring someone back after they left.
+- **A submitted role proposal's card shows its own aim and goals,** where it said "No season plan filed yet".
+- **The Nest's permission sentences are translated into Spanish.**
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+Yes, one addition: migration 0462 adds an empty `left_at` column to the people in live session rooms. Nothing existing changes. Going back to 1.4.66 is safe; the older version ignores the new column.
+
+---
+
+## 1.4.66 (2026-12-08)
+
+### What changed for your village
+
+- **The admin helper never hands the AI an application's terms, references or Beyond the role.** When the helper reads applications to answer an admin, a member's own terms choice with its figures, the names and contacts of references, and the Beyond the role answers are taken out before anything reaches the AI provider.
+- **A module's setting decides what a visitor can reach on pages that mix modules.** "Public" means visitors and members, "members" means members only, "preview" means admins, "off" means nobody. The network feed and the apply form follow the setting; a link an admin makes still opens the apply form. The admin labels say "Visitors and members" and "Members only".
+- **Live Sessions: Resolve and Dismiss show only to people in the room.** An admin or the person who brought an item, if they have not joined the room, no longer sees buttons that would refuse them.
+- **The Nest updates when you make your first token.** The setup guide and the empty list give way to your token and its acts without a reload.
+- **Visitor pages say "Your visit"** in the browser tab, where they said "Plan a visit".
+- **A visitor's Gene Keys page no longer asks a members-only address** (it gave an error on every visit).
+- **A visitor in review sees "Follow your proposal"** on the path button that leads to their applications, where it said "Open the quests".
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.65 is safe.
+
+---
+
+## 1.4.65 (2026-12-08)
+
+### What changed for your village
+
+- **Scarlet's chat says why a message did not send.** In place of a bare "That did not send.", the chat now gives the reason: the village's own sentence, today's share of the guide's thinking used up, the thinking service not answering, no connection, the village taking too long, or being signed out. The words you typed stay in the box, and a dropped connection no longer leaves the panel stuck.
+- **Scarlet's message box comes first.** Opened from the corner, the companions open on the chat, then the companions and their cards, then the guide's doors.
+- **The companions stay put when you scroll** the profile.
+- **My moon and the corner moon agree on the day the moon turns.** Both now read the village's own day, so on the evening a moon turns they no longer show different moons.
+
+### What you must do
+
+Nothing.
+
+### Does it touch your data
+
+No migration. Going back to 1.4.64 is safe.
+
+---
+
+## 1.4.64 (2026-12-08)
+
+### What changed for your village
+
+- **Season role proposals ask the right people.** A village can name which roles consent to each role holder's proposal for the next season (the word "anchor" means every role seated in the anchor circle), which roles advise, and how many yeses settle it. Above zero, a proposal is consented once that many people have said yes and nobody has objected; the proposer is never asked about their own. The season page shows how many role holders have proposed. All three settings start empty, which keeps today's rule.
+- **Tasks can arrive as offers.** A task asked of a role now waits under "Offered to you" until the person presses Accept, Not mine (hand it on, with a reason) or Ask me later. Each task can show where it came from: the call, its day, the words said and the season goal it serves. Tasks from a call are offered to every holder of the role; the first to accept takes it, and an offer nobody takes after two weeks goes to that circle's agenda. A setting, off by default, makes every new task from Organisational Memory arrive as an offer.
+- **Live Sessions: suggested for this meeting.** The room's card of library items is headed "Suggested for this meeting", soonest needed first. The facilitator or secretary, the person who brought it, and admins can resolve an item with one line written into the room's record, or dismiss it; the bringer is told. Bringing an item asks which other circles it concerns, what would settle it, and when it is needed by.
+- **Live Sessions: presence holds through a locked phone, and a Leave button.** Someone who joined counts as here for 15 minutes without a sign of life, so a locked phone or a call in front no longer drops them. A small "Leave the room" link sits opposite "All sessions". The next step bar is on every stage for the facilitator.
+- **Your Claude can add agenda items by circle name,** and the connect page ticks that permission by default.
+- **Connecting Claude is plain.** "Your agent" opens with a standing Connect Claude card: the address, a Copy button, and the words "There is no secret to copy". Making a token asks what it is for first, offers each member only the permissions they may hold, and names every permission in words, on the connector's consent page too.
+- **The Macaw Nest is open to every member, at /nest.** "Your agents" sits in the account menu under My profile. The Nest opens with Make your token and Connect Claude, shows yeses waiting on you, your tokens with a revoke button, and the whole history of what your agents did, with Show all. A member with no agent yet sees a "Get your agent set up" guide. Admins also see doors to the admin Nest.
+- **An agent's waiting yes always shows** on Your work, even where the member's queues are closed to them, so it cannot lapse unseen.
+
+### What you must do
+
+Nothing. To use the season consent rule, set the three role-proposal settings in Admin before members submit, because who is asked is fixed when a proposal is sent.
+
+### Does it touch your data
+
+Yes, two additions. Migration 0460 adds five empty columns to the agenda library and a new table for the circles an item concerns. Migration 0461 adds six empty columns and one index to member tasks. Nothing existing changes. Going back to 1.4.63 is safe; the older version ignores the new columns and table, and reads a settled library item as taken up.
 
 ---
 

@@ -7,7 +7,13 @@
  *   POST  /api/member-tasks/me/:id/done        mark it done
  *   POST  /api/member-tasks/me/:id/remove      remove it, with a reason code; it can be restored for 30 days
  *   POST  /api/member-tasks/me/:id/undo        bring a done or removed task back
- *   POST  /api/member-tasks/me/:id/not-now     push it down the list
+ *   POST  /api/member-tasks/me/:id/not-now     push it down the list (on an offer: "later", it stays offered)
+ *   POST  /api/member-tasks/me/:id/accept      take an offer: it joins the list (drizzle/0461)
+ *
+ * An OFFER is an open task with offer_state 'offered'. It is answered under
+ * "Offered to you" and is never ranked into the list until accepted; Not mine
+ * is the redirect door (server/routes/memberTaskBridge.ts). The return sweep
+ * (server/lib/memberTaskOffers.ts) runs every six hours.
  *
  *   GET   /api/admin/member-tasks/access        steward: whose lists are on
  *   PUT   /api/admin/member-tasks/access/:userId steward: turn one member's list on or off
@@ -19,7 +25,9 @@
  * changes for anybody until then. The days are the village's, never the
  * server's (`villageDayKey`).
  */
-import { boolVar } from "../lib/variables";
+import { boolVar, numberVar } from "../lib/variables";
+import { registerJob } from "../lib/scheduler";
+import { returnUnclaimedOffers } from "../lib/memberTaskOffers";
 import { randomUUID } from "node:crypto";
 import type { Express } from "express";
 import { SCREEN_REASONS, parseFeedback, type FeedbackAction, type ScreenReason } from "../../shared/memberTaskFeedback";
@@ -30,18 +38,35 @@ import { itemsOf, planImport, planSummary } from "../../shared/memberTaskImport"
 import { heldFromLibrary, memberExists, removeBatch, runImport } from "../repos/memberTaskImport";
 import { villageDayKey } from "../../shared/companionItems";
 import {
-  PRESETS, clampWeights, countsOf, parseTaskInput, parseTaskPatch, rankTasks,
+  OFFER_RETURN_DAYS_DEFAULT, PRESETS, clampWeights, countsOf, originLine, parseTaskInput, parseTaskPatch, rankTasks,
   type PresetName, type TaskSource,
 } from "../../shared/memberTasks";
 import {
-  bumpNotNow, insertTask, listIsOn, membersWithListOn, ownTask, ownTasks, patchTask, setListOn, setStatus, type MemberTaskRow,
+  acceptOffer, bumpNotNow, closeSiblingOffers, insertTask, listIsOn, membersWithListOn, ownTask, ownTasks, patchTask, setListOn, setStatus, type MemberTaskRow,
 } from "../repos/memberTasks";
 import { refuse, refuseWith } from "../lib/refuse";
 
 /** Re-exported so server/index.ts reaches it on its one exempt import line for this module. */
 export { exportMemberTasks } from "../repos/memberTasks";
 
-type Deps = Pick<AppDeps, "authedUser" | "getPool" | "overLimit" | "isAdmin" | "adminActor"> & { timeZone: () => string };
+type Deps = Pick<AppDeps, "authedUser" | "getPool" | "overLimit" | "isAdmin" | "adminActor"> & {
+  timeZone: () => string;
+  /** The seasons, for the words of the season goal a task serves. Optional: without it a card names no goal. */
+  seasonState?: AppDeps["seasonState"];
+};
+
+/** Goal id to its words, across every season the village has written. */
+export function goalWords(state: { seasons?: any[] } | null | undefined): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const season of state?.seasons ?? []) {
+    for (const g of Array.isArray(season?.goals) ? season.goals : []) {
+      if (g && typeof g.id === "string" && typeof g.text === "string" && g.text.trim()) out.set(g.id, g.text.trim());
+    }
+  }
+  return out;
+}
+
+const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
 
 const HOUR_MS = 60 * 60 * 1000;
 /** Writes one member may make in an hour. A busy morning of sorting is well under this. */
@@ -50,31 +75,52 @@ const WRITES_PER_HOUR = 600;
 const MEMBER_SOURCES: readonly TaskSource[] = ["self", "journal"];
 
 /** What the member's own browser sees. The private detail is theirs, so it is included here and nowhere else. */
-export function taskOut(t: MemberTaskRow) {
+export function taskOut(t: MemberTaskRow, goals: ReadonlyMap<string, string> = new Map()) {
+  const goalText = t.origin?.seasonGoalId ? goals.get(t.origin.seasonGoalId) ?? null : null;
   return {
+    offered: t.offerState === "offered",
+    origin: t.origin
+      ? { line: originLine(t.origin, goalText), quote: t.origin.quote, date: t.origin.date, kind: t.origin.kind, roleId: t.origin.roleId, goal: goalText }
+      : null,
     id: t.id, title: t.title, privateDetail: t.privateDetail, tier: t.tier, horizon: t.horizon, dueOn: t.dueOn,
     minutes: t.minutes, status: t.status, pinned: t.pinned, memberPinned: t.memberPinned, externalId: t.source === "sera" ? t.externalId : null, source: t.source, version: t.version,
     createdOn: t.createdOn, requestedBy: t.requestedBy ?? null, waitingForRole: t.seraRoleId != null, doneAt: t.doneAt, removedAt: t.removedAt, removeReason: t.removeReason,
   };
 }
 
-export function listOut(rows: MemberTaskRow[], today: string, preset: PresetName) {
+export function listOut(rows: MemberTaskRow[], today: string, preset: PresetName, goals: ReadonlyMap<string, string> = new Map()) {
   const weights = clampWeights(PRESETS[preset]);
-  const ranked = rankTasks(rows, weights, today);
+  // An open offer is answered on its own, never ranked into the list until it is accepted.
+  const isOffer = (t: MemberTaskRow) => t.status === "open" && t.offerState === "offered";
+  const ranked = rankTasks(rows.filter((t) => !isOffer(t)), weights, today);
+  const out = (t: MemberTaskRow) => taskOut(t, goals);
   return {
     today,
     preset,
     weights,
     counts: countsOf(ranked),
-    open: ranked.map((r) => ({ ...taskOut(r.task), score: r.score, horizonNow: r.horizon, reasons: r.reasons, always: r.always, shown: r.shown })),
-    done: rows.filter((t) => t.status === "done").map(taskOut),
-    removed: rows.filter((t) => t.status === "removed").map(taskOut),
+    offers: rows.filter(isOffer).map(out),
+    open: ranked.map((r) => ({ ...out(r.task), score: r.score, horizonNow: r.horizon, reasons: r.reasons, always: r.always, shown: r.shown })),
+    done: rows.filter((t) => t.status === "done").map(out),
+    // A returned offer is the circle's now, and a taken one is another holder's: neither is offered back for restoring.
+    removed: rows.filter((t) => t.status === "removed" && t.offerState !== "returned" && t.offerState !== "taken").map(out),
   };
 }
 
 export function register(app: Express, deps: Deps): void {
   const { authedUser, getPool, overLimit, timeZone, isAdmin, adminActor } = deps;
   const today = () => villageDayKey(new Date(), timeZone());
+  const goals = () => {
+    try {
+      return goalWords(deps.seasonState?.());
+    } catch {
+      return new Map<string, string>();
+    }
+  };
+
+  // Offers nobody answered go back to their role and onto its circle's agenda items, never onto a person.
+  registerJob("member-task-offer-return", SIX_HOURS_MS, () =>
+    returnUnclaimedOffers(getPool(), { days: numberVar("memberTasks.offerReturnDays") || OFFER_RETURN_DAYS_DEFAULT }));
 
   /** The signed-in member whose list is on, or null after answering. */
   const member = async (req: any, res: any, write: boolean): Promise<string | null> => {
@@ -98,8 +144,8 @@ export function register(app: Express, deps: Deps): void {
   const answer = async (res: any, uid: string, id: string, result: "ok" | "conflict" | "missing") => {
     if (result === "missing") return res.status(404).json({ error: "not_found" });
     const task = await ownTask(getPool(), uid, id);
-    if (result === "conflict") return res.status(409).json({ error: "conflict", task: task ? taskOut(task) : null });
-    res.json({ task: task ? taskOut(task) : null });
+    if (result === "conflict") return res.status(409).json({ error: "conflict", task: task ? taskOut(task, goals()) : null });
+    res.json({ task: task ? taskOut(task, goals()) : null });
   };
 
   const versionOf = (body: any): number | null => {
@@ -131,7 +177,7 @@ export function register(app: Express, deps: Deps): void {
     if (!uid) return;
     const p = String((req.query as any)?.preset ?? "");
     const preset: PresetName = p in PRESETS ? (p as PresetName) : "balanced";
-    res.json({ on: true, ...listOut(await ownTasks(getPool(), uid), today(), preset) });
+    res.json({ on: true, ...listOut(await ownTasks(getPool(), uid), today(), preset, goals()) });
   });
 
   app.post("/api/member-tasks/me", async (req, res) => {
@@ -214,6 +260,21 @@ export function register(app: Express, deps: Deps): void {
     await answer(res, uid, id, result);
   });
 
+  app.post("/api/member-tasks/me/:id/accept", async (req, res) => {
+    const uid = await member(req, res, true);
+    if (!uid) return;
+    const version = versionOf(req.body);
+    if (!version) return res.status(400).json({ error: "version_required" });
+    const id = String(req.params.id);
+    const result = await acceptOffer(getPool(), uid, id, version);
+    if (result === "ok") {
+      // A call's task went to every holder of its role: the first Accept takes it for the role.
+      const took = await ownTask(getPool(), uid, id);
+      if (took?.source === "call" && took.externalId) await closeSiblingOffers(getPool(), "call", took.externalId, uid);
+    }
+    await answer(res, uid, id, result);
+  });
+
   app.post("/api/member-tasks/me/:id/not-now", async (req, res) => {
     const uid = await member(req, res, true);
     if (!uid) return;
@@ -268,7 +329,7 @@ export function register(app: Express, deps: Deps): void {
     const summary = planSummary(plan);
     // A dry run unless the steward said otherwise in so many words.
     if (body.dryRun !== false) return res.json({ dryRun: true, pulled: phrase !== null, ...summary });
-    const result = await runImport(getPool(), userId, seraOwnerId, plan, today(), adminActor(req)?.id ?? null);
+    const result = await runImport(getPool(), userId, seraOwnerId, plan, today(), adminActor(req)?.id ?? null, { offerAll: boolVar("memberTasks.libraryOffers") });
     res.json({ dryRun: false, ...summary, ...result, listOn: await listIsOn(getPool(), userId, boolVar("memberTasks.listDefault")) });
   });
 

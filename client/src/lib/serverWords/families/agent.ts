@@ -60,7 +60,6 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "agent.noneTheseItemHolderMay": msg({ message: "None of these is an item the holder may withdraw, so nothing would be withdrawn.", context: "server message: agent mcp" }),
   "agent.noneTheseWaitingReviewPage": msg({ message: "None of these is waiting on the review page, so nothing would be accepted or put aside.", context: "server message: agent mcp proposals" }),
   "agent.noneTheseYoursWaitingNothing": msg({ message: "None of these is yours and waiting, so nothing would be put aside. A person puts aside the others on the review page.", context: "server message: agent mcp proposals" }),
-  "agent.notCircleSIdTake": msg({ message: "That is not a circle's id: take it from get_roles.", context: "server message: agent mcp" }),
   "agent.notRouteToolMayCall": msg({ message: "not a route a tool may call", context: "server message: agent mcp" }),
   "agent.nothingWithdrawn": msg({ message: "Nothing was withdrawn.", context: "server message: agent mcp" }),
   "agent.onboardingPathNotOpenVillage": msg({ message: "The onboarding path is not open in this village yet.", context: "server message: agent mcp tier b" }),

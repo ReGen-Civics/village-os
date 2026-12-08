@@ -290,6 +290,7 @@ import { register as registerMapMasterplanRoutes } from "./routes/mapMasterplan"
 import { register as registerAgentMapRoutes } from "./routes/agentMap";
 import { register as registerAgentMcpRoutes } from "./routes/agentMcp";
 import { register as registerAgentConfirmationRoutes } from "./routes/agentConfirmations";
+import { register as registerAgentNestRoutes } from "./routes/agentNest";
 import { register as registerAgentProposalsRoutes } from "./routes/agentProposals";
 import { register as registerLetterDraftsRoutes } from "./routes/letterDrafts";
 import { register as registerApprovalInboxRoutes } from "./routes/approvalInbox";
@@ -387,6 +388,7 @@ import { register as registerCharacterPortraitRoutes } from "./routes/characterP
 import { register as registerCompanionRoutes } from "./routes/companions";
 import { register as registerOnboardingRoutes } from "./routes/onboarding";
 import { exportMemberTasks, register as registerMemberTaskRoutes } from "./routes/memberTasks";
+import { offerCallTask } from "./lib/callTaskOffers";
 import { register as registerMemberTaskBridgeRoutes } from "./routes/memberTaskBridge";
 import { register as registerMemberAskRoutes } from "./routes/memberAsks";
 import { register as registerStockAvatarRoutes, STOCK_AVATAR_DIR, STOCK_ART_SUBDIR } from "./routes/stockAvatars";
@@ -650,6 +652,7 @@ import { addCharacter, avatarFor, listArchetypes, openNowCounts, openPathsFor, p
 import { TEAM_SECTION, teamCardsFor } from "./lib/teamCards";
 import { hidesFirstNameFromVisitors, livingHandle, loadGratitude, loadProfile, loadStanding, membersHidingFirstName, membersHidingRoles, publicView, userIdForHandle } from "./lib/profile";
 import { loadInventory } from "./repos/profileInventory";
+import { inventoryFor, readerReaches } from "./lib/readerReach";
 import { register as registerProfilePrivacyRoutes } from "./routes/profilePrivacy";
 import { seedEconomy, suggestClassTags } from "./lib/economySeed";
 import { blankFlatRoleMint } from "./lib/flatRoleMint";
@@ -882,7 +885,7 @@ import { isUnprovedRaise, UNPROVED_RAISE_REFUSAL } from "./lib/founderGrant";
 import { publicDatabaseError } from "./lib/healthProbe";
 // ── LANE L6 IMPORTS: your agent ─────────────────────────────────────────────
 import {
-  AGENT_SCOPES, CONFIRM_REASON_SENTENCE, READ_SCOPES, cleanScopes, isAgentBearer, listTokens, mintConfirmToken,
+  mintableScopes, CONFIRM_REASON_SENTENCE, READ_SCOPES, cleanScopes, isAgentBearer, listTokens, mintConfirmToken,
   createConfirmSpendBook, holderStands, mintToken, revokeToken, verifyConfirmToken, verifyToken, type AgentScope, type AgentTokenRow,
 } from "./lib/agentTokens";
 import { liveViewMiddleware } from "./lib/liveView"; // the live view for QA: a seated holder's read-only token, past the entrance (the lead, 25 Nov 2026)
@@ -7090,6 +7093,7 @@ async function startServer() {
     registerAgentMapRoutes(app, { resolveAgent, capabilityCtx, getPool, confirmSecret: AUTH_TOKEN_SECRET });
     registerAgentMcpRoutes(app, { resolveAgent, getPool, notify, confirmSecret: AUTH_TOKEN_SECRET, villageName: () => mergedConfig().project.name, port: () => parseInt(String(process.env.PORT || 3000), 10), listDefault: () => boolVar("memberTasks.listDefault"), today: () => villageDayKey(new Date(), getSeasonConfig().timezone), clientIp, isAdmin, notifyAdmins, powerGroups: () => rolesRepo.all() });
     registerAgentConfirmationRoutes(app, { authedUser, getPool, overLimit }); // a person's yes, pressed in the app, for an agent's approved write (shared/agentWriteConfirm.ts)
+    registerAgentNestRoutes(app, { authedUser, getPool }); // the Macaw Nest for every member: your own agents' acts, and the profile door's summary (server/routes/agentNest.ts)
     registerAgentProposalsRoutes(app, { authedUser, getPool, isAdmin, overLimit, members, liveHoldersOf, capabilityCtx }); // role journey L13: what the connector proposes waits for a person (server/routes/agentProposals.ts)
     registerAgentAccountRoutes(app, { authedUser, getPool, isAdmin, notify, circlesRepo, members, endAgentReach: async (id) => (await endAgentReach(getPool(), id, { notify })).agentTokens }); // notify and circlesRepo: the full-access switch tells the Anchor Circle (server/lib/agentFullAccess.ts)
     registerAgentOAuthRoutes(app, {
@@ -7113,20 +7117,30 @@ async function startServer() {
       if (!user) { res.status(401).json({ error: "auth_required", message: "Sign in first" }); return null; }
       return user;
     };
+    /** Who may mint which scope: one answer for the mint and for what the panel offers. */
+    const mintRules = async (req: express.Request, user: any) => {
+      const holderIsAdmin = await isAdmin(req);
+      return {
+        intentsAllowed: AGENT_INTENT_WRITE,
+        adminAllowed: holderIsAdmin,
+        // Sera's agent: an agent account that is not an admin (addendum v6, B7).
+        seraAllowed: !holderIsAdmin && (await isAgentAccount(getPool(), String(user.id))),
+        liveViewAllowed: await mayLiveView(user), // THE gate, never a role name (server/lib/liveView.ts)
+        liveViewAdminAllowed: await mayLiveViewAdmin(user), // the live view AND the holder's own admin access
+      };
+    };
     /** What the panel needs to render the setup cards without hardcoding a thing. */
     app.get("/api/agent/setup", async (req, res) => {
       const user = await me(req, res);
       if (!user) return;
-      const liveViewOffered = await mayLiveView(user);
-      const liveViewAdminOffered = liveViewOffered && userIsAdmin(user);
       const origin = (process.env.FRONTEND_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
       res.json({
         origin,
         skillsUrl: `${origin}${AGENT_V1}/skills`,
         openapiUrl: `${origin}${AGENT_V1}/openapi.json`,
         tokenEnvVar: "VILLAGE_AGENT_TOKEN",
-        // live.view is offered only to a member the gate seats with the live view for QA.
-        scopes: AGENT_SCOPES.filter((s) => s !== "intents.write" || AGENT_INTENT_WRITE).filter((s) => s !== "live.view" || liveViewOffered).filter((s) => s !== "live.view.admin" || liveViewAdminOffered),
+        // Exactly what this holder's mint would accept: the same rules, asked of cleanScopes scope by scope.
+        scopes: mintableScopes(await mintRules(req, user)),
         readScopes: READ_SCOPES,
         intentsOpen: AGENT_INTENT_WRITE,
         memberSecrets: memberSecretsConfigured(),
@@ -7147,15 +7161,7 @@ async function startServer() {
       if (!user) return;
       // A stop that holds: a stopped agent account gets no new key until a person lifts the stop (shared/agentStop.ts).
       if (await isAgentStopped(getPool(), String(user.id))) return res.status(403).json({ error: "agent_stopped", message: AGENT_STOP_WORDS.stopped });
-      const holderIsAdmin = await isAdmin(req);
-      const scopes = cleanScopes(req.body?.scopes, {
-        intentsAllowed: AGENT_INTENT_WRITE,
-        adminAllowed: holderIsAdmin,
-        // Sera's agent: an agent account that is not an admin (addendum v6, B7).
-        seraAllowed: !holderIsAdmin && (await isAgentAccount(getPool(), String(user.id))),
-        liveViewAllowed: await mayLiveView(user), // THE gate, never a role name (server/lib/liveView.ts)
-        liveViewAdminAllowed: await mayLiveViewAdmin(user), // the live view AND the holder's own admin access
-      });
+      const scopes = cleanScopes(req.body?.scopes, await mintRules(req, user));
       if (!scopes.ok) return refuseWith(res, 400, scopes);
       const minted = await mintToken(getPool(), user.id, { name: String(req.body?.name ?? ""), scopes: scopes.scopes, ttlDays: req.body?.ttlDays }, Number(user.tokenVersion ?? 0)); // a session ended since its check answers 401
       if (!minted.ok) return refuseWith(res, minted.status, minted);
@@ -11568,7 +11574,12 @@ async function startServer() {
    * then there is no such picture to serve.
    */
   app.get("/api/events/who-is-here", async (req, res) => {
-    if (effectiveLifecycle("stays") === "off") return refuse(res, 404, "common.notFound", "Not found");
+    const user = await authedUser(req);
+    const admin = await isAdmin(req);
+    // Stays is its own module inside the events page: a visitor reads it only while stays is public (the lead, 7 Dec 2026).
+    if (!readerReaches(!user ? "visitor" : admin ? "admin" : "member", "stays")) {
+      return effectiveLifecycle("stays") === "members" ? res.status(401).json({ error: "auth_required", module: "stays" }) : refuse(res, 404, "common.notFound", "Not found");
+    }
     const tz = villageTimezone();
     const dayKey = /^\d{4}-\d{2}-\d{2}$/;
     const today = villageDateKey(tz);
@@ -11581,8 +11592,6 @@ async function startServer() {
     };
     if (!to || to < from) to = plusDays(from, 7);
     if (to > plusDays(from, 60)) to = plusDays(from, 60);
-    const user = await authedUser(req);
-    const admin = await isAdmin(req);
     const withNames = admin || (user ? hasCapability("map.viewPeople", await capabilityCtx(user)) : false);
     res.json({ window: { from, to }, ...(await whoIsHere(getPool(), { from, to }, withNames)) });
   });
@@ -12377,7 +12386,7 @@ async function startServer() {
       instanceId: instanceIdentity().instanceId,
       version: PLATFORM_VERSION,
       build: BUILD_MARKER,
-      // Same rank floor as /api/network/published: the public handshake
+      // The members floor (the catalogue's named exception, the lead, 7 Dec 2026, item 58): the public handshake
       // announces what this village RUNS, and a module in `preview` is one a
       // founder is still looking at. Announcing it to peers and the open
       // internet is exactly what preview is supposed to avoid.
@@ -13027,33 +13036,24 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>"}`;
   // ── S67: the village network — federation, RSS-posture ───────────────────
 
   /**
-   * What THIS village shares, as public JSON. Mounted BEFORE the module
-   * gate on purpose: peers read it unauthenticated whenever the module is
-   * on at all, whatever audience the village chose for its own /network
-   * page — "published to the network" means public, or it means nothing.
+   * What THIS village shares, as public JSON. Mounted BEFORE the module gate on
+   * purpose, because it has its own shape of the rule.
    */
-  app.get("/api/network/published", async (_req, res) => {
+  app.get("/api/network/published", async (req, res) => {
     /*
-     * `preview` is not `on`. This tested `!== "off"`, which let a village that
-     * had only PREVIEWED the network module already publish its needs and
-     * offers to every peer and to the open internet. Preview exists so a
-     * founder can look at a module before the village lives with it; a
-     * lifecycle that leaks the moment it is opened is not a preview.
+     * A visitor or an anonymous peer reads it only while the network is public
+     * (the lead, 7 Dec 2026, item 56): the lifecycle decides a visitor's reach,
+     * and a peer is indistinguishable from a visitor here. A signed-in member
+     * reads it at members too. Preview and off reach nobody: a lifecycle that
+     * leaks the moment a founder opens it to look is not a preview. Peer
+     * villages will need their own access later.
      *
-     * `members` is the first rank that means "this village is actually running
-     * this", so that is the floor for anything that leaves the instance.
-     *
-     * NOT A COPY OF `requireModule`, and a round of QA read it as one. That
-     * gate admits everything above `off`, which includes `preview`; this floor
-     * is `members`, which is the whole point, and the same floor guards
-     * /api/platform/info and village.json. Replacing this with the framework
-     * gate reopens the preview leak described above. The body stays the
-     * generic `Not found` for the same reason the floor is stricter: this
-     * answer goes to anonymous peers on the open internet, and
-     * `module_disabled` would name the module and confirm that this village
-     * has one it is not running.
+     * The closed answer stays the generic `Not found`, never 401 or
+     * `module_disabled`: this goes to the open internet, and naming the module
+     * would confirm that this village has one it is not running.
      */
-    if (LIFECYCLE_RANK[effectiveLifecycle("network")] < LIFECYCLE_RANK.members) {
+    const network = effectiveLifecycle("network");
+    if (network !== "public" && !(network === "members" && (await authedUser(req)))) {
       return refuse(res, 404, "common.notFound", "Not found");
     }
     const [rows] = await getPool().query<any[]>(
@@ -14352,7 +14352,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
           userId: h.userId,
           type: "call_task_suggested",
           title: `From the call: ${String(task.description).slice(0, 120)}`,
-          body: `"${String(task.quote).slice(0, 300)}", suggested for ${task.role_id}. Accept or decline on the thread; nothing happens on its own.`,
+          body: `"${String(task.quote).slice(0, 300)}", suggested for ${task.role_id}. Once it is accepted it is offered on your board, where you accept it or hand it on; nothing happens on its own.`,
           link: `/forum/${thread.id}`,
           actorUserId: admin.id,
           dedupeKey: `calltask:${task.id}:u${h.userId}`,
@@ -14367,7 +14367,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
   });
 
   /** Accept/dismiss records a HUMAN decision. It moves no value, creates no
-   *  quest, applies nothing — suggestions are never timer-mutations. */
+   *  quest, applies nothing — suggestions are never timer-mutations. An
+   *  accepted task is OFFERED to its role's holders, never assigned: each one
+   *  accepts it or hands it on, and a role nobody holds gets an agenda item. */
   app.post("/api/admin/call-tasks/:id/:action", async (req, res, next) => {
     // As above: the enum is a guard now, and an unknown action falls through.
     if (req.params.action !== "accept" && req.params.action !== "dismiss") return next();
@@ -14384,7 +14386,9 @@ Send an empty drafts array when you are still listening. A role payload is {name
       [status, adminActor(req)?.id ?? null, req.params.id],
     );
     if (!(r as any).affectedRows) return refuse(res, 409, "call.alreadyActedNoSuchSuggestion", "Already acted on, or no such suggestion");
-    res.json({ success: true, status });
+    // Accepted: offered to the role's holders, who each accept or hand it on (server/lib/callTaskOffers.ts).
+    const offers = status === "accepted" ? await offerCallTask(getPool(), req.params.id, { timeZone: getSeasonConfig().timezone }) : null;
+    res.json({ success: true, status, ...(offers ? { offers } : {}) });
   });
 
   // Member exit (S52, F12): the published policy and a departure's steps, in server/routes/exits.ts.
@@ -18057,7 +18061,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
   // The rites module tells the map when a member was admitted (only pins from then count) and stamps the rites the
   // village gives the map when one really opens: no rite id in either module (agreed with vos-hidden-map, verified by pirates-qa).
   registerHiddenMapRoutes(app, { notify, authedUser, capabilityCtx, guardCapability, getPool, overLimit, members, firstName, photoDir: hiddenMapDir(UPLOADS_DIR), visitClaims: { stageOf, roleIdsFor, claimsRepo, questsRepo }, admission: ritesAdmission, opened: (u) => stampRitesOfModule("hidden-map", u).then(() => undefined) });
-  registerMemberTaskRoutes(app, { authedUser, getPool, overLimit, isAdmin, adminActor, timeZone: () => getSeasonConfig().timezone });
+  registerMemberTaskRoutes(app, { authedUser, getPool, overLimit, isAdmin, adminActor, timeZone: () => getSeasonConfig().timezone, seasonState });
   registerMemberTaskBridgeRoutes(app, { authedUser, getPool, overLimit, isAdmin, adminActor, notify, timeZone: () => getSeasonConfig().timezone });
   registerSessionCardRoutes(app, { authedUser, isAdmin, getPool, overLimit, members, guideName: () => guidePromptName(getWorkWithUs().assistantName) });
   registerGuideChoiceRoutes(app, { authedUser, members, overLimit, villageGuideName: () => String(getWorkWithUs().assistantName ?? "") });
@@ -19282,11 +19286,14 @@ Send an empty drafts array when you are still listening. A role payload is {name
     if (!viewer && hidesFirstNameFromVisitors(loaded.privacy)) return refuse(res, 404, "common.notFound", "Not found");
 
     const { startsAt } = cycleWindow();
+    // Loans and stays on somebody else's sheet follow their own modules for this reader (the lead, 7 Dec 2026).
+    const inventoryReader = !viewer ? "visitor" : (await isAdmin(req)) ? "admin" : "member";
+    const inventory = await loadInventory(getPool(), targetId);
     const full = {
       ...loaded.view,
       standing: await loadStanding(getPool(), targetId),
       gratitude: await loadGratitude(getPool(), villageId(), targetId, startsAt),
-      inventory: await loadInventory(getPool(), targetId),
+      inventory: viewer?.id === targetId ? inventory : inventoryFor(inventory, inventoryReader),
     };
     if (viewer?.id === targetId) {
       return res.json({ ...full, party: await partyFor(getPool(), villageId(), targetId, viewer?.id ?? null) });
@@ -25677,7 +25684,7 @@ Send an empty drafts array when you are still listening. A role payload is {name
 
   // The village pulse and the admin roster, each registered at exactly the
   // point its own routes used to sit. Express matches in registration order.
-  registerPulseRoutes(app, { getPool });
+  registerPulseRoutes(app, { getPool, authedUser, isAdmin });
   registerTreasuryRoutes(app, { authedUser, mayAct, guardCapability, members, tokens: () => allTokens(), mintCap: () => numberVar("ledger.admin_mint_cycle_cap") });
   registerPlayersRoutes(app, {
     isAdmin, authedUser, members, claimsRepo, computeStage, hasMembership, stageOf, recordStageEvent, getPool, lapseContext,

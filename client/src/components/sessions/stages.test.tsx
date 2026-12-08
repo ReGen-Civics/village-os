@@ -95,8 +95,10 @@ function doors(): RoomActions {
     close: (...a) => ok("close", ...a),
     toolFeedback: (...a) => ok("toolFeedback", ...a),
     discard: (...a) => ok("discard", ...a),
+    leave: async () => true,
     library: async () => [],
     bringFromLibrary: (...a) => ok("bringFromLibrary", ...a),
+    settleLibrary: (...a) => ok("settleLibrary", ...a),
     sendTension: (...a) => ok("sendTension", ...a),
   };
 }

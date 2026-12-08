@@ -79,10 +79,12 @@ import { escapeHtml } from "../lib/comms/mailer";
 import { plainLetterHtml } from "../lib/letterHtml";
 import type { Express } from "express";
 import type { PoolConnection } from "mysql2/promise";
-import { isVillageHeld, type Capability } from "../../shared/capabilities";
+import { hasCapability, isVillageHeld, type Capability } from "../../shared/capabilities";
 import { whoMayPutHandToVillage, type HandOpenerRule } from "../../shared/powerHands";
-import { readsApplicants } from "../lib/applicantReaders";
-import { applicantDeciderPeople, communityPeople, communityRoleId, deciderAuthority, onboardingPeople, onboardingRoleId, withOnboardingPeople } from "../lib/onboardingRole";
+import { readsApplicants, writesAsInterviewer } from "../lib/applicantReaders";
+import { walkthroughFor } from "../lib/applicantOnboarding";
+import type { ReviewDeps } from "../lib/applicationReview";
+import { applicantDeciderPeople, communityPeople, communityRoleId, deciderAuthority, onboardingPeople, onboardingRoleId, welcomesPeopleToRead, withOnboardingPeople } from "../lib/onboardingRole";
 import {
   ADOPTING_POWER,
   adoptionPath,
@@ -161,7 +163,8 @@ import { readTexts } from "../repos/alignments";
 import { asksFor, proposalsForApplications, setDecidedWords, type StoredAsk, type StoredProposal } from "../repos/roleProposals";
 import { changesRoles } from "../../shared/roleProposals";
 import { CONSENT_WORDS, consentState } from "../../shared/roleProposalConsent";
-import { applyProposalChanges, askRolesFor, consentAsksWaitingOn, consentView, readableConsent, decisionFor, type AskRoles } from "../lib/roleProposals";
+import { adviceFor, applyProposalChanges, askRolesFor, consentAsksWaitingOn, consentView, readableConsent, decisionFor, holdsAdvisingRole, type AskRoles } from "../lib/roleProposals";
+import { ROLE_PROPOSAL_ADVISE_ROLES_KEY, ROLE_PROPOSAL_MIN_CONSENTS_KEY, roleIdsOf } from "../../shared/proposalAskedRoles";
 import { revertDraft } from "../lib/orgDrafts";
 import { groupApplications, groupingContext, PAST_SEATING_WORDS } from "../../shared/applicationGroups";
 import { registerJob } from "../lib/scheduler";
@@ -487,7 +490,10 @@ export function register(app: Express, deps: Deps): void {
     const askRoles = known ? known.askRoles : await askRolesFor(pool, asks);
     // The one rule for the candidate's own words beyond the terms: About you, the three questions, the terms offer and
     // Beyond the role all go to these readers and nobody else (server/lib/proposalReaders.ts).
-    const aboutThem = readsAboutThem({ viewerId, isCandidate, readsIt, asks });
+    // An adviser (shared/proposalAskedRoles.ts) reads a role proposal's words and its advice, on the one-application read.
+    const adviseRoles = proposal && !known ? roleIdsOf(stringVar(ROLE_PROPOSAL_ADVISE_ROLES_KEY)) : [];
+    const advises = !isCandidate && (await holdsAdvisingRole(pool, adviseRoles, viewerId));
+    const aboutThem = readsAboutThem({ viewerId, isCandidate, readsIt, asks, advises });
     const awaiting = a.status === "awaiting-holder";
     const seatNames = a.seatIds.map((id) => seats.find((x) => x.id === id)?.name ?? proposed.get(id) ?? id);
     return {
@@ -503,7 +509,15 @@ export function register(app: Express, deps: Deps): void {
       }),
       // The role proposal it came from: whether it changes roles, where the circle's consent stands, and the decision in words.
       proposal: proposal
-        ? { id: proposal.id, changesRoles: changes, consent: answersCloseWith(readableConsent(consentView(asks, new Date(), tz, viewerId, askRoles), asks, viewerId, askRoles, isCandidate), awaiting), decided: proposal.decidedWords }
+        ? {
+            id: proposal.id,
+            changesRoles: changes,
+            consent: answersCloseWith(readableConsent(consentView(asks, new Date(), tz, viewerId, askRoles, numberVar(ROLE_PROPOSAL_MIN_CONSENTS_KEY)), asks, viewerId, askRoles, isCandidate), awaiting),
+            decided: proposal.decidedWords,
+            // The advice (never counted toward consent): to the people who read about them and the candidate, on the one read.
+            advice: !known && (aboutThem || isCandidate) ? await adviceFor(pool, proposal.id, roleIdsOf(stringVar(ROLE_PROPOSAL_ADVISE_ROLES_KEY)), tz) : null,
+            mayAdvise: advises && awaiting,
+          }
         : null,
       note: a.note,
       // The goals the member listed, or the older words as one goal; `deliverables` is what is left beside them (joining lane PR 1).
@@ -1013,7 +1027,7 @@ export function register(app: Express, deps: Deps): void {
       raisedWithYou: await tensionsWaitingOn(viewerId),
       // Role proposals the reader's circle is asked about and they have not answered (role proposals PR B).
       toConsent: await consentAsksWaitingOn(
-        { pool, allMembers: () => members.all(), firstName, timezone: seatCalendar().timezone || "UTC", now: new Date() },
+        { pool, allMembers: () => members.all(), firstName, timezone: seatCalendar().timezone || "UTC", now: new Date(), minYes: numberVar(ROLE_PROPOSAL_MIN_CONSENTS_KEY) },
         viewerId,
       ),
       // Proposals from somebody with no account yet: asked of the reader's circle, or the reader's to decide (open proposals part B).
@@ -1041,14 +1055,27 @@ export function register(app: Express, deps: Deps): void {
       whoAdopts = whoAdoptsWords({ ...(await adopterFacts(viewer, a.candidateUserId, changes)), changesRoles: changes });
     }
     // The welcome guide reads its substance, read only (server/lib/applicantReaders.ts); the acts stay with the rule.
-    const application = await served(a, String(viewer.id), await adoptionRule(viewer), undefined, whoAdopts, await readsApplicants(req, deps));
+    const readsAll = await readsApplicants(req, deps);
+    const application = await served(a, String(viewer.id), await adoptionRule(viewer), undefined, whoAdopts, readsAll);
     // Above the role's commitment limit (the lead, 20 Nov 2026): the confirm step, for whoever may adopt it only.
     let overLimit: { ask: string; roles: Array<OverLimitRole & { words: string }> } | null = null;
     if (a.status === "awaiting-holder" && (application as any)?.you?.mayAdopt) {
       const over = overLimitRoles(await seatsWithoutRoom(getPool(), { seatIds: a.seatIds, candidateUserId: a.candidateUserId, at: new Date(), calendar: seatCalendar(), lapse: lapse(), before: a, ...limitInputs(a) }));
       if (over.length) overLimit = { ask: OVER_LIMIT_WORDS.ask, roles: over.map((o) => ({ ...o, words: OVER_LIMIT_WORDS.role(o.name, o.used, o.adding, o.target) })) };
     }
-    res.json({ application: overLimit ? { ...application, overLimit } : application });
+    // The saved split a decider kept in Compare (server/routes/proposalCompare.ts, GET held/:ref) is read by
+    // `intake.moderate` or a holder of the role that welcomes people. Said here so the page asks it only for them.
+    const readsSavedSplit =
+      hasCapability("intake.moderate", await capabilityCtx(viewer)) || (!!onboardingRoleId() && (await welcomesPeopleToRead(getPool(), viewer)));
+    // The walkthrough (server/routes/applicantOnboarding.ts) answers this reader only when walkthroughFor draws them one:
+    // a reviewer, the final call, an interviewer or the welcome guide, on an application that has steps. Asked here
+    // by that same function, so the page asks the walkthrough only when it has one to show.
+    const work = { getPool, notify, notifyAdmins, liveHoldersOf: deps.liveHoldersOf, calendar: seatCalendar, now: () => new Date(), members } as unknown as ReviewDeps;
+    const viewerId = String(viewer.id);
+    const readsWalkthrough =
+      viewerId !== a.candidateUserId &&
+      (await walkthroughFor(work, a.id, viewerId, { guide: readsAll, interviewer: await writesAsInterviewer(req, { getPool, authedUser, mayAct: deps.mayAct }) })) !== null;
+    res.json({ application: { ...application, ...(overLimit ? { overLimit } : {}), readsSavedSplit, readsWalkthrough } });
   });
 
   /** The application a holder door acts on, or null after answering. */
@@ -1213,7 +1240,7 @@ export function register(app: Express, deps: Deps): void {
     if (textId) await settleText(settleDeps, textId);
     let decided: string | null = null;
     if (proposal && outcome.kind !== "cannot") {
-      const state = consentState((await asksFor(pool, [proposal.id])).get(proposal.id) ?? [], now);
+      const state = consentState((await asksFor(pool, [proposal.id])).get(proposal.id) ?? [], now, numberVar(ROLE_PROPOSAL_MIN_CONSENTS_KEY));
       decided = decisionFor(state, now, tz, welcoming ? welcoming.roleName : (carrying.find((r) => r.id === seatedIn)?.name ?? null));
       await setDecidedWords(pool, proposal.id, decided);
     }

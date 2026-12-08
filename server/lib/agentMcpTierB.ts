@@ -90,7 +90,7 @@ export const TIER_B_TOOLS: readonly ToolDef[] = [
     kind: "write",
     title: "Propose a change to a role",
     description:
-      "Drafts a change to one role's card words or parameters (aim, domain, whyItMatters, bringMe, notMine, runbook, number of places, criticality, recruiting, accountabilities) as an org draft that waits in Review. The conversation list, listing and a pay group from Sera's range ride along as asks a person sets. It never publishes: a holder of the power to decide on the village's structure reads it and publishes with one click. Call it first without confirmToken: it writes nothing and answers with what it would leave and a confirmToken. Show that to the member, and after their yes call it again with the same arguments and the token.",
+      "Drafts a change to one role's card words or parameters (aim, domain, whyItMatters, bringMe, notMine, runbook, number of places, criticality, recruiting, accountabilities) as an org draft that waits in Approvals. Accountabilities are 3 to 6 lines, and a change the role card's rules would refuse is not filed: the answer says why. The conversation list, listing and a pay group from Sera's range ride along as asks a person sets. It never publishes: a holder of the power to decide on the village's structure reads it and publishes with one click. Call it first without confirmToken: it writes nothing and answers with what it would leave and a confirmToken. Show that to the member, and after their yes call it again with the same arguments and the token.",
     inputSchema: {
       type: "object",
       properties: {

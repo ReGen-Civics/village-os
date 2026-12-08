@@ -84,8 +84,10 @@ import {
   releaseForDiscard,
   sentTensionsFor,
   settleForClose,
+  settleInRoom,
   takenBySession,
   writeTakes,
+  type RoomSettledRecord,
   type SettledRecord,
   type TakenRecord,
 } from "./sessionLibrary";
@@ -105,7 +107,7 @@ import { VOTE_REFUSALS as VR, isAgendaVote } from "../../shared/sessionVotes";
 import { ON_BEHALF_REFUSALS as OB } from "../../shared/sessionOnBehalf";
 import { liveHoldersOf, taskBoardLink, taskDateWords } from "../../shared/sessionTasks";
 import { holderFirstName } from "../../shared/roleHolderLabel";
-import { LIBRARY_REFUSALS, cleanIds } from "../../shared/sessionLibrary";
+import { LIBRARY_REFUSALS, cleanIds, cleanSettle } from "../../shared/sessionLibrary";
 import { numberVar, stringVar } from "./variables";
 import { moonOneCycle, villageMoonFor } from "./villageMoon";
 import { civilDate, moonPhase, moonPhaseGlyph, moonPhaseName, seasonInstants } from "../../shared/lunar";
@@ -318,7 +320,10 @@ export function mapSession(r: any): SessionRec {
 
 interface PersonRec {
   no: number;
+  /** When they were last seen, for presence: empty once they have left (0462). */
   lastSeenMs: number | null;
+  /** When they were really last seen, left or not: where the quiet-room close stops a room's clock. */
+  seenMs: number | null;
   arrival: number | null;
   wish: string | null;
 }
@@ -326,6 +331,7 @@ interface PersonRec {
 const mapPerson = (r: any): PersonRec => ({
   no: Number(r.member_no),
   lastSeenMs: toMs(r.last_seen_at),
+  seenMs: toMs(r.seen_at),
   arrival: intOrNull(r.arrival_score),
   wish: r.arrival_wish == null ? null : String(r.arrival_wish),
 });
@@ -965,6 +971,45 @@ export async function bringFromLibrary(
   });
 }
 
+/**
+ * Resolve or dismiss a waiting library item from an open room without taking it onto the agenda (0460, the lead,
+ * 7 Dec 2026): the room's facilitator or secretary, whoever brought it, or an admin, all in the room. Resolving
+ * writes one line into the room's record, so it is measured against the entries' room first. The room's version
+ * moves, so every screen reads its list again.
+ */
+export async function settleFromLibrary(
+  pool: Pool,
+  sessionId: number,
+  libraryId: number,
+  actor: Actor & { userId: string },
+  raw: unknown,
+  deps: { lapseContext?: () => LapseContext },
+  now = new Date(),
+): Promise<Outcome<{ settled: RoomSettledRecord; title: string }>> {
+  const input = cleanSettle(raw);
+  if (!input.ok) return refuse(input.status, input.error);
+  const viewer = await libraryViewer(pool, { userId: actor.userId, no: actor.no, admin: actor.admin }, deps);
+  return inRoom(pool, sessionId, actor, async (room) => {
+    const { conn, s } = room;
+    if (input.value.as === "resolved") {
+      const counts = await repo.entryCounts(conn, sessionId, actor.no);
+      if (counts.all + 1 > SESSION_LIMITS.maxEntries || counts.mine + 1 > SESSION_LIMITS.maxEntriesPerPerson) return refuse(409, R.entriesFull);
+    }
+    const out = await settleInRoom(conn, {
+      sessionId,
+      libraryId,
+      as: input.value.as,
+      answer: input.value.answer,
+      viewer,
+      room: { circleId: s.circleId, facilitatorNo: s.facilitatorNo, secretaryNo: s.secretaryNo },
+      actorNo: actor.no,
+      now,
+    });
+    if (!out.ok) return refuse(out.status, out.error);
+    return done({ settled: out.settled, title: s.title });
+  });
+}
+
 /** Join an open session. Joining twice is a quiet yes. */
 export async function joinSession(pool: Pool, sessionId: number, no: number, now = new Date()): Promise<Outcome<{ joined: boolean }>> {
   return repo.inTransaction(pool, async (conn) => {
@@ -982,12 +1027,32 @@ export async function joinSession(pool: Pool, sessionId: number, no: number, now
   });
 }
 
+/**
+ * A "still here" that reaches the server this soon after the person left was sent before they left (the page sends one
+ * as it opens, on a beat and when the tab comes back, and a request can arrive after the leave sent behind it), so it
+ * does not bring them back. Coming back to the room's page later does: its next beat lands outside this.
+ */
+export const LATE_BEAT_MS = 5_000;
+
 /** "Still here." No version moves; the ETag's presence bucket carries it. */
 export async function markHere(pool: Pool, sessionId: number, no: number | null, now = new Date()): Promise<Outcome<null>> {
   const rows = await repo.sessionRow(pool, sessionId);
   if (!rows.length) return refuse(404, R.notFound);
   if (mapSession(rows[0]).status !== "open") return refuse(409, R.closed);
-  if (no == null || !(await repo.touchPerson(pool, sessionId, no, now))) return refuse(403, R.joinFirst);
+  if (no == null || !(await repo.touchPerson(pool, sessionId, no, now, new Date(now.getTime() - LATE_BEAT_MS)))) return refuse(403, R.joinFirst);
+  return done(null);
+}
+
+/**
+ * "I have left." The page says it when it closes or the person leaves the
+ * room's page, so they read as away at once and the presence window holds only
+ * somebody whose page went quiet without leaving (a locked phone). No version
+ * moves; the ETag's presence bucket carries it, as it carries `markHere`. A
+ * closed or missing session, or somebody not in it, is a quiet yes: there is
+ * nothing to undo, and a page closing asks no answer.
+ */
+export async function markLeft(pool: Pool, sessionId: number, no: number | null, now = new Date()): Promise<Outcome<null>> {
+  if (no != null) await repo.markLeftAt(pool, sessionId, no, now);
   return done(null);
 }
 
@@ -2265,7 +2330,8 @@ export async function closeStaleRooms(pool: Pool, ctx: RoomContext, deps: Notice
         const s = mapSession(rows[0]);
         const seen = (await repo.peopleRows(conn, id))
           .map(mapPerson)
-          .reduce<number | null>((m, p) => (p.lastSeenMs == null ? m : Math.max(m ?? p.lastSeenMs, p.lastSeenMs)), null);
+          // When anybody was really last seen, left or not (0462): leaving the room is not the room going quiet earlier.
+          .reduce<number | null>((m, p) => (p.seenMs == null ? m : Math.max(m ?? p.seenMs, p.seenMs)), null);
         if (!isStaleRoom(s, seen, nowMs)) return null;
         const entries = (await repo.entryRows(conn, id)).map(mapEntry);
         const unowned = unownedActions(entries.map((e) => ({ id: e.id, kind: e.kind, status: e.status, ownerUserId: e.ownerNo, ownerSeatId: e.ownerSeatId })));

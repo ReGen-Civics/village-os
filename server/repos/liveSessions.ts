@@ -370,7 +370,13 @@ export async function writeMinutes(q: Queryable, id: number, minutesPeople: stri
 
 // ── live_session_people ─────────────────────────────────────────────────────
 
-const PEOPLE_COLUMNS = "`member_no`, `joined_at`, `last_seen_at`, `arrival_score`, `arrival_wish`";
+/**
+ * `last_seen_at` reads empty once the person has left (0462: `left_at` is set and no "still here" has come since), so
+ * every presence check reads somebody who left as away, as it did when leaving emptied the column. `seen_at` is when
+ * they were really last seen, left or not, which is what the quiet-room close stops a room's clock at.
+ */
+const PEOPLE_COLUMNS =
+  "`member_no`, `joined_at`, CASE WHEN `left_at` IS NULL THEN `last_seen_at` END AS `last_seen_at`, `last_seen_at` AS `seen_at`, `arrival_score`, `arrival_wish`";
 
 export async function peopleRows(q: Queryable, sessionId: number): Promise<RowDataPacket[]> {
   return rowsOf(q, `SELECT ${PEOPLE_COLUMNS} FROM \`live_session_people\` WHERE \`session_id\` = ? ORDER BY \`joined_at\`, \`member_no\``, [sessionId]);
@@ -387,13 +393,23 @@ export async function insertPerson(q: Queryable, sessionId: number, no: number, 
   );
 }
 
-/** Presence. Changes nothing anybody else reads in a version, so it bumps nothing. */
-export async function touchPerson(q: Queryable, sessionId: number, no: number, now: Date): Promise<number> {
+/**
+ * Presence. Changes nothing anybody else reads in a version, so it bumps nothing. A "still here" brings back somebody
+ * who left, unless they left after `lateBefore`: a beat their page sent just before it closed can reach the server
+ * after the leave, and must not bring them back for the whole presence window. Joining again passes no `lateBefore`.
+ */
+export async function touchPerson(q: Queryable, sessionId: number, no: number, now: Date, lateBefore: Date | null = null): Promise<number> {
   const [r] = await q.query<any>(
-    "UPDATE `live_session_people` SET `last_seen_at` = ? WHERE `session_id` = ? AND `member_no` = ?",
-    [now, sessionId, no],
+    "UPDATE `live_session_people` SET `last_seen_at` = ?, `left_at` = CASE WHEN ? IS NOT NULL AND `left_at` > ? THEN `left_at` END " +
+      "WHERE `session_id` = ? AND `member_no` = ?",
+    [now, lateBefore, lateBefore, sessionId, no],
   );
   return Number(r.affectedRows ?? 0);
+}
+
+/** Left the room (0462): away at once, and when they were last seen is kept for the quiet-room close. */
+export async function markLeftAt(q: Queryable, sessionId: number, no: number, now: Date): Promise<void> {
+  await q.query("UPDATE `live_session_people` SET `left_at` = ? WHERE `session_id` = ? AND `member_no` = ?", [now, sessionId, no]);
 }
 
 export async function writeArrival(q: Queryable, sessionId: number, no: number, score: number, wish: string | null, now: Date): Promise<void> {

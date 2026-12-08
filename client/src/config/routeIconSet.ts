@@ -9,7 +9,7 @@
  * paths carry their glyphs on their menu entries (config/nav.ts) and need no
  * row here. Loaded after the first paint (routeIcons.ts).
  */
-import { Cell, CellRing, CouncilCircle, EarthshipDome, Gathering, HeartLeaf, LeafCompass, SeedPin, Songbird, Splash, Sprout, SteppingStones, Sunrise } from "@/components/sacred/living";
+import { Cell, CellRing, CouncilCircle, EarthshipDome, Feather, Gathering, HeartLeaf, LeafCompass, SeedPin, Songbird, Splash, Sprout, SteppingStones, Sunrise } from "@/components/sacred/living";
 import type { RouteIcon } from "./routeIcons";
 
 export const ROUTE_ICON_SET: Readonly<Record<string, RouteIcon>> = {
@@ -30,6 +30,8 @@ export const ROUTE_ICON_SET: Readonly<Record<string, RouteIcon>> = {
   "/governance/how": CouncilCircle,
   "/governance/decisions": CouncilCircle,
   "/messages": Songbird,
+  // The Macaw Nest, Your agents (the lead, 8 Dec 2026): a macaw's feather.
+  "/nest": Feather,
   "/feed": Splash,
   "/map": SeedPin,
 };

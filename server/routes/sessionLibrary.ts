@@ -12,6 +12,7 @@
  *   POST   /api/sessions/library/from-tension    { sessionId, entryId, circleId } -> { item }, a room's tension sent on
  *   GET    /api/sessions/:id/library             { items }, what this viewer may bring into this open room
  *   POST   /api/sessions/:id/library             { ids } -> { ids }, onto this room's agenda
+ *   POST   /api/sessions/:id/library/:itemId/settle  { as, answer? } -> { ok, as }, resolved or dismissed here (0460)
  *
  * The list itself rides on `GET /api/sessions`, and opening a room with items
  * on `POST /api/sessions` (server/routes/liveSessions.ts), because a GET of
@@ -35,13 +36,14 @@
  */
 import type { Express, Request, Response } from "express";
 import type { AppDeps } from "../lib/appDeps";
-import { bringFromLibrary, memberNo, parseId, type MemberLookup, type Outcome } from "../lib/liveSessions";
+import { bringFromLibrary, settleFromLibrary, memberNo, parseId, type MemberLookup, type Outcome } from "../lib/liveSessions";
 import { requireModule } from "../lib/modules";
 import {
   bringItem,
   bringItemAgain,
   sendRoomTension,
   changeItem,
+  noticesAfterRoomSettle,
   noticesAfterTakes,
   roomLibrary,
   withdrawItem,
@@ -181,5 +183,26 @@ export function register(app: Express, deps: Deps): void {
     if (!out.ok) return res.status(out.status).json({ error: out.error });
     await noticesAfterTakes(pool, { notify }, { sessionTitle: out.value.title, takerNo: no, taken: out.value.taken });
     res.json({ ids: out.value.ids });
+  });
+
+  /**
+   * Resolve or dismiss one waiting item from an open room without its agenda (0460, `settleFromLibrary`): the room's
+   * facilitator or secretary, whoever brought it, or an admin, in the room. Whoever brought it hears how, after the
+   * commit, unless they settled it themselves.
+   */
+  app.post("/api/sessions/:id/library/:itemId/settle", async (req, res) => {
+    const who = await signedIn(req, res, changes);
+    if (!who) return;
+    const id = parseId(req.params?.id);
+    const itemId = parseId(req.params?.itemId);
+    if (id == null) return res.status(404).json({ error: R.notFound });
+    if (itemId == null) return res.status(404).json({ error: LIBRARY_REFUSALS.notFound });
+    const pool = getPool();
+    const no = await memberNo(pool, who.userId);
+    if (no == null) return res.status(403).json({ error: R.joinFirst });
+    const out = await settleFromLibrary(pool, id, itemId, { no, admin: who.admin, userId: who.userId }, req.body, lib);
+    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    await noticesAfterRoomSettle(pool, { notify }, { sessionTitle: out.value.title, actorNo: no, settled: out.value.settled });
+    res.json({ ok: true, as: out.value.settled.as });
   });
 }

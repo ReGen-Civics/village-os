@@ -22,6 +22,7 @@ export const ROOM_MIRROR: WordMirror<typeof ROOM_COPY> = {
   failed: msg({ message: "The room is not answering just now. It keeps trying.", context: "live session room: failed" }),
   signedOut: msg({ message: "Your sign-in ended. Sign in again to carry on in the room.", context: "live session room: signedOut" }),
   allSessions: msg({ message: "All sessions", context: "live session room: allSessions" }),
+  leaveRoom: msg({ message: "Leave the room", context: "live session room: leaveRoom" }),
   writeFailed: msg({ message: "That did not go through. Try again.", context: "live session room: writeFailed" }),
   offline: msg({ message: "Could not reach the village. Try again.", context: "live session room: offline" }),
   here: msg({ message: "Here now", context: "live session room: here" }),

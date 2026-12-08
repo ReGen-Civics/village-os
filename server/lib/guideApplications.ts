@@ -36,15 +36,105 @@ export const NEVER_TO_THE_GUIDE = /voice|clip|written|transcri|score|rank|level|
  */
 export const NO_PAY_TO_THE_GUIDE = /^(settings|seatSettings|alignment|offer|terms|termsOffer|agreedTerms|counterOffer|pay|allowance|bonus|money|currency|amount|amountMinor|minMinor|maxMinor|valueMinor)$/i;
 
-/** A copy with every key `NEVER_TO_THE_GUIDE` or `NO_PAY_TO_THE_GUIDE` names taken out, at any depth. */
+/**
+ * And these, at any depth. `deliverables` and `goals` are the application's own words, and the member door writes the
+ * terms choice into them ("Wants to talk about the terms: <the member's note>" and the commitment, `doorDeliverables`
+ * in client/src/components/governance/roleApplicationType.ts); an application with no goals list serves those words as
+ * its first goal. `aboutYou`, `about` and `references` hold the references' names and how to reach them (no AI reads
+ * the references, server/lib/proposalAbout.privacy.test.ts), and `beyond` holds Beyond the role, which no AI reads
+ * (shared/beyondTheRole.ts). The guide tells the asker where each application stands; it needs none of them.
+ */
+export const NOTHING_OF_THEIRS_TO_THE_GUIDE = /^(deliverables|goals|aboutYou|about|references|beyond)$/i;
+
+/**
+ * WHAT THE GUIDE MAY READ OF AN APPLICATION, BY NAME (QA, 8 Dec 2026). Everything else is left out, so a field a route
+ * adds later never reaches the AI until somebody names it here. Each kept key says what it may hold: `true` keeps a
+ * plain value (a word, a number, a date, a yes or no, or a list of them) and never an object; a shape keeps an object
+ * or a list of objects with only that shape's keys. The keys the three lists above name are left out even when a shape
+ * names them, as a second lock.
+ *
+ * What is kept is what the guide needs to tell the asker where each application stands (Rye, 30 Nov 2026, Q2): its id
+ * and link, its roles and circles, its status and stage, the consent round's counts and words, its dates, and how the
+ * applicant is named and what they wrote to the village (`why`, `aim`, `note`, a role's note), which go to the model as
+ * data, never as instructions (GUIDE_APPLICATION_WORDS.note). Left out by default, among others: the applicant's email
+ * (the waiting list already gives "a first name only, never the address"), the three place answers, objection reasons,
+ * the advice given, and anything that carries terms, pay, references, a voice or a judgement.
+ */
+type GuideShape = true | { readonly [key: string]: GuideShape };
+
+const CONSENT_SHAPE: GuideShape = { state: true, needs: true, words: true, closesAt: true, closesOn: true, asked: true, consented: true, objected: true };
+const TERM_SHAPE: GuideShape = { endsOn: true, followsSeason: true, seasonId: true };
+
+export const GUIDE_APPLICATION_SHAPE: { readonly [key: string]: GuideShape } = {
+  // What it is, and where it is.
+  id: true,
+  href: true,
+  kind: true,
+  status: true,
+  statusWords: true,
+  carried: true,
+  adopted: true,
+  ask: true,
+  adoptedVia: true,
+  supersedesId: true,
+  ballotId: true,
+  seasonId: true,
+  stage: { key: true, label: true, who: true, next: true },
+  // The roles and circles it is for.
+  seats: { id: true, name: true, aim: true, proposedNew: true },
+  roles: { roleId: true, name: true, circle: true, circleId: true, note: true, early: true, futureVenture: true },
+  circles: true,
+  // The consent round, in counts and its own words.
+  proposal: { id: true, changesRoles: true, consent: CONSENT_SHAPE, decided: true, mayAdvise: true },
+  consent: CONSENT_SHAPE,
+  // Dates.
+  createdAt: true,
+  confirmedAt: true,
+  confirmedOn: true,
+  closesOn: true,
+  decidedOn: true,
+  decidedAt: true,
+  startsOn: true,
+  term: TERM_SHAPE,
+  // Counts and plain facts.
+  referencesGiven: true,
+  booked: true,
+  // How the applicant is named, and what they wrote to the village (data, never instructions).
+  name: true,
+  proposer: true,
+  candidate: { id: true, name: true },
+  why: true,
+  aim: true,
+  note: true,
+};
+
+const never = (k: string): boolean => NEVER_TO_THE_GUIDE.test(k) || NO_PAY_TO_THE_GUIDE.test(k) || NOTHING_OF_THEIRS_TO_THE_GUIDE.test(k);
+const plain = (v: unknown): boolean => v === null || ["string", "number", "boolean"].includes(typeof v);
+
+function keepByShape(v: unknown, shape: GuideShape): unknown {
+  if (shape === true) {
+    if (plain(v)) return v;
+    if (Array.isArray(v) && v.every(plain)) return v;
+    return undefined;
+  }
+  if (Array.isArray(v)) return v.map((x) => keepByShape(x, shape)).filter((x) => x !== undefined);
+  if (plain(v)) return v;
+  if (!v || typeof v !== "object") return undefined;
+  const out: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+    const inner = shape[k];
+    if (inner === undefined || never(k)) continue;
+    const kept = keepByShape(x, inner);
+    if (kept !== undefined) out[k] = kept;
+  }
+  return out;
+}
+
+/** An application row (or a list of them, or a plain value) with only what `GUIDE_APPLICATION_SHAPE` names, at any depth. */
 export function withoutJudgement(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(withoutJudgement);
-  if (v && typeof v === "object") {
-    const out: Record<string, unknown> = {};
-    for (const [k, x] of Object.entries(v as Record<string, unknown>)) if (!NEVER_TO_THE_GUIDE.test(k) && !NO_PAY_TO_THE_GUIDE.test(k)) out[k] = withoutJudgement(x);
-    return out;
-  }
-  return v;
+  if (plain(v)) return v;
+  return keepByShape(v, GUIDE_APPLICATION_SHAPE) ?? {};
 }
 
 export type Read = (path: string) => Promise<{ status: number; body: unknown }>;

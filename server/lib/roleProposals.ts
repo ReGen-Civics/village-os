@@ -9,8 +9,11 @@
  * one door every application uses.
  *
  *   circleAsksFor         who the circle asks: every live holder of a role in
- *                         the circles the proposed roles sit in, the candidate
+ *                         the circles the proposed roles sit in (or the roles
+ *                         the village names to consent), the candidate
  *                         excluded, each asked once
+ *   advisersFor           who the proposal is sent to advise on: the holders
+ *                         of the roles the village names to advise
  *   consentView           where a proposal's consent stands, for one reader
  *   answerConsent         a holder consents or objects; an objection writes a
  *                         tension into the circle's backlog
@@ -49,6 +52,8 @@ import {
   type NudgeReason,
 } from "../../shared/roleProposalConsent";
 import { changesRoles, wordFieldsOf, type ProposalBody, type WordFieldsContext } from "../../shared/roleProposals";
+import { ANCHOR_WORD, askedByRole } from "../../shared/proposalAskedRoles";
+import { anchorCircleIdOf } from "../repos/applicationReview";
 import { applicationHref, seatList } from "../../shared/seatApplications";
 import type { WaitingConsent } from "../../shared/waitingOnYou";
 import { civilDateKey } from "../../shared/lunar";
@@ -93,8 +98,19 @@ export function circlesOf(body: ProposalBody, roleCircle: (roleId: string) => st
 /**
  * Every live holder of a role in the proposal's circles, the candidate
  * excluded, once each, with the first of the proposal's circles they hold in.
+ *
+ * Or, when the village names the roles that consent (shared/proposalAskedRoles.ts),
+ * every live holder of those roles instead, the candidate excluded, once each,
+ * with the circle of the first listed role they hold.
  */
-export async function circleAsksFor(db: Pool | PoolConnection, body: ProposalBody, candidateId: string, roleCircle: (roleId: string) => string | null): Promise<Array<{ userId: string; circleId: string }>> {
+export async function circleAsksFor(
+  db: Pool | PoolConnection,
+  body: ProposalBody,
+  candidateId: string,
+  roleCircle: (roleId: string) => string | null,
+  consentRoles: readonly string[] = [],
+): Promise<Array<{ userId: string; circleId: string }>> {
+  if (consentRoles.length) return askedByRole(await store.holdersOfRoles(db, consentRoles), consentRoles, [], candidateId).consent;
   const circles = circlesOf(body, roleCircle);
   const holders = await store.holdersInCircles(db, circles);
   const out: Array<{ userId: string; circleId: string }> = [];
@@ -107,10 +123,61 @@ export async function circleAsksFor(db: Pool | PoolConnection, body: ProposalBod
   return out;
 }
 
+/**
+ * The consenting roles' dial, read: role ids as written, and the word "anchor" (shared/proposalAskedRoles.ts)
+ * replaced by every live role seated in the village's anchor circle. No anchor circle, no roles for the word.
+ */
+export async function consentRolesFrom(db: Pool | PoolConnection, ids: readonly string[]): Promise<string[]> {
+  if (!ids.includes(ANCHOR_WORD)) return [...ids];
+  const anchor = await anchorCircleIdOf(db as Pool);
+  const inAnchor = anchor ? await store.rolesInCircle(db, anchor) : [];
+  const out: string[] = [];
+  for (const id of ids.flatMap((x) => (x === ANCHOR_WORD ? inAnchor : [x]))) if (!out.includes(id)) out.push(id);
+  return out;
+}
+
+/**
+ * The advisers a proposal is sent to: every live holder of the advising roles, never the candidate and never
+ * anybody asked to consent (shared/proposalAskedRoles.ts). They are not asks, so they never count.
+ */
+export async function advisersFor(db: Pool | PoolConnection, adviseRoles: readonly string[], candidateId: string, asked: readonly { userId: string }[]): Promise<string[]> {
+  if (!adviseRoles.length) return [];
+  const advise = askedByRole(await store.holdersOfRoles(db, adviseRoles), [], adviseRoles, candidateId).advise;
+  return advise.filter((id) => !asked.some((a) => a.userId === id));
+}
+
+/** Whether this member holds an advising role now (shared/proposalAskedRoles.ts). One read. */
+export async function holdsAdvisingRole(db: Pool | PoolConnection, adviseRoles: readonly string[], userId: string | null): Promise<boolean> {
+  if (!userId || !adviseRoles.length) return false;
+  return (await store.holdersOfRoles(db, adviseRoles)).some((h) => h.userId === userId);
+}
+
+/** One adviser's comment as a reader reads it: the words, the day, and the advising roles its author holds now, never a name. */
+export interface AdviceOut {
+  text: string;
+  on: string;
+  roles: string[];
+}
+
+/** The advice on a proposal, oldest first, each signed with its author's advising roles by title. Two reads. */
+export async function adviceFor(db: Pool | PoolConnection, proposalId: string, adviseRoles: readonly string[], timeZone: string): Promise<AdviceOut[]> {
+  const rows = await store.adviceOn(db, proposalId);
+  if (!rows.length) return [];
+  const titles = new Map<string, string[]>();
+  for (const h of await store.holdersOfRoles(db, adviseRoles)) {
+    const list = titles.get(h.userId) ?? [];
+    if (h.roleName && !list.includes(h.roleName)) list.push(h.roleName);
+    titles.set(h.userId, list);
+  }
+  return rows.map((c) => ({ text: c.body, on: civilDateKey(c.createdAt, timeZone || "UTC"), roles: (c.authorId && titles.get(c.authorId)) || [] }));
+}
+
 // ── Where consent stands ────────────────────────────────────────────────────
 
 export interface ConsentView {
   state: ConsentState;
+  /** The village's minimum of yeses when it sets one (shared/proposalAskedRoles.ts), else null: today's rule. */
+  needs: number | null;
   words: string;
   /** The window's last instant, and its last day in the village's zone. Null when nobody was asked. */
   closesAt: string | null;
@@ -167,15 +234,17 @@ function titlesOf(asks: readonly store.StoredAsk[], rolesOf: AskRoles): string[]
 }
 
 /** Where a proposal's consent stands, for one reader. PURE over the asks and the role titles it is handed. */
-export function consentView(asks: readonly store.StoredAsk[], now: Date, timeZone: string, viewerId: string | null, rolesOf: AskRoles = NO_ROLES): ConsentView {
-  const state = consentState(asks, now);
-  const closes = asks.length ? new Date(Math.max(...asks.map((a) => a.closesAt.getTime()))) : null;
+export function consentView(asks: readonly store.StoredAsk[], now: Date, timeZone: string, viewerId: string | null, rolesOf: AskRoles = NO_ROLES, minYes = 0): ConsentView {
+  const state = consentState(asks, now, minYes);
+  // Under a village's minimum of yeses no window closes the round, so there is no last day to name.
+  const closes = asks.length && minYes <= 0 ? new Date(Math.max(...asks.map((a) => a.closesAt.getTime()))) : null;
   // The last day inside the window: the instant before it closes.
   const closesOn = closes ? civilDateKey(new Date(closes.getTime() - 1), timeZone || "UTC") : null;
   const mine = viewerId ? asks.find((a) => a.userId === viewerId) ?? null : null;
   return {
     state,
-    words: consentStateWords(state, closesOn),
+    needs: minYes > 0 ? minYes : null,
+    words: consentStateWords(state, closesOn, minYes),
     closesAt: closes ? closes.toISOString() : null,
     closesOn,
     asked: asks.length,
@@ -201,6 +270,8 @@ export function consentView(asks: readonly store.StoredAsk[], now: Date, timeZon
 export function mayReadObjectionReasons(asks: readonly store.StoredAsk[], viewerId: string | null, rolesOf: AskRoles, isApplicant: boolean): boolean {
   if (isApplicant) return true;
   if (!viewerId) return false;
+  // Everyone the round asked reads them, a holder of a role in no circle included (shared/proposalAskedRoles.ts).
+  if (asks.some((a) => a.userId === viewerId)) return true;
   return Array.from(new Set(asks.map((a) => a.circleId))).some((c) => rolesOf(viewerId, c).length > 0);
 }
 
@@ -221,10 +292,11 @@ export function readableConsent(view: ConsentView, asks: readonly store.StoredAs
  * the roles, the circles, the members.
  */
 export async function consentAsksWaitingOn(
-  deps: { pool: Pool; allMembers(): Promise<Array<{ id: string; name?: string | null }>>; firstName(name: string): string; timezone: string; now: Date },
+  deps: { pool: Pool; allMembers(): Promise<Array<{ id: string; name?: string | null }>>; firstName(name: string): string; timezone: string; now: Date; minYes?: number },
   viewerId: string,
 ): Promise<WaitingConsent[]> {
-  const open = (await store.openAsksOf(deps.pool, viewerId)).filter((a) => a.closesAt.getTime() > deps.now.getTime());
+  // Under a village's minimum of yeses no window closes an ask: it waits until the proposal is decided.
+  const open = (await store.openAsksOf(deps.pool, viewerId)).filter((a) => (deps.minYes ?? 0) > 0 || a.closesAt.getTime() > deps.now.getTime());
   if (!open.length) return [];
   const proposals = new Map((await store.proposalsByIds(deps.pool, open.map((a) => a.proposalId))).map((p) => [p.id, p]));
   const appIds = Array.from(new Set(Array.from(proposals.values()).map((p) => p.applicationId).filter((x): x is string => !!x)));
@@ -267,6 +339,8 @@ export interface AnswerDeps {
   /** Whether Live Sessions is on, so a circle backlog has a reader. */
   sessionsOn: boolean;
   now: Date;
+  /** The village's minimum of yeses (shared/proposalAskedRoles.ts): above 0, no window closes the answers. */
+  minYes?: number;
 }
 
 export type AnswerOutcome =
@@ -332,7 +406,7 @@ export async function answerAsk(
   if (standing === "decided") return { ok: false, status: 409, ...refusalWords("role.proposalBeenDecidedAnswersClosed", CONSENT_WORDS.decided) };
   if (!parsed.ok) return { ok: false, status: 400, error: parsed.error, field: parsed.field };
   if (ask.answer) return { ok: false, status: 409, ...refusalWords("role.answeredAlready", CONSENT_WORDS.answered) };
-  if (deps.now.getTime() >= ask.closesAt.getTime()) return { ok: false, status: 409, ...refusalWords("role.circlesBusinessDaysPassedAnswers", CONSENT_WORDS.windowClosed) };
+  if (!((deps.minYes ?? 0) > 0) && deps.now.getTime() >= ask.closesAt.getTime()) return { ok: false, status: 409, ...refusalWords("role.circlesBusinessDaysPassedAnswers", CONSENT_WORDS.windowClosed) };
 
   const objecting = parsed.answer === "object";
   const authorNo = objecting && deps.sessionsOn ? await ensureMemberNo(deps.pool, userId, deps.now) : 0;

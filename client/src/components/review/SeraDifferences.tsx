@@ -36,6 +36,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { authToken } from "@/lib/gameApi";
+import { useModuleOn } from "@/modules/ModuleProvider";
+import { SERA_MODULE } from "@/lib/seraReview";
 import type { Door } from "@shared/seraDecides";
 import SeraCompare from "@/components/review/SeraCompare";
 import { SeraMember } from "@/components/review/SeraMember";
@@ -100,9 +102,12 @@ function agentFromGuide(g: unknown): string {
 export function useSeraDifferences() {
   const { t } = useLingui();
   const [read, setRead] = useState<SeraRead>({ phase: "loading" });
+  // An off module has no routes: asking would be a 404 on every page that mounts this (Your work, /review), so
+  // the section is off and nothing is asked. `load` changes when the catalog lands, so a caller's effect asks then.
+  const on = useModuleOn(SERA_MODULE);
   const load = useCallback(async () => {
     const token = authToken();
-    if (!token) return setRead({ phase: "off" });
+    if (!token || !on) return setRead({ phase: "off" });
     const answer = async (r: Response) => ({ status: r.status, ok: r.ok, body: await r.json().catch(() => null) });
     try {
       const c = await answer(await fetch("/api/saberra/differences/count", { headers: { Authorization: `Bearer ${token}` } }));
@@ -128,7 +133,7 @@ export function useSeraDifferences() {
     } catch {
       setRead({ phase: "failed", error: t({ message: "Could not reach the server", context: "review, Sera differences: failure reading, no connection" }) });
     }
-  }, [t]);
+  }, [t, on]);
   return { read, load };
 }
 

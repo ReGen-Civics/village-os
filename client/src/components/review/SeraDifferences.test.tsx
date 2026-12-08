@@ -27,6 +27,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { useEffect } from "react";
 import { Router } from "wouter";
 
+// The Sera module's state as the catalog reports it: on unless a case turns it off.
+const sera = vi.hoisted(() => ({ on: true }));
+vi.mock("@/modules/ModuleProvider", async (orig) => {
+  const real = await orig<typeof import("@/modules/ModuleProvider")>();
+  return { ...real, useModuleOn: (id: string) => (id === "saberra" ? sera.on : real.useModuleOn(id)) };
+});
 vi.mock("@/lib/gameApi", () => ({ authToken: () => "a-token" }));
 
 import SeraDifferences, { SeraSummaryLine, useSeraDifferences } from "./SeraDifferences";
@@ -162,6 +168,18 @@ afterEach(() => {
 });
 
 describe("the Waiting for you board", () => {
+  it("asks nothing while the module is off, so a page that mounts it (Your work, /review) is never refused", async () => {
+    sera.on = false;
+    try {
+      const fetchMock = serve({ count: [200, COUNT] });
+      show();
+      await new Promise((r) => setTimeout(r, 50));
+      expect(fetchMock.mock.calls.map((c) => String(c[0])).filter((u) => u.startsWith("/api/saberra"))).toEqual([]);
+    } finally {
+      sera.on = true;
+    }
+  });
+
   it("counts only what waits for a person in the headline, and says the small changes on their own line", async () => {
     serve({ list: [200, listAnswer(mainBoard())] });
     show({ witness: 2 });
