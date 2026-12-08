@@ -1,0 +1,29 @@
+# needs-native-review: Scarlet's chat says why a message did not send, 8 Dec 2026
+msgctxt "companions chat: the day's budget is spent"
+msgid "{name} has used up today's share of the village's thinking. Try again tomorrow, or ask a steward to raise it."
+msgstr "{name} ya usó su parte de hoy del pensamiento de la aldea. Inténtalo mañana, o pide a una persona custodia que la aumente."
+
+# needs-native-review: Scarlet's chat says why a message did not send, 8 Dec 2026
+msgctxt "companions chat: the model call failed"
+msgid "{name}'s thinking service did not answer. Your words are still here: send again in a minute."
+msgstr "El servicio con el que piensa {name} no respondió. Tus palabras siguen aquí: envía de nuevo en un minuto."
+
+# needs-native-review: Scarlet's chat says why a message did not send, 8 Dec 2026
+msgctxt "companions chat: no connection"
+msgid "The village could not be reached. Check your connection, then send again. Your words are still here."
+msgstr "No se pudo llegar a la aldea. Revisa tu conexión y envía de nuevo. Tus palabras siguen aquí."
+
+# needs-native-review: Scarlet's chat says why a message did not send, 8 Dec 2026
+msgctxt "companions chat: the server timed out"
+msgid "{name} took too long to answer. Your words are still here: send again, or ask something shorter."
+msgstr "{name} tardó demasiado en responder. Tus palabras siguen aquí: envía de nuevo, o pregunta algo más corto."
+
+# needs-native-review: Scarlet's chat says why a message did not send, 8 Dec 2026
+msgctxt "companions chat: signed out"
+msgid "You were signed out. Sign in again, then send. Your words are still here."
+msgstr "Se cerró tu sesión. Vuelve a entrar y envía. Tus palabras siguen aquí."
+
+# needs-native-review: Scarlet's chat says why a message did not send, 8 Dec 2026
+msgctxt "companions chat: the message did not send, with the status"
+msgid "That did not send (the village answered {0}). Your words are still here: try again."
+msgstr "No se envió (la aldea respondió {0}). Tus palabras siguen aquí: inténtalo de nuevo."

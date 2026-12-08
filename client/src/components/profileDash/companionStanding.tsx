@@ -178,8 +178,14 @@ export function CompanionsDialog({
             <h2 className="font-display text-2xl text-foreground">{title}</h2>
           </div>
         ) : null}
+        {/* The chat first, then the doors (the lead, 7 Dec 2026). With no companions (a visitor) the doors stand alone. */}
+        {companions ? (
+          <Suspense fallback={<BreathingLoader />}>
+            <YourCompanions chatFirst />
+          </Suspense>
+        ) : null}
         {doors.length ? (
-          <ul className="mb-4 grid list-none gap-2 p-0" data-guide-doors="">
+          <ul className={`grid list-none gap-2 p-0 ${companions ? "mt-4" : "mb-4"}`} data-guide-doors="">
             {doors.map((d) => {
               const cls = "jw-btn flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-2.5 text-left text-card-foreground hover:bg-muted";
               const inner = (
@@ -222,11 +228,6 @@ export function CompanionsDialog({
               );
             })}
           </ul>
-        ) : null}
-        {companions ? (
-          <Suspense fallback={<BreathingLoader />}>
-            <YourCompanions />
-          </Suspense>
         ) : null}
       </div>
     </div>
