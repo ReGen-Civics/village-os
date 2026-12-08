@@ -11,7 +11,7 @@
  * own token (its name and prefix) or the connector they allowed, where the line names one.
  */
 import type { Pool, RowDataPacket } from "mysql2/promise";
-import { plainAgentAct } from "../../shared/agentActWords";
+import { agentActParts, plainAgentAct, type AgentActParts } from "../../shared/agentActWords";
 
 export interface AgentAct {
   id: string;
@@ -20,6 +20,8 @@ export interface AgentAct {
   what: string;
   /** The line as the spine keeps it. */
   text: string;
+  /** What the act was, in parts, for the page to word in the reader's language; null for a line it does not know. */
+  parts: AgentActParts | null;
   at: string;
   /** Which agent did it, where the line names one. */
   by: { kind: "token"; name: string; prefix: string } | { kind: "connector"; name: string } | null;
@@ -72,6 +74,7 @@ export async function agentActsBy(
       kind,
       what: plainAgentAct(kind, text),
       text,
+      parts: agentActParts(kind, text),
       at: r.at instanceof Date ? r.at.toISOString() : String(r.at),
       by,
     };
