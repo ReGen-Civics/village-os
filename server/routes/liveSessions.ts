@@ -139,6 +139,7 @@ import {
   parseSessionAction,
 } from "../../shared/sessions";
 import { ON_BEHALF_REFUSALS as OB } from "../../shared/sessionOnBehalf";
+import { refuse } from "../lib/refuse";
 
 /**
  * `exportMemberSessions` travels through this module so server/index.ts reads
@@ -215,7 +216,7 @@ export function register(app: Express, deps: Deps): void {
     try {
       const user = await authedUser(req);
       if (user && !isAdmitted(user, GAME_CONFIG.stages) && !(await isAdmin(req))) {
-        return res.status(403).json({ error: R.membersOnly });
+        return refuse(res, 403, "live.liveSessionsVillagesMembersSign", R.membersOnly);
       }
       next();
     } catch (e) {
@@ -285,7 +286,7 @@ export function register(app: Express, deps: Deps): void {
   const answer = <T>(res: Response, out: Outcome<T>, ok: (v: T) => unknown) =>
     out.ok ? res.json(ok(out.value)) : res.status(out.status).json({ ...(out.body ?? {}), error: out.error });
 
-  const slow = (res: Response) => res.status(429).json({ error: R.slowDown });
+  const slow = (res: Response) => refuse(res, 429, "common.lotOnceGiveMomentTry", R.slowDown);
 
   /**
    * A write that may have filled something in for somebody: answer, then tell
@@ -315,7 +316,7 @@ export function register(app: Express, deps: Deps): void {
     }
     const id = parseId(req.params?.id);
     if (id == null) {
-      res.status(404).json({ error: R.notFound });
+      refuse(res, 404, "common.thereNoSessionNumber", R.notFound);
       return null;
     }
     const pool = getPool();
@@ -323,9 +324,9 @@ export function register(app: Express, deps: Deps): void {
     const no = await memberNo(pool, uid);
     if (no == null) {
       const found = await sessionForViewer(pool, id, { no: null, admin });
-      if (!found) res.status(404).json({ error: R.notFound });
-      else if (found.s.status !== "open") res.status(409).json({ error: R.closed });
-      else res.status(403).json({ error: R.joinFirst });
+      if (!found) refuse(res, 404, "common.thereNoSessionNumber", R.notFound);
+      else if (found.s.status !== "open") refuse(res, 409, "live.sessionClosedItsRecordStays", R.closed);
+      else refuse(res, 403, "common.joinRoomFirst", R.joinFirst);
       return null;
     }
     const actor: Actor = { no, admin };
@@ -381,13 +382,13 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const id = parseId(req.params?.id);
-    if (id == null) return res.status(404).json({ error: R.notFound });
+    if (id == null) return refuse(res, 404, "common.thereNoSessionNumber", R.notFound);
     const pool = getPool();
     // Their own id rides along so "From last time" reads their seats before they have a number.
     const viewer = { no: await memberNo(pool, String(user.id)), admin: await isAdmin(req), userId: String(user.id) };
     const found = await current(pool, id, viewer);
-    if (!found) return res.status(404).json({ error: R.notFound });
-    if (!maySee(found.s, found.joined, viewer.admin)) return res.status(403).json({ error: SESSION_COPY.closedNoAccess });
+    if (!found) return refuse(res, 404, "common.thereNoSessionNumber", R.notFound);
+    if (!maySee(found.s, found.joined, viewer.admin)) return refuse(res, 403, "live.recordKeptPeopleWhoSession", SESSION_COPY.closedNoAccess);
     const now = Date.now();
     const tag = sessionEtag(found.s, viewer, now);
     res.setHeader("ETag", tag);
@@ -421,7 +422,7 @@ export function register(app: Express, deps: Deps): void {
     const uid = String(user.id);
     if (await overLimit(`sessions-discard:${uid}`, DISCARDS_PER_HOUR, HOUR_MS)) return slow(res);
     const id = parseId(req.params?.id);
-    if (id == null) return res.status(404).json({ error: R.notFound });
+    if (id == null) return refuse(res, 404, "common.thereNoSessionNumber", R.notFound);
     const pool = getPool();
     const viewer = { no: await memberNo(pool, uid), admin: await isAdmin(req) };
     answer(res, await discardSession(pool, id, viewer), () => ({ ok: true }));
@@ -433,13 +434,13 @@ export function register(app: Express, deps: Deps): void {
     const uid = String(user.id);
     if (await overLimit(`sessions-join:${uid}`, JOINS_PER_HOUR, HOUR_MS)) return slow(res);
     const id = parseId(req.params?.id);
-    if (id == null) return res.status(404).json({ error: R.notFound });
+    if (id == null) return refuse(res, 404, "common.thereNoSessionNumber", R.notFound);
     const pool = getPool();
     // Refuse a missing or closed room before handing out a number. A room that
     // went quiet closes here, so nobody joins it to read its arrival round.
     const found = await current(pool, id, { no: null, admin: false });
-    if (!found) return res.status(404).json({ error: R.notFound });
-    if (found.s.status !== "open") return res.status(409).json({ error: R.closed });
+    if (!found) return refuse(res, 404, "common.thereNoSessionNumber", R.notFound);
+    if (found.s.status !== "open") return refuse(res, 409, "live.sessionClosedItsRecordStays", R.closed);
     const no = await ensureMemberNo(pool, uid);
     answer(res, await joinSession(pool, id, no), () => ({ ok: true }));
   });
@@ -450,7 +451,7 @@ export function register(app: Express, deps: Deps): void {
     const uid = String(user.id);
     if (await overLimit(`sessions-here:${uid}`, HERES_PER_HOUR, HOUR_MS)) return slow(res);
     const id = parseId(req.params?.id);
-    if (id == null) return res.status(404).json({ error: R.notFound });
+    if (id == null) return refuse(res, 404, "common.thereNoSessionNumber", R.notFound);
     const pool = getPool();
     answer(res, await markHere(pool, id, await memberNo(pool, uid)), () => ({ ok: true }));
   });
@@ -473,7 +474,7 @@ export function register(app: Express, deps: Deps): void {
     const w = await writer(req, res);
     if (!w) return;
     const itemId = parseId(req.params?.itemId);
-    if (itemId == null) return res.status(404).json({ error: R.itemUnknown });
+    if (itemId == null) return refuse(res, 404, "live.itemNotAgenda", R.itemUnknown);
     await answerFilled(res, w, await patchItem(w.pool, w.id, w.actor, itemId, req.body), () => ({ ok: true }));
   });
 
@@ -482,7 +483,7 @@ export function register(app: Express, deps: Deps): void {
     const w = await writer(req, res, { key: "sessions-respond", max: RESPONSES_PER_HOUR });
     if (!w) return;
     const itemId = parseId(req.params?.itemId);
-    if (itemId == null) return res.status(404).json({ error: R.itemUnknown });
+    if (itemId == null) return refuse(res, 404, "live.itemNotAgenda", R.itemUnknown);
     answer(res, await voteOnItem(w.pool, w.id, w.actor, itemId, req.body), () => ({ ok: true }));
   });
 
@@ -504,7 +505,7 @@ export function register(app: Express, deps: Deps): void {
     const w = await writer(req, res);
     if (!w) return;
     const entryId = parseId(req.params?.entryId);
-    if (entryId == null) return res.status(404).json({ error: R.entryUnknown });
+    if (entryId == null) return refuse(res, 404, "live.entryNotSession", R.entryUnknown);
     await answerFilled(res, w, await patchEntry(w.pool, w.id, w.actor, entryId, req.body), () => ({ ok: true }));
   });
 
@@ -512,7 +513,7 @@ export function register(app: Express, deps: Deps): void {
     const w = await writer(req, res);
     if (!w) return;
     const entryId = parseId(req.params?.entryId);
-    if (entryId == null) return res.status(404).json({ error: R.entryUnknown });
+    if (entryId == null) return refuse(res, 404, "live.entryNotSession", R.entryUnknown);
     answer(res, await removeEntry(w.pool, w.id, w.actor, entryId), () => ({ ok: true }));
   });
 
@@ -521,9 +522,9 @@ export function register(app: Express, deps: Deps): void {
     // Who is asking comes first, as on every door: a stranger hears 401 and never what the village offers.
     const w = await writer(req, res, { key: "sessions-check", max: CHECKS_PER_HOUR });
     if (!w) return;
-    if (!checkOffer()) return res.status(404).json({ error: CHECK_REFUSALS.off });
+    if (!checkOffer()) return refuse(res, 404, "live.checksNotOpenVillage", CHECK_REFUSALS.off);
     const entryId = parseId(req.params?.entryId);
-    if (entryId == null) return res.status(404).json({ error: R.entryUnknown });
+    if (entryId == null) return refuse(res, 404, "live.entryNotSession", R.entryUnknown);
     // A check reads the season's goals as words (0298 gave them ids): only the words cross, as the bridge rulings say.
     const ref = seasonRefOf(deps.seasonState?.().current ?? null);
     const season = ref ? { name: ref.name, goals: ref.goals.map((g) => g.text) } : null;
@@ -541,7 +542,7 @@ export function register(app: Express, deps: Deps): void {
     const w = await writer(req, res);
     if (!w) return;
     const fillId = parseId(req.params?.fillId);
-    if (fillId == null) return res.status(404).json({ error: OB.fillUnknown });
+    if (fillId == null) return refuse(res, 404, "live.notSomethingFilledDuringSession", OB.fillUnknown);
     answer(res, await undoFill(w.pool, w.id, w.actor, fillId), () => ({ ok: true }));
   });
 
@@ -551,7 +552,7 @@ export function register(app: Express, deps: Deps): void {
     const w = await writer(req, res);
     if (!w) return;
     const action = parseSessionAction(req.body?.action);
-    if (!action) return res.status(400).json({ error: R.actionUnknown });
+    if (!action) return refuse(res, 400, "live.roomDoesNotKnowMove", R.actionUnknown);
     answer(res, await actInRoom(w.pool, w.id, w.actor, action), (v) => ({ ok: true, state: v.state }));
   });
 
@@ -594,7 +595,7 @@ export function register(app: Express, deps: Deps): void {
     const w = await writer(req, res, { key: "sessions-night", max: NIGHT_WRITES_PER_HOUR });
     if (!w) return;
     const entryId = parseId(req.params?.entryId);
-    if (entryId == null) return res.status(404).json({ error: R.entryUnknown });
+    if (entryId == null) return refuse(res, 404, "live.entryNotSession", R.entryUnknown);
     const out = await decideAfterNight(w.pool, w.id, entryId, w.actor, lookup);
     answer(res, out, () => ({ ok: true }));
   });
@@ -611,13 +612,13 @@ export function register(app: Express, deps: Deps): void {
     const uid = String(user.id);
     if (await overLimit(`sessions-tool:${uid}`, TOOL_IDEAS_PER_HOUR, HOUR_MS)) return slow(res);
     const id = parseId(req.params?.id);
-    if (id == null) return res.status(404).json({ error: R.notFound });
+    if (id == null) return refuse(res, 404, "common.thereNoSessionNumber", R.notFound);
     const text = cleanText(req.body?.text, SESSION_LIMITS.text);
-    if (!text) return res.status(400).json({ error: R.textNeeded });
+    if (!text) return refuse(res, 400, "quest.writeFewWordsFirst", R.textNeeded);
     const pool = getPool();
     const found = await sessionForViewer(pool, id, { no: await memberNo(pool, uid), admin: false });
-    if (!found) return res.status(404).json({ error: R.notFound });
-    if (!found.joined) return res.status(403).json({ error: R.joinFirst });
+    if (!found) return refuse(res, 404, "common.thereNoSessionNumber", R.notFound);
+    if (!found.joined) return refuse(res, 403, "common.joinRoomFirst", R.joinFirst);
     await recordFeedback(
       pool,
       {
@@ -637,7 +638,7 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const id = parseId(req.params?.id);
-    if (id == null) return res.status(404).json({ error: R.notFound });
+    if (id == null) return refuse(res, 404, "common.thereNoSessionNumber", R.notFound);
     const pool = getPool();
     const viewer = { no: await memberNo(pool, String(user.id)), admin: await isAdmin(req) };
     const audience = req.query?.for === "shareable" ? "shareable" : "people";

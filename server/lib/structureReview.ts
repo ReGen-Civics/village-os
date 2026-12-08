@@ -57,6 +57,7 @@ import {
   type PreviewLine,
 } from "./orgDrafts";
 import { insertProposalCopy } from "../repos/externalProposals";
+import { refusalWords } from "./refuse";
 
 /** A circle as `circlesRepo.all()` holds it. Only these fields are read. */
 export interface RepoCircle {
@@ -295,7 +296,7 @@ export async function acceptStructure(
   },
 ): Promise<AcceptOutcome> {
   const read = await readStructure(pool, input.circles, input.batchId, input.ids);
-  if (!read) return { ok: false, status: 404, error: "Nothing in that batch is waiting for a decision" };
+  if (!read) return { ok: false, status: 404, ...refusalWords("common.nothingBatchWaitingDecision", "Nothing in that batch is waiting for a decision") };
   const decided = decideStructure(read.plan, input.decisions, input.actor);
   if (decided.problems.length) {
     return { ok: false, status: 409, error: decided.problems[0], problems: decided.problems };

@@ -699,7 +699,7 @@ export async function callAssistant(req: AssistantRequest): Promise<AssistantRes
 
   const burstKey = req.burstKey || `assist:${req.clientIp}`;
   const burst = await spendGate(burstKey, req.burstPerHour ?? ASSIST_BURST_PER_HOUR, 60 * 60 * 1000);
-  if (burst === "unavailable") return { ok: false, status: 503, error: LIMITS_UNREADABLE };
+  if (burst === "unavailable") return { ok: false, status: 503, ...refusalWords("assistant.guideCannotCheckItsLimits", LIMITS_UNREADABLE) };
   if (burst === "over") return { ok: false, status: 429, ...refusalWords("common.slowDownMomentThenKeep", "Slow down a moment, then keep going.") };
 
   // One person's hour on an admin mode (`ModeSpec.personPerHour`), counted once
@@ -708,7 +708,7 @@ export async function callAssistant(req: AssistantRequest): Promise<AssistantRes
   const hourly = personPerHour(spec);
   if (hourly !== null && req.userId) {
     const person = await spendGate(`assistant-person:${req.mode}:${req.userId}`, hourly, 60 * 60 * 1000);
-    if (person === "unavailable") return { ok: false, status: 503, error: LIMITS_UNREADABLE };
+    if (person === "unavailable") return { ok: false, status: 503, ...refusalWords("assistant.guideCannotCheckItsLimits", LIMITS_UNREADABLE) };
     if (person === "over") return { ok: false, status: 429, ...refusalWords("common.slowDownMomentThenKeep", "Slow down a moment, then keep going.") };
   }
 
@@ -891,7 +891,7 @@ export async function callAssistant(req: AssistantRequest): Promise<AssistantRes
 async function callSeraRoad(req: AssistantRequest, spec: ModeSpec, ask: SeraAsk): Promise<AssistantResult> {
   const today = new Date().toISOString().slice(0, 10);
   const day = await spendGate(`assistant-day:${req.mode}:${today}`, spec.dailyBudget, DAY_MS);
-  if (day === "unavailable") return { ok: false, status: 503, error: LIMITS_UNREADABLE };
+  if (day === "unavailable") return { ok: false, status: 503, ...refusalWords("assistant.guideCannotCheckItsLimits", LIMITS_UNREADABLE) };
   if (day === "over") return { ok: false, status: 503, error: "assistant-unavailable" };
   const prefetch = req.prefetch ?? [];
   const said = await ask(seraGuideQuestion({ system: req.system, prefetch, conversation: req.messages }));

@@ -166,9 +166,9 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
   app.get("/api/comms/unsubscribe", async (req, res) => {
     if (await limited(req, res)) return;
     const link = unsubscribeLink(req);
-    if (!link) return res.status(400).json({ error: BAD_LINK });
+    if (!link) return refuse(res, 400, "comms.linkDoesNotWorkAny", BAD_LINK);
     const contact = await contactById(deps.getPool(), link.contactId);
-    if (!contact) return res.status(404).json({ error: GONE });
+    if (!contact) return refuse(res, 404, "comms.noLongerHoldAddressThereNothingChange", GONE);
     const held = await suppressionOf(deps.getPool(), contact.emailKey);
     let done = held !== null;
     if (!done && link.kind !== "all") {
@@ -188,7 +188,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
   app.post("/api/comms/unsubscribe", async (req, res) => {
     if (await overLimit(`comms-unsubscribe:${clientIp(req)}`, ONE_CLICK_PER_IP, WINDOW_MS)) return tooMany(res);
     const link = unsubscribeLink(req);
-    if (!link) return res.status(400).json({ error: BAD_LINK });
+    if (!link) return refuse(res, 400, "comms.linkDoesNotWorkAny", BAD_LINK);
     const contact = await contactById(deps.getPool(), link.contactId);
     // Nothing is held for this address, so nothing will be sent to it: the
     // stop the person asked for is already true.
@@ -211,9 +211,9 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
     if (await limited(req, res)) return;
     const payload = verifyLink("preferences", tokenOf(req));
     const contactId = payload ? contactIdOf(payload) : null;
-    if (!contactId) return res.status(400).json({ error: BAD_LINK });
+    if (!contactId) return refuse(res, 400, "comms.linkDoesNotWorkAny", BAD_LINK);
     const view = await preferencesView(people, contactId);
-    if (!view) return res.status(404).json({ error: GONE });
+    if (!view) return refuse(res, 404, "comms.noLongerHoldAddressThereNothingChange", GONE);
     res.json({ view });
   });
 
@@ -221,7 +221,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
     if (await limited(req, res)) return;
     const payload = verifyLink("preferences", tokenOf(req));
     const contactId = payload ? contactIdOf(payload) : null;
-    if (!contactId) return res.status(400).json({ error: BAD_LINK });
+    if (!contactId) return refuse(res, 400, "comms.linkDoesNotWorkAny", BAD_LINK);
     const change = preferencesChangeOf(req.body);
     if (!change) return refuse(res, 400, "comms.notChangePageMake", "That is not a change this page can make.");
     const outcome = await applyPreferencesChange(people, contactId, change, "link");
@@ -232,7 +232,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
   app.get("/api/comms/action", async (req, res) => {
     if (await limited(req, res)) return;
     const found = resolveActionLink(tokenOf(req));
-    if (!found) return res.status(400).json({ error: BAD_LINK });
+    if (!found) return refuse(res, 400, "comms.linkDoesNotWorkAny", BAD_LINK);
     const description = await found.handler.describe(found.payload, ctx());
     if (!description) return refuse(res, 404, "comms.whatLinkAboutNotHere", "What this link was about is not here any more.");
     res.json({ purpose: found.purpose, description });
@@ -241,7 +241,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
   app.post("/api/comms/action", async (req, res) => {
     if (await limited(req, res)) return;
     const found = resolveActionLink(tokenOf(req));
-    if (!found) return res.status(400).json({ error: BAD_LINK });
+    if (!found) return refuse(res, 400, "comms.linkDoesNotWorkAny", BAD_LINK);
     const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? (req.body as Record<string, unknown>) : {};
     const result = await found.handler.act(found.payload, body, ctx());
     if (!result.ok) return res.status(result.status).json({ error: result.error });
@@ -271,7 +271,7 @@ export function registerPublic(app: Express, deps: PublicDeps): void {
     const contactId = await myContact(req, res);
     if (!contactId) return;
     const view = await preferencesView(people, contactId);
-    if (!view) return res.status(404).json({ error: GONE });
+    if (!view) return refuse(res, 404, "comms.noLongerHoldAddressThereNothingChange", GONE);
     res.json({ view, preferencesToken: preferencesToken(contactId) });
   });
 

@@ -87,7 +87,7 @@ export function register(app: Express, deps: HandoffRouteDeps): void {
     if (!uid) return;
     const body = (req.body ?? {}) as Record<string, unknown>;
     const roleId = await liveRole(body.roleId);
-    if (!roleId) return res.status(400).json({ error: HANDOFF_REFUSALS.noRole });
+    if (!roleId) return refuse(res, 400, "role.pickRoleList", HANDOFF_REFUSALS.noRole);
     const words = parseHandoffWords(body, today());
     if (!words.ok) return refuseWith(res, 400, words);
     const id = await sendToRole(getPool(), rules, { senderId: uid, roleId, words: words.value });
@@ -112,9 +112,9 @@ export function register(app: Express, deps: HandoffRouteDeps): void {
     const uid = await reader(req, res, "role-handoff-respond", HANDOFF_LIMITS.respondsPerHour);
     if (!uid) return;
     const id = String(req.params.id ?? "");
-    if (!HANDOFF_ID.test(id)) return res.status(404).json({ error: HANDOFF_REFUSALS.notFound });
+    if (!HANDOFF_ID.test(id)) return refuse(res, 404, "role.taskNotWaitingAnyMore", HANDOFF_REFUSALS.notFound);
     const body = (req.body ?? {}) as Record<string, unknown>;
-    if (body.action === "accept" && !(await listOn(uid))) return res.status(409).json({ error: HANDOFF_REFUSALS.listOff });
+    if (body.action === "accept" && !(await listOn(uid))) return refuse(res, 409, "role.taskListOffStewardTurn", HANDOFF_REFUSALS.listOff);
     const out = await respondToHandoff(getPool(), rules, { userId: uid, isAdmin: await isAdmin(req) }, id, body);
     if (!out.ok) return refuseWith(res, out.status, out);
     res.json(out.value);
@@ -124,7 +124,7 @@ export function register(app: Express, deps: HandoffRouteDeps): void {
     const uid = await reader(req, res, "role-handoff-respond", HANDOFF_LIMITS.respondsPerHour);
     if (!uid) return;
     const id = String(req.params.id ?? "");
-    if (!HANDOFF_ID.test(id)) return res.status(404).json({ error: HANDOFF_REFUSALS.notFound });
+    if (!HANDOFF_ID.test(id)) return refuse(res, 404, "role.taskNotWaitingAnyMore", HANDOFF_REFUSALS.notFound);
     const out = await withdrawHandoff(getPool(), uid, id);
     if (!out.ok) return refuseWith(res, out.status, out);
     res.json({ withdrawn: true });

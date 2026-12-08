@@ -128,7 +128,7 @@ export function dialWritePath(f: DialPathFacts, key: string): DialPathAnswer {
       after: null,
     };
   }
-  if (key === QUORUM_FALLBACK_KEY) return { path: "village", before: { status: 409, body: { error: QUORUM_FALLBACK_ADMIN_ROUTE, proposeInstead: true } }, after: null };
+  if (key === QUORUM_FALLBACK_KEY) return { path: "village", before: { status: 409, body: { ...refusalWords("dial.quorumFallbackItsOwnDoor", QUORUM_FALLBACK_ADMIN_ROUTE), proposeInstead: true } }, after: null };
   if (closesAtLaunch(key) && voteRuleDialClosed(key, f.started, f.verdict.reachedPast)) {
     return { path: "village", before: null, after: { status: 409, body: { error: closedAtLaunchRefusal(key), code: "vote_rule_dial_closed_at_launch", proposeInstead: true } } };
   }
@@ -231,7 +231,7 @@ export async function writeDial(
   if (raw === undefined || raw === null) return { status: 400, body: { ...refusalWords("dial.valueRequired", "A value is required") } };
   // The launch vote needs three yeses (Rye, 2026-11-28). A smaller number was stored and never applied, so it is refused.
   if (key === "governance.launch_min_electorate" && Number(String(raw).trim()) < 3) {
-    return { status: 400, body: { error: LAUNCH_NUMBER_BELOW_THREE } };
+    return { status: 400, body: { ...refusalWords("dial.launchVoteNeedsLeastThree", LAUNCH_NUMBER_BELOW_THREE) } };
   }
   // D2a (server/lib/launchDoors.ts): after launch the dials that decide how votes pass, and the
   // issuance cap, move only by the village's vote. The founder seated as a steward who broke the glass keeps the door.

@@ -17,6 +17,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "messaging.directConversationHoldsExactlyTwo": msg({ message: "A direct conversation holds exactly two people. Start a group instead", context: "server message: messaging" }),
   "messaging.directConversationNoOwner": msg({ message: "A direct conversation has no owner", context: "server message: messaging" }),
   "messaging.directConversationTitledWho": msg({ message: "A direct conversation is titled by who is in it", context: "server message: messaging" }),
+  "messaging.everyoneWorkChatWhileThey": msg({ message: "Everyone on the work is in this chat while they are on it. Mute it to quiet it", context: "server message: messaging" }),
   "messaging.giveConversationName": msg({ message: "Give the conversation a name", context: "server message: messaging" }),
   "messaging.groupConversationHoldsUpPeople": msg({ message: "A group conversation holds up to {cap} people", context: "server message: messaging" }),
   "messaging.lotNewConversationsOnceGive": msg({ message: "That is a lot of new conversations at once. Give it a few minutes", context: "server message: messaging" }),

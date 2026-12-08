@@ -217,7 +217,7 @@ export async function saveOffer(pool: Pool, ref: string, p: { edit: OfferEdit & 
     const s = await loadSubject(conn, ref, true);
     if (!s) return { ok: false, status: 404, ...refusalWords("counter.thereNothingHere", "There is nothing here.") };
     if (!s.open) return { ok: false, status: 409, ...refusalWords("counter.decidedItsTermsClosed", "This is decided, so its terms are closed.") };
-    if (Number(p.expectedRevision) !== offerVersion(s.co)) return { ok: false, status: 409, error: OFFER_WORDS.moved };
+    if (Number(p.expectedRevision) !== offerVersion(s.co)) return { ok: false, status: 409, ...refusalWords("counter.offerChangedWhileEditingRead", OFFER_WORDS.moved) };
     const roleSent = Array.isArray(p.edit.roles) && p.edit.roles.length > 0;
     const termsSent = (p.edit.words && Object.keys(p.edit.words).length > 0) || (p.edit.commitmentPct !== undefined && p.edit.commitmentPct !== null);
     let co: CounterOffer | null = s.co;
@@ -239,8 +239,8 @@ export async function saveOffer(pool: Pool, ref: string, p: { edit: OfferEdit & 
         changed = true;
       }
     }
-    if (!changed || !co) return { ok: false, status: 400, error: OFFER_WORDS.nothingChanged };
-    if (!(await writeSubject(conn, s, co))) return { ok: false, status: 409, error: OFFER_WORDS.moved };
+    if (!changed || !co) return { ok: false, status: 400, ...refusalWords("counter.nothingChangedThereNothingSave", OFFER_WORDS.nothingChanged) };
+    if (!(await writeSubject(conn, s, co))) return { ok: false, status: 409, ...refusalWords("counter.offerChangedWhileEditingRead", OFFER_WORDS.moved) };
     return { ok: true, revision: { n: offerVersion(co) }, subject: { ...s, co } };
   });
 }
@@ -271,8 +271,8 @@ export async function replyOffer(pool: Pool, ref: string, raw: unknown, now: Dat
       co = r.co;
     }
     if (rolesReplied.any && co && rolesReplied.rc) co = { ...co, roles: rolesReplied.rc };
-    if (!co) return { ok: false, status: 400, error: OFFER_WORDS.nothingToAnswer };
-    if (!(await writeSubject(conn, s, co))) return { ok: false, status: 409, error: OFFER_WORDS.moved };
+    if (!co) return { ok: false, status: 400, ...refusalWords("counter.thereNothingHereAnswer", OFFER_WORDS.nothingToAnswer) };
+    if (!(await writeSubject(conn, s, co))) return { ok: false, status: 409, ...refusalWords("counter.offerChangedWhileEditingRead", OFFER_WORDS.moved) };
     return { ok: true, subject: { ...s, co } };
   });
 }

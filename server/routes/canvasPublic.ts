@@ -63,6 +63,7 @@ import { nameInLine, namesToProtect, nameRefusal } from "../lib/canvasNames";
 import { recordEvent } from "../lib/events";
 import { capabilityDecision } from "../../shared/capabilities";
 import { MATRIX_UNREADABLE, readMatrixInputs, type DecisionMatrixDeps } from "./decisionMatrix";
+import { refusalWords, refuse } from "../lib/refuse";
 
 export type CanvasPublicDeps = DecisionMatrixDeps & Pick<AppDeps, "guardCapability" | "members" | "contentRepo" | "capabilityCtx">;
 
@@ -95,7 +96,7 @@ export function register(app: Express, deps: CanvasPublicDeps): void {
       names = await protectedNames();
     } catch (e) {
       console.error("[canvas-public] the roster could not be read, so no line is served", e);
-      return res.status(503).json({ error: PUBLIC_LINES_UNREADABLE });
+      return refuse(res, 503, "canvas.canvassPublicLinesCouldNot", PUBLIC_LINES_UNREADABLE);
     }
     const stored = readPublicLines(contentRepo.get()?.[CANVAS_PUBLIC_SECTION]);
     /*
@@ -126,9 +127,9 @@ export function register(app: Express, deps: CanvasPublicDeps): void {
   app.put("/api/canvas/public/:block", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
-    if (!(await guardCapability(req, res, "story.tell", { status: 403, body: { error: PUBLIC_LINE_PEN_REFUSAL } }))) return;
+    if (!(await guardCapability(req, res, "story.tell", { status: 403, body: { ...refusalWords("canvas.writingCanvassPublicLinesWhoever", PUBLIC_LINE_PEN_REFUSAL) } }))) return;
     const block = req.params.block;
-    if (!isCanvasBlockId(block)) return res.status(404).json({ error: PUBLIC_LINE_WORDS.notABlock });
+    if (!isCanvasBlockId(block)) return refuse(res, 404, "canvas.notOneTwelveCanvasBlocks", PUBLIC_LINE_WORDS.notABlock);
     const parsed = parsePublicLine(req.body);
     if (!parsed.ok) return res.status(400).json({ error: parsed.error });
 
@@ -138,7 +139,7 @@ export function register(app: Express, deps: CanvasPublicDeps): void {
         names = await protectedNames();
       } catch (e) {
         console.error("[canvas-public] the roster could not be read, so the line is not written", e);
-        return res.status(503).json({ error: PUBLIC_LINES_UNREADABLE });
+        return refuse(res, 503, "canvas.canvassPublicLinesCouldNot", PUBLIC_LINES_UNREADABLE);
       }
       const named = nameInLine(parsed.line, names);
       if (named) return res.status(400).json({ error: nameRefusal(named) });
@@ -168,7 +169,7 @@ export function register(app: Express, deps: CanvasPublicDeps): void {
       inputs = await readMatrixInputs(deps);
     } catch (e) {
       console.error("[canvas-public] the village's holdings could not be read", e);
-      return res.status(503).json({ error: MATRIX_UNREADABLE });
+      return refuse(res, 503, "common.whoHoldsVillagesPowersCould", MATRIX_UNREADABLE);
     }
     res.json(generateDecisionMatrix(inputs));
   });

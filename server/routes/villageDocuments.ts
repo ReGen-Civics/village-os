@@ -125,7 +125,7 @@ import {
 import { decideCanvasProposal, insertCanvasProposal, openDocumentShares, openProposalCountBy } from "../repos/canvasProposals";
 import { CANVAS_MEMBERS_ONLY, mayReadCanvas } from "./canvas";
 import { OPEN_PROPOSALS_PER_MEMBER } from "./canvasFrames";
-import { refuse } from "../lib/refuse";
+import { refusalWords, refuse } from "../lib/refuse";
 
 /**
  * The notebook's part of `GET /api/profile/export`, handed to server/index.ts
@@ -223,7 +223,7 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
       return null;
     }
     if (!(await mayReadCanvas(deps, req, user))) {
-      res.status(403).json({ error: CANVAS_MEMBERS_ONLY });
+      refuse(res, 403, "common.canvasItsSeasonVillagesMembers", CANVAS_MEMBERS_ONLY);
       return null;
     }
     return user;
@@ -241,7 +241,7 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
     const shares = await openDocumentShares(getPool());
     const viewer = await viewerOf(user);
     if (!doc || !mayReadDocument(doc, viewer, shares)) {
-      res.status(404).json({ error: DOCUMENT_WORDS.notFound });
+      refuse(res, 404, "village.thereNoDocumentNumberRead", DOCUMENT_WORDS.notFound);
       return null;
     }
     return { doc, shares, viewer };
@@ -273,11 +273,11 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
   const roomFor = async (res: Response, userId: string, fileBytes = 0): Promise<boolean> => {
     const held = await documentsHeldBy(getPool(), userId);
     if (held.count >= DOCUMENTS_PER_MEMBER) {
-      res.status(409).json({ error: DOCUMENT_WORDS.tooMany });
+      refuse(res, 409, "village.keepDocumentsAlreadyDeleteOne", DOCUMENT_WORDS.tooMany);
       return false;
     }
     if (fileBytes > 0 && held.storedBytes + fileBytes > DOCUMENT_STORED_BYTES_PER_MEMBER) {
-      res.status(409).json({ error: DOCUMENT_WORDS.storedFull });
+      refuse(res, 409, "village.pdfWordFilesComeMb", DOCUMENT_WORDS.storedFull);
       return false;
     }
     return true;
@@ -333,12 +333,12 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
     async function storeUpload(err: any) {
       if (err) {
         const tooBig = err?.code === "LIMIT_FILE_SIZE";
-        return res.status(tooBig ? 413 : 400).json({ error: tooBig ? DOCUMENT_WORDS.fileTooBig : "That file could not be read." });
+        return tooBig ? refuse(res, tooBig ? 413 : 400, "village.fileUpMb", DOCUMENT_WORDS.fileTooBig) : refuse(res, tooBig ? 413 : 400, "work.fileCouldNotRead", "That file could not be read.");
       }
       const file = (req as Request & { file?: Express.Multer.File }).file;
       if (!file) return refuse(res, 400, "village.pickFileAdd", "Pick a file to add.");
       const kind = kindFromFileName(file.originalname);
-      if (!kind) return res.status(400).json({ error: DOCUMENT_WORDS.kindUnknown });
+      if (!kind) return refuse(res, 400, "village.documentMarkdownPlainTextPasted", DOCUMENT_WORDS.kindUnknown);
       const fromName = cleanTitle(file.originalname.replace(/\.[^.]+$/, ""));
       const title = cleanTitle((req.body as Record<string, unknown> | undefined)?.title) || fromName;
       if (!(await roomFor(res, me, isTextKind(kind) ? 0 : file.buffer.length))) return;
@@ -359,7 +359,7 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
         { title, kind, fileName: safeDownloadName(file.originalname, `document.${kind}`), mime: STORED_MIME[kind], bytes: file.buffer },
         { storedBytes: DOCUMENT_STORED_BYTES_PER_MEMBER },
       );
-      if (id === null) return res.status(409).json({ error: DOCUMENT_WORDS.storedFull });
+      if (id === null) return refuse(res, 409, "village.pdfWordFilesComeMb", DOCUMENT_WORDS.storedFull);
       return created(res, me, id);
     }
   });
@@ -409,7 +409,7 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
     const { doc } = found;
     if (isTextKind(doc.kind)) return refuse(res, 404, "village.documentTextReadPage", "This document is text. Read it on the page.");
     const file = await documentFile(getPool(), doc.id);
-    if (!file) return res.status(404).json({ error: DOCUMENT_WORDS.notFound });
+    if (!file) return refuse(res, 404, "village.thereNoDocumentNumberRead", DOCUMENT_WORDS.notFound);
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("Content-Disposition", `attachment; filename="${safeDownloadName(doc.fileName ?? "", `document.${doc.kind}`)}"`);
@@ -424,9 +424,9 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
     if (!found) return;
     const { doc, shares } = found;
     const me = String(user.id);
-    if (doc.ownerId !== me) return res.status(403).json({ error: DOCUMENT_WORDS.notYours });
+    if (doc.ownerId !== me) return refuse(res, 403, "village.onlyMemberWhoAddedDocument", DOCUMENT_WORDS.notYours);
     const pool = getPool();
-    if (!(await deleteOwnDocument(pool, doc.id, me))) return res.status(404).json({ error: DOCUMENT_WORDS.notFound });
+    if (!(await deleteOwnDocument(pool, doc.id, me))) return refuse(res, 404, "village.thereNoDocumentNumberRead", DOCUMENT_WORDS.notFound);
     // A share still waiting on the pen has nothing left to share: it is
     // withdrawn in the owner's name, as if they had pressed Withdraw.
     const waiting = shares.get(doc.id);
@@ -446,9 +446,9 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
     if (!found) return;
     const { doc, shares } = found;
     const me = String(user.id);
-    if (doc.ownerId !== me) return res.status(403).json({ error: DOCUMENT_WORDS.notYours });
-    if (doc.shared) return res.status(409).json({ error: DOCUMENT_WORDS.alreadyShared });
-    if (shares.has(doc.id)) return res.status(409).json({ error: DOCUMENT_WORDS.shareOpen, proposalId: shares.get(doc.id) });
+    if (doc.ownerId !== me) return refuse(res, 403, "village.onlyMemberWhoAddedDocument", DOCUMENT_WORDS.notYours);
+    if (doc.shared) return refuse(res, 409, "village.documentAlreadySharedVillage", DOCUMENT_WORDS.alreadyShared);
+    if (shares.has(doc.id)) return refuse(res, 409, "village.askedShareDocumentAlreadyVillages", DOCUMENT_WORDS.shareOpen, undefined, { proposalId: shares.get(doc.id) });
     const blockId = req.body?.blockId;
     if (!isCanvasBlockId(blockId)) return refuse(res, 400, "village.sayWhichBlockCanvasDocument", "Say which block of the canvas this document speaks to.");
     const note = typeof req.body?.note === "string" ? req.body.note.trim() : "";
@@ -487,18 +487,18 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
     const found = await readable(req, res, user);
     if (!found) return;
     const { doc, viewer } = found;
-    if (!mayDraftFrom(doc, viewer)) return res.status(403).json({ error: DRAFT_AFTER_ADOPTION });
-    if (!isTextKind(doc.kind) || doc.body === null) return res.status(400).json({ error: DOCUMENT_WORDS.storedNoText });
+    if (!mayDraftFrom(doc, viewer)) return refuse(res, 403, "village.documentWaitingVillagesDecisionOnce", DRAFT_AFTER_ADOPTION);
+    if (!isTextKind(doc.kind) || doc.body === null) return refuse(res, 400, "village.pdfWordFileKeptNo", DOCUMENT_WORDS.storedNoText);
     const pool = getPool();
     const purposeWritten = hasGoverningPurpose(await governingPurpose(pool));
     const mode = req.body?.mode === "model" ? "model" : "words";
     if (mode === "words") return res.json({ mode, read: true, draft: draftFromText(doc.body), draftId: null, purposeWritten });
 
     const me = String(user.id);
-    if (doc.ownerId !== me) return res.status(403).json({ error: MODEL_OWNER_ONLY });
+    if (doc.ownerId !== me) return refuse(res, 403, "village.onlyMemberWhoAddedDocumentSendModel", MODEL_OWNER_ONLY);
     const memberKey = await memberKeyFor(me);
     const route = modelRoute(memberKey);
-    if (!route.available || !route.to) return res.status(409).json({ error: NO_MODEL });
+    if (!route.available || !route.to) return refuse(res, 409, "village.noModelConnectedHereWords", NO_MODEL);
     if (req.body?.consent === true) {
       await recordModelConsent(pool, doc.id, me, route.to);
       await recordEvent(pool, {
@@ -513,10 +513,10 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
     // A member's own key pays its own allowance in callAssistant.
     if (!memberKey) {
       if (await overLimit(`documents-model-draft:${me}`, Math.max(0, numberVar(MODEL_DRAFTS_HOUR_DIAL)), 60 * 60 * 1000)) {
-        return res.status(429).json({ error: MODEL_DRAFTS_HOUR_SPENT });
+        return refuse(res, 429, "village.lotModelDraftsOneHour", MODEL_DRAFTS_HOUR_SPENT);
       }
       if (await overLimit(`documents-model-draft-day:${me}`, Math.max(0, numberVar(MODEL_DRAFTS_DAY_DIAL)), 24 * 60 * 60 * 1000)) {
-        return res.status(429).json({ error: MODEL_DRAFTS_DAY_SPENT });
+        return refuse(res, 429, "village.askedModelLotDraftsToday", MODEL_DRAFTS_DAY_SPENT);
       }
     }
     const outcome = await draftModel({ pool, userId: me, clientIp: clientIp(req), title: doc.title, text: doc.body, memberKey });
@@ -535,8 +535,8 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
     if (!found) return;
     const { doc, viewer } = found;
     // The pen reads a waiting document to decide on it, and never files its text.
-    if (!mayDraftFrom(doc, viewer)) return res.status(403).json({ error: DRAFT_AFTER_ADOPTION });
-    if (!isTextKind(doc.kind) || doc.body === null) return res.status(400).json({ error: DOCUMENT_WORDS.storedNoText });
+    if (!mayDraftFrom(doc, viewer)) return refuse(res, 403, "village.documentWaitingVillagesDecisionOnce", DRAFT_AFTER_ADOPTION);
+    if (!isTextKind(doc.kind) || doc.body === null) return refuse(res, 400, "village.pdfWordFileKeptNo", DOCUMENT_WORDS.storedNoText);
     const me = String(user.id);
     const blocks: unknown[] = Array.isArray(req.body?.blocks) ? req.body.blocks : [];
     const chosen = Array.from(new Set(blocks.filter(isCanvasBlockId))) as CanvasBlockId[];
@@ -613,7 +613,7 @@ export function register(app: Express, deps: DocumentRouteDeps): void {
   /** Whose list a pick request is about, after the pen is asked for the village's. Null means answered. */
   const pickList = async (req: Request, res: Response, user: any, forVillage: boolean): Promise<string | null> => {
     if (!forVillage) return String(user.id);
-    if (!(await guardCapability(req, res, "story.tell", { status: 403, body: { error: VILLAGE_PICK_REFUSAL } }))) return null;
+    if (!(await guardCapability(req, res, "story.tell", { status: 403, body: { ...refusalWords("village.villagesOwnPicksKeptWhoever", VILLAGE_PICK_REFUSAL) } }))) return null;
     return VILLAGE_PICK;
   };
 

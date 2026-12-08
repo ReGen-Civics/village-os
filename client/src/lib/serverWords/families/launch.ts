@@ -19,6 +19,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "launch.listFoundingStewardsListMembers": msg({ message: "The list of founding stewards has to be a list of members.", context: "server message: launch proposal" }),
   "launch.oneMemberListTwiceEach": msg({ message: "One member is on the list twice. Each founding steward is named once.", context: "server message: launch proposal" }),
   "launch.unknownRequirement": msg({ message: "unknown requirement \"{reqId}\"", context: "server message: launch" }),
+  "launch.villageAlreadyLaunchedLaunchChecklist": msg({ message: "This village has already launched, so the launch checklist is a record now and its answers no longer change.", context: "server message: launch" }),
   "launch.villageAlreadyStartedItsGame": msg({ message: "This village has already started its Game.", context: "server message: launch" }),
   "launch.villageAlreadyVoting": msg({ message: "The village is already voting on this.", context: "server message: launch" }),
   "launch.villageDecidesHyphaThereNo": msg({ message: "This village decides on Hypha, and there is no chain leg for a village starting its own Game", context: "server message: launch" }),

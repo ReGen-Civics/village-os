@@ -550,7 +550,7 @@ export function register(app: Express, deps: Deps): void {
     if (!m.who.viewer.open) return refuse(res, 403, "hidden.opensMap", "This opens with your map.");
     // Once: the move from approved to downloaded is the lock.
     const moved = await repo.moveExport(getPool(), vid(), id, "approved", "downloaded", null, new Date());
-    if (!moved) return res.status(409).json({ error: row.status === "pending" ? "This copy is waiting for a second person." : "This copy is no longer available." });
+    if (!moved) return row.status === "pending" ? refuse(res, 409, "hidden.copyWaitingSecondPerson", "This copy is waiting for a second person.") : refuse(res, 409, "hidden.copyNoLongerAvailable", "This copy is no longer available.");
     const pins = (await readMap(getPool(), vid(), m.who.viewer, config(), { ...dials(), teaser: false })).filter(
       (p): p is PinView => !("dot" in p),
     );

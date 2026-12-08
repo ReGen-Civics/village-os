@@ -15,4 +15,5 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "misc.databaseDidNotAnswerWithin": msg({ message: "the database did not answer within {DB_PROBE_BUDGET_MS}ms", context: "server message: the app" }),
   "misc.statusMustOne": msg({ message: "status must be one of {RSVP_STATUSES}", context: "server message: the app" }),
   "misc.tooManyRequestsHour": msg({ message: "Too many requests this hour", context: "server message: the app" }),
+  "misc.villagesOwnActOpeningOne": msg({ message: "{act} is the village's own act. Opening one takes somebody who holds proposal.open as a member of this village, and your only path to it today is your administrator account. If you want this to happen, open an advisory vote and let a member carry it.", context: "server message: the app" }),
 };

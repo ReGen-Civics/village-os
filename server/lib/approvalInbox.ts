@@ -21,6 +21,7 @@ import { getDraft as getMapDraft, publishedVersion } from "./mapScene";
 import { hasListingColumn, rolesWithListing } from "../repos/agentProposals";
 import { pageSpecForSection } from "../../shared/pageContent";
 import { pageChanges, plainChanges, rebasePage, rebasePlain, type PlainChanges } from "../../shared/approvalChanges";
+import { refusalWords } from "./refuse";
 
 /**
  * A page's words named as Admin Pages names the page ("the Team page" for `page-team`), never by its content key (QA
@@ -73,11 +74,11 @@ export async function fileSetting(deps: FilingDeps, args: Record<string, unknown
   if (target === "variable") {
     const key = clip(args.key, 120);
     const def = deps.variable(key);
-    if (!def) return { ok: false, error: "There is no village setting by that key." };
+    if (!def) return { ok: false, ...refusalWords("approval.thereNoVillageSettingKey", "There is no village setting by that key.") };
     const refused = refuse(`${def.key} ${def.label}`);
     if (refused) return refused;
     const value = clip(args.value, 300);
-    if (value === def.value) return { ok: false, error: "That is the value it already has." };
+    if (value === def.value) return { ok: false, ...refusalWords("approval.valueAlready", "That is the value it already has.") };
     const call: InboxCall = { method: "PUT", path: `/api/admin/variables/${encodeURIComponent(def.key)}`, body: { value } };
     const revert: InboxCall = { method: "PUT", path: call.path, body: { value: def.value } };
     return { ok: true, kind: "setting", title: `Set ${def.label} to ${plain(value, 60)}`, body: { words: { what: def.label, before: plain(def.value), after: plain(value) }, call, revert } };
@@ -85,37 +86,37 @@ export async function fileSetting(deps: FilingDeps, args: Record<string, unknown
   if (target === "module") {
     const id = clip(args.id, 80);
     const def = deps.module(id);
-    if (!def || def.core) return { ok: false, error: "There is no module by that id that can be switched." };
+    if (!def || def.core) return { ok: false, ...refusalWords("approval.thereNoModuleIdSwitched", "There is no module by that id that can be switched.") };
     const refused = refuse(`${def.id} ${def.name}`) ?? (def.sellsToken ? { ok: false as const, error: "Money is always a person's act. A module that sells tokens cannot be switched by a proposal." } : null);
     if (refused) return refused;
     const lifecycle = clip(args.lifecycle, 12);
-    if (!isLifecycle(lifecycle)) return { ok: false, error: "lifecycle is off, preview, members or public." };
-    if (lifecycle === def.lifecycle) return { ok: false, error: "That is the state it is already in." };
+    if (!isLifecycle(lifecycle)) return { ok: false, ...refusalWords("approval.lifecycleOffPreviewMembersPublic", "lifecycle is off, preview, members or public.") };
+    if (lifecycle === def.lifecycle) return { ok: false, ...refusalWords("approval.stateAlready", "That is the state it is already in.") };
     const call: InboxCall = { method: "PUT", path: `/api/admin/modules/${encodeURIComponent(def.id)}/lifecycle`, body: { lifecycle, examples: false } };
     const revert: InboxCall = { method: "PUT", path: call.path, body: { lifecycle: def.lifecycle, examples: false } };
     return { ok: true, kind: "setting", title: `Set ${def.name} to ${lifecycle}`, body: { words: { what: `${def.name} module`, before: def.lifecycle, after: lifecycle }, call, revert } };
   }
   if (target === "open_proposals_term") {
     const term = args.term;
-    if (!isTermMode(term)) return { ok: false, error: "term is season or moon." };
+    if (!isTermMode(term)) return { ok: false, ...refusalWords("approval.termSeasonMoon", "term is season or moon.") };
     const was = await deps.openTerm();
-    if (was === term) return { ok: false, error: "That is the term it already has." };
+    if (was === term) return { ok: false, ...refusalWords("approval.termAlready", "That is the term it already has.") };
     const call: InboxCall = { method: "PUT", path: "/api/admin/open-proposals/settings", body: { term } };
     const revert: InboxCall = { method: "PUT", path: call.path, body: { term: was } };
     return { ok: true, kind: "setting", title: `Public proposals for ${TERM_WORDS[term] ?? term}`, body: { words: { what: "What public proposals are for", before: TERM_WORDS[was] ?? was, after: TERM_WORDS[term] ?? term }, call, revert } };
   }
-  return { ok: false, error: "target is variable, module or open_proposals_term." };
+  return { ok: false, ...refusalWords("approval.targetVariableModuleOpenProposals", "target is variable, module or open_proposals_term.") };
 }
 
 export async function fileListing(deps: FilingDeps, args: Record<string, unknown>): Promise<Filing> {
-  if (!(await hasListingColumn(deps.pool))) return { ok: false, error: INBOX_WORDS.listingNotHere };
+  if (!(await hasListingColumn(deps.pool))) return { ok: false, ...refusalWords("approval.listingNotAvailableVillageYet", INBOX_WORDS.listingNotHere) };
   const roles = await rolesWithListing(deps.pool);
   const byId = new Map(roles.map((r) => [String(r.id), r]));
   if (Array.isArray(args.only)) {
     const ids = args.only.map((x) => clip(x, 64)).filter(Boolean).slice(0, 200);
-    if (!ids.length) return { ok: false, error: "Name at least one role to list. Listing none would empty every list." };
+    if (!ids.length) return { ok: false, ...refusalWords("org.nameLeastOneRoleList", "Name at least one role to list. Listing none would empty every list.") };
     const unknown = ids.filter((id) => !byId.has(id));
-    if (unknown.length) return { ok: false, error: `Those roles are not here: ${unknown.slice(0, 5).join(", ")}` };
+    if (unknown.length) return { ok: false, ...refusalWords("approval.thoseRolesNotHere", "Those roles are not here: {unknown}", { unknown: unknown.slice(0, 5).join(", ") }) };
     const nowListed = roles.filter((r) => r.listed === null || Number(r.listed) === 1).length;
     const names = ids.map((id) => String(byId.get(id)?.name ?? id));
     const call: InboxCall = { method: "POST", path: "/api/admin/org/listing/only", body: { ids } };
@@ -124,8 +125,8 @@ export async function fileListing(deps: FilingDeps, args: Record<string, unknown
   }
   const roleId = clip(args.roleId, 64);
   const role = byId.get(roleId);
-  if (!role) return { ok: false, error: "There is no role by that id. Read the chart with get_roles." };
-  if (typeof args.listed !== "boolean") return { ok: false, error: "Say listed: true or false, or send only: [role ids]." };
+  if (!role) return { ok: false, ...refusalWords("approval.thereNoRoleIdRead", "There is no role by that id. Read the chart with get_roles.") };
+  if (typeof args.listed !== "boolean") return { ok: false, ...refusalWords("approval.sayListedTrueFalseSend", "Say listed: true or false, or send only: [role ids].") };
   const was = role.listed === null || Number(role.listed) === 1;
   if (was === args.listed) return { ok: false, error: `${String(role.name)} is already ${was ? "listed" : "unlisted"}.` };
   const path = `/api/admin/org/roles/${encodeURIComponent(roleId)}`;
@@ -140,29 +141,29 @@ export async function fileListing(deps: FilingDeps, args: Record<string, unknown
 
 export async function filePageCopy(deps: FilingDeps, args: Record<string, unknown>): Promise<Filing> {
   const section = clip(args.section, 80);
-  if (!/^[A-Za-z0-9_-]+$/.test(section)) return { ok: false, error: "Name the Pages content block: section." };
+  if (!/^[A-Za-z0-9_-]+$/.test(section)) return { ok: false, ...refusalWords("approval.namePagesContentBlockSection", "Name the Pages content block: section.") };
   const refused = refuse(section);
   if (refused) return refused;
   const content = args.content;
-  if (content === undefined || content === null || typeof content !== "object") return { ok: false, error: "content is the block as it is saved in Admin Pages (an object or a list)." };
+  if (content === undefined || content === null || typeof content !== "object") return { ok: false, ...refusalWords("approval.contentBlockSavedAdminPages", "content is the block as it is saved in Admin Pages (an object or a list).") };
   const problem = deps.pageProblem(section, content);
   if (problem) return { ok: false, error: problem };
   const current = deps.content(section);
-  if (current === undefined) return { ok: false, error: "There is no page content block by that name." };
+  if (current === undefined) return { ok: false, ...refusalWords("approval.thereNoPageContentBlock", "There is no page content block by that name.") };
   const path = `/api/admin/content/${encodeURIComponent(section)}`;
   const body: InboxBody = {
     words: { what: `Page words: ${pageCopyName(section)}`, before: plain(current, 700), after: plain(content, 700) },
     call: { method: "PUT", path, body: content, headers: { "x-content-was": deps.contentVersion(current) } },
     revert: { method: "PUT", path, body: current },
   };
-  if (!fits(body)) return { ok: false, error: INBOX_WORDS.tooLong };
+  if (!fits(body)) return { ok: false, ...refusalWords("approval.longerThanProposalCarry", INBOX_WORDS.tooLong) };
   return { ok: true, kind: "page_copy", title: pageCopyTitle(section), body };
 }
 
 /** Publishing the current map draft: the scene itself is read when a person approves, so it is the draft as it stands then. */
 export async function fileMapPublish(deps: FilingDeps, proposerId: string, args: Record<string, unknown>): Promise<Filing> {
   const draft = await getMapDraft(deps.pool, proposerId);
-  if (!draft) return { ok: false, error: INBOX_WORDS.mapNothing };
+  if (!draft) return { ok: false, ...refusalWords("approval.thereNoMapDraftTheirs", INBOX_WORDS.mapNothing) };
   let lines: string[] = [];
   try {
     lines = changeSummary(JSON.parse(draft.scene), 12).map((c) => c.text);
@@ -203,16 +204,16 @@ export async function runApproval(pool: Pool, body: InboxBody, kind: string, run
   if (kind === "map_publish") {
     const owner = String(body.facts?.draftOwnerId ?? "");
     const draft = owner ? await getMapDraft(pool, owner) : null;
-    if (!draft) return { ok: false, error: INBOX_WORDS.mapNothing };
+    if (!draft) return { ok: false, ...refusalWords("approval.thereNoMapDraftTheirs", INBOX_WORDS.mapNothing) };
     call = { method: "POST", path: "/api/map/publish", body: { scene: draft.scene, baseVersion: draft.baseVersion, note: body.facts?.note ?? null } };
   }
-  if (!call) return { ok: false, error: "There is nothing to run for this proposal." };
+  if (!call) return { ok: false, ...refusalWords("approval.thereNothingRunProposal", "There is nothing to run for this proposal.") };
   const a = await run(call);
   return a.status < 300 ? { ok: true, result: `The route answered ${a.status}.` } : { ok: false, error: failureWords(a) };
 }
 
 export async function runRevert(body: InboxBody, run: RouteRunner): Promise<{ ok: true } | { ok: false; error: string }> {
-  if (!body.revert) return { ok: false, error: INBOX_WORDS.noRevert };
+  if (!body.revert) return { ok: false, ...refusalWords("approval.oneCannotUndoneHereChange", INBOX_WORDS.noRevert) };
   const a = await run(body.revert);
   return a.status < 300 ? { ok: true } : { ok: false, error: failureWords(a) };
 }
@@ -266,9 +267,9 @@ export function pageCopyView(body: InboxBody, deps: Pick<FilingDeps, "content" |
  */
 export async function refilePageCopy(deps: FilingDeps, body: InboxBody): Promise<Filing> {
   const section = pageCopySection(body);
-  if (!section || !body.call) return { ok: false, error: INBOX_WORDS.notRefilable };
+  if (!section || !body.call) return { ok: false, ...refusalWords("approval.onlyProposalPageWordsFiled", INBOX_WORDS.notRefilable) };
   const live = deps.content(section);
   const content = blockRebased(section, body.revert?.body, body.call.body, live);
-  if (JSON.stringify(content) === JSON.stringify(live)) return { ok: false, error: INBOX_WORDS.alreadySays };
+  if (JSON.stringify(content) === JSON.stringify(live)) return { ok: false, ...refusalWords("approval.todaysWordsAlreadySayWhat", INBOX_WORDS.alreadySays) };
   return filePageCopy(deps, { section, content });
 }

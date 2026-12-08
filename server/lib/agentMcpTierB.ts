@@ -196,7 +196,7 @@ export const TIER_B_TOOLS: readonly ToolDef[] = [
     routes: [`GET ${PROPOSALS}/conversations`],
     async run(_args, ctx) {
       const a = await ctx.dispatch("GET", `${PROPOSALS}/conversations`);
-      if (a.status === 403) return { ok: false, error: AI_APPROVAL_WORDS.off, detail: { code: "ai_agents_not_approved" } };
+      if (a.status === 403) return { ok: false, ...refusalWords("agent.aiAgentsMayNotRead", AI_APPROVAL_WORDS.off), detail: { code: "ai_agents_not_approved" } };
       if (a.status === 404) return { ok: false, ...refusalWords("agent.conversationsNotOpenVillageYet", "Conversations are not open in this village yet.") };
       return a.status === 200 ? { ok: true, result: a.body } : refusal("The conversations could not be read", a);
     },

@@ -846,8 +846,8 @@ export async function castVote(
   }
   // Before the roll is read: whether they are on it or not, the answer is the
   // same, and it names the real reason (`LEFT_THE_VILLAGE_VOTE`).
-  if (standing?.leftTheVillage) return { ok: false, error: LEFT_THE_VILLAGE_VOTE };
-  if (standing?.isAgent) return { ok: false, error: AGENT_VOTE };
+  if (standing?.leftTheVillage) return { ok: false, ...refusalWords("ballot.leftVillageCannotCastVote", LEFT_THE_VILLAGE_VOTE) };
+  if (standing?.isAgent) return { ok: false, ...refusalWords("ballot.agentAccountDoesNotVote", AGENT_VOTE) };
   const [inRoll] = await pool.query<RowDataPacket[]>(
     "SELECT weight FROM ballot_electorate WHERE ballot_id = ? AND user_id = ?",
     [ballotId, userId],
@@ -860,7 +860,7 @@ export async function castVote(
     return { ok: false, error: foundersOnly ? FOUNDERS_ONLY_VOTE : offRollSentence(standing) };
   }
   // On the roll and no longer a founder: stood down after the vote opened (Rye, 2026-11-28).
-  if (rollIsFounders(ballot.subjectType) && standing?.notAFoundingMember === true) return { ok: false, error: STOOD_DOWN_LAUNCH_VOTE };
+  if (rollIsFounders(ballot.subjectType) && standing?.notAFoundingMember === true) return { ok: false, ...refusalWords("ballot.noLongerHoldFounderRole", STOOD_DOWN_LAUNCH_VOTE) };
   const cleanReason = String(reason ?? "").trim().slice(0, 2000);
   if (ballot.method === "consent" && choice === "no" && !cleanReason) {
     return { ok: false, ...refusalWords("ballot.vote.consentReason", "A no in consent mode is an objection, and an objection carries its reasoning. Say why") };
@@ -917,7 +917,7 @@ export async function fileObjection(
     return { ok: false, ...refusalWords("ballot.objectionsBelongConsentBallotsVoting", "Objections belong to consent ballots. On a voting ballot, vote no and say why") };
   }
   if (ballot.status !== "open") return { ok: false, ...refusalWords("ballot.ballotClosed", "This ballot has closed") };
-  if (standing?.leftTheVillage) return { ok: false, error: LEFT_THE_VILLAGE_OBJECTION };
+  if (standing?.leftTheVillage) return { ok: false, ...refusalWords("ballot.leftVillageCannotFileObjection", LEFT_THE_VILLAGE_OBJECTION) };
   const [inRoll] = await pool.query<RowDataPacket[]>(
     "SELECT 1 FROM ballot_electorate WHERE ballot_id = ? AND user_id = ?",
     [ballotId, userId],
@@ -1226,7 +1226,7 @@ export async function closeBallot(pool: Pool, input: CloseBallotInput): Promise<
    * admin could do it.
    */
   if (!expired && subjectRules.carriesAtOnce && outcome !== "passed") {
-    return { ok: false, error: CARRIES_BY_ITS_OWN_RULE };
+    return { ok: false, ...refusalWords("ballot.voteCarriesMomentEnoughPeople", CARRIES_BY_ITS_OWN_RULE) };
   }
   if (!expired && outcome === "passed" && !subjectRules.carriesAtOnce) {
     /*

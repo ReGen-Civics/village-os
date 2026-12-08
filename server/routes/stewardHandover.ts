@@ -63,6 +63,7 @@ import { registerJob } from "../lib/scheduler";
 import { EVERYDAY_FLOOR_KEYS, isEverydayFloor, passFloors, readVillageFloors } from "../lib/villageFloors";
 import { CAPABILITY_LABELS } from "../../shared/capabilities";
 import { catalystUserIds } from "../repos/users";
+import { refuse } from "../lib/refuse";
 
 export const HAND_OVER_PATH = "/api/governance/powers/hand-to-village";
 
@@ -215,22 +216,22 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required" });
     const actorId = String(user.id);
     if (await deps.overLimit(`hand-to-village:${actorId}`, ASKS, WINDOW_MS)) {
-      return res.status(429).json({ error: HAND_OVER_WORDS.tooMany });
+      return refuse(res, 429, "steward.lotHandOversOnceWait", HAND_OVER_WORDS.tooMany);
     }
     // Who may act first, so somebody who may not learns nothing about the rest of the request.
     const { started, mayAct, signers } = await standing(user);
-    if (!mayAct) return res.status(403).json({ error: HAND_OVER_WORDS.notSteward });
+    if (!mayAct) return refuse(res, 403, "steward.onlyStewardHandsPowerVillage", HAND_OVER_WORDS.notSteward);
     const asked = req.body?.capabilities;
-    if (!Array.isArray(asked)) return res.status(400).json({ error: HAND_OVER_WORDS.notAList });
+    if (!Array.isArray(asked)) return refuse(res, 400, "steward.sendPowersListEvenEmpty", HAND_OVER_WORDS.notAList);
     const named = Array.from(new Set(asked.map(String)));
     // A launch selection may be empty; a hand-over after launch has to name something.
-    if (started && named.length === 0) return res.status(400).json({ error: HAND_OVER_WORDS.nonePicked });
+    if (started && named.length === 0) return refuse(res, 400, "steward.namePowersHandVillage", HAND_OVER_WORDS.nonePicked);
     // An everyday power passes too, after the start, as its stage floor only (server/lib/villageFloors.ts).
     const floorAtLaunch = !started && named.find(isEverydayFloor);
-    if (floorAtLaunch) return res.status(400).json({ error: HAND_OVER_WORDS.floorsAfterStart });
+    if (floorAtLaunch) return refuse(res, 400, "steward.everydayPowerPassesOnceGame", HAND_OVER_WORDS.floorsAfterStart);
     const stray = named.find((c) => !(HANDOVER_SET as readonly string[]).includes(c) && !isEverydayFloor(c));
     if (stray) return res.status(400).json({ error: HAND_OVER_WORDS.notAPower(stray) });
-    if (req.body?.confirm !== true) return res.status(400).json({ error: HAND_OVER_WORDS.unconfirmed });
+    if (req.body?.confirm !== true) return refuse(res, 400, "steward.confirmHandOverThenVillage", HAND_OVER_WORDS.unconfirmed);
     // Never blocked: a mature-only power asks a second, explicit confirm, from each signer.
     const mature = named.filter(isMatureOnly);
     if (mature.length > 0 && req.body?.confirmMature !== true) {
@@ -240,7 +241,7 @@ export function register(app: Express, deps: Deps): void {
     const stage = started ? "now" : "launch";
     // Frozen while the launch vote is open: members are voting on the list its document carries.
     if (!started && (await openBallotFor(pool, VILLAGE_LAUNCH, LAUNCH_SUBJECT_REF))) {
-      return res.status(409).json({ error: HAND_OVER_WORDS.frozen });
+      return refuse(res, 409, "steward.launchVoteOpenListWritten", HAND_OVER_WORDS.frozen);
     }
 
     /*
@@ -265,7 +266,7 @@ export function register(app: Express, deps: Deps): void {
         });
         return res.status(202).json({ stage, pending: true, capabilities: asked.capabilities });
       }
-      if (waiting.requestedBy === actorId) return res.status(409).json({ error: HAND_OVER_WORDS.signedAlready });
+      if (waiting.requestedBy === actorId) return refuse(res, 409, "steward.signedAlreadyWaitsSecondSteward", HAND_OVER_WORDS.signedAlready);
       firstSigner = waiting.requestedBy;
       await clearPendingHandover(pool);
     }
@@ -387,15 +388,15 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required" });
     const actorId = String(user.id);
     if (await deps.overLimit(`hand-to-village:${actorId}`, ASKS, WINDOW_MS)) {
-      return res.status(429).json({ error: HAND_OVER_WORDS.tooMany });
+      return refuse(res, 429, "steward.lotHandOversOnceWait", HAND_OVER_WORDS.tooMany);
     }
     const { started, mayAct } = await standing(user);
-    if (!mayAct || !started) return res.status(403).json({ error: HAND_OVER_WORDS.notSteward });
+    if (!mayAct || !started) return refuse(res, 403, "steward.onlyStewardHandsPowerVillage", HAND_OVER_WORDS.notSteward);
     const reason = String(req.body?.reason ?? "").trim().slice(0, 500);
-    if (reason.length < 3) return res.status(400).json({ error: HAND_OVER_WORDS.stopNeedsReason });
+    if (reason.length < 3) return refuse(res, 400, "steward.sayWhyStoppingVillageReads", HAND_OVER_WORDS.stopNeedsReason);
     const pool = deps.getPool();
     const stopped = await stopCooling(pool, String(req.params.capability));
-    if (!stopped) return res.status(404).json({ error: HAND_OVER_WORDS.notCooling });
+    if (!stopped) return refuse(res, 404, "steward.powerNotWaitingCross", HAND_OVER_WORDS.notCooling);
     await recordEvent(pool, {
       kind: "governance",
       text: `A steward stopped ${plainWords(stopped.capability).title} from crossing to the village: "${reason}"`,

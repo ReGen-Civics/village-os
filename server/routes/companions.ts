@@ -217,7 +217,7 @@ export function register(app: Express, deps: Deps): void {
       res.status(401).json({ error: "auth_required", message: "Sign in first" });
       return null;
     }
-    if (!(await guardCapability(req, res, "companion.use", { status: 403, body: { error: NOT_YET } }))) return null;
+    if (!(await guardCapability(req, res, "companion.use", { status: 403, body: { ...refusalWords("companion.companionsOpenWhenBecomeMember", NOT_YET) } }))) return null;
     return user;
   };
 

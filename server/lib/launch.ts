@@ -539,11 +539,11 @@ export async function confirmManual(
 
   // After the launch the checklist is history. Asked here for the plain
   // refusal, and again inside the write, which is the one that cannot race.
-  if ((await readState(pool)).launchedAt) return { ok: false, error: LAUNCHED_CONFIRM_REFUSAL };
+  if ((await readState(pool)).launchedAt) return { ok: false, ...refusalWords("launch.villageAlreadyLaunchedLaunchChecklist", LAUNCHED_CONFIRM_REFUSAL) };
   const landed = async (answer: Parameters<typeof writeLaunchAnswer>[2]): Promise<boolean> => writeLaunchAnswer(pool, reqId, answer);
 
   if (done === false) {
-    if (!(await landed({ confirm: null, decline: null }))) return { ok: false, error: LAUNCHED_CONFIRM_REFUSAL };
+    if (!(await landed({ confirm: null, decline: null }))) return { ok: false, ...refusalWords("launch.villageAlreadyLaunchedLaunchChecklist", LAUNCHED_CONFIRM_REFUSAL) };
     return { ok: true, answer: "retracted" };
   }
 
@@ -561,7 +561,7 @@ export async function confirmManual(
      * the founder meant.
      */
     if (!(await landed({ confirm: null, decline: { by, at: new Date().toISOString() } }))) {
-      return { ok: false, error: LAUNCHED_CONFIRM_REFUSAL };
+      return { ok: false, ...refusalWords("launch.villageAlreadyLaunchedLaunchChecklist", LAUNCHED_CONFIRM_REFUSAL) };
     }
     return { ok: true, answer: "declined" };
   }
@@ -570,7 +570,7 @@ export async function confirmManual(
     return { ok: false, ...refusalWords("launch.checkedLiveServerCannotHand", "\"{title}\" is checked live by the server, so it cannot be hand-confirmed", { title: req.title }) };
   }
   if (!(await landed({ confirm: { by, at: new Date().toISOString() }, decline: null }))) {
-    return { ok: false, error: LAUNCHED_CONFIRM_REFUSAL };
+    return { ok: false, ...refusalWords("launch.villageAlreadyLaunchedLaunchChecklist", LAUNCHED_CONFIRM_REFUSAL) };
   }
   return { ok: true, answer: "done" };
 }

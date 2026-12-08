@@ -26,6 +26,7 @@ import type { AppDeps } from "../lib/appDeps";
 import { markAdminGate } from "../lib/adminGate";
 import { dbDocument } from "../repos/store-db";
 import { SEED_VAULT_DOC_KEY, addSeedVaultNote, parseSeedVaultNote, seedVaultView, type SeedVaultDoc } from "../../shared/seedVault";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "isAdmin" | "getPool" | "overLimit" | "clientIp"> & {
   /** The constant-time compare the bootstrap door uses. */
@@ -56,7 +57,7 @@ export function register(app: Express, deps: Deps): void {
     const offered = req.headers[BACKUP_TOKEN_HEADER];
     if (!deps.secretEquals(typeof offered === "string" ? offered : undefined, expected)) {
       if (await deps.overLimit(`backup-heartbeat:${deps.clientIp(req)}`, 10, 60 * 60 * 1000)) {
-        return res.status(429).json({ error: "Too many attempts." });
+        return refuse(res, 429, "common.tooManyAttempts", "Too many attempts.");
       }
       return res.status(401).json({ error: "auth_required" });
     }

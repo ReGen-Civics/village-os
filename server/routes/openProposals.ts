@@ -646,7 +646,7 @@ export function register(app: Express, deps: Deps): void {
    * own bytes as the application would check it, kept under a random id, and the id goes back to the page.
    */
   app.post("/api/open-proposals/parts", async (req, res) => {
-    if (!req.is("multipart/form-data")) return res.status(400).json({ error: ATTACHMENT_WORDS.fileUnreadable, field: "files" });
+    if (!req.is("multipart/form-data")) return refuse(res, 400, "common.couldntReadOneThoseFiles", ATTACHMENT_WORDS.fileUnreadable, undefined, { field: "files" });
     if (await overLimit(`open-proposal:part:ip:${ipBucket(clientIp(req))}`, PART_UPLOADS_HOURLY, 60 * 60_000)) return refuse(res, 429, "apply.tooManyTries", OPEN_WORDS.tooManyTries);
     const length = Number(req.headers["content-length"] ?? NaN);
     const largest = Math.max(FILE_MAX_BYTES, VOICE_NOTE_MAX_BYTES) + 64 * 1024;
@@ -654,8 +654,8 @@ export function register(app: Express, deps: Deps): void {
       res.setHeader("Connection", "close");
       return res.status(Number.isFinite(length) ? 413 : 411).json({ error: ATTACHMENT_WORDS.fileTooBig, field: "files" });
     }
-    if (!deps.proposalFileDir) return res.status(400).json({ error: ATTACHMENT_WORDS.fileUnreadable, field: "files" });
-    if (!(await takePlace(req, res, length))) return res.status(503).json({ error: ATTACHMENT_WORDS.uploadBusy });
+    if (!deps.proposalFileDir) return refuse(res, 400, "common.couldntReadOneThoseFiles", ATTACHMENT_WORDS.fileUnreadable, undefined, { field: "files" });
+    if (!(await takePlace(req, res, length))) return refuse(res, 503, "open.receivingLotUploadsRightNow", ATTACHMENT_WORDS.uploadBusy);
     liftRequestTimeout(req, uploadWindowMs(length));
     multer({
       storage: streamToDisk(incoming),
@@ -674,7 +674,7 @@ export function register(app: Express, deps: Deps): void {
       try {
         if (!(await door(body.link)).open) return void refuse(res, 403, "apply.closed", OPEN_WORDS.closed);
         const file = (req as Request & { file?: DiskFile }).file;
-        if (!isPartKind(kind) || !file) return void res.status(400).json({ error: field === "voice" ? VOICE_WORDS.wrongType : ATTACHMENT_WORDS.fileUnreadable, field });
+        if (!isPartKind(kind) || !file) return void (field === "voice" ? refuse(res, 400, "common.couldntReadOneRecordingsRecord", VOICE_WORDS.wrongType, undefined, { field }) : refuse(res, 400, "common.couldntReadOneThoseFiles", ATTACHMENT_WORDS.fileUnreadable, undefined, { field }));
         const one = [{ originalname: file.originalname, path: file.path, size: file.size }];
         const checked = kind === "files" ? await checkProposalFiles(one) : kind === "voice" ? await checkVoiceNotes(one) : await checkVoiceClips(one);
         if (!checked.ok) return void res.status(checked.error === ATTACHMENT_WORDS.fileTooBig || checked.error === VOICE_WORDS.tooBig ? 413 : 400).json({ error: checked.error, field });
@@ -700,7 +700,7 @@ export function register(app: Express, deps: Deps): void {
       return res.status(Number.isFinite(length) ? 413 : 411).json({ error: ATTACHMENT_WORDS.uploadTooBig, field: "files" });
     }
     // Held until the answer is sent (or the connection drops); the files it wrote go at the same moment.
-    if (!(await takePlace(req, res, length))) return res.status(503).json({ error: ATTACHMENT_WORDS.uploadBusy });
+    if (!(await takePlace(req, res, length))) return refuse(res, 503, "open.receivingLotUploadsRightNow", ATTACHMENT_WORDS.uploadBusy);
     // Its own time to arrive on a slow line, past Node's five minutes, for this post only (server/lib/uploadWindow.ts).
     liftRequestTimeout(req, uploadWindowMs(length));
     uploadFor(clipsMax)(req, res, (err: any) => {
@@ -708,7 +708,7 @@ export function register(app: Express, deps: Deps): void {
         const code = String(err?.code ?? "");
         if (err?.field === "clips" && code === "LIMIT_UNEXPECTED_FILE") return void res.status(400).json({ error: VOICE_WORDS.tooManyClips(clipsMax), field: "voice" });
         // A recording refused by the upload's own caps is named as the voice note's.
-        if (err?.field === "voice" || err?.field === "clips") return void res.status(code === "LIMIT_FILE_SIZE" ? 413 : 400).json({ error: code === "LIMIT_FILE_SIZE" ? VOICE_WORDS.tooBig : VOICE_WORDS.tooMany, field: "voice" });
+        if (err?.field === "voice" || err?.field === "clips") return void (code === "LIMIT_FILE_SIZE" ? refuse(res, code === "LIMIT_FILE_SIZE" ? 413 : 400, "common.oneRecordingTooLargeRecord", VOICE_WORDS.tooBig, undefined, { field: "voice" }) : refuse(res, code === "LIMIT_FILE_SIZE" ? 413 : 400, "common.sendUpRecordings", VOICE_WORDS.tooMany, undefined, { field: "voice" }));
         const error = code === "LIMIT_FILE_SIZE" ? ATTACHMENT_WORDS.fileTooBig : code === "LIMIT_FILE_COUNT" || code === "LIMIT_UNEXPECTED_FILE" ? ATTACHMENT_WORDS.tooManyFiles : ATTACHMENT_WORDS.fileUnreadable;
         return void res.status(code === "LIMIT_FILE_SIZE" ? 413 : 400).json({ error, field: "files" });
       }
@@ -738,7 +738,7 @@ export function register(app: Express, deps: Deps): void {
     const partIds = partIdsOf(body.parts);
     const named = partIds.files.length + partIds.voice.length + partIds.clips.length;
     const staged = named ? await resolveParts(incoming, partIds) : { files: [], voice: [], clips: [] };
-    if (!staged) return res.status(400).json({ error: ATTACHMENT_WORDS.uploadGone, field: partIds.files.length ? "files" : "voice" });
+    if (!staged) return refuse(res, 400, "open.somethingAttachedDidNotReach", ATTACHMENT_WORDS.uploadGone, undefined, { field: partIds.files.length ? "files" : "voice" });
     const files = [...sentFiles, ...staged.files];
     const voiceNotes = [...sentVoice, ...staged.voice];
     const clips = [...sentClips, ...staged.clips];
@@ -797,7 +797,7 @@ export function register(app: Express, deps: Deps): void {
       // A price ask goes up to 120% of the listed price at their commitment, and no higher (Rye, 15 Nov 2026).
       const ceiling = offeredRole && readsCeiling(offeredRole, priceReader) ? (offeredRole.payCeiling ?? null) : null;
       // A role with no listed price has no cap to read a figure against: an amount is refused, never kept unchecked.
-      if (!ceiling && ask?.kind === "amount") return res.status(400).json({ error: RANGE_WORDS.askNoPrice, field: field ?? "payAsk" });
+      if (!ceiling && ask?.kind === "amount") return refuse(res, 400, "open.roleListsNoPriceYet", RANGE_WORDS.askNoPrice, undefined, { field: field ?? "payAsk" });
       if (ceiling && ask?.kind === "amount") {
         if (askPeriod(ask) !== ceiling.per) return res.status(400).json({ error: askPeriodWrong(ceiling.per), field: field ?? "payAsk" });
         const at = typeof pct === "number" && pct > 0 ? pct : 100;
@@ -821,14 +821,14 @@ export function register(app: Express, deps: Deps): void {
     const paySplit = splits[0] ? { paySplit: splits[0] } : {};
     const rolesKept = several ? picked.map((r, i) => (splits[i] ? { ...r, paySplit: splits[i] as Kept } : r)) : picked;
     // The files, every one checked before any is kept (Rye, 10 Nov 2026).
-    if (files.length && !deps.proposalFileDir) return res.status(400).json({ error: ATTACHMENT_WORDS.fileUnreadable, field: "files" });
+    if (files.length && !deps.proposalFileDir) return refuse(res, 400, "common.couldntReadOneThoseFiles", ATTACHMENT_WORDS.fileUnreadable, undefined, { field: "files" });
     const checked = await checkProposalFiles(files);
     // A part over its own size is 413, as multer answers one over the post's own cap (the parts' caps differ, so multer's is the largest).
     if (!checked.ok) return res.status(checked.error === ATTACHMENT_WORDS.fileTooBig ? 413 : 400).json({ error: checked.error, field: "files" });
     // The voice note, only with the applicant's tick, every recording checked by its own bytes (Rye, 14 Nov 2026).
     const voice = parseSentVoice(body.voice, voiceNotes.length, clips.length, clipLimits());
     if (!voice.ok) return res.status(400).json({ error: voice.error, field: "voice" });
-    if ((voiceNotes.length || clips.length) && !deps.proposalFileDir) return res.status(400).json({ error: ATTACHMENT_WORDS.fileUnreadable, field: "voice" });
+    if ((voiceNotes.length || clips.length) && !deps.proposalFileDir) return refuse(res, 400, "common.couldntReadOneThoseFiles", ATTACHMENT_WORDS.fileUnreadable, undefined, { field: "voice" });
     const heardOk = await checkVoiceNotes(voiceNotes);
     if (!heardOk.ok) return res.status(heardOk.error === VOICE_WORDS.tooBig ? 413 : 400).json({ error: heardOk.error, field: "voice" });
     const clipsOk = await checkVoiceClips(clips);
@@ -848,8 +848,8 @@ export function register(app: Express, deps: Deps): void {
     if (body.membership !== undefined && body.membership !== null) {
       const asked = membershipOf(body.membership);
       const letter = deps.letterSource ? currentLetter(deps.letterSource()) : null;
-      if (!letter) return res.status(409).json({ error: LETTER_WORDS.unreadable, field: "membership" });
-      if (!asked || asked.letterVersion !== letter.version) return res.status(409).json({ error: LETTER_WORDS.changed, field: "membership", letter });
+      if (!letter) return refuse(res, 409, "open.letterCouldNotReadJust", LETTER_WORDS.unreadable, undefined, { field: "membership" });
+      if (!asked || asked.letterVersion !== letter.version) return refuse(res, 409, "open.letterChangedWhileReadingRead", LETTER_WORDS.changed, undefined, { field: "membership", letter });
       membership = asked;
     }
     // The language their emails come in: chosen once, here, by the rule in shared/applicantLanguage.ts.
@@ -1245,7 +1245,7 @@ confirmedAt: p.confirmedAt,
     if (sh === undefined && raw === undefined) return refuse(res, 400, "open.chooseOneServicesListed", "Choose one of the services listed.");
     if (raw !== undefined && !(TRANSCRIPTION_CHOICES as readonly string[]).includes(String(raw))) return refuse(res, 400, "open.chooseOneServicesListed", "Choose one of the services listed.");
     if (sh !== undefined) {
-      if (!sh || typeof sh !== "object") return res.status(400).json({ error: SELF_HOSTED_WORDS.notAddress });
+      if (!sh || typeof sh !== "object") return refuse(res, 400, "open.notWebAddressTypeServers", SELF_HOSTED_WORDS.notAddress);
       const wrote = await writeSelfHosted(getPool(), { url: sh.url, model: sh.model });
       if (!wrote.ok) return refuseWith(res, 400, wrote);
       // Never the address itself in the log: it can name the village's own hosting.

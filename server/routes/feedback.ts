@@ -443,7 +443,7 @@ export function register(app: Express, deps: Deps): void {
    */
   function refusedConnector(req: Request, res: Response): boolean {
     if (!cameThroughAnAgent(req)) return false;
-    res.status(403).json({ error: CONNECTOR_DESK_WORDS, reason: "connector" });
+    refuse(res, 403, "feedback.pressedPersonDeskOpenFire", CONNECTOR_DESK_WORDS, undefined, { reason: "connector" });
     return true;
   }
 
@@ -777,7 +777,7 @@ export function register(app: Express, deps: Deps): void {
        * setting any lane, or clearing one, on an unsorted report asks for a founder. Decided before any write.
        */
       if (judgeLane !== undefined && !row.judged && !(await actsAsFounder(pool, await authedUser(req)))) {
-        return res.status(403).json({ error: NOT_SORTED_LANE_WORDS, reason: "not_sorted" });
+        return refuse(res, 403, "feedback.oneNotBeenSortedYet", NOT_SORTED_LANE_WORDS, undefined, { reason: "not_sorted" });
       }
       /*
        * A RED LANE IS LOWERED ONLY BY A FOUNDER (Rye, 4 Dec 2026: "yes to your suggestions"). Otherwise any admin could

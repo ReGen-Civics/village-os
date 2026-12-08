@@ -50,7 +50,7 @@ export function register(app: Express, deps: Deps): void {
   /** A signed-in person, never the connector or an agent's account. Null when refused (the answer is sent). */
   async function person(req: Request, res: Response): Promise<{ id: string; name: string | null; role: string | null } | null> {
     if (cameThroughAnAgent(req)) {
-      res.status(403).json({ error: "Thanks are pressed by a person. Open the Store in your own browser and press it there.", reason: "connector" });
+      refuse(res, 403, "fix.thanksPressedPersonOpenStore", "Thanks are pressed by a person. Open the Store in your own browser and press it there.", undefined, { reason: "connector" });
       return null;
     }
     const user = await authedUser(req);
@@ -59,7 +59,7 @@ export function register(app: Express, deps: Deps): void {
       return null;
     }
     if (await isAgentAccount(getPool(), String(user.id))) {
-      res.status(403).json({ error: "An agent's account never sends or decides thanks. Sign in as yourself to do it.", reason: "agent_account" });
+      refuse(res, 403, "fix.agentsAccountNeverSendsDecides", "An agent's account never sends or decides thanks. Sign in as yourself to do it.", undefined, { reason: "agent_account" });
       return null;
     }
     return { id: String(user.id), name: user.name ? String(user.name) : null, role: user.role ? String(user.role) : null };
@@ -154,7 +154,7 @@ export function register(app: Express, deps: Deps): void {
     const me = await person(req, res);
     if (!me) return;
     if (me.role !== "founder" || !(await actsAsFounder(getPool(), { id: me.id, role: me.role }))) {
-      return res.status(403).json({ error: "Only a founder confirms that a fix works when nobody who reported it has answered.", reason: "not_founder" });
+      return refuse(res, 403, "fix.onlyFounderConfirmsFixWorks", "Only a founder confirms that a fix works when nobody who reported it has answered.", undefined, { reason: "not_founder" });
     }
     const rootId = idOf(req.body?.rootId);
     if (!rootId) return refuse(res, 400, "fix.pressConfirmWorksBesideFix", "Press Confirm it works beside the fix you mean.");

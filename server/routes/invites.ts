@@ -43,7 +43,7 @@ import {
 import { whileSessionHolds } from "../lib/sessionHold";
 import { memberFirstName } from "../../shared/memberFirstName";
 import { createInviteOn, invitesBy, openInviteCount, revokeInvite } from "../repos/memberInvites";
-import { refuse } from "../lib/refuse";
+import { refusalWords, refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "getPool" | "members" | "guardCapability" | "mayAct" | "overLimit" | "clientIp"> & {
   invites: InviteDoor;
@@ -88,7 +88,7 @@ export async function makeInvite(pool: Pool, inviterUserId: string, sessionVersi
     return "made" as const;
   });
   if (!held.ok) return { ok: false, status: 401, error: "auth_required" };
-  if (held.value === "at_the_cap") return { ok: false, status: 409, error: AT_THE_CAP };
+  if (held.value === "at_the_cap") return { ok: false, status: 409, ...refusalWords("invite.invitationsNobodyUsedYetWithdraw", AT_THE_CAP) };
   return { ok: true, id, token };
 }
 
@@ -98,7 +98,7 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/invites", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
-    if (!(await guardCapability(req, res, "member.vouch", { status: 403, body: { error: NOT_YET } }))) {
+    if (!(await guardCapability(req, res, "member.vouch", { status: 403, body: { ...refusalWords("invite.invitingSomebodyOpensContributorOnce", NOT_YET) } }))) {
       return;
     }
     const made = await makeInvite(getPool(), String(user.id), Number(user.tokenVersion ?? 0));

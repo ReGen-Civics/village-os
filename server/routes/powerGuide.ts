@@ -107,7 +107,7 @@ export function register(app: Express, deps: PowerGuideDeps): void {
     const state = guideStateFor(me, me.prefs?.guide, deps.villageGuideName());
     const sera = state.answering === "saberra" ? seraGuideAsk() : null;
     const answering = state.options.find((o) => o.id === (sera ? "saberra" : "village"));
-    if (!answering || (!sera && !answering.available)) return res.status(503).json({ error: GONE });
+    if (!answering || (!sera && !answering.available)) return refuse(res, 503, "power.guideCantAnswerRightNow", GONE);
 
     const [progression, org] = await Promise.all([loopback(req, deps, "/api/game/progression"), loopback(req, deps, "/api/org")]);
     const rows = catalogueRows(progression);
@@ -124,7 +124,7 @@ export function register(app: Express, deps: PowerGuideDeps): void {
       sera,
     });
     await deps.noteAssistantUsage("powerHelp", DEFAULT_ASSISTANT_MODEL, call, uid);
-    if (!call.ok) return res.status(call.status).json({ error: call.status === 503 ? GONE : "The guide could not answer just now. Try again in a moment." });
+    if (!call.ok) return call.status === 503 ? refuse(res, call.status, "power.guideCantAnswerRightNow", GONE) : refuse(res, call.status, "common.guideCouldNotAnswerJust", "The guide could not answer just now. Try again in a moment.");
 
     // The words through the engine's own reader (it salvages a reply from a cut-off answer); the two lists from the
     // JSON when it parses, and nothing named when it does not.

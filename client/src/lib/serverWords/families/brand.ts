@@ -21,6 +21,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "brand.namedPdfItsContentsNot": msg({ message: "\"{originalName}\" is named as a PDF, and its contents are not a PDF, so it was not stored.", context: "server message: brand uploads" }),
   "brand.notRecognisableFontFileUpload": msg({ message: "Not a recognisable font file. Upload a .woff2 (best), .woff, .ttf or .otf.", context: "server message: brand" }),
   "brand.notSoundFileSitePlay": msg({ message: "Not a sound file this site can play. Upload an OGG (best) or an MP3.", context: "server message: brand sounds" }),
+  "brand.soundShortOneShotKeep": msg({ message: "A sound is a short one-shot. Keep it under {value} KB.", context: "server message: brand sounds" }),
   "brand.thereNoSuchMoment": msg({ message: "There is no such moment.", context: "server message: brand sounds" }),
   "brand.volumeNumber": msg({ message: "The volume is a number from 0 to 1.", context: "server message: brand sounds" }),
 };

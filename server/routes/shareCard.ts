@@ -15,6 +15,7 @@
 import type { Express, Request } from "express";
 import type { LimitState } from "../repos/rateHits";
 import { cachedShareCard, makeShareCard, shareCardSource } from "../lib/shareCard";
+import { refuse } from "../lib/refuse";
 
 export interface ShareCardDeps {
   uploadsDir: string;
@@ -42,7 +43,7 @@ export function register(app: Express, deps: ShareCardDeps): void {
     const page = asked.startsWith("/") && !asked.startsWith("//") && asked.length <= 200 ? asked : undefined;
     const source = shareCardSource(deps.picture(page), deps.origin(req), deps.uploadsDir);
     if (!source) {
-      return res.status(404).set("Cache-Control", "no-store").json({ error: "This village has no share picture on its own uploads." });
+      return refuse(res.set("Cache-Control", "no-store"), 404, "share.villageNoSharePictureIts", "This village has no share picture on its own uploads.");
     }
     res.set("Cache-Control", `public, max-age=${MAX_AGE}`);
     res.set("ETag", `"${source.version}"`);
@@ -58,11 +59,11 @@ export function register(app: Express, deps: ShareCardDeps): void {
        */
       const guard = await deps.limitState(`share-card:${deps.clientIp(req)}`, 60, 60 * 60 * 1000);
       if (guard === "over") {
-        return res.status(429).set("Cache-Control", "no-store").set("Retry-After", "600").json({ error: "Too many share card requests. Try again shortly." });
+        return refuse(res.set("Cache-Control", "no-store").set("Retry-After", "600"), 429, "share.tooManyShareCardRequests", "Too many share card requests. Try again shortly.");
       }
       if (guard === "unavailable") {
         console.error(`[share-card] refusing to render: the abuse guard could not check ${deps.clientIp(req)}`);
-        return res.status(503).set("Cache-Control", "no-store").set("Retry-After", "600").json({ error: "The share card could not be made just now. Try again shortly." });
+        return refuse(res.set("Cache-Control", "no-store").set("Retry-After", "600"), 503, "share.shareCardCouldNotMade", "The share card could not be made just now. Try again shortly.");
       }
       try {
         card = await makeShareCard(source);

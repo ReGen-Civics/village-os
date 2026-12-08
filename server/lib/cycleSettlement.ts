@@ -57,6 +57,7 @@ import { cyclePoolProblem } from "./cyclePool";
 import { GRATITUDE_ONLY_SENT } from "../../shared/workValue";
 import { numberVar, stringVar } from "./variables";
 import { badgeNoticeTitle } from "../../shared/doorsOpened";
+import { refusalWords } from "./refuse";
 
 /** What the settlement needs that only server/index.ts can hand it. */
 export interface SettlementDeps {
@@ -190,7 +191,7 @@ export async function payFrozenCycle(
   // 2026-10-23: Gratitude is only sent member to member).
   for (const d of persisted) {
     if (((d as any).poolToken ?? pool.token) === "gratitude" && Number(d.credited ?? 0) > 0) {
-      return { ok: false, error: `This moon's split was frozen in Gratitude. ${GRATITUDE_ONLY_SENT}` };
+      return { ok: false, ...refusalWords("cycle.moonsSplitFrozenGratitude", "This moon's split was frozen in Gratitude. {GRATITUDE_ONLY_SENT}", { GRATITUDE_ONLY_SENT }) };
     }
   }
   let credited = 0;

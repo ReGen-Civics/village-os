@@ -231,7 +231,7 @@ export async function recordIntake(pool: Pool, input: IntakeInput): Promise<Inta
   const appraisal = Math.floor(Number(input.appraisal));
   if (!(appraisal > 0)) return { ok: false, ...refusalWords("library.appraisalCreditsRequired", "An appraisal in credits is required") };
   // No intake is recorded in the name of a member who has left, so no credit is awarded to them (round 4, finding 3).
-  if (await departedById(pool, input.donorUserId)) return { ok: false, error: DEPARTED_RECIPIENT };
+  if (await departedById(pool, input.donorUserId)) return { ok: false, ...refusalWords("common.memberLeftVillageNothingSent", DEPARTED_RECIPIENT) };
   const pct = Math.max(0, Math.min(100, numberVar("library.intake_award_pct")));
   const award = Math.floor((appraisal * pct) / 100);
   const cap = numberVar("library.intake_member_cycle_cap");

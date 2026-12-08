@@ -221,9 +221,9 @@ export function register(app: Express, deps: Deps): void {
       if (missing.length) parts.push(`left out ${missing.join(", ")}`);
       if (unknown.length) parts.push(`named ${unknown.join(", ")}, which this village has no class for`);
       if (repeated.length) parts.push(`listed ${repeated.join(", ")} twice`);
-      return res.status(400).json({
-        error: `The order has to name every class exactly once. This one ${parts.join("; ")}.`,
-      });
+      return refuse(res,
+        400,
+        "archetype.orderNameEveryClassExactly", "The order has to name every class exactly once. This one {parts}.", { parts: parts.join("; ") });
     }
 
     await reorderArchetypes(getPool(), villageId(), keys);

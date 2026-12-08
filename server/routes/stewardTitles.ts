@@ -28,6 +28,7 @@ import { founderPowerStands } from "../lib/gameStart";
 import { STEWARD_ROLE_ID } from "../lib/stewardship";
 import { STEWARD_TITLE_WORDS, makeSteward, stewardScopeAllowed, stewardsByTitle } from "../lib/stewardTitle";
 import { isAgentAccount } from "../repos/agentAccounts";
+import { refuse } from "../lib/refuse";
 
 /** The path, for callers and tests; the registrations below spell it out, because the route readers read literals. */
 export const STEWARDS_PATH = "/api/governance/stewards";
@@ -60,18 +61,18 @@ export function register(app: Express, deps: Deps): void {
     const user = await deps.authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const actorId = String(user.id);
-    if (await deps.overLimit(`steward-title:${actorId}`, 10, 10 * 60 * 1000)) return res.status(429).json({ error: STEWARD_DOOR_WORDS.tooMany });
+    if (await deps.overLimit(`steward-title:${actorId}`, 10, 10 * 60 * 1000)) return refuse(res, 429, "steward.lotStewardsOnceWaitFew", STEWARD_DOOR_WORDS.tooMany);
     const pool = deps.getPool();
     // Who may act first, so somebody who may not learns nothing about the rest of the request.
     if (!(await founderPowerStands(pool))) {
-      return res.status(409).json({ error: STEWARD_DOOR_WORDS.afterStart, ballots: ["role_seat"], roleId: STEWARD_ROLE_ID });
+      return refuse(res, 409, "steward.sinceGameStartedNewSteward", STEWARD_DOOR_WORDS.afterStart, undefined, { ballots: ["role_seat"], roleId: STEWARD_ROLE_ID });
     }
-    if (user.role !== "founder" || (await isAgentAccount(pool, actorId))) return res.status(403).json({ error: STEWARD_DOOR_WORDS.notFounder });
+    if (user.role !== "founder" || (await isAgentAccount(pool, actorId))) return refuse(res, 403, "steward.beforeGameStartsFounderMakes", STEWARD_DOOR_WORDS.notFounder);
     const userId = String(req.body?.userId ?? "");
     const person = userId ? await deps.members.byId(userId) : null;
-    if (!person) return res.status(404).json({ error: STEWARD_DOOR_WORDS.noSuchPerson });
-    if (isExampleUser(person)) return res.status(409).json({ error: STEWARD_DOOR_WORDS.example });
-    if (req.body?.confirm !== true) return res.status(400).json({ error: STEWARD_DOOR_WORDS.unconfirmed });
+    if (!person) return refuse(res, 404, "steward.thereNobodyHereId", STEWARD_DOOR_WORDS.noSuchPerson);
+    if (isExampleUser(person)) return refuse(res, 409, "steward.standingExampleCannotMadeSteward", STEWARD_DOOR_WORDS.example);
+    if (req.body?.confirm !== true) return refuse(res, 400, "steward.confirmThenPersonHoldsEvery", STEWARD_DOOR_WORDS.unconfirmed);
     const made = await makeSteward(pool, {
       userId,
       capabilities: req.body?.capabilities,

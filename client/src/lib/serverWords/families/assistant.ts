@@ -13,8 +13,11 @@ export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
   "assistant.askFullerQuestion": msg({ message: "Ask a fuller question", context: "server message: assistant" }),
+  "assistant.assistantCannotCheckItsDaily": msg({ message: "The assistant cannot check its daily budget right now. Try again shortly.", context: "server message: assistant day cap" }),
+  "assistant.assistantsDailyBudgetSpentTry": msg({ message: "The assistant's daily budget is spent. Try tomorrow", context: "server message: assistant day cap" }),
   "assistant.conciergeOff": msg({ message: "The concierge is off", context: "server message: assistant" }),
   "assistant.conversationTooLong": msg({ message: "conversation too long", context: "server message: assistant" }),
+  "assistant.guideCannotCheckItsLimits": msg({ message: "The guide cannot check its limits right now. Try again shortly.", context: "server message: assistant" }),
   "assistant.lastMessageMustUser": msg({ message: "last message must be from the user", context: "server message: assistant" }),
   "assistant.messagesRequired": msg({ message: "messages required", context: "server message: assistant" }),
   "assistant.rolesPeopleAskHerPrioritize": msg({ message: "That is {roleCount} roles for {memberCount} people. Ask her to prioritize, or send overrideBatchCap to accept the batch anyway.", context: "server message: assistant" }),

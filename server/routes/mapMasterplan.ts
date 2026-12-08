@@ -95,11 +95,11 @@ export function register(app: Express, deps: Deps): void {
     upload.single("file")(req, res, async (err: any) => {
       if (err) {
         const tooBig = err?.code === "LIMIT_FILE_SIZE";
-        return res.status(tooBig ? 413 : 400).json({
-          error: tooBig
-            ? `That file is over ${Math.round(MASTERPLAN_MAX_BYTES / 1024 / 1024)} MB. Export the plan at a smaller size and upload it again.`
-            : "That upload could not be read. Try the file again.",
-        });
+        return tooBig
+          ? refuse(res, tooBig ? 413 : 400, "map.fileOverMbExportPlan", "That file is over {value} MB. Export the plan at a smaller size and upload it again.", { value: Math.round(MASTERPLAN_MAX_BYTES / 1024 / 1024) })
+          : refuse(res,
+          tooBig ? 413 : 400,
+          "map.uploadCouldNotReadTry", "That upload could not be read. Try the file again.");
       }
       const file = req.file;
       if (!file) return refuse(res, 400, "map.chooseMasterplanFileUpload", "Choose the masterplan file to upload.");
@@ -123,11 +123,11 @@ export function register(app: Express, deps: Deps): void {
         // The picture half needs sharp; a server without it cannot strip a
         // photograph, and storing one unstripped is the harm this door closes.
         console.error("[MASTERPLAN] could not read the plan", e);
-        return res.status(kind === "image" ? 503 : 400).json({
-          error: kind === "image"
-            ? "Pictures cannot be processed on this server right now, so the plan was not kept. A PDF of the plan works."
-            : `"${originalName}" could not be read, so it was not kept.`,
-        });
+        return kind === "image"
+          ? refuse(res, kind === "image" ? 503 : 400, "map.picturesCannotProcessedServerRight", "Pictures cannot be processed on this server right now, so the plan was not kept. A PDF of the plan works.")
+          : refuse(res,
+          kind === "image" ? 503 : 400,
+          "map.couldNotReadNotKept", "\"{originalName}\" could not be read, so it was not kept.", { originalName });
       }
 
       let width: number | null = null;

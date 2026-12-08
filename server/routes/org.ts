@@ -385,7 +385,7 @@ export function register(app: Express, deps: Deps): void {
     // A person's press, never an agent's (server/lib/publishIsAPerson.ts).
     const refused = await publishRefusal(req, getPool(), actor?.id != null ? String(actor.id) : null);
     if (refused) return res.status(refused.status).json(refused.body);
-    if (await openDraftBallot(getPool(), req.params.id)) return res.status(409).json({ error: BALLOT_OPEN_REFUSAL });
+    if (await openDraftBallot(getPool(), req.params.id)) return refuse(res, 409, "org.villageVotingDraftCannotChangedPublished", BALLOT_OPEN_REFUSAL);
     if ((await launchedByVote(getPool())) && !(await holderMayPublish(req, res, { authedUser, guardCapability, capabilityCtx, liveHoldersOf }))) return;
     const r = await publishOrgDraft({ pool: getPool(), reloadCircles: async () => { await circlesRepo.load(); }, notify, seasonState }, req.params.id, actor?.id ?? null, actor?.id ?? null, expectedChangesOf(req.body));
     if (!r.ok) return res.status(409).json({ error: r.error });
@@ -974,8 +974,8 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     // Who may set pay first, before anything about the role is read (Q29, `payDoorPasses` above).
     if (!(await payDoorPasses(req, res))) return;
-    if (carriesHandoverWords(req.body)) return res.status(400).json({ error: HANDOVER_WORDS_REFUSAL });
-    if (carriesCcosWords(req.body)) return res.status(400).json({ error: CCOS_WORDS_REFUSAL });
+    if (carriesHandoverWords(req.body)) return refuse(res, 400, "org.bringMeNotMineHold", HANDOVER_WORDS_REFUSAL);
+    if (carriesCcosWords(req.body)) return refuse(res, 400, "org.theseRoleWordsChangeConsent", CCOS_WORDS_REFUSAL);
     if (!(await paramsAreFine(req.body, res))) return;
     const valued = await checkedRoleValue(req.body ?? {}, res);
     if (!valued) return;
@@ -1073,8 +1073,8 @@ export function register(app: Express, deps: Deps): void {
     if (!(await isAdmin(req))) return res.status(401).json({ error: "auth_required" });
     // Who may set pay first, before anything about the role is read (Q29, `payDoorPasses` above).
     if (!(await payDoorPasses(req, res))) return;
-    if (carriesHandoverWords(req.body)) return res.status(400).json({ error: HANDOVER_WORDS_REFUSAL });
-    if (carriesCcosWords(req.body)) return res.status(400).json({ error: CCOS_WORDS_REFUSAL });
+    if (carriesHandoverWords(req.body)) return refuse(res, 400, "org.bringMeNotMineHold", HANDOVER_WORDS_REFUSAL);
+    if (carriesCcosWords(req.body)) return refuse(res, 400, "org.theseRoleWordsChangeConsent", CCOS_WORDS_REFUSAL);
     if (!(await paramsAreFine(req.body, res))) return;
     const role = (await listOrgRoles(getPool())).find((r) => r.id === req.params.id);
     if (!role) return refuse(res, 404, "common.roleNotFound", "Role not found");

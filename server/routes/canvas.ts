@@ -79,7 +79,7 @@ import { memberAnswersFrom } from "../../shared/canvasPublicLines";
 import { briefAll } from "../lib/villageBrain";
 import { isAdmitted } from "../lib/admission";
 import { GAME_CONFIG } from "../../shared/gameConfig";
-import { refuse } from "../lib/refuse";
+import { refusalWords, refuse } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -129,7 +129,7 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/canvas", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
-    if (!(await mayReadCanvas(deps, req, user))) return res.status(403).json({ error: CANVAS_MEMBERS_ONLY });
+    if (!(await mayReadCanvas(deps, req, user))) return refuse(res, 403, "common.canvasItsSeasonVillagesMembers", CANVAS_MEMBERS_ONLY);
     const rows = await allCanvasReadings(getPool());
     const answers = memberAnswersFrom(await briefAll(getPool(), "member"));
     const mayRecord = capabilityDecision("story.tell", await capabilityCtx(user)).allowed;
@@ -147,7 +147,7 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/canvas/readings", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
-    if (!(await guardCapability(req, res, "story.tell", { status: 403, body: { error: CANVAS_PEN_REFUSAL } }))) return;
+    if (!(await guardCapability(req, res, "story.tell", { status: 403, body: { ...refusalWords("canvas.recordingCanvasReadingWhoeverHolds", CANVAS_PEN_REFUSAL) } }))) return;
     const parsed = parseCanvasReading(req.body);
     if (!parsed.ok) return res.status(400).json({ error: parsed.error });
     const id = await recordCanvasReading(getPool(), { ...parsed.reading, recordedBy: String(user.id) });

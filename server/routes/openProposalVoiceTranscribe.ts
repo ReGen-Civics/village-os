@@ -69,6 +69,7 @@ import { liftRequestTimeout } from "../lib/uploadWindow";
 import { cameThroughAnAgent } from "../lib/adminUncapped";
 import { voiceSmokeStubFor, voiceSmokeTranscribe } from "../lib/voiceSmokeStub";
 import { errorCodeOf, transcribeTake, triedField, type ReadyProvider, type TranscribeInput, type TranscribeResult } from "../lib/voiceTranscription";
+import { refuse } from "../lib/refuse";
 
 const HOUR_MS = 60 * 60 * 1000;
 /** The multipart wrapping around one take: its headers and the three small fields. */
@@ -202,14 +203,14 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
   /** The take, streamed to disk behind the busy and size checks. */
   const receive = async (req: Request, res: Response, next: NextFunction) => {
       res.setHeader("Cache-Control", "no-store");
-      if (!(await onFor(req))) return void res.status(404).json({ error: TRANSCRIBE_WORDS.off, on: false });
+      if (!(await onFor(req))) return void refuse(res, 404, "open.writingRecordingsDownIsntSwitched", TRANSCRIBE_WORDS.off, undefined, { on: false });
       const length = Number(req.headers["content-length"]);
       if (!Number.isFinite(length) || length > VOICE_NOTE_MAX_BYTES + ENVELOPE_BYTES) {
         return void res.status(Number.isFinite(length) ? 413 : 411).json({ error: VOICE_WORDS.tooBig });
       }
       if (reading >= VOICE_TRANSCRIBE_AT_ONCE) {
         notWritten(`why=busy reading=${reading} max=${VOICE_TRANSCRIBE_AT_ONCE}`);
-        return void res.status(503).json({ error: TRANSCRIBE_WORDS.busy });
+        return void refuse(res, 503, "open.fewRecordingsBeingWrittenDown", TRANSCRIBE_WORDS.busy);
       }
       reading += 1;
       let released = false;
@@ -224,7 +225,7 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
       // One take may take longer than Node's five minutes to arrive on a slow line: this request alone gets its own window.
       liftRequestTimeout(req, uploadWindowMs(length));
       upload(req, res, (err: any) => {
-        if (err) return void res.status(err?.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({ error: err?.code === "LIMIT_FILE_SIZE" ? VOICE_WORDS.tooBig : VOICE_WORDS.wrongType });
+        if (err) return void (err?.code === "LIMIT_FILE_SIZE" ? refuse(res, err?.code === "LIMIT_FILE_SIZE" ? 413 : 400, "common.oneRecordingTooLargeRecord", VOICE_WORDS.tooBig) : refuse(res, err?.code === "LIMIT_FILE_SIZE" ? 413 : 400, "common.couldntReadOneRecordingsRecord", VOICE_WORDS.wrongType));
         next();
       });
   };
@@ -256,9 +257,9 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
   };
   const personOnly = async (req: Request, res: Response, next: NextFunction) => {
     res.setHeader("Cache-Control", "no-store");
-    if (!(await personOf(req))) return void res.status(401).json({ error: TRANSCRIBE_WORDS.signIn });
+    if (!(await personOf(req))) return void refuse(res, 401, "open.signWordsWrittenDown", TRANSCRIBE_WORDS.signIn);
     // Turned off for members (a count of 0): said before the take is read.
-    if (!dictateOpen()) return void res.status(404).json({ error: TRANSCRIBE_WORDS.off, on: false });
+    if (!dictateOpen()) return void refuse(res, 404, "open.writingRecordingsDownIsntSwitched", TRANSCRIBE_WORDS.off, undefined, { on: false });
     next();
   };
 
@@ -268,13 +269,13 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
       try {
         const body = (req.body ?? {}) as Record<string, unknown>;
         const person = mode === "person" ? await personOf(req) : null;
-        if (mode === "person" && !person) return res.status(401).json({ error: TRANSCRIBE_WORDS.signIn });
-        if (mode === "application" && !(await deps.door(body.link)).open) return res.status(403).json({ error: TRANSCRIBE_WORDS.closed });
+        if (mode === "person" && !person) return refuse(res, 401, "open.signWordsWrittenDown", TRANSCRIBE_WORDS.signIn);
+        if (mode === "application" && !(await deps.door(body.link)).open) return refuse(res, 403, "open.applicationsClosedJustNowRecordings", TRANSCRIBE_WORDS.closed);
         const file = (req as Request & { file?: DiskFile }).file;
         const kind = file?.size ? voiceNoteKind(new Uint8Array(await headOf({ originalname: file.originalname, path: file.path, size: file.size }, 16))) : null;
-        if (!file || !kind) return res.status(400).json({ error: VOICE_WORDS.wrongType });
+        if (!file || !kind) return refuse(res, 400, "common.couldntReadOneRecordingsRecord", VOICE_WORDS.wrongType);
         const seconds = Number(body.seconds);
-        if (!Number.isFinite(seconds) || seconds <= 0 || seconds > VOICE_TRANSCRIBE_MAX_SECONDS) return res.status(400).json({ error: TRANSCRIBE_WORDS.tooLong });
+        if (!Number.isFinite(seconds) || seconds <= 0 || seconds > VOICE_TRANSCRIBE_MAX_SECONDS) return refuse(res, 400, "open.onlyTakesUpMinutesWritten", TRANSCRIBE_WORDS.tooLong);
 
         const bucket = deps.ipBucket(deps.clientIp(req));
         const me = person ? { id: person } : deps.authedUser ? await deps.authedUser(req).catch(() => null) : null;
@@ -311,12 +312,12 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
           const got = await deps.limitState(key, max, windowMs);
           if (got === "unavailable") {
             notWritten(`${said} why=limiter-unavailable cap=${cap}`);
-            return res.status(503).json({ error: TRANSCRIBE_WORDS.unavailable });
+            return refuse(res, 503, "open.couldntWriteRecordingDownJust", TRANSCRIBE_WORDS.unavailable);
           }
           if (got === "over") {
             const count = deps.countHits ? await deps.countHits(key, windowMs).catch(() => null) : null;
             notWritten(`${said} why=cap-over cap=${cap} count=${count ?? "unknown"} max=${max} status=${status}`);
-            return res.status(status).json({ error: status === 429 ? (mode === "person" ? TRANSCRIBE_WORDS.tooManyPerson : TRANSCRIBE_WORDS.tooMany) : TRANSCRIBE_WORDS.unavailable });
+            return status === 429 ? (mode === "person" ? refuse(res, status, "open.youveHadLotRecordingsWritten", TRANSCRIBE_WORDS.tooManyPerson) : refuse(res, status, "open.thatsLotRecordingsWrittenDown", TRANSCRIBE_WORDS.tooMany)) : refuse(res, status, "open.couldntWriteRecordingDownJust", TRANSCRIBE_WORDS.unavailable);
           }
         }
 
@@ -333,7 +334,7 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
         const input = { path: file.path, kind, lang, signal: stop.signal };
         const got = smoke.forRequest(req) ? await smoke.transcribe(input) : await transcribe(input);
         if (!got.ok && got.reason === "cancelled") return res.status(499).end();
-        if (!got.ok && got.reason === "off") return res.status(404).json({ error: TRANSCRIBE_WORDS.off });
+        if (!got.ok && got.reason === "off") return refuse(res, 404, "open.writingRecordingsDownIsntSwitched", TRANSCRIBE_WORDS.off);
         if (!got.ok) {
           notWritten(`${said} why=provider reason=${got.reason} tried=${triedField(got.tried)}`);
           return res.status(503).json({ error: TRANSCRIBE_WORDS.unavailable, ...withTake });
@@ -348,7 +349,7 @@ export function registerVoiceTranscribe(app: Express, deps: VoiceTranscribeDeps)
         return res.json({ text: got.text, ...withTake });
       } catch (e) {
         notWritten(`${said} why=error error=${errorCodeOf(e)}`);
-        return res.status(503).json({ error: TRANSCRIBE_WORDS.unavailable });
+        return refuse(res, 503, "open.couldntWriteRecordingDownJust", TRANSCRIBE_WORDS.unavailable);
       }
   };
 

@@ -252,8 +252,8 @@ export type SeatOutcome =
 
 const seatRefusal = (reason: string, message?: string): SeatOutcome => {
   if (reason === "unpaid") return { kind: "refused", status: 409, error: message ?? "This one has a seat price. Create an account to come." };
-  if (reason === "not_found") return { kind: "refused", status: 404, error: GUEST_REFUSAL_WORDS.not_found };
-  return { kind: "refused", status: 409, error: GUEST_REFUSAL_WORDS.not_open };
+  if (reason === "not_found") return { kind: "refused", status: 404, ...refusalWords("comms.gatheringIsntCalendarPickAnother", GUEST_REFUSAL_WORDS.not_found) };
+  return { kind: "refused", status: 409, ...refusalWords("comms.gatheringIsntTakingAnswersPick", GUEST_REFUSAL_WORDS.not_open) };
 };
 
 /**
@@ -387,7 +387,7 @@ export function guestConfirmAction(deps: GuestDeps): ActionHandler {
       }
       if (body.choice !== "confirm") return { ok: false, status: 400, ...refusalWords("comms.pressConfirmMyPlace", "Press Confirm my place.") };
 
-      if (!found.request.live) return { ok: false, status: 410, error: EXPIRED };
+      if (!found.request.live) return { ok: false, status: 410, ...refusalWords("comms.linkExpiredAskAgainCalendar", EXPIRED) };
       const door = await guestDoorFacts(deps, eventId, occ);
       if (door.refusal) return { ok: false, status: door.refusal === "not_found" ? 404 : 409, error: GUEST_REFUSAL_WORDS[door.refusal] };
       if (who.member && !(await deps.memberMayRsvp(who.key))) {
@@ -397,7 +397,7 @@ export function guestConfirmAction(deps: GuestDeps): ActionHandler {
       // a second too late changes nothing.
       if (found.request.status === "pending" && !(await confirmGuestRequest(pool, found.request.id))) {
         const again = await guestRequestByTokenHash(pool, hashToken(String(payload.k)));
-        if (!again || again.status === "pending") return { ok: false, status: 410, error: EXPIRED };
+        if (!again || again.status === "pending") return { ok: false, status: 410, ...refusalWords("comms.linkExpiredAskAgainCalendar", EXPIRED) };
       }
       const seat = await takeSeatOrQueue(pool, eventId, who.key, occ);
       if (seat.kind === "refused") return { ok: false, status: seat.status, error: seat.error };

@@ -410,7 +410,7 @@ export async function rotateSigningKey(
   if (!key) {
     return {
       ok: false,
-      error: `A new signing key is sealed under ${VILLAGE_SECRETS_ENV}, and this deployment has no usable one. ${villageSecretsKeyProblem(env)}`,
+      ...refusalWords("village.newSigningKeySealedUnder", "A new signing key is sealed under {VILLAGE_SECRETS_ENV}, and this deployment has no usable one. {villageSecretsKeyProblem}", { VILLAGE_SECRETS_ENV, villageSecretsKeyProblem: villageSecretsKeyProblem(env) }),
     };
   }
   const previousKid = cachedAtRest === "absent" ? null : (cachedKey?.kid ?? null);

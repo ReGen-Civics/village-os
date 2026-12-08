@@ -327,12 +327,12 @@ export async function answerAsk(
 ): Promise<AnswerOutcome> {
   const parsed = parseConsentAnswer(body);
   const ask = await store.readAsk(deps.pool, proposalId, userId);
-  if (!ask) return { ok: false, status: 404, error: CONSENT_WORDS.notAsked };
-  if (standing === "withdrawn") return { ok: false, status: 409, error: CONSENT_WORDS.withdrawn };
-  if (standing === "decided") return { ok: false, status: 409, error: CONSENT_WORDS.decided };
+  if (!ask) return { ok: false, status: 404, ...refusalWords("role.proposalDidNotAskCircles", CONSENT_WORDS.notAsked) };
+  if (standing === "withdrawn") return { ok: false, status: 409, ...refusalWords("role.proposalWithdrawnAnswersClosed", CONSENT_WORDS.withdrawn) };
+  if (standing === "decided") return { ok: false, status: 409, ...refusalWords("role.proposalBeenDecidedAnswersClosed", CONSENT_WORDS.decided) };
   if (!parsed.ok) return { ok: false, status: 400, error: parsed.error, field: parsed.field };
-  if (ask.answer) return { ok: false, status: 409, error: CONSENT_WORDS.answered };
-  if (deps.now.getTime() >= ask.closesAt.getTime()) return { ok: false, status: 409, error: CONSENT_WORDS.windowClosed };
+  if (ask.answer) return { ok: false, status: 409, ...refusalWords("role.answeredAlready", CONSENT_WORDS.answered) };
+  if (deps.now.getTime() >= ask.closesAt.getTime()) return { ok: false, status: 409, ...refusalWords("role.circlesBusinessDaysPassedAnswers", CONSENT_WORDS.windowClosed) };
 
   const objecting = parsed.answer === "object";
   const authorNo = objecting && deps.sessionsOn ? await ensureMemberNo(deps.pool, userId, deps.now) : 0;
@@ -361,7 +361,7 @@ export async function answerAsk(
     if (e?.code === "RP_ANSWERED") return null;
     throw e;
   });
-  if (!out) return { ok: false, status: 409, error: CONSENT_WORDS.answered };
+  if (!out) return { ok: false, status: 409, ...refusalWords("role.answeredAlready", CONSENT_WORDS.answered) };
   return {
     ok: true,
     answer: parsed.answer,

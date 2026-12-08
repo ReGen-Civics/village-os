@@ -39,12 +39,12 @@ export type PrivacyCall = { ok: true; value: unknown } | { ok: false; error: str
 
 export async function callPrivacyTool(tool: string, args: Record<string, unknown>): Promise<PrivacyCall> {
   const client = privacyClient();
-  if (!client) return { ok: false, needsFullScope: true, error: NEEDS_FULL_SCOPE };
+  if (!client) return { ok: false, needsFullScope: true, ...refusalWords("saberra.needsFullScopeConnectionSera", NEEDS_FULL_SCOPE) };
   const session = await openSession(client);
   if (!session) return { ok: false, ...refusalWords("saberra.seraDidNotOpenSession", "Sera did not open a session for the privacy connection.") };
   const listing = await listTools(client, session);
   if (!listing.ok || !listing.tools.some((t) => t.name === tool)) {
-    return { ok: false, needsFullScope: true, error: `Sera does not offer ${tool} to this connection. ${NEEDS_FULL_SCOPE}` };;
+    return { ok: false, needsFullScope: true, ...refusalWords("saberra.seraDoesNotOfferConnection", "Sera does not offer {tool} to this connection. {NEEDS_FULL_SCOPE}", { tool, NEEDS_FULL_SCOPE }) };;
   }
   const r = await callToolJson(client, session, tool, args);
   if (!r.ok) return { ok: false, needsFullScope: r.why === "refused", error: r.why === "refused" ? NEEDS_FULL_SCOPE : "Sera did not answer that call." };

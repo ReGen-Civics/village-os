@@ -345,7 +345,7 @@ export async function pullLibrary(
 export async function pullForImport(owner: string, phrase: string): Promise<{ ok: true; items: unknown[] } | { ok: false; error: string }> {
   if (!bridgeOn()) return { ok: false, ...refusalWords("member.organisationalMemoryOff", "Organisational Memory is off.") };
   const pre = preflight();
-  if (!pre.ok) return { ok: false, error: `Not connected: ${pre.gap}` };
+  if (!pre.ok) return { ok: false, ...refusalWords("member.notConnected", "Not connected: {gap}", { gap: pre.gap }) };
   const session = await openSession(pre.client);
   if (!session) return { ok: false, ...refusalWords("member.seraDidNotOpenSession", "Sera did not open a session. Try again in a few minutes.") };
   const listing = await listTools(pre.client, session);

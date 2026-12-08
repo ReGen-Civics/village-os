@@ -65,7 +65,7 @@ export function register(app: Express, deps: Deps): void {
     if (!on) {
       const after = all.map((r: any) => (r.id === req.params.id ? { ...r, grantsAdmin: false } : r)) as AdminGroup[];
       const left = accountsWithReach(await members.all(), after, loadRoleHolders(), new Date(), holdingHasLapsed, isExampleUser);
-      if (left.length === 0) return res.status(409).json({ error: LAST_ADMIN_REFUSAL });
+      if (left.length === 0) return refuse(res, 409, "common.wouldLeaveNobodyAbleOpen", LAST_ADMIN_REFUSAL);
     }
 
     all[idx] = { ...all[idx], grantsAdmin: on };

@@ -18,6 +18,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "circle.circleidNamesCircleAnswersAbout": msg({ message: "circleId names the circle this answers about", context: "server message: circle bonus gate" }),
   "circle.electorateVillageCircle": msg({ message: "electorate is village or circle", context: "server message: circle bonus gate" }),
   "circle.fundingPositiveNumberMinorUnits": msg({ message: "A funding is a positive number of minor units", context: "server message: circle treasury" }),
+  "circle.gratitudeOnlyEverSentOne": msg({ message: "Gratitude is only ever sent from one member to another, so it cannot be minted, granted or paid here.", context: "server message: circle bonus" }),
   "circle.holdsNothingThereNothingHand": msg({ message: "{circleName} holds nothing in {slug}, so there is nothing to hand back", context: "server message: circle treasury" }),
   "circle.issuedHyphaCannotMintedHere": msg({ message: "{tokenSlug} is issued on Hypha and cannot be minted here", context: "server message: circle treasury" }),
   "circle.mustIsoInstant": msg({ message: "at must be an ISO instant", context: "server message: circle bonus gate" }),
@@ -31,4 +32,5 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "circle.signReadWhatCircleLeft": msg({ message: "Sign in to read what a circle has left", context: "server message: circle burn" }),
   "circle.spendNamesWhoPaid": msg({ message: "A spend names who is paid", context: "server message: circle treasury" }),
   "circle.spendPositiveNumberMinorUnits": msg({ message: "A spend is a positive number of minor units", context: "server message: circle treasury" }),
+  "circle.villageNowhereWriteDownWhat": msg({ message: "This village has nowhere to write down what a circle takes on for a period. Until it does, a completion vote would be asking members to agree with a memory, so this reading refuses to answer instead of guessing.", context: "server message: circle treasury" }),
 };

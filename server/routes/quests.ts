@@ -475,10 +475,10 @@ export function register(app: Express, deps: Deps): void {
      */
     const guard = await limitState(`og-quest:${clientIp(req)}`, 120, 60 * 60 * 1000);
     if (guard === "over") {
-      return res
-        .status(429)
-        .set("Retry-After", "600")
-        .json({ error: "Too many poster requests. Try again shortly." });
+      return refuse(res.set("Retry-After", "600"),
+        429,
+        "quest.tooManyPosterRequestsTry",
+        "Too many poster requests. Try again shortly.");
     }
     /*
      * AND WHEN THE GUARD CANNOT CHECK, THIS ONE ROUTE REFUSES (Rye, 2026-09-23).
@@ -498,10 +498,10 @@ export function register(app: Express, deps: Deps): void {
      */
     if (guard === "unavailable") {
       console.error(`[og-quest] refusing to raster: the abuse guard could not check ${clientIp(req)}`);
-      return res
-        .status(503)
-        .set("Retry-After", "600")
-        .json({ error: "The poster could not be made just now. Try again shortly." });
+      return refuse(res.set("Retry-After", "600"),
+        503,
+        "quest.posterCouldNotMadeJust",
+        "The poster could not be made just now. Try again shortly.");
     }
     const sharp = (await import("sharp")).default;
     // basename and nothing else: image_url is admin-typed and this reads disk.

@@ -856,7 +856,7 @@ export async function setModuleLifecycle(
         return {
           ok: false,
           status: 409,
-          error: `"${def.name}" goes no wider than ${bound}.`,
+          ...refusalWords("module.goesNoWiderThan", "\"{name}\" goes no wider than {bound}.", { name: def.name, bound }),
           limitedBy: [],
           maxLifecycle: bound,
         };
@@ -892,7 +892,7 @@ export async function setModuleLifecycle(
         return {
           ok: false,
           status: 409,
-          error: `"${def.name}" has open state: ${open.description}. Settle it first, then disable.`,
+          ...refusalWords("module.openStateSettleFirstThen", "\"{name}\" has open state: {description}. Settle it first, then disable.", { name: def.name, description: open.description }),
           count: open.count,
           description: open.description,
         };

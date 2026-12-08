@@ -224,16 +224,16 @@ export async function applicationsAs(req: Request, clientIp: string, authedUser:
     return await applicationsAsPerson(req, clientIp, authedUser);
   } catch {
     // A fault reading who asks or the approval: nothing is read, and the guide says so.
-    return { ok: false, error: GUIDE_APPLICATION_WORDS.failed };
+    return { ok: false, ...refusalWords("common.applicationsCouldNotReadJust", GUIDE_APPLICATION_WORDS.failed) };
   }
 }
 
 async function applicationsAsPerson(req: Request, clientIp: string, authedUser: AppDeps["authedUser"]): Promise<GuideApplications> {
   const pool = getPool();
   const me = await authedUser(req);
-  if (me?.id != null && (await isAgentAccount(pool, String(me.id)))) return { ok: false, error: GUIDE_APPLICATION_WORDS.agentAccount };
+  if (me?.id != null && (await isAgentAccount(pool, String(me.id)))) return { ok: false, ...refusalWords("admin.agentAccountReadsNoApplication", GUIDE_APPLICATION_WORDS.agentAccount) };
   const viaConnector = cameThroughAnAgent(req);
-  if (viaConnector && !parseAiApproval(await readConfigDocument(pool, AI_APPROVAL_DOC)).approved) return { ok: false, error: GUIDE_APPLICATION_WORDS.notApproved };
+  if (viaConnector && !parseAiApproval(await readConfigDocument(pool, AI_APPROVAL_DOC)).approved) return { ok: false, ...refusalWords("admin.applicationsClosedAiAgentsHere", GUIDE_APPLICATION_WORDS.notApproved) };
   const port = parseInt(String(process.env.PORT || 3000), 10);
   return readGuideApplications(async (path) => {
     try {
@@ -379,7 +379,7 @@ export function helperToolRunner(input: {
       return { ok: true, key: "applications", data };
     }
     const what = DENIED_READS[name];
-    if (what) return { ok: false, error: `The helper does not read ${what}. It stays out of choosing people and out of member data.` };;
+    if (what) return { ok: false, ...refusalWords("admin.helperDoesNotReadStays", "The helper does not read {what}. It stays out of choosing people and out of member data.", { what }) };;
     return { ok: false, ...refusalWords("common.noReaderNamed", "no reader named {key}", { key: name }) };
   };
 }
@@ -665,7 +665,7 @@ export function register(app: Express, deps: AdminHelperDeps): void {
       return refuse(res, 429, "common.slowDownMomentThenKeep", "Slow down a moment, then keep going.");
     }
     const drafted = readGuideTicket(req.body?.ticket, actor);
-    if (!drafted) return res.status(400).json({ error: GUIDE_FILING_WORDS.gone });
+    if (!drafted) return refuse(res, 400, "admin.draftNoLongerHereAsk", GUIDE_FILING_WORDS.gone);
     const again = readGuideFiling(drafted);
     if (!again || again.ok !== true) return res.status(400).json({ error: again && again.ok === false ? again.error : GUIDE_FILING_WORDS.gone });
     const change = again.value;

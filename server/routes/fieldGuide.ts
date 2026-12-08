@@ -95,7 +95,7 @@ export function register(app: Express, deps: FieldGuideDeps): void {
       sera,
     });
     await deps.noteAssistantUsage("fieldHelp", DEFAULT_ASSISTANT_MODEL, call, uid);
-    if (!call.ok) return res.status(call.status).json({ error: call.status === 503 ? "The guide can't answer right now. Your words are safe in the box." : "The guide could not answer just now. Try again in a moment." });
+    if (!call.ok) return call.status === 503 ? refuse(res, call.status, "field.guideTAnswerRightNow", "The guide can't answer right now. Your words are safe in the box.") : refuse(res, call.status, "common.guideCouldNotAnswerJust", "The guide could not answer just now. Try again in a moment.");
 
     const read = readReplyFields(call.text, ["reply", "draft"] as const, { stopReason: call.stopReason, proseField: "reply" });
     const answer: FieldGuideAnswer = {

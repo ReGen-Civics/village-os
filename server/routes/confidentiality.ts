@@ -210,7 +210,7 @@ export function register(app: Express, deps: Deps): void {
     async function store(err: any) {
       if (err) {
         const tooBig = err?.code === "LIMIT_FILE_SIZE";
-        return res.status(tooBig ? 413 : 400).json({ error: tooBig ? "That file is larger than 10 MB." : "That file could not be read." });
+        return tooBig ? refuse(res, tooBig ? 413 : 400, "confidentiality.fileLargerThanMb", "That file is larger than 10 MB.") : refuse(res, tooBig ? 413 : 400, "work.fileCouldNotRead", "That file could not be read.");
       }
       const file = (req as Request & { file?: Express.Multer.File }).file;
       if (!file) return refuse(res, 400, "confidentiality.pickAgreementSPdfAttach", "Pick the agreement's PDF to attach.");

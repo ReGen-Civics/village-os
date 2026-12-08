@@ -180,11 +180,11 @@ export function register(app: Express, deps: Deps): void {
      * `proposal.open` is the admin plane is refused and told why.
      */
     if (!capabilityDecision("proposal.open", { ...ctx, isAdmin: false }).allowed) {
-      return res.status(403).json({
-        error: hasCapability("proposal.open", ctx)
-          ? "Changing what this village is for is the village's own act. Opening one takes somebody who holds proposal.open as a member of this village, and your only path to it today is your administrator account."
-          : "Opening a vote for the whole village is for a proposal.open holder",
-      });
+      return hasCapability("proposal.open", ctx)
+        ? refuse(res, 403, "governing.changingWhatVillageVillagesOwn", "Changing what this village is for is the village's own act. Opening one takes somebody who holds proposal.open as a member of this village, and your only path to it today is your administrator account.")
+        : refuse(res,
+        403,
+        "governance.openingVoteWholeVillageProposal", "Opening a vote for the whole village is for a proposal.open holder");
     }
 
     const statement = String(req.body?.statement ?? "").trim();

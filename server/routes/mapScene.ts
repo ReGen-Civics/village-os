@@ -279,14 +279,14 @@ export function register(app: Express, deps: Deps): void {
 
     if (!result.ok) {
       const who = result.live.actorUserId ? await members.byId(result.live.actorUserId) : null;
-      return res.status(409).json({
-        ok: false,
-        reason: "stale",
-        error: who?.name
-          ? `${who.name} published a change to the live map while you were working. Your draft is safe. Take a look at what moved, then publish again.`
-          : "The live map changed while you were working. Your draft is safe. Take a look at what moved, then publish again.",
-        live: { version: result.live.version, by: who?.name ?? null, at: result.live.createdAt },
-      });
+      return who?.name
+        ? refuse(res, 409, "map.publishedChangeLiveMapWhile", "{name} published a change to the live map while you were working. Your draft is safe. Take a look at what moved, then publish again.", { name: who.name }, { ok: false, reason: "stale", live: { version: result.live.version, by: who?.name ?? null, at: result.live.createdAt } })
+        : refuse(res,
+        409,
+        "map.liveMapChangedWhileWorking",
+        "The live map changed while you were working. Your draft is safe. Take a look at what moved, then publish again.",
+        undefined,
+        { ok: false, reason: "stale", live: { version: result.live.version, by: who?.name ?? null, at: result.live.createdAt } });
     }
 
     // Rebase, so the draft they are still looking at is forked from the map

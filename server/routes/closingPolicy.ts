@@ -196,15 +196,15 @@ export function register(app: Express, deps: Deps): void {
     const user = await ballot.authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const pool = deps.getPool();
-    if (!(await readGameStart(pool)).started) return res.status(409).json({ error: CLOSING_FOUNDERS_NOW });
+    if (!(await readGameStart(pool)).started) return refuse(res, 409, "closing.beforeGameStartsExitPolicys", CLOSING_FOUNDERS_NOW);
 
     const ctx = await ballot.capabilityCtx(user);
     if (!capabilityDecision("proposal.open", { ...ctx, isAdmin: false }).allowed) {
-      return res.status(403).json({
-        error: hasCapability("proposal.open", ctx)
-          ? "Changing what closing means is the village's own act. Opening the vote takes somebody who holds proposal.open as a member of this village, and your only path to it today is your administrator account."
-          : "Opening a vote for the whole village is for a proposal.open holder",
-      });
+      return hasCapability("proposal.open", ctx)
+        ? refuse(res, 403, "closing.changingWhatClosingMeansVillages", "Changing what closing means is the village's own act. Opening the vote takes somebody who holds proposal.open as a member of this village, and your only path to it today is your administrator account.")
+        : refuse(res,
+        403,
+        "governance.openingVoteWholeVillageProposal", "Opening a vote for the whole village is for a proposal.open holder");
     }
 
     const b = req.body && typeof req.body === "object" ? (req.body as Record<string, unknown>) : {};

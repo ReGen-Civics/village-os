@@ -346,11 +346,11 @@ ALWAYS respond with ONLY a single JSON object: {"reply": "<what you say>", "abou
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required", message: "Sign in first" });
     const line = await lineFor(user);
-    if (!line) return res.status(409).json({ error: CONSENT_NO_KEY });
+    if (!line) return refuse(res, 409, "companion.noModelConnectedVillageThere", CONSENT_NO_KEY);
     const d = line.disclosure;
     const b = req.body ?? {};
     if (b.provider !== d.provider || b.operator !== d.operator || b.source !== d.source) {
-      return res.status(409).json({ error: CONSENT_STALE, disclosure: d });
+      return refuse(res, 409, "companion.lineChangedSinceReadRead", CONSENT_STALE, undefined, { disclosure: d });
     }
     const at = new Date().toISOString();
     const updated = await members.update(String(user.id), (u) => {

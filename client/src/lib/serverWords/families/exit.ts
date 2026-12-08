@@ -12,7 +12,9 @@ import { msg } from "@lingui/core/macro";
 export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
+  "exit.accountAlreadyClosedDepartureCannot": msg({ message: "This account is already closed, so the departure cannot be undone. Finish the deletion from the review queue (/review).", context: "server message: exit" }),
   "exit.memberSAccountBeingDeleted": msg({ message: "This member's account is being deleted right now. Try again in a few minutes.", context: "server message: exit" }),
   "exit.noOpenExitId": msg({ message: "No open exit with that id", context: "server message: exit" }),
   "exit.noSuchExit": msg({ message: "No such exit", context: "server message: exits" }),
+  "exit.theyAlreadyLeftVillageFormer": msg({ message: "They already left the village and are a former member, so there is no departure to open. Admitting them again is the only way back.", context: "server message: exit" }),
 };

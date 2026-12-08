@@ -25,6 +25,7 @@ import { draftChangeCap } from "../lib/orgDrafts";
 import { openDraftBallot, ORG_DECIDE, publishDoorFor } from "../lib/orgDraftDecide";
 import { acceptStructure, batchHeader, draftForBatch, readDecisions, readStructure, type RepoCircle } from "../lib/structureReview";
 import { carryAnswer, register as registerCarry, type CarryDeps } from "./carryAcross";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -74,7 +75,7 @@ export function register(app: Express, deps: Deps): void {
       draftForBatch(pool, circles, batchId),
     ]);
     const header = read?.header ?? (draft ? await batchHeader(pool, batchId) : null);
-    if (!header) return res.status(404).json({ error: "Nothing in that batch is waiting for a decision" });
+    if (!header) return refuse(res, 404, "common.nothingBatchWaitingDecision", "Nothing in that batch is waiting for a decision");
     const publishDoor =
       draft?.status === "open" && !(await openDraftBallot(pool, draft.id))
         ? await publishDoorFor(pool, { userId: viewer ? String(viewer.id) : null, isAdmin: await isAdmin(req) }, deciders)

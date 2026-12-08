@@ -479,7 +479,7 @@ export function scanSource(text, rel, opts = {}) {
 // The client table: families/<family>.ts, one file per family.
 // ---------------------------------------------------------------------------------------------------------------
 
-const ENTRY = /^\s*("(?:[^"\\]|\\.)+"):\s*msg\(\{\s*message:\s*("(?:[^"\\]|\\.)*"),\s*context:\s*("(?:[^"\\]|\\.)*")\s*\}\),?\s*$/;
+const ENTRY = /^\s*("(?:[^"\\]|\\.)+"):\s*msg\(\{\s*message:\s*("(?:[^"\\]|\\.)*"),\s*context:\s*("(?:[^"\\]|\\.)*")\s*\}\),?\s*(\/\/.*)?$/;
 
 /** The entries of one family file: Map code -> { message, context }. */
 export function readFamily(file) {
@@ -487,7 +487,8 @@ export function readFamily(file) {
   if (!fs.existsSync(file)) return out;
   for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
     const m = ENTRY.exec(line);
-    if (m) out.set(JSON.parse(m[1]), { message: JSON.parse(m[2]), context: JSON.parse(m[3]) });
+    // A line may end in a comment (`// village-ok: ...` names why a word is there); it is kept with its entry, or a rewrite would drop the line.
+    if (m) out.set(JSON.parse(m[1]), { message: JSON.parse(m[2]), context: JSON.parse(m[3]), ...(m[4] ? { note: m[4] } : {}) });
   }
   return out;
 }
@@ -509,7 +510,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
 `;
 
 export function familyText(family, entries) {
-  const lines = [...entries].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([code, e]) => `  ${JSON.stringify(code)}: msg({ message: ${JSON.stringify(e.message)}, context: ${JSON.stringify(e.context)} }),`);
+  const lines = [...entries].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([code, e]) => `  ${JSON.stringify(code)}: msg({ message: ${JSON.stringify(e.message)}, context: ${JSON.stringify(e.context)} }),${e.note ? ` ${e.note}` : ""}`);
   return `${HEADER(family)}${lines.join("\n")}\n};\n`;
 }
 

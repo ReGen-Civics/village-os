@@ -235,7 +235,7 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/conflict-agreement", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
-    if (!(await mayRead(req, user))) return res.status(403).json({ error: AGREEMENT_MEMBERS_ONLY });
+    if (!(await mayRead(req, user))) return refuse(res, 403, "conflict.fullAgreementItsContactsVillages", AGREEMENT_MEMBERS_ONLY);
     const pool = getPool();
     const { agreement, stored } = current();
     const started = (await readGameStart(pool)).started;
@@ -327,15 +327,15 @@ export function register(app: Express, deps: Deps): void {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     const pool = getPool();
-    if (!(await readGameStart(pool)).started) return res.status(409).json({ error: AGREEMENT_FOUNDERS_NOW });
+    if (!(await readGameStart(pool)).started) return refuse(res, 409, "conflict.beforeGameStartsFoundersWrite", AGREEMENT_FOUNDERS_NOW);
 
     const ctx = await deps.capabilityCtx(user);
     if (!capabilityDecision("proposal.open", { ...ctx, isAdmin: false }).allowed) {
-      return res.status(403).json({
-        error: hasCapability("proposal.open", ctx)
-          ? "Changing the conflict agreement is the village's own act. Opening the vote takes somebody who holds proposal.open as a member of this village, and your only path to it today is your administrator account."
-          : "Opening a vote for the whole village is for a proposal.open holder",
-      });
+      return hasCapability("proposal.open", ctx)
+        ? refuse(res, 403, "conflict.changingConflictAgreementVillagesOwn", "Changing the conflict agreement is the village's own act. Opening the vote takes somebody who holds proposal.open as a member of this village, and your only path to it today is your administrator account.")
+        : refuse(res,
+        403,
+        "governance.openingVoteWholeVillageProposal", "Opening a vote for the whole village is for a proposal.open holder");
     }
 
     const now = new Date();
@@ -442,7 +442,7 @@ export function register(app: Express, deps: Deps): void {
   app.post("/api/conflict-agreement/ombuds-asks", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
-    if (!(await mayRead(req, user))) return res.status(403).json({ error: AGREEMENT_MEMBERS_ONLY });
+    if (!(await mayRead(req, user))) return refuse(res, 403, "conflict.fullAgreementItsContactsVillages", AGREEMENT_MEMBERS_ONLY);
     const { agreement } = current();
     const problem = ombudsAskProblem(req.body, agreement);
     if (problem) return res.status(problem.status).json({ error: problem.error });
