@@ -82,7 +82,7 @@ export function readPairs(body: unknown): { ok: true; pairs: RemapPair[] } | { o
     if (!GOAL_ID.test(from)) return { ok: false, ...refusalWords("goal.goalIdSuchGB", "from is a goal id, such as g1a2b3c4d5e6."), field: `${at}from` };
     if (!GOAL_ID.test(to)) return { ok: false, ...refusalWords("goal.goalIdSuchGBCD", "to is a goal id, such as g1a2b3c4d5e6."), field: `${at}to` };
     if (from === to) return { ok: false, ...refusalWords("goal.sameGoalThereNothingMove", "from and to are the same goal, so there is nothing to move."), field: `${at}to` };
-    if (pairs.some((q) => q.from === from)) return { ok: false, error: `${from} is named twice.`, field: `${at}from` };
+    if (pairs.some((q) => q.from === from)) return { ok: false, ...refusalWords("goal.namedTwice", "{from} is named twice.", { from }), field: `${at}from` };
     pairs.push({ from, to });
   }
   return { ok: true, pairs };
@@ -120,8 +120,8 @@ export async function remapGoalLinks(
   for (let i = 0; i < input.pairs.length; i++) {
     const p = input.pairs[i];
     const at = input.pairs.length > 1 ? `pairs.${i}.` : "";
-    if (!held.has(p.to)) return { ok: false, status: 400, error: `${p.to} is not a goal ${season.name ?? season.id} holds, so links cannot move to it.`, field: `${at}to` };
-    if (held.has(p.from)) return { ok: false, status: 400, error: `${p.from} is still a goal ${season.name ?? season.id} holds. Its links already point at a live goal.`, field: `${at}from` };
+    if (!held.has(p.to)) return { ok: false, status: 400, ...refusalWords("goal.notGoalHoldsLinksCannot", "{to} is not a goal {name} holds, so links cannot move to it.", { to: p.to, name: season.name ?? season.id }), field: `${at}to` };
+    if (held.has(p.from)) return { ok: false, status: 400, ...refusalWords("goal.stillGoalHoldsItsLinks", "{from} is still a goal {name} holds. Its links already point at a live goal.", { from: p.from, name: season.name ?? season.id }), field: `${at}from` };
   }
 
   const conn = await pool.getConnection();

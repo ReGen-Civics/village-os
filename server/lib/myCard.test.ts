@@ -115,7 +115,7 @@ describe("pulling today's card", () => {
     lines.mockResolvedValue({ chart: WREN, maia: false });
     const h = harness();
     const localNoon = JSON.parse(JSON.stringify(skyAt(new Date(`${DATE}T22:00:00Z`))));
-    expect(await pullTodayCard(h.deps, { id: "7" }, body({ sky: localNoon }), NOW)).toEqual({ ok: false, status: 400, error: MY_CARD_REFUSALS.badSky });
+    expect(await pullTodayCard(h.deps, { id: "7" }, body({ sky: localNoon }), NOW)).toEqual({ ok: false, status: 400, error: MY_CARD_REFUSALS.badSky, code: "my.skyDidNotReadTry" });
   });
 
   it("weaves the card only with both yeses, and sends counts and chart facts, never a title or a name", async () => {
@@ -203,10 +203,10 @@ describe("pulling today's card", () => {
   it("refuses a sky not read at the day's noon, a date off the clock, and a member with no lines", async () => {
     lines.mockResolvedValue({ chart: WREN, maia: false });
     const h = harness();
-    expect(await pullTodayCard(h.deps, { id: "7" }, body({ sky: { ...SKY, moonPhase: 1.5 } }), NOW)).toEqual({ ok: false, status: 400, error: MY_CARD_REFUSALS.badSky });
-    expect(await pullTodayCard(h.deps, { id: "7" }, body({ date: "2024-08-09" }), NOW)).toEqual({ ok: false, status: 400, error: MY_CARD_REFUSALS.badDate });
+    expect(await pullTodayCard(h.deps, { id: "7" }, body({ sky: { ...SKY, moonPhase: 1.5 } }), NOW)).toEqual({ ok: false, status: 400, error: MY_CARD_REFUSALS.badSky, code: "my.skyDidNotReadTry" });
+    expect(await pullTodayCard(h.deps, { id: "7" }, body({ date: "2024-08-09" }), NOW)).toEqual({ ok: false, status: 400, error: MY_CARD_REFUSALS.badDate, code: "my.devicesDateDoesNotMatch" });
     lines.mockResolvedValue(null);
-    expect(await pullTodayCard(h.deps, { id: "7" }, body(), NOW)).toEqual({ ok: false, status: 404, error: MY_CARD_REFUSALS.noLines });
+    expect(await pullTodayCard(h.deps, { id: "7" }, body(), NOW)).toEqual({ ok: false, status: 404, error: MY_CARD_REFUSALS.noLines, code: "my.findLinesFirstCardReads" });
   });
 });
 
@@ -228,7 +228,7 @@ describe("the one tap", () => {
     if (!ask.ok || ask.value.consent.state !== "ask") throw new Error("expected an ask");
     expect(ask.value.consent.sentence).toContain("never titles or names");
     const stale = await consentToCard(h.deps, { id: "7", prefs: h.prefs() }, { ...ask.value.consent, operator: "Someone else" }, NOW);
-    expect(stale).toEqual({ ok: false, status: 409, error: MY_CARD_REFUSALS.stale });
+    expect(stale).toEqual({ ok: false, status: 409, error: MY_CARD_REFUSALS.stale, code: "my.guidesConnectionChangedReadNew" });
     const out = await consentToCard(h.deps, { id: "7", prefs: h.prefs() }, ask.value.consent, NOW);
     expect(out).toEqual({ ok: true, value: { consent: { state: "given" } } });
     expect(letGuide).toHaveBeenCalledWith(expect.anything(), "7");

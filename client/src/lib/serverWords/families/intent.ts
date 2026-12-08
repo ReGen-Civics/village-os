@@ -12,5 +12,6 @@ import { msg } from "@lingui/core/macro";
 export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
+  "intent.introductionsOpenMemberStageDuring": msg({ message: "Introductions open at the member stage, or during an active stay", context: "server message: intent" }),
   "intent.lotIntentsOnceGiveFew": msg({ message: "That is a lot of intents at once. Give it a few minutes", context: "server message: intent" }),
 };

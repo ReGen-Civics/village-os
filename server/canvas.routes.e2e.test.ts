@@ -207,7 +207,7 @@ describe.skipIf(!DB_CONFIGURED)("the canvas, through the real gate", () => {
   it("refuses a member without the pen with 403 and the route's own sentence", async () => {
     const r = await call("POST", "/api/canvas/readings", reading(), people.member.token);
     expect(r.status, r.text).toBe(403);
-    expect(r.json).toEqual({ error: CANVAS_PEN_REFUSAL });
+    expect(r.json).toEqual({ error: CANVAS_PEN_REFUSAL, code: "canvas.recordingCanvasReadingWhoeverHolds" });
   });
 
   it("refuses a seated member whose role does not carry the pen yet", async () => {
@@ -264,7 +264,7 @@ describe.skipIf(!DB_CONFIGURED)("the canvas, through the real gate", () => {
   it("refuses a registered account the village has not admitted: 403, the members-only sentence, and no recorder's name", async () => {
     const r = await call("GET", "/api/canvas", undefined, people.stranger.token);
     expect(r.status, r.text).toBe(403);
-    expect(r.json).toEqual({ error: CANVAS_MEMBERS_ONLY });
+    expect(r.json).toEqual({ error: CANVAS_MEMBERS_ONLY, code: "common.canvasItsSeasonVillagesMembers" });
     // The readings above name Wren and the founder; none of it reaches this account.
     for (const leaked of ["Wren", "Canvas", people.pen.id, "Three of us"]) expect(r.text).not.toContain(leaked);
     expect((await call("POST", "/api/canvas/readings", reading(), people.stranger.token)).status).toBe(403);
@@ -280,7 +280,7 @@ describe.skipIf(!DB_CONFIGURED)("the canvas, through the real gate", () => {
     expect((await call("GET", "/api/canvas/decision-matrix", undefined, "")).status).toBe(401);
     const stranger = await call("GET", "/api/canvas/decision-matrix", undefined, people.stranger.token);
     expect(stranger.status, stranger.text).toBe(403);
-    expect(stranger.json).toEqual({ error: CANVAS_MEMBERS_ONLY });
+    expect(stranger.json).toEqual({ error: CANVAS_MEMBERS_ONLY, code: "common.canvasItsSeasonVillagesMembers" });
 
     const r = await call("GET", "/api/canvas/decision-matrix", undefined, people.member.token);
     expect(r.status, r.text).toBe(200);
@@ -317,7 +317,7 @@ describe.skipIf(!DB_CONFIGURED)("the canvas, through the real gate", () => {
     expect((await call("PUT", "/api/canvas/public/meetings", line, "")).status).toBe(401);
     const member = await call("PUT", "/api/canvas/public/meetings", line, people.member.token);
     expect(member.status, member.text).toBe(403);
-    expect(member.json).toEqual({ error: PUBLIC_LINE_PEN_REFUSAL });
+    expect(member.json).toEqual({ error: PUBLIC_LINE_PEN_REFUSAL, code: "canvas.writingCanvassPublicLinesWhoever" });
     // The village holds the pen now, so the founder meets the gate's own hatch.
     expect((await call("PUT", "/api/canvas/public/meetings", line)).status).toBe(409);
     const pen = await call("PUT", "/api/canvas/public/meetings", line, people.pen.token);
@@ -348,7 +348,7 @@ describe.skipIf(!DB_CONFIGURED)("the canvas, through the real gate", () => {
     // Wren holds story.tell, so the generic door's own gate lets Wren through; the key is what it refuses.
     const sneak = await call("PUT", "/api/admin/content/canvas", { roles: "Ash keeps the seed store." }, people.pen.token);
     expect(sneak.status, sneak.text).toBe(400);
-    expect(sneak.json).toEqual({ error: CANVAS_SECTION_DOOR });
+    expect(sneak.json).toEqual({ error: CANVAS_SECTION_DOOR, code: "content.canvassPublicLinesReadGet" });
     // Control: the same holder, the same door, another key.
     const other = await call("PUT", "/api/admin/content/legal", { jurisdictionOverview: "" }, people.pen.token);
     expect(other.status, other.text).toBe(200);
@@ -360,7 +360,7 @@ describe.skipIf(!DB_CONFIGURED)("the canvas, through the real gate", () => {
     for (const token of ["", founderToken]) {
       const raw = await call("GET", "/api/content/canvas", undefined, token);
       expect(raw.status).toBe(404);
-      expect(raw.json).toEqual({ error: CANVAS_SECTION_DOOR });
+      expect(raw.json).toEqual({ error: CANVAS_SECTION_DOOR, code: "content.canvassPublicLinesReadGet" });
     }
     // Nor named in the public list of sections, which still names the one the control wrote.
     const names = await call("GET", "/api/content", undefined, "");
@@ -425,7 +425,7 @@ describe.skipIf(!DB_CONFIGURED)("the canvas, through the real gate", () => {
     const added = await call("POST", "/api/documents", { kind: "paste", title: "Circle notes", body: "We decide by consent. E2E-NOTEBOOK-TEXT" }, people.member.token);
     expect(added.status, added.text).toBe(201);
     const id = added.json.document.id;
-    expect((await call("GET", "/api/documents", undefined, people.stranger.token)).json).toEqual({ error: CANVAS_MEMBERS_ONLY });
+    expect((await call("GET", "/api/documents", undefined, people.stranger.token)).json).toEqual({ error: CANVAS_MEMBERS_ONLY, code: "common.canvasItsSeasonVillagesMembers" });
     expect((await call("GET", `/api/documents/${id}`, undefined, people.pen.token)).status).toBe(404);
 
     const asked = await call("POST", `/api/documents/${id}/share`, { blockId: "power" }, people.member.token);

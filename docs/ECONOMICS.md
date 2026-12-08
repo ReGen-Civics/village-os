@@ -1505,6 +1505,8 @@ The lists are kept honest by a scan of the handlers, not by hand (`server/testki
 
 A refusal from the spend side, the exit path or a circle's treasury now carries a `code` beside its English `error` (`refuse` and `refusalWords`, `server/lib/refuse.ts`), so the page can say it in the reader's language. The English, the status and the rule that refuses are unchanged; no posting, amount or gate moved.
 
+The refusals that other libraries hand on to the spend, exit and circle-treasury routes (a library's outcome whose `code` reaches the page through `refuseWith`) are covered the same way: a `code` and `values` are added, and the status, the English and every other field stay as they were (8 Dec 2026).
+
 ## 9. What has actually been proven
 
 An audit drove real value through a scratch database and through the built

@@ -14,5 +14,6 @@ export const compiledBy = i18n;
 export const words: Readonly<Record<string, MessageDescriptor>> = {
   "profile.handleTaken": msg({ message: "That handle is taken", context: "server message: profile" }),
   "profile.handlesCharactersLettersNumbersDashes": msg({ message: "Handles are 3-30 characters: letters, numbers, dashes", context: "server message: profile" }),
+  "profile.handlesStartingDepartedKeptMembers": msg({ message: "Handles starting with \"departed-\" are kept for members who have left. Pick another one.", context: "server message: profile" }),
   "profile.nothingKeptProposalYoursEdit": msg({ message: "Nothing was kept from a proposal of yours to edit.", context: "server message: profile" }),
 };

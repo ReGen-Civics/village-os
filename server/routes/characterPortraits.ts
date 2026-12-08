@@ -238,11 +238,11 @@ export function register(app: Express, deps: Deps): void {
         // sharp missing is the one failure worth naming apart from the rest:
         // it is an operator problem and a member retrying will never fix it.
         const missing = /sharp/i.test(String(e?.message ?? ""));
-        return res.status(missing ? 503 : 400).json({
-          error: missing
-            ? "Pictures cannot be processed on this deployment right now."
-            : "That picture could not be read. Try another.",
-        });
+        return missing
+          ? refuse(res, missing ? 503 : 400, "character.picturesCannotProcessedDeploymentRight", "Pictures cannot be processed on this deployment right now.")
+          : refuse(res,
+          missing ? 503 : 400,
+          "common.pictureCouldNotReadTry", "That picture could not be read. Try another.");
       }
     });
   });
@@ -416,11 +416,11 @@ export function register(app: Express, deps: Deps): void {
       pool, PORTRAIT_VILLAGE, who.user.id, who.archetype.key, published,
     );
     if (!changed) {
-      return res.status(404).json({
-        error: published
-          ? "There is no picture on that path to show yet."
-          : "There is nothing on that path to take back.",
-      });
+      return published
+        ? refuse(res, 404, "character.thereNoPicturePathShow", "There is no picture on that path to show yet.")
+        : refuse(res,
+        404,
+        "character.thereNothingPathTakeBack", "There is nothing on that path to take back.");
     }
     const addressRevoked = published
       ? undefined

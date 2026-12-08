@@ -92,7 +92,7 @@ export function register(app: Express, deps: Deps): void {
     const body = (req.body ?? {}) as { stop?: unknown; reason?: unknown };
     if (typeof body.stop !== "boolean") return refuse(res, 400, "agent.stopTrueFalse", "stop is true or false.");
     const reason = typeof body.reason === "string" ? body.reason.trim() : "";
-    if (reason.length > AGENT_STOP_REASON_MAX) return res.status(400).json({ error: AGENT_STOP_WORDS.reasonTooLong });
+    if (reason.length > AGENT_STOP_REASON_MAX) return refuse(res, 400, "agent.keepReasonUnderCharacters", AGENT_STOP_WORDS.reasonTooLong);
     if (body.stop) {
       if (!(await isAgentAccount(getPool(), userId))) return res.status(409).json({ error: "not_an_agent", message: AGENT_STOP_WORDS.notAnAgent });
       if (!(await setAgentStop(getPool(), userId, { by: actor.id, reason: reason || null }))) return refuse(res, 404, "common.notFound", "Not found");
@@ -259,7 +259,7 @@ export function register(app: Express, deps: Deps): void {
     const actor = await person(req, res);
     if (!actor) return;
     const out = await undoSeraAction(getPool(), String(req.params.id ?? "").slice(0, 64), actor.id, null);
-    if (!out.ok) return res.status(out.status).json({ error: out.error });
+    if (!out.ok) return refuseWith(res, out.status, out);
     res.json({ undone: true });
   });
 }

@@ -83,7 +83,7 @@ export const APPLICANT_LETTER_WORDS = {
   personOnly: "A person chooses who a letter to applicants goes to, and sends it. An agent may draft the words.",
   agentAccount: "An agent account never chooses or sends a letter to applicants.",
 } as const;
-const INTAKE_REFUSAL = { status: 403, body: { error: APPLICANT_LETTER_WORDS.intake } };
+const INTAKE_REFUSAL = { status: 403, body: { ...refusalWords("comms.letterPeopleWhoProposedRole", APPLICANT_LETTER_WORDS.intake) } };
 const ID = /^ltr_[a-f0-9]{24}$/;
 const JOURNEY_KEY = /^[a-z][a-z0-9_.-]{0,99}$/;
 

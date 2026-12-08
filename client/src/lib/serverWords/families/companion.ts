@@ -12,6 +12,7 @@ import { msg } from "@lingui/core/macro";
 export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
+  "companion.addressBelongsMemberVillageMembers": msg({ message: "That address belongs to a member of this village, and a member's address never goes in a draft.", context: "server message: companion sera" }),
   "companion.alreadyDecided": msg({ message: "That was already decided.", context: "server message: companions" }),
   "companion.alreadyFinishedWelcome": msg({ message: "You already finished your welcome.", context: "server message: companions" }),
   "companion.alreadyQuestIdeasWaitingReview": msg({ message: "You already have {OPEN_IDEAS_PER_MEMBER} quest ideas waiting for review. One needs a decision first.", context: "server message: companions" }),
@@ -22,6 +23,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "companion.choosePetPaintedAnimalPlant": msg({ message: "Choose a pet, a painted animal or plant, or one of your own portraits.", context: "server message: companions" }),
   "companion.chooseQuestionsDay": msg({ message: "Choose from 0 to {MAX_QUESTIONS_PER_DAY} questions a day.", context: "server message: companions" }),
   "companion.companionActiveResting": msg({ message: "A companion is active or resting.", context: "server message: companions" }),
+  "companion.companionsOpenWhenBecomeMember": msg({ message: "Companions open when you become a member of the village.", context: "server message: companions" }),
   "companion.draftAlreadyDecided": msg({ message: "That draft was already decided.", context: "server message: companions" }),
   "companion.draftConfirmedDeclinedOnlyQuestion": msg({ message: "A draft is confirmed or declined. Only a question takes an answer.", context: "server message: companions" }),
   "companion.draftNamesEditNameSomeone": msg({ message: "That draft names you. Edit it to name someone else.", context: "server message: companions" }),
@@ -40,6 +42,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "companion.itemTypeMustQuestionDraft": msg({ message: "item_type must be Question or Draft.", context: "server message: companion sera" }),
   "companion.kindNoDoor": msg({ message: "That kind has no door.", context: "server message: companions" }),
   "companion.leaveOutEmailAddressesPhone": msg({ message: "Leave out email addresses and phone numbers.", context: "server message: companions" }),
+  "companion.lineChangedSinceReadRead": msg({ message: "The line changed since you read it. Read it again before you agree.", context: "server message: companion" }),
   "companion.lotChangesTryAgainLittle": msg({ message: "That is a lot of changes. Try again in a little while.", context: "server message: companions" }),
   "companion.lotChatOneHourPick": msg({ message: "That is a lot of chat for one hour. Pick it up in a little while.", context: "server message: companions" }),
   "companion.makePortraitPortraitStudioFirst": msg({ message: "Make that portrait in the portrait studio first, then choose it here.", context: "server message: companions" }),
@@ -53,6 +56,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "companion.noKeyAnswersHereYet": msg({ message: "No key answers here yet, so there is nothing to agree to.", context: "server message: companions" }),
   "companion.noKeyVillageYetCompanions": msg({ message: "{engine} has no key in this village yet, so companions cannot talk in their own words.", context: "server message: companions" }),
   "companion.noMemberHereHandleNothing": msg({ message: "No member here has that handle, so nothing was drafted.", context: "server message: companion maia" }),
+  "companion.noModelConnectedVillageThere": msg({ message: "No model is connected to this village, so there is nothing to agree to. Answers come from the record.", context: "server message: companion" }),
   "companion.nobodySpeaksCircleYetThere": msg({ message: "Nobody speaks for this circle yet, so there is nobody to pay you back. Ask an admin.", context: "server message: companions" }),
   "companion.onlyDraftTakesYesQuestion": msg({ message: "Only a draft takes a yes. A question takes an answer.", context: "server message: companions" }),
   "companion.outsideEmailHoldsOneAddress": msg({ message: "to_outside on an email holds one address, the vendor's.", context: "server message: companion sera" }),

@@ -31,6 +31,7 @@ import { CIRCLES_API } from "../../shared/sessionRhythm";
 import { DECISION_LIMITS, DECISION_REFUSALS } from "../../shared/sessionDecisions";
 import { register as registerAdvice } from "./sessionAdvice";
 import { register as registerPulse } from "./sessionPulse";
+import { refuse } from "../lib/refuse";
 
 /**
  * What this module touches, and why. `circlesRepo` says which circles are
@@ -61,7 +62,7 @@ export function register(app: Express, deps: Deps): void {
     }
     const userId = String(user.id);
     if (limited && (await overLimit(`sessions-decision-review:${userId}`, DECISION_LIMITS.writesPerHour, HOUR_MS))) {
-      res.status(429).json({ error: DECISION_REFUSALS.slowDown });
+      refuse(res, 429, "session.lotOnceTryAgainLittle", DECISION_REFUSALS.slowDown);
       return null;
     }
     return { userId, admin: await isAdmin(req) };

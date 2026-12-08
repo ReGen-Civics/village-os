@@ -59,6 +59,7 @@ import { containsEmail, countDrop, type DropReason } from "./externalProposals";
 import { proposeQuest, type ProposeQuestResult } from "./questProposals";
 import { stampIntake } from "../../shared/proposalIntake";
 import { alignSigning, judgeSigning, sealLetter, type SigningAlignment, type SigningRefusal } from "./membershipLetter";
+import { refusalWords } from "./refuse";
 
 export { ideasProposedBy } from "../repos/questProposals";
 
@@ -244,6 +245,6 @@ export async function landPublicSubmission(
     return { proposal };
   } catch (err) {
     console.error(`[forms] quest idea ${entry.id} could not reach the review queue:`, err);
-    return { proposal: { ok: false, error: "The review queue could not be written." } };
+    return { proposal: { ok: false, ...refusalWords("public.reviewQueueCouldNotWritten", "The review queue could not be written.") } };
   }
 }

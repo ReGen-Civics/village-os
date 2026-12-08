@@ -43,6 +43,7 @@ import { TASK_NOTES_EVERY_MS, TASK_NOTES_JOB, reserveSend, runTaskNotes, sendTas
 import { sessionRow } from "../repos/liveSessions";
 import { SESSION_REFUSALS as R } from "../../shared/sessions";
 import { ACCEPTING_POWER, TASK_LIMITS, TASK_REFUSALS, TASKS_API } from "../../shared/sessionTasks";
+import { refuse } from "../lib/refuse";
 
 /**
  * What this module touches, and why. `members` names the people on a card,
@@ -151,10 +152,10 @@ export function register(app: Express, deps: Deps): void {
     if (!who) return;
     // One hour's bucket for every answer one member gives, the PATCH and "It's done" alike.
     if (await overLimit(`sessions-task-answer:${who.userId}`, TASK_LIMITS.answersPerHour, HOUR_MS)) {
-      return res.status(429).json({ error: TASK_REFUSALS.tooMany });
+      return refuse(res, 429, "session.thatsLotAnswersHourTry", TASK_REFUSALS.tooMany);
     }
     const entryId = parseId(req.params?.entryId);
-    if (entryId == null) return res.status(404).json({ error: TASK_REFUSALS.notFound });
+    if (entryId == null) return refuse(res, 404, "session.taskIsntHere", TASK_REFUSALS.notFound);
     answer(res, await answerTask(getPool(), who, entryId, req.body, tasks), (v) => ({ task: v.task }));
   });
 
@@ -168,10 +169,10 @@ export function register(app: Express, deps: Deps): void {
     if (!who) return;
     // One hour's bucket for every answer one member gives, the PATCH and "It's done" alike.
     if (await overLimit(`sessions-task-answer:${who.userId}`, TASK_LIMITS.answersPerHour, HOUR_MS)) {
-      return res.status(429).json({ error: TASK_REFUSALS.tooMany });
+      return refuse(res, 429, "session.thatsLotAnswersHourTry", TASK_REFUSALS.tooMany);
     }
     const entryId = parseId(req.params?.entryId);
-    if (entryId == null) return res.status(404).json({ error: TASK_REFUSALS.notFound });
+    if (entryId == null) return refuse(res, 404, "session.taskIsntHere", TASK_REFUSALS.notFound);
     answer(res, await markTaskDone(getPool(), who, entryId, tasks), (v) => ({ task: v.task }));
   });
 
@@ -188,10 +189,10 @@ export function register(app: Express, deps: Deps): void {
     const who = await signedIn(req, res);
     if (!who) return;
     if (await overLimit(`sessions-task-answer:${who.userId}`, TASK_LIMITS.answersPerHour, HOUR_MS)) {
-      return res.status(429).json({ error: TASK_REFUSALS.tooMany });
+      return refuse(res, 429, "session.thatsLotAnswersHourTry", TASK_REFUSALS.tooMany);
     }
     const entryId = parseId(req.params?.entryId);
-    if (entryId == null) return res.status(404).json({ error: TASK_REFUSALS.notFound });
+    if (entryId == null) return refuse(res, 404, "session.taskIsntHere", TASK_REFUSALS.notFound);
     answer(res, await acceptTask(getPool(), who, entryId, req.body, tasks), (v) => ({ task: v.task }));
   });
 
@@ -201,7 +202,7 @@ export function register(app: Express, deps: Deps): void {
     const who = await signedIn(req, res);
     if (!who) return;
     const id = parseId(req.params?.id);
-    if (id == null) return res.status(404).json({ error: R.notFound });
+    if (id == null) return refuse(res, 404, "common.thereNoSessionNumber", R.notFound);
     const pool = getPool();
     const viewer = { no: await memberNo(pool, who.userId), admin: who.admin, userId: who.userId };
     answer(res, await taskRecord(pool, id, viewer, tasks), (v) => v);
@@ -217,17 +218,17 @@ export function register(app: Express, deps: Deps): void {
     const who = await signedIn(req, res);
     if (!who) return;
     if (await overLimit(`sessions-task-mail:${who.userId}`, TASK_LIMITS.sendsPerHour, HOUR_MS)) {
-      return res.status(429).json({ error: TASK_REFUSALS.sendsTooMany });
+      return refuse(res, 429, "session.taskEmailsWentOutFew", TASK_REFUSALS.sendsTooMany);
     }
     const id = parseId(req.params?.id);
-    if (id == null) return res.status(404).json({ error: R.notFound });
+    if (id == null) return refuse(res, 404, "common.thereNoSessionNumber", R.notFound);
     const pool = getPool();
     const rows = await sessionRow(pool, id);
-    if (!rows.length) return res.status(404).json({ error: R.notFound });
+    if (!rows.length) return refuse(res, 404, "common.thereNoSessionNumber", R.notFound);
     const s = mapSession(rows[0]);
     const no = await memberNo(pool, who.userId);
-    if (!rolesIn(s, { no, admin: who.admin }).runs) return res.status(403).json({ error: R.facilitatorOnly });
-    if (s.status !== "closed") return res.status(409).json({ error: TASK_REFUSALS.stillOpen });
+    if (!rolesIn(s, { no, admin: who.admin }).runs) return refuse(res, 403, "session.onlyPersonFacilitatingDo", R.facilitatorOnly);
+    if (s.status !== "closed") return refuse(res, 409, "session.sessionStillOpenTaskEmails", TASK_REFUSALS.stillOpen);
     const sendNo = await reserveSend(pool, id, no ?? 0);
     res.json(await sendTaskEmails(deps, id, { sendNo, sentByNo: no ?? 0 }));
   });

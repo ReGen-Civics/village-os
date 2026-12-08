@@ -133,7 +133,7 @@ export async function addExternalCalendar(pool: Pool, input: AddExternalCalendar
   // own shape: every other failure here is an {ok:false, error} a founder can
   // read, and a thrown one would be the only 500 on the path.
   if (!villageSecretsConfigured()) {
-    return { ok: false, error: NO_VILLAGE_SECRETS_KEY_SENTENCE, message: villageSecretsRefusal(process.env, "add the calendar again") };
+    return { ok: false, ...refusalWords("common.deploymentNoVillageSecretsKey", NO_VILLAGE_SECRETS_KEY_SENTENCE), message: villageSecretsRefusal(process.env, "add the calendar again") };
   }
   // webcal:// is what Apple hands out; it is https underneath. The prefix is
   // rewritten as a string because WHATWG ignores a scheme change from a

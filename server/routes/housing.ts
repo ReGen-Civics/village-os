@@ -74,7 +74,7 @@ import {
 import { welcomeMailWords } from "../../shared/welcomeMailWords";
 import { languageForAddress } from "../lib/mailLanguage";
 import { savedSiteLocale } from "../lib/i18nShell";
-import { refusalWords, refuse } from "../lib/refuse";
+import { refusalWords, refuse, refuseWith } from "../lib/refuse";
 
 type Deps = Pick<
   AppDeps,
@@ -217,7 +217,7 @@ export function register(app: Express, deps: Deps): void {
       return refuse(res, 400, "housing.notOneHomeTypes", "That is not one of the home types");
     }
     const read = readHomeTypePatch(req.body);
-    if (!read.ok) return res.status(400).json({ error: read.error });
+    if (!read.ok) return refuseWith(res, 400, read);
     await setHomeType(getPool(), { homeType, ...read.patch, updatedBy: user.id });
     const rows = await allHomeTypes(getPool());
     res.json({ ok: true, row: rows.find((r) => r.homeType === homeType) ?? null });
@@ -314,7 +314,7 @@ export function register(app: Express, deps: Deps): void {
      * destructive, went unnoticed here in the first place.
      */
     const read = readAvailabilityPatch(req.body);
-    if (!read.ok) return res.status(400).json({ error: read.error });
+    if (!read.ok) return refuseWith(res, 400, read);
     const before = (await housingRows(getPool())).find((r) => r.structureKey === structureKey) ?? null;
     // Loud on write. The read side clamps `open` to zero as well, which
     // defends rows written before this rule existed; it does not replace it.

@@ -160,13 +160,13 @@ describe("the door, over real HTTP", () => {
   it("off with no key: the GET says so, the POST refuses, and nothing is sent", async () => {
     state.on = false;
     expect(await on()).toBe(false);
-    expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 404, body: { error: TRANSCRIBE_WORDS.off, on: false } });
+    expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 404, body: { error: TRANSCRIBE_WORDS.off, code: "open.writingRecordingsDownIsntSwitched", on: false } });
     expect(state.calls).toEqual([]);
   });
 
   it("caps each connection at its hour, and refuses with nothing sent once over", async () => {
     for (let i = 0; i < VOICE_TRANSCRIBE_PER_HOUR; i += 1) expect((await send(TINY_WEBM_OPUS)).status).toBe(200);
-    expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 429, body: { error: TRANSCRIBE_WORDS.tooMany } });
+    expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 429, body: { error: TRANSCRIBE_WORDS.tooMany, code: "open.thatsLotRecordingsWrittenDown" } });
     expect(state.calls).toHaveLength(VOICE_TRANSCRIBE_PER_HOUR);
     // CONTROL: another connection still has its own hour.
     state.ip = "198.51.100.4";
@@ -181,8 +181,8 @@ describe("the door, over real HTTP", () => {
     for (let i = 0; i < VOICE_TRANSCRIBE_PER_HOUR; i += 1) expect((await send(TINY_WEBM_OPUS)).status, `take ${i + 1}`).toBe(200);
     // Each count stops at its own end, with the same plain words, and nothing more is sent.
     const sentSoFar = state.calls.length;
-    expect(await clipSend()).toEqual({ status: 429, body: { error: TRANSCRIBE_WORDS.tooMany } });
-    expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 429, body: { error: TRANSCRIBE_WORDS.tooMany } });
+    expect(await clipSend()).toEqual({ status: 429, body: { error: TRANSCRIBE_WORDS.tooMany, code: "open.thatsLotRecordingsWrittenDown" } });
+    expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 429, body: { error: TRANSCRIBE_WORDS.tooMany, code: "open.thatsLotRecordingsWrittenDown" } });
     expect(state.calls).toHaveLength(sentSoFar);
     expect(sentSoFar).toBe(VOICE_TRANSCRIBE_CLIPS_PER_HOUR + VOICE_TRANSCRIBE_PER_HOUR);
   });
@@ -191,12 +191,12 @@ describe("the door, over real HTTP", () => {
     const clipSend = () => send(TINY_WEBM_OPUS, { seconds: "40", lang: "es-CR", kind: "clip" });
     state.hits.set("open-proposal:voice-transcribe:day", VOICE_TRANSCRIBE_PER_DAY);
     // The takes' day is full: a take is refused, a clip is written down.
-    expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 503, body: { error: TRANSCRIBE_WORDS.unavailable } });
+    expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 503, body: { error: TRANSCRIBE_WORDS.unavailable, code: "open.couldntWriteRecordingDownJust" } });
     expect((await clipSend()).status).toBe(200);
     // The clips' own day full: a clip is refused with nothing sent, and a take is counted on its own day again.
     state.hits.set("open-proposal:voice-transcribe:clips-day", VOICE_TRANSCRIBE_CLIPS_PER_DAY);
     const sent = state.calls.length;
-    expect(await clipSend()).toEqual({ status: 503, body: { error: TRANSCRIBE_WORDS.unavailable } });
+    expect(await clipSend()).toEqual({ status: 503, body: { error: TRANSCRIBE_WORDS.unavailable, code: "open.couldntWriteRecordingDownJust" } });
     expect(state.calls).toHaveLength(sent);
     state.hits.set("open-proposal:voice-transcribe:day", 0);
     expect((await send(TINY_WEBM_OPUS)).status).toBe(200);
@@ -204,27 +204,27 @@ describe("the door, over real HTTP", () => {
 
   it("caps the whole village at its day, across connections", async () => {
     state.hits.set("open-proposal:voice-transcribe:day", VOICE_TRANSCRIBE_PER_DAY);
-    expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 503, body: { error: TRANSCRIBE_WORDS.unavailable } });
+    expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 503, body: { error: TRANSCRIBE_WORDS.unavailable, code: "open.couldntWriteRecordingDownJust" } });
     expect(state.calls).toEqual([]);
   });
 
   it("a limiter that cannot be read refuses (fail closed)", async () => {
     state.limiter = "unavailable";
-    expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 503, body: { error: TRANSCRIBE_WORDS.unavailable } });
+    expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 503, body: { error: TRANSCRIBE_WORDS.unavailable, code: "open.couldntWriteRecordingDownJust" } });
     expect(state.calls).toEqual([]);
   });
 
   it("refuses a take over five minutes, bytes that are not audio, one too big, and a closed door, before any cap or call", async () => {
-    expect(await send(TINY_WEBM_OPUS, { seconds: String(VOICE_TRANSCRIBE_MAX_SECONDS + 1) })).toEqual({ status: 400, body: { error: TRANSCRIBE_WORDS.tooLong } });
+    expect(await send(TINY_WEBM_OPUS, { seconds: String(VOICE_TRANSCRIBE_MAX_SECONDS + 1) })).toEqual({ status: 400, body: { error: TRANSCRIBE_WORDS.tooLong, code: "open.onlyTakesUpMinutesWritten" } });
     // A 7-minute take, the cap until 28 Nov 2026, is past the door now, and the refusal says 5.
-    expect(await send(TINY_WEBM_OPUS, { seconds: String(7 * 60) })).toEqual({ status: 400, body: { error: TRANSCRIBE_WORDS.tooLong } });
+    expect(await send(TINY_WEBM_OPUS, { seconds: String(7 * 60) })).toEqual({ status: 400, body: { error: TRANSCRIBE_WORDS.tooLong, code: "open.onlyTakesUpMinutesWritten" } });
     expect(TRANSCRIBE_WORDS.tooLong).toBe("Only takes up to 5 minutes can be written down.");
-    expect(await send(TINY_WEBM_OPUS, { seconds: "nope" })).toEqual({ status: 400, body: { error: TRANSCRIBE_WORDS.tooLong } });
-    expect(await send(HTML)).toEqual({ status: 400, body: { error: VOICE_WORDS.wrongType } });
+    expect(await send(TINY_WEBM_OPUS, { seconds: "nope" })).toEqual({ status: 400, body: { error: TRANSCRIBE_WORDS.tooLong, code: "open.onlyTakesUpMinutesWritten" } });
+    expect(await send(HTML)).toEqual({ status: 400, body: { error: VOICE_WORDS.wrongType, code: "common.couldntReadOneRecordingsRecord" } });
     const big = Buffer.concat([TINY_WEBM_OPUS, Buffer.alloc(VOICE_NOTE_MAX_BYTES, 1)]);
     expect((await send(big)).status).toBe(413);
     state.open = false;
-    expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 403, body: { error: TRANSCRIBE_WORDS.closed } });
+    expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 403, body: { error: TRANSCRIBE_WORDS.closed, code: "open.applicationsClosedJustNowRecordings" } });
     expect(state.calls).toEqual([]);
     expect([...state.hits.values()].reduce((a, b) => a + b, 0)).toBe(0);
     // CONTROL: exactly five minutes is a take.
@@ -268,7 +268,7 @@ describe("the door, over real HTTP", () => {
 
   it("a provider that fails says the recording is kept, and an empty answer says nothing was heard", async () => {
     state.answer = { ok: false, reason: "failed" };
-    expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 503, body: { error: TRANSCRIBE_WORDS.unavailable } });
+    expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 503, body: { error: TRANSCRIBE_WORDS.unavailable, code: "open.couldntWriteRecordingDownJust" } });
     state.answer = { ok: true, text: "", by: "local" };
     expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 200, body: { text: "", note: TRANSCRIBE_WORDS.heardNothing } });
   });
@@ -314,7 +314,7 @@ describe("the door, over real HTTP", () => {
           { by: "local", kind: "whisper", code: "SIGKILL", ms: 312 },
         ],
       };
-      expect(await send(TINY_WEBM_OPUS, { seconds: "61", lang: "es-CR", kind: "clip" })).toEqual({ status: 503, body: { error: TRANSCRIBE_WORDS.unavailable } });
+      expect(await send(TINY_WEBM_OPUS, { seconds: "61", lang: "es-CR", kind: "clip" })).toEqual({ status: 503, body: { error: TRANSCRIBE_WORDS.unavailable, code: "open.couldntWriteRecordingDownJust" } });
       expect(state.logs).toEqual([line("kind=clip seconds=61 why=provider reason=failed tried=groq:status=429:rate_limit_exceeded:41ms,local:whisper:SIGKILL:312ms")]);
       // A stand-in that says nothing of why still names the path.
       state.logs.length = 0;
@@ -325,7 +325,7 @@ describe("the door, over real HTTP", () => {
 
     it("anything that throws: its code, never its message", async () => {
       state.doorThrows = true;
-      expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 503, body: { error: TRANSCRIBE_WORDS.unavailable } });
+      expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 503, body: { error: TRANSCRIBE_WORDS.unavailable, code: "open.couldntWriteRecordingDownJust" } });
       expect(state.logs).toEqual([line("kind=unknown why=error error=ECONNRESET")]);
     });
 
@@ -340,7 +340,7 @@ describe("the door, over real HTTP", () => {
       });
       for (let i = 0; i < 200 && state.calls.length < held.length; i += 1) await new Promise((r) => setTimeout(r, 10));
       expect(state.calls).toHaveLength(held.length);
-      expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 503, body: { error: TRANSCRIBE_WORDS.busy } });
+      expect(await send(TINY_WEBM_OPUS)).toEqual({ status: 503, body: { error: TRANSCRIBE_WORDS.busy, code: "open.fewRecordingsBeingWrittenDown" } });
       expect(state.logs).toEqual([line("why=busy reading=3 max=3")]);
       held.forEach((stop) => stop.abort());
       await Promise.all(going);

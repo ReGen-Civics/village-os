@@ -88,6 +88,7 @@ import { roleBookingFor, type BookingLink, type StepBooking } from "../../shared
 import { withBookingPrefill } from "../../shared/calendarBooking";
 import { ROLE_SHORT_LABELS_VARIABLE, roleShortLabel } from "../../shared/roleShortLabel";
 import { FINAL_CALL_ROLE_VARIABLE, mayBookOf } from "../../shared/applicantOnboarding";
+import { refusalWords } from "./refuse";
 
 /** The people holding the role the village names for the final call (`org.final_call_role`), or none when it names none. */
 export async function finalCallHolders(db: Db): Promise<string[]> {
@@ -360,10 +361,10 @@ export async function submitScore(deps: ReviewDeps, p: { ref: string; interviewI
   const pool = deps.getPool();
   const at = deps.now();
   const d = await confirmedDetail(pool, p.ref);
-  if (!d) return { ok: false, status: 404, error: REVIEW_WORDS.notFound };
-  if (await decided(pool, p.ref)) return { ok: false, status: 409, error: REVIEW_WORDS.gone };
-  if (await isApplicant(deps, p.ref, p.scorerId)) return { ok: false, status: 403, error: REVIEW_WORDS.own };
-  if ((await repo.recusedUsers(pool, p.ref)).includes(p.scorerId)) return { ok: false, status: 403, error: REVIEW_WORDS.recused };
+  if (!d) return { ok: false, status: 404, ...refusalWords("common.proposalNotHere", REVIEW_WORDS.notFound) };
+  if (await decided(pool, p.ref)) return { ok: false, status: 409, ...refusalWords("application.proposalBeenDecidedScoresNo", REVIEW_WORDS.gone) };
+  if (await isApplicant(deps, p.ref, p.scorerId)) return { ok: false, status: 403, ...refusalWords("application.nobodyScoresTheirOwnProposal", REVIEW_WORDS.own) };
+  if ((await repo.recusedUsers(pool, p.ref)).includes(p.scorerId)) return { ok: false, status: 403, ...refusalWords("application.steppedOutOne", REVIEW_WORDS.recused) };
   const parsed = parseScoreInput(p.body, criteriaOf(d.criteria));
   if (!parsed.ok) return { ok: false, status: 400, error: parsed.error, ...(parsed.field ? { field: parsed.field } : {}) };
   const gut = parseGutInput(p.body);
@@ -375,24 +376,24 @@ export async function submitScore(deps: ReviewDeps, p: { ref: string; interviewI
   const out = await inTransaction(pool, async (conn): Promise<ScoreOutcome | null> => {
     const list = await repo.interviewsOf(conn, p.ref, true);
     const iv = list.find((i) => i.id === p.interviewId);
-    if (!iv) return { ok: false, status: 404, error: REVIEW_WORDS.notFound };
-    if (iv.state === "scored") return { ok: false, status: 409, error: REVIEW_WORDS.alreadyScored };
-    if (iv.state === "skipped") return { ok: false, status: 409, error: REVIEW_WORDS.gone };
+    if (!iv) return { ok: false, status: 404, ...refusalWords("common.proposalNotHere", REVIEW_WORDS.notFound) };
+    if (iv.state === "scored") return { ok: false, status: 409, ...refusalWords("application.scorecardAlready", REVIEW_WORDS.alreadyScored) };
+    if (iv.state === "skipped") return { ok: false, status: 409, ...refusalWords("application.proposalBeenDecidedScoresNo", REVIEW_WORDS.gone) };
     const open = currentInterview(list);
-    if (iv.state !== "open" || !open || open.id !== iv.id) return { ok: false, status: 409, error: REVIEW_WORDS.notYourTurn };
+    if (iv.state !== "open" || !open || open.id !== iv.id) return { ok: false, status: 409, ...refusalWords("application.conversationNotOpenedYetOpens", REVIEW_WORDS.notYourTurn) };
     const holdsRole = (await repo.liveHoldersOfRole(conn, iv.roleId)).includes(p.scorerId);
-    if (!holdsRole && !p.interviewer) return { ok: false, status: 403, error: REVIEW_WORDS.notAnInterviewer };
+    if (!holdsRole && !p.interviewer) return { ok: false, status: 403, ...refusalWords("application.onlyHolderRoleConversationWrite", REVIEW_WORDS.notAnInterviewer) };
     if (!holdsRole) {
       // THE BADGE RECORDS ONLY: Rye granted the badge its holder's own notes and scores, not stage moves or letters
       // (whether a badge score should move the application on is still being asked). Stored as this person's card,
       // it closes nothing, opens nothing, stamps nothing and tells nobody; the role holder's own card still moves it.
-      if (await repo.hasScoredInterview(conn, iv.id, p.scorerId)) return { ok: false, status: 409, error: REVIEW_WORDS.alreadyScored };
+      if (await repo.hasScoredInterview(conn, iv.id, p.scorerId)) return { ok: false, status: 409, ...refusalWords("application.scorecardAlready", REVIEW_WORDS.alreadyScored) };
       await repo.insertScores(conn, p.ref, iv.id, p.scorerId, parsed.entries, at);
       await repo.insertGut(conn, p.ref, iv.id, p.scorerId, gut.gut, at);
       recordedOnly = true;
       return null;
     }
-    if (!(await repo.closeInterviewScored(conn, iv.id, p.scorerId, at))) return { ok: false, status: 409, error: REVIEW_WORDS.alreadyScored };
+    if (!(await repo.closeInterviewScored(conn, iv.id, p.scorerId, at))) return { ok: false, status: 409, ...refusalWords("application.scorecardAlready", REVIEW_WORDS.alreadyScored) };
     await repo.insertScores(conn, p.ref, iv.id, p.scorerId, parsed.entries, at);
     await repo.insertGut(conn, p.ref, iv.id, p.scorerId, gut.gut, at);
     await repo.stampStep(conn, { ref: p.ref, kind: "interview", subject: String(iv.position), at, actorUserId: null });
@@ -641,8 +642,8 @@ export async function recuse(deps: ReviewDeps, p: { ref: string; userId: string;
   const pool = deps.getPool();
   const at = deps.now();
   const d = await confirmedDetail(pool, p.ref);
-  if (!d) return { ok: false, status: 404, error: REVIEW_WORDS.notFound };
-  if (await decided(pool, p.ref)) return { ok: false, status: 409, error: REVIEW_WORDS.gone };
+  if (!d) return { ok: false, status: 404, ...refusalWords("common.proposalNotHere", REVIEW_WORDS.notFound) };
+  if (await decided(pool, p.ref)) return { ok: false, status: 409, ...refusalWords("application.proposalBeenDecidedScoresNo", REVIEW_WORDS.gone) };
   const reason = p.reason ? p.reason.trim().slice(0, 300) || null : null;
   const recorded = await repo.insertRecusal(pool, { ref: p.ref, userId: p.userId, interviewId: null, reason, at });
   let opened: { position: number; roleId: string; minutes: number } | null = null;
@@ -834,10 +835,10 @@ export async function interviewsAreIn(deps: Pick<ReviewDeps, "getPool">, ref: st
 export async function requestSplit(deps: ReviewDeps, ref: string): Promise<{ ok: true; changed: boolean } | { ok: false; status: number; error: string }> {
   const pool = deps.getPool();
   const d = await confirmedDetail(pool, ref);
-  if (!d) return { ok: false, status: 404, error: REVIEW_WORDS.notFound };
-  if (await decided(pool, ref)) return { ok: false, status: 409, error: REVIEW_WORDS.gone };
+  if (!d) return { ok: false, status: 404, ...refusalWords("common.proposalNotHere", REVIEW_WORDS.notFound) };
+  if (await decided(pool, ref)) return { ok: false, status: 409, ...refusalWords("application.proposalBeenDecidedScoresNo", REVIEW_WORDS.gone) };
   const list = await repo.interviewsOf(pool, ref);
-  if (list.some((i) => i.state === "scored")) return { ok: false, status: 409, error: REVIEW_WORDS.splitTooLate };
+  if (list.some((i) => i.state === "scored")) return { ok: false, status: 409, ...refusalWords("application.conversationsStartedTheyStayBooked", REVIEW_WORDS.splitTooLate) };
   return { ok: true, changed: await repo.setMode(pool, ref, "split") };
 }
 

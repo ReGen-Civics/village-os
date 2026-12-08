@@ -195,7 +195,7 @@ export function register(app: Express, deps: Deps): void {
     const pool = getPool();
     const member = await isAcceptedMember(me, pool);
     // Somebody not yet a member may still find a venture, whose name is public to anyone signed in.
-    if (!member && !orgAccountsOpen()) return res.status(403).json({ error: MEMBERS_SEARCH });
+    if (!member && !orgAccountsOpen()) return refuse(res, 403, "pay.searchingPeopleMembersAskPerson", MEMBERS_SEARCH);
     if (await overLimit(`pay-search:${me.id}`, SEARCHES_PER_HOUR, HOUR_MS)) {
       return refuse(res, 429, "pay.lotSearchingTryAgainLittle", "That is a lot of searching. Try again in a little while, or ask for their link.");
     }
@@ -248,20 +248,20 @@ export function register(app: Express, deps: Deps): void {
       return refuse(res, 429, "pay.lotLinksOneHourTry", "That is a lot of links in one hour. Try again in a little while.");
     }
     const target = parseTarget(req.query.to);
-    if (!target) return res.status(400).json({ error: NOBODY_THERE });
+    if (!target) return refuse(res, 400, "pay.nobodyHereHandleCheckLink", NOBODY_THERE);
     if (target.kind === "org") {
-      if (!orgAccountsOpen()) return res.status(404).json({ error: ORG_NOT_YET });
+      if (!orgAccountsOpen()) return refuse(res, 404, "pay.venturesCannotTakePaymentsHere", ORG_NOT_YET);
       const ref = target.ref.toLowerCase();
       if ((await liveSeatedRoleIds(getPool(), String(me.id))).some((id) => id.toLowerCase() === ref)) {
-        return res.status(409).json({ error: OWN_VENTURE });
+        return refuse(res, 409, "pay.ventureRunShareItsLink", OWN_VENTURE);
       }
       const venture = (await ventureList(getPool(), String(me.id))).find((v) => v.id.toLowerCase() === ref);
-      return venture ? res.json({ payee: venture }) : res.status(404).json({ error: NO_VENTURE_THERE });
+      return venture ? res.json({ payee: venture }) : refuse(res, 404, "pay.noVentureHereTakesPayments", NO_VENTURE_THERE);
     }
     const id = await userIdForHandle(getPool(), target.ref);
-    if (id && id === String(me.id)) return res.status(409).json({ error: OWN_LINK });
+    if (id && id === String(me.id)) return refuse(res, 409, "pay.ownRequestLinkSharePerson", OWN_LINK);
     const m = id ? await members.byId(id) : null;
-    if (!m || !payable(m, String(me.id))) return res.status(404).json({ error: NOBODY_THERE });
+    if (!m || !payable(m, String(me.id))) return refuse(res, 404, "pay.nobodyHereHandleCheckLink", NOBODY_THERE);
     res.json({ payee: payeeOf(m) });
   });
 }

@@ -171,7 +171,7 @@ export function register(app: Express, deps: MemberEmailsDeps): void {
     const refusal = addressRefusal({ address, account: saved, extras: await extrasFor(pool, me.id), ownerElsewhere: owner });
     if (refusal) return res.status(409).json({ error: refusal });
     const attached = await attachAddress(pool, { userId: me.id, email: address, verifiedAt: new Date() });
-    if (!attached.ok) return res.status(409).json({ error: ADDRESS_REFUSAL.takenElsewhere });
+    if (!attached.ok) return refuse(res, 409, "member.addressAlreadyItsOwnAccount", ADDRESS_REFUSAL.takenElsewhere);
     deps.recordAudit("auth:email-attached", me.id);
     res.json({ success: true, emails: await accountEmails(pool, saved, { withPending: true }) });
   });

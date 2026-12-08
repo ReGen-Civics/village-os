@@ -12,6 +12,8 @@ import { msg } from "@lingui/core/macro";
 export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
+  "search.guideRestedTodaySearchStill": msg({ message: "The guide has rested for today. The search still works on its own.", context: "server message: search" }),
   "search.searchRestingMomentTryAgain": msg({ message: "Search is resting for a moment. Try again shortly.", context: "server message: search" }),
+  "search.thatsLotAskingOneHour": msg({ message: "That's a lot of asking for one hour. The search still works; ask again in a little while.", context: "server message: search" }),
   "search.typeWhatLookingFirst": msg({ message: "Type what you are looking for first.", context: "server message: search" }),
 };

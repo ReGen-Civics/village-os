@@ -161,7 +161,7 @@ describe("the founders' pen, before the Birthing", () => {
   });
 
   it("refuses the admin once the Game has started: the pen is a ballot now", () => {
-    expect(write({ agreement: body(), adopt: true }, { gameStarted: true })).toEqual({ ok: false, status: 409, error: AGREEMENT_BALLOT_NOW });
+    expect(write({ agreement: body(), adopt: true }, { gameStarted: true })).toEqual({ ok: false, status: 409, error: AGREEMENT_BALLOT_NOW, code: "conflict.gameStartedChangeConflictAgreement" });
   });
 
   it("a carried ballot stamps the ballot, never a person", () => {

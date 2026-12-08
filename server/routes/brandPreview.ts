@@ -72,6 +72,7 @@ import type { Express } from "express";
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import type { AppDeps } from "../lib/appDeps";
 import { GAME_CONFIG } from "../../shared/gameConfig";
+import { refusalWords } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "isAdmin" | "getPool" | "brandRepo">;
 
@@ -112,7 +113,7 @@ export async function readStoredBrand(pool: Pool): Promise<StoredBrand> {
       readable: false,
       present: false,
       document: null,
-      error: "The database did not answer, so what you have saved could not be read.",
+      ...refusalWords("brand.databaseDidNotAnswerWhat", "The database did not answer, so what you have saved could not be read."),
     };
   }
 
@@ -131,7 +132,7 @@ export async function readStoredBrand(pool: Pool): Promise<StoredBrand> {
         readable: false,
         present: true,
         document: null,
-        error: "Your saved settings are stored in a shape this server could not parse.",
+        ...refusalWords("brand.savedSettingsStoredShapeServer", "Your saved settings are stored in a shape this server could not parse."),
       };
     }
   }
@@ -140,7 +141,7 @@ export async function readStoredBrand(pool: Pool): Promise<StoredBrand> {
       readable: false,
       present: true,
       document: null,
-      error: "Your saved settings are stored in a shape this server could not parse.",
+      ...refusalWords("brand.savedSettingsStoredShapeServer", "Your saved settings are stored in a shape this server could not parse."),
     };
   }
 

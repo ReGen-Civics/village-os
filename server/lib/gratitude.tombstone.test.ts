@@ -136,7 +136,7 @@ describe.skipIf(!configured)("gratitude and a member who has left (MySQL)", () =
     const repo = usersRepo(pool);
     expect(mintRecipientRefusal(await repo.byId(GONE)), "a tombstone is refused with the sentence every send door gives").toEqual({
       status: 404,
-      body: { error: DEPARTED_RECIPIENT },
+      body: { error: DEPARTED_RECIPIENT, code: "common.memberLeftVillageNothingSent" },
     });
     expect(mintRecipientRefusal(await repo.byId(EXAMPLE)), "a standing example is refused as every admin door refuses it").toEqual({
       status: 409,

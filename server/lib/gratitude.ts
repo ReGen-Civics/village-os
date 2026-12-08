@@ -168,7 +168,7 @@ import { refusalWords, type RefusalValues } from "./refuse";
 export function mintRecipientRefusal(
   member: { email?: unknown; isExample?: unknown } | null | undefined,
 ): { status: 404 | 409; body: { error: string; code?: string } } | null {
-  if (departedRecipient(member)) return { status: 404, body: { error: DEPARTED_RECIPIENT } };
+  if (departedRecipient(member)) return { status: 404, body: { ...refusalWords("common.memberLeftVillageNothingSent", DEPARTED_RECIPIENT) } };
   if (isExampleUser(member)) return { status: 409, body: EXAMPLE_REFUSAL_BODY };
   return null;
 }

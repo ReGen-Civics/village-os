@@ -16,6 +16,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "proposed.circleNotOneVillageS": msg({ message: "That circle is not one of the village's live circles.", context: "server message: proposed changes" }),
   "proposed.faqNotThereAnyMore": msg({ message: "That FAQ is not there any more.", context: "server message: proposed changes" }),
   "proposed.notRouteProposalMayCall": msg({ message: "not a route a proposal may call", context: "server message: proposed changes" }),
+  "proposed.oneNotWaitingAnyMore": msg({ message: "That one is not waiting any more.", context: "server message: proposed changes" }),
   "proposed.roleNotHereAnyMore": msg({ message: "That role is not here any more.", context: "server message: proposed changes" }),
   "proposed.seasonSGoalsLiveSeason": msg({ message: "This season's goals live on the season list. Save the season's dates in Admin, Season first.", context: "server message: proposed changes" }),
 };

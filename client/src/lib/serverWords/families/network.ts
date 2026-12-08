@@ -17,6 +17,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "network.noSuchItem": msg({ message: "no such item", context: "server message: network" }),
   "network.noSuchPeer": msg({ message: "no such peer", context: "server message: network" }),
   "network.nothingAddressAnsweredVillageHandshake": msg({ message: "nothing at that address answered a village handshake (no /.well-known/village.json, and no platform info)", context: "server message: network" }),
+  "network.refused": msg({ message: "refused: {refused}", context: "server message: network" }),
   "network.statusMustOpenClosed": msg({ message: "status must be open or closed", context: "server message: network" }),
   "network.titleEnoughDetailAct": msg({ message: "A title and enough detail to act on", context: "server message: network" }),
   "network.typeMustOne": msg({ message: "type must be one of: {SHARED_ITEM_TYPES}", context: "server message: network" }),

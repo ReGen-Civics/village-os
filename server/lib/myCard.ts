@@ -263,9 +263,9 @@ async function noteUsage(pool: Pool, call: AssistantResult, userId: string): Pro
 /** The day's card if it has been drawn, and where the member stands with the guide. Writes nothing. */
 export async function readTodayCard(deps: MyCardDeps, member: CardMember, rawDate: unknown, now: number): Promise<MyCardOutcome> {
   const date = parseCardDate(rawDate, now);
-  if (!date) return { ok: false, status: 400, error: MY_CARD_REFUSALS.badDate };
+  if (!date) return { ok: false, status: 400, ...refusalWords("my.devicesDateDoesNotMatch", MY_CARD_REFUSALS.badDate) };
   const lines = await ownLinesFor(deps.getPool(), member.id);
-  if (!lines) return { ok: false, status: 404, error: MY_CARD_REFUSALS.noLines };
+  if (!lines) return { ok: false, status: 404, ...refusalWords("my.findLinesFirstCardReads", MY_CARD_REFUSALS.noLines) };
   const line = await guideLineFor(deps, member.id);
   return { ok: true, value: { card: keptCard(member.prefs, date), consent: consentOf(member.prefs, line, lines.maia) } };
 }
@@ -278,9 +278,9 @@ export async function readTodayCard(deps: MyCardDeps, member: CardMember, rawDat
 export async function pullTodayCard(deps: MyCardDeps, member: CardMember, body: unknown, now: number): Promise<MyCardOutcome> {
   const b = (body ?? {}) as { date?: unknown; sky?: unknown; today?: unknown };
   const date = parseCardDate(b.date, now);
-  if (!date) return { ok: false, status: 400, error: MY_CARD_REFUSALS.badDate };
+  if (!date) return { ok: false, status: 400, ...refusalWords("my.devicesDateDoesNotMatch", MY_CARD_REFUSALS.badDate) };
   const lines = await ownLinesFor(deps.getPool(), member.id);
-  if (!lines) return { ok: false, status: 404, error: MY_CARD_REFUSALS.noLines };
+  if (!lines) return { ok: false, status: 404, ...refusalWords("my.findLinesFirstCardReads", MY_CARD_REFUSALS.noLines) };
   const line = await guideLineFor(deps, member.id);
   const consent = consentOf(member.prefs, line, lines.maia);
   const kept = keptCard(member.prefs, date);
@@ -299,7 +299,7 @@ export async function pullTodayCard(deps: MyCardDeps, member: CardMember, body: 
     card = b.today === undefined ? kept : withFacts(kept, lines.chart, parseTodayFacts(b.today));
   } else {
     const sky = parseSky(b.sky, now);
-    if (!sky || !skyFitsDate(sky, date)) return { ok: false, status: 400, error: MY_CARD_REFUSALS.badSky };
+    if (!sky || !skyFitsDate(sky, date)) return { ok: false, status: 400, ...refusalWords("my.skyDidNotReadTry", MY_CARD_REFUSALS.badSky) };
     card = buildCard(member.id, lines.chart, sky, date, b.today);
   }
   if (consent.state === "given" && line) {
@@ -316,12 +316,12 @@ export async function pullTodayCard(deps: MyCardDeps, member: CardMember, body: 
  */
 export async function consentToCard(deps: MyCardDeps, member: CardMember, body: unknown, now: number): Promise<MyCardOutcome<{ consent: CardConsent }>> {
   const lines = await ownLinesFor(deps.getPool(), member.id);
-  if (!lines) return { ok: false, status: 404, error: MY_CARD_REFUSALS.noLines };
+  if (!lines) return { ok: false, status: 404, ...refusalWords("my.findLinesFirstCardReads", MY_CARD_REFUSALS.noLines) };
   const line = await guideLineFor(deps, member.id);
-  if (!line) return { ok: false, status: 409, error: MY_CARD_REFUSALS.noKey };
+  if (!line) return { ok: false, status: 409, ...refusalWords("my.guideNotConnectedVillageCard", MY_CARD_REFUSALS.noKey) };
   const d = line.disclosure;
   const b = (body ?? {}) as Record<string, unknown>;
-  if (b.provider !== d.provider || b.operator !== d.operator || b.source !== d.source) return { ok: false, status: 409, error: MY_CARD_REFUSALS.stale };
+  if (b.provider !== d.provider || b.operator !== d.operator || b.source !== d.source) return { ok: false, status: 409, ...refusalWords("my.guidesConnectionChangedReadNew", MY_CARD_REFUSALS.stale) };
   const at = new Date(now).toISOString();
   const updated = await deps.updateMember(member.id, (m) => {
     m.prefs = withConsent(m.prefs, d, at);

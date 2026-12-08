@@ -122,7 +122,7 @@ export function register(app: Express, deps: Deps): void {
       // A member who already wears one, from before this rule, keeps saving
       // their profile with it; nobody moves onto one (server/lib/profile.ts).
       if (isDepartedHandle(wanted) && wanted !== String(authed.handle ?? "").toLowerCase()) {
-        return res.status(400).json({ error: DEPARTED_HANDLE_REFUSAL });
+        return refuse(res, 400, "profile.handlesStartingDepartedKeptMembers", DEPARTED_HANDLE_REFUSAL);
       }
       const clash = (await members.all()).some(
         (u: any) => u.id !== authed.id && String(u.handle ?? "").toLowerCase() === wanted,

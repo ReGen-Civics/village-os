@@ -69,7 +69,7 @@ import {
 import { effectiveLifecycle } from "../lib/modules";
 import { registerJob } from "../lib/scheduler";
 import { pollForEvent } from "../repos/timePolls";
-import { refusalWords, refuse } from "../lib/refuse";
+import { refusalWords, refuse, refuseWith } from "../lib/refuse";
 
 export type PollRouteDeps = Pick<
   AppDeps,
@@ -185,7 +185,7 @@ export function register(app: Express, deps: PollRouteDeps): void {
     const poll = await pollForEvent(getPool(), eventId(req));
     if (!poll) return notFound(res);
     const result = await vote(polls, poll.id, personKey, { set: ids as string[] });
-    if (!result.ok) return res.status(result.status).json({ error: result.error });
+    if (!result.ok) return refuseWith(res, result.status, result);
     const view = await pollView(polls, eventId(req), { personKey, signedIn: !!viewer.user, canManage: viewer.canManage });
     res.json({ poll: view });
   });
@@ -224,21 +224,21 @@ export function register(app: Express, deps: PollRouteDeps): void {
       freezeHours: b.freezeHours,
       showNames: b.showNames,
     });
-    if (!result.ok) return res.status(result.status).json({ error: result.error });
+    if (!result.ok) return refuseWith(res, result.status, result);
     res.json(await hostView(req));
   });
 
   app.post("/api/events/:id/time-poll/options", async (req, res) => {
     if (!(await guardCapability(req, res, "event.manage", HOST_ONLY))) return;
     const result = await addPollOptions(polls, eventId(req), Array.isArray(req.body?.options) ? req.body.options : []);
-    if (!result.ok) return res.status(result.status).json({ error: result.error });
+    if (!result.ok) return refuseWith(res, result.status, result);
     res.json(await hostView(req));
   });
 
   app.delete("/api/events/:id/time-poll/options/:optionId", async (req, res) => {
     if (!(await guardCapability(req, res, "event.manage", HOST_ONLY))) return;
     const result = await removePollOption(polls, eventId(req), String(req.params.optionId ?? ""));
-    if (!result.ok) return res.status(result.status).json({ error: result.error });
+    if (!result.ok) return refuseWith(res, result.status, result);
     res.json(await hostView(req));
   });
 
@@ -247,14 +247,14 @@ export function register(app: Express, deps: PollRouteDeps): void {
     const optionId = req.body?.optionId;
     if (optionId !== null && typeof optionId !== "string") return refuse(res, 400, "comms.nameTimePinNullClear", "Name the time to pin, or null to clear the pin.");
     const result = await pinPollOption(polls, eventId(req), optionId);
-    if (!result.ok) return res.status(result.status).json({ error: result.error });
+    if (!result.ok) return refuseWith(res, result.status, result);
     res.json(await hostView(req));
   });
 
   app.post("/api/events/:id/time-poll/lock", async (req, res) => {
     if (!(await guardCapability(req, res, "event.manage", HOST_ONLY))) return;
     const result = await lockNow(polls, eventId(req));
-    if (!result.ok) return res.status(result.status).json({ error: result.error });
+    if (!result.ok) return refuseWith(res, result.status, result);
     res.json(await hostView(req));
   });
 
@@ -262,7 +262,7 @@ export function register(app: Express, deps: PollRouteDeps): void {
     if (!(await guardCapability(req, res, "event.manage", HOST_ONLY))) return;
     const closesAt = typeof req.body?.closesAt === "string" && req.body.closesAt ? req.body.closesAt : null;
     const result = await reopenPoll(polls, eventId(req), closesAt);
-    if (!result.ok) return res.status(result.status).json({ error: result.error });
+    if (!result.ok) return refuseWith(res, result.status, result);
     res.json(await hostView(req));
   });
 

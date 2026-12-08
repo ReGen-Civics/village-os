@@ -27,11 +27,11 @@ import { buildMeasures, circlesLed, measuresScope, rightNow, rowsInScope, type M
 import { liveSeatIdsFor } from "../../shared/sessionTasks";
 import { listOrgAssignments } from "../lib/orgChart";
 import { applicationFacts, circleLeadSeats, circleNames, holderFacts, startFacts } from "../repos/roleMeasures";
-import { refuse } from "../lib/refuse";
+import { refusalWords, refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "getPool" | "authedUser" | "isAdmin"> & Partial<Pick<AppDeps, "overLimit" | "lapseContext">>;
 
-const REFUSED = { error: "Only administrators and circle leads can see this." };
+const REFUSED = { ...refusalWords("role.onlyAdministratorsCircleLeadsSee", "Only administrators and circle leads can see this.") };
 
 export function register(app: Express, deps: Deps): void {
   const { getPool, authedUser, isAdmin, overLimit, lapseContext } = deps;

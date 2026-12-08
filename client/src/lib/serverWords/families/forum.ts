@@ -34,4 +34,5 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "forum.threadLocked": msg({ message: "This thread is locked", context: "server message: forum" }),
   "forum.threadNotFound": msg({ message: "Thread not found", context: "server message: forum" }),
   "forum.titleRequiredMicropostsExcepted": msg({ message: "A title is required (microposts excepted)", context: "server message: forum" }),
+  "forum.unknownCategory": msg({ message: "Unknown category \"{chosenCategory}\"", context: "server message: forum" }),
 };

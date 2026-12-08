@@ -22,6 +22,7 @@
  */
 import { TRACK, TRACK_WORDS, type TrackStage } from "../../shared/applicantOnboarding";
 import { OPEN_STATUSES } from "../../shared/seatApplications";
+import { refusalWords } from "./refuse";
 
 /** Keys never handed to the guide, at any depth: an applicant's voice, and anything that scores or orders people. */
 export const NEVER_TO_THE_GUIDE = /voice|clip|written|transcri|score|rank|level|gut|vote/i;
@@ -168,7 +169,7 @@ export function guideApplicationsOf(desk: { status: number; body: unknown }, mem
   const waitingRows = waiting.status === 200 ? listOf(waiting.body, "openProposals") : [];
   if (desk.status === 401 || desk.status === 403) {
     // The desk is not theirs: only what waits on them, and no count of anyone else.
-    if (waitingRows.length === 0) return { ok: false, error: GUIDE_APPLICATION_WORDS.refused };
+    if (waitingRows.length === 0) return { ok: false, ...refusalWords("guide.doNotOpenApplicantProcess", GUIDE_APPLICATION_WORDS.refused) };
     return {
       ok: true,
       total: 0,
@@ -178,7 +179,7 @@ export function guideApplicationsOf(desk: { status: number; body: unknown }, mem
       note: GUIDE_APPLICATION_WORDS.note,
     };
   }
-  if (desk.status !== 200) return { ok: false, error: GUIDE_APPLICATION_WORDS.failed };
+  if (desk.status !== 200) return { ok: false, ...refusalWords("common.applicationsCouldNotReadJust", GUIDE_APPLICATION_WORDS.failed) };
   const outside = listOf(desk.body, "proposals");
   const stepOf = (p: Record<string, unknown>): TrackStage => {
     const key = (p.stage as { key?: unknown } | null)?.key;

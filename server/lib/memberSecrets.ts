@@ -142,7 +142,7 @@ export async function storeMemberKey(
   env: NodeJS.ProcessEnv = process.env,
   sessionVersion: number,
 ): Promise<{ ok: true; view: MemberKeyView } | { ok: false; status?: 401; error: string }> {
-  if (!memberSecretsConfigured(env)) return { ok: false, error: NO_MEMBER_SECRETS_KEY_SENTENCE };
+  if (!memberSecretsConfigured(env)) return { ok: false, ...refusalWords("common.deploymentNoMemberSecretsKey", NO_MEMBER_SECRETS_KEY_SENTENCE) };
   if (!MEMBER_KEY_PROVIDERS.includes(input.provider)) return { ok: false, ...refusalWords("member.unknownProvider", "Unknown provider") };
   const key = String(input.key ?? "").trim();
   if (key.length < 8 || key.length > 512) return { ok: false, ...refusalWords("member.doesNotLookLikeApi", "That does not look like an API key") };

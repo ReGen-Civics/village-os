@@ -62,7 +62,7 @@ import type { Express } from "express";
 import fs from "fs";
 import path from "path";
 import type { AppDeps } from "../lib/appDeps";
-import { refuse, refuseWith } from "../lib/refuse";
+import { refusalWords, refuse, refuseWith } from "../lib/refuse";
 import type { LimitState } from "../repos/rateHits";
 import { stageIndex } from "../../shared/gameConfig";
 import { stageName } from "../lib/villagePaths";
@@ -475,10 +475,10 @@ export function register(app: Express, deps: Deps): void {
      */
     const guard = await limitState(`og-quest:${clientIp(req)}`, 120, 60 * 60 * 1000);
     if (guard === "over") {
-      return res
-        .status(429)
-        .set("Retry-After", "600")
-        .json({ error: "Too many poster requests. Try again shortly." });
+      return refuse(res.set("Retry-After", "600"),
+        429,
+        "quest.tooManyPosterRequestsTry",
+        "Too many poster requests. Try again shortly.");
     }
     /*
      * AND WHEN THE GUARD CANNOT CHECK, THIS ONE ROUTE REFUSES (Rye, 2026-09-23).
@@ -498,10 +498,10 @@ export function register(app: Express, deps: Deps): void {
      */
     if (guard === "unavailable") {
       console.error(`[og-quest] refusing to raster: the abuse guard could not check ${clientIp(req)}`);
-      return res
-        .status(503)
-        .set("Retry-After", "600")
-        .json({ error: "The poster could not be made just now. Try again shortly." });
+      return refuse(res.set("Retry-After", "600"),
+        503,
+        "quest.posterCouldNotMadeJust",
+        "The poster could not be made just now. Try again shortly.");
     }
     const sharp = (await import("sharp")).default;
     // basename and nothing else: image_url is admin-typed and this reads disk.
@@ -1010,24 +1010,24 @@ export function register(app: Express, deps: Deps): void {
     if (refusal.kind === "badge") {
       const names = await badgeNames(getPool(), refusal.missing);
       return {
-        error: `This quest asks for ${names.join(", ")}. Whoever grants it can give it to you, often at the site huddle.`,
+        ...refusalWords("quest.questAsksWhoeverGrantsGive", "This quest asks for {names}. Whoever grants it can give it to you, often at the site huddle.", { names: names.join(", ") }),
         missingBadges: refusal.missing,
       };
     }
     if (refusal.kind === "attest") {
       return {
-        error: `Everyone on this quest is at least ${refusal.minAge}. Say your age band once, then take it on.`,
+        ...refusalWords("quest.everyoneQuestLeastSayAge", "Everyone on this quest is at least {minAge}. Say your age band once, then take it on.", { minAge: refusal.minAge }),
         minAge: refusal.minAge,
         needsAgeBand: true,
       };
     }
     if (refusal.kind === "age") {
       return {
-        error: `Everyone on this quest is at least ${refusal.minAge}. The board has other quests open to you.`,
+        ...refusalWords("quest.everyoneQuestLeastBoardOther", "Everyone on this quest is at least {minAge}. The board has other quests open to you.", { minAge: refusal.minAge }),
         minAge: refusal.minAge,
       };
     }
-    return { error: "This quest is not open to you yet.", refusal: refusal.kind };
+    return { ...refusalWords("quest.questNotOpenYet", "This quest is not open to you yet."), refusal: refusal.kind };
   }
 
   /** Joining or forming a crew on a physical quest asks the same gate a claim does (spec R2). */
@@ -1038,7 +1038,7 @@ export function register(app: Express, deps: Deps): void {
     const refusal = await claimRefusalFor({ getPool, stageOf, roleIdsFor, minimumAgesOn }, quest, user);
     if (!refusal) return null;
     if (refusal.kind === "badge" || refusal.kind === "attest" || refusal.kind === "age") return safetyRefusalBody(refusal);
-    return { error: "This crew's quest is not open to you yet.", refusal: refusal.kind };
+    return { ...refusalWords("quest.crewsQuestNotOpenYet", "This crew's quest is not open to you yet."), refusal: refusal.kind };
   }
 
   /** What a quest asks of the body, for anyone reading it. */
@@ -1412,7 +1412,7 @@ export function register(app: Express, deps: Deps): void {
     const active = mine.find((c) => c.questId === req.params.id && (c.status === "claimed" || c.status === "submitted"));
     if (!active) return refuse(res, 404, "quest.submit.noClaim", "No active claim for this quest");
     const turnedIn = {
-      error: "You already turned this in, so a steward is reading it. Ask the steward if you want it handed back.",
+      ...refusalWords("quest.alreadyTurnedStewardReadingAsk", "You already turned this in, so a steward is reading it. Ask the steward if you want it handed back."),
       status: "submitted",
     };
     if (active.status === "submitted") return res.status(409).json(turnedIn);

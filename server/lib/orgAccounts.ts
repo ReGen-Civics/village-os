@@ -291,7 +291,7 @@ export async function sendToOrg(
     return {
       ok: false,
       status: 409,
-      error: `You run ${account.label}, so your own credits cannot go into its account. Members pay a venture, and the venture redeems.`,
+      ...refusalWords("org.runOwnCreditsCannotGo", "You run {label}, so your own credits cannot go into its account. Members pay a venture, and the venture redeems.", { label: account.label }),
     };
   }
 

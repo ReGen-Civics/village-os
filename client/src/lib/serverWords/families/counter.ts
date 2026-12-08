@@ -13,5 +13,8 @@ export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
   "counter.decidedItsTermsClosed": msg({ message: "This is decided, so its terms are closed.", context: "server message: counter offer" }),
+  "counter.nothingChangedThereNothingSave": msg({ message: "Nothing changed, so there is nothing to save.", context: "server message: counter offer" }),
+  "counter.offerChangedWhileEditingRead": msg({ message: "The offer changed while you were editing. Read it again and save once more.", context: "server message: counter offer" }),
   "counter.thereNothingHere": msg({ message: "There is nothing here.", context: "server message: counter offer" }),
+  "counter.thereNothingHereAnswer": msg({ message: "There is nothing here to answer.", context: "server message: counter offer" }),
 };

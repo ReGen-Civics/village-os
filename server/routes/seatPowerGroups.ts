@@ -182,7 +182,7 @@ export function register(app: Express, deps: Deps): void {
       };
       const holdings = effectiveHoldings(loadRoleHolders(), bridgedHoldings(after, lapseContext()));
       if (!accountsWithReach(await members.all(), groups as AdminGroup[], holdings, new Date(), holdingHasLapsed, isExampleUser).length) {
-        return res.status(409).json({ error: LAST_ADMIN_REFUSAL });
+        return refuse(res, 409, "common.wouldLeaveNobodyAbleOpen", LAST_ADMIN_REFUSAL);
       }
     }
 

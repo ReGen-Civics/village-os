@@ -699,7 +699,7 @@ export async function callAssistant(req: AssistantRequest): Promise<AssistantRes
 
   const burstKey = req.burstKey || `assist:${req.clientIp}`;
   const burst = await spendGate(burstKey, req.burstPerHour ?? ASSIST_BURST_PER_HOUR, 60 * 60 * 1000);
-  if (burst === "unavailable") return { ok: false, status: 503, error: LIMITS_UNREADABLE };
+  if (burst === "unavailable") return { ok: false, status: 503, ...refusalWords("assistant.guideCannotCheckItsLimits", LIMITS_UNREADABLE) };
   if (burst === "over") return { ok: false, status: 429, ...refusalWords("common.slowDownMomentThenKeep", "Slow down a moment, then keep going.") };
 
   // One person's hour on an admin mode (`ModeSpec.personPerHour`), counted once
@@ -708,7 +708,7 @@ export async function callAssistant(req: AssistantRequest): Promise<AssistantRes
   const hourly = personPerHour(spec);
   if (hourly !== null && req.userId) {
     const person = await spendGate(`assistant-person:${req.mode}:${req.userId}`, hourly, 60 * 60 * 1000);
-    if (person === "unavailable") return { ok: false, status: 503, error: LIMITS_UNREADABLE };
+    if (person === "unavailable") return { ok: false, status: 503, ...refusalWords("assistant.guideCannotCheckItsLimits", LIMITS_UNREADABLE) };
     if (person === "over") return { ok: false, status: 429, ...refusalWords("common.slowDownMomentThenKeep", "Slow down a moment, then keep going.") };
   }
 
@@ -760,7 +760,7 @@ export async function callAssistant(req: AssistantRequest): Promise<AssistantRes
       // has its own allowance because this server is still the one making
       // the calls, and a runaway loop is a runaway loop whoever is billed.
       const mine = await spendGate(`assistant-member-day:${req.userId ?? "anon"}:${today}`, MEMBER_KEY_DAILY_CAP, DAY_MS);
-      if (mine === "unavailable") return { ok: false, status: 503, error: LIMITS_UNREADABLE, ...spent() };
+      if (mine === "unavailable") return { ok: false, status: 503, ...refusalWords("assistant.guideCannotCheckItsLimits", LIMITS_UNREADABLE), ...spent() };
       if (mine === "over") return { ok: false, status: 503, error: "assistant-unavailable", ...spent() };
     } else {
       // The caller's own slices of the shared day come first, so a caller
@@ -769,11 +769,11 @@ export async function callAssistant(req: AssistantRequest): Promise<AssistantRes
       if (req.userId && spec.audience !== "admin") slices.push({ key: `user:${req.userId}`, max: userDaySlice(spec) });
       for (const slice of slices) {
         const got = await spendGate(`assistant-day:${req.mode}:slice:${slice.key}:${today}`, slice.max, DAY_MS);
-        if (got === "unavailable") return { ok: false, status: 503, error: LIMITS_UNREADABLE, ...spent() };
-        if (got === "over") return { ok: false, status: 429, error: SHARE_SPENT, ...spent() };
+        if (got === "unavailable") return { ok: false, status: 503, ...refusalWords("assistant.guideCannotCheckItsLimits", LIMITS_UNREADABLE), ...spent() };
+        if (got === "over") return { ok: false, status: 429, ...refusalWords("assistant.usedShareGuideTodayRests", SHARE_SPENT), ...spent() };
       }
       const day = await spendGate(`assistant-day:${req.mode}:${today}`, spec.dailyBudget, DAY_MS);
-      if (day === "unavailable") return { ok: false, status: 503, error: LIMITS_UNREADABLE, ...spent() };
+      if (day === "unavailable") return { ok: false, status: 503, ...refusalWords("assistant.guideCannotCheckItsLimits", LIMITS_UNREADABLE), ...spent() };
       if (day === "over") {
         // Mid-loop this is not a partial answer, it is no answer: the last reply
         // was a tool request and carries no text. Refusing is the honest end.
@@ -788,7 +788,7 @@ export async function callAssistant(req: AssistantRequest): Promise<AssistantRes
         const cap = platformDailyCap();
         if (cap === 0) return { ok: false, status: 503, error: "assistant-unavailable", ...spent() };
         const borrowed = await spendGate(`assistant-platform-day:${today}`, cap, DAY_MS);
-        if (borrowed === "unavailable") return { ok: false, status: 503, error: LIMITS_UNREADABLE, ...spent() };
+        if (borrowed === "unavailable") return { ok: false, status: 503, ...refusalWords("assistant.guideCannotCheckItsLimits", LIMITS_UNREADABLE), ...spent() };
         if (borrowed === "over") return { ok: false, status: 503, error: "assistant-unavailable", ...spent() };
       }
     }
@@ -891,7 +891,7 @@ export async function callAssistant(req: AssistantRequest): Promise<AssistantRes
 async function callSeraRoad(req: AssistantRequest, spec: ModeSpec, ask: SeraAsk): Promise<AssistantResult> {
   const today = new Date().toISOString().slice(0, 10);
   const day = await spendGate(`assistant-day:${req.mode}:${today}`, spec.dailyBudget, DAY_MS);
-  if (day === "unavailable") return { ok: false, status: 503, error: LIMITS_UNREADABLE };
+  if (day === "unavailable") return { ok: false, status: 503, ...refusalWords("assistant.guideCannotCheckItsLimits", LIMITS_UNREADABLE) };
   if (day === "over") return { ok: false, status: 503, error: "assistant-unavailable" };
   const prefetch = req.prefetch ?? [];
   const said = await ask(seraGuideQuestion({ system: req.system, prefetch, conversation: req.messages }));

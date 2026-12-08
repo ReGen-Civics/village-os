@@ -118,7 +118,7 @@ describe("D2a through the dial write itself", () => {
     expect(a.status).toBe(409);
     // And below three is refused at any time, in words (Rye, 2026-11-28).
     const low = await writeDial(dialDeps({}), {} as any, "governance.launch_min_electorate", "1");
-    expect(low).toEqual({ status: 400, body: { error: "The launch vote needs at least three yeses, so this number cannot be below three." } });
+    expect(low).toEqual({ status: 400, body: { error: "The launch vote needs at least three yeses, so this number cannot be below three.", code: "dial.launchVoteNeedsLeastThree" } });
   });
 
   it("who the launch asks is the founder's to set before the Game starts, and closed to the panel after (Rye, 2026-11-06 and 2026-11-27)", async () => {

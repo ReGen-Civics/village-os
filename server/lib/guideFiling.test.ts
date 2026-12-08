@@ -81,9 +81,9 @@ describe("what the guide may draft", () => {
     };
     for (const kind of PROPOSAL_KINDS.filter((k) => !GUIDE_MAY_FILE[k] && k !== "variable" && k !== "seat_terms")) {
       expect(sample[kind], `a sample for ${kind}`).toBeTruthy();
-      expect(readGuideFiling(sample[kind]), kind).toEqual({ ok: false, error: GUIDE_FILING_WORDS.notThisKind });
+      expect(readGuideFiling(sample[kind]), kind).toEqual({ ok: false, error: GUIDE_FILING_WORDS.notThisKind, code: "guide.guideDraftNewFaqModules" });
     }
-    expect(readGuideFiling({ kind: "seat_terms", target: { roleId: "r-1" }, body: { words: { bonus: "x" } }, summary: "Reword the bonus." })).toEqual({ ok: false, error: GUIDE_FILING_WORDS.terms });
+    expect(readGuideFiling({ kind: "seat_terms", target: { roleId: "r-1" }, body: { words: { bonus: "x" } }, summary: "Reword the bonus." })).toEqual({ ok: false, error: GUIDE_FILING_WORDS.terms, code: "guide.rolesTermsPayStayOwn" });
   });
 
   it("hands a dial back for the save bar, however it was drafted, and never files one", () => {
@@ -96,8 +96,8 @@ describe("what the guide may draft", () => {
     expect(money, "a module with a legal card exists").toBeTruthy();
     expect(readGuideFiling({ ...SWITCH, target: { id: money.id } })).toEqual({ ok: false, error: GUIDE_FILING_WORDS.money(money.name) });
     expect(readGuideFiling({ ...SWITCH, target: { id: core.id } })).toEqual({ ok: false, error: GUIDE_FILING_WORDS.alwaysOn(core.name) });
-    expect(readGuideFiling({ ...SWITCH, target: { id: "no-such-module" } })).toEqual({ ok: false, error: GUIDE_FILING_WORDS.noModule });
-    expect(readGuideFiling({ ...SWITCH, body: { lifecycle: "everyone" } })).toEqual({ ok: false, error: GUIDE_FILING_WORDS.lifecycle });
+    expect(readGuideFiling({ ...SWITCH, target: { id: "no-such-module" } })).toEqual({ ok: false, error: GUIDE_FILING_WORDS.noModule, code: "guide.thereNoModuleNameHere" });
+    expect(readGuideFiling({ ...SWITCH, body: { lifecycle: "everyone" } })).toEqual({ ok: false, error: GUIDE_FILING_WORDS.lifecycle, code: "guide.moduleOffPreviewMembersPublic" });
     // She is only ever told the modules she may draft.
     const told = draftableModules().map((m) => m.id);
     expect(told).toContain(plain.id);
@@ -110,8 +110,8 @@ describe("what the guide may draft", () => {
   it("holds a new FAQ to the pages the queue takes, a question, and a length a person would read", () => {
     expect(readGuideFiling({ ...FAQ, target: { pathway: "everyone" } })).toEqual({ ok: false, error: GUIDE_FILING_WORDS.pathway });
     for (const pathway of FAQ_PATHWAYS_FOR_PROPOSALS) expect(readGuideFiling({ ...FAQ, target: { pathway } })).toMatchObject({ ok: true });
-    expect(readGuideFiling({ ...FAQ, body: { question: "  ", answer: "x" } })).toEqual({ ok: false, error: GUIDE_FILING_WORDS.question });
-    expect(readGuideFiling({ ...FAQ, body: { question: "Why?", answer: "x".repeat(GUIDE_FILING_MAX_BYTES) } })).toEqual({ ok: false, error: GUIDE_FILING_WORDS.tooLong });
+    expect(readGuideFiling({ ...FAQ, body: { question: "  ", answer: "x" } })).toEqual({ ok: false, error: GUIDE_FILING_WORDS.question, code: "guide.newFaqNeedsItsQuestion" });
+    expect(readGuideFiling({ ...FAQ, body: { question: "Why?", answer: "x".repeat(GUIDE_FILING_MAX_BYTES) } })).toEqual({ ok: false, error: GUIDE_FILING_WORDS.tooLong, code: "guide.longerThanGuideDraftReview" });
     // The queue's own shape rules come first: a filing with no sentence is not one.
     expect(readGuideFiling({ ...FAQ, summary: "" })).toMatchObject({ ok: false });
   });

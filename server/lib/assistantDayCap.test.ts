@@ -36,9 +36,9 @@ describe("the global assistant day", () => {
   });
 
   it("the button refuses with try again shortly when unreadable, and with the spent day when over", () => {
-    expect(assistantDayRefusal("unavailable")).toEqual({ status: 503, error: ASSISTANT_DAY_UNREADABLE });
+    expect(assistantDayRefusal("unavailable")).toEqual({ status: 503, error: ASSISTANT_DAY_UNREADABLE, code: "assistant.assistantCannotCheckItsDaily" });
     expect(ASSISTANT_DAY_UNREADABLE).toMatch(/Try again shortly/);
-    expect(assistantDayRefusal("over")).toEqual({ status: 429, error: ASSISTANT_DAY_SPENT });
+    expect(assistantDayRefusal("over")).toEqual({ status: 429, error: ASSISTANT_DAY_SPENT, code: "assistant.assistantsDailyBudgetSpentTry" });
     expect(assistantDayRefusal("under")).toBeNull();
   });
 });

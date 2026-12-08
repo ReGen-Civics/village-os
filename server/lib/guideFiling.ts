@@ -38,6 +38,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { MODULES, MODULES_BY_ID } from "../../shared/modules";
 import { proposalNever, readProposalInput, type ProposalInput, type ProposalKind } from "../../shared/proposedChanges";
 import { FAQ_PATHWAYS_FOR_PROPOSALS } from "./proposedChanges";
+import { refusalWords } from "./refuse";
 
 /** Whether the guide may draft this kind for review. Every kind answers. */
 export const GUIDE_MAY_FILE: Record<ProposalKind, boolean> = {
@@ -99,19 +100,19 @@ export function readGuideFiling(raw: unknown): GuideFilingRead | null {
   if (p.kind === "variable") {
     return { ok: "dial", key: String(p.target.key ?? ""), value: p.body.value, why: p.summary };
   }
-  if (p.kind === "seat_terms") return { ok: false, error: GUIDE_FILING_WORDS.terms };
-  if (!GUIDE_MAY_FILE[p.kind]) return { ok: false, error: GUIDE_FILING_WORDS.notThisKind };
+  if (p.kind === "seat_terms") return { ok: false, ...refusalWords("guide.rolesTermsPayStayOwn", GUIDE_FILING_WORDS.terms) };
+  if (!GUIDE_MAY_FILE[p.kind]) return { ok: false, ...refusalWords("guide.guideDraftNewFaqModules", GUIDE_FILING_WORDS.notThisKind) };
   const never = proposalNever(p);
   if (never) return { ok: false, error: never.words };
-  if (JSON.stringify(p.body).length > GUIDE_FILING_MAX_BYTES) return { ok: false, error: GUIDE_FILING_WORDS.tooLong };
+  if (JSON.stringify(p.body).length > GUIDE_FILING_MAX_BYTES) return { ok: false, ...refusalWords("guide.longerThanGuideDraftReview", GUIDE_FILING_WORDS.tooLong) };
 
   if (p.kind === "module_lifecycle") {
     const def = MODULES_BY_ID[String(p.target.id ?? "")];
-    if (!def) return { ok: false, error: GUIDE_FILING_WORDS.noModule };
+    if (!def) return { ok: false, ...refusalWords("guide.thereNoModuleNameHere", GUIDE_FILING_WORDS.noModule) };
     if (def.core) return { ok: false, error: GUIDE_FILING_WORDS.alwaysOn(def.name) };
     if (def.legalReview) return { ok: false, error: GUIDE_FILING_WORDS.money(def.name) };
     const lifecycle = String(p.body.lifecycle ?? "");
-    if (!LIFECYCLES.includes(lifecycle)) return { ok: false, error: GUIDE_FILING_WORDS.lifecycle };
+    if (!LIFECYCLES.includes(lifecycle)) return { ok: false, ...refusalWords("guide.moduleOffPreviewMembersPublic", GUIDE_FILING_WORDS.lifecycle) };
     // Only the switch: nothing else rides along in a body the guide wrote.
     return { ok: true, value: { kind: p.kind, target: { id: def.id }, body: { lifecycle }, summary: p.summary } };
   }
@@ -119,12 +120,12 @@ export function readGuideFiling(raw: unknown): GuideFilingRead | null {
     const pathway = String(p.target.pathway ?? "");
     if (!(FAQ_PATHWAYS_FOR_PROPOSALS as readonly string[]).includes(pathway)) return { ok: false, error: GUIDE_FILING_WORDS.pathway };
     const question = typeof p.body.question === "string" ? p.body.question.trim() : "";
-    if (!question) return { ok: false, error: GUIDE_FILING_WORDS.question };
+    if (!question) return { ok: false, ...refusalWords("guide.newFaqNeedsItsQuestion", GUIDE_FILING_WORDS.question) };
     const answer = typeof p.body.answer === "string" ? p.body.answer.trim() : "";
     return { ok: true, value: { kind: p.kind, target: { pathway }, body: { question, answer }, summary: p.summary } };
   }
   // A kind the list allows and this function does not read yet is not drafted: fail closed.
-  return { ok: false, error: GUIDE_FILING_WORDS.notThisKind };
+  return { ok: false, ...refusalWords("guide.guideDraftNewFaqModules", GUIDE_FILING_WORDS.notThisKind) };
 }
 
 /** The modules she may draft a switch for: by id and name, never one that is always on or carries money. */

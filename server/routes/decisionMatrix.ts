@@ -59,6 +59,7 @@ import {
 } from "../lib/stewardship";
 import { boolVar, numberVar, stringVar } from "../lib/variables";
 import { CANVAS_MEMBERS_ONLY, mayReadCanvas } from "./canvas";
+import { refuse } from "../lib/refuse";
 
 export interface DecisionMatrixDeps extends Pick<AppDeps, "authedUser" | "isAdmin" | "hasMembership" | "getPool"> {
   /** Every member who holds this power today, counted the way the gate counts. */
@@ -132,13 +133,13 @@ export function register(app: Express, deps: DecisionMatrixDeps): void {
   app.get("/api/canvas/decision-matrix", async (req, res) => {
     const user = await deps.authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
-    if (!(await mayReadCanvas(deps, req, user))) return res.status(403).json({ error: CANVAS_MEMBERS_ONLY });
+    if (!(await mayReadCanvas(deps, req, user))) return refuse(res, 403, "common.canvasItsSeasonVillagesMembers", CANVAS_MEMBERS_ONLY);
     let inputs: DecisionMatrixInputs;
     try {
       inputs = await readMatrixInputs(deps);
     } catch (e) {
       console.error("[decision-matrix] the village's holdings could not be read", e);
-      return res.status(503).json({ error: MATRIX_UNREADABLE });
+      return refuse(res, 503, "common.whoHoldsVillagesPowersCould", MATRIX_UNREADABLE);
     }
     res.json(generateDecisionMatrix(inputs));
   });

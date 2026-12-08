@@ -33,6 +33,7 @@ import { capRefusal, mintCapGuard, mintCycleStart, readCycleIssuance } from "./m
 import { numberVar } from "./variables";
 import { insertMintRequest, pendingMintTotal, waitingRequestForKey } from "../repos/adminMintRequests";
 import { postingByKey } from "../repos/tokenLedger";
+import { refusalWords } from "./refuse";
 
 export interface HandMintDeps {
   pool: Pool;
@@ -97,11 +98,11 @@ export async function handMint(deps: HandMintDeps, ask: HandMintAsk): Promise<Ha
   if (!toUserId || !Number.isFinite(amt) || amt <= 0) return answer(400, { error: "toUserId and a positive amount are required" });
   if (finerThanScale(amt, def.decimals)) return answer(400, { error: `${def.name} ${def.decimals > 0 ? `goes to ${def.decimals} decimal places` : "is minted in whole amounts"}, so ${amt} cannot be minted exactly. Nothing was minted` });
   if (!String(reason ?? "").trim()) {
-    return answer(400, { error: "A reason is required. Every hand-mint must explain itself" });
+    return answer(400, { ...refusalWords("hand.reasonRequiredEveryHandMint", "A reason is required. Every hand-mint must explain itself") });
   }
   const target = await members.byId(String(toUserId));
   const refused = mintRecipientRefusal(target);
-  if (!target || refused) return answer(refused?.status ?? 404, (refused?.body ?? { error: "Member not found" }) as Record<string, unknown>); // nothing is minted to a tombstone or a standing example: server/lib/gratitude.ts
+  if (!target || refused) return answer(refused?.status ?? 404, (refused?.body ?? { ...refusalWords("common.memberNotFound", "Member not found") }) as Record<string, unknown>); // nothing is minted to a tombstone or a standing example: server/lib/gratitude.ts
 
   /*
    * 0106: NOBODY GRANTS THEMSELVES POWER ALONE.
@@ -135,7 +136,7 @@ export async function handMint(deps: HandMintDeps, ask: HandMintAsk): Promise<Ha
   // conversion happens on the LEDGER side here and on the DIAL side inside
   // `mintCapGuard`, which is the enforcement and counts in minor units.
   const cap = numberVar("ledger.admin_mint_cycle_cap");
-  if (cap <= 0) return answer(403, { error: "Manual minting is disabled (ledger.admin_mint_cycle_cap is 0)" });
+  if (cap <= 0) return answer(403, { ...refusalWords("hand.manualMintingDisabledLedgerAdmin", "Manual minting is disabled (ledger.admin_mint_cycle_cap is 0)") });
   // Pre-flight for a readable refusal; the guard on the post is the rule.
   // A grant already waiting for a second steward is spoken for and counts
   // here, or a hundred requests just under the cap would hold a hundred

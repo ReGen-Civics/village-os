@@ -45,14 +45,14 @@ import {
   providerEventsForMessage,
   requeueFailed,
 } from "../repos/commsMessages";
-import { refuse } from "../lib/refuse";
+import { refusalWords, refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "guardCapability" | "mayStillSee" | "getPool">;
 
 /** Rows on one page of the list. */
 export const SENT_MAIL_PAGE = 50;
 
-const REFUSED = { error: "Running the village's email is an appointment" };
+const REFUSED = { ...refusalWords("comms.runningVillageSEmailAppointment", "Running the village's email is an appointment") };
 
 /** `YYYY-MM-DD` as the epoch second that day starts at, in UTC, or null. */
 export function dayStart(v: unknown): number | null {

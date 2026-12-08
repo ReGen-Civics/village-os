@@ -606,11 +606,11 @@ export function register(app: Express, deps: Deps): void {
     // example carries a real deny, so awarding it would suspend a real member.
     if (badge.isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     if (badge.kind === "self" || badge.kind === "earned") {
-      return res.status(403).json({
-        error: badge.kind === "self"
-          ? "Self badges are the member's own declaration, not yours to make"
-          : "Earned badges belong to the engine. Adjust the rule, then evaluate",
-      });
+      return badge.kind === "self"
+        ? refuse(res, 403, "badge.selfBadgesMembersOwnDeclaration", "Self badges are the member's own declaration, not yours to make")
+        : refuse(res,
+        403,
+        "badge.earnedBadgesBelongEngineAdjust", "Earned badges belong to the engine. Adjust the rule, then evaluate");
     }
     const { userId, note, expiresAt } = req.body ?? {};
     const target = await members.byId(String(userId ?? ""));
@@ -629,7 +629,7 @@ export function register(app: Express, deps: Deps): void {
     if (villageHeld.length) return res.status(409).json(badgeVillageRefusal(villageHeld));
     const actorId = adminActor(req)?.id ?? (await authedUser(req))?.id ?? null;
     if (badge.capabilities.length > 0 && actorId !== null && actorId === target.id) {
-      return res.status(403).json({ error: SELF_AWARD_REFUSAL, ballotRoute: BADGE_GRANT_ROUTE });
+      return refuse(res, 403, "badge.badgeCarriesPowerNeverYours", SELF_AWARD_REFUSAL, undefined, { ballotRoute: BADGE_GRANT_ROUTE });
     }
     const expiry = expiresAt ? new Date(String(expiresAt)) : null;
     const award = await awardBadge(getPool(), notify, {

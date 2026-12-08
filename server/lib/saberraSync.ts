@@ -503,7 +503,7 @@ async function runLocked(
     if (!sessionId) {
       await keepUnanswered();
       const run = await finish(blankRun(at, trigger, "failed", "no-session"));
-      return { status: 502, body: { error: NO_SESSION_SENTENCE }, run };
+      return { status: 502, body: { ...refusalWords("saberra.serviceDidNotOpenSession", NO_SESSION_SENTENCE) }, run };
     }
     const fetched = await readService(client, sessionId);
     answered = true;
@@ -612,7 +612,7 @@ export async function syncByHand(pool: Pool): Promise<{ status: number; body: Re
   const ready = preflight();
   if (!ready.ok) return { status: 409, body: ready.body };
   const outcome = await withNamedLock(pool, SYNC_LOCK, () => runLocked(pool, ready.client, "by-hand", new Date()));
-  if (!outcome.ran) return { status: 409, body: { error: BUSY_SENTENCE, state: "busy" } };
+  if (!outcome.ran) return { status: 409, body: { ...refusalWords("saberra.syncAlreadyRunningItsReport", BUSY_SENTENCE), state: "busy" } };
   return { status: outcome.value.status, body: outcome.value.body };
 }
 

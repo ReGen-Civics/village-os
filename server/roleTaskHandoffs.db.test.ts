@@ -146,7 +146,7 @@ describe.skipIf(!configured)("a task handed to a role, on a real schema", () => 
   let first = "";
 
   it("refuses a role that is not live, no words, and a day already past", async () => {
-    expect(await send("m-ops", { roleId: "seat-gone", title: "Count the till" })).toEqual({ status: 400, body: { error: HANDOFF_REFUSALS.noRole } });
+    expect(await send("m-ops", { roleId: "seat-gone", title: "Count the till" })).toEqual({ status: 400, body: { error: HANDOFF_REFUSALS.noRole, code: "role.pickRoleList" } });
     expect(await send("m-ops", { roleId: "seat-finance", title: "   " })).toEqual({ status: 400, body: { error: HANDOFF_REFUSALS.noTitle } });
     expect(await send("m-ops", { roleId: "seat-finance", title: "Count the till", dueOn: "2001-01-01" })).toEqual({ status: 400, body: { error: HANDOFF_REFUSALS.badDay } });
     expect(await q("SELECT `id` FROM `member_task_role_queue`")).toEqual([]); // module-review-ok: fixture read of the scratch schema

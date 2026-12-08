@@ -14,6 +14,7 @@ export const compiledBy = i18n;
 export const words: Readonly<Record<string, MessageDescriptor>> = {
   "resource.aboveRuleSCeilingAsk": msg({ message: "That is above this rule's ceiling. Ask for the ceiling or split the purchase into decisions", context: "server message: resource" }),
   "resource.alreadyAskOpen": msg({ message: "You already have this ask open", context: "server message: resource" }),
+  "resource.forumOffThereNowhereOpen": msg({ message: "The forum is off, so there is nowhere to open the decision. Ask a steward directly", context: "server message: resource" }),
   "resource.noApprovalNeededUnderRule": msg({ message: "No approval is needed under this rule. Spend it well", context: "server message: resource" }),
   "resource.noSuchCircle": msg({ message: "No such circle", context: "server message: resource" }),
   "resource.noSuchFundingSource": msg({ message: "No such funding source", context: "server message: resource" }),

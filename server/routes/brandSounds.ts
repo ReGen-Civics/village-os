@@ -71,7 +71,7 @@ export function register(app: Express, deps: Deps): void {
     upload.single("file")(req as any, res as any, async (err: any) => {
       if (err) {
         const tooBig = String(err?.code ?? "") === "LIMIT_FILE_SIZE";
-        return res.status(400).json({ error: tooBig ? `A sound is a short one-shot. Keep it under ${MAX_SOUND_BYTES / 1024} KB.` : "That file did not arrive." });
+        return tooBig ? refuse(res, 400, "brand.soundShortOneShotKeep", "A sound is a short one-shot. Keep it under {value} KB.", { value: MAX_SOUND_BYTES / 1024 }) : refuse(res, 400, "common.fileDidNotArrive", "That file did not arrive.");
       }
       // The moment comes from the closed list itself, never from the request,
       // so nothing a caller sends reaches the file name.
