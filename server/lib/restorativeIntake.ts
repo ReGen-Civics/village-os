@@ -45,6 +45,7 @@
  */
 import type { NotifyInput, NotifyResult } from "./notify";
 import { holdingHasLapsed } from "./stewardship";
+import { refusalWords } from "./refuse";
 
 /** The title every recipient sees, and the whole of the email's subject. It names no one. */
 export const INTAKE_TITLE = "A private intake is waiting for you";
@@ -157,18 +158,18 @@ export async function sendRestorativeIntake(
   rawMessage: unknown,
 ): Promise<IntakeAnswer> {
   if (await deps.overLimit(`restorative:${sender.id}`, 3, 24 * 60 * 60 * 1000)) {
-    return { status: 429, body: { error: "Three intakes a day. The stewards are already listening" } };
+    return { status: 429, body: { ...refusalWords("restorative.threeIntakesDayStewardsAlready", "Three intakes a day. The stewards are already listening") } };
   }
   const message = String(rawMessage ?? "").trim();
-  if (!message) return { status: 400, body: { error: "Say what happened, in your own words" } };
+  if (!message) return { status: 400, body: { ...refusalWords("restorative.sayWhatHappenedOwnWords", "Say what happened, in your own words") } };
   const policy: any = deps.readExitPolicy();
   const roleId = String(policy?.restorative?.intakeContactRole ?? "");
   if (!roleId) {
-    return { status: 409, body: { error: "No intake contact role is configured yet. Write to the stewards directly" } };
+    return { status: 409, body: { ...refusalWords("restorative.noIntakeContactRoleConfigured", "No intake contact role is configured yet. Write to the stewards directly") } };
   }
   const holders = liveIntakeRecipients(deps.roleHolders(), roleId, deps.now?.() ?? new Date());
   if (!holders.length) {
-    return { status: 409, body: { error: "The intake role has no holders right now. Write to the stewards directly" } };
+    return { status: 409, body: { ...refusalWords("restorative.intakeRoleNoHoldersRight", "The intake role has no holders right now. Write to the stewards directly") } };
   }
   // A sender who holds the role is never their own recipient. Counting them
   // would tell a sole holder their words reached somebody when nobody else has them.
@@ -176,7 +177,7 @@ export async function sendRestorativeIntake(
   if (!recipients.length) {
     return {
       status: 409,
-      body: { error: "You are the only person holding the intake role right now, so nobody else would read this. Write to the stewards directly" },
+      body: { ...refusalWords("restorative.onlyPersonHoldingIntakeRole", "You are the only person holding the intake role right now, so nobody else would read this. Write to the stewards directly") },
     };
   }
   const intakeId = `ri-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -188,7 +189,7 @@ export async function sendRestorativeIntake(
   if (!reached) {
     return {
       status: 503,
-      body: { error: "Your message could not be delivered just now, so nobody has it yet. Try again in a moment, or write to the stewards directly" },
+      body: { ...refusalWords("restorative.messageCouldNotDeliveredJust", "Your message could not be delivered just now, so nobody has it yet. Try again in a moment, or write to the stewards directly") },
     };
   }
   return { status: 200, body: { success: true, reached } };

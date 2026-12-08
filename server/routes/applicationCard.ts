@@ -42,6 +42,7 @@ import { buildPlayerCards } from "../lib/playerCardData";
 import { cardForReader } from "../lib/platformSpeech";
 import { readApplication } from "../repos/seatApplications";
 import { cardContext, cardSeatTier, type CardDeps } from "./playerCard";
+import { refuse } from "../lib/refuse";
 
 export { orgRoleExtras } from "../lib/orgRoleHealth";
 
@@ -60,7 +61,7 @@ export function register(app: Express, deps: Deps): void {
     const pool = deps.getPool();
     const id = String(req.params.id ?? "");
     const a = APPLICATION_ID.test(id) ? await readApplication(pool, id) : null;
-    if (!a) return res.status(404).json({ error: "There is no application by that id." });
+    if (!a) return refuse(res, 404, "common.thereNoApplicationId", "There is no application by that id.");
     const viewerId = String(viewer.id);
     const isSelf = viewerId === a.candidateUserId;
     const seat = await cardSeatTier(deps, req, viewer, { terms: true, isSelf });
@@ -100,7 +101,7 @@ export function register(app: Express, deps: Deps): void {
     );
     const card = cards.get(a.candidateUserId);
     // A candidate whose account is gone has no card; the page keeps its own list.
-    if (!card) return res.status(404).json({ error: "This application has no card to show." });
+    if (!card) return refuse(res, 404, "application.applicationNoCardShow", "This application has no card to show.");
     res.set("Cache-Control", "no-store").json(cardForReader(req, res, card));
   });
 }

@@ -105,6 +105,7 @@ import { recentSnapshots } from "../repos/saberraSnapshots";
 import { latestRolePay } from "../lib/saberraRolePay";
 import { villageTimezone } from "../lib/villageReaders";
 import { isAgentAccount } from "../repos/agentAccounts";
+import { refuse, refusalWords } from "../lib/refuse";
 
 /**
  * `mayStillSee` and `overLimit` are taken when the caller hands them in. The
@@ -131,7 +132,7 @@ const DIFFERENCES_COUNT_PER_MINUTE = 120;
 const DIFFERENCES_LIST_PER_MINUTE = 60;
 /** Answers per member per minute: a person working down the list with the keyboard, never a script. */
 const ANSWERS_PER_MINUTE = 60;
-const TOO_MANY = { error: "That is a lot of checks in a minute. Wait a moment and look again." };
+const TOO_MANY = refusalWords("saberra.tooManyChecksMinute", "That is a lot of checks in a minute. Wait a moment and look again.");
 
 const MODULE_ID = "saberra";
 /**
@@ -247,7 +248,7 @@ export function register(app: Express, deps: Deps): void {
       const held = await moduleFactCount(getPool(), MODULE_ID);
       res.json({ connection, held, addressSet: addressSet() });
     } catch {
-      res.status(500).json({ error: "Could not read the connection." });
+      refuse(res, 500, "saberra.couldNotReadConnection", "Could not read the connection.");
     }
   });
 
@@ -265,7 +266,7 @@ export function register(app: Express, deps: Deps): void {
       const questFeed = { last: await lastQuestFeed(pool), waiting: await waitingSeraQuests(pool, QUEST_FEED_MODULE).catch(() => 0) };
       res.json({ connection: { mayCall: connection.mayCall, addressSet: addressSet(), held, privacySet: privacyTokenSet(), tokens: currentTokenUses(connection.mayCall) }, ...rest, questFeed });
     } catch {
-      res.status(500).json({ error: "Could not read the bridge." });
+      refuse(res, 500, "saberra.couldNotReadBridge", "Could not read the bridge.");
     }
   });
 
@@ -284,7 +285,7 @@ export function register(app: Express, deps: Deps): void {
     try {
       res.json(await outboxView(getPool()));
     } catch {
-      res.status(500).json({ error: "Could not read what would be sent." });
+      refuse(res, 500, "saberra.couldNotReadWhatWould", "Could not read what would be sent.");
     }
   });
 
@@ -300,7 +301,7 @@ export function register(app: Express, deps: Deps): void {
       const { status, body } = await syncByHand(getPool());
       res.status(status).json(body);
     } catch {
-      res.status(500).json({ error: "The sync stopped on an error in this village's server." });
+      refuse(res, 500, "saberra.syncStoppedErrorVillageS", "The sync stopped on an error in this village's server.");
     }
   });
 
@@ -314,7 +315,7 @@ export function register(app: Express, deps: Deps): void {
     try {
       res.json({ members: await linksWithReviews(getPool()) });
     } catch {
-      res.status(500).json({ error: "Could not read the links." });
+      refuse(res, 500, "saberra.couldNotReadLinks", "Could not read the links.");
     }
   });
 
@@ -346,7 +347,7 @@ export function register(app: Express, deps: Deps): void {
       });
       res.json({ ok: true, message: LINK_WORDS.linked(member.name), members: await linksWithReviews(pool) });
     } catch {
-      res.status(500).json({ error: "Could not write the link." });
+      refuse(res, 500, "saberra.couldNotWriteLink", "Could not write the link.");
     }
   });
 
@@ -364,7 +365,7 @@ export function register(app: Express, deps: Deps): void {
       });
       res.json({ ok: true, message: LINK_WORDS.unlinked(await memberName(pool, userId)), members: await linksWithReviews(pool) });
     } catch {
-      res.status(500).json({ error: "Could not remove the link." });
+      refuse(res, 500, "saberra.couldNotRemoveLink", "Could not remove the link.");
     }
   });
 
@@ -388,7 +389,7 @@ export function register(app: Express, deps: Deps): void {
       }
       res.json({ ...counts, members: await linksWithReviews(pool) });
     } catch {
-      res.status(500).json({ error: "The match stopped on an error in this village's server." });
+      refuse(res, 500, "saberra.matchStoppedErrorVillageS", "The match stopped on an error in this village's server.");
     }
   });
 
@@ -402,7 +403,7 @@ export function register(app: Express, deps: Deps): void {
     try {
       res.json(await runQuestFeed(getPool(), { dryRun: (req.body as any)?.dryRun !== false }));
     } catch {
-      res.status(500).json({ error: "The quest feed stopped on an error in this village's server." });
+      refuse(res, 500, "saberra.questFeedStoppedErrorVillage", "The quest feed stopped on an error in this village's server.");
     }
   });
 
@@ -415,7 +416,7 @@ export function register(app: Express, deps: Deps): void {
     try {
       res.json(await syncRunsAnswer(getPool()));
     } catch {
-      res.status(500).json({ error: "Could not read the sync log." });
+      refuse(res, 500, "saberra.couldNotReadSyncLog", "Could not read the sync log.");
     }
   });
 
@@ -431,7 +432,7 @@ export function register(app: Express, deps: Deps): void {
    */
   app.get("/api/saberra/differences/count", async (req, res) => {
     const user = await authedUser(req);
-    if (!user) return res.status(401).json({ error: "Sign in to see this." });
+    if (!user) return refuse(res, 401, "common.signSee", "Sign in to see this.");
     if (overLimit && (await overLimit(`sera-differences-count:${user.id}`, DIFFERENCES_COUNT_PER_MINUTE, 60_000))) {
       return res.status(429).json(TOO_MANY);
     }
@@ -448,7 +449,7 @@ export function register(app: Express, deps: Deps): void {
       };
       res.json({ ...count, decides: doors?.decides ?? null, paySetBy: doors?.paySetBy ?? null, reader });
     } catch {
-      res.status(500).json({ error: "Could not read the differences." });
+      refuse(res, 500, "saberra.couldNotReadDifferences", "Could not read the differences.");
     }
   });
 
@@ -487,7 +488,7 @@ export function register(app: Express, deps: Deps): void {
       const answer = listAnswer(listed, { ...listOpts(), waiting, changedHere, viewerId: viewer ? String(viewer.id) : null, roleName });
       res.json(payOnly ? payRowsOnly(answer) : answer);
     } catch {
-      res.status(500).json({ error: "Could not read the differences." });
+      refuse(res, 500, "saberra.couldNotReadDifferences", "Could not read the differences.");
     }
   });
 
@@ -505,7 +506,7 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required" });
     if (overLimit && (await overLimit(`sera-answer:${user.id}`, ANSWERS_PER_MINUTE, 60_000))) return res.status(429).json(TOO_MANY);
     const body = readAnswerBody(req.body);
-    if (!body) return res.status(400).json({ error: "Say what to answer, and how." });
+    if (!body) return refuse(res, 400, "saberra.sayWhatAnswerHow", "Say what to answer, and how.");
     try {
       const userId = String(user.id);
       const opts = listOpts();
@@ -522,7 +523,7 @@ export function register(app: Express, deps: Deps): void {
       );
       res.status(out.status).json(out.body);
     } catch {
-      res.status(500).json({ error: "Could not write the answer." });
+      refuse(res, 500, "saberra.couldNotWriteAnswer", "Could not write the answer.");
     }
   });
 
@@ -533,14 +534,14 @@ export function register(app: Express, deps: Deps): void {
     if (!user) return res.status(401).json({ error: "auth_required" });
     if (overLimit && (await overLimit(`sera-answer:${user.id}`, ANSWERS_PER_MINUTE, 60_000))) return res.status(429).json(TOO_MANY);
     const keys = readUndoBody(req.body);
-    if (!keys) return res.status(400).json({ error: "Say which answers to undo." });
+    if (!keys) return refuse(res, 400, "saberra.sayWhichAnswersUndo", "Say which answers to undo.");
     try {
       const userId = String(user.id);
       // The undoer's own door and role, never the original answer's (R26).
       const out = await undoAnswers(getPool(), { agent: saberraAgentName() }, { keys, actor: { userId, ...(await doorOf(req, userId)) } });
       res.status(out.status).json(out.body);
     } catch {
-      res.status(500).json({ error: "Could not undo the answer." });
+      refuse(res, 500, "saberra.couldNotUndoAnswer", "Could not undo the answer.");
     }
   });
 
@@ -554,20 +555,20 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/saberra/facts", async (req, res) => {
     const user = await authedUser(req);
     if (!user) {
-      res.status(401).json({ error: "Sign in to see this." });
+      refuse(res, 401, "common.signSee", "Sign in to see this.");
       return;
     }
     const kind = String(req.query.kind ?? "");
     const id = String(req.query.id ?? "");
     if (kind === "" || id === "") {
-      res.status(400).json({ error: "Say which role or circle to read." });
+      refuse(res, 400, "saberra.sayWhichRoleCircleRead", "Say which role or circle to read.");
       return;
     }
     try {
       const facts = await factsForEntity(getPool(), kind, id);
       res.json({ facts });
     } catch {
-      res.status(500).json({ error: "Could not read what the service holds." });
+      refuse(res, 500, "saberra.couldNotReadWhatService", "Could not read what the service holds.");
     }
   });
   /**
@@ -583,7 +584,7 @@ export function register(app: Express, deps: Deps): void {
       const reading = latestRolePay(await recentSnapshots(getPool(), 5));
       res.json({ readAt: reading?.readAt ?? null, byRole: reading?.byRole ?? {} });
     } catch {
-      res.status(500).json({ error: "Could not read the ranges." });
+      refuse(res, 500, "saberra.couldNotReadRanges", "Could not read the ranges.");
     }
   });
 }

@@ -1,0 +1,1636 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: es\n"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/admin.ts
+msgctxt "server message: admin helper"
+msgid "Sera could not answer just now. Try again in a moment."
+msgstr "Sera no pudo responder en este momento. Intente de nuevo en un rato."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/admin.ts
+msgctxt "server message: admin helper"
+msgid "The helper has answered all it can today. It starts again tomorrow."
+msgstr "El asistente ya respondió todo lo que podía hoy. Vuelve a empezar mañana."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/admin.ts
+msgctxt "server message: admin helper"
+msgid "The review page could not be reached just now. Try again in a moment."
+msgstr "No se pudo llegar a la página de revisión en este momento. Intente de nuevo en un rato."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/admin.ts
+msgctxt "server message: admin search"
+msgid "Sign in as an admin to search Admin."
+msgstr "Inicie sesión como administrador para buscar en Admin."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/application.ts
+msgctxt "server message: application card"
+msgid "This application has no card to show."
+msgstr "Esta solicitud no tiene una tarjeta que mostrar."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/archetype.ts
+msgctxt "server message: archetypes"
+msgid "A key is lowercase letters only, 1 to {KEY_MAX} of them, with no spaces, digits or punctuation. It is permanent, so the village's own wording belongs in the name."
+msgstr "Una clave son solo letras minúsculas, de 1 a {KEY_MAX}, sin espacios, dígitos ni signos de puntuación. Es permanente, así que las palabras propias de la aldea van en el nombre."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/archetype.ts
+msgctxt "server message: archetypes"
+msgid "A new class needs a key. It is the permanent identifier the game joins on, and it can never be changed."
+msgstr "Una clase nueva necesita una clave. Es el identificador permanente con el que se une el juego, y nunca se puede cambiar."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/archetype.ts
+msgctxt "server message: archetypes"
+msgid "Every entry in keys has to be a class key. Send strings only."
+msgstr "Cada entrada de keys tiene que ser la clave de una clase. Envíe solo texto."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/archetype.ts
+msgctxt "server message: archetypes"
+msgid "This village already has a class keyed \"{key}\", called {name}. Keys are permanent, so pick a different one or edit that class."
+msgstr "Esta aldea ya tiene una clase con la clave \"{key}\", llamada {name}. Las claves son permanentes, así que escoja otra o edite esa clase."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/archetype.ts
+msgctxt "server message: archetypes"
+msgid "This village already has a class keyed \"{key}\". Keys are permanent, so pick a different one or edit that class."
+msgstr "Esta aldea ya tiene una clase con la clave \"{key}\". Las claves son permanentes, así que escoja otra o edite esa clase."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/archetype.ts
+msgctxt "server message: archetypes"
+msgid "This village has no class keyed \"{key}\"."
+msgstr "Esta aldea no tiene ninguna clase con la clave \"{key}\"."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/bootstrap.ts
+msgctxt "server message: bootstrap"
+msgid "Already bootstrapped. The shared password no longer authenticates."
+msgstr "Ya se hizo el arranque inicial. La contraseña compartida ya no autentica."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/bootstrap.ts
+msgctxt "server message: bootstrap"
+msgid "password and email required"
+msgstr "Se necesitan la contraseña y el correo"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/bootstrap.ts
+msgctxt "server message: bootstrap"
+msgid "That address belongs to a standing example identity, which can never sign in."
+msgstr "Esa dirección pertenece a una identidad de ejemplo permanente, que nunca puede iniciar sesión."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/calendar.ts
+msgctxt "server message: calendar bookings"
+msgid "That delivery is not JSON."
+msgstr "Esa entrega no es JSON."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/calendar.ts
+msgctxt "server message: calendar bookings"
+msgid "That is not a booking, a reschedule or a cancellation."
+msgstr "Eso no es una reserva, un cambio de hora ni una cancelación."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/calendar.ts
+msgctxt "server message: calendar bookings"
+msgid "The booking could not be recorded. Retry it."
+msgstr "No se pudo registrar la reserva. Inténtelo de nuevo."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/calendar.ts
+msgctxt "server message: calendar bookings"
+msgid "This village has not connected its booking calendar yet."
+msgstr "Esta aldea todavía no ha conectado su calendario de reservas."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/calendar.ts
+msgctxt "server message: calendar bookings"
+msgid "Too many bookings at once. Retry shortly."
+msgstr "Demasiadas reservas a la vez. Inténtelo de nuevo en un momento."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/character.ts
+msgctxt "server message: character portraits"
+msgid "That candidate is no longer waiting."
+msgstr "Esa persona candidata ya no está en espera."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/character.ts
+msgctxt "server message: character portraits"
+msgid "There is nothing waiting for you to decide on."
+msgstr "No hay nada esperando su decisión."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "bad signature"
+msgstr "firma inválida"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "Choose a picture first."
+msgstr "Primero escoja una imagen."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "Choose a skin tone"
+msgstr "Escoja un tono de piel"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "Choose how this character presents"
+msgstr "Escoja cómo se presenta este personaje"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "Consenting to finished work is for stewards"
+msgstr "Dar el visto bueno a un trabajo terminado les corresponde a los custodios"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "How much are you sending?"
+msgstr "¿Cuánto va a enviar?"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "no reader named {key}"
+msgstr "no hay ningún lector llamado {key}"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "No such draft"
+msgstr "No existe ese borrador"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "Not one of your characters"
+msgstr "No es uno de sus personajes"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "Role not found"
+msgstr "No se encontró el rol"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "RSVPs are closed for this village"
+msgstr "Las confirmaciones de asistencia están cerradas para esta aldea"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "Sign in to see this."
+msgstr "Inicie sesión para ver esto."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "Slow down a moment, then keep going."
+msgstr "Vaya más despacio un momento y luego siga."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "That is a lot of changes for one hour. Try again a little later."
+msgstr "Son muchos cambios para una hora. Intente de nuevo un poco más tarde."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "That picture kept its hidden data through the strip, so it was not stored. Try another."
+msgstr "Esa imagen conservó datos ocultos después de limpiarla, así que no se guardó. Pruebe con otra."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "There is no application by that id."
+msgstr "No hay ninguna solicitud con ese id."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "There is no such path in this village"
+msgstr "No existe ese camino en esta aldea"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "Too many attempts."
+msgstr "Demasiados intentos."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "Unauthorized"
+msgstr "No autorizado"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/common.ts
+msgctxt "server message: several places"
+msgid "You cannot RSVP yet"
+msgstr "Todavía no puede confirmar su asistencia"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/email.ts
+msgctxt "server message: email"
+msgid "The sender must look like \"name@example.org\" or \"Village Name <name@example.org>\"."
+msgstr "El remitente debe verse como \"nombre@example.org\" o \"Nombre de la aldea <nombre@example.org>\"."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/entrance.ts
+msgctxt "server message: entrance"
+msgid "Name the address to forget."
+msgstr "Indique la dirección que se debe olvidar."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/export.ts
+msgctxt "server message: export votes"
+msgid "An export is already running on this instance. Try again in a few minutes."
+msgstr "Ya hay una exportación en marcha en esta instancia. Intente de nuevo en unos minutos."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/export.ts
+msgctxt "server message: export votes"
+msgid "Asking the village for an export is for a member who holds proposal.open"
+msgstr "Pedirle una exportación a la aldea les corresponde a los miembros que tienen proposal.open"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/export.ts
+msgctxt "server message: export votes"
+msgid "The village has not authorised an export on this decision."
+msgstr "La aldea no ha autorizado una exportación para esta decisión."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/export.ts
+msgctxt "server message: export votes"
+msgid "This export is for the steward the village named, and only them."
+msgstr "Esta exportación es para el custodio que la aldea nombró, y solo para esa persona."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/export.ts
+msgctxt "server message: export votes"
+msgid "This export was already delivered, once, as the vote allowed. Another copy needs another vote."
+msgstr "Esta exportación ya se entregó, una vez, como lo permitió la votación. Otra copia necesita otra votación."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/export.ts
+msgctxt "server message: export votes"
+msgid "You do not hold the steward role now, so this export cannot be delivered. It stays unused."
+msgstr "Usted ya no tiene el rol de custodio, así que esta exportación no se puede entregar. Queda sin usar."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/field.ts
+msgctxt "server message: field guide"
+msgid "Say which box this is."
+msgstr "Indique de qué caja se trata."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/field.ts
+msgctxt "server message: field guide"
+msgid "That's a lot of talking for one hour. Your words are safe in the box; pick it up in a little while."
+msgstr "Es mucha conversación para una hora. Sus palabras están a salvo en la caja; retómela en un rato."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/field.ts
+msgctxt "server message: field guide"
+msgid "The guide can't answer right now. Your words are safe in the box."
+msgstr "La guía no puede responder en este momento. Sus palabras están a salvo en la caja."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix desk changes"
+msgid "That page of the list could not be found. Go back to the newest fixes and look again."
+msgstr "No se encontró esa página de la lista. Vuelva a los arreglos más recientes y mire de nuevo."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix desk changes"
+msgid "Turn the switch on or off, then try again."
+msgstr "Encienda o apague el interruptor y vuelva a intentarlo."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix desk changes"
+msgid "You have changed this many times this hour. Wait a little, then try again."
+msgstr "Usted ha hecho este cambio muchas veces en esta hora. Espere un poco y vuelva a intentarlo."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix desk changes"
+msgid "You have opened this many times this hour. Wait a little, then try again."
+msgstr "Usted ha abierto esto muchas veces en esta hora. Espere un poco y vuelva a intentarlo."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "A send for this one is in progress. Try again in a few minutes."
+msgstr "Ya hay un envío en curso para este. Intente de nuevo en unos minutos."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "Change the size beside the fix you mean."
+msgstr "Cambie el tamaño junto al arreglo que quiere decir."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "Choose small, medium or large."
+msgstr "Escoja pequeño, mediano o grande."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "Press Check it beside the item you mean."
+msgstr "Presione Revisar junto al elemento que quiere decir."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "Press Confirm it works beside the fix you mean."
+msgstr "Presione Confirmar que funciona junto al arreglo que quiere decir."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "Press Skip beside the item you mean."
+msgstr "Presione Omitir junto al elemento que quiere decir."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "Press Un-skip beside the item you mean."
+msgstr "Presione Dejar de omitir junto al elemento que quiere decir."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "Say in a sentence why this one is skipped. The sentence is kept with it."
+msgstr "Diga en una frase por qué se omite este. La frase se guarda junto con él."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "Say whose thanks to send. Press Send beside their name in the list."
+msgstr "Diga a quién se le envían los agradecimientos. Presione Enviar junto a su nombre en la lista."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "Someone already said this works, so it needs no confirming."
+msgstr "Alguien ya dijo que esto funciona, así que no necesita confirmación."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "Someone confirmed this a moment ago. Read the list again."
+msgstr "Alguien lo confirmó hace un momento. Vuelva a leer la lista."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "Someone else sets the size, because you reported this fix or the same thing. Ask another person who holds the mint power."
+msgstr "Otra persona define el tamaño, porque usted reportó este arreglo o lo mismo. Pídaselo a otra persona que tenga el poder de emisión."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "That fix is not live, so it cannot be confirmed yet. Read the list again."
+msgstr "Ese arreglo todavía no está en vivo, así que aún no se puede confirmar. Vuelva a leer la lista."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "That report is not one whose size can be set: it is a repeat, a report of how something felt, or it is gone. Read the list again."
+msgstr "Ese reporte no es de los que admiten un tamaño: es repetido, es un reporte de cómo se sintió algo, o ya no existe. Vuelva a leer la lista."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "The village was busy for a moment, so this thanks did not go through. Nothing moved. Send it again."
+msgstr "La aldea estuvo ocupada un momento, así que este agradecimiento no se envió. No se movió nada. Envíelo de nuevo."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "There is nothing to give for this one."
+msgstr "No hay nada que dar por este."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "This one is already sent, waiting or skipped. Read the list again."
+msgstr "Este ya se envió, está en espera u omitido. Vuelva a leer la lista."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "This one is not owed thanks now, so there is nothing to skip. Read the list again."
+msgstr "A este todavía no se le deben agradecimientos, así que no hay nada que omitir. Vuelva a leer la lista."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "This one is not skipped, so there is nothing to undo. Read the list again."
+msgstr "Este no está omitido, así que no hay nada que deshacer. Vuelva a leer la lista."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "This one is not stuck part way. Read the list again."
+msgstr "Este no quedó a medias. Vuelva a leer la lista."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "Those items could not be read. Press Send beside an item, or Send all, in the list."
+msgstr "No se pudieron leer esos elementos. Presione Enviar junto a un elemento, o Enviar todos, en la lista."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/fix.ts
+msgctxt "server message: fix thanks"
+msgid "You have pressed this many times this hour. Wait a little, then press again."
+msgstr "Usted ha presionado esto muchas veces en esta hora. Espere un poco y vuelva a presionar."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/funding.ts
+msgctxt "server message: funding rounds"
+msgid "No such round."
+msgstr "No existe esa ronda."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/funding.ts
+msgctxt "server message: funding rounds"
+msgid "That is a lot of ideas for one hour. Try again a little later."
+msgstr "Son muchas ideas para una hora. Intente de nuevo un poco más tarde."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/game.ts
+msgctxt "server message: game"
+msgid "A draft needs someone ELSE's standing behind it"
+msgstr "Un borrador necesita el respaldo de OTRA persona"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/game.ts
+msgctxt "server message: game"
+msgid "Only the proposer links their proposal"
+msgstr "Solo quien propone vincula su propuesta"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/game.ts
+msgctxt "server message: game"
+msgid "Only the proposer or an admin can withdraw a proposal"
+msgstr "Solo quien propone o una persona administradora puede retirar una propuesta"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/game.ts
+msgctxt "server message: game"
+msgid "Only the proposer reports their proposal's outcome"
+msgstr "Solo quien propone informa el resultado de su propuesta"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/game.ts
+msgctxt "server message: game"
+msgid "Only the proposer takes their proposal to the vote"
+msgstr "Solo quien propone lleva su propuesta a votación"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/game.ts
+msgctxt "server message: game"
+msgid "Paste the Hypha proposal link (or id) so the pass can be verified"
+msgstr "Pegue el enlace (o el id) de la propuesta de Hypha para poder verificar que pasó"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/game.ts
+msgctxt "server message: game"
+msgid "Paste the Hypha proposal's URL (or its numeric id). No number found in that"
+msgstr "Pegue la URL de la propuesta de Hypha (o su id numérico). No se encontró ningún número en eso"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/game.ts
+msgctxt "server message: game"
+msgid "Sponsoring a draft takes full proposer standing"
+msgstr "Patrocinar un borrador exige tener la condición plena de quien propone"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "{value} already carries this one. There is nothing for the village to decide here."
+msgstr "{value} ya lleva este. No hay nada que la aldea deba decidir aquí."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "{value} already holds this one. There is nothing for the village to decide here."
+msgstr "{value} ya tiene este. No hay nada que la aldea deba decidir aquí."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "A power and a role are both named without an @ in them."
+msgstr "Un poder y un rol se nombran los dos sin una @."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "Ask the question in a full sentence. The whole village reads this one line"
+msgstr "Haga la pregunta en una frase completa. Toda la aldea lee solo esta línea"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "Calling off a vote is for whoever opened it, a proposal.decide holder, or an admin"
+msgstr "Cancelar una votación les corresponde a quien la abrió, a quien tiene proposal.decide, o a una persona administradora"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "Give the role a name the village will recognise it by."
+msgstr "Dele al rol un nombre con el que la aldea lo reconozca."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "Name a power this platform knows about."
+msgstr "Nombre un poder que esta plataforma conozca."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "Nobody by that id sits in that role, so there is no role to take back."
+msgstr "Nadie con ese id ocupa ese rol, así que no hay ningún rol que retirar."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "Nothing in the product asks for \"{capability}\" any more."
+msgstr "Ya nada en el producto pide \"{capability}\"."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "Nothing in the product asks for \"{capability}\" yet, so there is no power here to give anybody."
+msgstr "Todavía nada en el producto pide \"{capability}\", así que no hay ningún poder que dar aquí."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "Nothing in the product asks for \"{capability}\" yet, so there is no power here to hand anybody. Handing over a key that gates nothing would be a ceremony about a door that is not there."
+msgstr "Todavía nada en el producto pide \"{capability}\", así que no hay ningún poder que entregar aquí. Entregar una llave que no abre nada sería una ceremonia sobre una puerta que no existe."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "Opening a vote for the whole village is for a proposal.open holder"
+msgstr "Abrir una votación para toda la aldea les corresponde a quienes tienen proposal.open"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "Ruling objections takes proposal.decide standing. You can withdraw your own"
+msgstr "Resolver objeciones exige tener proposal.decide. Usted puede retirar las suyas"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "Say what the village is deciding and why now. The whole roll reads this before voting."
+msgstr "Diga qué está decidiendo la aldea y por qué ahora. Todo el padrón lo lee antes de votar."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "Say what the village is handing back and why now. The whole roll reads this before voting."
+msgstr "Diga qué está devolviendo la aldea y por qué ahora. Todo el padrón lo lee antes de votar."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "Say what this role is for. The whole roll reads this before voting, and it becomes the role's own description."
+msgstr "Diga para qué sirve este rol. Todo el padrón lo lee antes de votar, y pasa a ser la descripción propia del rol."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "Say why the village is ready for this one. The whole roll reads it before voting, and somebody quotes it years later."
+msgstr "Diga por qué la aldea está lista para este. Todo el padrón lo lee antes de votar, y alguien lo citará dentro de años."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "Say why this role is the right one for it. The whole roll reads this before voting."
+msgstr "Diga por qué este rol es el indicado. Todo el padrón lo lee antes de votar."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "That is one of the platform's example roles, not one of this village's. Declare a role of your own first."
+msgstr "Ese es uno de los roles de ejemplo de la plataforma, no uno de esta aldea. Declare primero un rol propio."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "That is one of the platform's example roles, not one of this village's. Declare a role of your own to hold this."
+msgstr "Ese es uno de los roles de ejemplo de la plataforma, no uno de esta aldea. Declare un rol propio para ocuparlo."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "That name has no letters or numbers in it, so there is nothing to call the role."
+msgstr "Ese nombre no tiene letras ni números, así que no hay con qué llamar al rol."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "That objection was linked to another vote a moment ago. Open this one again without naming it"
+msgstr "Esa objeción se vinculó a otra votación hace un momento. Abra esta de nuevo sin nombrarla"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "That role is held by an account this village no longer has, so there is nobody for the village to vote about. An administrator can clear the role."
+msgstr "Ese rol lo tiene una cuenta que esta aldea ya no tiene, así que no hay nadie sobre quien la aldea pueda votar. Una persona administradora puede despejar el rol."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "That role's name is too long for the record to hold beside the member. Shorten the role id first."
+msgstr "El nombre de ese rol es demasiado largo para que el registro lo guarde junto al miembro. Acorte primero el id del rol."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "That role's name is too long for the record to hold beside the power. Shorten the role id first."
+msgstr "El nombre de ese rol es demasiado largo para que el registro lo guarde junto al poder. Acorte primero el id del rol."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "There is no role by that name to hold it."
+msgstr "No hay ningún rol con ese nombre para ocuparlo."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "There is no role by that name."
+msgstr "No hay ningún rol con ese nombre."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "This build could not record what the role would be called, so the vote was called off. Nothing was asked of the village. Try again."
+msgstr "Esta versión no pudo registrar cómo se llamaría el rol, así que se canceló la votación. No se le pidió nada a la aldea. Intente de nuevo."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "This village already has a role by that name."
+msgstr "Esta aldea ya tiene un rol con ese nombre."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "This village decides mechanics on Hypha. Use Take to Hypha, or change governance.default_method first"
+msgstr "Esta aldea decide las mecánicas en Hypha. Use Llevar a Hypha, o cambie primero governance.default_method"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "This village is not holding that one, so there is nothing to hand back."
+msgstr "Esta aldea no tiene ese, así que no hay nada que devolver."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance"
+msgid "You have an advisory vote still running. Let the village answer that one first"
+msgstr "Usted tiene todavía una votación consultiva en curso. Deje que la aldea responda primero esa"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance agreements"
+msgid "The agreement could not be recorded and its vote has been called off. Nothing was changed. Try again, and tell an administrator if it happens twice."
+msgstr "No se pudo registrar el acuerdo y su votación se canceló. No cambió nada. Intente de nuevo, y avise a una persona administradora si pasa dos veces."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance landing"
+msgid "A dry run needs at least one change to read"
+msgstr "Una prueba en seco necesita al menos un cambio que leer"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance landing"
+msgid "A proposal carries at most {cap} changes in this village"
+msgstr "Una propuesta lleva como máximo {cap} cambios en esta aldea"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance mode"
+msgid "Say why, in at least forty characters. This changes how every vote in the village is counted, and the village reads the reason before it answers."
+msgstr "Diga por qué, en al menos cuarenta caracteres. Esto cambia cómo se cuenta cada votación de la aldea, y la aldea lee la razón antes de responder."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance mode"
+msgid "That is already how this village weighs a vote."
+msgstr "Así es justamente como esta aldea pesa una votación."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance mode"
+msgid "This platform assigns weight in these ways: {choices}. Name one of them."
+msgstr "Esta plataforma asigna el peso de estas maneras: {choices}. Nombre una de ellas."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance mode"
+msgid "Weighing a vote by a token means naming the token. Say which one."
+msgstr "Pesar una votación por ficha significa nombrar la ficha. Diga cuál."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance vetoes"
+msgid "No such decision"
+msgstr "No existe esa decisión"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance weights"
+msgid "No member {value}"
+msgstr "No hay ningún miembro {value}"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/governance.ts
+msgctxt "server message: governance weights"
+msgid "Nothing to change"
+msgstr "Nada que cambiar"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/intent.ts
+msgctxt "server message: intent"
+msgid "That is a lot of intents at once. Give it a few minutes"
+msgstr "Son muchas intenciones a la vez. Dele unos minutos"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/library.ts
+msgctxt "server message: library"
+msgid "\"{name}\" is reserved for a role ({requiresRole})"
+msgstr "\"{name}\" está reservado para un rol ({requiresRole})"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/library.ts
+msgctxt "server message: library"
+msgid "A label is required"
+msgstr "Se necesita una etiqueta"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/library.ts
+msgctxt "server message: library"
+msgid "An appraisal in credits is required"
+msgstr "Se necesita un avalúo en créditos"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/library.ts
+msgctxt "server message: library"
+msgid "Borrowing \"{name}\" opens at the {minStage} stage"
+msgstr "Tomar prestado \"{name}\" se abre en la etapa {minStage}"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/library.ts
+msgctxt "server message: library"
+msgid "Credits must be a non-zero integer (negative burns)"
+msgstr "Los créditos deben ser un número entero distinto de cero (los negativos se queman)"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/library.ts
+msgctxt "server message: library"
+msgid "Dual sign-off means a SECOND steward. You recorded this intake"
+msgstr "La doble firma significa un SEGUNDO custodio. Usted registró esta recepción"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/library.ts
+msgctxt "server message: library"
+msgid "Name the item"
+msgstr "Indique el artículo"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/library.ts
+msgctxt "server message: library"
+msgid "No such item"
+msgstr "No existe ese artículo"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/library.ts
+msgctxt "server message: library"
+msgid "No such loan"
+msgstr "No existe ese préstamo"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/library.ts
+msgctxt "server message: library"
+msgid "Outcome is closed, expired, cancelled or disputed"
+msgstr "El resultado es cerrado, vencido, cancelado o en disputa"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/library.ts
+msgctxt "server message: library"
+msgid "Someone just borrowed \"{name}\". It is no longer on the shelf"
+msgstr "Alguien acaba de tomar prestado \"{name}\". Ya no está en el estante"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/library.ts
+msgctxt "server message: library"
+msgid "Status edits here are 'available' or 'written_off'. Loans drive the rest"
+msgstr "Aquí las ediciones de estado son 'available' o 'written_off'. Los préstamos manejan el resto"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/library.ts
+msgctxt "server message: library"
+msgid "This award would exceed the per-member intake cap for this lunation ({already} of {cap})"
+msgstr "Este premio superaría el tope de recepción por miembro para esta lunación ({already} de {cap})"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/library.ts
+msgctxt "server message: library"
+msgid "This award would exceed the per-member intake cap for this lunation: {already} of {cap} already granted (library.intake_member_cycle_cap)"
+msgstr "Este premio superaría el tope de recepción por miembro para esta lunación: ya se otorgaron {already} de {cap} (library.intake_member_cycle_cap)"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/library.ts
+msgctxt "server message: library"
+msgid "Who donated it? Pick the member"
+msgstr "¿Quién lo donó? Escoja a la persona"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/library.ts
+msgctxt "server message: library"
+msgid "You need {escrow} library credit(s) set aside to borrow this. Earn them by contributing items or work"
+msgstr "Necesita tener {escrow} crédito(s) de biblioteca apartado(s) para tomar esto prestado. Gánelos aportando artículos o trabajo"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/mechanic.ts
+msgctxt "server message: mechanics history"
+msgid "That is not a setting this village has"
+msgstr "Esa no es una configuración que tenga esta aldea"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/mechanic.ts
+msgctxt "server message: mechanics propose"
+msgid "A standing warning currently suspends your proposal rights. Talk to a steward"
+msgstr "Una advertencia vigente suspende sus derechos de propuesta. Hable con una persona custodia"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/mechanic.ts
+msgctxt "server message: mechanics propose"
+msgid "Give the proposal a title"
+msgstr "Póngale un título a la propuesta"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/mechanic.ts
+msgctxt "server message: mechanics propose"
+msgid "Say why. The village votes on reasons, not numbers"
+msgstr "Diga por qué. La aldea vota por razones, no por números"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/mechanic.ts
+msgctxt "server message: mechanics propose"
+msgid "The change-set has problems"
+msgstr "El conjunto de cambios tiene problemas"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/mechanic.ts
+msgctxt "server message: mechanics propose"
+msgid "You have opened {opened} proposal(s) this cycle. The village's ceiling is {cap}. Supporting others' proposals is never limited."
+msgstr "Usted ha abierto {opened} propuesta(s) en este ciclo. El tope de la aldea es {cap}. Apoyar las propuestas de otras personas nunca tiene límite."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/misc.ts
+msgctxt "server message: the app"
+msgid "status must be one of {RSVP_STATUSES}"
+msgstr "status debe ser uno de estos: {RSVP_STATUSES}"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/misc.ts
+msgctxt "server message: the app"
+msgid "the database did not answer within {DB_PROBE_BUDGET_MS}ms"
+msgstr "la base de datos no respondió en {DB_PROBE_BUDGET_MS} ms"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/misc.ts
+msgctxt "server message: the app"
+msgid "Too many requests this hour"
+msgstr "Demasiadas solicitudes en esta hora"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org"
+msgid "A circle's id is at most 64 characters"
+msgstr "El id de un círculo tiene como máximo 64 caracteres"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org"
+msgid "Declaring how this circle decides belongs to its delegate, org.declare holders and admins"
+msgstr "Declarar cómo decide este círculo les corresponde a su delegado, a quienes tienen org.declare y a las personas administradoras"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org"
+msgid "Declaring the village's shape belongs to org.declare holders and admins"
+msgstr "Declarar la forma de la aldea les corresponde a quienes tienen org.declare y a las personas administradoras"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org"
+msgid "kind must be org_role or circle"
+msgstr "kind debe ser org_role o circle"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org"
+msgid "Name at least one role to list. Listing none would empty every list."
+msgstr "Nombre al menos un rol para listar. Listar ninguno vaciaría todas las listas."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org"
+msgid "Name the member this role is being confirmed for"
+msgstr "Nombre al miembro para quien se confirma este rol"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org"
+msgid "No such link"
+msgstr "No existe ese vínculo"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org"
+msgid "op must be one of: {ops}"
+msgstr "op debe ser uno de estos: {ops}"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org"
+msgid "parentCircleId must be a circle id or null"
+msgstr "parentCircleId debe ser el id de un círculo o null"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org"
+msgid "That ask has already been answered"
+msgstr "Esa solicitud ya fue respondida"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org"
+msgid "That role is not recorded under your name"
+msgstr "Ese rol no está registrado a su nombre"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org"
+msgid "That seating has already been claimed or ended"
+msgstr "Ese puesto ya fue reclamado o terminó"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org"
+msgid "There is no earlier listing to put back."
+msgstr "No hay un listado anterior que restaurar."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org"
+msgid "You have already asked for this role, and a steward has it in front of them"
+msgstr "Usted ya pidió este rol, y una persona custodia lo tiene al frente"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org accounts"
+msgid "{name} is retired. Bring the role back before it holds credits."
+msgstr "{name} está retirado. Vuelva a activar el rol antes de que tenga créditos."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org accounts"
+msgid "A venture can run a gathering. That is the one kind of service there is."
+msgstr "Un emprendimiento puede organizar un encuentro. Ese es el único tipo de servicio que hay."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org accounts"
+msgid "Choose the gathering this venture runs."
+msgstr "Escoja el encuentro que organiza este emprendimiento."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org accounts"
+msgid "Give the account a name."
+msgstr "Póngale un nombre a la cuenta."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org accounts"
+msgid "Paying a venture's account is not open in this village yet."
+msgstr "Pagarle a la cuenta de un emprendimiento todavía no está disponible en esta aldea."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org accounts"
+msgid "That role is a standing example. Open an account for a real venture role."
+msgstr "Ese rol es un ejemplo permanente. Abra una cuenta para el rol de un emprendimiento real."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org accounts"
+msgid "That venture does not run that gathering."
+msgstr "Ese emprendimiento no organiza ese encuentro."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org accounts"
+msgid "That venture has no account here."
+msgstr "Ese emprendimiento no tiene una cuenta aquí."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org accounts"
+msgid "That venture has no account yet. Open one first."
+msgstr "Ese emprendimiento todavía no tiene una cuenta. Abra una primero."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org accounts"
+msgid "That venture has no account."
+msgstr "Ese emprendimiento no tiene una cuenta."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org accounts"
+msgid "The account was written and could not be read back."
+msgstr "La cuenta se escribió pero no se pudo volver a leer."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org accounts"
+msgid "There is no gathering with that id on the calendar."
+msgstr "No hay ningún encuentro con ese id en el calendario."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org accounts"
+msgid "There is no role with that id in the org chart."
+msgstr "No hay ningún rol con ese id en el organigrama."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org accounts"
+msgid "Unknown kind of service."
+msgstr "Tipo de servicio desconocido."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org chart"
+msgid "\"{slice}\" is not one of this village's characters."
+msgstr "\"{slice}\" no es uno de los personajes de esta aldea."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org chart"
+msgid "A new role arrives as a set of fields, such as its name and aim."
+msgstr "Un rol nuevo llega como un conjunto de campos, como su nombre y su propósito."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org chart"
+msgid "A role needs a name."
+msgstr "Un rol necesita un nombre."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org chart"
+msgid "A role's accountabilities arrive as a list."
+msgstr "Las responsabilidades de un rol llegan como una lista."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org chart"
+msgid "A role's circle is named by the circle's id, as text."
+msgstr "El círculo de un rol se nombra con el id del círculo, como texto."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org chart"
+msgid "A role's criticality is normal or high."
+msgstr "La criticidad de un rol es normal o alta."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org chart"
+msgid "A role's id is text, such as kitchen-steward."
+msgstr "El id de un rol es texto, como kitchen-steward."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org chart"
+msgid "A role's name is text."
+msgstr "El nombre de un rol es texto."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org chart"
+msgid "A role's order is a whole number."
+msgstr "El orden de un rol es un número entero."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org chart"
+msgid "Characters arrive as a list of the village's character keys."
+msgstr "Los personajes llegan como una lista de las claves de personaje de la aldea."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org chart"
+msgid "How many people a role holds is a whole number, 1 or more."
+msgstr "Cuántas personas tiene un rol es un número entero, de 1 o más."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org chart"
+msgid "Pick up to {MAX_ROOTS_ON_WORK} roots for a role. This one names {length}."
+msgstr "Escoja hasta {MAX_ROOTS_ON_WORK} raíces para un rol. Este nombra {length}."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org draft revise"
+msgid "A role's words arrive as a set of fields."
+msgstr "Las palabras de un rol llegan como un conjunto de campos."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org drafts"
+msgid "Only a published draft can be reverted"
+msgstr "Solo se puede revertir un borrador publicado"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org drafts"
+msgid "There are already {openCap} proposed reorganisations waiting. Decide on some before more arrive."
+msgstr "Ya hay {openCap} reorganizaciones propuestas en espera. Decida sobre algunas antes de que lleguen más."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org drafts"
+msgid "This draft has no changes in it"
+msgstr "Este borrador no tiene cambios"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org drafts"
+msgid "This draft was published by someone else while this was being applied"
+msgstr "Otra persona publicó este borrador mientras se aplicaba esto"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org drafts"
+msgid "This draft was reverted by someone else while this was being undone"
+msgstr "Otra persona revirtió este borrador mientras se deshacía esto"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org redemptions"
+msgid "No such redemption"
+msgstr "No existe ese canje"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org redemptions"
+msgid "Only the people who run this venture can cancel its redemption"
+msgstr "Solo las personas que dirigen este emprendimiento pueden cancelar su canje"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org redemptions"
+msgid "The decision was written and could not be read back"
+msgstr "La decisión se escribió pero no se pudo volver a leer"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org redemptions"
+msgid "The redemption was written and could not be read back"
+msgstr "El canje se escribió pero no se pudo volver a leer"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org relations"
+msgid "That link already exists"
+msgstr "Ese vínculo ya existe"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org seatings"
+msgid "{key} is at most {max} characters"
+msgstr "{key} tiene como máximo {max} caracteres"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org seatings"
+msgid "{key} must be text"
+msgstr "{key} debe ser texto"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org seatings"
+msgid "No documented seating with that id"
+msgstr "No hay ninguna asignación documentada con ese id"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org seatings"
+msgid "No live seating with that id"
+msgstr "No hay ninguna asignación vigente con ese id"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/org.ts
+msgctxt "server message: org seatings"
+msgid "Send a focus, a note, or both"
+msgstr "Envíe un enfoque, una nota, o ambos"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/proposal.ts
+msgctxt "server message: proposal compare"
+msgid "A proposal in the split changed a moment ago. Read it again and save once more."
+msgstr "Una propuesta de la división cambió hace un momento. Vuelva a leerla y guarde otra vez."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/proposal.ts
+msgctxt "server message: proposal compare"
+msgid "The proposals could not be read just now. Try again in a moment."
+msgstr "No se pudieron leer las propuestas en este momento. Intente de nuevo en un rato."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/proposal.ts
+msgctxt "server message: proposal drafts"
+msgid "Ask for the aim, the goals or the story line."
+msgstr "Pida el propósito, las metas o la línea de la historia."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/proposal.ts
+msgctxt "server message: proposal drafts"
+msgid "Pick the role you are proposing for first."
+msgstr "Primero escoja el rol para el que está proponiendo."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/proposal.ts
+msgctxt "server message: proposal drafts"
+msgid "That is a lot of asking in an hour. The guide rests for a little while, and your form works without it."
+msgstr "Es mucho pedir en una hora. La guía descansa un rato, y su formulario funciona sin ella."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/proposal.ts
+msgctxt "server message: proposal drafts"
+msgid "The draft did not save"
+msgstr "El borrador no se guardó"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/proposal.ts
+msgctxt "server message: proposal drafts"
+msgid "You are holding {length} unfinished proposals, which is the limit. Publish one or discard one to start another"
+msgstr "Usted tiene {length} propuestas sin terminar, que es el límite. Publique una o descarte una para empezar otra"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/proposal.ts
+msgctxt "server message: proposal drafts"
+msgid "You have asked the guide a lot today. It rests until tomorrow, and your form works without it."
+msgstr "Usted le ha pedido mucho a la guía hoy. Descansa hasta mañana, y su formulario funciona sin ella."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/recording.ts
+msgctxt "server message: recording"
+msgid "A title is required"
+msgstr "Se necesita un título"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/recording.ts
+msgctxt "server message: recording"
+msgid "Already synthesized. One synthesis per recording, ever"
+msgstr "Ya está sintetizada. Una sola síntesis por grabación, para siempre"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/recording.ts
+msgctxt "server message: recording"
+msgid "No such recording"
+msgstr "No existe esa grabación"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/recording.ts
+msgctxt "server message: recording"
+msgid "Paste the transcript"
+msgstr "Pegue la transcripción"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/recording.ts
+msgctxt "server message: recording"
+msgid "The assistant did not answer. The recording stays transcribed; try again"
+msgstr "El asistente no respondió. La grabación sigue transcrita; intente de nuevo"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/recording.ts
+msgctxt "server message: recording"
+msgid "The assistant is not configured (ANTHROPIC_API_KEY). Everything else keeps working"
+msgstr "El asistente no está configurado (ANTHROPIC_API_KEY). Todo lo demás sigue funcionando"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/recording.ts
+msgctxt "server message: recording"
+msgid "The assistant's answer was not usable JSON. Nothing was saved"
+msgstr "La respuesta del asistente no era un JSON utilizable. No se guardó nada"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/recording.ts
+msgctxt "server message: recording"
+msgid "The ready queue holds {n} unpublished syntheses. Publish or clear before drafting more (backpressure at {maxQueue})"
+msgstr "La cola de listas tiene {n} síntesis sin publicar. Publique o despeje antes de redactar más (contrapresión en {maxQueue})"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/recording.ts
+msgctxt "server message: recording"
+msgid "This recording is already synthesized. The tape does not change after the synthesis reads it"
+msgstr "Esta grabación ya está sintetizada. La cinta no cambia después de que la síntesis la lee"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/recording.ts
+msgctxt "server message: recording"
+msgid "This recording needs a transcript first (a real one; a sentence is not a meeting)"
+msgstr "Esta grabación necesita primero una transcripción (una de verdad; una frase no es una reunión)"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/restorative.ts
+msgctxt "server message: restorative intake"
+msgid "No intake contact role is configured yet. Write to the stewards directly"
+msgstr "Todavía no hay un rol de contacto de recepción configurado. Escríbales directamente a los custodios"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/restorative.ts
+msgctxt "server message: restorative intake"
+msgid "Say what happened, in your own words"
+msgstr "Diga qué pasó, con sus propias palabras"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/restorative.ts
+msgctxt "server message: restorative intake"
+msgid "The intake role has no holders right now. Write to the stewards directly"
+msgstr "El rol de recepción no tiene titulares en este momento. Escríbales directamente a los custodios"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/restorative.ts
+msgctxt "server message: restorative intake"
+msgid "Three intakes a day. The stewards are already listening"
+msgstr "Tres recepciones al día. Los custodios ya están escuchando"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/restorative.ts
+msgctxt "server message: restorative intake"
+msgid "You are the only person holding the intake role right now, so nobody else would read this. Write to the stewards directly"
+msgstr "Usted es la única persona que tiene el rol de recepción en este momento, así que nadie más leería esto. Escríbales directamente a los custodios"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/restorative.ts
+msgctxt "server message: restorative intake"
+msgid "Your message could not be delivered just now, so nobody has it yet. Try again in a moment, or write to the stewards directly"
+msgstr "Su mensaje no se pudo entregar en este momento, así que nadie lo tiene todavía. Intente de nuevo en un rato, o escríbales directamente a los custodios"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra"
+msgid "Could not read the bridge."
+msgstr "No se pudo leer el puente."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra"
+msgid "Could not read the connection."
+msgstr "No se pudo leer la conexión."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra"
+msgid "Could not read the differences."
+msgstr "No se pudieron leer las diferencias."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra"
+msgid "Could not read the links."
+msgstr "No se pudieron leer los vínculos."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra"
+msgid "Could not read the ranges."
+msgstr "No se pudieron leer los rangos."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra"
+msgid "Could not read the sync log."
+msgstr "No se pudo leer el registro de sincronización."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra"
+msgid "Could not read what the service holds."
+msgstr "No se pudo leer lo que tiene el servicio."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra"
+msgid "Could not read what would be sent."
+msgstr "No se pudo leer lo que se enviaría."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra"
+msgid "Could not remove the link."
+msgstr "No se pudo quitar el vínculo."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra"
+msgid "Could not undo the answer."
+msgstr "No se pudo deshacer la respuesta."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra"
+msgid "Could not write the answer."
+msgstr "No se pudo escribir la respuesta."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra"
+msgid "Could not write the link."
+msgstr "No se pudo escribir el vínculo."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra"
+msgid "Say what to answer, and how."
+msgstr "Diga qué responder, y cómo."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra"
+msgid "Say which answers to undo."
+msgstr "Diga cuáles respuestas deshacer."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra"
+msgid "Say which role or circle to read."
+msgstr "Diga cuál rol o círculo leer."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra"
+msgid "That is a lot of checks in a minute. Wait a moment and look again."
+msgstr "Son muchas revisiones en un minuto. Espere un momento y vuelva a mirar."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra"
+msgid "The match stopped on an error in this village's server."
+msgstr "La comparación se detuvo por un error en el servidor de esta aldea."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra"
+msgid "The quest feed stopped on an error in this village's server."
+msgstr "El canal de misiones se detuvo por un error en el servidor de esta aldea."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra"
+msgid "The sync stopped on an error in this village's server."
+msgstr "La sincronización se detuvo por un error en el servidor de esta aldea."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra privacy"
+msgid "Sera did not open a session for the privacy connection."
+msgstr "Sera no abrió una sesión para la conexión de privacidad."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/saberra.ts
+msgctxt "server message: saberra sync"
+msgid "This village has no https address for the service yet. Set it on the module before syncing."
+msgstr "Esta aldea todavía no tiene una dirección https para el servicio. Configúrela en el módulo antes de sincronizar."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/stewardship.ts
+msgctxt "server message: stewardship"
+msgid "No such act."
+msgstr "No existe ese acto."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/stewardship.ts
+msgctxt "server message: stewardship"
+msgid "The act could not be read back after it was redacted."
+msgstr "No se pudo volver a leer el acto después de redactarlo."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/stewardship.ts
+msgctxt "server message: stewardship"
+msgid "The act could not be read back after it was written."
+msgstr "No se pudo volver a leer el acto después de escribirlo."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/suggestion.ts
+msgctxt "server message: suggestion routes"
+msgid "These routes changed since this page was opened. Reload it to see them, then make your change again."
+msgstr "Estas rutas cambiaron desde que se abrió esta página. Vuelva a cargarla para verlas y luego haga su cambio otra vez."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/tool.ts
+msgctxt "server message: tool"
+msgid "Order must list every tool id exactly once"
+msgstr "El orden debe listar cada id de herramienta exactamente una vez"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/user.ts
+msgctxt "server message: user"
+msgid "An agent account cannot hold the founder role."
+msgstr "Una cuenta de agente no puede tener el rol de fundador."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/user.ts
+msgctxt "server message: user"
+msgid "An agent account does not change anyone's role."
+msgstr "Una cuenta de agente no cambia el rol de nadie."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/user.ts
+msgctxt "server message: user"
+msgid "Only a founder can change roles"
+msgstr "Solo una persona fundadora puede cambiar roles"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/user.ts
+msgctxt "server message: user"
+msgid "Only a founder can give the founder role"
+msgstr "Solo una persona fundadora puede dar el rol de fundador"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/user.ts
+msgctxt "server message: user"
+msgid "Only a founder can send a founder a password link"
+msgstr "Solo una persona fundadora puede enviarle a otra persona fundadora un enlace de contraseña"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/user.ts
+msgctxt "server message: user"
+msgid "role must be member, admin, or founder"
+msgstr "role debe ser member, admin o founder"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/user.ts
+msgctxt "server message: user"
+msgid "That account has no address to send to"
+msgstr "Esa cuenta no tiene una dirección a la cual enviar"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/user.ts
+msgctxt "server message: user"
+msgid "The founder role ended when this village launched, so nobody new can be made one. An administrator is the most this can set here. From now on a village's powers are held through roles: a member asks for the steward role, and the village votes on it."
+msgstr "El rol de fundador terminó cuando esta aldea se lanzó, así que no se puede nombrar a nadie nuevo. Lo más que se puede asignar aquí es una persona administradora. De ahora en adelante los poderes de una aldea se ejercen por medio de roles: un miembro pide el rol de custodio, y la aldea vota sobre eso."
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/user.ts
+msgctxt "server message: user"
+msgid "The last founder cannot be demoted"
+msgstr "No se puede degradar a la última persona fundadora"
+
+# needs-native-review: hard-coded English made translatable (p2b-s2), 7 Dec 2026
+#: client/src/lib/serverWords/families/user.ts
+msgctxt "server message: user"
+msgid "This is the last account that can administer this village, so it cannot be stood down. A deployment must never strand itself"
+msgstr "Esta es la última cuenta que puede administrar esta aldea, así que no se le puede quitar el cargo. Un despliegue nunca debe quedarse varado"

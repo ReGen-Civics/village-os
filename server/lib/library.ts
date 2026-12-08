@@ -60,6 +60,7 @@ import { numberVar } from "./variables";
 import { cycleIdFor, currentCycle } from "./gratitude-cycles";
 import { recordEvent } from "./events";
 import { DEPARTED_RECIPIENT, departedById } from "./departed";
+import { refusalWords } from "./refuse";
 
 export const LIBRARY_CREDIT = "library-credit";
 export const LIBRARY_MINT = "sys:library-mint";
@@ -228,7 +229,7 @@ async function intakeMintedThisCycle(pool: Pool, userId: string): Promise<number
 
 export async function recordIntake(pool: Pool, input: IntakeInput): Promise<IntakeResult> {
   const appraisal = Math.floor(Number(input.appraisal));
-  if (!(appraisal > 0)) return { ok: false, error: "An appraisal in credits is required" };
+  if (!(appraisal > 0)) return { ok: false, ...refusalWords("library.appraisalCreditsRequired", "An appraisal in credits is required") };
   // No intake is recorded in the name of a member who has left, so no credit is awarded to them (round 4, finding 3).
   if (await departedById(pool, input.donorUserId)) return { ok: false, error: DEPARTED_RECIPIENT };
   const pct = Math.max(0, Math.min(100, numberVar("library.intake_award_pct")));
@@ -239,7 +240,7 @@ export async function recordIntake(pool: Pool, input: IntakeInput): Promise<Inta
     if (already + award > cap) {
       return {
         ok: false,
-        error: `This award would exceed the per-member intake cap for this lunation: ${already} of ${cap} already granted (library.intake_member_cycle_cap)`,
+        ...refusalWords("library.awardWouldExceedPerMember", "This award would exceed the per-member intake cap for this lunation: {already} of {cap} already granted (library.intake_member_cycle_cap)", { already, cap }),
       };
     }
   }
@@ -277,10 +278,10 @@ export async function recordIntake(pool: Pool, input: IntakeInput): Promise<Inta
 /** The SECOND steward clears a high-value intake; the first cannot self-approve. */
 export async function approveIntake(pool: Pool, itemId: string, approverId: string): Promise<{ ok: true; award: number } | { ok: false; error: string }> {
   const item = await libraryItemById(pool, itemId);
-  if (!item) return { ok: false, error: "No such item" };
+  if (!item) return { ok: false, ...refusalWords("library.noSuchItem", "No such item") };
   if (item.status !== "intake_pending") return { ok: false, error: `This item is ${item.status}, not awaiting sign-off` };
   if (item.intakeSignedBy && item.intakeSignedBy === approverId) {
-    return { ok: false, error: "Dual sign-off means a SECOND steward. You recorded this intake" };
+    return { ok: false, ...refusalWords("library.dualSignOffMeansSecond", "Dual sign-off means a SECOND steward. You recorded this intake") };
   }
   const pct = Math.max(0, Math.min(100, numberVar("library.intake_award_pct")));
   // A donor who left while the item waited is awarded nothing, and the item
@@ -297,7 +298,7 @@ export async function approveIntake(pool: Pool, itemId: string, approverId: stri
   if (item.donorUserId && cap > 0 && award > 0) {
     const already = await intakeMintedThisCycle(pool, item.donorUserId);
     if (already + award > cap) {
-      return { ok: false, error: `This award would exceed the per-member intake cap for this lunation (${already} of ${cap})` };
+      return { ok: false, ...refusalWords("library.awardWouldExceedPerMemberIntakeCap", "This award would exceed the per-member intake cap for this lunation ({already} of {cap})", { already, cap }) };
     }
   }
   await pool.query("UPDATE library_items SET status = 'available' WHERE id = ?", [itemId]);
@@ -357,7 +358,7 @@ export async function reserveItem(
   input: { itemId: string; userId: string },
 ): Promise<{ ok: true; loanId: string; escrow: number } | { ok: false; status: number; error: string }> {
   const item = await libraryItemById(pool, input.itemId);
-  if (!item) return { ok: false, status: 404, error: "No such item" };
+  if (!item) return { ok: false, status: 404, ...refusalWords("library.noSuchItem", "No such item") };
   if (item.status !== "available") {
     return { ok: false, status: 409, error: `"${item.name}" is ${item.status.replace(/_/g, " ")} right now` };
   }
@@ -393,7 +394,7 @@ export async function reserveItem(
     );
     if (!claim.affectedRows) {
       await conn.rollback();
-      return { ok: false, status: 409, error: `Someone just borrowed "${item.name}". It is no longer on the shelf` };
+      return { ok: false, status: 409, ...refusalWords("library.someoneJustBorrowedNoLonger", "Someone just borrowed \"{name}\". It is no longer on the shelf", { name: item.name }) };
     }
     await conn.query(
       "INSERT INTO library_loans (id, item_id, user_id, status, escrow_credits) VALUES (?,?,?,?,?)",
@@ -465,7 +466,7 @@ export async function reserveItem(
           error: `You need ${escrow} library credit(s) set aside to borrow this and ${holding.spendable} of yours are free. ${why}`,
         };
       }
-      return { ok: false, status: 409, error: `You need ${escrow} library credit(s) set aside to borrow this. Earn them by contributing items or work` };
+      return { ok: false, status: 409, ...refusalWords("library.needLibraryCreditSSet", "You need {escrow} library credit(s) set aside to borrow this. Earn them by contributing items or work", { escrow }) };
     }
   }
   await itemEvent(pool, item.id, "reserved", `loan ${loanId}, escrow ${escrow}`, input.userId);
@@ -474,7 +475,7 @@ export async function reserveItem(
 
 export async function markPickedUp(pool: Pool, loanId: string, actorId: string | null): Promise<{ ok: boolean; error?: string; dueOn?: string }> {
   const loan = await libraryLoanById(pool, loanId);
-  if (!loan) return { ok: false, error: "No such loan" };
+  if (!loan) return { ok: false, ...refusalWords("library.noSuchLoan", "No such loan") };
   if (loan.status !== "reserved" && loan.status !== "pickup_pending") {
     return { ok: false, error: `This loan is ${loan.status}` };
   }
@@ -489,7 +490,7 @@ export async function markPickedUp(pool: Pool, loanId: string, actorId: string |
 
 export async function markReturned(pool: Pool, loanId: string, actorId: string | null): Promise<{ ok: boolean; error?: string }> {
   const loan = await libraryLoanById(pool, loanId);
-  if (!loan) return { ok: false, error: "No such loan" };
+  if (!loan) return { ok: false, ...refusalWords("library.noSuchLoan", "No such loan") };
   if (loan.status !== "active") return { ok: false, error: `This loan is ${loan.status}, not active` };
   await pool.query("UPDATE library_loans SET status = 'return_pending' WHERE id = ?", [loanId]);
   await itemEvent(pool, loan.itemId, "returned", null, actorId);
@@ -525,7 +526,7 @@ export async function settleLoan(
   input: { loanId: string; outcome: SettleOutcome; wearFee?: number; damageFee?: number },
 ): Promise<SettleLoanResult> {
   const loan = await libraryLoanById(pool, input.loanId);
-  if (!loan) return { ok: false, alreadySettled: false, error: "No such loan" };
+  if (!loan) return { ok: false, alreadySettled: false, ...refusalWords("library.noSuchLoan", "No such loan") };
   const item = await libraryItemById(pool, loan.itemId);
 
   // Fee policy: cancelled and expired reservations pay nothing (the item

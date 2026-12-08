@@ -14,6 +14,7 @@
  */
 import { listTools, openSession, callToolJson, type ClientOptions } from "./saberraClient";
 import { preflight } from "./saberraSync";
+import { refusalWords } from "./refuse";
 
 export const PRIVACY_ENV = "SABERRA_PRIVACY_TOKEN";
 export const NEEDS_FULL_SCOPE = "This needs a full-scope connection to Sera. Set SABERRA_PRIVACY_TOKEN on the server; the routine sync key cannot do it.";
@@ -40,10 +41,10 @@ export async function callPrivacyTool(tool: string, args: Record<string, unknown
   const client = privacyClient();
   if (!client) return { ok: false, needsFullScope: true, error: NEEDS_FULL_SCOPE };
   const session = await openSession(client);
-  if (!session) return { ok: false, error: "Sera did not open a session for the privacy connection." };
+  if (!session) return { ok: false, ...refusalWords("saberra.seraDidNotOpenSession", "Sera did not open a session for the privacy connection.") };
   const listing = await listTools(client, session);
   if (!listing.ok || !listing.tools.some((t) => t.name === tool)) {
-    return { ok: false, needsFullScope: true, error: `Sera does not offer ${tool} to this connection. ${NEEDS_FULL_SCOPE}` };
+    return { ok: false, needsFullScope: true, error: `Sera does not offer ${tool} to this connection. ${NEEDS_FULL_SCOPE}` };;
   }
   const r = await callToolJson(client, session, tool, args);
   if (!r.ok) return { ok: false, needsFullScope: r.why === "refused", error: r.why === "refused" ? NEEDS_FULL_SCOPE : "Sera did not answer that call." };

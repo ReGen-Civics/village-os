@@ -81,6 +81,7 @@ import {
   upsertOrgService,
   type OrgAccountRow,
 } from "../repos/orgAccounts";
+import { refusalWords } from "./refuse";
 
 // ── The dials ───────────────────────────────────────────────────────────────
 
@@ -114,9 +115,9 @@ export async function openOrgAccount(
   const idProblem = orgAccountIdProblem(orgRoleId);
   if (idProblem) return { ok: false, status: 400, error: idProblem };
   const role = await orgRoleFacts(pool, orgRoleId);
-  if (!role) return { ok: false, status: 404, error: "There is no role with that id in the org chart." };
-  if (role.isExample) return { ok: false, status: 409, error: "That role is a standing example. Open an account for a real venture role." };
-  if (!role.active) return { ok: false, status: 409, error: `${role.name} is retired. Bring the role back before it holds credits.` };
+  if (!role) return { ok: false, status: 404, ...refusalWords("org.thereNoRoleIdOrg", "There is no role with that id in the org chart.") };
+  if (role.isExample) return { ok: false, status: 409, ...refusalWords("org.roleStandingExampleOpenAccount", "That role is a standing example. Open an account for a real venture role.") };
+  if (!role.active) return { ok: false, status: 409, ...refusalWords("org.retiredBringRoleBackBefore", "{name} is retired. Bring the role back before it holds credits.", { name: role.name }) };
 
   const before = await orgAccountRow(pool, orgRoleId);
   if (before) return { ok: true, account: before, existed: true };
@@ -134,7 +135,7 @@ export async function openOrgAccount(
     conn.release();
   }
   const account = await orgAccountRow(pool, orgRoleId);
-  if (!account) return { ok: false, status: 500, error: "The account was written and could not be read back." };
+  if (!account) return { ok: false, status: 500, ...refusalWords("org.accountWrittenCouldNotRead", "The account was written and could not be read back.") };
   return { ok: true, account, existed: false };
 }
 
@@ -275,17 +276,17 @@ export async function sendToOrg(
   input: { fromUserId: string; orgRoleId: string; tokenType: string; amountMinor: number; note?: string | null; nonce: string },
 ): Promise<SendToOrgResult> {
   if (!orgAccountsOpen()) {
-    return { ok: false, status: 403, error: "Paying a venture's account is not open in this village yet." };
+    return { ok: false, status: 403, ...refusalWords("org.payingVentureSAccountNot", "Paying a venture's account is not open in this village yet.") };
   }
   const slug = String(input.tokenType ?? "").trim();
   const refusal = sendRefusal(slug);
   if (refusal) return { ok: false, status: 400, error: refusal };
   const n = Math.trunc(Number(input.amountMinor) || 0);
-  if (n <= 0) return { ok: false, status: 400, error: "How much are you sending?" };
+  if (n <= 0) return { ok: false, status: 400, ...refusalWords("common.howMuchSending", "How much are you sending?") };
 
   const orgRoleId = String(input.orgRoleId ?? "").trim();
   const account = orgRoleId && !orgAccountIdProblem(orgRoleId) ? await orgAccountRow(pool, orgRoleId) : null;
-  if (!account) return { ok: false, status: 404, error: "That venture has no account here." };
+  if (!account) return { ok: false, status: 404, ...refusalWords("org.ventureNoAccountHere", "That venture has no account here.") };
   if (await operatesOrg(pool, input.fromUserId, orgRoleId)) {
     return {
       ok: false,
@@ -334,11 +335,11 @@ export async function linkOrgService(
   input: { orgRoleId: string; kind: OrgServiceKind; id: string; setBy: string | null },
 ): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
   const account = await orgAccountRow(pool, input.orgRoleId);
-  if (!account) return { ok: false, status: 404, error: "That venture has no account yet. Open one first." };
+  if (!account) return { ok: false, status: 404, ...refusalWords("org.ventureNoAccountYetOpen", "That venture has no account yet. Open one first.") };
   const id = String(input.id ?? "").trim();
-  if (!id) return { ok: false, status: 400, error: "Choose the gathering this venture runs." };
+  if (!id) return { ok: false, status: 400, ...refusalWords("org.chooseGatheringVentureRuns", "Choose the gathering this venture runs.") };
   if (input.kind === "event" && !(await eventTitleRow(pool, id))) {
-    return { ok: false, status: 404, error: "There is no gathering with that id on the calendar." };
+    return { ok: false, status: 404, ...refusalWords("org.thereNoGatheringIdCalendar", "There is no gathering with that id on the calendar.") };
   }
   await upsertOrgService(pool, { kind: input.kind, id, orgRoleId: input.orgRoleId, setBy: input.setBy });
   return { ok: true };

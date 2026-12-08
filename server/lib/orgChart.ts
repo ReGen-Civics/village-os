@@ -41,6 +41,7 @@ import { readValueTokens, readWorkValue, valueTokensToStore, type TokenAmount } 
 import { readStoredRoleList, readStoredRunbook } from "../../shared/roleHandover";
 import { ccosWordsFromRow } from "../../shared/roleCcos";
 import { carriesRoleParams, parseRoleParams, roleParamColumns, roleParamsFromRow, type RoleParams } from "../../shared/roleParams";
+import { refusalWords } from "./refuse";
 
 export type SeatState = "open" | "filled" | "partial" | "forming" | "expired";
 
@@ -1034,15 +1035,15 @@ export const unknownCircleWords = (id: string) => `There is no live circle '${id
  */
 export async function createRoleProblem(pool: Pool, body: unknown): Promise<CreateRoleRefusal | null> {
   if (body !== undefined && body !== null && (typeof body !== "object" || Array.isArray(body))) {
-    return { status: 400, error: "A new role arrives as a set of fields, such as its name and aim." };
+    return { status: 400, ...refusalWords("org.newRoleArrivesSetFields", "A new role arrives as a set of fields, such as its name and aim.") };
   }
   const b = (body ?? {}) as Record<string, unknown>;
   if (b.id !== undefined && b.id !== null && typeof b.id !== "string") {
-    return { status: 400, error: "A role's id is text, such as kitchen-steward.", field: "id" };
+    return { status: 400, ...refusalWords("org.roleSIdTextSuch", "A role's id is text, such as kitchen-steward."), field: "id" };
   }
   if (b.name !== undefined && b.name !== null) {
-    if (typeof b.name !== "string") return { status: 400, error: "A role's name is text.", field: "name" };
-    if (!b.name.trim()) return { status: 400, error: "A role needs a name.", field: "name" };
+    if (typeof b.name !== "string") return { status: 400, ...refusalWords("org.roleSNameText", "A role's name is text."), field: "name" };
+    if (!b.name.trim()) return { status: 400, ...refusalWords("org.roleNeedsName", "A role needs a name."), field: "name" };
   }
   for (const [key, spec] of Object.entries(ROLE_TEXT_FIELDS)) {
     const v = b[key];
@@ -1058,17 +1059,17 @@ export async function createRoleProblem(pool: Pool, body: unknown): Promise<Crea
   if (b.seats !== undefined && b.seats !== null) {
     const n = typeof b.seats === "string" && b.seats.trim() === "" ? NaN : Number(b.seats);
     if (typeof b.seats === "boolean" || !Number.isInteger(n) || n < 1 || n > INT_MAX) {
-      return { status: 400, error: "How many people a role holds is a whole number, 1 or more.", field: "seats" };
+      return { status: 400, ...refusalWords("org.howManyPeopleRoleHolds", "How many people a role holds is a whole number, 1 or more."), field: "seats" };
     }
   }
   if (b.order !== undefined && b.order !== null) {
     const n = typeof b.order === "string" && b.order.trim() === "" ? NaN : Number(b.order);
     if (typeof b.order === "boolean" || !Number.isInteger(n) || n < INT_MIN || n > INT_MAX) {
-      return { status: 400, error: "A role's order is a whole number.", field: "order" };
+      return { status: 400, ...refusalWords("org.roleSOrderWholeNumber", "A role's order is a whole number."), field: "order" };
     }
   }
   if (b.criticality !== undefined && b.criticality !== "normal" && b.criticality !== "high") {
-    return { status: 400, error: "A role's criticality is normal or high.", field: "criticality" };
+    return { status: 400, ...refusalWords("org.roleSCriticalityNormalHigh", "A role's criticality is normal or high."), field: "criticality" };
   }
   // Yes-or-no fields: `listed: "false"` used to be truthy and LIST the role it meant to hide.
   for (const [key, label] of [["listed", "listed"], ["recruiting", "recruiting"], ["active", "active"], ["representsCircle", "represents its circle"], ["expiresEachSeason", "expires each season"]] as const) {
@@ -1077,7 +1078,7 @@ export async function createRoleProblem(pool: Pool, body: unknown): Promise<Crea
     return { status: 400, error: `Whether a role is ${label} is true or false.`, field: key };
   }
   if (b.accountabilities !== undefined && b.accountabilities !== null && !Array.isArray(b.accountabilities)) {
-    return { status: 400, error: "A role's accountabilities arrive as a list.", field: "accountabilities" };
+    return { status: 400, ...refusalWords("org.roleSAccountabilitiesArriveList", "A role's accountabilities arrive as a list."), field: "accountabilities" };
   }
   if (carriesRoleParams(b)) {
     const parsed = parseRoleParams(b);
@@ -1090,7 +1091,7 @@ export async function createRoleProblem(pool: Pool, body: unknown): Promise<Crea
     }
   }
   if (b.circleId !== undefined && b.circleId !== null && b.circleId !== "") {
-    if (typeof b.circleId !== "string") return { status: 400, error: "A role's circle is named by the circle's id, as text.", field: "circleId" };
+    if (typeof b.circleId !== "string") return { status: 400, ...refusalWords("org.roleSCircleNamedCircle", "A role's circle is named by the circle's id, as text."), field: "circleId" };
     if (b.circleId.length > 64 || !(await circleIsLive(pool, b.circleId))) return { status: 400, error: unknownCircleWords(b.circleId), field: "circleId" };
   }
   const id = newRoleIdOf(b);
@@ -2044,15 +2045,15 @@ export function circleDecidesProblem(v: unknown): string | null {
  * decision ("suits no character in particular"), not a reset to the guess.
  */
 export function characterTagsFrom(v: unknown, cast: readonly string[]): { ok: true; tags: string[] } | { ok: false; error: string } {
-  if (!Array.isArray(v) || v.some((x) => typeof x !== "string")) return { ok: false, error: "Characters arrive as a list of the village's character keys." };
+  if (!Array.isArray(v) || v.some((x) => typeof x !== "string")) return { ok: false, ...refusalWords("org.charactersArriveListVillageS", "Characters arrive as a list of the village's character keys.") };
   const tags: string[] = [];
   for (const raw of v as string[]) {
     const k = raw.trim();
-    if (!cast.includes(k)) return { ok: false, error: `"${k.slice(0, 40)}" is not one of this village's characters.` };
+    if (!cast.includes(k)) return { ok: false, ...refusalWords("org.notOneVillageSCharacters", "\"{slice}\" is not one of this village's characters.", { slice: k.slice(0, 40) }) };
     if (!tags.includes(k)) tags.push(k);
   }
   // A role grows from one to three roots (shared/archetypeRoots.ts). Four
   // would say it grows from everything, which tags nothing.
-  if (tags.length > MAX_ROOTS_ON_WORK) return { ok: false, error: `Pick up to ${MAX_ROOTS_ON_WORK} roots for a role. This one names ${tags.length}.` };
+  if (tags.length > MAX_ROOTS_ON_WORK) return { ok: false, ...refusalWords("org.pickUpRootsRoleOne", "Pick up to {MAX_ROOTS_ON_WORK} roots for a role. This one names {length}.", { MAX_ROOTS_ON_WORK, length: tags.length }) };
   return { ok: true, tags };
 }

@@ -45,6 +45,7 @@ export type Tone = (typeof TONES)[number];
  */
 export { ARCHETYPE_KEYS } from "../../shared/archetypes";
 import { ARCHETYPE_KEYS } from "../../shared/archetypes";
+import { refusalWords } from "./refuse";
 
 /**
  * Every avatar this build ships, as a fixed set.
@@ -216,17 +217,17 @@ export async function addCharacter(
 ): Promise<CharacterOutcome> {
   const archetypeKey = String(input.archetypeKey ?? "");
   if (!isPresentation(input.presentation)) {
-    return { ok: false, status: 400, error: "Choose how this character presents" };
+    return { ok: false, status: 400, ...refusalWords("common.chooseHowCharacterPresents", "Choose how this character presents") };
   }
   if (!isTone(input.tone)) {
-    return { ok: false, status: 400, error: "Choose a skin tone" };
+    return { ok: false, status: 400, ...refusalWords("common.chooseSkinTone", "Choose a skin tone") };
   }
   const [known] = await pool.query<RowDataPacket[]>(
     "SELECT 1 FROM `archetypes` WHERE `village_id` = ? AND `key` = ? LIMIT 1",
     [villageId, archetypeKey],
   );
   if (!known.length) {
-    return { ok: false, status: 400, error: "There is no such path in this village" };
+    return { ok: false, status: 400, ...refusalWords("common.thereNoSuchPathVillage", "There is no such path in this village") };
   }
 
   const presentation = input.presentation;

@@ -45,6 +45,7 @@ import {
 import { holdingsForRoles } from "../repos/permissionHoldings";
 import { capabilityDecision } from "../../shared/capabilities";
 import { EXPORT_NOTICE_TYPE, giveBackExportSlot, serveVillageDump, sizeWords, takeExportSlot, type ServedDump } from "./villageExport";
+import { refuse } from "../lib/refuse";
 
 type Deps = Pick<AppDeps, "authedUser" | "capabilityCtx" | "getPool" | "overLimit" | "notify" | "members"> & {
   ballotSetup(): Promise<BallotSetup>;
@@ -91,7 +92,7 @@ export function register(app: Express, deps: Deps): void {
     }
     const ctx = await capabilityCtx(user);
     if (!capabilityDecision("proposal.open", { ...ctx, isAdmin: false }).allowed) {
-      return res.status(403).json({ error: "Asking the village for an export is for a member who holds proposal.open" });
+      return refuse(res, 403, "export.askingVillageExportMemberWho", "Asking the village for an export is for a member who holds proposal.open");
     }
     const opened = await putExportToVillage(voteDeps, {
       stewardUserId: String(req.body?.stewardUserId ?? ""),
@@ -122,10 +123,10 @@ export function register(app: Express, deps: Deps): void {
   app.get("/api/governance/village-export/:ballotId/download", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
-    if (await overLimit(`export-download:${String(user.id)}`, 10, 60 * 60 * 1000)) return res.status(429).json({ error: "Too many attempts." });
+    if (await overLimit(`export-download:${String(user.id)}`, 10, 60 * 60 * 1000)) return refuse(res, 429, "common.tooManyAttempts", "Too many attempts.");
     const pool = getPool();
     const ballotId = String(req.params.ballotId);
-    if (!takeExportSlot()) return res.status(409).json({ error: "An export is already running on this instance. Try again in a few minutes." });
+    if (!takeExportSlot()) return refuse(res, 409, "export.exportAlreadyRunningInstanceTry", "An export is already running on this instance. Try again in a few minutes.");
     let served: ServedDump;
     const takenAt = new Date();
     try {
