@@ -21,11 +21,20 @@ import { i18n, type MessageDescriptor } from "@lingui/core";
 import { BreathingLoader } from "@/components/natural";
 import { WORLD, CARD, H1, LEDE, HINT, BTN_PRIMARY, BTN_SECONDARY, TICK } from "@/components/journey/look";
 
-type OfferedScope = "moon.read" | "moon.write" | "tasks.write" | "moon.review" | "admin" | "sera.undoable" | "sessions.write" | "consent.answer";
+/**
+ * Every scope the server may offer here: OAUTH_SCOPES and OAUTH_EXTRA_SCOPES in server/lib/agentOAuth.ts. The words below
+ * are keyed by this union, so a scope added to the union without words fails the compiler, and
+ * OAuthAuthorize.scopeWords.test.ts fails when the server offers a scope this union does not name. Before 8 Dec 2026 this
+ * union held 8 of the 17 and the page showed the other nine as machine words.
+ */
+export type OfferedScope =
+  | "moon.read" | "moon.write" | "tasks.write" | "moon.review" | "roles.read" | "roles.propose" | "letters.draft" | "applicants.read"
+  | "onboarding.write" | "settings.propose" | "listing.propose" | "pages.propose" | "map.propose" | "sessions.write" | "consent.answer"
+  | "admin" | "sera.undoable";
 interface Offer { scope: OfferedScope; write: boolean; ticked: boolean }
 interface Request { clientName: string; redirectHost: string; scopes: Offer[] }
 
-const SCOPE_WORDS: Record<OfferedScope, MessageDescriptor> = {
+export const SCOPE_WORDS: Record<OfferedScope, MessageDescriptor> = {
   "moon.read": msg({ message: "Read your moon, your roles, the season and your task board", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "moon.write": msg({ message: "Draft your own moon: import a moon pack, change an item, set next moon's goals, each after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "tasks.write": msg({ message: "Mark your own board tasks Done, Let go or Undo, and hand a task to a role, each one after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
@@ -35,6 +44,15 @@ const SCOPE_WORDS: Record<OfferedScope, MessageDescriptor> = {
   // The lead's words, 7 Dec 2026. Ticked by default (OAUTH_DEFAULT_SCOPES); each item still asks for your yes.
   "sessions.write": msg({ message: "Let my Claude add agenda items to my circles' library", context: "agent sign-in page, what a tool may do, one line per permission" }),
   "consent.answer": msg({ message: "Answer a proposal sent to your circle for consent, in your words, each answer after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
+  "roles.read": msg({ message: "Read the village's chart of roles: circles, open places and holders' first names, never pay or contact details", context: "agent sign-in page, what a tool may do, one line per permission" }),
+  "roles.propose": msg({ message: "Draft a change to a role's card, or propose seating someone in a role, for a person to decide, each after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
+  "letters.draft": msg({ message: "Draft a reply to an application you look after, for you to read, change and send yourself, each after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
+  "applicants.read": msg({ message: "If you hold interviews: see which applications wait on you, with no names or contact details", context: "agent sign-in page, what a tool may do, one line per permission" }),
+  "onboarding.write": msg({ message: "Read your own onboarding path and tick its items done, each tick after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
+  "settings.propose": msg({ message: "Propose a change to a village setting or module, for a person to approve, each after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
+  "listing.propose": msg({ message: "Propose which roles the village lists, for a person to approve, each after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
+  "pages.propose": msg({ message: "Propose new words for a page of the village's site, for a person to approve, each after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
+  "map.propose": msg({ message: "Propose publishing the map draft you saved, for a person to approve, each after your yes", context: "agent sign-in page, what a tool may do, one line per permission" }),
 };
 
 export default function OAuthAuthorize() {
@@ -130,7 +148,7 @@ export default function OAuthAuthorize() {
             ))}
           </fieldset>
           <p className={HINT}>
-            <Trans context="OAuthAuthorize, p">It never sends money or recaps, approves or pays anything, and it never sees an amount or a pay route. You can end it any time under Your agent on your profile.
+            <Trans context="OAuthAuthorize, p">It never sends money or recaps, approves or pays anything, and it never sees an amount or a pay route. You can end it any time under Your agent, in your profile settings.
           </Trans></p>
           <div className="flex flex-wrap gap-3">
             <button type="button" disabled={busy || picked.length === 0} onClick={() => void decide("allow")} className={BTN_PRIMARY}><Trans context="OAuthAuthorize, button">Allow</Trans></button>
