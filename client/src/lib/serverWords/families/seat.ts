@@ -15,8 +15,6 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "seat.amendmentNamesSameRolesTerms": msg({ message: "An amendment names the same roles as the terms it replaces. Apply for other roles in an application of their own.", context: "server message: role applications" }),
   "seat.anotherApplicationTheseRolesWritten": msg({ message: "Another application for these roles was written at the same moment. Read your applications, then try again.", context: "server message: role applications" }),
   "seat.applicationMovedMomentAgoRead": msg({ message: "This application moved a moment ago. Read it again.", context: "server message: role applications" }),
-  "seat.applicationNotWaitingRoleHolder": msg({ message: "This application is {STATUS_WORDS}, so it is not waiting for a role holder.", context: "server message: seat applications" }),
-  "seat.applicationThereNothingWithdraw": msg({ message: "This application is {STATUS_WORDS}, so there is nothing to withdraw.", context: "server message: seat applications" }),
   "seat.firstDayNotDateCalendar": msg({ message: "That first day is not a date the calendar has.", context: "server message: role applications" }),
   "seat.notMemberId": msg({ message: "That is not a member id.", context: "server message: role applications" }),
   "seat.notRoleVillageFillsRight": msg({ message: "{name} is not a role the village fills right now.", context: "server message: role applications" }),

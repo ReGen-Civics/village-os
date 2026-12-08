@@ -31,7 +31,6 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "saberra.sayWhichAnswersUndo": msg({ message: "Say which answers to undo.", context: "server message: saberra" }),
   "saberra.sayWhichRoleCircleRead": msg({ message: "Say which role or circle to read.", context: "server message: saberra" }),
   "saberra.seraDidNotOpenSession": msg({ message: "Sera did not open a session for the privacy connection.", context: "server message: saberra privacy" }),
-  "saberra.seraDoesNotOfferConnection": msg({ message: "Sera does not offer {tool} to this connection. {NEEDS_FULL_SCOPE}", context: "server message: saberra privacy" }),
   "saberra.serviceDidNotOpenSession": msg({ message: "The service did not open a session. Its address or the key may be wrong.", context: "server message: saberra sync" }),
   "saberra.syncAlreadyRunningItsReport": msg({ message: "A sync is already running. Its report appears under Sync now when it finishes.", context: "server message: saberra sync" }),
   "saberra.syncStoppedErrorVillageS": msg({ message: "The sync stopped on an error in this village's server.", context: "server message: saberra" }),

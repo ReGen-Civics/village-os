@@ -63,6 +63,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "agent.notCircleSIdTake": msg({ message: "That is not a circle's id: take it from get_roles.", context: "server message: agent mcp" }),
   "agent.notRouteToolMayCall": msg({ message: "not a route a tool may call", context: "server message: agent mcp" }),
   "agent.nothingWithdrawn": msg({ message: "Nothing was withdrawn.", context: "server message: agent mcp" }),
+  "agent.onboardingPathNotOpenVillage": msg({ message: "The onboarding path is not open in this village yet.", context: "server message: agent mcp tier b" }),
   "agent.onlyAdminGiveTokenAdmin": msg({ message: "Only an admin can give a token the admin scope", context: "server message: agent tokens" }),
   "agent.onlyAdminWhoseRoleCarries": msg({ message: "Only an admin whose role carries the live view for QA can make a live.view.admin token", context: "server message: agent tokens" }),
   "agent.onlyMemberWhoseRoleCarries": msg({ message: "Only a member whose role carries the live view for QA can make a live.view token", context: "server message: agent tokens" }),

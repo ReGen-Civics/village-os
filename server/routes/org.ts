@@ -831,7 +831,7 @@ export function register(app: Express, deps: Deps): void {
     }
     const userId = String(req.body?.userId ?? "").trim();
     if (!userId) return refuse(res, 400, "org.nameMemberRoleBeingConfirmed", "Name the member this role is being confirmed for");
-    if (await hasLeft(userId)) return res.status(409).json({ error: LEFT_THE_VILLAGE });
+    if (await hasLeft(userId)) return refuse(res, 409, "org.memberLeftVillageRoleStays", LEFT_THE_VILLAGE);
     // Read for the seat's NAME, before the flip, and never to decide the
     // outcome: `claimSeating`'s own WHERE clause is what refuses a seating
     // that has ended, is an example, belongs to an agent or is already held.
@@ -1140,7 +1140,7 @@ export function register(app: Express, deps: Deps): void {
     if (!role) return refuse(res, 404, "common.roleNotFound", "Role not found");
     if (role.isExample) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
     if (req.body?.userId && (await hasLeft(String(req.body.userId)))) {
-      return res.status(409).json({ error: LEFT_THE_VILLAGE });
+      return refuse(res, 409, "org.memberLeftVillageRoleStays", LEFT_THE_VILLAGE);
     }
     const actor = await authedUser(req);
     /*

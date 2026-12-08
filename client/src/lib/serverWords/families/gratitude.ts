@@ -12,5 +12,5 @@ import { msg } from "@lingui/core/macro";
 export const compiledBy = i18n;
 
 export const words: Readonly<Record<string, MessageDescriptor>> = {
-  "gratitude.noMemberFound": msg({ message: "No member found", context: "server message: gratitude" }),
+  "gratitude.noMemberFound": msg({ message: "No member found", context: "server message: gratitude" }), // village-ok: the code is named for the server file that says it (lib/gratitude.ts), not for the village's token
 };

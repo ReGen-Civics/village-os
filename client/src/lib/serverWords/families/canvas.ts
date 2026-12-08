@@ -25,7 +25,6 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "canvas.gameStartedFiledProposalName": msg({ message: "The Game has started, so this is filed as a proposal in the name of the member who suggested it, and only they can file it. You can suggest your own version.", context: "server message: canvas frames" }),
   "canvas.gameStartedWhatClosingVillage": msg({ message: "The Game has started, so what closing the village means changes only by a closing policy vote at the structural tier. A member who can open votes opens it from the exit policy page, /exit-policy, with these words.", context: "server message: canvas frames" }),
   "canvas.loadingRemovingSeasonWhoeverHolds": msg({ message: "Loading or removing the season is for whoever holds the village's story. You can read the season and every week in it.", context: "server message: canvas season" }),
-  "canvas.matrixRowSuggestedPowerBlock": msg({ message: "{CONSEQUENCE_VOTE} A matrix row is suggested on the Power block.", context: "server message: canvas frames" }),
   "canvas.memberSSuggestionMarkedTheirs": msg({ message: "A member's suggestion is marked as theirs. Only an administrator marks one as drafted or imported.", context: "server message: canvas frames" }),
   "canvas.nextNewMoonCouldNot": msg({ message: "The next new moon could not be worked out, so nothing was offered.", context: "server message: canvas revisit" }),
   "canvas.notOneTwelveCanvasBlocks": msg({ message: "That is not one of the twelve canvas blocks.", context: "server message: canvas frames" }),

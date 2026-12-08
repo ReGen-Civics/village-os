@@ -1192,10 +1192,10 @@ export function register(app: Express, deps: CanvasFrameDeps): void {
     const rule = whoAdoptsCanvasAnswer("consequence", await penFacts());
     if (rule.how === "ballot") {
       // Article 0: the refusal names the vote that gets past it.
-      refuse(res,
-        409,
-        "canvas.matrixRowSuggestedPowerBlock",
-        "{CONSEQUENCE_VOTE} A matrix row is suggested on the Power block.", { CONSEQUENCE_VOTE }, { door: MECHANICS_PROPOSAL_DOOR });
+      res.status(409).json({
+        error: `${CONSEQUENCE_VOTE} A matrix row is suggested on the Power block.`,
+        door: MECHANICS_PROPOSAL_DOOR,
+      });
       return null;
     }
     if (!(await isAdmin(req))) {

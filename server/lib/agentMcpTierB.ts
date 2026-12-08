@@ -223,7 +223,7 @@ export const TIER_B_TOOLS: readonly ToolDef[] = [
       const NOT_OPEN = "The onboarding path is not open in this village yet.";
       if (args.itemKey === undefined) {
         const a = await ctx.dispatch("GET", "/api/onboarding/me");
-        if (a.status === 404) return { ok: false, error: NOT_OPEN };
+        if (a.status === 404) return { ok: false, ...refusalWords("agent.onboardingPathNotOpenVillage", NOT_OPEN) };
         return a.status === 200 ? { ok: true, result: a.body } : refusal("The path could not be read", a);
       }
       const pathId = typeof args.pathId === "string" ? args.pathId.slice(0, 64) : "";
@@ -241,7 +241,7 @@ export const TIER_B_TOOLS: readonly ToolDef[] = [
       const check = ctx.verifyConfirm("my_onboarding_path", args.confirmToken, echo);
       if (!check.ok) return { ok: false, error: check.sentence, detail: { reason: check.reason } };
       const a = await ctx.dispatch("POST", path, {});
-      if (a.status === 404) return { ok: false, error: NOT_OPEN };
+      if (a.status === 404) return { ok: false, ...refusalWords("agent.onboardingPathNotOpenVillage", NOT_OPEN) };
       if (a.status >= 300) return refusal("The path did not take that", a);
       return { ok: true, result: { written: true, echo, answer: a.body } };
     },

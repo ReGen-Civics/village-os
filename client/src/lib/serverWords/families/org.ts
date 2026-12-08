@@ -32,6 +32,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "org.keepNoteCharacters": msg({ message: "Keep the note to 280 characters.", context: "server message: org draft revise" }),
   "org.kindMustOrgRoleCircle": msg({ message: "kind must be org_role or circle", context: "server message: org" }),
   "org.linkAlreadyExists": msg({ message: "That link already exists", context: "server message: org relations" }),
+  "org.memberLeftVillageRoleStays": msg({ message: "That member has left the village, so the role stays as it was recorded.", context: "server message: org" }),
   "org.mostCharacters": msg({ message: "{key} is at most {max} characters", context: "server message: org seatings" }),
   "org.mustText": msg({ message: "{key} must be text", context: "server message: org seatings" }),
   "org.nameLeastOneRoleList": msg({ message: "Name at least one role to list. Listing none would empty every list.", context: "server message: org" }),

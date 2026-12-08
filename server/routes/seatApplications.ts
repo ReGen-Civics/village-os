@@ -1069,7 +1069,7 @@ export function register(app: Express, deps: Deps): void {
       return null;
     }
     if (a.status !== "awaiting-holder") {
-      refuse(res, 409, "seat.applicationNotWaitingRoleHolder", "This application is {STATUS_WORDS}, so it is not waiting for a role holder.", { STATUS_WORDS: STATUS_WORDS[a.status].toLowerCase() }, { status: a.status });
+      res.status(409).json({ error: `This application is ${STATUS_WORDS[a.status].toLowerCase()}, so it is not waiting for a role holder.`, status: a.status });
       return null;
     }
     // The role proposal it came from, if any (role proposals PR B): adopting it applies the proposal's role changes.
@@ -1293,7 +1293,7 @@ export function register(app: Express, deps: Deps): void {
       return refuse(res, 409, "seat.villageCarriedApplicationNoLonger", "The village carried this application, so it can no longer be withdrawn. It lands when its window ends.", undefined, { status: a.status, carried: true });
     }
     if (!(await withdrawable(a, latest))) {
-      return refuse(res, 409, "seat.applicationThereNothingWithdraw", "This application is {STATUS_WORDS}, so there is nothing to withdraw.", { STATUS_WORDS: STATUS_WORDS[a.status].toLowerCase() }, { status: a.status });
+      return res.status(409).json({ error: `This application is ${STATUS_WORDS[a.status].toLowerCase()}, so there is nothing to withdraw.`, status: a.status });
     }
     if (a.status === "voting") {
       /*

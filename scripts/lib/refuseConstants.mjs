@@ -34,7 +34,7 @@ export function makeResolver(root, read = (f) => fs.readFileSync(f, "utf8")) {
 
   function parse(file) {
     if (parsed.has(file)) return parsed.get(file);
-    const entry = { sf: null, decls: new Map(), imports: new Map(), reexports: [] };
+    const entry = { sf: null, decls: new Map(), nested: new Map(), imports: new Map(), reexports: [] };
     parsed.set(file, entry);
     let text;
     try {
@@ -44,6 +44,12 @@ export function makeResolver(root, read = (f) => fs.readFileSync(f, "utf8")) {
     }
     const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
     entry.sf = sf;
+    // A constant declared inside a function (an UPPER_CASE name, so no local variable is mistaken for one) is read too, when the file declares that name once.
+    const nest = (n, top) => {
+      if (ts.isVariableDeclaration(n) && !top && ts.isIdentifier(n.name) && n.initializer && /^[A-Z][A-Z0-9_]*$/.test(n.name.text)) (entry.nested.get(n.name.text) ?? entry.nested.set(n.name.text, []).get(n.name.text)).push(n.initializer);
+      ts.forEachChild(n, (c) => nest(c, false));
+    };
+    for (const st of sf.statements) ts.forEachChild(st, (c) => nest(c, false));
     for (const st of sf.statements) {
       if (ts.isVariableStatement(st)) {
         for (const d of st.declarationList.declarations) if (ts.isIdentifier(d.name) && d.initializer) entry.decls.set(d.name.text, d.initializer);
@@ -75,6 +81,7 @@ export function makeResolver(root, read = (f) => fs.readFileSync(f, "utf8")) {
     const p = parse(file);
     if (p.decls.has(name)) return { file, init: p.decls.get(name) };
     const imp = p.imports.get(name);
+    if (!imp && p.nested.get(name)?.length === 1) return { file, init: p.nested.get(name)[0] };
     if (imp) {
       const target = moduleFile(file, imp.spec);
       return target ? lookup(target, imp.name, depth + 1) : null;
@@ -150,6 +157,15 @@ export function makeResolver(root, read = (f) => fs.readFileSync(f, "utf8")) {
       if (!st || !ts.isExpressionStatement(st)) return null;
       const v = evaluate(file, st.expression);
       return typeof v === "string" ? v : null;
+    },
+    /** What a plain constant comes to: "string", "number", or null when it is neither (or is not a plain constant). */
+    kind(file, exprText) {
+      if (!/^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/.test(exprText.trim())) return null;
+      const sf = ts.createSourceFile("expr.ts", `(${exprText});`, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+      const st = sf.statements[0];
+      if (!st || !ts.isExpressionStatement(st)) return null;
+      const v = evaluate(file, st.expression);
+      return typeof v === "string" ? "string" : typeof v === "number" ? "number" : null;
     },
     describe: KIND,
   };

@@ -18,7 +18,7 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "circle.circleidNamesCircleAnswersAbout": msg({ message: "circleId names the circle this answers about", context: "server message: circle bonus gate" }),
   "circle.electorateVillageCircle": msg({ message: "electorate is village or circle", context: "server message: circle bonus gate" }),
   "circle.fundingPositiveNumberMinorUnits": msg({ message: "A funding is a positive number of minor units", context: "server message: circle treasury" }),
-  "circle.gratitudeOnlyEverSentOne": msg({ message: "Gratitude is only ever sent from one member to another, so it cannot be minted, granted or paid here.", context: "server message: circle bonus" }),
+  "circle.gratitudeOnlyEverSentOne": msg({ message: "Gratitude is only ever sent from one member to another, so it cannot be minted, granted or paid here.", context: "server message: circle bonus" }), // village-ok: the sentence is the server's own, and names the platform's default recognition token as the server sends it
   "circle.holdsNothingThereNothingHand": msg({ message: "{circleName} holds nothing in {slug}, so there is nothing to hand back", context: "server message: circle treasury" }),
   "circle.issuedHyphaCannotMintedHere": msg({ message: "{tokenSlug} is issued on Hypha and cannot be minted here", context: "server message: circle treasury" }),
   "circle.mustIsoInstant": msg({ message: "at must be an ISO instant", context: "server message: circle bonus gate" }),

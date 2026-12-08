@@ -16,7 +16,19 @@
  *   node scripts/i18n-refuse-codemod.mjs --only-forwarders ...  leave every other site alone (the handed-on pass on its own)
  *   node scripts/i18n-refuse-codemod.mjs --extra --apply       also a body with more fields: they go in refuse's `extra`
  *   node scripts/i18n-refuse-codemod.mjs --string-values --apply   wrap every `values` entry in String(...) (when tsc says a value is not a string or number)
+ *   node scripts/i18n-refuse-codemod.mjs --allow-file x.json   "server/file.ts:line" of objects a person read and judged to be refusals a member
+ *                                                              reads (a bare `{ error }`, a table of refusals, a body held in a constant, a body with a spread
+ *                                                              that was read and holds no code): they take the same `...refusalWords(...)` spread as an outcome
+ *   node scripts/i18n-refuse-codemod.mjs --forward-file x.json "server/file.ts:line" of handed-on refusals whose carrier a person traced to an outcome
+ *                                                              that carries a code (with --only-forwarders --extra; other fields go in refuseWith's `extra`)
  *   node scripts/i18n-refuse-codemod.mjs --json out.json       the report as JSON too
+ *
+ * ALSO REWRITTEN (the hand-work pass; each has its own shape in server/lib/refuseRewrite.verify.test.ts):
+ *   `error: REVIEW_WORDS.notFound` (a constant that reads to a plain string, scripts/lib/refuseConstants.mjs)  ->  `refuse(res, 404, "review.notFound", REVIEW_WORDS.notFound)`
+ *   `error: c ? "A" : "B"` (every branch words)       ->  `c ? refuse(res, N, "x.a", "A") : refuse(res, N, "x.b", "B")`
+ *   `res.status(429).set("Retry-After", "600").json({ error: "..." })`  ->  `refuse(res.set("Retry-After", "600"), 429, "x.y", "...")`
+ *   `res.status(r.status).json({ error: r.error, ballotId })` (--extra with --forwarders-from / --forward-file)  ->  `refuseWith(res, r.status, r, { ballotId })`
+ *   a status that only reads (a name, a property, a ternary) is kept as written; one that calls anything stays listed.
  *   node scripts/i18n-refuse-codemod.mjs --normalize           rewrite every family file sorted and without a repeated code
  *                                                              (what to run after a merge that kept both sides of common.ts)
  *
@@ -36,16 +48,17 @@
  * (a vague refusal leaks nothing because it is the same words); this script never splits one.
  *
  * WHAT IT WILL NOT GUESS (listed in the report, by kind, never rewritten; a person reads each):
- *   constant-english    the English comes from a constant: `error: DESK_ERRORS.busy`
+ *   constant-english    the English comes from a constant the reader cannot read (a function, a call, a name declared inside a function): `error: DESK_ERRORS.busy(n)`
  *   function-english    the English comes from a function: `error: refusalForMember(r.error)`
- *   ternary-english     the English is in a ternary's branches: `error: ok ? "One" : "Another"`
+ *   ternary-english     a branch of the ternary is not words (a call, a variable, a machine word), or the ternary is in an outcome, not in a `res` body
  *   dynamic-error       the text is a variable (`e.message`): not words this file writes
  *   typed-code-collision  the outcome's declared type has a `code` of its own (CashTransferResult's "raced")
  *   message-field       the body also carries English in `message` (`{ error: "auth_required", message: "Sign in" }`)
  *   extra-fields        the body has other fields the helper would not carry (rewritten with --extra)
  *   english-in-value    a ${value} holds English words ("already ${status}", `${n === 1 ? "" : "s"}`)
  *   value-may-be-english  a ${value} is named like a state word (status, kind, reason...): judge it by hand
- *   status-not-literal / receiver-not-res / json-no-status / as-cast
+ *   status-not-literal  the status is computed by a call; json-chain-unsupported: a chain with anything but .status() and .set()
+ *   receiver-not-res / json-no-status / as-cast
  *   outcome-unclear     an object with `error: "English"` that is not clearly a refusal (no `ok: false`, no 4xx status)
  *   code-field-present  the body or outcome already has a `code`, `values` or a spread
  *   braces / quote-brace  the English has `{`, `}` or an apostrophe touching one: ICU would read it as syntax
@@ -163,7 +176,7 @@ function valueName(expr) {
   return "value";
 }
 
-const STATE_WORD = /^(?:status|state|kind|type|reason|phase|mode|level|category|action|outcome|result|verb|direction|words?|text|label|phrase|sentence|copy|noun|from|to|problems?|errors?|err|message|msg|details?|why)$|(?:Status|State|Kind|Type|Reason|Phase|Mode|Level|Category|Action|Outcome|Words?|Text|Label|Phrase|Sentence)$/;
+const STATE_WORD = /^(?:status|state|kind|type|reason|phase|mode|level|category|action|outcome|result|verb|direction|words?|text|label|phrase|sentence|copy|noun|from|to|problems?|errors?|err|message|msg|details?|why)$|(?:Status|State|Kind|Type|Reason|Phase|Mode|Level|Category|Action|Outcome|Words?|Text|Label|Phrase|Sentence|Problem|Error|Message|Detail|Why)$/;
 
 function hasEnglish(node) {
   let found = false;
@@ -183,7 +196,7 @@ function hasEnglish(node) {
 // ---------------------------------------------------------------------------------------------------------------
 
 /** What is in the `error:` initializer: the English as a `{name}` template and the values, or why it cannot be read. */
-function readEnglish(init, sf) {
+function readEnglish(init, sf, probe = null) {
   if (ts.isStringLiteral(init) || ts.isNoSubstitutionTemplateLiteral(init)) return { english: init.text, values: [], literal: init.getText(sf) };
   if (!ts.isTemplateExpression(init)) return null;
   let english = init.head.text;
@@ -194,6 +207,10 @@ function readEnglish(init, sf) {
   for (const span of init.templateSpans) {
     const e = span.expression;
     if (hasEnglish(e)) englishValue = true;
+    // A named constant that is not a number (a sentence, a lookup of words, an env name) is English glued into this sentence; a number is a value.
+    let core = e;
+    while (ts.isCallExpression(core) && ts.isPropertyAccessExpression(core.expression) && /^(?:toLowerCase|toUpperCase|trim|toString)$/.test(core.expression.name.text)) core = core.expression.expression;
+    if (probe && ((ts.isIdentifier(core) || ts.isPropertyAccessExpression(core)) && /^[A-Z][A-Z0-9_]*(?:\.\w+)*$/.test(core.getText(sf)) ? probe(core.getText(sf)) !== "number" : ts.isElementAccessExpression(core) && ts.isIdentifier(core.expression) && /^[A-Z][A-Z0-9_]*$/.test(core.expression.text))) englishValue = true;
     let name = valueName(e).replace(/[^A-Za-z0-9_]/g, "_");
     if (/^\d/.test(name)) name = "value" + name;
     if (STATE_WORD.test(name)) wordy = true;
@@ -346,6 +363,8 @@ export function scanSource(text, rel, opts = {}) {
     return { status: statuses[0].arguments[0].getText(sf), recv: sets.length ? "res" + sets.map((c) => `.set(${c.arguments.map((a) => a.getText(sf)).join(", ")})`).join("") : "res", start: cur.getStart(sf), end: call.getEnd() };
   }
 
+  const probe = opts.probe ? (expr) => opts.probe(rel, expr) : null;
+
   /** `error: CONSTANT` or `error: TABLE.key` that reads to a plain string: the English is the constant's, the call keeps naming it. */
   function constantRead(init) {
     if (!opts.resolve) return null;
@@ -363,7 +382,7 @@ export function scanSource(text, rel, opts = {}) {
       const no = yes && treeOf(e.whenFalse);
       return yes && no ? { cond: e.condition.getText(sf), yes, no } : null;
     }
-    const leaf = readEnglish(e, sf) ?? constantRead(e);
+    const leaf = readEnglish(e, sf, probe) ?? constantRead(e);
     return leaf ? { leaf } : null;
   }
   const leavesOf = (t) => (t.leaf ? [t.leaf] : [...leavesOf(t.yes), ...leavesOf(t.no)]);
@@ -387,7 +406,7 @@ export function scanSource(text, rel, opts = {}) {
         }
       }
     }
-    let read = readEnglish(init, sf) ?? constantRead(init);
+    let read = readEnglish(init, sf, probe) ?? constantRead(init);
     let tree = null;
     if (!read && ts.isConditionalExpression(init)) {
       tree = treeOf(init);
@@ -777,6 +796,7 @@ export function run(argv) {
     overrides: {},
     // `error: CONSTANT` is read from the source of the constant (scripts/lib/refuseConstants.mjs); a name it cannot read stays listed.
     resolve: (rel, expr) => resolver.english(path.join(ROOT, rel), expr),
+    probe: (rel, expr) => resolver.kind(path.join(ROOT, rel), expr),
     // `--allow-file x.json`: a JSON array of "server/file.ts:line" a person read and judged to be a refusal a member reads (see the header).
     allow: new Set(values("--allow-file").flatMap((f) => JSON.parse(fs.readFileSync(f, "utf8")))),
     // `--forward-file x.json`: "server/file.ts:line" of handed-on refusals whose carrier a person traced to an outcome that carries a code.

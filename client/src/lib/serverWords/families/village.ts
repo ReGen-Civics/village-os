@@ -32,7 +32,6 @@ export const words: Readonly<Record<string, MessageDescriptor>> = {
   "village.lotDocumentsHourTryAgain": msg({ message: "That is a lot of documents in an hour. Try again in a little while.", context: "server message: village documents" }),
   "village.lotExportsHourLastOne": msg({ message: "That is a lot of exports in an hour. The last one you saved is still good.", context: "server message: village documents" }),
   "village.lotModelDraftsOneHour": msg({ message: "That is a lot of model drafts for one hour. The words-only draft still works, and the model is back in a little while.", context: "server message: village documents" }),
-  "village.newSigningKeySealedUnder": msg({ message: "A new signing key is sealed under {VILLAGE_SECRETS_ENV}, and this deployment has no usable one. {villageSecretsKeyProblem}", context: "server message: village export" }),
   "village.newSigningKeyWrittenCould": msg({ message: "the new signing key was written and could not be read back", context: "server message: village export" }),
   "village.noBriefSectionCalled": msg({ message: "no brief section called {section}", context: "server message: village brain admin" }),
   "village.noModelConnectedHereWords": msg({ message: "No model is connected here, so the words-only draft is the one there is. It sends nothing anywhere.", context: "server message: village documents" }),

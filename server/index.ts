@@ -10758,7 +10758,7 @@ async function startServer() {
   app.get("/api/intents/suggestions", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
-    if (!(await canActOnIntents(user))) return res.status(403).json({ error: CANNOT_ACT_YET });
+    if (!(await canActOnIntents(user))) return refuse(res, 403, "intent.introductionsOpenMemberStageDuring", CANNOT_ACT_YET);
     res.json(await suggestOffers(getPool(), user.id, makeIntentsDeps()));
   });
 
@@ -10774,7 +10774,7 @@ async function startServer() {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     if (isExampleUser(user)) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
-    if (!(await canActOnIntents(user))) return res.status(403).json({ error: CANNOT_ACT_YET });
+    if (!(await canActOnIntents(user))) return refuse(res, 403, "intent.introductionsOpenMemberStageDuring", CANNOT_ACT_YET);
     if (await overLimit(`intents-create:${user.id}`, 10, 10 * 60 * 1000)) {
       return refuse(res, 429, "intent.lotIntentsOnceGiveFew", "That is a lot of intents at once. Give it a few minutes");
     }
@@ -10803,7 +10803,7 @@ async function startServer() {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     if (isExampleUser(user)) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
-    if (!(await canActOnIntents(user))) return res.status(403).json({ error: CANNOT_ACT_YET });
+    if (!(await canActOnIntents(user))) return refuse(res, 403, "intent.introductionsOpenMemberStageDuring", CANNOT_ACT_YET);
     try {
       const policy = await putIntentPolicy(getPool(), user.id, {
         consent: typeof req.body?.consent === "boolean" ? req.body.consent : undefined,
@@ -10821,7 +10821,7 @@ async function startServer() {
   app.put("/api/intents/:id", async (req, res) => {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
-    if (!(await canActOnIntents(user))) return res.status(403).json({ error: CANNOT_ACT_YET });
+    if (!(await canActOnIntents(user))) return refuse(res, 403, "intent.introductionsOpenMemberStageDuring", CANNOT_ACT_YET);
     try {
       const intent = await updateIntent(getPool(), user.id, String(req.params.id), {
         text: req.body?.text,
@@ -10843,7 +10843,7 @@ async function startServer() {
     const user = await authedUser(req);
     if (!user) return res.status(401).json({ error: "auth_required" });
     if (isExampleUser(user)) return res.status(409).json(EXAMPLE_REFUSAL_BODY);
-    if (!(await canActOnIntents(user))) return res.status(403).json({ error: CANNOT_ACT_YET });
+    if (!(await canActOnIntents(user))) return refuse(res, 403, "intent.introductionsOpenMemberStageDuring", CANNOT_ACT_YET);
     try {
       const { opportunity, opened } = await acceptOpportunity(getPool(), String(req.params.id), user.id, makeIntentsDeps());
       const projected = (await listMyOpportunities(getPool(), user.id)).find((o) => o.id === opportunity.id) ?? null;
