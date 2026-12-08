@@ -881,7 +881,7 @@ import { isUnprovedRaise, UNPROVED_RAISE_REFUSAL } from "./lib/founderGrant";
 import { publicDatabaseError } from "./lib/healthProbe";
 // ── LANE L6 IMPORTS: your agent ─────────────────────────────────────────────
 import {
-  AGENT_SCOPES, CONFIRM_REASON_SENTENCE, READ_SCOPES, cleanScopes, isAgentBearer, listTokens, mintConfirmToken,
+  mintableScopes, CONFIRM_REASON_SENTENCE, READ_SCOPES, cleanScopes, isAgentBearer, listTokens, mintConfirmToken,
   createConfirmSpendBook, holderStands, mintToken, revokeToken, verifyConfirmToken, verifyToken, type AgentScope, type AgentTokenRow,
 } from "./lib/agentTokens";
 import { liveViewMiddleware } from "./lib/liveView"; // the live view for QA: a seated holder's read-only token, past the entrance (the lead, 25 Nov 2026)
@@ -7110,20 +7110,30 @@ async function startServer() {
       if (!user) { res.status(401).json({ error: "auth_required", message: "Sign in first" }); return null; }
       return user;
     };
+    /** Who may mint which scope: one answer for the mint and for what the panel offers. */
+    const mintRules = async (req: express.Request, user: any) => {
+      const holderIsAdmin = await isAdmin(req);
+      return {
+        intentsAllowed: AGENT_INTENT_WRITE,
+        adminAllowed: holderIsAdmin,
+        // Sera's agent: an agent account that is not an admin (addendum v6, B7).
+        seraAllowed: !holderIsAdmin && (await isAgentAccount(getPool(), String(user.id))),
+        liveViewAllowed: await mayLiveView(user), // THE gate, never a role name (server/lib/liveView.ts)
+        liveViewAdminAllowed: await mayLiveViewAdmin(user), // the live view AND the holder's own admin access
+      };
+    };
     /** What the panel needs to render the setup cards without hardcoding a thing. */
     app.get("/api/agent/setup", async (req, res) => {
       const user = await me(req, res);
       if (!user) return;
-      const liveViewOffered = await mayLiveView(user);
-      const liveViewAdminOffered = liveViewOffered && userIsAdmin(user);
       const origin = (process.env.FRONTEND_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
       res.json({
         origin,
         skillsUrl: `${origin}${AGENT_V1}/skills`,
         openapiUrl: `${origin}${AGENT_V1}/openapi.json`,
         tokenEnvVar: "VILLAGE_AGENT_TOKEN",
-        // live.view is offered only to a member the gate seats with the live view for QA.
-        scopes: AGENT_SCOPES.filter((s) => s !== "intents.write" || AGENT_INTENT_WRITE).filter((s) => s !== "live.view" || liveViewOffered).filter((s) => s !== "live.view.admin" || liveViewAdminOffered),
+        // Exactly what this holder's mint would accept: the same rules, asked of cleanScopes scope by scope.
+        scopes: mintableScopes(await mintRules(req, user)),
         readScopes: READ_SCOPES,
         intentsOpen: AGENT_INTENT_WRITE,
         memberSecrets: memberSecretsConfigured(),
@@ -7144,15 +7154,7 @@ async function startServer() {
       if (!user) return;
       // A stop that holds: a stopped agent account gets no new key until a person lifts the stop (shared/agentStop.ts).
       if (await isAgentStopped(getPool(), String(user.id))) return res.status(403).json({ error: "agent_stopped", message: AGENT_STOP_WORDS.stopped });
-      const holderIsAdmin = await isAdmin(req);
-      const scopes = cleanScopes(req.body?.scopes, {
-        intentsAllowed: AGENT_INTENT_WRITE,
-        adminAllowed: holderIsAdmin,
-        // Sera's agent: an agent account that is not an admin (addendum v6, B7).
-        seraAllowed: !holderIsAdmin && (await isAgentAccount(getPool(), String(user.id))),
-        liveViewAllowed: await mayLiveView(user), // THE gate, never a role name (server/lib/liveView.ts)
-        liveViewAdminAllowed: await mayLiveViewAdmin(user), // the live view AND the holder's own admin access
-      });
+      const scopes = cleanScopes(req.body?.scopes, await mintRules(req, user));
       if (!scopes.ok) return res.status(400).json({ error: scopes.error });
       const minted = await mintToken(getPool(), user.id, { name: String(req.body?.name ?? ""), scopes: scopes.scopes, ttlDays: req.body?.ttlDays }, Number(user.tokenVersion ?? 0)); // a session ended since its check answers 401
       if (!minted.ok) return res.status(minted.status).json({ error: minted.error });
