@@ -9870,6 +9870,11 @@ msgctxt "role proposal: linkOff"
 msgid "This link is no longer shared."
 msgstr "This link is no longer shared."
 
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: the button that takes the file away"
+msgid "Remove"
+msgstr "Remove"
+
 #: client/src/components/journal/GuideTasks.tsx
 msgctxt "journal guide tasks: added"
 msgid "On your list"
@@ -24027,6 +24032,11 @@ msgctxt "voting weights, table: label of the reason box a change opens"
 msgid "Why {who} moves from {weightWas} to {weightWillBe}"
 msgstr "Why {who} moves from {weightWas} to {weightWillBe}"
 
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: a guide has a file"
+msgid "A PDF is set"
+msgstr "A PDF is set"
+
 #: client/src/contexts/AuthContext.tsx
 msgctxt "profile save, error when the server gave no reason"
 msgid "Update failed"
@@ -26300,6 +26310,11 @@ msgstr "Soil"
 msgctxt "module canvas, promise"
 msgid "How the village governs itself, read block by block on the Governance Canvas."
 msgstr "How the village governs itself, read block by block on the Governance Canvas."
+
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: the heading"
+msgid "How-to guides"
+msgstr "How-to guides"
 
 #: client/src/components/admin/store/InvestorsRoom.tsx
 msgctxt "the Store, Investors: who sees it"
@@ -31593,6 +31608,11 @@ msgstr "Review on"
 msgctxt "sera answers"
 msgid "Keep ours for {n} changes?"
 msgstr "Keep ours for {n} changes?"
+
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: while a file uploads"
+msgid "Uploading…"
+msgstr "Uploading…"
 
 #: client/src/components/admin/comms/CommsLetters.tsx
 msgctxt "letter history, state badge: the letter went"
@@ -46083,6 +46103,11 @@ msgctxt "governance canvas, suggestion box: the conflict agreement holds the car
 msgid "The village's conflict agreement holds the care door now, so a suggestion here cannot be adopted from the canvas. The change belongs in the agreement above."
 msgstr "The village's conflict agreement holds the care door now, so a suggestion here cannot be adopted from the canvas. The change belongs in the agreement above."
 
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: an upload failed"
+msgid "The upload did not go through."
+msgstr "The upload did not go through."
+
 #: client/src/components/admin/AdminFeel.tsx
 msgctxt "AdminFeel, p"
 msgid "This week on this device: {count} handled."
@@ -49607,6 +49632,11 @@ msgctxt "CommsSetupWords, span"
 msgid "Postal address"
 msgstr "Postal address"
 
+#: client/src/components/feedback/GuideDownload.tsx
+msgctxt "guide download: the link beside the Edit words switch"
+msgid "Download the Edit words guide (PDF)"
+msgstr "Download the Edit words guide (PDF)"
+
 #: client/src/components/openProposal/RoleCardBridge.tsx
 msgid "Nothing offered for this role beyond their note."
 msgstr "Nothing offered for this role beyond their note."
@@ -50093,6 +50123,11 @@ msgstr "Talk it out"
 #~ msgctxt "price popup nudge, several"
 #~ msgid "You suggested {suggestionCount} changes to the role. If they change the work, say how they change the price."
 #~ msgstr "You suggested {suggestionCount} changes to the role. If they change the work, say how they change the price."
+
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: what they are for"
+msgid "Upload a PDF that shows how Fixes & features and Edit words work on your own screens. Once one is saved, members see a small download icon beside that button, in the menus and in the footer."
+msgstr "Upload a PDF that shows how Fixes & features and Edit words work on your own screens. Once one is saved, members see a small download icon beside that button, in the menus and in the footer."
 
 #: client/src/components/admin/TermsWordsEditor.tsx
 msgctxt "terms words editor, heading"
@@ -51856,6 +51891,11 @@ msgstr "Four Markdown files: the canvas with the village's confirmed answers mem
 msgctxt "map chip, an example's sentence"
 msgid "An example. The founder has not chosen what this chip reads yet."
 msgstr "An example. The founder has not chosen what this chip reads yet."
+
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: after an upload"
+msgid "Uploaded. Press Save to publish it."
+msgstr "Uploaded. Press Save to publish it."
 
 #: client/src/components/roleCard/DeliverablesGantt.tsx
 msgctxt "deliverables timeline: the text version"
@@ -55277,6 +55317,11 @@ msgstr "Join requests"
 msgctxt "pricing desk"
 msgid "Written"
 msgstr "Written"
+
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: the file was not a PDF"
+msgid "That file is not a PDF. Pick the guide as a PDF file."
+msgstr "That file is not a PDF. Pick the guide as a PDF file."
 
 #: client/src/components/admin/profileImportRun.ts
 msgctxt "profile import, the draft was reverted"
@@ -61216,6 +61261,11 @@ msgctxt "admin home, one sentence for today, some queues did not load"
 msgid "How many decisions wait on you is unknown"
 msgstr "How many decisions wait on you is unknown"
 
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: after a removal"
+msgid "Removed. Press Save to publish that."
+msgstr "Removed. Press Save to publish that."
+
 #: client/src/components/openProposal/decideWords.ts
 msgctxt "open proposal decide: moonEnded"
 msgid "The moon this was proposed for has ended. You can accept it for the moon running now; the letter will say so."
@@ -62546,6 +62596,11 @@ msgctxt "Admin, moon close, button while the village is asked"
 msgid "Asking…"
 msgstr "Asking…"
 
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: a guide has no file"
+msgid "No PDF yet"
+msgstr "No PDF yet"
+
 #: client/src/components/admin/FailuresTab.tsx
 msgctxt "FailuresTab, p"
 msgid "What the system recorded"
@@ -63593,6 +63648,7 @@ msgctxt "Admin, p"
 msgid "Disputes and chargebacks suspend purchasing automatically, across every module. Lift a suspension once the situation is resolved.{0}"
 msgstr "Disputes and chargebacks suspend purchasing automatically, across every module. Lift a suspension once the situation is resolved.{0}"
 
+#: client/src/components/mobile/MobileFab.tsx
 #: client/src/components/words/EditWordsMenuRow.tsx
 msgctxt "edit words: the switch's state, on"
 msgid "On"
@@ -64283,6 +64339,11 @@ msgstr "Open this record in {serviceName}"
 msgctxt "GameMechanics, p"
 msgid "<0>{stagedCount}</0> change{0} staged"
 msgstr "<0>{stagedCount}</0> change{0} staged"
+
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: the row that switches Edit words on or off"
+msgid "Edit words"
+msgstr "Edit words"
 
 #: client/src/components/fireflyPath/SaveLater.tsx
 msgctxt "founding application, save and finish later: while saving"
@@ -79127,6 +79188,11 @@ msgctxt "library word card, standing"
 msgid "The village has its own words here."
 msgstr "The village has its own words here."
 
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: the button that adds the file"
+msgid "Upload PDF"
+msgstr "Upload PDF"
+
 #: client/src/components/admin/AdminMobileNav.tsx
 msgctxt "AdminMobileNav, button"
 msgid "Close"
@@ -84961,6 +85027,11 @@ msgctxt "review inbox: a row, what deciding it does"
 msgid "Deciding answers the person who sent it."
 msgstr "Deciding answers the person who sent it."
 
+#: client/src/components/feedback/GuideDownload.tsx
+msgctxt "guide download: the link beside the Fixes & features button"
+msgid "Download the Fixes & features guide (PDF)"
+msgstr "Download the Fixes & features guide (PDF)"
+
 #: client/src/components/admin/comms/CommsPeople.tsx
 msgctxt "people, what became of an email: waiting to go"
 msgid "Waiting to send"
@@ -85813,6 +85884,11 @@ msgstr "Who owns it"
 msgctxt "profile journey, name of a section, listed when it fails to load"
 msgid "Recognition Flows"
 msgstr "Recognition Flows"
+
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: the name of the first guide"
+msgid "Fixes & features guide"
+msgstr "Fixes & features guide"
 
 #: client/src/components/admin/greenhouse/ChangesView.tsx
 msgctxt "greenhouse changes loading"
@@ -102492,6 +102568,11 @@ msgctxt "proposal card, note: the vote on it was called off"
 msgid "The vote on this was called off before it closed, so nothing was decided. It holds its supporters and every word of it, and the reason is on that vote's record."
 msgstr "The vote on this was called off before it closed, so nothing was decided. It holds its supporters and every word of it, and the reason is on that vote's record."
 
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: under the Edit words row"
+msgid "Tap any words to change them"
+msgstr "Tap any words to change them"
+
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "WorkWithUs, label"
 msgid "Tell us more about the exchange you're proposing"
@@ -109204,6 +109285,11 @@ msgctxt "live session room: breathStart"
 msgid "Start the breath"
 msgstr "Start the breath"
 
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: the button that swaps the file"
+msgid "Replace PDF"
+msgstr "Replace PDF"
+
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, reads open on"
 msgid "Reads open: that agent reads without the list, under the read floor."
@@ -113906,6 +113992,7 @@ msgctxt "consent queue empty"
 msgid "Nothing waiting."
 msgstr "Nothing waiting."
 
+#: client/src/components/mobile/MobileFab.tsx
 #: client/src/components/words/EditWordsMenuRow.tsx
 msgctxt "edit words: the switch's state, off"
 msgid "Off"
@@ -119965,6 +120052,11 @@ msgstr "Gratitude members gave since this cycle began, less anything taken back.
 msgctxt "admin integrations: Brevo list number"
 msgid "That number was not saved."
 msgstr "That number was not saved."
+
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: the name of the second guide"
+msgid "Edit words guide"
+msgstr "Edit words guide"
 
 #: client/src/pages/gameMechanicsDialWords3.ts
 msgctxt "game variable hiddenmap.basemap, choice none, hint"
@@ -130560,6 +130652,11 @@ msgstr "By default: {list}. Nobody by name yet."
 msgctxt "Mint, h2"
 msgid "At the next moon"
 msgstr "At the next moon"
+
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: the link that opens the file"
+msgid "Open"
+msgstr "Open"
 
 #: client/src/components/admin/gate/InboundBoard.tsx
 msgctxt "admin gate inbound, a move that failed"

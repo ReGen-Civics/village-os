@@ -396,6 +396,7 @@ import { register as registerModuleArtRoutes, MODULE_ART_DIR } from "./routes/mo
 import { register as registerGardenArtRoutes, GARDEN_ART_DIR } from "./routes/gardenArt";
 import { register as registerNatureArtRoutes, NATURE_ART_DIR } from "./routes/natureArt";
 import { pathArtFocus } from "../shared/pathCardArt";
+import { guidePdfs } from "../shared/guidePdfs";
 import { register as registerArchetypeAdminRoutes } from "./routes/archetypes";
 import { register as registerPowerAffinityRoutes, powersForClass, withPowerAffinity } from "./routes/powerAffinity";
 import { register as registerWalletRoutes } from "./routes/wallet";
@@ -3007,7 +3008,7 @@ function mergedConfig() {
       masterPlanHeroAlt: alt("masterPlanHeroAlt"),
       logoAlt: alt("logoAlt"),
       heartLogoAlt: alt("heartLogoAlt"),
-      ...pathArtFocus(brand.images as Record<string, unknown>), // each path card picture's optional focal point (shared/pathCardArt.ts)
+      ...pathArtFocus(brand.images as Record<string, unknown>), ...guidePdfs(brand.images as Record<string, unknown>), // each path card picture's optional focal point (shared/pathCardArt.ts); the two how-to guides (shared/guidePdfs.ts)
     },
   };
 }

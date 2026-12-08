@@ -16,7 +16,7 @@ vi.mock("@/contexts/AuthContext", () => ({
 }));
 vi.mock("@/hooks/useGuideName", () => ({ useGuideName: () => ({ name: "Ceiba", named: true, loaded: true, audience: "member" }) }));
 vi.mock("@/lib/haptics", () => ({ haptic: () => false }));
-vi.mock("@/lib/gameApi", () => ({ authToken: () => null, gameFetch: vi.fn(async () => new Response("{}", { status: 403 })) }));
+vi.mock("@/lib/gameApi", () => ({ authToken: () => null, useGameConfig: () => null, gameFetch: vi.fn(async () => new Response("{}", { status: 403 })) }));
 vi.mock("@/lib/entranceStatus", () => ({ useEntranceStands: () => false }));
 vi.mock("@/components/profileDash/YourCompanions", () => ({ default: () => <p>the companions panel</p> }));
 

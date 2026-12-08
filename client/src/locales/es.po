@@ -11687,6 +11687,12 @@ msgctxt "role proposal: linkOff"
 msgid "This link is no longer shared."
 msgstr "Este enlace ya no se comparte."
 
+# needs-native-review: Admin how-to guides, 2026-12-08
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: the button that takes the file away"
+msgid "Remove"
+msgstr "Quitar"
+
 # needs-native-review: first pass, member and applicant, 24 Nov 2026
 #: client/src/components/journal/GuideTasks.tsx
 msgctxt "journal guide tasks: added"
@@ -28404,6 +28410,12 @@ msgctxt "voting weights, table: label of the reason box a change opens"
 msgid "Why {who} moves from {weightWas} to {weightWillBe}"
 msgstr "Por qué el peso de {who} pasa de {weightWas} a {weightWillBe}"
 
+# needs-native-review: Admin how-to guides, 2026-12-08
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: a guide has a file"
+msgid "A PDF is set"
+msgstr "Hay un PDF cargado"
+
 # needs-native-review: hard-coded English made translatable (m09), 7 Dec 2026
 #: client/src/contexts/AuthContext.tsx
 msgctxt "profile save, error when the server gave no reason"
@@ -31108,6 +31120,12 @@ msgstr "Suelo"
 msgctxt "module canvas, promise"
 msgid "How the village governs itself, read block by block on the Governance Canvas."
 msgstr "Cómo se gobierna la aldea, leído bloque por bloque en el Lienzo de gobernanza."
+
+# needs-native-review: Admin how-to guides, 2026-12-08
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: the heading"
+msgid "How-to guides"
+msgstr "Guías prácticas"
 
 # needs-native-review: the Store's Investors room, 2026-11-30
 #: client/src/components/admin/store/InvestorsRoom.tsx
@@ -37356,6 +37374,12 @@ msgstr "Revisar el"
 msgctxt "sera answers"
 msgid "Keep ours for {n} changes?"
 msgstr "¿Mantener la nuestra para {n} cambios?"
+
+# needs-native-review: Admin how-to guides, 2026-12-08
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: while a file uploads"
+msgid "Uploading…"
+msgstr "Subiendo…"
 
 # needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
 #: client/src/components/admin/comms/CommsLetters.tsx
@@ -54513,6 +54537,12 @@ msgctxt "governance canvas, suggestion box: the conflict agreement holds the car
 msgid "The village's conflict agreement holds the care door now, so a suggestion here cannot be adopted from the canvas. The change belongs in the agreement above."
 msgstr "El acuerdo de conflictos de la aldea tiene ahora la puerta de cuidado, así que una sugerencia aquí no se puede adoptar desde el lienzo. El cambio corresponde al acuerdo de arriba."
 
+# needs-native-review: Admin how-to guides, 2026-12-08
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: an upload failed"
+msgid "The upload did not go through."
+msgstr "La subida no se completó."
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/AdminFeel.tsx
 msgctxt "AdminFeel, p"
@@ -58678,6 +58708,12 @@ msgctxt "CommsSetupWords, span"
 msgid "Postal address"
 msgstr "Dirección postal"
 
+# needs-native-review: the guide download link, 2026-12-08
+#: client/src/components/feedback/GuideDownload.tsx
+msgctxt "guide download: the link beside the Edit words switch"
+msgid "Download the Edit words guide (PDF)"
+msgstr "Descarga la guía de Editar palabras (PDF)"
+
 #: client/src/components/openProposal/RoleCardBridge.tsx
 msgid "Nothing offered for this role beyond their note."
 msgstr "No ofrece nada para este rol aparte de su nota."
@@ -59249,6 +59285,12 @@ msgstr "Háblelo"
 #~ msgctxt "price popup nudge, several"
 #~ msgid "You suggested {suggestionCount} changes to the role. If they change the work, say how they change the price."
 #~ msgstr "Sugeriste {suggestionCount} cambios al rol. Si cambian el trabajo, di cómo cambian el precio."
+
+# needs-native-review: Admin how-to guides, 2026-12-08
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: what they are for"
+msgid "Upload a PDF that shows how Fixes & features and Edit words work on your own screens. Once one is saved, members see a small download icon beside that button, in the menus and in the footer."
+msgstr "Sube un PDF que muestre cómo funcionan Arreglos y funciones y Editar palabras en tus propias pantallas. Cuando uno se guarda, los miembros ven un pequeño icono de descarga junto a ese botón, en los menús y en el pie de página."
 
 # needs-native-review: hard-coded English made translatable (a03), 7 Dec 2026
 #: client/src/components/admin/TermsWordsEditor.tsx
@@ -61349,6 +61391,12 @@ msgstr "Cuatro archivos Markdown: el lienzo con las respuestas confirmadas de la
 msgctxt "map chip, an example's sentence"
 msgid "An example. The founder has not chosen what this chip reads yet."
 msgstr "Un ejemplo. Quien funda todavía no ha elegido qué lee este indicador."
+
+# needs-native-review: Admin how-to guides, 2026-12-08
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: after an upload"
+msgid "Uploaded. Press Save to publish it."
+msgstr "Subido. Pulsa Guardar para publicarlo."
 
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/components/roleCard/DeliverablesGantt.tsx
@@ -65403,6 +65451,12 @@ msgstr "Solicitudes para unirse"
 msgctxt "pricing desk"
 msgid "Written"
 msgstr "Escrito"
+
+# needs-native-review: Admin how-to guides, 2026-12-08
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: the file was not a PDF"
+msgid "That file is not a PDF. Pick the guide as a PDF file."
+msgstr "Ese archivo no es un PDF. Elige la guía como archivo PDF."
 
 # needs-native-review: hard-coded English made translatable (a07), 7 Dec 2026
 #: client/src/components/admin/profileImportRun.ts
@@ -72429,6 +72483,12 @@ msgctxt "admin home, one sentence for today, some queues did not load"
 msgid "How many decisions wait on you is unknown"
 msgstr "Se desconoce cuántas decisiones esperan por usted"
 
+# needs-native-review: Admin how-to guides, 2026-12-08
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: after a removal"
+msgid "Removed. Press Save to publish that."
+msgstr "Quitado. Pulsa Guardar para publicarlo."
+
 # needs-native-review: "Adopt" renamed "Accept the proposal" (the lead, 30 Nov 2026)
 #: client/src/components/openProposal/decideWords.ts
 msgctxt "open proposal decide: moonEnded"
@@ -74000,6 +74060,12 @@ msgctxt "Admin, moon close, button while the village is asked"
 msgid "Asking…"
 msgstr "Preguntando…"
 
+# needs-native-review: Admin how-to guides, 2026-12-08
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: a guide has no file"
+msgid "No PDF yet"
+msgstr "Aún no hay PDF"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/FailuresTab.tsx
 msgctxt "FailuresTab, p"
@@ -75255,6 +75321,7 @@ msgid "Disputes and chargebacks suspend purchasing automatically, across every m
 msgstr "Las disputas y los contracargos suspenden las compras automáticamente, en todos los módulos. Levante una suspensión cuando la situación se resuelva.{0}"
 
 # needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
 #: client/src/components/words/EditWordsMenuRow.tsx
 msgctxt "edit words: the switch's state, on"
 msgid "On"
@@ -76062,6 +76129,12 @@ msgstr "Abrir este registro en {serviceName}"
 msgctxt "GameMechanics, p"
 msgid "<0>{stagedCount}</0> change{0} staged"
 msgstr "<0>{stagedCount}</0> cambio{0} en espera"
+
+# needs-native-review: the corner's Edit words row, 2026-12-08
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: the row that switches Edit words on or off"
+msgid "Edit words"
+msgstr "Editar palabras"
 
 # needs-native-review: new words, 24 Nov 2026
 #: client/src/components/fireflyPath/SaveLater.tsx
@@ -93612,6 +93685,12 @@ msgctxt "library word card, standing"
 msgid "The village has its own words here."
 msgstr "Aquí la aldea tiene palabras propias."
 
+# needs-native-review: Admin how-to guides, 2026-12-08
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: the button that adds the file"
+msgid "Upload PDF"
+msgstr "Subir PDF"
+
 # needs-native-review: first pass, admin, 24 Nov 2026
 #: client/src/components/admin/AdminMobileNav.tsx
 msgctxt "AdminMobileNav, button"
@@ -100519,6 +100598,12 @@ msgctxt "review inbox: a row, what deciding it does"
 msgid "Deciding answers the person who sent it."
 msgstr "Decidir responde a quien la envió."
 
+# needs-native-review: the guide download link, 2026-12-08
+#: client/src/components/feedback/GuideDownload.tsx
+msgctxt "guide download: the link beside the Fixes & features button"
+msgid "Download the Fixes & features guide (PDF)"
+msgstr "Descarga la guía de Arreglos y funciones (PDF)"
+
 # needs-native-review: hard-coded English made translatable (a05), 7 Dec 2026
 #: client/src/components/admin/comms/CommsPeople.tsx
 msgctxt "people, what became of an email: waiting to go"
@@ -101528,6 +101613,12 @@ msgstr "Quién es responsable"
 msgctxt "profile journey, name of a section, listed when it fails to load"
 msgid "Recognition Flows"
 msgstr "Flujos de reconocimiento"
+
+# needs-native-review: Admin how-to guides, 2026-12-08
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: the name of the first guide"
+msgid "Fixes & features guide"
+msgstr "Guía de Arreglos y funciones"
 
 #: client/src/components/admin/greenhouse/ChangesView.tsx
 msgctxt "greenhouse changes loading"
@@ -121276,6 +121367,12 @@ msgctxt "proposal card, note: the vote on it was called off"
 msgid "The vote on this was called off before it closed, so nothing was decided. It holds its supporters and every word of it, and the reason is on that vote's record."
 msgstr "La votación sobre esto se canceló antes de cerrar, así que no se decidió nada. Conserva sus apoyos y cada una de sus palabras, y el motivo está en el registro de esa votación."
 
+# needs-native-review: the corner's Edit words row, 2026-12-08
+#: client/src/components/mobile/MobileFab.tsx
+msgctxt "the corner: under the Edit words row"
+msgid "Tap any words to change them"
+msgstr "Toca cualquier palabra para cambiarla"
+
 # needs-native-review: first pass, public pages, 24 Nov 2026
 #: client/src/pages/WorkWithUs.tsx
 msgctxt "WorkWithUs, label"
@@ -129257,6 +129354,12 @@ msgctxt "live session room: breathStart"
 msgid "Start the breath"
 msgstr "Empezar la respiración"
 
+# needs-native-review: Admin how-to guides, 2026-12-08
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: the button that swaps the file"
+msgid "Replace PDF"
+msgstr "Reemplazar PDF"
+
 #: client/src/components/admin/nest/agentWords.ts
 msgctxt "Agents section, reads open on"
 msgid "Reads open: that agent reads without the list, under the read floor."
@@ -134803,6 +134906,7 @@ msgid "Nothing waiting."
 msgstr "Nada esperando."
 
 # needs-native-review: Edit words screens, 5 Dec 2026
+#: client/src/components/mobile/MobileFab.tsx
 #: client/src/components/words/EditWordsMenuRow.tsx
 msgctxt "edit words: the switch's state, off"
 msgid "Off"
@@ -141973,6 +142077,12 @@ msgstr "Gratitud que dieron los miembros desde que empezó este ciclo, menos lo 
 msgctxt "admin integrations: Brevo list number"
 msgid "That number was not saved."
 msgstr "Ese número no se guardó."
+
+# needs-native-review: Admin how-to guides, 2026-12-08
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: the name of the second guide"
+msgid "Edit words guide"
+msgstr "Guía de Editar palabras"
 
 # needs-native-review: game mechanics dials, 26 Nov 2026
 #: client/src/pages/gameMechanicsDialWords3.ts
@@ -154492,6 +154602,12 @@ msgstr "Por defecto: {list}. Aún nadie por nombre."
 msgctxt "Mint, h2"
 msgid "At the next moon"
 msgstr "En la próxima luna"
+
+# needs-native-review: Admin how-to guides, 2026-12-08
+#: client/src/components/admin/GuidePdfsField.tsx
+msgctxt "Admin, how-to guides: the link that opens the file"
+msgid "Open"
+msgstr "Abrir"
 
 # needs-native-review: the Gate board's inbound tabs, 30 Nov 2026
 #: client/src/components/admin/gate/InboundBoard.tsx
