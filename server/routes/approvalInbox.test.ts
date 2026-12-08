@@ -381,6 +381,27 @@ describe.skipIf(!configured)("the approval inbox, on a real schema", () => {
     expect(hits[0].body.expectedChanges).toEqual([filed.body.changeId]);
   });
 
+  it("the record lists a draft published through another door, and a draft approved here only once (7 Dec 2026 audit)", async () => {
+    // Published from its own page, the role editor or the map: no inbox row was ever written for it.
+    const elsewhere = await createDraft(pool, { title: "Gardener card from the role editor", rationale: null, createdBy: BEN.id, sourceKind: "human", openCap: null });
+    if (!elsewhere.ok) throw new Error(elsewhere.error);
+    await q("UPDATE org_drafts SET status = 'published', published_at = NOW(), published_by = ? WHERE id = ?", [BEN.id, elsewhere.id]);
+    // Approved here: it has its own row, and must not appear a second time once it is published.
+    const filed = await call("POST", "/api/agent-proposals/role-change", { roleId: role, fields: { aim: "Tend the beds and the seed store." }, why: "The aim leaves the seed store out" }, ANA.id);
+    expect((await call("POST", `/api/approval-inbox/draft:${filed.body.draftId}/approve`, {}, ADMIN.id)).status).toBe(200);
+    await q("UPDATE org_drafts SET status = 'published', published_at = NOW(), published_by = ? WHERE id = ?", [ADMIN.id, filed.body.draftId]);
+    // An old one, past the record's thirty days, is left out.
+    const old = await createDraft(pool, { title: "An old arrangement", rationale: null, createdBy: BEN.id, sourceKind: "human", openCap: null });
+    if (!old.ok) throw new Error(old.error);
+    await q("UPDATE org_drafts SET status = 'published', published_at = DATE_SUB(NOW(), INTERVAL 40 DAY) WHERE id = ?", [old.id]);
+
+    const decided = (await call("GET", "/api/approval-inbox", undefined, ADMIN.id)).body.decided as any[];
+    expect(decided.find((d) => d.id === `draft:${elsewhere.id}`)).toMatchObject({ title: "Gardener card from the role editor", state: "published", by: "Ben", canRevert: false });
+    expect(decided.filter((d) => d.title === "Proposed change to Gardener")).toHaveLength(1);
+    expect(decided.filter((d) => d.title === "Proposed change to Gardener")[0].state).toBe("approved");
+    expect(decided.some((d) => d.title === "An old arrangement")).toBe(false);
+  });
+
   // ── 6B item 9: plain words, and filing again on today's words ────────────────
 
   it("a page-words card says what changes field by field, and never carries the stored block as its words", async () => {

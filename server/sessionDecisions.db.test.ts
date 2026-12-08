@@ -17,6 +17,9 @@ import type mysql from "mysql2/promise";
 import { provisionTestDb, testDbConfigured, testPool, type TestDb } from "./db/testDb";
 import { forgetMemberSessions } from "./lib/liveSessions";
 import { runDecisionReviews } from "./lib/sessionDecisions";
+import { insertEntry } from "./repos/liveSessions";
+import { markEntryDone } from "./repos/circleConsent";
+import { consentDecisionText } from "../shared/circleConsent";
 import { exportMemberSessions, register as registerRoom } from "./routes/liveSessions";
 import { register as registerLibrary } from "./routes/sessionLibrary";
 import { liveCircles } from "./routes/sessionRhythm";
@@ -250,6 +253,30 @@ describe.skipIf(!configured)("a circle's decisions and their review dates, again
     // Her own decision went with the rest of her words, and so did its review and every "Review:" item that carried them.
     expect(await reviewItems()).toEqual([]);
     expect(await q("SELECT `id` FROM `live_session_library` WHERE CONCAT(`title`, ' ', COALESCE(`note`, '')) LIKE '%tanks%'")).toEqual([]);
+  });
+
+  it("carries a round of consent between meetings when the circle wrote no session entry for it, and lists it once when it did", async () => {
+    // The kitchen consented between meetings with no closed session to write into (it never met, or Live Sessions was off).
+    await q(
+      "INSERT INTO `consent_proposals` (`id`, `circle_id`, `title`, `what_text`, `status`, `outcome`, `outcome_at`, `decided_words`, `trial`) " +
+        "VALUES ('cp-bread', 'c-kitchen', 'Bake bread on Fridays', 'Bread', 'consented', 'consented', NOW(3), 'Consented by 3, 1 silent', 0)",
+    );
+    const text = consentDecisionText("Bake bread on Fridays", "Consented by 3, 1 silent");
+    const first = (await log("m-founder", "c-kitchen")).body as CircleDecisionLog;
+    const mine = first.decisions.filter((d) => d.text === text);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ entryId: 0, session: null, review: null, consent: { proposalId: "cp-bread", href: "/governance/consent/cp-bread" } });
+    // A round still open is no decision yet.
+    await q("INSERT INTO `consent_proposals` (`id`, `circle_id`, `title`, `what_text`, `status`) VALUES ('cp-open', 'c-kitchen', 'Still asking', 'x', 'open')");
+    expect(((await log("m-founder", "c-kitchen")).body as CircleDecisionLog).decisions.some((d) => d.text.includes("Still asking"))).toBe(false);
+    // Once a session entry carries the same words (the circle had met), the log lists it once, as the session's.
+    const kitchenSession = await copySession(week1, "c-kitchen", 5);
+    const entryId = await insertEntry(pool as any, { sessionId: kitchenSession, itemId: null, kind: "decision", text, authorNo: 0, ownerSeatId: null, dueOn: null, now: new Date() });
+    await markEntryDone(pool as any, entryId);
+    const again = ((await log("m-founder", "c-kitchen")).body as CircleDecisionLog).decisions.filter((d) => d.text === text);
+    expect(again).toHaveLength(1);
+    expect(again[0].entryId).toBe(entryId);
+    expect(again[0].consent ?? null).toBeNull();
   });
 
   it("brings a live circle's review when two hundred of a gone circle's wait first, and reads back a decision older than the newest two hundred", async () => {
