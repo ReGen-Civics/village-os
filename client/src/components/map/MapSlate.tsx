@@ -110,6 +110,7 @@ const PRIMARY =
  * its pixels, and a smaller picture is a smaller village.
  */
 export function MasterplanCard() {
+  const { t } = useLingui();
   const [plan, setPlan] = useState<MasterplanRecord | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -140,18 +141,18 @@ export function MasterplanCard() {
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) {
-        setNote(body?.error || "The plan was not kept. Try the file again.");
+        setNote(body?.error || t({ message: "The plan was not kept. Try the file again.", context: "map masterplan card, upload refused" }));
       } else {
         setPlan(body?.masterplan ?? null);
-        setNote("Kept. Your agent reads this one from now on.");
+        setNote(t({ message: "Kept. Your agent reads this one from now on.", context: "map masterplan card, upload saved" }));
       }
     } catch {
-      setNote("The village could not be reached. The plan was not kept.");
+      setNote(t({ message: "The village could not be reached. The plan was not kept.", context: "map masterplan card, upload failed to connect" }));
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
     }
-  }, []);
+  }, [t]);
 
   const removePlan = useCallback(async () => {
     setBusy(true);
@@ -159,13 +160,13 @@ export function MasterplanCard() {
     try {
       const res = await gameFetch("/api/map/masterplan", { method: "DELETE" });
       if (res.ok) setPlan(null);
-      else setNote("The plan could not be removed. Try again.");
+      else setNote(t({ message: "The plan could not be removed. Try again.", context: "map masterplan card, remove refused" }));
     } catch {
-      setNote("The village could not be reached.");
+      setNote(t({ message: "The village could not be reached.", context: "map masterplan card, remove failed to connect" }));
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [t]);
 
   return (
     <div className="space-y-3">
@@ -183,7 +184,7 @@ export function MasterplanCard() {
       <div className="flex flex-wrap gap-2">
         <label className={`${BUTTON} cursor-pointer`}>
           <FileUp className="w-4 h-4 shrink-0" aria-hidden="true" />
-          {busy ? "Working..." : plan ? "Replace the masterplan" : "Upload your masterplan"}
+          {busy ? t({ message: "Working...", context: "map masterplan card, upload button while busy" }) : plan ? t({ message: "Replace the masterplan", context: "map masterplan card, upload button" }) : t({ message: "Upload your masterplan", context: "map masterplan card, upload button" })}
           <input
             ref={input}
             type="file"
@@ -298,7 +299,7 @@ export default function BlankSlate({ slate, onOpenBoard, onLeave }: {
             )}
             <button type="button" onClick={onOpenBoard} className={PRIMARY}>
               <MapIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
-              {d ? "Review the draft on the map" : "Open the map to draw it"}
+              {d ? t({ message: "Review the draft on the map", context: "map blank slate, button when a draft is waiting" }) : t({ message: "Open the map to draw it", context: "map blank slate, button when no draft is waiting" })}
             </button>
           </Step>
         </ol>

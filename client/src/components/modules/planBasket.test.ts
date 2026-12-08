@@ -1,3 +1,4 @@
+import { i18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 import { needsFor, planSummary, type BasketModule } from "./planBasket";
 
@@ -13,6 +14,7 @@ const mod = (id: string, over: Partial<BasketModule> = {}): BasketModule => ({
 const monthly = (amount: number) => ({ amount, currency: "USD", period: "month" as const });
 
 describe("planSummary", () => {
+  i18n.loadAndActivate({ locale: "en", messages: {} });
   const all = [
     mod("map"),
     mod("resources", { requires: ["map"] }),

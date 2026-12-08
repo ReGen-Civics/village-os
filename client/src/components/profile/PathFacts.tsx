@@ -32,7 +32,20 @@ import { ExternalLink } from "lucide-react";
 import { PATH_LADDERS, type PathParticulars } from "@shared/pathLadders";
 import { villageMoonLabel } from "@shared/villageMoon";
 import type { VillageMoon } from "@shared/villageMoon";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import type { MessageDescriptor } from "@lingui/core";
+
+const FACT_WORDS = {
+  live: msg({ message: "Live", context: "profile path facts, a fact or role that is still in force" }),
+  ended: msg({ message: "Ended", context: "profile path facts, a fact or role that ended" }),
+  closed: msg({ message: "Closed", context: "profile path facts, a venture that closed" }),
+  recorded: msg({ message: "Recorded", context: "profile path facts, the moon a fact was recorded" }),
+  opened: msg({ message: "Opened", context: "profile path facts, the moon a venture opened" }),
+  listed: msg({ message: "Listed for the village", context: "profile path facts, the moon a venture was listed" }),
+  asked: msg({ message: "Asked", context: "profile path facts, the moon a stay was asked for" }),
+  seated: msg({ message: "Seated", context: "profile path facts, the moon a role was taken up" }),
+};
 
 /**
  * A stored slug as a person would read it: "tiny-home" becomes "Tiny home".
@@ -48,25 +61,27 @@ function humanize(slug: string): string {
 }
 
 /** A moon, or nothing at all. Never a guess and never an empty bracket. */
-function Moon({ moon, prefix }: { moon: VillageMoon | null; prefix: string }) {
+function Moon({ moon, prefix }: { moon: VillageMoon | null; prefix: MessageDescriptor }) {
+  const { i18n } = useLingui();
   const label = villageMoonLabel(moon);
   if (!label) return null;
   return (
     <p className="text-xs text-muted-foreground">
-      {prefix} {label}
+      {i18n._(prefix)} {label}
     </p>
   );
 }
 
 /** Live or ended, in the one place both branches can be read together. */
-function Standing({ live, word }: { live: boolean; word: string }) {
+function Standing({ live, word }: { live: boolean; word: MessageDescriptor }) {
+  const { i18n } = useLingui();
   return (
     <span
       className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
         live ? "bg-open/15 text-open" : "bg-muted text-muted-foreground"
       }`}
     >
-      {live ? "Live" : word}
+      {i18n._(live ? FACT_WORDS.live : word)}
     </span>
   );
 }
@@ -99,11 +114,11 @@ function InvestorFacts({ facts }: { facts: NonNullable<PathParticulars["investor
         <Card key={f.id}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <span className="font-medium text-card-foreground">{nameOf(f.fact)}</span>
-            <Standing live={f.live} word="Ended" />
+            <Standing live={f.live} word={FACT_WORDS.ended} />
           </div>
           {f.detail ? <p className="mt-1 text-sm text-muted-foreground">{f.detail}</p> : null}
-          <Moon moon={f.startedMoon} prefix="Recorded" />
-          {f.live ? null : <Moon moon={f.endedMoon} prefix="Ended" />}
+          <Moon moon={f.startedMoon} prefix={FACT_WORDS.recorded} />
+          {f.live ? null : <Moon moon={f.endedMoon} prefix={FACT_WORDS.ended} />}
           {f.endedReason ? <p className="text-xs text-muted-foreground">{f.endedReason}</p> : null}
         </Card>
       ))}
@@ -119,13 +134,13 @@ function Ventures({ ventures }: { ventures: NonNullable<PathParticulars["prosper
         <Card key={v.id}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <span className="font-medium text-card-foreground">{v.name}</span>
-            <Standing live={v.live} word="Closed" />
+            <Standing live={v.live} word={FACT_WORDS.closed} />
           </div>
           {v.kind ? <p className="mt-0.5 text-xs uppercase tracking-wide text-muted-foreground">{v.kind}</p> : null}
           {v.summary ? <p className="mt-1 text-sm text-muted-foreground">{v.summary}</p> : null}
-          <Moon moon={v.openedMoon} prefix="Opened" />
-          {v.listed ? <Moon moon={v.listedMoon} prefix="Listed for the village" /> : null}
-          {v.live ? null : <Moon moon={v.closedMoon} prefix="Closed" />}
+          <Moon moon={v.openedMoon} prefix={FACT_WORDS.opened} />
+          {v.listed ? <Moon moon={v.listedMoon} prefix={FACT_WORDS.listed} /> : null}
+          {v.live ? null : <Moon moon={v.closedMoon} prefix={FACT_WORDS.closed} />}
           {v.closedReason ? <p className="text-xs text-muted-foreground">{v.closedReason}</p> : null}
           {v.link ? (
             <a
@@ -166,7 +181,7 @@ function Reservations({ reservations }: { reservations: NonNullable<PathParticul
               made the request, and a request sitting at "new" is not a
               reservation. Dating it "Reserved" told somebody they had a home
               held for them when nobody had answered them yet. */}
-          <Moon moon={r.madeMoon} prefix="Asked" />
+          <Moon moon={r.madeMoon} prefix={FACT_WORDS.asked} />
         </Card>
       ))}
     </ul>
@@ -186,13 +201,13 @@ function Seats({ seats }: { seats: NonNullable<PathParticulars["steward"]>["seat
                 unseated would have read their own profile telling them they
                 stepped down. `endedReason` below carries the truth when
                 somebody recorded one. */}
-            <Standing live={s.live} word="Ended" />
+            <Standing live={s.live} word={FACT_WORDS.ended} />
           </div>
           {s.representsCircle ? (
             <p className="mt-0.5 text-sm text-muted-foreground"><Trans context="PathFacts, p">Speaks for a circle.</Trans></p>
           ) : null}
-          <Moon moon={s.startedMoon} prefix="Seated" />
-          {s.live ? null : <Moon moon={s.endedMoon} prefix="Ended" />}
+          <Moon moon={s.startedMoon} prefix={FACT_WORDS.seated} />
+          {s.live ? null : <Moon moon={s.endedMoon} prefix={FACT_WORDS.ended} />}
           {s.endedReason ? <p className="text-xs text-muted-foreground">{s.endedReason}</p> : null}
         </Card>
       ))}

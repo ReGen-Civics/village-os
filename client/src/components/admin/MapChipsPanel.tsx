@@ -24,6 +24,8 @@ import {
   type ResolvedChip,
 } from "@shared/mapStatChips";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
 
 /**
  * Village settings: the chips across the top of the Living Map.
@@ -102,10 +104,14 @@ function ChipIconGlyph({ icon }: { icon: ChipIcon }) {
 /** What the map shows for a saved chip, in a sentence. */
 function previewLine(p: ResolvedChip | undefined): string {
   if (!p) return "";
-  if (p.state === "live") return `The map shows ${p.value}, ${p.sub}.`;
-  if (p.state === "manual") return `The map shows ${p.value}, ${p.sub}.`;
-  if (p.state === "unavailable") return `Visitors do not see this chip. ${p.why ?? ""}`.trim();
-  return "The map shows its example number, marked as an example.";
+  const { value, sub } = p;
+  if (p.state === "live") return i18n._(msg({ message: `The map shows ${value}, ${sub}.`, context: "map chips, line under a chip that reads a live number" }));
+  if (p.state === "manual") return i18n._(msg({ message: `The map shows ${value}, ${sub}.`, context: "map chips, line under a chip with a typed number" }));
+  if (p.state === "unavailable") {
+    const why = p.why ?? "";
+    return i18n._(msg({ message: `Visitors do not see this chip. ${why}`, context: "map chips, line under a chip visitors cannot see, with the reason" })).trim();
+  }
+  return i18n._(msg({ message: "The map shows its example number, marked as an example.", context: "map chips, line under a chip with no source yet" }));
 }
 
 export default function MapChipsPanel() {
@@ -154,7 +160,7 @@ export default function MapChipsPanel() {
   const add = () => {
     if (chips.length >= MAX_MAP_CHIPS) return;
     const id = freshChipId("chip", chips.map((c) => c.id));
-    change([...chips, { id, label: "New chip", icon: "star", source: "none", unit: "", format: "compact", link: "", manual: null }]);
+    change([...chips, { id, label: t({ message: "New chip", context: "map chips, name of a chip just added" }), icon: "star", source: "none", unit: "", format: "compact", link: "", manual: null }]);
   };
 
   const save = async () => {
@@ -199,7 +205,7 @@ export default function MapChipsPanel() {
         {chips.map((chip, i) => {
           const src = sources.find((s) => s.key === chip.source);
           const shown = preview.find((p) => p.id === chip.id);
-          const name = chip.label || `Chip ${i + 1}`;
+          const name = chip.label || t({ message: `Chip ${i + 1}`, context: "map chips, name used for a chip with no name" });
           const fieldId = (f: string) => `map-chip-${chip.id}-${f}`;
           return (
             <li key={chip.id} className="border border-gray-200 rounded-lg p-3">
@@ -224,16 +230,16 @@ export default function MapChipsPanel() {
 
               <div className="grid sm:grid-cols-2 gap-2">
                 <label className="text-xs text-gray-500 sm:col-span-2" htmlFor={fieldId("source")}>
-                  What it reads
+                  <Trans context="map chips, label of the source picker">What it reads</Trans>
                   <select id={fieldId("source")} className={`${inputCls} mt-1`} value={chip.source}
                     onChange={(e) => edit(i, chipWithSource(chip, e.target.value as ChipSource, today()))}>
-                    <option value="none">Not set yet (shows an example)</option>
-                    <option value="manual">A number I type</option>
+                    <option value="none">{t({ message: "Not set yet (shows an example)", context: "map chips, source option" })}</option>
+                    <option value="manual">{t({ message: "A number I type", context: "map chips, source option" })}</option>
                     {STAT_SOURCE_GROUPS.map((g) => (
                       <optgroup key={g} label={g}>
                         {sources.filter((s) => s.group === g).map((s) => (
                           <option key={s.key} value={s.key}>
-                            {s.label}: {s.sub}{s.membersOnly ? ", members only" : ""}
+                            {s.label}: {s.sub}{s.membersOnly ? t({ message: ", members only", context: "map chips, source option suffix for numbers only members see" }) : ""}
                           </option>
                         ))}
                       </optgroup>
@@ -242,13 +248,13 @@ export default function MapChipsPanel() {
                 </label>
 
                 <label className="text-xs text-gray-500" htmlFor={fieldId("label")}>
-                  Name on the chip
+                  <Trans context="map chips, label of the chip name box">Name on the chip</Trans>
                   <input id={fieldId("label")} className={`${inputCls} mt-1`} value={chip.label} maxLength={24}
                     onChange={(e) => edit(i, { label: e.target.value })} />
                 </label>
 
                 <label className="text-xs text-gray-500" htmlFor={fieldId("icon")}>
-                  Icon
+                  <Trans context="map chips, label of the icon picker">Icon</Trans>
                   <select id={fieldId("icon")} className={`${inputCls} mt-1`} value={chip.icon}
                     onChange={(e) => edit(i, { icon: e.target.value as ChipIcon })}>
                     {CHIP_ICONS.map((k) => <option key={k} value={k}>{CHIP_ICON_NAMES[k]}</option>)}
@@ -256,24 +262,24 @@ export default function MapChipsPanel() {
                 </label>
 
                 <label className="text-xs text-gray-500" htmlFor={fieldId("unit")}>
-                  Unit after the number
+                  <Trans context="map chips, label of the unit box">Unit after the number</Trans>
                   <input id={fieldId("unit")} className={`${inputCls} mt-1`} value={chip.unit} maxLength={8}
                     placeholder={t({ message: "kg, %, ha", context: "MapChipsPanel, placeholder" })} onChange={(e) => edit(i, { unit: e.target.value })} />
                 </label>
 
                 {isStatSource(chip.source) && (
                   <label className="text-xs text-gray-500" htmlFor={fieldId("format")}>
-                    Large numbers
+                    <Trans context="map chips, label of the number format picker">Large numbers</Trans>
                     <select id={fieldId("format")} className={`${inputCls} mt-1`} value={chip.format}
                       onChange={(e) => edit(i, { format: e.target.value === "full" ? "full" : "compact" })}>
-                      <option value="compact">Short, like 12.4k</option>
-                      <option value="full">In full, like 12,400</option>
+                      <option value="compact">{t({ message: "Short, like 12.4k", context: "map chips, number format option" })}</option>
+                      <option value="full">{t({ message: "In full, like 12,400", context: "map chips, number format option" })}</option>
                     </select>
                   </label>
                 )}
 
                 <label className="text-xs text-gray-500 sm:col-span-2" htmlFor={fieldId("link")}>
-                  Page it opens
+                  <Trans context="map chips, label of the link box">Page it opens</Trans>
                   <input id={fieldId("link")} className={`${inputCls} mt-1`} value={chip.link} maxLength={64}
                     list="map-chip-links" placeholder={t({ message: "/quests", context: "MapChipsPanel, placeholder" })}
                     onChange={(e) => edit(i, { link: e.target.value.trim() })} />
@@ -282,13 +288,13 @@ export default function MapChipsPanel() {
                 {chip.source === "manual" && (
                   <>
                     <label className="text-xs text-gray-500" htmlFor={fieldId("value")}>
-                      Your number
+                      <Trans context="map chips, label of the typed number box">Your number</Trans>
                       <input id={fieldId("value")} className={`${inputCls} mt-1`} maxLength={16}
                         value={chip.manual?.value ?? ""}
                         onChange={(e) => edit(i, { manual: { value: e.target.value, asOf: chip.manual?.asOf ?? today() } })} />
                     </label>
                     <label className="text-xs text-gray-500" htmlFor={fieldId("asof")}>
-                      True as of
+                      <Trans context="map chips, label of the as-of date box">True as of</Trans>
                       <input id={fieldId("asof")} type="date" className={`${inputCls} mt-1`}
                         value={chip.manual?.asOf ?? ""}
                         onChange={(e) => edit(i, { manual: { value: chip.manual?.value ?? "", asOf: e.target.value } })} />
@@ -333,7 +339,7 @@ export default function MapChipsPanel() {
 
       <button type="button" onClick={save} disabled={saving}
         className="mt-3 min-h-[44px] px-4 text-sm rounded-lg bg-teal-deep text-white font-medium focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-teal-deep disabled:opacity-40">
-        {saving ? "Saving..." : "Save the chips"}
+        {saving ? t({ message: "Saving...", context: "map chips, save button while it works" }) : t({ message: "Save the chips", context: "map chips, save button" })}
       </button>
     </div>
   );

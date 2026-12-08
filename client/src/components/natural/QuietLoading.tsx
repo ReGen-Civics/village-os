@@ -23,6 +23,7 @@
  */
 import { WORLD } from "@/components/journey/look";
 import BreathingLoader from "./BreathingLoader";
+import { useLingui } from "@lingui/react/macro";
 
 export interface QuietLoadingProps {
   /** What a screen reader hears and the line under the leaf says. */
@@ -34,7 +35,9 @@ export interface QuietLoadingProps {
   className?: string;
 }
 
-export default function QuietLoading({ label = "Loading page", shape = true, world = false, className = "" }: QuietLoadingProps) {
+export default function QuietLoading({ label: labelProp, shape = true, world = false, className = "" }: QuietLoadingProps) {
+  const { t } = useLingui();
+  const label = labelProp ?? t({ message: "Loading page", context: "quiet loading page, what is read out while a page loads" });
   return (
     <div
       className={`${world ? `${WORLD} ` : ""}flex min-h-[60vh] flex-col items-center justify-center gap-8 px-4 ${className}`.trim()}

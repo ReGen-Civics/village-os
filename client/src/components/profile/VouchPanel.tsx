@@ -37,7 +37,7 @@ import { useEffect, useState } from "react";
 import { HeartHandshake } from "lucide-react";
 
 import { gameFetch } from "@/lib/gameApi";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 interface VouchState {
   count: number;
@@ -60,6 +60,7 @@ export default function VouchPanel({
   /** True when this person is already in, so there is nothing to cross. */
   alreadyMember?: boolean;
 }) {
+  const { t } = useLingui();
   const [state, setState] = useState<VouchState | null>(null);
   const [sentence, setSentence] = useState("");
   const [busy, setBusy] = useState(false);
@@ -101,14 +102,14 @@ export default function VouchPanel({
       if (!res.ok) {
         // The server's own sentence. It names the rung and what reaches it,
         // which is more useful than anything this component could invent.
-        setSaid(String(body?.error ?? "That did not save. Try again in a moment."));
+        setSaid(String(body?.error ?? t({ message: "That did not save. Try again in a moment.", context: "vouch panel, the vouch was refused with no reason" })));
         return;
       }
       if (body?.vouches) setState(body.vouches as VouchState);
       setSentence(String(body?.sentence ?? ""));
-      setSaid(body?.admitted ? `${name} is a member now.` : `You vouched for ${name}.`);
+      setSaid(body?.admitted ? t({ message: `${name} is a member now.`, context: "vouch panel, the vouch made them a member" }) : t({ message: `You vouched for ${name}.`, context: "vouch panel, the vouch was recorded" }));
     } catch {
-      setSaid("That did not save. Try again in a moment.");
+      setSaid(t({ message: "That did not save. Try again in a moment.", context: "vouch panel, the vouch failed to connect" }));
     } finally {
       setBusy(false);
     }
@@ -133,7 +134,7 @@ export default function VouchPanel({
             disabled={busy}
             className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-notice px-4 py-2 font-medium text-background disabled:opacity-60"
           >
-            {busy ? "Saving" : `Vouch for ${name}`}
+            {busy ? t({ message: "Saving", context: "vouch panel, button while the vouch saves" }) : t({ message: `Vouch for ${name}`, context: "vouch panel, button" })}
           </button>
           {/* Mounted on every render and empty until there is something to
               say: a live region inserted with its text already in it announces

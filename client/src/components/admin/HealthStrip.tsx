@@ -9,6 +9,7 @@ import { API_BASE, authHeaders } from "@/components/admin/adminApi";
 import { revealCard } from "./revealCard";
 import { connectionRows, type ConnectionRow, type ConnState } from "./todayGlance";
 import { useLingui } from "@lingui/react/macro";
+import { plural } from "@lingui/core/macro";
 
 const SHAPE: Record<ConnState, string> = {
   working: "rounded-sm",
@@ -35,7 +36,7 @@ export default function HealthStrip({ password, onOpen, full = true }: { passwor
   if (!rows || rows.length === 0) return null;
   if (!full) {
     const needs = rows.filter((row) => row.state !== "working").length;
-    const line = needs === 0 ? "Connections are fine." : needs === 1 ? "1 connection needs you." : `${needs} connections need you.`;
+    const line = needs === 0 ? t({ message: "Connections are fine.", context: "HealthStrip, the strip when every connection works" }) : t({ message: plural(needs, { one: "# connection needs you.", other: "# connections need you." }), context: "HealthStrip, the strip when some connections need the admin" });
     return (
       <button type="button" onClick={() => onOpen("integrations")} className="mb-4 inline-flex min-h-[44px] items-center rounded-full border border-border bg-card px-3 text-sm text-card-foreground">
         {line}

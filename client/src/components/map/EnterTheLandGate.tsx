@@ -223,7 +223,7 @@ export default function EnterTheLandGate({
           aria-live="polite"
         >
           <p className="relative px-4 py-2 text-sm text-center rounded-full border border-border bg-background/90 text-foreground shadow-sm backdrop-blur-sm">
-            {slow ? "Still bringing the land. A slow connection takes longer." : "Preparing the land…"}
+            {slow ? t({ message: "Still bringing the land. A slow connection takes longer.", context: "map enter gate, cover shown while the land loads on a slow connection" }) : t({ message: "Preparing the land…", context: "map enter gate, cover shown while the land loads" })}
           </p>
         </div>
       )}

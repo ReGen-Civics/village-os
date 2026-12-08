@@ -66,7 +66,7 @@ export default function BadgeMultipliersEditor({
       if (raw === "") continue;
       const f = Number(raw);
       if (!Number.isFinite(f) || f < 1 || f > MAX_FACTOR) {
-        setError(`The multiplier on ${nameOf(token)} is a number from 1 to ${MAX_FACTOR}.`);
+        setError(t({ message: `The multiplier on ${nameOf(token)} is a number from 1 to ${MAX_FACTOR}.`, context: "badge multipliers editor, error when a factor is out of range" }));
         return;
       }
       if (f !== 1) out[token] = f;
@@ -83,7 +83,7 @@ export default function BadgeMultipliersEditor({
   return (
     <div className="mt-2">
       <button type="button" onClick={() => setOpen((o) => !o)} className="text-xs text-gray-500 hover:text-gray-900 min-h-[32px]">
-        {open ? "Hide pay multipliers" : multipliersWords(stored, nameOf) || "Pay multipliers"}
+        {open ? t({ message: "Hide pay multipliers", context: "badge multipliers editor, button that closes the editor" }) : multipliersWords(stored, nameOf) || t({ message: "Pay multipliers", context: "badge multipliers editor, button that opens the editor" })}
       </button>
       {open && (
         <div className="mt-1 space-y-1.5 rounded-lg border border-gray-100 px-3 py-2">
@@ -134,6 +134,7 @@ export function BadgeDefinitionRow({
   call: (path: string, body?: unknown, method?: string) => Promise<any>;
   onSaved: () => void;
 }) {
+  const { t } = useLingui();
   return (
     <div className={`border rounded-lg px-4 py-3 ${b.active ? "border-gray-200" : "border-gray-100 opacity-60"}`}>
       <div className="flex items-center justify-between flex-wrap gap-2">
@@ -154,7 +155,7 @@ export function BadgeDefinitionRow({
           onClick={async () => { const d = await call(`/admin/badges/${b.id}`, { active: !b.active }, "PUT"); if (d) onSaved(); }}
           className="text-xs text-gray-500 hover:text-gray-900"
         >
-          {b.active ? "Deactivate" : "Reactivate"}
+          {b.active ? t({ message: "Deactivate", context: "badges tab, button that switches a badge off" }) : t({ message: "Reactivate", context: "badges tab, button that switches a badge back on" })}
         </button>
       </div>
     </div>

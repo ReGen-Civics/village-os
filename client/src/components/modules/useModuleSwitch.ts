@@ -9,6 +9,9 @@
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { useLingui } from "@lingui/react/macro";
+// A value import of the runtime: the build compiles the English of a file that imports it.
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { switchInOrder } from "@/components/modules/switchModules";
 import { moduleMenuFor, type MenuChoice } from "@shared/moduleMenu";
 import { saveMenuChoices } from "@/lib/moduleMenuApi";
@@ -17,17 +20,18 @@ import type { ModuleLifecycle } from "@shared/modules";
 
 // Keyed by the union: the compiler owns the promise that every lifecycle has a sentence, so a fifth one is a build
 // error, not a blank paragraph.
-export const LIFECYCLE_HINT: Record<ModuleLifecycle, string> = {
-  off: "Nobody sees it. Its pages and menu items are gone.",
-  preview: "Only the people who run this village see it.",
-  members: "Signed-in members see it.",
-  public: "Everyone sees it, visitors too.",
+// Both tables are message descriptors: read them with i18n._(...) where they are drawn.
+export const LIFECYCLE_HINT: Record<ModuleLifecycle, MessageDescriptor> = {
+  off: msg({ message: "Nobody sees it. Its pages and menu items are gone.", context: "module switch, what the Off setting means" }),
+  preview: msg({ message: "Only the people who run this village see it.", context: "module switch, what the Preview setting means" }),
+  members: msg({ message: "Signed-in members see it.", context: "module switch, what the Members setting means" }),
+  public: msg({ message: "Everyone sees it, visitors too.", context: "module switch, what the Everyone setting means" }),
 };
-export const LIFECYCLE_LABEL: Record<ModuleLifecycle, string> = {
-  off: "Off",
-  preview: "Preview",
-  members: "Members",
-  public: "Everyone",
+export const LIFECYCLE_LABEL: Record<ModuleLifecycle, MessageDescriptor> = {
+  off: msg({ message: "Off", context: "module switch, setting name" }),
+  preview: msg({ message: "Preview", context: "module switch, setting name" }),
+  members: msg({ message: "Members", context: "module switch, setting name" }),
+  public: msg({ message: "Everyone", context: "module switch, setting name" }),
 };
 
 export const asLifecycle = (v: unknown): ModuleLifecycle => (v === "preview" || v === "members" || v === "public" ? v : "off");
@@ -74,7 +78,7 @@ export function useModuleSwitch(m: any, all: any[], onChanged: () => void) {
       toast.error(out.refused.id === m.id ? out.refused.message : `${out.refused.name}: ${out.refused.message}`);
     } else {
       const name = m.name;
-      const level = LIFECYCLE_LABEL[to].toLowerCase();
+      const level = i18n._(LIFECYCLE_LABEL[to]).toLowerCase();
       toast.success(t({ message: `${name} is now ${level}`, context: "ModuleStewardPanel: a module's switch moved" }));
       // Its menu name and place, saved the way the menu saves (lib/moduleMenuApi.ts); kept as they were, nothing is written.
       if (lifecycle === "off" && menuChoices.length) {

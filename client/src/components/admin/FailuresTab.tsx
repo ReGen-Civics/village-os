@@ -16,7 +16,9 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { API_BASE, authHeaders, refusal } from "./adminApi";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { msg, plural } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
 
 interface FailureItem {
   area: string;
@@ -49,20 +51,18 @@ const TONE: Record<Tone, string> = {
   bad: "border-red-200 bg-red-50 text-red-700",
 };
 
-const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
-
 /** "3 days", "5 hours", "20 minutes": the same reading the server's titles use. */
 function duration(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
   const days = Math.floor(s / 86400);
-  if (days >= 1) return `${days} ${plural(days, "day", "days")}`;
+  if (days >= 1) return i18n._(msg({ message: plural(days, { one: "# day", other: "# days" }), context: "failures report, a length of time in days" }));
   const hours = Math.floor(s / 3600);
-  if (hours >= 1) return `${hours} ${plural(hours, "hour", "hours")}`;
+  if (hours >= 1) return i18n._(msg({ message: plural(hours, { one: "# hour", other: "# hours" }), context: "failures report, a length of time in hours" }));
   const minutes = Math.max(1, Math.floor(s / 60));
-  return `${minutes} ${plural(minutes, "minute", "minutes")}`;
+  return i18n._(msg({ message: plural(minutes, { one: "# minute", other: "# minutes" }), context: "failures report, a length of time in minutes" }));
 }
 
-const cadence = (minutes: number) => (minutes === 60 ? "hour" : duration(minutes * 60));
+const cadence = (minutes: number) => (minutes === 60 ? i18n._(msg({ message: "hour", context: "failures report, how often the report runs when it is every hour" })) : duration(minutes * 60));
 
 /** Items grouped by area, in the order the server listed them. */
 function byArea(items: FailureItem[]): Array<[string, FailureItem[]]> {
@@ -91,44 +91,47 @@ function freshness(job: FailuresReport["job"]): { tone: Tone; text: string } {
     return job.lastResult == null
       ? {
           tone: "warn",
-          text: "The scheduler is switched off on this server, so this report has never run here and nothing below has been checked.",
+          text: i18n._(msg({ message: "The scheduler is switched off on this server, so this report has never run here and nothing below has been checked.", context: "failures report, freshness line when the scheduler is off and no run ever happened" })),
         }
       : {
           tone: "warn",
-          text: "The scheduler is switched off on this server, so this report has stopped updating. The list below is from its last run.",
+          text: i18n._(msg({ message: "The scheduler is switched off on this server, so this report has stopped updating. The list below is from its last run.", context: "failures report, freshness line when the scheduler is off after earlier runs" })),
         };
   }
   if (failed(job)) {
+    const said = String(job.lastResult).slice("FAILED:".length).trim();
     return {
       tone: "bad",
-      text: `The report's last run failed, so the list below may be out of date. It said: ${String(job.lastResult).slice("FAILED:".length).trim()}`,
+      text: i18n._(msg({ message: `The report's last run failed, so the list below may be out of date. It said: ${said}`, context: "failures report, freshness line when the last run failed" })),
     };
   }
   if (job.lastResult == null) {
     return job.lastRunSecondsAgo == null
-      ? { tone: "note", text: "The report has not run on this server yet. It first runs shortly after the server starts." }
-      : { tone: "note", text: "The report's first run is under way. Reload in a few minutes." };
+      ? { tone: "note", text: i18n._(msg({ message: "The report has not run on this server yet. It first runs shortly after the server starts.", context: "failures report, freshness line before any run" })) }
+      : { tone: "note", text: i18n._(msg({ message: "The report's first run is under way. Reload in a few minutes.", context: "failures report, freshness line while the first run is under way" })) };
   }
   if (/out of time/.test(job.lastResult)) {
     return {
       tone: "warn",
-      text: "The report's last run ran out of time before reading every area, so parts of the list below may be out of date.",
+      text: i18n._(msg({ message: "The report's last run ran out of time before reading every area, so parts of the list below may be out of date.", context: "failures report, freshness line when the last run ran out of time" })),
     };
   }
   if (/skipped: another run/.test(job.lastResult)) {
-    return { tone: "note", text: "The report's last run found another run already under way, so the list below may still be filling in." };
+    return { tone: "note", text: i18n._(msg({ message: "The report's last run found another run already under way, so the list below may still be filling in.", context: "failures report, freshness line when the last run was skipped" })) };
   }
   const since = job.lastRunSecondsAgo ?? 0;
+  const ago = duration(since);
   if (since > job.everyMinutes * 60 * 2 + 5 * 60) {
     return {
       tone: "warn",
-      text: `The report last ran ${duration(since)} ago and should run every ${every}, so the list below may be out of date.`,
+      text: i18n._(msg({ message: `The report last ran ${ago} ago and should run every ${every}, so the list below may be out of date.`, context: "failures report, freshness line when the last run is overdue" })),
     };
   }
-  return { tone: "note", text: `Checked ${duration(since)} ago. The report checks again every ${every}.` };
+  return { tone: "note", text: i18n._(msg({ message: `Checked ${ago} ago. The report checks again every ${every}.`, context: "failures report, freshness line when the report is current" })) };
 }
 
 export default function FailuresTab({ password }: { password: string }) {
+  const { t } = useLingui();
   const [report, setReport] = useState<FailuresReport | null>(null);
   const [problem, setProblem] = useState("");
   const [detail, setDetail] = useState("");
@@ -145,12 +148,12 @@ export default function FailuresTab({ password }: { password: string }) {
         setDetail("");
       } else {
         setReport(null);
-        setProblem(refusal(body, "The report could not be read."));
+        setProblem(refusal(body, t({ message: "The report could not be read.", context: "failures report, error when the report could not be read" })));
         setDetail(typeof body?.detail === "string" ? body.detail : "");
       }
     } catch {
       setReport(null);
-      setProblem("The report could not be read. Check your connection, then reload.");
+      setProblem(t({ message: "The report could not be read. Check your connection, then reload.", context: "failures report, error when the request did not reach the server" }));
       setDetail("");
     }
     setLoading(false);
@@ -180,7 +183,7 @@ export default function FailuresTab({ password }: { password: string }) {
             disabled={loading}
             className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 disabled:opacity-50"
           >
-            {loading ? "Reading" : "Reload"}
+            {loading ? t({ message: "Reading", context: "failures report, reload button while it works" }) : t({ message: "Reload", context: "failures report, reload button" })}
           </button>
         </div>
         {status && <p className={`mt-4 rounded-lg border px-3 py-2 text-sm ${TONE[status.tone]}`}>{status.text}</p>}
@@ -202,8 +205,8 @@ export default function FailuresTab({ password }: { password: string }) {
         ) : (
           <p className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
             {report.job.lastResult == null
-              ? "Nothing is listed because the report has not finished a run here yet."
-              : "Nothing is listed, and the last run failed, so an empty list proves nothing."}
+              ? t({ message: "Nothing is listed because the report has not finished a run here yet.", context: "failures report, empty list before a run finished" })
+              : t({ message: "Nothing is listed, and the last run failed, so an empty list proves nothing.", context: "failures report, empty list after a failed run" })}
           </p>
         ))}
 

@@ -22,6 +22,8 @@ import BreathingLoader from "@/components/natural/BreathingLoader";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 import { PageLanguageBar } from "@/i18n/PageLanguageBar";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
 
 /**
  * The sentence a refused sign-in shows, from what `login()` threw.
@@ -40,11 +42,11 @@ export function signInFailure(err: unknown): string {
   // fetch rejects with a TypeError when nothing answered, and res.json() throws
   // a SyntaxError when a proxy answered with an HTML error page instead.
   if (err instanceof TypeError || err instanceof SyntaxError) {
-    return "Could not reach the village. Try again in a moment.";
+    return i18n._(msg({ message: "Could not reach the village. Try again in a moment.", context: "admin sign-in card, error when nothing answered" }));
   }
   const said = err instanceof Error ? err.message : "";
   if (!said || said === "Invalid credentials" || said === "Login failed") {
-    return "Wrong email or password. Use your own account's password here. The ADMIN_PASSWORD setting only creates the first founder, at /claim.";
+    return i18n._(msg({ message: "Wrong email or password. Use your own account's password here. The ADMIN_PASSWORD setting only creates the first founder, at /claim.", context: "admin sign-in card, error when the credentials were refused" }));
   }
   return said;
 }
@@ -139,7 +141,7 @@ export default function AdminGate({ onAuth }: { onAuth: (token: string) => void 
           <Lock className="w-7 h-7 text-teal-deep" />
         </div>
         <h1 className="font-display text-2xl font-bold text-center text-gray-900 mb-2">
-          {villageName ? `${villageName} Admin` : "Admin"}
+          {villageName ? t({ message: `${villageName} Admin`, context: "admin sign-in card, heading with the village's name" }) : t({ message: "Admin", context: "admin sign-in card, heading before the village's name is known" })}
         </h1>
         <p className="text-sm text-gray-500 text-center mb-8">
           <Trans context="AdminGate, p">Sign in with your admin account
@@ -193,7 +195,7 @@ export default function AdminGate({ onAuth }: { onAuth: (token: string) => void 
             disabled={checking}
             className="w-full py-3 bg-teal-deep text-white rounded-lg font-medium hover:bg-teal-deep-dark disabled:opacity-60 transition-colors"
           >
-            {checking ? "Signing in..." : "Sign in"}
+            {checking ? t({ message: "Signing in...", context: "admin sign-in card, button while it works" }) : t({ message: "Sign in", context: "admin sign-in card, button" })}
           </button>
         </form>
         {/*

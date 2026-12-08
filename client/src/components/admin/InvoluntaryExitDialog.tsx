@@ -37,6 +37,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 
 /**
  * Unanswered is a real state and stays distinct from "no" all the way to the
@@ -59,10 +61,10 @@ import { Trans, useLingui } from "@lingui/react/macro";
  */
 export type GroundAnswer = "yes" | "no" | "n/a" | "";
 
-const ANSWERS: Array<{ value: Exclude<GroundAnswer, "">; label: string }> = [
-  { value: "yes", label: "Yes" },
-  { value: "no", label: "No" },
-  { value: "n/a", label: "Does not apply" },
+const ANSWERS: Array<{ value: Exclude<GroundAnswer, "">; label: MessageDescriptor }> = [
+  { value: "yes", label: msg({ message: "Yes", context: "involuntary exit dialog, answer button for a ground" }) },
+  { value: "no", label: msg({ message: "No", context: "involuntary exit dialog, answer button for a ground" }) },
+  { value: "n/a", label: msg({ message: "Does not apply", context: "involuntary exit dialog, answer button for a ground" }) },
 ];
 
 /**
@@ -97,6 +99,7 @@ export function composeExitNote(reason: string, grounds: string[], answers: Grou
     .filter((x) => x.a !== "");
   const tail = answered.length
     ? "\n\n" + answered
+        // i18n-ok: the note is stored on the exit record, so it is written in English whatever language the page is read in
         .map(({ q, a }) => `${q} ${a === "yes" ? "Yes" : a === "no" ? "No" : "Does not apply"}`)
         .join("\n")
     : "";
@@ -213,7 +216,7 @@ export default function InvoluntaryExitDialog({
                                 : "bg-background text-muted-foreground border-border hover:border-teal-deep")
                             }
                           >
-                            {a.label}
+                            {i18n._(a.label)}
                           </button>
                         );
                       })}
@@ -262,7 +265,7 @@ export default function InvoluntaryExitDialog({
             onClick={() => onConfirm(composeExitNote(reason, grounds, answers))}
             className="text-sm rounded-lg px-4 py-2 font-medium bg-red-600 text-white disabled:opacity-40"
           >
-            {busy ? "Opening…" : "Open involuntary exit"}
+            {busy ? t({ message: "Opening…", context: "involuntary exit dialog, confirm button while it works" }) : t({ message: "Open involuntary exit", context: "involuntary exit dialog, confirm button" })}
           </button>
         </DialogFooter>
       </DialogContent>

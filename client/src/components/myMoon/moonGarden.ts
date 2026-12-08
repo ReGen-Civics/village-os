@@ -28,60 +28,65 @@ import {
   type RecapItem,
 } from "@shared/moonRecap";
 import { PHI, vogel } from "@/components/journey/nature/geometry";
+import { plural, t } from "@lingui/core/macro";
 
 // ── Words ────────────────────────────────────────────────────────────────────
 
 export const CHAPTERS = ["sow", "tend", "full", "harvest"] as const;
 export type Chapter = (typeof CHAPTERS)[number];
 
+// Every word is read where it is drawn, so a getter or a function says it in the language that is active then.
 export const MOON_GARDEN_WORDS = {
-  chapterKicker: (n: number) =>
-    `Chapter ${["one", "two", "three", "four"][n] ?? n + 1}`,
+  chapterKicker: (n: number) => {
+    if (n === 0) return t({ message: "Chapter one", context: "moon garden, the chapter kicker above a chapter's name" });
+    if (n === 1) return t({ message: "Chapter two", context: "moon garden, the chapter kicker above a chapter's name" });
+    if (n === 2) return t({ message: "Chapter three", context: "moon garden, the chapter kicker above a chapter's name" });
+    if (n === 3) return t({ message: "Chapter four", context: "moon garden, the chapter kicker above a chapter's name" });
+    const next = n + 1;
+    return t({ message: `Chapter ${next}`, context: "moon garden, the chapter kicker above a chapter's name" });
+  },
   chapters: {
     sow: {
-      name: "We sow",
-      line: "The new moon. We choose what we will tend this moon and bring our work in as it starts.",
+      get name() { return t({ message: "We sow", context: "moon garden, chapter name" }); },
+      get line() { return t({ message: "The new moon. We choose what we will tend this moon and bring our work in as it starts.", context: "moon garden, what the first chapter is" }); },
     },
     tend: {
-      name: "We tend",
-      line: "Mondays we plant, Fridays we gather. Each piece of work grows in its role's bed.",
+      get name() { return t({ message: "We tend", context: "moon garden, chapter name" }); },
+      get line() { return t({ message: "Mondays we plant, Fridays we gather. Each piece of work grows in its role's bed.", context: "moon garden, what the second chapter is" }); },
     },
     full: {
-      name: "Full moon",
-      line: "A short pause halfway. We look at what is growing and what can rest.",
+      get name() { return t({ message: "Full moon", context: "moon garden, chapter name" }); },
+      get line() { return t({ message: "A short pause halfway. We look at what is growing and what can rest.", context: "moon garden, what the third chapter is" }); },
     },
     harvest: {
-      name: "We harvest",
-      line: "We tell this moon in our own words and send it to the circle.",
+      get name() { return t({ message: "We harvest", context: "moon garden, chapter name" }); },
+      get line() { return t({ message: "We tell this moon in our own words and send it to the circle.", context: "moon garden, what the fourth chapter is" }); },
     },
   } satisfies Record<Chapter, { name: string; line: string }>,
-  chaptersHeading: "The four chapters",
-  now: "Now",
-  dayOf: (day: number, of: number) => `Day ${day} of ${of}`,
-  closed: "This moon has closed",
-  notYet: "This moon has not begun",
+  get chaptersHeading() { return t({ message: "The four chapters", context: "moon garden, heading above the list of chapters" }); },
+  get now() { return t({ message: "Now", context: "moon garden, marks the chapter the moon is in" }); },
+  dayOf: (day: number, of: number) => t({ message: `Day ${day} of ${of}`, context: "moon garden, which day of the moon it is" }),
+  get closed() { return t({ message: "This moon has closed", context: "moon garden, the moon is over" }); },
+  get notYet() { return t({ message: "This moon has not begun", context: "moon garden, the moon has not started" }); },
   spiralLabel: (of: number) =>
-    `This moon as a golden spiral of ${of} days, the new moon at the centre`,
-  today: "Today",
-  newMoon: "New moon",
-  fullMoon: "Full moon",
-  harvest: "Harvest",
-  actGather: "Bring in this moon's work",
-  actWords: "Tell this moon in my own words",
-  bedLabel: (role: string) => `The ${role} bed`,
-  flowered: "flowered",
-  bud: "in bud",
-  sprout: "sprouting",
-  seed: "seed kept",
-  emptyBed: "Resting soil this moon",
-  lookAfter: "What I look after",
+    t({ message: `This moon as a golden spiral of ${of} days, the new moon at the centre`, context: "moon garden, spiral picture, read aloud" }),
+  get today() { return t({ message: "Today", context: "moon garden, spiral label for today" }); },
+  get newMoon() { return t({ message: "New moon", context: "moon garden, spiral label" }); },
+  get fullMoon() { return t({ message: "Full moon", context: "moon garden, spiral label" }); },
+  get harvest() { return t({ message: "Harvest", context: "moon garden, spiral label" }); },
+  get actGather() { return t({ message: "Bring in this moon's work", context: "moon garden, the next step before the harvest" }); },
+  get actWords() { return t({ message: "Tell this moon in my own words", context: "moon garden, the next step at the harvest" }); },
+  bedLabel: (role: string) => t({ message: `The ${role} bed`, context: "moon garden, a role's bed, read aloud" }),
+  get flowered() { return t({ message: "flowered", context: "moon garden, a plant that has flowered" }); },
+  get bud() { return t({ message: "in bud", context: "moon garden, a plant in bud" }); },
+  get sprout() { return t({ message: "sprouting", context: "moon garden, a plant that is sprouting" }); },
+  get seed() { return t({ message: "seed kept", context: "moon garden, a seed kept for later" }); },
+  get emptyBed() { return t({ message: "Resting soil this moon", context: "moon garden, a bed with nothing in it, read aloud" }); },
+  get lookAfter() { return t({ message: "What I look after", context: "moon garden, heading above a role's work" }); },
   growing: (n: number) =>
-    n === 1
-      ? "One piece of work growing here"
-      : `${n} pieces of work growing here`,
-  resting: "Resting soil this moon",
-  restingNote:
-    "Resting soil is part of the cycle. If part of a role is no longer yours to hold, we can say so at the harvest.",
+    t({ message: plural(n, { one: "One piece of work growing here", other: "# pieces of work growing here" }), context: "moon garden, how much work grows in a bed" }),
+  get resting() { return t({ message: "Resting soil this moon", context: "moon garden, a role with no work this moon" }); },
+  get restingNote() { return t({ message: "Resting soil is part of the cycle. If part of a role is no longer yours to hold, we can say so at the harvest.", context: "moon garden, note under a resting role" }); },
 } as const;
 
 // ── Days and chapters ────────────────────────────────────────────────────────
