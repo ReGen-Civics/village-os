@@ -84,7 +84,7 @@ describe("the Approvals section of Your work", () => {
     expect(section).toBeTruthy();
     expect(section.hidden).toBe(false);
     // On the desk (option A), the group's bar names the section and counts it, so the card does not say it twice.
-    expect(screen.getByRole("heading", { level: 2, name: /^Approvals/ })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: /^Approvals/ })).toBeTruthy();
     expect(screen.getByTestId("desk-count-approvals").textContent).toBe("1");
     expect(within(section).queryByTestId("approvals-count")).toBeNull();
     const line = await screen.findByText(/^Waiting for you:/);
@@ -124,5 +124,40 @@ describe("the Approvals section of Your work", () => {
     await waitFor(() => expect(calls.some((c) => c.startsWith("/api/approval-inbox"))).toBe(true));
     expect(calls.some((c) => c.startsWith("/api/agent-proposals/waiting"))).toBe(false);
     expect(screen.queryByText("Open the approval inbox")).toBeNull();
+  });
+});
+
+describe("the desk arrives calm (the lead, 8 Dec 2026)", () => {
+  beforeEach(() => {
+    // intake.moderate reads the outside queue, and the intro explains that queue, so it shows only to its readers.
+    keys.held = new Set(["org.seat", "intake.moderate"]);
+    window.location.hash = "";
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    window.location.hash = "";
+  });
+
+  it("puts Approvals first, starts every group folded, and folds the intro under How this works", async () => {
+    serve({ queue: [200, EMPTY], claims: [403, { error: "no" }], inbox: [200, { waiting: [CARD], decided: [] }] });
+    show();
+    await screen.findByTestId("desk-count-approvals");
+    const toggles = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-testid^="desk-toggle-"]'));
+    expect(toggles[0]!.dataset.testid).toBe("desk-toggle-approvals");
+    for (const t of toggles) expect(t.getAttribute("aria-expanded")).toBe("false");
+    const how = (await screen.findByTestId("review-how")) as HTMLDetailsElement;
+    expect(how.open).toBe(false);
+    expect(within(how).getByText("How this works")).toBeTruthy();
+  });
+
+  it("opens the group a link points at, and only that one", async () => {
+    window.location.hash = "#approvals";
+    serve({ queue: [200, EMPTY], claims: [403, { error: "no" }], inbox: [200, { waiting: [CARD], decided: [] }] });
+    show();
+    await waitFor(() => expect(screen.getByTestId("desk-toggle-approvals").getAttribute("aria-expanded")).toBe("true"));
+    for (const t of Array.from(document.querySelectorAll('[data-testid^="desk-toggle-"]'))) {
+      if (t.getAttribute("data-testid") !== "desk-toggle-approvals") expect(t.getAttribute("aria-expanded")).toBe("false");
+    }
   });
 });

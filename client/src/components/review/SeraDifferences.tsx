@@ -221,9 +221,12 @@ function SeraList({
   draftOpen,
   onRetry,
   onReload,
+  inDesk = false,
 }: {
   list: ListAnswer;
   pay: Door | null;
+  /** Drawn under the approvals desk's bar, which names it: its own headline is read, never shown twice (8 Dec 2026). */
+  inDesk?: boolean;
   /** The page's whole read, queue included, after a sync. */
   onReload?: () => Promise<void>;
   draftOpen: boolean;
@@ -670,7 +673,7 @@ function SeraList({
       <>
       {live}
       <section ref={root} id="sera-changes" aria-labelledby={`${ids}-h`} className="scroll-mt-24 flex flex-col gap-4">
-        <h2 id={`${ids}-h`} className="text-[22px] leading-tight font-bold text-foreground">{headline}</h2>
+        <h2 id={`${ids}-h`} className={inDesk ? "sr-only" : "text-[22px] leading-tight font-bold text-foreground"}>{headline}</h2>
         {troubleCards}
         {askedLine}
         <p className="text-[15px] leading-normal text-muted-foreground">
@@ -698,7 +701,7 @@ function SeraList({
       {live}
       <section ref={root} id="sera-changes" aria-labelledby={`${ids}-h`} className="scroll-mt-24 flex flex-col gap-4">
         <div className="flex items-baseline justify-between gap-6">
-          <h2 id={`${ids}-h`} className="text-[26px] leading-tight font-bold text-foreground">{headline}</h2>
+          <h2 id={`${ids}-h`} className={inDesk ? "sr-only" : "text-[26px] leading-tight font-bold text-foreground"}>{headline}</h2>
           {checked && <p className="shrink-0 text-sm text-muted-foreground">{checked.replace(/\.$/, "")}</p>}
         </div>
         {(facts || small) && (
@@ -732,7 +735,7 @@ function SeraList({
     {live}
     <section ref={root} id="sera-changes" aria-labelledby={`${ids}-h`} className="scroll-mt-24 flex flex-col gap-4">
       <div className="flex flex-col gap-3">
-        <h2 id={`${ids}-h`} className="text-[22px] leading-tight font-bold text-foreground">{headline}</h2>
+        <h2 id={`${ids}-h`} className={inDesk ? "sr-only" : "text-[22px] leading-tight font-bold text-foreground"}>{headline}</h2>
         {troubleCards}
         {askedLine}
         {facts && <p className="text-sm leading-normal text-muted-foreground">{factsLine}</p>}
@@ -764,8 +767,11 @@ export default function SeraDifferences({
   draftOpen,
   onRetry,
   onReload,
+  inDesk = false,
 }: {
   read: SeraRead;
+  /** Drawn under the approvals desk's bar: the list's own headline is not shown a second time. */
+  inDesk?: boolean;
   onReload?: () => Promise<void>;
   draftOpen: boolean;
   onRetry: () => Promise<void>;
@@ -786,5 +792,5 @@ export default function SeraDifferences({
       </section>
     );
   }
-  return <SeraList list={read.list} pay={read.count.paySetBy} draftOpen={draftOpen} onRetry={onRetry} onReload={onReload} />;
+  return <SeraList list={read.list} pay={read.count.paySetBy} draftOpen={draftOpen} onRetry={onRetry} onReload={onReload} inDesk={inDesk} />;
 }
