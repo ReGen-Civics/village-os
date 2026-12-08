@@ -99,6 +99,8 @@ export interface NewRoleOut {
 
 export interface ConsentOut {
   state: ConsentState;
+  /** The village's minimum of yeses when it sets one, else null or absent: today's rule (shared/proposalAskedRoles.ts). */
+  needs?: number | null;
   words: string;
   closesAt: string | null;
   closesOn: string | null;
@@ -219,6 +221,17 @@ export const postSharedComment = (token: string, text: string) => call<{ comment
 export const consentUrl = (applicationId: string) => `/api/governance/role-applications/${encodeURIComponent(applicationId)}/consent`;
 export const answerConsent = (applicationId: string, answer: ConsentAnswer, reason?: string) =>
   call<ConsentAnswerOut>(consentUrl(applicationId), "POST", answer === "object" ? { answer, reason } : { answer });
+
+/** One adviser's comment as the page reads it: the words, the day, and the advising roles of its author, never a name. */
+export interface AdviceOut {
+  text: string;
+  on: string;
+  roles: string[];
+}
+
+/** An adviser leaves advice on a role proposal (shared/proposalAskedRoles.ts). It never counts toward consent. */
+export const giveAdvice = (applicationId: string, text: string) =>
+  call<{ advice: AdviceOut[] }>(`/api/governance/role-applications/${encodeURIComponent(applicationId)}/advice`, "POST", { text });
 
 // ── What the pick step reads beside the proposal ────────────────────────────
 

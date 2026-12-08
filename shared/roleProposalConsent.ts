@@ -89,9 +89,12 @@ export interface AskIn {
  * one holder asked who consented no longer leaves the proposal "Waiting on
  * the circle" for 2 business days. The power still records the adoption.
  */
-export function consentState(asks: readonly AskIn[], now: Date): ConsentState {
+export function consentState(asks: readonly AskIn[], now: Date, minYes = 0): ConsentState {
   if (asks.length === 0) return "no-other-holders";
   if (asks.some((a) => a.answer === "object")) return "objected";
+  // A village's minimum of yeses (shared/proposalAskedRoles.ts, the lead, 7 Dec 2026): consented the moment that
+  // many have said yes with nobody objecting, and open until then. Silence never counts and no window closes it.
+  if (minYes > 0) return asks.filter((a) => a.answer === "consent").length >= minYes ? "consented" : "open";
   if (asks.every((a) => a.answer === "consent")) return "consented";
   const closesAt = Math.max(...asks.map((a) => a.closesAt.getTime()));
   if (now.getTime() < closesAt) return "open";
@@ -154,6 +157,8 @@ export function objectionTension(roleNames: readonly string[], reason: string): 
 
 export const CONSENT_WORDS = {
   open: (closesOnDay: string) => `The circle is asked to consent or object by ${civilDayWords(closesOnDay)}.`,
+  /** The open sentence under a village's minimum of yeses: no day, since no window closes it. */
+  openNeeds: (n: number) => `The circle is asked to consent or object. It is consented once ${n} say yes and nobody objects.`,
   objected: "A member of the circle objected, so the proposal goes to the circle's next meeting. It can still be adopted by a holder of the power to place people in roles.",
   consented: "Consented by the circle",
   lapsed: "The circle's 2 business days passed with no consent. It can still be adopted by a holder of the power to place people in roles.",
@@ -214,10 +219,10 @@ export function tallyWords(count: number, roles: readonly string[]): string {
 }
 
 /** The words for a state, with the window's last day where it is open. PURE. */
-export function consentStateWords(state: ConsentState, closesOnDay: string | null): string {
+export function consentStateWords(state: ConsentState, closesOnDay: string | null, minYes = 0): string {
   switch (state) {
     case "open":
-      return CONSENT_WORDS.open(closesOnDay ?? "");
+      return minYes > 0 ? CONSENT_WORDS.openNeeds(minYes) : CONSENT_WORDS.open(closesOnDay ?? "");
     case "objected":
       return CONSENT_WORDS.objected;
     case "consented":

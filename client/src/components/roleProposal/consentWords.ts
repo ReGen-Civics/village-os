@@ -42,6 +42,7 @@ export const CONSENT_MIRROR: WordMirror<typeof CONSENT_WORDS> = {
     const by = day(closesOnDay);
     return msg({ message: `The circle is asked to consent or object by ${by}.`, context: "circle consent: open" });
   },
+  openNeeds: (n) => msg({ message: `The circle is asked to consent or object. It is consented once ${n} say yes and nobody objects.`, context: "circle consent: openNeeds" }),
   objected: msg({ message: "A member of the circle objected, so the proposal goes to the circle's next meeting. It can still be adopted by a holder of the power to place people in roles.", context: "circle consent: objected" }),
   consented: msg({ message: "Consented by the circle", context: "circle consent: consented" }),
   lapsed: msg({ message: "The circle's 2 business days passed with no consent. It can still be adopted by a holder of the power to place people in roles.", context: "circle consent: lapsed" }),
@@ -120,10 +121,11 @@ export function useConsentHeadings(): ConsentHeadings {
  * The sentence for where the circle's answer stands, drawn here from the state and the window's last day (the
  * shared `consentStateWords`, which the server sends as `consent.words` in English).
  */
-export function stateLine(state: ConsentState, closesOnDay: string | null, words: ConsentWords): string {
+export function stateLine(state: ConsentState, closesOnDay: string | null, words: ConsentWords, needs?: number | null): string {
   switch (state) {
     case "open":
-      return words.open(closesOnDay ?? "");
+      // Under a village's minimum of yeses no window closes it, so the sentence names the yeses and no day.
+      return needs && needs > 0 ? words.openNeeds(needs) : words.open(closesOnDay ?? "");
     case "objected":
       return words.objected;
     case "consented":
