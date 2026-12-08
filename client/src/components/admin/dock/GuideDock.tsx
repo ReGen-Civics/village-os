@@ -417,7 +417,7 @@ export default function GuideDock({
    * under the name the village's connection gives her. Never "Claude": that is the model, said in the line beneath.
    */
   const villageGuide = guideLabelIn(status?.names?.anthropic || (status && status.provider !== "sera" ? status.guide : "") || UNNAMED_GUIDE.own, i18n);
-  const seraName = status?.names?.sera || "Sera";
+  const seraName = status?.names?.sera || "Sera"; // i18n-ok: the assistant's own name
   const names: Record<HelperProvider, string> = { anthropic: guideNameAtSentenceStart(villageGuide), sera: seraName };
   // The launch and organizing guides are the village's own; the helper is whoever was picked.
   const guide = guideNameAtSentenceStart(shown === "helper" && chosen === "sera" ? seraName : villageGuide);

@@ -18,7 +18,7 @@ import { useLingui } from "@lingui/react/macro";
 import { ArrowLeft, ChevronRight, LogOut, Search } from "lucide-react";
 import Layout from "@/components/Layout";
 import { useAuth } from "@/contexts/AuthContext";
-import { BTN_SECONDARY, CARD, EYEBROW, H1, HINT, LINK, TILE, WORLD } from "@/components/journey/look";
+import { BTN_PRIMARY, BTN_SECONDARY, CARD, EYEBROW, H1, HINT, LINK, TILE, WORLD } from "@/components/journey/look";
 import { Cell, Feather, Firefly, Held, Seed, SunLeaf } from "@/components/sacred/living";
 import AccountEmailsPanel from "@/components/AccountEmailsPanel";
 import TimeZoneField from "@/components/TimeZoneField";
@@ -27,7 +27,6 @@ import AlignedSection from "@/components/profile/AlignedSection";
 import PrivacyPanel from "@/components/profile/PrivacyPanel";
 import NotifyPrefsPanel from "@/components/NotifyPrefsPanel";
 import GuideChoiceCard from "@/components/guide/GuideChoiceCard";
-import YourAgentPanel from "@/components/YourAgentPanel";
 import { LanguagePicker } from "@/i18n/LanguagePicker";
 import { useGameConfig } from "@/lib/gameApi";
 import { MODE_CHANGED, applyMode, currentMode, type Mode } from "@/lib/colourMode";
@@ -170,9 +169,12 @@ export default function ProfileSettings() {
       body: (
         <>
           <GuideChoiceCard />
-          <div id="your-agent">
-            <YourAgentPanel person={user?.id} />
-          </div>
+          {/* Your agent lives in the Macaw Nest now (the lead, 8 Dec 2026): tokens, Connect Claude, your agent's yeses and acts. */}
+          <section id="your-agent" className={`${CARD} space-y-3`} data-testid="settings-nest-door">
+            <p className={EYEBROW}>{t({ message: "Your agents", context: "settings: eyebrow over the door to the Macaw Nest" })}</p>
+            <p className="text-base text-foreground">{t({ message: "Make a token, connect Claude, and see what your agents did, in the Macaw Nest.", context: "settings: what the Macaw Nest holds" })}</p>
+            <Link href="/nest" className={BTN_PRIMARY}>{t({ message: "Open the Macaw Nest", context: "settings: the door to the Macaw Nest" })}</Link>
+          </section>
         </>
       ),
     },

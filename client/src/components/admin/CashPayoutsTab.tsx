@@ -35,6 +35,8 @@ import {
   type CashQueueEntry,
 } from "@shared/cashOwed";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg, plural } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
 import { CASH_ADMIN, type CashDeskLook } from "@/components/treasury/deskLooks";
 
 /** The moon-review Invoices view (decision 16), its own chunk. It draws a refusal's sentence when the module is off. */
@@ -71,10 +73,12 @@ function groupByMember(rows: CashQueueEntry[]): Group[] {
   return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-const SIGN_IN_WORDS = "Sign in to read the cash the village owes.";
+const SIGN_IN_WORDS = msg({ message: "Sign in to read the cash the village owes.", context: "cash desk, shown when signed out" });
 /** What did not happen, once the sign-in ran out mid-page. */
-const sessionEndedWords = (what: string) => `Your sign-in has run out, so ${what}.`;
-const NO_KEY_WORDS = "Paying cash out needs the treasurer's key, and this account does not hold it.";
+const sessionEndedWords = (what: "transfer" | "export") => what === "transfer"
+  ? i18n._(msg({ message: "Your sign-in has run out, so the transfer was not recorded.", context: "cash desk, error after the sign-in ran out while recording a transfer" }))
+  : i18n._(msg({ message: "Your sign-in has run out, so the export did not download.", context: "cash desk, error after the sign-in ran out while exporting" }));
+const NO_KEY_WORDS = msg({ message: "Paying cash out needs the treasurer's key, and this account does not hold it.", context: "cash desk, shown when the account lacks the treasurer's key" });
 
 /** Back to this very page after signing in, inside the admin panel or out of it. */
 const signInHref = () => `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
@@ -82,7 +86,7 @@ const signInHref = () => `/login?next=${encodeURIComponent(window.location.pathn
 /** A 403 from the key: its sentence when it carries one, never its code. */
 const keyWords = (body: { message?: unknown } | null | undefined) => {
   const text = typeof body?.message === "string" ? body.message.trim() : "";
-  return text || NO_KEY_WORDS;
+  return text || i18n._(NO_KEY_WORDS);
 };
 
 type Refused = { kind: "signed-out" } | { kind: "no-key"; text: string } | { kind: "failed"; text: string };
@@ -158,13 +162,13 @@ export default function CashPayoutsTab({ password, asPage = false, withPayBoard 
       if (res.status === 401) return shut({ kind: "signed-out" });
       if (res.status === 403) return shut({ kind: "no-key", text: keyWords(body) });
       if (!res.ok) {
-        shut({ kind: "failed", text: refusal(body, "Only a holder of the treasurer's key can read the cash the village owes.") });
+        shut({ kind: "failed", text: refusal(body, t({ message: "Only a holder of the treasurer's key can read the cash the village owes.", context: "cash desk, shown when the list was refused" })) });
         return;
       }
       setRefused(null);
       setData({ unpaid: body.unpaid ?? [], paid: body.paid ?? [] });
     } catch {
-      setRefused({ kind: "failed", text: "The list did not load. Try again in a moment." });
+      setRefused({ kind: "failed", text: t({ message: "The list did not load. Try again in a moment.", context: "cash desk, shown when the list did not load" }) });
     }
   }, [password]);
   useEffect(() => { void load(); }, [load]);
@@ -195,7 +199,7 @@ export default function CashPayoutsTab({ password, asPage = false, withPayBoard 
    * form as it was typed and asks for a sign-in; a key taken away while the
    * page was open closes the list, because nothing on it can be done now.
    */
-  const refusedWrite = (status: number, body: unknown, what: string): boolean => {
+  const refusedWrite = (status: number, body: unknown, what: "transfer" | "export"): boolean => {
     if (status === 401) {
       setError(sessionEndedWords(what));
       setSessionEnded(true);
@@ -234,16 +238,17 @@ export default function CashPayoutsTab({ password, asPage = false, withPayBoard 
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         setConfirming(false);
-        if (refusedWrite(res.status, body, "the transfer was not recorded")) return;
-        setError(refusal(body, "The transfer was not recorded."));
+        if (refusedWrite(res.status, body, "transfer")) return;
+        setError(refusal(body, t({ message: "The transfer was not recorded.", context: "cash desk, error when recording a transfer was refused" })));
         if (res.status === 409) await load();
         return;
       }
-      setNotice(`Recorded. ${body.paid} ${body.paid === 1 ? "line is" : "lines are"} paid, and ${g.name} has been told.`);
+      const who = g.name;
+      setNotice(t({ message: plural(body.paid, { one: `Recorded. # line is paid, and ${who} has been told.`, other: `Recorded. # lines are paid, and ${who} has been told.` }), context: "cash desk, notice after a transfer was recorded" }));
       cancelTransfer();
       await load();
     } catch {
-      setError("The transfer was not recorded. Try again in a moment.");
+      setError(t({ message: "The transfer was not recorded. Try again in a moment.", context: "cash desk, error when recording a transfer failed to reach the server" }));
     } finally {
       setBusy(false);
     }
@@ -256,8 +261,8 @@ export default function CashPayoutsTab({ password, asPage = false, withPayBoard 
       const res = await fetch(`${API_BASE}/cash-owed/export.csv`, { headers: authHeaders(password) });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        if (refusedWrite(res.status, body, "the export did not download")) return;
-        setError(refusal(body, "The export did not download."));
+        if (refusedWrite(res.status, body, "export")) return;
+        setError(refusal(body, t({ message: "The export did not download.", context: "cash desk, error when the export was refused" })));
         return;
       }
       const url = URL.createObjectURL(await res.blob());
@@ -267,7 +272,7 @@ export default function CashPayoutsTab({ password, asPage = false, withPayBoard 
       a.click();
       URL.revokeObjectURL(url);
     } catch {
-      setError("The export did not download.");
+      setError(t({ message: "The export did not download.", context: "cash desk, error when the export failed to reach the server" }));
     }
   };
 
@@ -278,7 +283,7 @@ export default function CashPayoutsTab({ password, asPage = false, withPayBoard 
         {withHeading && <Heading className="text-xl font-semibold text-foreground"><Trans context="CashPayoutsTab, Heading">Cash to pay out</Trans></Heading>}
         {refused.kind === "signed-out" ? (
           <>
-            <p className="mt-2 text-sm text-muted-foreground">{SIGN_IN_WORDS}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{i18n._(SIGN_IN_WORDS)}</p>
             <a href={signInHref()} className={`${link} text-sm`}><Trans context="CashPayoutsTab, a">Sign in</Trans></a>
           </>
         ) : (
@@ -328,7 +333,7 @@ export default function CashPayoutsTab({ password, asPage = false, withPayBoard 
 
       <section aria-label={t({ message: "Totals", context: "CashPayoutsTab, aria-label" })} className={look.totals}>
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          {view === "unpaid" ? "Still to pay" : "Paid"}
+          {view === "unpaid" ? t({ message: "Still to pay", context: "cash desk, totals heading on the to-pay tab" }) : t({ message: "Paid", context: "cash desk, totals heading on the paid tab" })}
         </p>
         <ul className="mt-1 flex flex-wrap gap-x-6 gap-y-1">
           {cashTotalsByCurrency(shown).map((t) => (
@@ -351,32 +356,32 @@ export default function CashPayoutsTab({ password, asPage = false, withPayBoard 
               onClick={() => { setView(v); cancelTransfer(); }}
               className={`${look.tab} ${view === v ? look.tabOn : look.tabOff}`}
             >
-              {v === "unpaid" ? `To pay (${data.unpaid.length})` : "Paid"}
+              {v === "unpaid" ? t({ message: `To pay (${data.unpaid.length})`, context: "cash desk, tab label with how many lines wait" }) : t({ message: "Paid", context: "cash desk, tab label for the paid lines" })}
             </button>
           ))}
         </div>
         {view === "unpaid" && (
           <label className="text-xs font-medium text-muted-foreground">
-            Claimed
+            <Trans context="cash desk, label of the claimed filter">Claimed</Trans>
             <select
               value={claimFilter}
               onChange={(e) => setClaimFilter(e.target.value as ClaimFilter)}
               className={look.field}
             >
-              <option value="all">All lines</option>
-              <option value="claimed">Claimed by the member</option>
-              <option value="unclaimed">Not claimed yet</option>
+              <option value="all">{t({ message: "All lines", context: "cash desk, claimed filter option" })}</option>
+              <option value="claimed">{t({ message: "Claimed by the member", context: "cash desk, claimed filter option" })}</option>
+              <option value="unclaimed">{t({ message: "Not claimed yet", context: "cash desk, claimed filter option" })}</option>
             </select>
           </label>
         )}
         <label className="text-xs font-medium text-muted-foreground">
-          Currency
+          <Trans context="cash desk, label of the currency filter">Currency</Trans>
           <select
             value={currency}
             onChange={(e) => setCurrency(e.target.value)}
             className={look.field}
           >
-            <option value="all">Every currency</option>
+            <option value="all">{t({ message: "Every currency", context: "cash desk, currency filter option" })}</option>
             {currencies.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </label>
@@ -392,19 +397,21 @@ export default function CashPayoutsTab({ password, asPage = false, withPayBoard 
 
       {groups.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          {view === "unpaid" ? "Nothing here is waiting to be paid." : "No payments recorded yet."}
+          {view === "unpaid" ? t({ message: "Nothing here is waiting to be paid.", context: "cash desk, empty to-pay list" }) : t({ message: "No payments recorded yet.", context: "cash desk, empty paid list" })}
         </p>
       ) : (
         <ul className="space-y-4">
           {groups.map((g) => {
             const paying = payingFor === g.userId;
             const chosen = pickedRows(g);
+            const chosenTotals = totalsText(chosen);
+            const payee = g.name;
             return (
               <li key={g.userId} className={look.group}>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <Name className="font-semibold text-foreground">{g.name}</Name>
                   <p className="text-sm font-semibold text-foreground">
-                    {view === "unpaid" ? "Owed " : "Paid "}{totalsText(g.rows)}
+                    {view === "unpaid" ? t({ message: "Owed ", context: "cash desk, before a member's total on the to-pay tab" }) : t({ message: "Paid ", context: "cash desk, before a member's total on the paid tab" })}{totalsText(g.rows)}
                   </p>
                 </div>
                 <ul className="mt-3 divide-y divide-border">
@@ -413,7 +420,7 @@ export default function CashPayoutsTab({ password, asPage = false, withPayBoard 
                       {paying && (
                         <input
                           type="checkbox"
-                          aria-label={`Include ${r.workTitle}`}
+                          aria-label={t({ message: `Include ${r.workTitle}`, context: "cash desk, aria-label of a line's checkbox" })}
                           checked={picked.has(r.id)}
                           onChange={() => toggle(r.id)}
                           className={look.tick}
@@ -424,10 +431,10 @@ export default function CashPayoutsTab({ password, asPage = false, withPayBoard 
                           {CASH_WORK_WORDS[r.workKind]}: {r.workTitle}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          <Trans context="CashPayoutsTab, p">Owed {day(r.owedAt)}
+                          <Trans context="CashPayoutsTab, p">Owed {day(r.owedAt)}</Trans>
                           {view === "unpaid"
-                            ? r.state === "claimed" ? `. Claimed ${day(r.claimedAt)}` : ". Not claimed yet"
-                            : `. Recorded paid ${day(r.paidAt)}${r.paidByName ? ` by ${r.paidByName}` : ""}`}</Trans>
+                            ? r.state === "claimed" ? <Trans context="cash desk, a line's dates, after Owed">. Claimed {day(r.claimedAt)}</Trans> : <Trans context="cash desk, a line's dates, after Owed">. Not claimed yet</Trans>
+                            : r.paidByName ? <Trans context="cash desk, a line's dates, after Owed, with who recorded it">. Recorded paid {day(r.paidAt)} by {r.paidByName}</Trans> : <Trans context="cash desk, a line's dates, after Owed">. Recorded paid {day(r.paidAt)}</Trans>}
                         </p>
                         {view === "paid" && r.paidNote && <p className="text-xs text-muted-foreground">{r.paidNote}</p>}
                       </div>
@@ -458,7 +465,7 @@ export default function CashPayoutsTab({ password, asPage = false, withPayBoard 
                     </div>
                     <div className="flex flex-wrap gap-3">
                       <label className="text-xs font-medium text-muted-foreground">
-                        Day the transfer went out
+                        <Trans context="cash desk, label of the transfer date box">Day the transfer went out</Trans>
                         <input
                           type="date"
                           value={transferDate}
@@ -468,7 +475,7 @@ export default function CashPayoutsTab({ password, asPage = false, withPayBoard 
                         />
                       </label>
                       <label className="min-w-[14rem] flex-1 text-xs font-medium text-muted-foreground">
-                        Bank reference or note
+                        <Trans context="cash desk, label of the bank reference box">Bank reference or note</Trans>
                         <input
                           value={reference}
                           maxLength={CASH_REFERENCE_MAX}
@@ -481,9 +488,10 @@ export default function CashPayoutsTab({ password, asPage = false, withPayBoard 
                     {confirming ? (
                       <div className="space-y-2">
                         <p className="text-sm text-foreground">
-                          <Trans context="CashPayoutsTab, p">Record {chosen.length} {chosen.length === 1 ? "line" : "lines"}, {totalsText(chosen)}, paid to {g.name} by
-                          bank transfer on {transferDate}? This cannot be undone.
-                        </Trans></p>
+                          {t({ message: plural(chosen.length, {
+                            one: `Record # line, ${chosenTotals}, paid to ${payee} by bank transfer on ${transferDate}? This cannot be undone.`,
+                            other: `Record # lines, ${chosenTotals}, paid to ${payee} by bank transfer on ${transferDate}? This cannot be undone.`,
+                          }), context: "cash desk, confirm recording a transfer" })}</p>
                         <div className="flex gap-2">
                           <button
                             type="button"

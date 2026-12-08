@@ -108,4 +108,28 @@ describe("Your list", () => {
     await waitFor(() => expect(gameFetch.mock.calls.some(([u, i]) => String(u).endsWith("/done") && i?.method === "POST")).toBe(true));
     expect(document.querySelector("[data-undo-bar]")).toBeNull();
   });
+  it("shows an offer apart from the list, with where it came from, and Accept is the only way onto the list", async () => {
+    const offer = { ...task("o"), title: "Chase the drilling quote", offered: true, origin: { line: "From Monday's call (7 Dec 2026), serves: Wells drilled", quote: "Someone will chase the quote", date: "2026-12-07", kind: "call", roleId: "r-water", goal: "Wells drilled" } };
+    gameFetch.mockImplementation((url: string, init?: RequestInit) => {
+      if (init?.method === "POST" && url.endsWith("/accept")) return answer({ task: { ...offer, offered: false, version: 2 } });
+      return answer({ ...onList, offers: [offer] });
+    });
+    render(<YourListCard />);
+    expect(await screen.findByText("Offered to you (1)")).toBeTruthy();
+    expect(screen.getByText("From Monday's call (7 Dec 2026), serves: Wells drilled")).toBeTruthy();
+    expect(screen.getByText(/Someone will chase the quote/)).toBeTruthy();
+    expect(screen.getByText("Not mine")).toBeTruthy();
+    expect(screen.getByText("Ask me later")).toBeTruthy();
+    await userEvent.click(screen.getByText("Accept"));
+    await waitFor(() => expect(gameFetch.mock.calls.some(([u, i]) => String(u).endsWith("/o/accept") && i?.method === "POST")).toBe(true));
+    const sent = gameFetch.mock.calls.find(([u, i]) => String(u).endsWith("/accept") && i?.method === "POST");
+    expect(JSON.parse(String(sent![1].body))).toEqual({ version: 1 });
+  });
+
+  it("draws no offers section when nothing is offered", async () => {
+    gameFetch.mockImplementation(() => answer(onList));
+    render(<YourListCard />);
+    await screen.findByText("Your list");
+    expect(screen.queryByText(/Offered to you/)).toBeNull();
+  });
 });

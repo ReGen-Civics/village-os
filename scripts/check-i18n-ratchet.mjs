@@ -3,10 +3,10 @@
  * Hardcoded English ratchet (internal spec i18n, US6.1; §8 R13, R14).
  *
  * Every user-facing string goes through Lingui (`<Trans>`, `t`, `msg`) so it
- * can be translated. This counts, per file, the English that does not, and
- * fails when any file's count rises above its committed baseline. Old strings
- * never block anyone; only NEW untranslated English does. The extraction PRs
- * bring files down, and `--update-baseline` only ever lowers.
+ * can be translated and edited in place. This finds the English that does not
+ * and FAILS ON ANY HIT. The baseline that once absorbed the old strings is gone
+ * (7 Dec 2026: the extraction lanes took the count to zero), so a new
+ * hard-coded string fails CI with nothing to absorb it.
  *
  * WHAT COUNTS, one per sentence:
  *   jsx-text        JSX text with a letter in it, once per element (a sentence
@@ -17,6 +17,11 @@
  *   plural-hack     `n === 1 ? "" : "s"`: English-only plurals
  *   module-scope-t  `t` at module scope, evaluated once at import, so it never
  *                   switches language (use `msg` and render with i18n._)
+ *   macro-literal   a word inside a Lingui macro that the macro cannot translate: a string literal in a
+ *                   `{cond ? "off" : "on"}` child of <Trans>, or in a ternary inside a macro template. The sentence
+ *                   is translated around it and the word stays English: give each branch its own message.
+ *   child-literal   a lower-case or short word rendered as a JSX child through a ternary or `||`
+ *                   (`{ok ? "set" : "not set"}`), which the capital-letter rule of `constant` never reads.
  *   constant        a sentence or label held as a string literal anywhere else:
  *                   an object property (`label: "About"`), an array element, a
  *                   ternary or `||` branch, a `return`, an argument to `setError`
@@ -42,8 +47,6 @@
  *     messages.
  *
  *   node scripts/check-i18n-ratchet.mjs                          # check
- *   node scripts/check-i18n-ratchet.mjs --update-baseline        # lower only
- *   node scripts/check-i18n-ratchet.mjs --update-baseline --force
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -55,8 +58,6 @@ const arg = (name) => {
   return i !== -1 ? process.argv[i + 1] : undefined;
 };
 const ROOT = path.resolve(arg("--root") ?? path.join(path.dirname(fileURLToPath(import.meta.url)), ".."));
-const BASELINE_PATH = path.join(ROOT, "scripts", "i18n-ratchet-baseline.json");
-const CONSTANTS_BASELINE_PATH = path.join(ROOT, "scripts", "i18n-constants-baseline.json");
 const SCAN = ["client/src"];
 
 const LINGUI_MODULES = new Set(["@lingui/react/macro", "@lingui/core/macro", "@lingui/macro", "@lingui/react"]);
@@ -245,6 +246,56 @@ export function copyHits(text, fileName) {
     ts.forEachChild(node, constants);
   };
   constants(sf);
+
+  // ---- English a macro cannot see: a literal that is a CHILD of the page, in a ternary or `||` ----
+  // `{on ? "off" : "on"}` inside a <Trans>, or on its own as a JSX child. Inside a macro the literal is not part of the
+  // message, so the sentence is translated around it and the word stays English; outside one the capital-letter rule of
+  // `constant` never reads it ("off", "not set", "a member"). Counted per literal, once.
+  const WORDS = /^[A-Za-z][A-Za-z ,.'’!?:;()&-]*$/;
+  const isWordsLiteral = (text) => {
+    const t = text.replace(/\s+/g, " ").trim();
+    return t.length >= 2 && WORDS.test(t) && /[a-z]{2}/.test(t) && !/^[a-z]+(-[a-z0-9]+)+$/.test(t);
+  };
+  const jsxChildOf = (n) => {
+    let q = n.parent;
+    while (q && (ts.isConditionalExpression(q) || ts.isParenthesizedExpression(q) || ts.isNonNullExpression(q) || (ts.isBinaryExpression(q) && [ts.SyntaxKind.BarBarToken, ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.QuestionQuestionToken].includes(q.operatorToken.kind)))) q = q.parent;
+    // a condition is not rendered: only the branches and the right-hand side are
+    if (q && ts.isJsxExpression(q) && q.parent && (ts.isJsxElement(q.parent) || ts.isJsxFragment(q.parent))) return q;
+    return null;
+  };
+  const underMacroElement = (n) => {
+    for (let p = n.parent; p; p = p.parent) if ((ts.isJsxElement(p) && isLinguiName(p.openingElement.tagName)) || (ts.isJsxSelfClosingElement(p) && isLinguiName(p.tagName))) return true;
+    return false;
+  };
+  const underMacroCall = (n) => {
+    for (let p = n.parent; p; p = p.parent) {
+      if (ts.isTaggedTemplateExpression(p) && ((ts.isIdentifier(p.tag) && (lingui.has(p.tag.text) || ["t", "msg", "defineMessage"].includes(p.tag.text))) || (ts.isPropertyAccessExpression(p.tag) && p.tag.name.text === "t"))) return true;
+      if (ts.isCallExpression(p) && ts.isIdentifier(p.expression) && ["t", "msg", "plural", "select", "defineMessage"].includes(p.expression.text)) return true;
+      if (ts.isCallExpression(p) && ts.isPropertyAccessExpression(p.expression) && ["_", "t"].includes(p.expression.name.text) && /i18n/i.test(p.expression.expression.getText(sf))) return true;
+    }
+    return false;
+  };
+  const inTemplateSpanBranch = (n) => {
+    // `t`...${ok ? "a" : "b"}...`` : a branch literal inside a template span of a macro tag
+    let q = n.parent;
+    while (q && (ts.isConditionalExpression(q) || ts.isParenthesizedExpression(q) || (ts.isBinaryExpression(q) && q.operatorToken.kind === ts.SyntaxKind.BarBarToken))) q = q.parent;
+    return !!q && ts.isTemplateSpan(q);
+  };
+  const macroLiterals = (node) => {
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+      if (isWordsLiteral(node.text)) {
+        const child = jsxChildOf(node);
+        const inside = underMacroElement(node);
+        const rendered = child && !(ts.isConditionalExpression(node.parent) && node.parent.condition === node) && !(inside && node.parent === child);
+        if (rendered && inside) hit(node, "macro-literal", node.text);
+        else if (rendered && !underMacroCall(node) && !inside && !hitAlready.has(node)) hit(node, "child-literal", node.text);
+        else if (!child && inTemplateSpanBranch(node) && underMacroCall(node)) hit(node, "macro-literal", node.text);
+      }
+    }
+    ts.forEachChild(node, macroLiterals);
+  };
+  const hitAlready = new Set();
+  macroLiterals(sf);
   return hits;
 }
 
@@ -279,60 +330,16 @@ export function measure(root = ROOT) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { details } = measure();
-  // Two baselines, one per plane: the sentences in markup and calls, and the constants. They are
-  // separate files so the constants' count is born as a NEW file and never raises the old one
-  // (scripts/check-ratchet-baselines.mjs: a baseline only falls).
-  const planes = [
-    { name: "copy", path: BASELINE_PATH, keep: (h) => h.kind !== "constant" },
-    { name: "constants", path: CONSTANTS_BASELINE_PATH, keep: (h) => h.kind === "constant" },
-  ].map((pl) => {
-    const counts = {};
-    const hits = {};
-    for (const [f, hs] of Object.entries(details)) {
-      const mine = hs.filter(pl.keep);
-      if (mine.length) {
-        counts[f] = mine.length;
-        hits[f] = mine;
-      }
-    }
-    const baseline = fs.existsSync(pl.path) ? JSON.parse(fs.readFileSync(pl.path, "utf8")) : {};
-    const total = Object.values(counts).reduce((a, c) => a + c, 0);
-    const rises = Object.keys(counts).filter((f) => counts[f] > (baseline[f] ?? 0)).sort();
-    return { ...pl, counts, hits, baseline, total, rises };
-  });
-
-  if (process.argv.includes("--update-baseline")) {
-    const rose = planes.filter((pl) => pl.rises.length);
-    if (rose.length && !process.argv.includes("--force")) {
-      console.error("::error::--update-baseline only lowers. These files rose; wrap the new strings in Lingui, or rerun with --force if a raise is deliberate:");
-      for (const pl of rose) for (const f of pl.rises) console.error(`  ${f}: ${pl.baseline[f] ?? 0} -> ${pl.counts[f]}  (${pl.name})`);
-      process.exit(1);
-    }
-    for (const pl of planes) {
-      const sorted = Object.fromEntries(Object.keys(pl.counts).sort().map((k) => [k, pl.counts[k]]));
-      // An empty plane with no file on disk stays absent, so the last PR can delete the constants baseline.
-      if (Object.keys(sorted).length || fs.existsSync(pl.path)) fs.writeFileSync(pl.path, JSON.stringify(sorted, null, 2) + "\n");
-      console.log(`i18n ratchet ${pl.name} baseline written: ${Object.keys(sorted).length} file(s), ${pl.total} untranslated string(s).`);
-    }
-    process.exit(0);
-  }
-
-  const rose = planes.filter((pl) => pl.rises.length);
-  if (rose.length) {
-    const files = new Set(rose.flatMap((pl) => pl.rises));
-    console.error(`::error::New hardcoded English in ${files.size} file(s). Wrap it with <Trans>, t or msg from @lingui/react/macro (spec i18n US6.1):`);
-    for (const pl of rose) {
-      for (const f of pl.rises) {
-        console.error(`  ${f}: ${pl.baseline[f] ?? 0} -> ${pl.counts[f]}  (${pl.name})`);
-        for (const h of pl.hits[f]) console.error(`    ${f}:${h.line}  ${h.kind}  ${h.text}`);
-      }
-    }
+  // NO BASELINE (the lead, 7 Dec 2026, on Rye's "we shouldn't have any of these"): every hit fails. There is no number
+  // to raise and no file to edit; the only ways past it are to put the words through Lingui or to say, on the line,
+  // why they are not words (`i18n-ok: <reason>`).
+  const { counts, details } = measure();
+  const files = Object.keys(counts).sort();
+  if (files.length) {
+    const total = files.reduce((a, f) => a + counts[f], 0);
+    console.error(`::error::${total} hardcoded English string(s) in ${files.length} file(s). Wrap each with <Trans>, t or msg from @lingui/react/macro (spec i18n US6.1), or add \`i18n-ok: <reason>\` on the line when it is data and not words:`);
+    for (const f of files) for (const h of details[f]) console.error(`  ${f}:${h.line}  ${h.kind}  ${h.text}`);
     process.exit(1);
   }
-  const total = planes.reduce((a, pl) => a + pl.total, 0);
-  const fileCount = new Set(planes.flatMap((pl) => Object.keys(pl.counts))).size;
-  const falls = planes.flatMap((pl) => Object.keys(pl.baseline).filter((f) => (pl.counts[f] ?? 0) < pl.baseline[f]));
-  console.log(`i18n ratchet passed. ${total} untranslated string(s) in ${fileCount} file(s), none above baseline (${planes.map((pl) => `${pl.name} ${pl.total}`).join(", ")}).`);
-  if (falls.length) console.log(`  ${falls.length} file(s) fell below their baseline; lower it with --update-baseline.`);
+  console.log("i18n ratchet passed. No hardcoded English in client/src: every sentence goes through Lingui or carries an i18n-ok reason.");
 }

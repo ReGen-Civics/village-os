@@ -7,7 +7,8 @@
  * all of them. A profile change (a quest turned in, an agreement aligned)
  * clears it, which is exactly when the step moves. A visitor has no account
  * to read, so their path is worked out here by the same conductor
- * (shared/yourPath.ts) from nothing but the clock.
+ * (shared/yourPath.ts) from the clock, and from their confirmed applications
+ * once their address is proved (their visitor profile).
  *
  * This file imports the conductor, so it belongs to the lazy chunks that draw
  * the path and never to the app shell.
@@ -16,7 +17,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchGameMe, type GameMe } from "@/lib/gameApi";
 import { onProfileRefresh } from "@/lib/profileRefresh";
-import { civilDay, visitorFacts, yourPathAll, type PathAnswer, type PathMilestone } from "@shared/yourPath";
+import { civilDay, visitorFacts, yourPathAll, VISITOR_APPLICATIONS_PATH, type PathAnswer, type PathMilestone, type ProposalFacts } from "@shared/yourPath";
 
 export interface PathView extends PathAnswer {
   today: string;
@@ -32,6 +33,7 @@ let cache: { at: number; path: PathView | null } | null = null;
 /** For tests, and for a page that knows the path just moved. */
 export function clearPathCache(): void {
   cache = null;
+  visitorCache = null;
 }
 
 /** Hand the cache a payload a page already fetched, so the strip does not ask again. */
@@ -39,9 +41,30 @@ export function rememberPath(me: Pick<GameMe, "path"> | null | undefined): void 
   if (me?.path) cache = { at: Date.now(), path: { ...me.path, visitor: false } };
 }
 
-export function visitorPath(now: Date = new Date()): PathView {
-  const all = yourPathAll(visitorFacts(now, "UTC"));
+export function visitorPath(now: Date = new Date(), proposals: ProposalFacts[] = []): PathView {
+  const all = yourPathAll(visitorFacts(now, "UTC", null, proposals));
   return { ...all[0], today: civilDay(now, "UTC"), also: all.slice(1), dates: {}, visitor: true };
+}
+
+/**
+ * A visitor's confirmed applications, as the path reads them (the lead's Q3, 7 Dec 2026). Only a visitor whose address
+ * is proved has a profile to read; anybody else is answered 401 and has none. Each is followed on the visitor's own
+ * list, so its page is that list.
+ */
+export function visitorProposals(profile: { applications?: Array<{ id?: unknown; status?: unknown }> } | null | undefined): ProposalFacts[] {
+  return (profile?.applications ?? [])
+    .filter((a) => a && typeof a.id === "string" && a.status === "confirmed")
+    .map((a) => ({ ref: String(a.id), statusHref: VISITOR_APPLICATIONS_PATH, status: "confirmed" as const, step: null, by: null, withRole: null, termsToAnswer: false, invite: null, ownAccountAtAdoption: false, nextSeason: null }));
+}
+
+let visitorCache: { at: number; proposals: ProposalFacts[] } | null = null;
+
+async function readVisitorProposals(): Promise<ProposalFacts[]> {
+  if (visitorCache && Date.now() - visitorCache.at < TTL_MS) return visitorCache.proposals;
+  const res = await fetch("/api/visitor/me", { credentials: "same-origin" });
+  const proposals = res.ok ? visitorProposals(((await res.json().catch(() => null)) as { profile?: any } | null)?.profile) : [];
+  visitorCache = { at: Date.now(), proposals };
+  return proposals;
 }
 
 /** The reader's path, or null while it is not known yet (and for a member on a server older than the path). */
@@ -64,8 +87,17 @@ export function usePathState(): { path: PathView | null; known: boolean } {
   useEffect(() => {
     if (loading) return;
     if (!user) {
+      // The clock's answer at once, then the visitor's own confirmed applications when their address is proved.
       setPath(visitorPath());
-      return;
+      let here = true;
+      void readVisitorProposals()
+        .then((proposals) => {
+          if (here && proposals.length) setPath(visitorPath(new Date(), proposals));
+        })
+        .catch(() => undefined);
+      return () => {
+        here = false;
+      };
     }
     let live = true;
     const load = (force: boolean) => {

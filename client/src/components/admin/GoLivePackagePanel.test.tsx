@@ -14,6 +14,7 @@
  * click is stubbed too: jsdom cannot navigate to a blob: URL and would log a
  * "not implemented" error that reads like a test failure.
  */
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -26,6 +27,10 @@ import {
   needWord,
   renderGoLivePackage,
 } from "./goLivePlan";
+
+i18n.loadAndActivate({ locale: "en", messages: {} });
+/** A message the plan holds, in English here. */
+const w = (d: MessageDescriptor) => i18n._(d);
 
 /** Every Blob handed to URL.createObjectURL during one test. */
 let captured: Blob[] = [];
@@ -60,27 +65,27 @@ describe("the Go live panel", () => {
   it("draws every step the plan holds, in order", () => {
     render(<GoLivePackagePanel />);
     for (const s of GO_LIVE_STEPS) {
-      expect(screen.getByText(new RegExp("^" + s.n + "\\. " + escape(s.title)))).toBeTruthy();
+      expect(screen.getByText(new RegExp("^" + s.n + "\\. " + escape(w(s.title))))).toBeTruthy();
     }
   });
 
   it("draws every prerequisite with what it costs", () => {
     render(<GoLivePackagePanel />);
     for (const p of GO_LIVE_PREREQS) {
-      const heading = screen.getByText(p.name);
+      const heading = screen.getByText(w(p.name));
       const row = heading.closest("li");
       expect(row, `no row for ${p.id}`).toBeTruthy();
       expect(within(row as HTMLElement).getByText(/Cost:/)).toBeTruthy();
-      expect((row as HTMLElement).textContent).toContain(p.cost);
+      expect((row as HTMLElement).textContent).toContain(w(p.cost));
       expect((row as HTMLElement).textContent).toContain(needWord(p.need));
-      if (p.when) expect((row as HTMLElement).textContent).toContain(p.when);
+      if (p.when) expect((row as HTMLElement).textContent).toContain(w(p.when));
     }
   });
 
   it("says which prerequisites are unverified, in the founder's own view", () => {
     render(<GoLivePackagePanel />);
     for (const p of GO_LIVE_PREREQS.filter((e) => e.certainty === "unverified")) {
-      const row = screen.getByText(p.name).closest("li") as HTMLElement;
+      const row = screen.getByText(w(p.name)).closest("li") as HTMLElement;
       expect(row.textContent).toContain("Unverified.");
     }
   });

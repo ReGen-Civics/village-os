@@ -59,7 +59,7 @@ export default function FilterChips({
           onChange={(e) => onChange({ ...filters, circle: e.target.value || null })}
           className={`min-h-11 text-xs border rounded-full px-3 py-1 bg-background max-w-40 ${filters.circle ? "border-notice text-notice font-medium" : "border-border text-foreground"}`}
         >
-          <option value="">Any circle</option>
+          <option value=""><Trans context="FilterChips, circle select option">Any circle</Trans></option>
           {circles.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -70,7 +70,7 @@ export default function FilterChips({
       {filters.person && (
         <Chip
           on
-          label={`Held by ${personName ?? "one person"} ×`}
+          label={personName ? t({ message: `Held by ${personName} ×`, context: "filter chip, shows who the roles are held by" }) : t({ message: "Held by one person ×", context: "filter chip, shows the roles held by one person" })}
           onToggle={() => onChange({ ...filters, person: null })}
         />
       )}

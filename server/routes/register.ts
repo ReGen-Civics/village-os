@@ -65,7 +65,8 @@
 import { randomBytes } from "node:crypto";
 import type { Express, Request } from "express";
 
-import { cleanName, passwordProblem } from "../../shared/accountRules";
+import { ACCOUNT_WORDS, cleanName, passwordProblem } from "../../shared/accountRules";
+import { refuse } from "../lib/refuse";
 import { claimPaths } from "../../shared/gameConfig";
 import { describeInvite, type InviteDoor } from "../lib/inviteDoor";
 import { INVITE_REFUSALS, readInviteToken } from "../lib/invites";
@@ -116,26 +117,26 @@ export function register(app: Express, deps: RegisterDeps): void {
     // login's. overLimit fails open on DB trouble — an outage never blocks
     // registration.
     if (await deps.overLimit(`register:${deps.clientIp(req)}`, Math.max(1, numberVar("abuse.register_per_ip_hourly")), 60 * 60 * 1000)) {
-      return res.status(429).json({ error: "Too many attempts. Try again in a few minutes." });
+      return refuse(res, 429, "auth.tooMany", "Too many attempts. Try again in a few minutes.");
     }
     const { name: rawName, email, password, paths } = req.body ?? {};
     if (!rawName || !email || !password || !paths || !Array.isArray(paths)) {
-      return res.status(400).json({ error: "Missing required fields" });
+      return refuse(res, 400, "auth.register.missing", "Missing required fields");
     }
     // The rules every door that makes or changes an account keeps (readiness R117,
     // shared/accountRules.ts): 8 characters at least, as set-password asks, and a
     // name trimmed and capped as the claim door caps it.
     const weak = passwordProblem(password);
-    if (weak) return res.status(400).json({ error: weak.error, field: weak.field });
+    if (weak) return weak.error === ACCOUNT_WORDS.passwordShort ? refuse(res, 400, "auth.password.short", ACCOUNT_WORDS.passwordShort, undefined, { field: weak.field }) : refuse(res, 400, "auth.password.long", ACCOUNT_WORDS.passwordLong, undefined, { field: weak.field });
     const named = cleanName(rawName);
-    if (!named.ok) return res.status(400).json({ error: named.refusal.error, field: named.refusal.field });
+    if (!named.ok) return named.refusal.error === ACCOUNT_WORDS.nameNeeded ? refuse(res, 400, "auth.name.needed", ACCOUNT_WORDS.nameNeeded, undefined, { field: named.refusal.field }) : refuse(res, 400, "auth.name.long", ACCOUNT_WORDS.nameLong, undefined, { field: named.refusal.field });
     const name = named.name;
     // The domain closed accounts are written at. An account here would read as
     // closed everywhere, and one at a departing member's tombstone address
     // used to block that member's erasure for good (round 2, finding 5). No
     // answer about anybody: the refusal is about the address alone.
     if (isTombstone({ email: String(email).trim() })) {
-      return res.status(400).json({ error: "That address cannot hold an account. Sign up with the address you read your mail at." });
+      return refuse(res, 400, "auth.register.badAddress", "That address cannot hold an account. Sign up with the address you read your mail at.");
     }
     // The other door onto a member's paths, and the one a stranger can open.
     const chosen = claimPaths(paths);
@@ -165,7 +166,7 @@ export function register(app: Express, deps: RegisterDeps): void {
         if (taken.ok) return res.json({ success: true, token: deps.encodeToken(taken.member.id, taken.member.email, Number(taken.member.tokenVersion ?? 0)), user: deps.publicUser(taken.member), tookOver: true });
         if (taken.reason === "used") return res.status(409).json({ error: INVITE_REFUSALS.used, code: "invitation_used" });
       }
-      return res.status(409).json({ error: "Email already exists" });
+      return refuse(res, 409, "auth.register.exists", "Email already exists");
     }
     // The suffix comes from crypto. This id is signed into the member's session token, and code
     // scanning holds every value that reaches a token to that standard (js/insecure-randomness).

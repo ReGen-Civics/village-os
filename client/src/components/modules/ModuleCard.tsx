@@ -82,6 +82,7 @@ export default function ModuleCard({ module: m, steward = false }: { module: Cat
         <ModuleArt
           id={m.id}
           hue={m.card?.hue ?? 200}
+          // i18n-ok: emblem icon key, never shown as words
           emblem={m.card?.emblem ?? "Circle"}
           imageUrl={m.imageUrl}
           className="w-full h-full"

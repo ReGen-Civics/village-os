@@ -80,6 +80,7 @@ export const PAGE_TITLES: Readonly<Record<string, string>> = {
   "/wallet": "Wallet",
   "/pay": "Pay", // one name per page: the menu's word (27 Nov 2026)
   "/profile": "My profile",
+  "/nest": "Your agents",
   "/path": "Your path",
   "/login": "Sign in",
   "/set-password": "Choose a password",

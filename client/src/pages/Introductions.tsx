@@ -42,6 +42,20 @@ const TIER_GLOSS: Record<Tier, MessageDescriptor> = {
   private: msg({ message: "A note to yourself. Never matched, never shown", context: "introductions, who can see it: private" }),
 };
 
+const TIER_NAME: Record<Tier, MessageDescriptor> = {
+  public: msg({ message: "Public", context: "introductions, name of who can see it: public" }),
+  members: msg({ message: "Members", context: "introductions, name of who can see it: members" }),
+  incognito: msg({ message: "Incognito", context: "introductions, name of who can see it: incognito" }),
+  private: msg({ message: "Private", context: "introductions, name of who can see it: private" }),
+};
+
+const LIFECYCLE_NAME: Record<string, MessageDescriptor> = {
+  active: msg({ message: "Active", context: "introductions, my intents, state of an intent: active" }),
+  paused: msg({ message: "Paused", context: "introductions, my intents, state of an intent: paused" }),
+  fulfilled: msg({ message: "Fulfilled", context: "introductions, my intents, state of an intent: fulfilled" }),
+  expired: msg({ message: "Expired", context: "introductions, my intents, state of an intent: expired" }),
+};
+
 interface Intent {
   id: string;
   kind: "seek" | "offer";
@@ -478,12 +492,12 @@ function Compose({ onDone }: { onDone: (created: boolean) => void }) {
               name="tier"
               checked={tier === tierKey}
               onChange={() => setTier(tierKey)}
-              aria-label={tierKey.charAt(0).toUpperCase() + tierKey.slice(1)}
+              aria-label={i18n._(TIER_NAME[tierKey])}
               aria-describedby={`tier-${tierKey}-gloss`}
               className="mt-1 accent-teal-deep"
             />
             <span>
-              <span className="font-semibold capitalize">{tierKey}</span>
+              <span className="font-semibold">{i18n._(TIER_NAME[tierKey])}</span>
               <span id={`tier-${tierKey}-gloss`} className="block text-xs text-muted-foreground">{i18n._(TIER_GLOSS[tierKey])}</span>
             </span>
           </label>
@@ -541,9 +555,9 @@ function MyIntent({ intent, onChanged, onSay }: { intent: Intent; onChanged: () 
             <span className="font-semibold">{intent.kind === "seek" ? t({ message: "Seeking", context: "introductions, my intents, label before the text" }) : t({ message: "Offering", context: "introductions, my intents, label before the text" })}:</span> {intent.text}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">
-            <span className="capitalize">{intent.tier}</span>
+            <span>{i18n._(TIER_NAME[intent.tier])}</span>
             {intent.topics.length > 0 && <> · {intent.topics.join(", ")}</>}
-            {resting && <> · {intent.lifecycle}</>}
+            {resting && <> · {LIFECYCLE_NAME[intent.lifecycle] ? i18n._(LIFECYCLE_NAME[intent.lifecycle]) : intent.lifecycle}</>}
             {intent.inferredFrom?.length ? <> <Trans context="introductions, my intents, note on an offer taken from the member's record">· confirmed from your record</Trans></> : null}
           </p>
         </div>
@@ -620,6 +634,7 @@ function OpportunityCard({
   const them = opp.theirs.incognito
     ? t({ message: "Someone here", context: "introductions, a match whose person is not named" })
     : opp.theirs.counterpart?.firstName ?? t({ message: "A member", context: "introductions, a match whose person has no first name" });
+  const waitingFor = opp.theirs.incognito ? t({ message: "them", context: "introductions, a match waiting on an answer, stand-in for a person who is not named" }) : them;
   /*
    * SWEEP (the incomplete loop). Accept and decline printed their
    * confirmation on success and said NOTHING on failure, so a member who
@@ -677,7 +692,7 @@ function OpportunityCard({
         </Trans></p>
       ) : opp.myAccepted ? (
         <p className="text-sm text-muted-foreground">
-          <Trans context="Introductions, p">You said yes. Waiting for {opp.theirs.incognito ? "them" : them}.
+          <Trans context="Introductions, p">You said yes. Waiting for {waitingFor}.
         </Trans></p>
       ) : (
         <div className="flex gap-2">

@@ -31,26 +31,26 @@ export default function MapKey({ className = "" }: { className?: string }) {
           <path d="M 3 12 A 11 11 0 0 1 25 12" fill="none" stroke={HELD} strokeOpacity={0.2} strokeWidth={4} />
           <path d="M 3 12 A 11 11 0 0 1 11 2.5" fill="none" stroke={HELD} strokeWidth={4} />
         </Swatch>
-        held
+        <Trans context="MapKey, legend entry for a held place">held</Trans>
       </span>
       <span className="inline-flex items-center gap-1.5">
         <Swatch>
           <path d="M 3 12 A 11 11 0 0 1 25 12" fill="none" stroke={AMBER} strokeWidth={2.2} />
         </Swatch>
-        open
+        <Trans context="MapKey, legend entry for an open place">open</Trans>
       </span>
       <span className="inline-flex items-center gap-1.5">
         <Swatch>
           <circle cx={14} cy={8} r={6.5} fill="var(--foreground)" fillOpacity={0.08} stroke="var(--foreground)" strokeOpacity={0.7} strokeWidth={1.2} strokeDasharray="2.5 1.8" />
           <line x1={10} y1={12} x2={18} y2={4} stroke="var(--foreground)" strokeOpacity={0.25} strokeWidth={1.2} />
         </Swatch>
-        forming
+        <Trans context="MapKey, legend entry for a forming circle">forming</Trans>
       </span>
       <span className="inline-flex items-center gap-1.5">
         <Swatch>
           <path d="M 2 13 A 14 14 0 0 1 26 13 L 21 13 A 9 9 0 0 0 7 13 Z" fill="var(--foreground)" fillOpacity={0.1} stroke="var(--foreground)" strokeOpacity={0.55} strokeWidth={1} strokeDasharray="2.5 1.8" />
         </Swatch>
-        the forming band: named, no roles yet
+        <Trans context="MapKey, legend entry for the band of forming circles">the forming band: named, no roles yet</Trans>
       </span>
       <span className="basis-full sm:basis-auto"><Trans context="MapKey, span">Step into a circle to meet each role.</Trans></span>
     </div>

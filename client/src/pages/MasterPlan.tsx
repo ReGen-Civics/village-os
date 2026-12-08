@@ -80,6 +80,7 @@ function statShapes(page: ResolvedPage | null) {
 function withStatedUnit<T extends { key: string; label: string; note: string }>(stat: T, i18n: I18n = appI18n): T {
   if (stat.key !== "acres") return stat;
   // The unit is the village's own word (Admin); "Total" is the platform's, in the reader's language.
+  // i18n-ok: "Acres" is the platform's default unit word, shown only when the village has stated no unit of its own (stat.note)
   return { ...stat, label: i18n._(msg({ message: `Total ${stat.note || "Acres"}`, context: "master plan: the land tile, the village's unit after it" })) };
 }
 
@@ -281,9 +282,10 @@ export default function MasterPlan() {
             {!loaded ? null : appraisal ? (
               <>
                 <p className="text-muted-foreground mb-6">
-                  <Trans context="MasterPlan, p">{appraisal.note ? `${appraisal.note}: an appraisal ` : "An appraisal "}
-                  valued the property at <strong>{appraisal.value}</strong>.
-                </Trans></p>
+                  {appraisal.note
+                    ? <Trans context="MasterPlan, p">{appraisal.note}: an appraisal valued the property at <strong>{appraisal.value}</strong>.</Trans>
+                    : <Trans context="MasterPlan, p">An appraisal valued the property at <strong>{appraisal.value}</strong>.</Trans>}
+                </p>
                 {valuation.fields.support && (
                 <p className="text-muted-foreground break-words">
                   <Emphasized text={valuation.fields.support} />

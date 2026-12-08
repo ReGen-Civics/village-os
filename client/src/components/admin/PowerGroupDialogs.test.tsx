@@ -38,6 +38,11 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: v
 import { toast } from "sonner";
 import GameRolesTab from "./GameRolesTab";
 import { stageNeeds } from "./PowerGroupDialogs";
+import { i18n } from "@lingui/core";
+
+// stageNeeds draws words through i18n._, which needs an active locale (English is the source).
+i18n.load("en", {});
+i18n.activate("en");
 
 type Call = { url: string; method: string; body: any };
 let calls: Call[] = [];

@@ -10,6 +10,8 @@
  */
 import type { DomainPanel, SettingsPayload } from "@/components/admin/comms/commsSettingsApi";
 import { keyIsSendOnly } from "@shared/comms/settings";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 export type BeatId = "account" | "key" | "stones" | "reports" | "sign" | "nursery" | "transplant" | "trade";
 
@@ -24,15 +26,15 @@ export interface Beat {
 
 export const BEAT_ORDER: readonly BeatId[] = ["account", "key", "stones", "reports", "sign", "nursery", "transplant", "trade"];
 
-const SHORT: Record<BeatId, string> = {
-  account: "Account",
-  key: "Key",
-  stones: "Stones",
-  reports: "Reports",
-  sign: "Signature",
-  nursery: "Nursery",
-  transplant: "Transplant",
-  trade: "Trade",
+const SHORT: Record<BeatId, MessageDescriptor> = {
+  account: msg({ message: "Account", context: "Spring plot, banner word for the account beat" }),
+  key: msg({ message: "Key", context: "Spring plot, banner word for the key beat" }),
+  stones: msg({ message: "Stones", context: "Spring plot, banner word for the DNS stones beat" }),
+  reports: msg({ message: "Reports", context: "Spring plot, banner word for the delivery reports beat" }),
+  sign: msg({ message: "Signature", context: "Spring plot, banner word for the sender signature beat" }),
+  nursery: msg({ message: "Nursery", context: "Spring plot, banner word for the test letter beat" }),
+  transplant: msg({ message: "Transplant", context: "Spring plot, banner word for the open-the-post-office beat" }),
+  trade: msg({ message: "Trade", context: "Spring plot, banner word for the trade-the-key beat" }),
 };
 
 /**
@@ -58,7 +60,7 @@ export function springBeats(p: SettingsPayload | null, local: { account: boolean
     transplant: commsIsOn(p),
     trade: keyTraded(p),
   };
-  const beats = BEAT_ORDER.map((id, i) => ({ id, n: i + 1, short: SHORT[id], done: done[id], keystone: id === "transplant" || id === "trade" }));
+  const beats = BEAT_ORDER.map((id, i) => ({ id, n: i + 1, short: i18n._(SHORT[id]), done: done[id], keystone: id === "transplant" || id === "trade" }));
   const open = beats.find((b) => !b.done);
   return { beats, current: open ? open.id : "done" };
 }
@@ -93,26 +95,46 @@ export function springJournal(p: SettingsPayload | null): JournalLine[] {
   const lines: JournalLine[] = [];
   const t = (iso: string | null | undefined) => (iso ? Date.parse(iso) : NaN);
   if (p.key.configured && p.key.setAt) {
-    lines.push({ at: t(p.key.setAt), text: `Sending key planted in the root cellar${p.key.setBy ? ` by ${p.key.setBy}` : ""}, ending ${p.key.last4 ?? "????"}.` });
+    const setBy = p.key.setBy ?? "";
+    const ending = p.key.last4 ?? "????";
+    lines.push({
+      at: t(p.key.setAt),
+      text: setBy
+        ? i18n._(msg({ message: `Sending key planted in the root cellar by ${setBy}, ending ${ending}.`, context: "Spring plot journal, the sending key was planted, with who planted it" }))
+        : i18n._(msg({ message: `Sending key planted in the root cellar, ending ${ending}.`, context: "Spring plot journal, the sending key was planted" })),
+    });
   }
   const s = p.settings;
   if (s.domain && s.domainCheckedAt) {
+    const domain = s.domain;
+    const confirmedBy = s.domainConfirmedBy ?? "";
+    const status = s.domainStatus ?? i18n._(msg({ message: "waiting", context: "Spring plot journal, the domain check status when the provider named none" }));
     lines.push({
       at: t(s.domainCheckedAt),
       text: s.domainStatus === "verified"
-        ? `${s.domain} verified${s.domainConfirmedBy ? `, confirmed by ${s.domainConfirmedBy}` : " by Resend"}.`
-        : `${s.domain} checked with Resend: ${s.domainStatus ?? "waiting"}.`,
+        ? confirmedBy
+          ? i18n._(msg({ message: `${domain} verified, confirmed by ${confirmedBy}.`, context: "Spring plot journal, the domain was verified, with who confirmed it" }))
+          : i18n._(msg({ message: `${domain} verified by Resend.`, context: "Spring plot journal, the domain was verified by the provider" }))
+        : i18n._(msg({ message: `${domain} checked with Resend: ${status}.`, context: "Spring plot journal, the domain was checked and is not verified yet" })),
     });
   }
   if (p.webhook.connectedAt) {
-    lines.push({ at: t(p.webhook.connectedAt), text: `Delivery reports connected${p.webhook.connectedBy ? ` by ${p.webhook.connectedBy}` : ""}.` });
+    const connectedBy = p.webhook.connectedBy ?? "";
+    lines.push({
+      at: t(p.webhook.connectedAt),
+      text: connectedBy
+        ? i18n._(msg({ message: `Delivery reports connected by ${connectedBy}.`, context: "Spring plot journal, delivery reports were connected, with who connected them" }))
+        : i18n._(msg({ message: "Delivery reports connected.", context: "Spring plot journal, delivery reports were connected" })),
+    });
   }
   if (p.testEmail) {
+    const toEmail = p.testEmail.toEmail;
+    const status = p.testEmail.status;
     lines.push({
       at: p.testEmail.createdAt,
       text: p.testEmail.delivered
-        ? `Test letter to ${p.testEmail.toEmail} reported delivered. The bees came.`
-        : `Test letter to ${p.testEmail.toEmail}: ${p.testEmail.status}.`,
+        ? i18n._(msg({ message: `Test letter to ${toEmail} reported delivered. The bees came.`, context: "Spring plot journal, the test letter was delivered" }))
+        : i18n._(msg({ message: `Test letter to ${toEmail}: ${status}.`, context: "Spring plot journal, the test letter has not been delivered, with its status" })),
     });
   }
   return lines.filter((l) => Number.isFinite(l.at)).sort((a, b) => b.at - a.at);

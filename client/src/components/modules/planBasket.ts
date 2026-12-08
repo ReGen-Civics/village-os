@@ -23,6 +23,9 @@ import { useEffect, useState } from "react";
 import { readStoredJson, writeStoredJson } from "@/lib/safeStorage";
 import { turnOnPlan, type PlanModule } from "@shared/moduleSwitch";
 import { planNeeds, type ModuleNeed } from "@shared/moduleNeeds";
+// A value import of the runtime: the build compiles the English of a file that imports it.
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 const KEY = "modules.planBasket";
 export const BASKET_EVENT = "modules:basket";
@@ -78,7 +81,7 @@ export interface NeedLine {
 export function needsFor(plan: readonly BasketModule[]): NeedLine[] {
   return planNeeds(plan).map(({ need, forModules }) => ({
     moduleId: need.id,
-    text: `${need.title} (${forModules.join(", ")}): ${need.provider}.${need.keystone ? " A keystone, so a second founder agrees to it." : ""}`,
+    text: `${need.title} (${forModules.join(", ")}): ${need.provider}.${need.keystone ? ` ${i18n._(msg({ message: "A keystone, so a second founder agrees to it.", context: "plan basket, a seed that needs a second founder" }))}` : ""}`,
   }));
 }
 

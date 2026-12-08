@@ -40,8 +40,13 @@ export const OAUTH_SCOPES: readonly AgentScope[] = ["moon.read", "moon.write", "
  * exchange, so a flag that changed in between closes the scope.
  */
 export const OAUTH_EXTRA_SCOPES: readonly AgentScope[] = ["admin", "sera.undoable"];
-/** Ticked on the consent page unless the member unticks them. Writes are opt-in. */
-export const OAUTH_DEFAULT_SCOPES: readonly AgentScope[] = ["moon.read"];
+/**
+ * Ticked on the consent page unless the member unticks them. Writes are opt-in, with one named exception:
+ * adding items to the agenda library (the lead, 7 Dec 2026, accepted ticking it by default: anyone in the village
+ * should be able to have their own Claude add items for upcoming sessions). Each item still waits for the member's
+ * yes in the two calls, and it only waits in the library: a person brings it into a session.
+ */
+export const OAUTH_DEFAULT_SCOPES: readonly AgentScope[] = ["moon.read", "sessions.write"];
 
 export function protectedResourceMetadata(origin: string) {
   return {

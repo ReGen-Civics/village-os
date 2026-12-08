@@ -19,6 +19,7 @@
  * the companion's name, look and persona, the private lenses, and which beat they reached.
  * Birth details for the Vedic Moon are read here and never sent: only the two numbers are.
  */
+import { andList } from "@/lib/andList";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -207,7 +208,7 @@ function Welcome({ firstName, companions, payload, startBeat, onTab, onClose, on
   const eggTint = picked ? tint : "lilac";
   const has = (l: LensId) => lenses.some((x) => x.lens === l);
   const kind: PetKind = gk?.guideUses ? "star" : has("vedic") ? "sprout" : "ears";
-  const mates = roles.map((r) => roleNames[r.id] || r.name).join(" and ");
+  const mates = andList(roles.map((r) => roleNames[r.id] || r.name));
 
   // A finished welcome stays finished (H7, 15 Nov 2026). A replay of a finished
   // welcome saves nothing but "done", and when another tab finished it while this

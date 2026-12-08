@@ -241,6 +241,105 @@ describe("the village page", () => {
   });
 });
 
+describe("the role holders who have not proposed", () => {
+  it("names each with the roles they hold, beside how many have proposed", async () => {
+    village = () =>
+      json({
+        ...VILLAGE,
+        holderCount: 2,
+        proposedCount: 1,
+        notProposed: [
+          {
+            userId: "u-zed",
+            name: "Zed Lanternwick",
+            handle: "zed",
+            roles: ["Kitchen keeper", "Gate keeper"],
+          },
+        ],
+      });
+    render(<SeasonPlans />);
+    expect(
+      await screen.findByText(
+        "1 of 2 role holders have proposed for this season"
+      )
+    ).toBeTruthy();
+    const tile = screen
+      .getByRole("heading", { name: "Holds a role, has not proposed yet" })
+      .closest("[data-plans-proposed]")!;
+    expect(tile.textContent).toContain(
+      "Zed Lanternwick: Kitchen keeper, Gate keeper"
+    );
+    expect(
+      screen.getByRole("link", { name: "Zed Lanternwick" }).getAttribute("href")
+    ).toBe("/profile/zed");
+  });
+
+  it("says when every role holder has proposed, and draws nothing when nobody holds a role", async () => {
+    village = () =>
+      json({ ...VILLAGE, holderCount: 2, proposedCount: 2, notProposed: [] });
+    render(<SeasonPlans />);
+    expect(
+      await screen.findByText("Every role holder has proposed.")
+    ).toBeTruthy();
+    cleanup();
+    village = () =>
+      json({ ...VILLAGE, holderCount: 0, proposedCount: 0, notProposed: [] });
+    render(<SeasonPlans />);
+    expect(await screen.findByText("2 of 3 have filed")).toBeTruthy();
+    expect(screen.queryByText("Holds a role, has not proposed yet")).toBeNull();
+  });
+});
+
+describe("where a role proposal's consent stands, under its chip", () => {
+  it("draws the state and the counts while it waits, and nothing once decided", async () => {
+    const waiting = {
+      id: "sa-00000000000000c1",
+      href: "/role-applications/sa-00000000000000c1",
+      status: "awaiting-holder",
+      statusWords: "Waiting on a holder",
+      seats: [{ id: "seat-gate", name: "Gate keeper" }],
+      consent: {
+        state: "open",
+        words: "",
+        asked: 3,
+        consented: 2,
+        objected: 0,
+        closesOn: "2026-12-22",
+      },
+    };
+    village = () =>
+      json({
+        ...VILLAGE,
+        people: [
+          card({
+            userId: "u-ana",
+            name: "Ana Quillfeather",
+            applications: [waiting],
+          }),
+          card({
+            userId: "u-mo",
+            name: "Mo Brindlecap",
+            applications: [
+              {
+                ...waiting,
+                id: "sa-00000000000000c2",
+                href: "/role-applications/sa-00000000000000c2",
+                status: "adopted",
+                statusWords: "Accepted",
+              },
+            ],
+          }),
+        ],
+      });
+    render(<SeasonPlans />);
+    const line = await screen.findByText(
+      "Waiting on the circle. 2 of 3 consented, 0 objected"
+    );
+    expect(line.getAttribute("data-consent-line")).toBe("open");
+    expect(document.querySelectorAll("[data-consent-line]").length).toBe(1);
+  });
+});
+
 describe("your own season", () => {
   it("opens the member door on a held seat for this season, hands a seat back, and files", async () => {
     render(<MySeason />);
@@ -286,7 +385,9 @@ describe("your own season", () => {
         "Proposing for a role opens at the member rung. Once you reach it, you can make a proposal here."
       )
     ).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Make a proposal for a role" })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: "Make a proposal for a role" })
+    ).toBeNull();
     expect(screen.queryByRole("link", { name: "Propose a role" })).toBeNull();
   });
 

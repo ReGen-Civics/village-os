@@ -36,6 +36,8 @@ import { useEffect, useState } from "react";
 import { gameFetch } from "@/lib/gameApi";
 import { useModuleOn } from "@/modules/ModuleProvider";
 import { Trans } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 interface VendorFact {
   vendorRecordId: string;
@@ -53,7 +55,9 @@ interface VendorFact {
  * audit; it is left out on purpose rather than forgotten, and anything the
  * service adds later shows after these in its own order.
  */
+// i18n-ok: key, these are the vendor's own field names, looked up in its record and shown as the vendor wrote them
 const FIRST = ["Role Name", "Body", "Circle", "Role Type", "Term Length", "Energization Level", "Assignment Method"];
+// i18n-ok: key, the vendor's own field names, looked up in its record
 const SKIP = new Set(["Last Audit Date", "Next Audit Date"]);
 
 function ordered(fields: Record<string, unknown>): [string, string][] {
@@ -76,9 +80,9 @@ function ordered(fields: Record<string, unknown>): [string, string][] {
 function whenRead(unixSeconds: number): string {
   if (!unixSeconds) return "";
   const days = Math.floor((Date.now() / 1000 - unixSeconds) / 86400);
-  if (days <= 0) return "Read today.";
-  if (days === 1) return "Read yesterday.";
-  return `Read ${days} days ago.`;
+  if (days <= 0) return i18n._(msg({ message: "Read today.", context: "role vendor facts, when the service's record was last read" }));
+  if (days === 1) return i18n._(msg({ message: "Read yesterday.", context: "role vendor facts, when the service's record was last read" }));
+  return i18n._(msg({ message: `Read ${days} days ago.`, context: "role vendor facts, when the service's record was last read" }));
 }
 
 export default function SeatVendorFacts({

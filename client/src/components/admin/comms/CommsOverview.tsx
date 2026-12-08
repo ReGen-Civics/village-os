@@ -25,45 +25,54 @@ import { EMAIL_KINDS, MESSAGE_STATUSES, type EmailKind, type MessageStatus } fro
 import { refusal } from "@/components/admin/adminApi";
 import { commsCall, whenOf, type OverviewPayload } from "./commsSettingsApi";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg, plural } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import { ChevronDown } from "lucide-react";
 import { LINK_DOOR } from "@/components/journey/look";
 
-const KIND_LABEL: Record<EmailKind, string> = {
-  essential: "Asked for (password links, confirmations)",
-  events: "Gatherings",
-  paths: "Paths and welcomes",
-  letters: "Letters",
-  notices: "Member notices",
+const KIND_LABEL: Record<EmailKind, MessageDescriptor> = {
+  essential: msg({ message: "Asked for (password links, confirmations)", context: "comms overview, kind of email: the reader asked for it" }),
+  events: msg({ message: "Gatherings", context: "comms overview, kind of email: gatherings" }),
+  paths: msg({ message: "Paths and welcomes", context: "comms overview, kind of email: paths and welcomes" }),
+  letters: msg({ message: "Letters", context: "comms overview, kind of email: letters" }),
+  notices: msg({ message: "Member notices", context: "comms overview, kind of email: member notices" }),
 };
 
-const STATUS_LABEL: Record<MessageStatus, string> = {
-  queued: "Waiting",
-  sending: "Sending",
-  sent: "Accepted by Resend",
-  delivered: "Delivered",
-  bounced: "Bounced",
-  complained: "Marked as spam",
-  failed: "Refused",
-  skipped: "Not sent",
-  expired: "Too late to send",
-  rehearsed: "Rehearsed",
-  cancelled: "Cancelled",
+const STATUS_LABEL: Record<MessageStatus, MessageDescriptor> = {
+  queued: msg({ message: "Waiting", context: "comms overview, what became of an email: waiting to go" }),
+  sending: msg({ message: "Sending", context: "comms overview, what became of an email: going out now" }),
+  sent: msg({ message: "Accepted by Resend", context: "comms overview, what became of an email: the provider took it" }),
+  delivered: msg({ message: "Delivered", context: "comms overview, what became of an email: it arrived" }),
+  bounced: msg({ message: "Bounced", context: "comms overview, what became of an email: it came back" }),
+  complained: msg({ message: "Marked as spam", context: "comms overview, what became of an email: the reader marked it as spam" }),
+  failed: msg({ message: "Refused", context: "comms overview, what became of an email: the provider refused it" }),
+  skipped: msg({ message: "Not sent", context: "comms overview, what became of an email: it was left out" }),
+  expired: msg({ message: "Too late to send", context: "comms overview, what became of an email: its time passed" }),
+  rehearsed: msg({ message: "Rehearsed", context: "comms overview, what became of an email: it went to the rehearsal inbox" }),
+  cancelled: msg({ message: "Cancelled", context: "comms overview, what became of an email: it was cancelled" }),
 };
 
 /** What each "run now" job does, in a founder's words. A job the server adds later shows its own name. */
-const JOB_LABEL: Record<string, string> = {
-  drain: "Send what is due now",
-  journeys: "Move the journeys forward",
-  polls: "Settle the time votes",
-  letters: "Send the letters that are due",
+const JOB_LABEL: Record<string, MessageDescriptor> = {
+  drain: msg({ message: "Send what is due now", context: "comms overview, run now button: send the due emails" }),
+  journeys: msg({ message: "Move the journeys forward", context: "comms overview, run now button: move the journeys on" }),
+  polls: msg({ message: "Settle the time votes", context: "comms overview, run now button: settle the time votes" }),
+  letters: msg({ message: "Send the letters that are due", context: "comms overview, run now button: send the due letters" }),
 };
 
+function jobName(job: string): string {
+  return JOB_LABEL[job] ? i18n._(JOB_LABEL[job]) : job;
+}
+
 function journeyName(key: string): string {
-  if (key === "gathering.going") return "Gatherings, for everybody who said yes";
-  if (key === "gathering.host") return "Gatherings, for the host";
-  if (key === "member.welcome") return "Welcome for a new member";
-  if (key === "joining.request") return "Somebody asking to join";
-  if (key.startsWith("path.")) return `The ${key.slice("path.".length).replace(/-/g, " ")} path`;
+  if (key === "gathering.going") return i18n._(msg({ message: "Gatherings, for everybody who said yes", context: "comms overview, name of a journey" }));
+  if (key === "gathering.host") return i18n._(msg({ message: "Gatherings, for the host", context: "comms overview, name of a journey" }));
+  if (key === "member.welcome") return i18n._(msg({ message: "Welcome for a new member", context: "comms overview, name of a journey" }));
+  if (key === "joining.request") return i18n._(msg({ message: "Somebody asking to join", context: "comms overview, name of a journey" }));
+  if (key.startsWith("path.")) {
+    const pathName = key.slice("path.".length).replace(/-/g, " ");
+    return i18n._(msg({ message: `The ${pathName} path`, context: "comms overview, name of a path journey" }));
+  }
   return key;
 }
 
@@ -89,9 +98,9 @@ export default function CommsOverview({ password }: { password: string }) {
       setData(r.data);
       setFailed(null);
     } else {
-      setFailed(refusal(r.data, "The overview could not be read."));
+      setFailed(refusal(r.data, t({ message: "The overview could not be read.", context: "comms overview, when the numbers cannot be read" })));
     }
-  }, [password]);
+  }, [password, t]);
 
   useEffect(() => {
     void load();
@@ -105,11 +114,12 @@ export default function CommsOverview({ password }: { password: string }) {
     });
     setRunning(null);
     if (!r.ok) {
-      toast.error(refusal(r.data, "That job did not run."));
+      toast.error(refusal(r.data, t({ message: "That job did not run.", context: "comms overview, run now: the job failed" })));
       return;
     }
     setLastRun(r.data);
-    toast.success(`${JOB_LABEL[job] ?? job}: done`);
+    const jobWords = jobName(job);
+    toast.success(t({ message: `${jobWords}: done`, context: "comms overview, run now: the job finished" }));
     await load();
   };
 
@@ -130,6 +140,16 @@ export default function CommsOverview({ password }: { password: string }) {
 
   const { setup, numbers, upcoming } = data;
   const written = Object.values(numbers.byStatus).reduce((n, v) => n + v, 0);
+  const waitingCount = upcoming.total;
+  const shownCount = upcoming.next.length;
+  /** One journey's state line: on or off, whether it is edited here, and how many are walking it. */
+  const journeyLine = (j: (typeof data.journeys)[number]) => {
+    const state = j.state === "on" ? t({ message: "On", context: "comms overview, journey state: on" }) : t({ message: "Off", context: "comms overview, journey state: off" });
+    const active = j.active;
+    return j.edited
+      ? t({ message: `${state}, edited here, ${active} walking it now`, context: "comms overview, one journey: state, edited by this village, how many are on it" })
+      : t({ message: `${state}, ${active} walking it now`, context: "comms overview, one journey: state and how many are on it" });
+  };
 
   return (
     <div className="space-y-6">
@@ -180,14 +200,14 @@ export default function CommsOverview({ password }: { password: string }) {
         <div className="flex flex-wrap gap-2">
           <Tile label={t({ message: "Written", context: "CommsOverview, label" })} value={written} />
           {MESSAGE_STATUSES.filter((s) => numbers.byStatus[s]).map((s) => (
-            <Tile key={s} label={STATUS_LABEL[s]} value={numbers.byStatus[s]} />
+            <Tile key={s} label={i18n._(STATUS_LABEL[s])} value={numbers.byStatus[s]} />
           ))}
         </div>
         {written > 0 && (
           <ul className="text-sm text-gray-700 mt-3 space-y-1">
             {EMAIL_KINDS.filter((k) => numbers.byKind[k]).map((k) => (
               <li key={k}>
-                {KIND_LABEL[k]}: {numbers.byKind[k]}
+                {i18n._(KIND_LABEL[k])}: {numbers.byKind[k]}
               </li>
             ))}
           </ul>
@@ -204,9 +224,10 @@ export default function CommsOverview({ password }: { password: string }) {
           <>
             {upcoming.total > 0 && (
               <p className="text-sm text-gray-600 mb-2">
-                <Trans context="CommsOverview, p">{upcoming.total} email{upcoming.total === 1 ? "" : "s"} waiting
-                {upcoming.total > upcoming.next.length ? `, the first ${upcoming.next.length} below` : ""}.
-              </Trans></p>
+                {waitingCount > shownCount
+                  ? t({ message: `${plural(waitingCount, { one: "# email", other: "# emails" })} waiting, the first ${shownCount} below.`, context: "comms overview, next days: how many emails wait, when only the first few are listed" })
+                  : t({ message: `${plural(waitingCount, { one: "# email", other: "# emails" })} waiting.`, context: "comms overview, next days: how many emails wait" })}
+              </p>
             )}
             <ul className="divide-y divide-gray-100 border border-gray-200 rounded-xl bg-white">
               {upcoming.letters.map((l) => (
@@ -218,7 +239,7 @@ export default function CommsOverview({ password }: { password: string }) {
               ))}
               {upcoming.next.map((m) => (
                 <li key={m.id} className="px-4 py-2 text-sm">
-                  <span className="text-gray-500">{m.at ? whenOf(m.at) : "As soon as the post office runs"}</span>{" "}
+                  <span className="text-gray-500">{m.at ? whenOf(m.at) : t({ message: "As soon as the post office runs", context: "comms overview, next days: an email with no set time" })}</span>{" "}
                   <span className="text-gray-900">{m.subject}</span>{" "}
                   <span className="text-gray-500">
                     ({m.journeyKey ? journeyName(m.journeyKey) : m.origin})
@@ -238,10 +259,7 @@ export default function CommsOverview({ password }: { password: string }) {
           {data.journeys.map((j) => (
             <li key={j.key} className="px-4 py-2 text-sm flex flex-col gap-0.5">
               <span className="text-gray-900">{journeyName(j.key)}</span>
-              <span className="text-gray-600">
-                <Trans context="CommsOverview, span">{j.state === "on" ? "On" : "Off"}
-                {j.edited ? ", edited here" : ""}, {j.active} walking it now
-              </Trans></span>
+              <span className="text-gray-600">{journeyLine(j)}</span>
             </li>
           ))}
         </ul>
@@ -261,7 +279,7 @@ export default function CommsOverview({ password }: { password: string }) {
                   {f.subject} <span className="text-gray-500"><Trans context="CommsOverview, span">to {f.toEmail}</Trans></span>
                 </div>
                 <div className="text-xs text-gray-600">
-                  {STATUS_LABEL[f.status as MessageStatus] ?? f.status}, {whenOf(f.at)}
+                  {STATUS_LABEL[f.status as MessageStatus] ? i18n._(STATUS_LABEL[f.status as MessageStatus]) : f.status}, {whenOf(f.at)}
                   {f.lastError ? `: ${f.lastError}` : ""}
                 </div>
               </li>
@@ -289,13 +307,13 @@ export default function CommsOverview({ password }: { password: string }) {
               disabled={running !== null}
               className="min-h-[44px] px-4 text-sm rounded-lg border border-gray-200 bg-white text-gray-800 hover:bg-gray-50 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-teal-deep"
             >
-              {running === job ? "Running..." : JOB_LABEL[job] ?? job}
+              {running === job ? t({ message: "Running...", context: "comms overview, run now button while the job runs" }) : jobName(job)}
             </button>
           ))}
         </div>
         {lastRun && (
           <p className="text-xs text-gray-600 mt-2" role="status">
-            {JOB_LABEL[lastRun.job] ?? lastRun.job}:{" "}
+            {jobName(lastRun.job)}:{" "}
             {Object.entries(lastRun.summary)
               .map(([k, v]) => `${k} ${v}`)
               .join(", ")}

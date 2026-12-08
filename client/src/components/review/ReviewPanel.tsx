@@ -10,6 +10,7 @@
  * answers 404 and the panel renders nothing.
  */
 import { useCallback, useEffect, useState } from "react";
+import { useLingui } from "@lingui/react/macro";
 import { gameFetch } from "@/lib/gameApi";
 import { GUT_ANSWERS, GUT_NOTE_MAX, GUT_WORDS, LEVEL_WORDS, PANEL_WORDS, SCORE_LEVELS, EVIDENCE_MAX, type Criterion, type GutAnswer, type ScoreLevel } from "@shared/applicationReview";
 import MicInput from "@/components/form/MicInput";
@@ -58,6 +59,7 @@ export interface ReviewPanelProps {
 }
 
 export default function ReviewPanel({ applicationRef, onChanged, moonEnded, mayAdopt, nobodyAtTheDoor }: ReviewPanelProps) {
+  const { t } = useLingui();
   const [card, setCard] = useState<Card | null>(null);
   const [hidden, setHidden] = useState<string | null>(null);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
@@ -96,7 +98,7 @@ export default function ReviewPanel({ applicationRef, onChanged, moonEnded, mayA
     };
     const a = await call(`${base}/interviews/${card.mayScore.interviewId}/score`, "POST", body);
     setBusy(false);
-    setSaid({ ok: a.ok, text: a.ok ? PANEL_WORDS.submitted : String(a.data?.error ?? "That did not save.") });
+    setSaid({ ok: a.ok, text: a.ok ? PANEL_WORDS.submitted : String(a.data?.error ?? t({ message: "That did not save.", context: "review, application scorecard: the score did not save" })) });
     if (a.ok) {
       setEntries({});
       setGut({ answer: "", note: "" });
@@ -110,7 +112,7 @@ export default function ReviewPanel({ applicationRef, onChanged, moonEnded, mayA
     const a = await call(`${base}/recuse`, "POST", { reason: reason || undefined });
     setBusy(false);
     setStepping(false);
-    setSaid({ ok: a.ok, text: a.ok ? String(a.data?.message ?? "") : String(a.data?.error ?? "That did not save.") });
+    setSaid({ ok: a.ok, text: a.ok ? String(a.data?.message ?? "") : String(a.data?.error ?? t({ message: "That did not save.", context: "review, application scorecard: stepping out did not save" })) });
     await load();
     onChanged?.();
   };

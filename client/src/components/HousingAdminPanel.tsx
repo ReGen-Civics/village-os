@@ -20,6 +20,8 @@ import {
   type PatchResult,
 } from "@/lib/housingForm";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
 import { BTN_PRIMARY } from "@/components/journey/look";
 
 /**
@@ -96,10 +98,10 @@ interface ReservationRow {
 }
 
 const STATUS_OPTIONS = [
-  { value: "new", label: "New" },
-  { value: "contacted", label: "Contacted" },
-  { value: "reserved", label: "Reserved" },
-  { value: "withdrawn", label: "Withdrawn" },
+  { value: "new", label: msg({ message: "New", context: "housing reservations, status picker option" }) },
+  { value: "contacted", label: msg({ message: "Contacted", context: "housing reservations, status picker option" }) },
+  { value: "reserved", label: msg({ message: "Reserved", context: "housing reservations, status picker option" }) },
+  { value: "withdrawn", label: msg({ message: "Withdrawn", context: "housing reservations, status picker option" }) },
 ];
 
 const FIELD_CLASS = "min-h-11 w-full px-3 py-2 border border-border bg-background text-foreground rounded-lg text-sm";
@@ -183,7 +185,7 @@ export default function HousingAdminPanel({ password }: { password: string }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(`${structureKey}: ${data?.error || "That did not save."}`);
+        setError(`${structureKey}: ${data?.error || t({ message: "That did not save.", context: "HousingAdminPanel, error when a home's numbers did not save" })}`);
         return;
       }
       setSaved(structureKey);
@@ -286,7 +288,7 @@ export default function HousingAdminPanel({ password }: { password: string }) {
                   <span
                     className={`text-xs px-2.5 py-0.5 rounded-full border font-semibold ${isSet ? "border-open/40 bg-open/10 text-open" : "border-notice/40 bg-notice/10 text-notice"}`}
                   >
-                    {isSet ? `${r.open} open of ${r.total}` : "Unset, shows as an example"}
+                    {isSet ? t({ message: `${r.open} open of ${r.total}`, context: "HousingAdminPanel, how many homes of a kind are open" }) : t({ message: "Unset, shows as an example", context: "HousingAdminPanel, a home kind whose numbers are not set yet" })}
                   </span>
                 </div>
                 <div className="grid sm:grid-cols-4 gap-3 items-end">
@@ -338,8 +340,8 @@ export default function HousingAdminPanel({ password }: { password: string }) {
                       onChange={(e) => edit(r, () => sourcePatch(e.target.value))}
                       className={FIELD_CLASS}
                     >
-                      <option value="founder">The number I type</option>
-                      <option value="reservations">Reservations ({r.reservedCount})</option>
+                      <option value="founder">{t({ message: "The number I type", context: "HousingAdminPanel, taken-counted-by option" })}</option>
+                      <option value="reservations">{t({ message: `Reservations (${r.reservedCount})`, context: "HousingAdminPanel, taken-counted-by option, with how many reservations" })}</option>
                     </select>
                   </label>
                 </div>
@@ -402,10 +404,13 @@ export default function HousingAdminPanel({ password }: { password: string }) {
                       </a>
                     )}
                     <div className="text-xs text-muted-foreground mt-0.5">
-                      {res.homeType}
-                      {res.structureKey ? ` in ${res.structureKey}` : " with no hamlet chosen"}
-                      {res.arrivedFrom === "map" ? ", from the map" : ""}
-                      {askedOn(res.createdAt) ? `, ${askedOn(res.createdAt)}` : ""}
+                      {[
+                        res.structureKey
+                          ? t({ message: `${res.homeType} in ${res.structureKey}`, context: "housing admin, request row: the home type asked for and the hamlet chosen" })
+                          : t({ message: `${res.homeType} with no hamlet chosen`, context: "housing admin, request row: the home type asked for when no hamlet was chosen" }),
+                        res.arrivedFrom === "map" ? t({ message: "from the map", context: "housing admin, request row: the request came from the map" }) : "",
+                        askedOn(res.createdAt),
+                      ].filter(Boolean).join(", ")}
                     </div>
                   </div>
                   <select
@@ -425,13 +430,13 @@ export default function HousingAdminPanel({ password }: { password: string }) {
                       });
                       const data = await r.json().catch(() => ({}));
                       if (!r.ok) {
-                        setError(`${res.name}: ${data?.error || "That status did not save."}`);
+                        setError(`${res.name}: ${data?.error || t({ message: "That status did not save.", context: "HousingAdminPanel, error when a reservation's status did not save" })}`);
                       } else if (data?.notified) {
                         // Two of these four moves write to the person who
                         // asked. A founder holding a home for somebody should
                         // know the letter went, so they do not send a second
                         // one by hand.
-                        setSent(`${res.name} has been emailed.`);
+                        setSent(t({ message: `${res.name} has been emailed.`, context: "HousingAdminPanel, note after a status change wrote to the person" }));
                       }
                       void load();
                     }}
@@ -439,7 +444,7 @@ export default function HousingAdminPanel({ password }: { password: string }) {
                   >
                     {STATUS_OPTIONS.map((o) => (
                       <option key={o.value} value={o.value}>
-                        {o.label}
+                        {i18n._(o.label)}
                       </option>
                     ))}
                   </select>

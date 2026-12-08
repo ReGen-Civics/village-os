@@ -32,6 +32,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import InfoTip from "@/components/InfoTip";
 
 type NodeKind = "circle" | "org_role";
@@ -69,9 +72,9 @@ const inputCls =
  * stop on the line, so it starts capitalised: the first draft ran the clause
  * on lowercase after a period and read as a sentence cut in half.
  */
-function drawnAs(t: RelationType): string {
-  if (t.id === "escalation") return "Drawn as a thin arrow on the Power Map";
-  return "Drawn as a dashed chord on the Power Map";
+function drawnAs(type: RelationType): string {
+  if (type.id === "escalation") return i18n._(msg({ message: "Drawn as a thin arrow on the Power Map", context: "org chart links, how an escalation link is drawn" }));
+  return i18n._(msg({ message: "Drawn as a dashed chord on the Power Map", context: "org chart links, how any other link is drawn" }));
 }
 
 export default function RelationsEditor({
@@ -83,6 +86,7 @@ export default function RelationsEditor({
   circles: Array<{ id: string; name: string; isExample?: boolean }>;
   roles: Array<{ id: string; name: string; circleId?: string | null; isExample?: boolean }>;
 }) {
+  const { t } = useLingui();
   const [types, setTypes] = useState<RelationType[]>([]);
   const [relations, setRelations] = useState<Relation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -117,19 +121,26 @@ export default function RelationsEditor({
   const options: NodeOption[] = [
     ...circles
       .filter((c) => !c.isExample)
-      .map((c) => ({ key: `circle:${c.id}`, kind: "circle" as NodeKind, id: String(c.id), label: `${c.name} (circle)` })),
+      .map((c) => {
+        const name = c.name;
+        return { key: `circle:${c.id}`, kind: "circle" as NodeKind, id: String(c.id), label: t({ message: `${name} (circle)`, context: "org chart links, a circle in the picker" }) };
+      }),
     ...roles
       .filter((r) => !r.isExample)
-      .map((r) => ({
-        key: `org_role:${r.id}`,
-        kind: "org_role" as NodeKind,
-        id: String(r.id),
-        label: r.circleId ? `${r.name} (role in ${circleName.get(String(r.circleId)) ?? "a circle"})` : `${r.name} (role)`,
-      })),
+      .map((r) => {
+        const name = r.name;
+        const where = circleName.get(String(r.circleId)) ?? t({ message: "a circle", context: "org chart links, a role whose circle is not named" });
+        return {
+          key: `org_role:${r.id}`,
+          kind: "org_role" as NodeKind,
+          id: String(r.id),
+          label: r.circleId ? t({ message: `${name} (role in ${where})`, context: "org chart links, a role in a circle, in the picker" }) : t({ message: `${name} (role)`, context: "org chart links, a role with no circle, in the picker" }),
+        };
+      }),
   ];
   const byKey = new Map(options.map((o) => [o.key, o]));
   const nodeName = (kind: NodeKind, id: string): string =>
-    byKey.get(`${kind}:${id}`)?.label ?? "A node that has since been removed";
+    byKey.get(`${kind}:${id}`)?.label ?? t({ message: "A node that has since been removed", context: "org chart links, a link end that no longer exists" });
 
   const from = byKey.get(fromKey);
   const to = byKey.get(toKey);
@@ -154,10 +165,10 @@ export default function RelationsEditor({
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(body?.message ?? body?.error ?? "That link did not save");
+        toast.error(body?.message ?? body?.error ?? t({ message: "That link did not save", context: "org chart links, error toast" }));
         return;
       }
-      toast.success("Link drawn");
+      toast.success(t({ message: "Link drawn", context: "org chart links, toast after drawing" }));
       setFromKey("");
       setToKey("");
       setTypeId("");
@@ -169,9 +180,9 @@ export default function RelationsEditor({
   };
 
   const remove = async (r: Relation) => {
-    const t = types.find((x) => x.id === r.typeId);
-    const sentence = `${nodeName(r.fromKind, r.fromId)} ${t?.label ?? r.typeId} ${nodeName(r.toKind, r.toId)}`;
-    if (!window.confirm(`Remove this link? It stops being drawn on the Power Map.\n\n${sentence}`)) return;
+    const rel = types.find((x) => x.id === r.typeId);
+    const sentence = `${nodeName(r.fromKind, r.fromId)} ${rel?.label ?? r.typeId} ${nodeName(r.toKind, r.toId)}`;
+    if (!window.confirm(t({ message: `Remove this link? It stops being drawn on the Power Map.\n\n${sentence}`, context: "org chart links, confirm removing a link" }))) return;
     setBusy(true);
     try {
       const res = await fetch(`/api/admin/org/relations/${encodeURIComponent(r.id)}`, {
@@ -180,10 +191,10 @@ export default function RelationsEditor({
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(body?.message ?? body?.error ?? "That link did not come off");
+        toast.error(body?.message ?? body?.error ?? t({ message: "That link did not come off", context: "org chart links, error toast on removing" }));
         return;
       }
-      toast.success("Link removed");
+      toast.success(t({ message: "Link removed", context: "org chart links, toast after removing" }));
       await load();
     } finally {
       setBusy(false);
@@ -193,40 +204,42 @@ export default function RelationsEditor({
   return (
     <div className="bg-white border border-gray-100 rounded-xl p-5">
       <h3 className="flex items-center gap-2 font-semibold text-gray-900">
-        <InfoTip tip="A link joins two nodes, never two people. It stays true when the holders change, which is why it can be published.">
-          Links between circles and roles
+        <InfoTip tip={t({ message: "A link joins two nodes, never two people. It stays true when the holders change, which is why it can be published.", context: "org chart links, tip on the heading" })}>
+          <Trans context="org chart links, heading">Links between circles and roles</Trans>
         </InfoTip>
       </h3>
       <p className="text-sm text-gray-500 mt-1 leading-relaxed">
-        Deputies, successors, mentors and escalation paths. The Power Map draws a circle's links when that circle is
-        focused, so a village sees the lines around one circle at a time.
+        <Trans context="org chart links, note under the heading">Deputies, successors, mentors and escalation paths. The Power Map draws a circle's links when that circle is
+        focused, so a village sees the lines around one circle at a time.</Trans>
       </p>
 
       {loading ? (
-        <p className="text-sm text-muted-foreground mt-3">Reading the links...</p>
+        <p className="text-sm text-muted-foreground mt-3"><Trans context="org chart links, loading">Reading the links...</Trans></p>
       ) : (
         <>
           <div className="mt-4 space-y-2">
             {relations.length === 0 && (
               <p className="text-sm text-gray-500">
-                No links yet. The Power Map draws nothing around a circle until one is written here.
+                <Trans context="org chart links, empty list">No links yet. The Power Map draws nothing around a circle until one is written here.</Trans>
               </p>
             )}
             {relations.map((r) => {
-              const t = types.find((x) => x.id === r.typeId);
+              const rel = types.find((x) => x.id === r.typeId);
+              const fromName = nodeName(r.fromKind, r.fromId);
+              const toName = nodeName(r.toKind, r.toId);
               return (
                 <div key={r.id} className="border border-gray-100 rounded-lg p-3 flex flex-wrap gap-2 items-start">
                   <div className="flex-1 min-w-[220px]">
                     <p className="text-sm text-gray-900">
                       <span className="font-medium">{nodeName(r.fromKind, r.fromId)}</span>{" "}
-                      {t?.label ?? r.typeId}{" "}
+                      {rel?.label ?? r.typeId}{" "}
                       <span className="font-medium">{nodeName(r.toKind, r.toId)}</span>
                     </p>
-                    {t && (
+                    {rel && (
                       <p className="text-xs text-gray-500 mt-0.5">
-                        Read from the other end: {nodeName(r.toKind, r.toId)} {t.inverseLabel}{" "}
-                        {nodeName(r.fromKind, r.fromId)}. {drawnAs(t)}
-                        {t.isCover && ", and counted as cover on the health dashboard"}.
+                        <Trans context="org chart links, reading from the other end">Read from the other end:</Trans> {toName} {rel.inverseLabel}{" "}
+                        {fromName}. {drawnAs(rel)}
+                        {rel.isCover && t({ message: ", and counted as cover on the health dashboard", context: "org chart links, added when the link counts as cover" })}.
                       </p>
                     )}
                     {r.note && <p className="text-xs text-gray-600 mt-0.5">{r.note}</p>}
@@ -234,12 +247,12 @@ export default function RelationsEditor({
                   <button
                     type="button"
                     disabled={busy}
-                    aria-label={`Remove the link from ${nodeName(r.fromKind, r.fromId)} to ${nodeName(r.toKind, r.toId)}`}
+                    aria-label={t({ message: `Remove the link from ${fromName} to ${toName}`, context: "org chart links, remove button, spoken name" })}
                     onClick={() => void remove(r)}
                     className="inline-flex items-center gap-1 text-sm border border-gray-200 rounded-lg px-3 py-2 min-h-[44px] text-gray-700 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-teal-deep"
                   >
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
-                    Remove
+                    <Trans context="org chart links, remove button">Remove</Trans>
                   </button>
                 </div>
               );
@@ -249,17 +262,17 @@ export default function RelationsEditor({
           {/* THE FORM. Three choices in the order the sentence reads, so the
               line under it is the sentence the map will carry. */}
           <div className="mt-4 pt-4 border-t border-gray-50">
-            <h4 className="text-sm font-semibold text-gray-900">Draw a link</h4>
+            <h4 className="text-sm font-semibold text-gray-900"><Trans context="org chart links, form heading">Draw a link</Trans></h4>
             <div className="grid sm:grid-cols-3 gap-2 mt-2">
               <label className="text-xs text-gray-500">
-                From
+                <Trans context="org chart links, form field">From</Trans>
                 <select
                   value={fromKey}
-                  aria-label="From"
+                  aria-label={t({ message: "From", context: "org chart links, form field, spoken name" })}
                   onChange={(e) => setFromKey(e.target.value)}
                   className={`${inputCls} w-full mt-1 min-h-[44px]`}
                 >
-                  <option value="">Choose a circle or role</option>
+                  <option value=""><Trans context="org chart links, picker placeholder">Choose a circle or role</Trans></option>
                   {options.map((o) => (
                     <option key={o.key} value={o.key}>
                       {o.label}
@@ -268,30 +281,30 @@ export default function RelationsEditor({
                 </select>
               </label>
               <label className="text-xs text-gray-500">
-                Relationship
+                <Trans context="org chart links, form field">Relationship</Trans>
                 <select
                   value={typeId}
-                  aria-label="Relationship"
+                  aria-label={t({ message: "Relationship", context: "org chart links, form field, spoken name" })}
                   onChange={(e) => setTypeId(e.target.value)}
                   className={`${inputCls} w-full mt-1 min-h-[44px]`}
                 >
-                  <option value="">Choose a relationship</option>
-                  {types.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.label}
+                  <option value=""><Trans context="org chart links, picker placeholder">Choose a relationship</Trans></option>
+                  {types.map((type) => (
+                    <option key={type.id} value={type.id}>
+                      {type.label}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="text-xs text-gray-500">
-                To
+                <Trans context="org chart links, form field">To</Trans>
                 <select
                   value={toKey}
-                  aria-label="To"
+                  aria-label={t({ message: "To", context: "org chart links, form field, spoken name" })}
                   onChange={(e) => setToKey(e.target.value)}
                   className={`${inputCls} w-full mt-1 min-h-[44px]`}
                 >
-                  <option value="">Choose a circle or role</option>
+                  <option value=""><Trans context="org chart links, picker placeholder">Choose a circle or role</Trans></option>
                   {options.map((o) => (
                     <option key={o.key} value={o.key}>
                       {o.label}
@@ -301,23 +314,23 @@ export default function RelationsEditor({
               </label>
             </div>
             <label className="text-xs text-gray-500 block mt-2">
-              A note, if the link needs one
+              <Trans context="org chart links, form field">A note, if the link needs one</Trans>
               <input
                 value={note}
                 maxLength={280}
-                aria-label="A note, if the link needs one"
+                aria-label={t({ message: "A note, if the link needs one", context: "org chart links, form field, spoken name" })}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Agreed at the spring gathering"
+                placeholder={t({ message: "Agreed at the spring gathering", context: "org chart links, note placeholder" })}
                 className={`${inputCls} w-full mt-1 min-h-[44px] block`}
               />
             </label>
 
             <p className="text-sm text-gray-600 mt-2 leading-relaxed">
               {from && to && typeId && !sameNode
-                ? `${from.label} ${types.find((t) => t.id === typeId)?.label ?? ""} ${to.label}.`
+                ? `${from.label} ${types.find((x) => x.id === typeId)?.label ?? ""} ${to.label}.`
                 : sameNode
-                  ? "A circle or a role cannot be linked to itself."
-                  : "Pick both ends and a relationship to see the sentence this will draw."}
+                  ? t({ message: "A circle or a role cannot be linked to itself.", context: "org chart links, sentence preview when both ends match" })
+                  : t({ message: "Pick both ends and a relationship to see the sentence this will draw.", context: "org chart links, sentence preview before the form is filled" })}
             </p>
 
             <button
@@ -326,7 +339,7 @@ export default function RelationsEditor({
               onClick={() => void create()}
               className="mt-2 text-sm bg-teal-deep text-white rounded-lg px-4 py-2 min-h-[44px] font-medium disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-teal-deep"
             >
-              {busy ? "Saving..." : "Draw the link"}
+              {busy ? t({ message: "Saving...", context: "org chart links, draw button while saving" }) : t({ message: "Draw the link", context: "org chart links, draw button" })}
             </button>
           </div>
         </>

@@ -32,6 +32,7 @@ import { legacyChoice } from "./choiceValue";
 import { autonym, LOCALES, offerLocaleKey } from "./i18nLocales";
 import { CHANGE_SET_CAP_DEFAULT, CHANGE_SET_CAP_KEY, CHANGE_SET_CAP_MAX, CHANGE_SET_CAP_MIN } from "./changeSetCap";
 import { CONFLICT_INTRO_DEFAULT, CONFLICT_INTRO_KEY } from "./conflictIntro";
+import { askedRolesProblem, ROLE_PROPOSAL_ADVISE_ROLES_KEY, ROLE_PROPOSAL_CONSENT_ROLES_KEY, ROLE_PROPOSAL_MIN_CONSENTS_KEY } from "./proposalAskedRoles";
 import { CRASH_ALERT_RECIPIENTS_KEY, crashAlertRecipientsProblem } from "./crashAlerts";
 import { GATHERING_LIMIT_DEFAULT, GATHERING_LIMIT_KEY, REVIEW_DAYS_DEFAULT, REVIEW_DAYS_KEY } from "./changeRequestLimits";
 
@@ -3412,6 +3413,40 @@ export const VARIABLES: VariableDef[] = [
     max: 336,
   },
   {
+    key: ROLE_PROPOSAL_CONSENT_ROLES_KEY,
+    category: "Governance",
+    label: "The roles that consent to a member's role proposal",
+    // Moving it changes who decides on a seating, which is not a routine tune.
+    criticality: "structural",
+    description:
+      "The roles whose holders are asked to consent or object when a member submits a role proposal for next season. Paste role ids from the org chart, separated by commas, or write anchor for every role seated in the anchor circle. A person holding several of them is asked once, and the member who proposes is never asked about their own proposal. Leave it empty and the holders of the circles the proposed roles sit in are asked. A holder of the power to place people in roles still records the adoption.",
+    type: "text",
+    default: "",
+  },
+  {
+    key: ROLE_PROPOSAL_MIN_CONSENTS_KEY,
+    category: "Governance",
+    label: "The fewest yeses that consent a member's role proposal",
+    criticality: "structural",
+    description:
+      "Set above 0, a member's role proposal is consented the moment this many of the people asked have said yes and nobody has objected. Any objection blocks it, silence never counts, and answers stay open until it is decided. 0 keeps the platform's rule: everyone asked says yes, or the 2 business days pass with no objection and at least one yes.",
+    type: "integer",
+    default: "0",
+    unit: "yeses",
+    min: 0,
+    max: 20,
+  },
+  {
+    key: ROLE_PROPOSAL_ADVISE_ROLES_KEY,
+    category: "Governance",
+    label: "The roles that advise on a member's role proposal",
+    criticality: "structural",
+    description:
+      "The roles whose holders are sent a submitted role proposal to read and advise on. Advice is a comment the circle and the member read; it never counts toward consent and never blocks. Paste role ids from the org chart, separated by commas. A holder of a consenting role consents instead. Leave it empty and nobody is sent a proposal to advise on.",
+    type: "text",
+    default: "",
+  },
+  {
     key: "consent.daily_digest",
     category: "Governance",
     label: "A daily notice of the proposals waiting on a member's answer",
@@ -5456,6 +5491,35 @@ export const VARIABLES: VariableDef[] = [
     type: "boolean",
     default: "true",
   },
+  // READ by server/lib/memberTaskBridge.ts `syncMember` and the steward import
+  // (server/routes/memberTasks.ts): every NEW task from Organisational Memory
+  // lands as an offer the member accepts. OFF by default, which keeps the
+  // earlier behaviour exactly; a task the library itself marks proposed is an
+  // offer either way (shared/memberTaskImport.ts).
+  {
+    key: "memberTasks.libraryOffers",
+    category: "Journal",
+    label: "Tasks from Organisational Memory arrive as offers",
+    description:
+      "When on, a new task from Organisational Memory waits under Offered to you until the member accepts it, hands it on, or says later. Only accepting puts it on their list. When off, new tasks go straight onto the list, which is how boards worked before. Tasks already on a board are never changed.",
+    type: "boolean",
+    default: "false",
+  },
+  // READ by server/lib/memberTaskOffers.ts, the return sweep: an offer nobody
+  // has taken up after this many days goes back to its role and onto that
+  // circle's agenda items. Never onto another person.
+  {
+    key: "memberTasks.offerReturnDays",
+    category: "Journal",
+    label: "Days an offered task waits",
+    description:
+      "How many days a task offered to a member waits for their answer. After that it leaves their board, goes back to its role, and is added to that circle's agenda items so a person can take it up there. It is never moved onto another person.",
+    type: "integer",
+    default: "14",
+    unit: "days",
+    min: 1,
+    max: 90,
+  },
 
   // ── The connector: writes the lead approves in the chat ───────────────────
   //
@@ -5841,6 +5905,11 @@ export function validateVariable(def: VariableDef, raw: string): string | null {
     // Who hears about a crash is a list of addresses or it is blank (shared/crashAlerts.ts).
     if (def.key === CRASH_ALERT_RECIPIENTS_KEY) {
       const problem = crashAlertRecipientsProblem(raw);
+      if (problem) return problem;
+    }
+    // The roles asked about a member's role proposal are role ids or nothing (shared/proposalAskedRoles.ts).
+    if (def.key === ROLE_PROPOSAL_CONSENT_ROLES_KEY || def.key === ROLE_PROPOSAL_ADVISE_ROLES_KEY) {
+      const problem = askedRolesProblem(raw);
       if (problem) return problem;
     }
     if (def.key === "calendar.seasons") {

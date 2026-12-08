@@ -21,13 +21,15 @@ import { initialsFrom } from "./holderFace";
 import { circleCounts, countable } from "./villageCounts";
 import type { PowerCircle, PowerData } from "./types";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 
 export type WallSort = "openings" | "working" | "all";
 
-const SORTS: ReadonlyArray<{ id: WallSort; label: string }> = [
-  { id: "openings", label: "Openings first" },
-  { id: "working", label: "At work today" },
-  { id: "all", label: "Everything" },
+const SORTS: ReadonlyArray<{ id: WallSort; label: MessageDescriptor }> = [
+  { id: "openings", label: msg({ message: "Openings first", context: "circle wall, order button" }) },
+  { id: "working", label: msg({ message: "At work today", context: "circle wall, order button" }) },
+  { id: "all", label: msg({ message: "Everything", context: "circle wall, order button" }) },
 ];
 
 /** At most this many tokens under a card, the rest as "+n". */
@@ -53,9 +55,9 @@ export function wallOrder(data: Pick<PowerData, "circles" | "roles">, sort: Wall
 
 /** "1 of 4 held, 3 open", or plain words when there is nothing to count. */
 export function cardLine(c: { places: number; held: number; openings: number }): string {
-  if (!c.places) return "No roles yet";
-  if (!c.openings) return `All ${c.places} held`;
-  return `${c.held} of ${c.places} held, ${c.openings} open`;
+  if (!c.places) return i18n._(msg({ message: "No roles yet", context: "circle wall, card line for a circle with no roles" }));
+  if (!c.openings) return i18n._(msg({ message: `All ${c.places} held`, context: "circle wall, card line when every place is held" }));
+  return i18n._(msg({ message: `${c.held} of ${c.places} held, ${c.openings} open`, context: "circle wall, card line with places held and open" }));
 }
 
 export default function CircleWall({
@@ -85,7 +87,7 @@ export default function CircleWall({
               sort === s.id ? "bg-foreground text-background border-foreground" : "bg-card text-muted-foreground border-border"
             }`}
           >
-            {s.label}
+            {i18n._(s.label)}
           </button>
         ))}
       </div>
@@ -105,6 +107,7 @@ export default function CircleWall({
 }
 
 function WallCard({ circle, data, onOpen }: { circle: PowerCircle; data: PowerData; onOpen: (id: string) => void }) {
+  const { t } = useLingui();
   const counts = circleCounts(circle.id, data);
   const tone = cssColourForCircle({ id: circle.id, color: circle.color ?? null });
   const Icon = iconFor(circle.icon);
@@ -133,7 +136,7 @@ function WallCard({ circle, data, onOpen }: { circle: PowerCircle; data: PowerDa
       type="button"
       onClick={() => onOpen(circle.id)}
       data-wall-circle={circle.id}
-      aria-label={`${circle.name}${forming ? ", forming" : ""}. ${line}. Open this circle.`}
+      aria-label={forming ? t({ message: `${circle.name}, forming. ${line}. Open this circle.`, context: "circle wall, card button read aloud, forming circle" }) : t({ message: `${circle.name}. ${line}. Open this circle.`, context: "circle wall, card button read aloud" })}
       className={`w-full h-full text-left rounded-xl border p-4 bg-card hover:bg-muted/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
         forming ? "border-dashed border-border" : "border-border"
       }`}
@@ -164,7 +167,7 @@ function WallCard({ circle, data, onOpen }: { circle: PowerCircle; data: PowerDa
           aria-valuemin={0}
           aria-valuemax={counts.places}
           aria-valuenow={counts.held}
-          aria-label={`${counts.held} of ${counts.places} held`}
+          aria-label={t({ message: `${counts.held} of ${counts.places} held`, context: "circle wall, meter of places held, read aloud" })}
           className="mt-3 flex h-1.5 w-full overflow-hidden rounded-full bg-muted"
         >
           <span className="h-full" style={{ width: `${heldShare * 100}%`, background: tone }} />

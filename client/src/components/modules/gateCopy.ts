@@ -35,39 +35,43 @@
  * page cannot quietly go back to saying nothing.
  */
 
+// A value import of the runtime: the build compiles the English of a file that imports it.
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+
 /** Module id to the one line a signed-out reader gets. */
-export const GATE_LINES: Record<string, string> = {
-  badges: "The skills members declare here, and the badges their finished work has earned them.",
-  canvas: "How this village governs itself, block by block on the Governance Canvas, and a workbook of the canvas to print.",
+export const GATE_LINES: Record<string, MessageDescriptor> = {
+  badges: msg({ message: "The skills members declare here, and the badges their finished work has earned them.", context: "sign-in gate, what is behind a module" }),
+  canvas: msg({ message: "How this village governs itself, block by block on the Governance Canvas, and a workbook of the canvas to print.", context: "sign-in gate, what is behind a module" }),
   commerce:
-    "What this project charges for and what it accepts: application fees, donations, deposits and memberships.",
+    msg({ message: "What this project charges for and what it accepts: application fees, donations, deposits and memberships.", context: "sign-in gate, what is behind a module" }),
   comms:
-    "The village's emails: reminders for gatherings you said yes to, letters you asked for, and one click to stop any kind.",
-  crowdpool: "The funding ring, the shelf of what is still needed, and the ledger of who has arrived.",
-  events: "Gatherings with a time, a place, and a seat you can take.",
-  exchange: "Buying this village's own tokens.",
-  feed: "The everyday stream: posts, gatherings, and the village's own milestones.",
-  forum: "Village conversations by topic, and the proposals that come out of them.",
-  protocols: "The village's checklists, the runs walked today, and who ticked each step.",
-  "gene-keys": "Your Gene Keys lines and how you work best, and the six lines your circle holds.",
-  rites: "Your card with every rite waiting or stamped, the member who walks beside you, and the ring of marks.",
-  "season-places": "Who takes part this season, the applications waiting on a pick, and each gathering's circles.",
-  "funding-rounds": "This season's funding round: the ideas members have shared, and the quests the village chose to fund.",
+    msg({ message: "The village's emails: reminders for gatherings you said yes to, letters you asked for, and one click to stop any kind.", context: "sign-in gate, what is behind a module" }),
+  crowdpool: msg({ message: "The funding ring, the shelf of what is still needed, and the ledger of who has arrived.", context: "sign-in gate, what is behind a module" }),
+  events: msg({ message: "Gatherings with a time, a place, and a seat you can take.", context: "sign-in gate, what is behind a module" }),
+  exchange: msg({ message: "Buying this village's own tokens.", context: "sign-in gate, what is behind a module" }),
+  feed: msg({ message: "The everyday stream: posts, gatherings, and the village's own milestones.", context: "sign-in gate, what is behind a module" }),
+  forum: msg({ message: "Village conversations by topic, and the proposals that come out of them.", context: "sign-in gate, what is behind a module" }),
+  protocols: msg({ message: "The village's checklists, the runs walked today, and who ticked each step.", context: "sign-in gate, what is behind a module" }),
+  "gene-keys": msg({ message: "Your Gene Keys lines and how you work best, and the six lines your circle holds.", context: "sign-in gate, what is behind a module" }),
+  rites: msg({ message: "Your card with every rite waiting or stamped, the member who walks beside you, and the ring of marks.", context: "sign-in gate, what is behind a module" }),
+  "season-places": msg({ message: "Who takes part this season, the applications waiting on a pick, and each gathering's circles.", context: "sign-in gate, what is behind a module" }),
+  "funding-rounds": msg({ message: "This season's funding round: the ideas members have shared, and the quests the village chose to fund.", context: "sign-in gate, what is behind a module" }),
   governance:
-    "Proposals on their way to a vote, the ballots running today, and the outcome of every one that has closed.",
-  health: "This village's vital signs, cycle by cycle.",
-  "hidden-map": "The places members have logged, which opens to you once others have vouched for your own.",
-  introductions: "What members say they are looking for, and the introductions waiting on a yes.",
+    msg({ message: "Proposals on their way to a vote, the ballots running today, and the outcome of every one that has closed.", context: "sign-in gate, what is behind a module" }),
+  health: msg({ message: "This village's vital signs, cycle by cycle.", context: "sign-in gate, what is behind a module" }),
+  "hidden-map": msg({ message: "The places members have logged, which opens to you once others have vouched for your own.", context: "sign-in gate, what is behind a module" }),
+  introductions: msg({ message: "What members say they are looking for, and the introductions waiting on a yes.", context: "sign-in gate, what is behind a module" }),
   journal:
-    "Your own morning and evening pages, a weekly pulse, call debriefs, and a kind road for feedback. Only you read what you write.",
-  library: "The village's shared tools and goods, and what is on the shelf today.",
-  map: "The living org chart: the circles, the roles that orbit them, and who holds each role.",
-  messaging: "Private conversations between members, one to one or in a named group.",
-  network: "The needs and offers this village shares with the villages it listens to.",
+    msg({ message: "Your own morning and evening pages, a weekly pulse, call debriefs, and a kind road for feedback. Only you read what you write.", context: "sign-in gate, what is behind a module" }),
+  library: msg({ message: "The village's shared tools and goods, and what is on the shelf today.", context: "sign-in gate, what is behind a module" }),
+  map: msg({ message: "The living org chart: the circles, the roles that orbit them, and who holds each role.", context: "sign-in gate, what is behind a module" }),
+  messaging: msg({ message: "Private conversations between members, one to one or in a named group.", context: "sign-in gate, what is behind a module" }),
+  network: msg({ message: "The needs and offers this village shares with the villages it listens to.", context: "sign-in gate, what is behind a module" }),
   sessions:
-    "A circle's calls, held live: who is arriving, the agenda, decisions by consent, and who holds each action, kept for those who were there.",
-  stays: "Rooms on this land, what a night costs, and how to book one.",
-  tools: "One place to find the chat, the documents, and the governance space this village runs on.",
+    msg({ message: "A circle's calls, held live: who is arriving, the agenda, decisions by consent, and who holds each action, kept for those who were there.", context: "sign-in gate, what is behind a module" }),
+  stays: msg({ message: "Rooms on this land, what a night costs, and how to book one.", context: "sign-in gate, what is behind a module" }),
+  tools: msg({ message: "One place to find the chat, the documents, and the governance space this village runs on.", context: "sign-in gate, what is behind a module" }),
 };
 
 /**
@@ -75,15 +79,16 @@ export const GATE_LINES: Record<string, string> = {
  * Exported so the test can accept a caller that passes one of these.
  */
 export const PAGE_GATE_LINES = {
-  places: "Every place on this land somebody has photographed, and the pictures they took of it.",
-  propose: "The walk that takes a proposal from its first sentence to a ballot the village can vote on.",
-  seasonPlans: "Each member's plan for the season: the roles they keep, hand back or ask for, and what they will do.",
+  places: msg({ message: "Every place on this land somebody has photographed, and the pictures they took of it.", context: "sign-in gate, what is behind one page" }),
+  propose: msg({ message: "The walk that takes a proposal from its first sentence to a ballot the village can vote on.", context: "sign-in gate, what is behind one page" }),
+  seasonPlans: msg({ message: "Each member's plan for the season: the roles they keep, hand back or ask for, and what they will do.", context: "sign-in gate, what is behind one page" }),
 } as const;
 
 /** The line for a module, or null when there is nothing true to say. */
 export function gateLine(moduleId?: string): string | null {
   if (!moduleId) return null;
-  return GATE_LINES[moduleId] ?? null;
+  const line = GATE_LINES[moduleId];
+  return line ? i18n._(line) : null;
 }
 
 /**

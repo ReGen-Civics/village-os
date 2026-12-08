@@ -1,6 +1,9 @@
+import { i18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 import { SETUP_CONTENT_EDITORS } from "./setupProgress";
 import { PAGE_OFF_HINT, contentEditorHint } from "./wizardFacts";
+
+i18n.loadAndActivate({ locale: "en", messages: {} });
 
 describe("the wizard's content step, said honestly for a village with its brochure pages off", () => {
   const brochure = SETUP_CONTENT_EDITORS.filter((c) => c.brochure);
@@ -12,10 +15,10 @@ describe("the wizard's content step, said honestly for a village with its brochu
 
   it("says nobody sees them yet while the pages are off, and nothing changes while they are on", () => {
     for (const c of brochure) {
-      expect(contentEditorHint(c, false)).toBe(PAGE_OFF_HINT);
-      expect(contentEditorHint(c, true)).toBe(c.hint);
-      expect(contentEditorHint(c, null), "still loading reads as unknown").toBe(c.hint);
+      expect(contentEditorHint(c, false)).toBe(i18n._(PAGE_OFF_HINT));
+      expect(contentEditorHint(c, true)).toBe(i18n._(c.hint));
+      expect(contentEditorHint(c, null), "still loading reads as unknown").toBe(i18n._(c.hint));
     }
-    for (const c of own) expect(contentEditorHint(c, false)).toBe(c.hint);
+    for (const c of own) expect(contentEditorHint(c, false)).toBe(i18n._(c.hint));
   });
 });

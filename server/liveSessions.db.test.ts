@@ -301,6 +301,30 @@ describe.skipIf(!configured)("a live session against a real schema", () => {
     expect(JSON.stringify(signedOut.body)).not.toContain("Cai");
   });
 
+  // The lead, 7 Dec 2026: "give it a 15 min window". A phone locked in a pocket sends no beat and is still here;
+  // leaving says so at once.
+  it("keeps somebody whose page went quiet here for the window, and leaving makes them away at once", async () => {
+    await beat(sid, "m-ana", "m-ben");
+    const [{ no: benNo }] = await q("SELECT `no` FROM `live_session_members` WHERE `user_id` = 'm-ben'");
+    const present = async () => (await view("m-ana", sid)).body.people.filter((p: any) => p.present).map((p: any) => p.name).sort();
+    // Ten minutes without a beat: a locked phone. Still here.
+    await q("UPDATE `live_session_people` SET `last_seen_at` = ? WHERE `session_id` = ? AND `member_no` = ?", [new Date(Date.now() - 10 * 60_000), sid, benNo]);
+    expect(await present()).toContain("Ben Ortiz");
+    // Past the window: away.
+    await q("UPDATE `live_session_people` SET `last_seen_at` = ? WHERE `session_id` = ? AND `member_no` = ?", [new Date(Date.now() - 16 * 60_000), sid, benNo]);
+    expect(await present()).not.toContain("Ben Ortiz");
+    await beat(sid, "m-ben");
+    expect(await present()).toContain("Ben Ortiz");
+    // Leaving: away at once, and no version moves.
+    const before = (await view("m-ana", sid)).body.version;
+    expect((await as("m-ben", "POST /api/sessions/:id/leave", { params: room(sid) })).body).toEqual({ ok: true });
+    expect(await present()).not.toContain("Ben Ortiz");
+    expect((await view("m-ana", sid)).body.version).toBe(before);
+    // Somebody who never joined leaving is a quiet yes that changes nothing.
+    expect((await as("m-cai", "POST /api/sessions/:id/leave", { params: room(sid) })).status).toBe(200);
+    await beat(sid, "m-ben");
+  });
+
   it("decides a proposal only once everyone here consents, and only the facilitator marks it", async () => {
     await beat(sid, "m-ana", "m-ben", "m-dee");
     const answer = (who: string, value: string, text?: string) =>
@@ -329,11 +353,12 @@ describe.skipIf(!configured)("a live session against a real schema", () => {
     expect((await answer("m-dee", "consent")).status).toBe(200);
     expect((await answer("m-ana", "consent")).status).toBe(200);
 
-    // Dee steps away. Two answers against the two people here was "everyone" to
-    // the old arithmetic, but Ben is here and has not been heard.
+    // Dee leaves the room (POST /leave, 7 Dec 2026). Two answers against the two
+    // people here was "everyone" to the old arithmetic, but Ben is here and has
+    // not been heard.
     const [{ no: deeNo }] = await q("SELECT `no` FROM `live_session_members` WHERE `user_id` = 'm-dee'");
     const [{ last_seen_at: deeSeen }] = await q("SELECT `last_seen_at` FROM `live_session_people` WHERE `session_id` = ? AND `member_no` = ?", [sid, deeNo]);
-    await q("UPDATE `live_session_people` SET `last_seen_at` = ? WHERE `session_id` = ? AND `member_no` = ?", [new Date(Date.now() - 10 * 60_000), sid, deeNo]);
+    expect((await as("m-dee", "POST /api/sessions/:id/leave", { params: room(sid) })).status).toBe(200);
     const seen = await view("m-ana", sid);
     const here = seen.body.people.filter((p: any) => p.present).map((p: any) => p.name);
     expect(here.sort()).toEqual(["Ana Reyes", "Ben Ortiz"]);

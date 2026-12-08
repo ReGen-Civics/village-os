@@ -47,17 +47,17 @@ const STANDING_WORDS: Record<CircleStanding, MessageDescriptor> = {
  * Keyed by the union, so a layer added in shared/circleView.ts cannot draw an
  * empty option here.
  */
-const STATUS_WORDS: Record<(typeof CIRCLE_STATUSES)[number], string> = {
-  active: "Operating",
-  forming: "Forming (listed below the operating circles)",
-  dormant: "Dormant (hidden from pickers)",
+const STATUS_WORDS: Record<(typeof CIRCLE_STATUSES)[number], MessageDescriptor> = {
+  active: msg({ message: "Operating", context: "circle editor, status choice" }),
+  forming: msg({ message: "Forming (listed below the operating circles)", context: "circle editor, status choice" }),
+  dormant: msg({ message: "Dormant (hidden from pickers)", context: "circle editor, status choice" }),
 };
-const LAYER_WORDS: Record<CircleLayer, string> = {
-  link: "Link: the circle that links the others",
-  lead: "Lead: holds the middle of what it sits inside",
-  operating: "Operating: does the work",
-  advisory: "Advisory: counsels the circles",
-  council: "Council",
+const LAYER_WORDS: Record<CircleLayer, MessageDescriptor> = {
+  link: msg({ message: "Link: the circle that links the others", context: "circle editor, governance layer choice" }),
+  lead: msg({ message: "Lead: holds the middle of what it sits inside", context: "circle editor, governance layer choice" }),
+  operating: msg({ message: "Operating: does the work", context: "circle editor, governance layer choice" }),
+  advisory: msg({ message: "Advisory: counsels the circles", context: "circle editor, governance layer choice" }),
+  council: msg({ message: "Council", context: "circle editor, governance layer choice" }),
 };
 import { API_BASE, authHeaders, refusal } from "@/components/admin/adminApi";
 import RelationsEditor from "@/components/admin/RelationsEditor";
@@ -157,10 +157,10 @@ export function OrgChartTab({ password }: { password: string }) {
   const roles: any[] = org.roles ?? [];
 
   const STATE_LABEL: Record<string, string> = {
-    filled: "Filled", partial: "Partially filled", open: "Open role", forming: "Forming",
+    filled: t({ message: "Filled", context: "org chart, state of a role" }), partial: t({ message: "Partially filled", context: "org chart, state of a role" }), open: t({ message: "Open role", context: "org chart, state of a role" }), forming: t({ message: "Forming", context: "org chart, state of a role" }),
     // Held, and overdue. Nobody has been removed; the seat is asking to be
     // reassigned because a term ran out or the season it was filled in turned.
-    expired: "Term ended, awaiting reassignment",
+    expired: t({ message: "Term ended, awaiting reassignment", context: "org chart, state of a role" }),
   };
 
   /*
@@ -320,8 +320,8 @@ export function OrgChartTab({ password }: { password: string }) {
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
           <p className="font-semibold text-foreground text-sm">
             {expiring.filter((e: any) => e.lapsed).length > 0
-              ? `${expiring.filter((e: any) => e.lapsed).length} mandate(s) have run out`
-              : "Mandates coming up"}
+              ? t({ message: `${expiring.filter((e: any) => e.lapsed).length} mandate(s) have run out`, context: "org chart, banner when role terms have run out" })
+              : t({ message: "Mandates coming up", context: "org chart, banner when role terms are about to run out" })}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">
             <Trans context="OrgChartTab, p">Everyone here is still holding their role and still doing the work. What has run out is the
@@ -331,13 +331,13 @@ export function OrgChartTab({ password }: { password: string }) {
             {expiring.map((e: any) => (
               <li key={e.assignmentId} className="text-xs text-foreground">
                 <span className="font-medium">{e.roleName}</span>
-                {e.holder ? <> held by {e.holder}</> : null}
+                {e.holder ? <> <Trans context="org chart, a role whose term is running out: who holds it">held by {e.holder}</Trans></> : null}
                 {": "}
                 {e.lapsed
                   ? e.reason === "season"
-                    ? "the season it was filled in has turned"
-                    : "the term has passed"
-                  : `${e.daysLeft} day(s) left`}
+                    ? t({ message: "the season it was filled in has turned", context: "org chart, why a role's term has lapsed" })
+                    : t({ message: "the term has passed", context: "org chart, why a role's term has lapsed" })
+                  : t({ message: `${e.daysLeft} day(s) left`, context: "org chart, days left on a role's term" })}
               </li>
             ))}
           </ul>
@@ -468,14 +468,14 @@ export function OrgChartTab({ password }: { password: string }) {
           return (
             <section aria-label={t({ message: "This circle", context: "org chart section label" })} className="mb-6 rounded-xl border border-border bg-card p-5 shadow-sm">
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2 items-end">
-                <label className="text-xs text-muted-foreground">Circle name
+                <label className="text-xs text-muted-foreground"><Trans context="circle editor, name field label">Circle name</Trans>
                   <input value={cd.name ?? ""} className={`${inputCls} w-full mt-1 min-h-[44px]`} disabled={!!c.isExample}
                     onChange={(e) => setCircle({ name: e.target.value })} />
                 </label>
-                <label className="text-xs text-muted-foreground">Status
+                <label className="text-xs text-muted-foreground"><Trans context="circle editor, status field label">Status</Trans>
                   <select value={cd.status ?? "active"} className={`${inputCls} w-full mt-1 min-h-[44px]`} disabled={!!c.isExample}
                     onChange={(e) => setCircle({ status: e.target.value })}>
-                    {CIRCLE_STATUSES.map((s) => <option key={s} value={s}>{STATUS_WORDS[s]}</option>)}
+                    {CIRCLE_STATUSES.map((s) => <option key={s} value={s}>{i18n._(STATUS_WORDS[s])}</option>)}
                   </select>
                 </label>
                 <label className="text-xs text-muted-foreground flex items-center gap-2 min-h-[44px] sm:self-end">
@@ -485,11 +485,11 @@ export function OrgChartTab({ password }: { password: string }) {
                 {/* THE GOVERNANCE LAYER (0286). The circles map puts a link or
                     lead circle in the middle of the circle it sits inside, and
                     rings the rest by layer, then by the village's own order. */}
-                <label className="text-xs text-muted-foreground">Governance layer
+                <label className="text-xs text-muted-foreground"><Trans context="circle editor, governance layer field label">Governance layer</Trans>
                   <select value={cd.layer ?? ""} className={`${inputCls} w-full mt-1 min-h-[44px]`} disabled={!!c.isExample}
                     onChange={(e) => setCircle({ layer: e.target.value || null })}>
-                    <option value="">None set, drawn as operating</option>
-                    {CIRCLE_LAYERS.map((l) => <option key={l} value={l}>{LAYER_WORDS[l]}</option>)}
+                    <option value="">{t({ message: "None set, drawn as operating", context: "circle editor, governance layer: none chosen" })}</option>
+                    {CIRCLE_LAYERS.map((l) => <option key={l} value={l}>{i18n._(LAYER_WORDS[l])}</option>)}
                   </select>
                 </label>
                 {/* WHERE THIS CIRCLE SITS. Offered from `parentChoicesFor`,
@@ -497,10 +497,10 @@ export function OrgChartTab({ password }: { password: string }) {
                     list is a choice the save turns down: not the circle
                     itself, nothing already inside it, and no standing
                     example. Empty is the top of the village. */}
-                <label className="text-xs text-muted-foreground">Sits inside
+                <label className="text-xs text-muted-foreground"><Trans context="circle editor, parent circle field label">Sits inside</Trans>
                   <select value={cd.parentCircleId ?? ""} className={`${inputCls} w-full mt-1 min-h-[44px]`} disabled={!!c.isExample}
                     onChange={(e) => setCircle({ parentCircleId: e.target.value || null })}>
-                    <option value="">The village, at the top</option>
+                    <option value="">{t({ message: "The village, at the top", context: "circle editor, parent circle: none, the top of the village" })}</option>
                     {parentChoicesFor(circles, c.id).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
                   </select>
                 </label>
@@ -521,7 +521,7 @@ export function OrgChartTab({ password }: { password: string }) {
                   proposed on the circle's card, where it goes to the village as an org draft. */}
               <div className="text-xs text-muted-foreground mt-2">
                 <p><Trans context="OrgChartTab, p">Purpose</Trans></p>
-                <p className="text-sm text-muted-foreground mt-1">{c.purpose || "No purpose written yet"}</p>
+                <p className="text-sm text-muted-foreground mt-1">{c.purpose || t({ message: "No purpose written yet", context: "circle editor, shown when a circle has no purpose" })}</p>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   <Trans context="OrgChartTab, p">Changes by consent.{" "}
                   <a href={`/circles/${encodeURIComponent(String(c.id))}`} className="inline-flex min-h-[44px] items-center underline">
@@ -567,7 +567,7 @@ export function OrgChartTab({ password }: { password: string }) {
                 never add one of its own.
               */}
               <div className="flex flex-wrap gap-2 items-end pt-2 border-t border-gray-50">
-                <label className="text-xs text-muted-foreground">Add a role to this circle
+                <label className="text-xs text-muted-foreground"><Trans context="circle editor, field for the name of a new role">Add a role to this circle</Trans>
                   <input value={newSeat[c.id] ?? ""} placeholder={t({ message: "Welcome Host", context: "OrgChartTab, placeholder" })}
                     className={`${inputCls} mt-1 min-h-[44px]`}
                     onChange={(e) => setNewSeat({ ...newSeat, [c.id]: e.target.value })} />
@@ -577,7 +577,7 @@ export function OrgChartTab({ password }: { password: string }) {
                   disabled={!String(newSeat[c.id] ?? "").trim()}
                   onClick={async () => {
                     const ok = await call("/admin/org/roles", { name: String(newSeat[c.id]).trim(), circleId: c.id, seats: 1 });
-                    if (ok) { toast.success("Role added"); setNewSeat({ ...newSeat, [c.id]: "" }); void load(); }
+                    if (ok) { toast.success(t({ message: "Role added", context: "circle editor, toast after a role is added" })); setNewSeat({ ...newSeat, [c.id]: "" }); void load(); }
                   }}
                 ><Trans context="OrgChartTab, button">Add role</Trans></button>
               </div>
@@ -603,14 +603,14 @@ export function OrgChartTab({ password }: { password: string }) {
         ])}
         <section aria-label={t({ message: "This role", context: "org chart section label" })} className="rounded-xl border border-border bg-card p-5 shadow-sm">
           <div className="grid sm:grid-cols-4 gap-2 items-end">
-            <label className="text-xs text-muted-foreground">Role
+            <label className="text-xs text-muted-foreground"><Trans context="role editor, name field label">Role</Trans>
               <input value={d.name ?? ""} className={`${inputCls} w-full mt-1`}
                 onChange={(e) => setDraft({ ...draft, [r.id]: { ...d, name: e.target.value } })} />
             </label>
-            <label className="text-xs text-muted-foreground">Circle
-              <CirclePicker value={d.circleId ?? ""} className={`${inputCls} w-full mt-1`} circles={circles} onChange={(id) => setDraft({ ...draft, [r.id]: { ...d, circleId: id } })} leading={<option value="">Unplaced</option>} />
+            <label className="text-xs text-muted-foreground"><Trans context="role editor, circle field label">Circle</Trans>
+              <CirclePicker value={d.circleId ?? ""} className={`${inputCls} w-full mt-1`} circles={circles} onChange={(id) => setDraft({ ...draft, [r.id]: { ...d, circleId: id } })} leading={<option value="">{t({ message: "Unplaced", context: "role editor, circle choice: none" })}</option>} />
             </label>
-            <label className="text-xs text-muted-foreground">Holds up to
+            <label className="text-xs text-muted-foreground"><Trans context="role editor, how many people can hold it, field label">Holds up to</Trans>
               <input type="number" min={1} value={d.seats ?? 1} className={`${inputCls} w-full mt-1`}
                 onChange={(e) => setDraft({ ...draft, [r.id]: { ...d, seats: Number(e.target.value) } })} />
             </label>
@@ -621,11 +621,11 @@ export function OrgChartTab({ password }: { password: string }) {
             </p>
           </div>
           <div className="grid sm:grid-cols-2 gap-2 mt-2">
-            <label className="text-xs text-muted-foreground">Aim
+            <label className="text-xs text-muted-foreground"><Trans context="role editor, aim field label">Aim</Trans>
               <textarea rows={2} value={d.aim ?? ""} className={`${inputCls} w-full mt-1`}
                 onChange={(e) => setDraft({ ...draft, [r.id]: { ...d, aim: e.target.value } })} />
             </label>
-            <label className="text-xs text-muted-foreground">Domain (what it looks after)
+            <label className="text-xs text-muted-foreground"><Trans context="role editor, domain field label">Domain (what it looks after)</Trans>
               <textarea rows={2} value={d.domain ?? ""} className={`${inputCls} w-full mt-1`}
                 onChange={(e) => setDraft({ ...draft, [r.id]: { ...d, domain: e.target.value } })} />
             </label>
@@ -643,7 +643,7 @@ export function OrgChartTab({ password }: { password: string }) {
             {/* Both fields carry an explicit aria-label: a wrapping
                 <label> would otherwise name each control with its
                 field name AND the hint under it, run together. */}
-            <label className="text-xs text-muted-foreground">Key accountabilities, one per line
+            <label className="text-xs text-muted-foreground"><Trans context="role editor, accountabilities field label">Key accountabilities, one per line</Trans>
               <textarea rows={4} value={(d.accountabilities ?? []).join("\n")} className={`${inputCls} w-full mt-1`}
                 aria-label={t({ message: "Key accountabilities, one per line", context: "OrgChartTab, aria-label" })}
                 aria-describedby={`${r.id}-accountabilities-hint`}
@@ -655,7 +655,7 @@ export function OrgChartTab({ password }: { password: string }) {
                 <Trans context="OrgChartTab, span">The ongoing work the circle counts on this role to keep doing. Listed on /roles.
               </Trans></span>
             </label>
-            <label className="text-xs text-muted-foreground">Why this role matters
+            <label className="text-xs text-muted-foreground"><Trans context="role editor, why-it-matters field label">Why this role matters</Trans>
               <textarea rows={4} value={d.whyItMatters ?? ""} className={`${inputCls} w-full mt-1`}
                 aria-label={t({ message: "Why this role matters", context: "OrgChartTab, aria-label" })}
                 aria-describedby={`${r.id}-why-hint`}
@@ -692,35 +692,35 @@ export function OrgChartTab({ password }: { password: string }) {
                 {h.kind === "documented" && <span className="text-amber-700"> <Trans context="OrgChartTab, span">· no account yet</Trans></span>}
                 {h.lapsed && (
                   <span className="text-amber-700">
-                    {" "}· {h.lapsedReason === "term" ? "term ended" : "seated last season"}
+                    {" "}· {h.lapsedReason === "term" ? t({ message: "term ended", context: "org chart, why a holder's role has lapsed" }) : t({ message: "seated last season", context: "org chart, why a holder's role has lapsed" })}
                   </span>
                 )}
                 {h.assignmentId && (
                   <button
                     type="button"
-                    aria-label={`End ${h.name}'s holding of ${r.name}`}
+                    aria-label={t({ message: `End ${h.name}'s holding of ${r.name}`, context: "role editor, unseat button label" })}
                     className="ml-1 min-h-[44px] min-w-[44px] px-2 rounded-full text-muted-foreground hover:bg-muted focus:outline-none focus:ring-2 focus:ring-teal-deep"
                     onClick={async () => {
-                      const reason = window.prompt(`End ${h.name}'s holding of "${r.name}"? They stay in the record and can be seated again. Reason for the journal (optional):`);
+                      const reason = window.prompt(t({ message: `End ${h.name}'s holding of "${r.name}"? They stay in the record and can be seated again. Reason for the journal (optional):`, context: "role editor, prompt before ending a holding" }));
                       if (reason === null) return;
                       const ok = await call(`/admin/org/seatings/${h.assignmentId}`, { reason }, "DELETE");
-                      if (ok) { toast.success("Holding ended"); void load(); }
+                      if (ok) { toast.success(t({ message: "Holding ended", context: "role editor, toast after a holding is ended" })); void load(); }
                     }}
                   ><Trans context="OrgChartTab, button">Unseat</Trans></button>
                 )}
                 {h.assignmentId && h.kind === "documented" && (
                   <button
                     type="button"
-                    aria-label={`Forget ${h.name} permanently`}
+                    aria-label={t({ message: `Forget ${h.name} permanently`, context: "role editor, forget button label" })}
                     className="min-h-[44px] min-w-[44px] px-2 rounded-full text-red-700 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-600"
                     onClick={async () => {
                       const typed = window.prompt(
-                        `FORGET ${h.name}. This ends every holding in their name and erases their name and notes from this role's history, past entries included. It cannot be undone.\n\nType their name exactly to confirm:`,
+                        t({ message: `FORGET ${h.name}. This ends every holding in their name and erases their name and notes from this role's history, past entries included. It cannot be undone.\n\nType their name exactly to confirm:`, context: "role editor, prompt before forgetting a person for good" }),
                       );
                       if (typed === null) return;
-                      if (typed.trim() !== String(h.name).trim()) { toast.error("That name did not match. Nothing was changed."); return; }
+                      if (typed.trim() !== String(h.name).trim()) { toast.error(t({ message: "That name did not match. Nothing was changed.", context: "role editor, toast when the typed name does not match" })); return; }
                       const ok = await call(`/admin/org/seatings/${h.assignmentId}/forget`, { reason: "forgotten at their request" });
-                      if (ok) { toast.success(`Forgotten. ${ok.seatings} holding(s) ended.`); void load(); }
+                      if (ok) { toast.success(t({ message: `Forgotten. ${ok.seatings} holding(s) ended.`, context: "role editor, toast after a person is forgotten" })); void load(); }
                     }}
                   ><Trans context="OrgChartTab, button">Forget</Trans></button>
                 )}
@@ -753,7 +753,7 @@ export function OrgChartTab({ password }: { password: string }) {
             <button
               onClick={() => void openJournal(r.id)}
               className="text-sm text-muted-foreground hover:text-foreground px-2 py-2"
-            >{journal[r.id] ? "Hide history" : "History"}</button>
+            >{journal[r.id] ? t({ message: "Hide history", context: "role editor, history toggle" }) : t({ message: "History", context: "role editor, history toggle" })}</button>
           </div>
           {/* What the seat offers whoever holds it, through a draft (PR3). */}
           {!r.isExample && <SeatTermsOfferEditor seat={r} call={call} onSaved={() => void load()} />}

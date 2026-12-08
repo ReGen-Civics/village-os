@@ -12,6 +12,8 @@
  *   - order applicants by anything but the day they arrived (the first reply's clock is a date, never a rank);
  *   - read a score card, a level or a gut answer. Nothing here can: the desk does not send them.
  */
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { PLACING_POWER_WORDS, TRACK, type TrackStage } from "@shared/applicantOnboarding";
 import { OPEN_STATUSES } from "@shared/seatApplications";
 
@@ -156,7 +158,8 @@ export interface ComingIn {
   oldest: AnyChip | null;
 }
 
-const NO_NAME = "Someone";
+/** Read when a chip is made, never at load, so it follows the reader's language. */
+const noName = () => i18n._(msg({ message: "Someone", context: "coming in desk, name on a card when the person gave none" }));
 
 /**
  * A chip's "Waiting on": the role's own short name, never "the placing power's holders" (the lead, 30 Nov 2026). The
@@ -202,7 +205,7 @@ export function waitingChipsOf(body: unknown, skip: ReadonlySet<string> = new Se
   for (const r of rows) {
     const id = typeof r?.id === "string" ? r.id : "";
     if (!id || skip.has(id)) continue;
-    const name = (typeof r.proposer === "string" ? r.proposer : "").trim() || NO_NAME;
+    const name = (typeof r.proposer === "string" ? r.proposer : "").trim() || noName();
     out.push({
       kind: "waiting",
       ref: id,
@@ -250,7 +253,7 @@ export function comingInOf(
   const chipOf = (p: DeskApplication): Chip | null => {
     const stage = p.stage?.key;
     if (!p.id || !stage || !TRACK.includes(stage)) return null;
-    const name = (p.name ?? "").trim() || NO_NAME;
+    const name = (p.name ?? "").trim() || noName();
     return {
       kind: "outside",
       ref: p.id,
@@ -282,7 +285,7 @@ export function comingInOf(
   const memberAll: Array<{ chip: MemberChip; seats: Array<{ roleId: string; name: string }> }> = [];
   for (const m of members) {
     if (!m?.id || !(OPEN_STATUSES as readonly string[]).includes(m.status)) continue;
-    const name = (m.candidate?.name ?? "").trim() || NO_NAME;
+    const name = (m.candidate?.name ?? "").trim() || noName();
     const seats = (m.seats ?? []).filter((x) => x?.id).map((x) => ({ roleId: x.id, name: (x.name ?? "").trim() || x.id }));
     const who = MEMBER_WHO[m.status] ?? "";
     memberAll.push({

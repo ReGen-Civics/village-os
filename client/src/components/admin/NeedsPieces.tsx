@@ -24,6 +24,7 @@ import {
 } from "@shared/needs";
 import { SCREENS, rungMeaning, type Drafts, type NeedDraft } from "./needsCopy";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { i18n } from "@lingui/core";
 
 /* -------------------------------------------------------------------------- *
  * Module-scope pieces. NOT ONE of these is declared inside a component body.
@@ -93,8 +94,9 @@ export function DepthLadder({
   draft: NeedDraft;
   onPick: (key: string, depth: NeedDepth) => void;
 }) {
+  const { t } = useLingui();
   return (
-    <div role="radiogroup" aria-label={`How far this village means to get on ${draft.label}`} className="grid gap-1.5">
+    <div role="radiogroup" aria-label={t({ message: `How far this village means to get on ${draft.label}`, context: "needs panel, the depth ladder for one need" })} className="grid gap-1.5">
       {NEED_DEPTHS.map((d) => (
         <label key={d} className="flex items-start gap-2 text-sm cursor-pointer">
           <input
@@ -155,7 +157,7 @@ export function ScreenRail({ at, onGo }: { at: number; onGo: (n: number) => void
               : "border-border bg-background text-muted-foreground"
           }`}
         >
-          {s.n}. {s.title}
+          {s.n}. {i18n._(s.title)}
         </button>
       ))}
     </nav>

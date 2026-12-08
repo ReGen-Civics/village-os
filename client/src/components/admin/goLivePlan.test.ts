@@ -18,6 +18,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 import {
   GO_LIVE_ENV,
@@ -28,6 +29,10 @@ import {
   needLabel,
   renderGoLivePackage,
 } from "./goLivePlan";
+
+i18n.loadAndActivate({ locale: "en", messages: {} });
+/** A message the plan holds, in English here. */
+const w = (d: MessageDescriptor) => i18n._(d);
 
 const ROOT = path.resolve(import.meta.dirname, "../../../..");
 const ENV_EXAMPLE = fs.readFileSync(path.join(ROOT, ".env.example"), "utf8");
@@ -43,9 +48,9 @@ describe("the go-live package is rendered from the plan, all of it", () => {
   it("carries every prerequisite, with what it is for and what it costs", () => {
     expect(GO_LIVE_PREREQS.length).toBeGreaterThan(5);
     for (const p of GO_LIVE_PREREQS) {
-      expect(md, `prereq ${p.id} heading`).toContain("### " + p.name);
-      expect(md, `prereq ${p.id} purpose`).toContain(p.what);
-      expect(md, `prereq ${p.id} cost`).toContain(p.cost);
+      expect(md, `prereq ${p.id} heading`).toContain("### " + w(p.name));
+      expect(md, `prereq ${p.id} purpose`).toContain(w(p.what));
+      expect(md, `prereq ${p.id} cost`).toContain(w(p.cost));
       expect(md, `prereq ${p.id} requirement`).toContain(needLabel(p));
     }
   });
@@ -53,9 +58,9 @@ describe("the go-live package is rendered from the plan, all of it", () => {
   it("carries every step, its reason, its points and its commands", () => {
     expect(GO_LIVE_STEPS.length).toBeGreaterThan(5);
     for (const s of GO_LIVE_STEPS) {
-      expect(md, `step ${s.id} heading`).toContain(s.n + ". " + s.title);
-      expect(md, `step ${s.id} reason`).toContain(s.why);
-      for (const point of s.points) expect(md, `step ${s.id} point`).toContain(point);
+      expect(md, `step ${s.id} heading`).toContain(s.n + ". " + w(s.title));
+      expect(md, `step ${s.id} reason`).toContain(w(s.why));
+      for (const point of s.points) expect(md, `step ${s.id} point`).toContain(w(point));
       for (const c of s.commands ?? []) expect(md, `step ${s.id} command`).toContain(c.code);
     }
   });
@@ -63,7 +68,7 @@ describe("the go-live package is rendered from the plan, all of it", () => {
   it("carries every variable and every repository reference", () => {
     for (const v of GO_LIVE_ENV) {
       expect(md, `env ${v.name}`).toContain(v.name);
-      expect(md, `env ${v.name} consequence`).toContain(v.breaks);
+      expect(md, `env ${v.name} consequence`).toContain(w(v.breaks));
       /* A cell reading "Only if" with no condition is the shape this row used
          to have, and it told a founder nothing. */
       expect(md, `env ${v.name} requirement`).toContain("| " + needLabel(v) + " |");
@@ -91,7 +96,7 @@ describe("the go-live package is rendered from the plan, all of it", () => {
     const bare = renderGoLivePackage();
     expect(bare.startsWith("# Go live\n")).toBe(true);
     expect(bare).not.toContain("Generated ");
-    expect(bare).toContain("### 1. " + GO_LIVE_STEPS[0]!.title);
+    expect(bare).toContain("### 1. " + w(GO_LIVE_STEPS[0]!.title));
   });
 
   it("names the file after the village, and falls back when it cannot", () => {
@@ -147,6 +152,6 @@ describe("the plan matches the repository it describes", () => {
     expect(html).not.toMatch(/name\s*=\s*"twitter:image"/);
     expect(html).toContain("NEUTRAL BY CONSTRUCTION");
     const step = GO_LIVE_STEPS.find((s) => s.id === "metadata");
-    expect(step?.points.join(" ")).toContain("carries no og:image");
+    expect(step?.points.map(w).join(" ")).toContain("carries no og:image");
   });
 });

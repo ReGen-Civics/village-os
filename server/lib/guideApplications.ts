@@ -14,7 +14,8 @@
  *
  * WHAT SHE NEVER GETS, whatever the routes carry: an applicant's voice or any transcript of it (only a person hears
  * it), and any score, rank, level, gut answer or vote (`NEVER_TO_THE_GUIDE`). She tells and helps; she never ranks,
- * scores, selects or recommends anyone, and she writes nothing (Rye's rule 3; the system prompt says so too).
+ * scores, selects or recommends anyone, and she writes nothing (Rye's rule 3; the system prompt says so too). Nor any
+ * person's terms or pay amount (`NO_PAY_TO_THE_GUIDE`): an assistant never reads a pay amount.
  *
  * WHO NEVER GETS IT: an agent account, ever. A call that came through the connector reads it only once the Anchor has
  * recorded its approval of AI agents, the same rule as every other applicant read through the connector.
@@ -25,12 +26,21 @@ import { OPEN_STATUSES } from "../../shared/seatApplications";
 /** Keys never handed to the guide, at any depth: an applicant's voice, and anything that scores or orders people. */
 export const NEVER_TO_THE_GUIDE = /voice|clip|written|transcri|score|rank|level|gut|vote/i;
 
-/** A copy with every key `NEVER_TO_THE_GUIDE` names taken out, at any depth. */
+/**
+ * Keys never handed to the guide either, at any depth: a person's terms and anything that carries a pay amount.
+ * The rule is that an assistant never reads a pay amount. The Gate's reads carry the application's `settings` (the
+ * pay, allowance and bonus groups), the agreement's `alignment` (its words print the figures), the terms `offer`,
+ * and an outside proposal's `terms`, `agreedTerms`, `termsOffer` and `counterOffer`. Whole keys go, so a figure
+ * written inside their words goes with them; the money groups and amount fields go too wherever else they appear.
+ */
+export const NO_PAY_TO_THE_GUIDE = /^(settings|seatSettings|alignment|offer|terms|termsOffer|agreedTerms|counterOffer|pay|allowance|bonus|money|currency|amount|amountMinor|minMinor|maxMinor|valueMinor)$/i;
+
+/** A copy with every key `NEVER_TO_THE_GUIDE` or `NO_PAY_TO_THE_GUIDE` names taken out, at any depth. */
 export function withoutJudgement(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(withoutJudgement);
   if (v && typeof v === "object") {
     const out: Record<string, unknown> = {};
-    for (const [k, x] of Object.entries(v as Record<string, unknown>)) if (!NEVER_TO_THE_GUIDE.test(k)) out[k] = withoutJudgement(x);
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) if (!NEVER_TO_THE_GUIDE.test(k) && !NO_PAY_TO_THE_GUIDE.test(k)) out[k] = withoutJudgement(x);
     return out;
   }
   return v;

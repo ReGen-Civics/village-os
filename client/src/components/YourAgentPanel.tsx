@@ -20,6 +20,7 @@ import { Canopy, Firefly } from "@/components/sacred/living";
 import { gameFetch } from "@/lib/gameApi";
 import { useIsAdmin } from "@/contexts/AuthContext";
 import ConnectorSetupPanel from "@/components/agent/ConnectorSetupPanel";
+import { ticksFor, type TokenPurpose } from "@/components/agent/tokenPurpose";
 import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -51,7 +52,8 @@ type Profile = { aboutMe: string; aboutTier: "private" | "assistant" | "members"
 type Statement = { id: string; text: string; sources: string[]; status: string; correction: string | null; createdAt: string };
 type Draft = { id: string; kind: string; payload: { eventId: string; status: string }; source: string; status: string; createdAt: string; event: { id: string; title: string; startsAt: string; status: string } | null };
 
-const SCOPE_WORDS: Record<string, string> = {
+/** Every scope the server knows has words here: YourAgentPanel.connect.test.tsx holds this to AGENT_SCOPES (the Macaw Nest audit). */
+export const SCOPE_WORDS: Record<string, string> = {
   "calendar.read": "read the calendar",
   "directory.read": "read circles, roles and the people you may already see",
   "me.read": "read your own profile and your RSVPs",
@@ -65,6 +67,15 @@ const SCOPE_WORDS: Record<string, string> = {
   "moon.write": "draft your own moon: import a moon pack, change an item, set next moon's goals, each after your yes",
   "moon.review": "for a reviewer: read the review queue and the role signals, never with amounts",
   "sessions.write": "add items to the agenda library for a circle's sessions, after your yes",
+  "roles.read": "read the village's chart of roles: circles, open places and holders' first names, never pay or contact details",
+  "roles.propose": "draft a change to a role's card, or propose seating someone in a role, for a person to decide, each after your yes",
+  "letters.draft": "draft a reply to an application you look after, for you to read, change and send yourself, after your yes",
+  "applicants.read": "if you hold interviews: see which applications wait on you, with no names or contact details",
+  "onboarding.write": "read your own onboarding path and tick its items done, each tick after your yes",
+  "settings.propose": "propose a change to a village setting or module, for a person to approve, after your yes",
+  "listing.propose": "propose which roles the village lists, for a person to approve, after your yes",
+  "pages.propose": "propose new words for a page of the village's site, for a person to approve, after your yes",
+  "map.propose": "propose publishing the map draft you saved, for a person to approve, after your yes",
   "consent.answer": "answer a proposal sent to your circle for consent (consent, advise, object or ask for a call), in your words and after your yes",
   "live.view": "for QA, offered while your role carries the live view: open the live game in a browser as you, for reading only. Mint it on its own, keep it in your own secrets store as LIVE_QA_TOKEN, and it lasts 7 days",
   "live.view.admin": "for QA, offered to an admin whose role carries the live view: the same read-only view, reading Admin as you. It never writes, never reads exports, secrets or tokens, and lasts one day. Mint it on its own, only when a second pass over Admin needs it",
@@ -110,7 +121,11 @@ function CopyLine({ value }: { value: string }) {
   );
 }
 
-export default function YourAgentPanel({ person }: { person?: string } = {}) {
+/**
+ * `startOpen`: the Macaw Nest (/nest) draws the panel unfolded, since the whole page is about agents. The connector's
+ * card carries the id `connect-claude` and the mint `make-your-token`, which the Nest's two buttons reach.
+ */
+export default function YourAgentPanel({ person, startOpen = false }: { person?: string; startOpen?: boolean } = {}) {
   const { t } = useLingui();
   // `isAdmin` draws the connector switch, which saves a game variable: the account's own role.
   const isAdmin = useIsAdmin("account-role");
@@ -121,6 +136,12 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
   const [tokens, setTokens] = useState<TokenRow[]>([]);
   const [tokenName, setTokenName] = useState("");
   const [tokenScopes, setTokenScopes] = useState<string[]>([]);
+  // What the token is for (the Macaw Nest audit, F3): Claude through the connector starts where the connector's sign-in starts.
+  const [purpose, setPurpose] = useState<TokenPurpose>("connector");
+  const choosePurpose = (p: TokenPurpose) => {
+    setPurpose(p);
+    if (setup) setTokenScopes(ticksFor(p, setup.scopes, setup.readScopes));
+  };
   const [minting, setMinting] = useState(false);
   const [revealed, setRevealed] = useState<{ token: string; name: string } | null>(null);
   const [card, setCard] = useState<"claude" | "hermes" | "openclaw" | "curl">("claude");
@@ -136,7 +157,7 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
    * shorter, and it is the least often needed thing on it: a member sets an
    * agent up once and never opens it again.
    */
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [inboxBusy, setInboxBusy] = useState(false);
   const [inboxNote, setInboxNote] = useState("");
 
@@ -172,7 +193,7 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
         gameFetch("/api/agent/statements").then(json<{ statements: Statement[] }>),
         gameFetch("/api/agent/drafts").then(json<{ drafts: Draft[] }>),
       ]);
-      if (s.ok) { setSetup(s.data); setTokenScopes((prev) => (prev.length ? prev : s.data.readScopes)); }
+      if (s.ok) { setSetup(s.data); setTokenScopes((prev) => (prev.length ? prev : ticksFor("connector", s.data.scopes, s.data.readScopes))); }
       if (tk.ok) setTokens(tk.data.tokens ?? []);
       if (i.ok) { setInbox(i.data.inbox ?? null); setDeliveries(i.data.deliveries ?? []); if (i.data.inbox?.url) setInboxUrl(i.data.inbox.url); }
       if (k.ok) setKeyView(k.data.key ?? null);
@@ -362,6 +383,11 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
       {/* One sentence a screen reader hears when the button changes what is
           under it. Without it the longest section on the page opens and closes
           in silence. */}
+      {/* The connector's address, always in sight and above the fold (the Macaw Nest audit, F2): it used to show only
+          right after a key was saved. A saved Anthropic key turns this same card into "One more step", as before. */}
+      <div id="connect-claude" className="mb-5 scroll-mt-24">
+        <ConnectorSetupPanel standing moment={keySaved ? "key" : "connect"} person={person} origin={setup?.origin} isAdmin={keySaved && isAdmin} />
+      </div>
       <p aria-live="polite" className="sr-only">
         {shown ? t({ message: "Agent settings shown.", context: "your agent, read aloud when the section opens" }) : t({ message: "Agent settings hidden.", context: "your agent, read aloud when the section closes" })}
       </p>
@@ -377,19 +403,21 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
 
           {tokens.length > 0 && (
             <ul className="space-y-2 mb-4">
-              {tokens.map((t) => (
-                <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-card border border-border px-3 py-2">
+              {tokens.map((tk) => (
+                <li key={tk.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-card border border-border px-3 py-2">
                   <div className="min-w-0">
                     <div className="text-sm font-medium text-card-foreground">
-                      {t.name} <span className="text-xs text-muted-foreground font-mono">{t.prefix}...</span>
-                      {!t.live && <span className="ml-2 text-xs text-muted-foreground">({t.revokedAt ? "revoked" : "expired"})</span>}
+                      {tk.name} <span className="text-xs text-muted-foreground font-mono">{tk.prefix}...</span>
+                      {!tk.live && <span className="ml-2 text-xs text-muted-foreground">({tk.revokedAt ? t({ message: "revoked", context: "your agent, token list: a token you revoked" }) : t({ message: "expired", context: "your agent, token list: a token that ran out" })})</span>}
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      <Trans context="YourAgentPanel, div">{t.scopes.join(", ")} · expires {when(t.expiresAt).slice(0, 10)}{t.lastUsedAt ? ` · last used ${when(t.lastUsedAt)}` : " · never used"}</Trans>
+                      {tk.lastUsedAt
+                        ? <Trans context="your agent, token list: scopes, expiry and when it was last used">{tk.scopes.join(", ")} · expires {when(tk.expiresAt).slice(0, 10)} · last used {when(tk.lastUsedAt)}</Trans>
+                        : <Trans context="your agent, token list: scopes, expiry and that it was never used">{tk.scopes.join(", ")} · expires {when(tk.expiresAt).slice(0, 10)} · never used</Trans>}
                     </div>
                   </div>
-                  {t.live && (
-                    <button type="button" onClick={() => revoke(t.id)} className="inline-flex items-center gap-1 text-xs text-destructive hover:text-destructive/80">
+                  {tk.live && (
+                    <button type="button" onClick={() => revoke(tk.id)} className="inline-flex items-center gap-1 text-xs text-destructive hover:text-destructive/80">
                       <Trans context="YourAgentPanel, button"><Trash2 className="w-3.5 h-3.5" /> Revoke
                     </Trans></button>
                   )}
@@ -408,7 +436,25 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
             </div>
           )}
 
-          <div className="rounded-lg bg-card border border-border p-3 mb-4">
+          <div id="make-your-token" className="rounded-lg bg-card border border-border p-3 mb-4 scroll-mt-24">
+            <fieldset className="mb-3">
+              <legend className="block text-xs font-medium text-card-foreground mb-1"><Trans context="YourAgentPanel, legend: the first question before minting a token">What is it for?</Trans></legend>
+              <div className="flex flex-col gap-1 sm:flex-row sm:gap-4">
+                <label className="flex min-h-11 items-center gap-2 text-sm text-card-foreground">
+                  <input type="radio" name="agent-token-purpose" className="h-4 w-4" checked={purpose === "connector"} onChange={() => choosePurpose("connector")} />
+                  <Trans context="YourAgentPanel, a token's purpose">Claude, or another assistant, through the connector</Trans>
+                </label>
+                <label className="flex min-h-11 items-center gap-2 text-sm text-card-foreground">
+                  <input type="radio" name="agent-token-purpose" className="h-4 w-4" checked={purpose === "script"} onChange={() => choosePurpose("script")} />
+                  <Trans context="YourAgentPanel, a token's purpose">A script or another tool</Trans>
+                </label>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {purpose === "connector"
+                  ? t({ message: "Starts on reading your moon and adding agenda items after your yes, as the connector's sign-in does. Tick more if you want.", context: "YourAgentPanel, what a token for the connector starts with" })
+                  : t({ message: "Starts on the reads: the calendar, the people you may see, and your own profile. Tick more if you want.", context: "YourAgentPanel, what a token for a script starts with" })}
+              </p>
+            </fieldset>
             <label htmlFor="agent-token-name" className="block text-xs font-medium text-card-foreground mb-1"><Trans context="YourAgentPanel, label">Mint a token</Trans></label>
             <MicInput
               id="agent-token-name"
@@ -545,7 +591,6 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
                 {keyBusy ? t({ message: "Saving…", context: "your agent, save key button while it runs" }) : keyView ? t({ message: "Replace key", context: "your agent, button that replaces the saved key" }) : t({ message: "Save key", context: "your agent, button that saves the key" })}
               </button>
               {keyNote && <p className="text-xs text-card-foreground mt-2">{keyNote}</p>}
-              {keySaved && <div className="mt-4"><ConnectorSetupPanel moment="key" person={person} origin={setup?.origin} isAdmin={isAdmin} /></div>}
             </>
           )}
         </Card>
@@ -598,8 +643,12 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
                 <li key={s.id} className="rounded-lg bg-card border border-border px-3 py-2">
                   <p className="text-sm text-card-foreground">{s.text}</p>
                   <p className="text-xs text-muted-foreground">
-                    <Trans context="YourAgentPanel, p">{when(s.createdAt)} · source: {s.sources.length ? s.sources.join(", ") : "the conversation"} · {s.status}
-                    {s.correction ? ` · you said: ${s.correction}` : ""}</Trans>
+                    {(() => {
+                      const source = s.sources.length ? s.sources.join(", ") : t({ message: "the conversation", context: "your agent, remembered statement: where it came from when no source is named" });
+                      return s.correction
+                        ? <Trans context="your agent, remembered statement: date, source, status and the member's correction">{when(s.createdAt)} · source: {source} · {s.status} · you said: {s.correction}</Trans>
+                        : <Trans context="your agent, remembered statement: date, source and status">{when(s.createdAt)} · source: {source} · {s.status}</Trans>;
+                    })()}
                   </p>
                   {s.status === "active" && (
                     <div className="mt-1 flex flex-wrap gap-3">
@@ -637,7 +686,9 @@ export default function YourAgentPanel({ person }: { person?: string } = {}) {
                   <div className="text-sm text-card-foreground">
                     <Trans context="your agent, a draft RSVP waiting for your yes">Say <strong>{d.payload.status}</strong> to <strong>{d.event?.title ?? d.payload.eventId}</strong></Trans>
                     {d.event ? <span className="text-xs text-muted-foreground"> ({when(d.event.startsAt)})</span> : null}
-                    <span className="block text-xs text-muted-foreground"><Trans context="YourAgentPanel, span">proposed by the {d.source === "token" ? "agent" : "assistant"} · {when(d.createdAt)}</Trans></span>
+                    <span className="block text-xs text-muted-foreground">{d.source === "token"
+                      ? <Trans context="your agent, a draft proposed through the member's token">proposed by the agent · {when(d.createdAt)}</Trans>
+                      : <Trans context="your agent, a draft proposed by the in-app assistant">proposed by the assistant · {when(d.createdAt)}</Trans>}</span>
                   </div>
                   <div className="flex gap-2">
                     <button type="button" onClick={() => decideDraft(d.id, "confirm")} className="text-sm border border-notice/70 bg-teal-deep text-white rounded-lg px-3 py-1.5"><Trans context="YourAgentPanel, button">Yes, send it</Trans></button>

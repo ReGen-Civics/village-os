@@ -40,7 +40,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Link } from "wouter";
 import { ChevronDown } from "lucide-react";
 
-import { LIBRARY_API, LIBRARY_SOURCE_LINE, LIBRARY_STATUS_LINE, broughtAnchor, broughtIdFromHash, groupByCircle, libraryAgainUrl, libraryItemUrl, type LibraryCard, type LibraryPayload } from "@shared/sessionLibrary";
+import { LIBRARY_API, LIBRARY_SETTLED_LINE, LIBRARY_SOURCE_LINE, LIBRARY_STATUS_LINE, broughtAnchor, broughtIdFromHash, groupByCircle, libraryAgainUrl, libraryItemUrl, type LibraryCard, type LibraryPayload } from "@shared/sessionLibrary";
 import { gameFetch } from "@/lib/gameApi";
 import BroughtForm, { type BroughtValues, type CircleMeetings } from "./BroughtForm";
 import ClampedNote from "./ClampedNote";
@@ -78,9 +78,32 @@ async function send(path: string, method: string, body?: unknown): Promise<strin
   }
 }
 
+/** A card as the form opens on it, the questions of 0460 included. */
+function valuesOf(card: LibraryCard): BroughtValues {
+  return {
+    title: card.title,
+    aim: card.aim,
+    note: card.note,
+    circleId: card.circleId,
+    rhythmKey: card.rhythmKey ?? null,
+    alsoCircleIds: (card.alsoCircles ?? []).map((c) => c.id),
+    outcomeWanted: card.outcomeWanted ?? null,
+    neededBy: card.neededBy ?? null,
+  };
+}
+
+/** A YYYY-MM-DD day as "14 December", read as that calendar day wherever the reader is. */
+function dayWords(day: string): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  return Number.isNaN(d.getTime()) ? day : d.toLocaleDateString(undefined, { day: "numeric", month: "long", timeZone: "UTC" });
+}
+
 function StatusLine({ card }: { card: LibraryCard }) {
   const date = card.status === "taken_up" ? shortDay(card.settledAt) : card.status === "waiting" ? shortDay(card.backAt) : null;
-  const line = LIBRARY_STATUS_LINE[card.status]({ title: card.session?.title ?? null, date: date || null });
+  // Settled in a room without its agenda (0460): resolved with its answer, or dismissed.
+  const line = card.settledAs
+    ? LIBRARY_SETTLED_LINE[card.settledAs]({ title: card.session?.title ?? null, date: date || null, answer: card.resolution ?? null })
+    : LIBRARY_STATUS_LINE[card.status]({ title: card.session?.title ?? null, date: date || null });
   if (!line) return null;
   return (
     <p className="mt-1 text-sm text-muted-foreground">
@@ -164,18 +187,23 @@ function BroughtCard({
   };
 
   const startEdit = () => {
-    opened.current = { title: card.title, aim: card.aim, note: card.note, circleId: card.circleId, rhythmKey: card.rhythmKey ?? null };
+    opened.current = valuesOf(card);
     setMode("edit");
   };
 
   const save = (v: BroughtValues) => {
-    const was = opened.current ?? { title: card.title, aim: card.aim, note: card.note, circleId: card.circleId, rhythmKey: card.rhythmKey ?? null };
+    const was = opened.current ?? valuesOf(card);
     const patch: Record<string, unknown> = {};
     if (v.title !== was.title) patch.title = v.title;
     if (v.aim !== was.aim) patch.aim = v.aim;
     if ((v.note ?? null) !== (was.note ?? null)) patch.note = v.note ?? "";
     if (card.canMoveCircle && v.circleId !== was.circleId) patch.circleId = v.circleId;
     if ((v.rhythmKey ?? null) !== (was.rhythmKey ?? null)) patch.rhythmKey = v.rhythmKey ?? null;
+    // Its circles go as one list, its own first, when its circle or its others moved (0460).
+    const others = (x: BroughtValues) => (x.alsoCircleIds ?? []).slice().sort().join("|");
+    if (card.canMoveCircle && v.circleId && (v.circleId !== was.circleId || others(v) !== others(was))) patch.circleIds = [v.circleId, ...(v.alsoCircleIds ?? [])];
+    if ((v.outcomeWanted ?? null) !== (was.outcomeWanted ?? null)) patch.outcomeWanted = v.outcomeWanted ?? null;
+    if ((v.neededBy ?? null) !== (was.neededBy ?? null)) patch.neededBy = v.neededBy ?? null;
     if (!Object.keys(patch).length) {
       backToRead();
       return;
@@ -194,7 +222,7 @@ function BroughtCard({
           idBase={`brought-edit-${card.id}`}
           circles={circles}
           myCircleIds={myCircleIds}
-          initial={opened.current ?? { title: card.title, aim: card.aim, note: card.note, circleId: card.circleId, rhythmKey: card.rhythmKey ?? null }}
+          initial={opened.current ?? valuesOf(card)}
           initialCircleName={card.circleName}
           circleLocked={!card.canMoveCircle}
           meetings={meetings}
@@ -211,6 +239,13 @@ function BroughtCard({
             <span>{card.mine ? LIBRARY_COPY.broughtByYou(when) : LIBRARY_COPY.broughtBy(card.broughtBy, when)}</span>
           </p>
           {card.source && <p className="mt-1 text-sm text-muted-foreground">{LIBRARY_SOURCE_LINE[card.source.kind](card.source.label)}</p>}
+          {(!!card.neededBy || !!card.alsoCircles?.length) && (
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              {card.neededBy && <span className={CHIP}>{LIBRARY_COPY.neededByOn(dayWords(card.neededBy))}</span>}
+              {card.alsoCircles?.length ? <span>{LIBRARY_COPY.alsoFor(card.alsoCircles.map((c) => c.name).join(", "))}</span> : null}
+            </p>
+          )}
+          {card.outcomeWanted && <p className="mt-1 text-sm text-foreground">{LIBRARY_COPY.settleWith(card.outcomeWanted)}</p>}
           {card.rhythmKey && <ForMeeting name={card.rhythmName ?? meetings?.[card.circleId ?? ""]?.find((m) => m.key === card.rhythmKey)?.label ?? null} />}
           <StatusLine card={card} />
           {card.changedBy && <p className="mt-1 text-xs text-muted-foreground">{LIBRARY_COPY.changedBy(card.changedBy)}</p>}
@@ -336,7 +371,17 @@ export default function WaitingForCircle({
   const add = async (v: BroughtValues) => {
     setBusy(true);
     setError(null);
-    const said = await send(LIBRARY_API, "POST", { title: v.title, aim: v.aim, note: v.note, circleId: v.circleId, ...(v.rhythmKey ? { rhythmKey: v.rhythmKey } : {}) });
+    const said = await send(LIBRARY_API, "POST", {
+      title: v.title,
+      aim: v.aim,
+      note: v.note,
+      circleId: v.circleId,
+      ...(v.rhythmKey ? { rhythmKey: v.rhythmKey } : {}),
+      // The questions of 0460, only when answered, so an item added the old way is the body it always was.
+      ...(v.circleId && v.alsoCircleIds?.length ? { circleIds: [v.circleId, ...v.alsoCircleIds] } : {}),
+      ...(v.outcomeWanted ? { outcomeWanted: v.outcomeWanted } : {}),
+      ...(v.neededBy ? { neededBy: v.neededBy } : {}),
+    });
     if (said) {
       setBusy(false);
       setError(said);

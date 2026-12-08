@@ -92,7 +92,7 @@ export default function SetupWalk({
         setTray(
           (list ?? []).map((u) => ({
             id: String(u.id),
-            name: String(u.name ?? "Member"),
+            name: String(u.name ?? t({ message: "Member", context: "setup walk, a member with no name in the tray" })),
             avatar: avatarByUser.get(String(u.id)) ?? null,
           })),
         ),
@@ -118,7 +118,7 @@ export default function SetupWalk({
     })
       .then(async (r) => {
         const d = await r.json();
-        if (!r.ok) throw new Error(d.error ?? "Could not seat them");
+        if (!r.ok) throw new Error(d.error ?? t({ message: "Could not seat them", context: "setup walk, error when seating failed" }));
         onChanged();
         advance();
       })
@@ -136,7 +136,7 @@ export default function SetupWalk({
     })
       .then(async (r) => {
         const d = await r.json();
-        if (!r.ok) throw new Error(d.error ?? "Could not open the call");
+        if (!r.ok) throw new Error(d.error ?? t({ message: "Could not open the call", context: "setup walk, error when opening the call for a role failed" }));
         onChanged();
         advance();
       })
@@ -154,7 +154,7 @@ export default function SetupWalk({
     })
       .then(async (r) => {
         const d = await r.json();
-        if (!r.ok) throw new Error(d.error ?? "Could not declare it");
+        if (!r.ok) throw new Error(d.error ?? t({ message: "Could not declare it", context: "setup walk, error when declaring how a circle decides failed" }));
         onChanged();
         advance();
       })
@@ -176,7 +176,7 @@ export default function SetupWalk({
     })
       .then(async (r) => {
         const d = await r.json();
-        if (!r.ok) throw new Error(d.error ?? "Could not declare it");
+        if (!r.ok) throw new Error(d.error ?? t({ message: "Could not declare it", context: "setup walk, error when declaring the village shape failed" }));
         onChanged();
         advance();
       })
@@ -261,6 +261,7 @@ function SeatStep({
   onOpenCall: (seatId: string) => void;
   onSkip: () => void;
 }) {
+  const { t } = useLingui();
   const [picking, setPicking] = useState(false);
   const [termEndsOn, setTermEndsOn] = useState("");
   // A date picked for one seat never carries onto the next seat in the walk.
@@ -271,7 +272,7 @@ function SeatStep({
       <h3 className="font-display text-lg font-bold text-foreground">
         {seat.name}
         <span className="ml-2 text-xs font-normal text-amber-700">
-          {seat.state === "partial" ? `${seat.holderCount} of ${seat.seats} held` : "nobody holds this yet"}
+          {seat.state === "partial" ? t({ message: `${seat.holderCount} of ${seat.seats} held`, context: "setup walk, step heading: how many of the places are held" }) : t({ message: "nobody holds this yet", context: "setup walk, step heading: no holder yet" })}
         </span>
       </h3>
       {circle && <p className="text-xs text-teal-deep mb-1">{circle.name}</p>}

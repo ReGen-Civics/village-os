@@ -23,6 +23,7 @@
  * It fetches nothing and imports nothing from `@/lib/gameApi`, for the same
  * reason the card does not: the /review tests mock that module down.
  */
+import { displayLocale } from "@/lib/displayLocale";
 import { useId, useState } from "react";
 import {
   CalendarClock,
@@ -46,6 +47,8 @@ import type { AlignmentState } from "@shared/alignments";
 import AlignmentMarks, { type ChipParty } from "@/components/alignment/AlignmentMarks";
 import { useOpsPartner } from "@/components/governance/useOpsPartner";
 import { useLingui } from "@lingui/react/macro";
+import { i18n as appI18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { presetWords } from "@/components/governance/seatPresetWords";
 
 const GROUP_ICONS: Record<SettingsGroup, LucideIcon> = {
@@ -61,17 +64,15 @@ const GROUP_ICONS: Record<SettingsGroup, LucideIcon> = {
 };
 
 export const DRAWER_WORDS = {
-  trigger: "Settings",
-  triggerSub: "Terms for whoever holds this role",
-  customised: "customised",
-  fromPreset: "Started from",
-  unreadable: "Some of these terms need fixing before they show here.",
-  adoptedByVote: "Adopted by vote",
-  adoptedBy: "Adopted by",
+  trigger: msg({ message: "Settings", context: "role terms drawer, the button that opens the terms" }),
+  triggerSub: msg({ message: "Terms for whoever holds this role", context: "role terms drawer, under the button that opens the terms" }),
+  customised: msg({ message: "customised", context: "role terms drawer, a group of terms changed from its preset" }),
+  fromPreset: msg({ message: "Started from", context: "role terms drawer, before the name of the preset a group started from" }),
+  unreadable: msg({ message: "Some of these terms need fixing before they show here.", context: "role terms drawer, said when the terms could not be read" }),
   none: OFFER_WORDS.none,
   propose: OFFER_WORDS.propose,
   changed: OFFER_WORDS.changed,
-  changeLater: "Changing the terms of a role somebody holds comes later.",
+  changeLater: msg({ message: "Changing the terms of a role somebody holds comes later.", context: "role terms drawer, said under a held role that offers no terms" }),
 } as const;
 
 export interface DrawerAdoption {
@@ -100,9 +101,9 @@ function adoptedWords(a: DrawerAdoption): string {
   const d = new Date(`${a.on}T00:00:00Z`);
   const when = Number.isNaN(d.getTime())
     ? a.on
-    : new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d);
-  if (a.how === "holder" && a.holderName) return `${DRAWER_WORDS.adoptedBy} ${a.holderName}, ${when}`;
-  return `${DRAWER_WORDS.adoptedByVote}, ${when}`;
+    : new Intl.DateTimeFormat(displayLocale("en-GB"), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d);
+  if (a.how === "holder" && a.holderName) return appI18n._(msg({ message: `Adopted by ${a.holderName}, ${when}`, context: "role terms drawer, who adopted the terms for the village" }));
+  return appI18n._(msg({ message: `Adopted by vote, ${when}`, context: "role terms drawer, the terms were adopted by a vote" }));
 }
 
 function Row({
@@ -174,10 +175,10 @@ function Row({
           )}
           {preset && (
             <p className="mt-1.5 text-xs text-muted-foreground">
-              {DRAWER_WORDS.fromPreset} {presetWords(preset, i18n).label}
+              {appI18n._(DRAWER_WORDS.fromPreset)} {presetWords(preset, i18n).label}
               {customised && (
                 <span className="ml-1.5 rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold text-notice">
-                  {DRAWER_WORDS.customised}
+                  {appI18n._(DRAWER_WORDS.customised)}
                 </span>
               )}
             </p>
@@ -228,6 +229,7 @@ export default function SeatTermsDrawer({
    */
   namePartner?: boolean;
 }) {
+  const { t } = useLingui();
   const who = useOpsPartner();
   const [open, setOpen] = useState(defaultOpen);
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
@@ -254,8 +256,8 @@ export default function SeatTermsDrawer({
       >
         <SlidersHorizontal className="size-4 shrink-0 text-notice" aria-hidden="true" />
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-foreground">{DRAWER_WORDS.trigger}</span>
-          <span className="block text-xs text-muted-foreground">{DRAWER_WORDS.triggerSub}</span>
+          <span className="block text-sm font-semibold text-foreground">{appI18n._(DRAWER_WORDS.trigger)}</span>
+          <span className="block text-xs text-muted-foreground">{appI18n._(DRAWER_WORDS.triggerSub)}</span>
         </span>
         <ChevronDown
           className={`size-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
@@ -264,11 +266,11 @@ export default function SeatTermsDrawer({
       </button>
       <div id={bodyId} hidden={!open} className="mt-1 border-t border-border/50 pt-1">
         {unreadable && !settings ? (
-          <p className="py-2 text-xs text-muted-foreground">{DRAWER_WORDS.unreadable}</p>
+          <p className="py-2 text-xs text-muted-foreground">{appI18n._(DRAWER_WORDS.unreadable)}</p>
         ) : !settings && empty ? (
           <div className="py-2" data-terms-empty="">
             <p className="text-sm text-foreground">{DRAWER_WORDS.none}</p>
-            {empty.heldLine && <p className="mt-1 text-xs text-muted-foreground">{DRAWER_WORDS.changeLater}</p>}
+            {empty.heldLine && <p className="mt-1 text-xs text-muted-foreground">{appI18n._(DRAWER_WORDS.changeLater)}</p>}
             {empty.href && (
               <a
                 href={empty.href}
@@ -297,8 +299,8 @@ export default function SeatTermsDrawer({
             {unset.length > 0 && (
               <p className="py-2 text-xs text-muted-foreground">
                 {namePartner
-                  ? `We'll fill this together with ${who}: ${unset.map((r) => r.label).join(", ")}.`
-                  : `We'll fill these together: ${unset.map((r) => r.label).join(", ")}.`}
+                  ? t({ message: `We'll fill this together with ${who}: ${unset.map((r) => r.label).join(", ")}.`, context: "role terms drawer, the open rows, said with the role that fills them" })
+                  : t({ message: `We'll fill these together: ${unset.map((r) => r.label).join(", ")}.`, context: "role terms drawer, the open rows" })}
               </p>
             )}
           </>

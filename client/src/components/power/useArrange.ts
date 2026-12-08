@@ -46,6 +46,8 @@
  * cannot publish.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { addMove, dropRefusal, middleMoves, orderMoves, settleAgainst, withMoves, type PendingMove } from "./arrange";
 
 type Circle = { id: string; name: string; parentCircleId?: string | null; isExample?: boolean; order?: number; layer?: string | null };
@@ -88,7 +90,7 @@ const slotOf = (el: Element | null): string | null => {
   return v ? `slot:${v}` : null;
 };
 
-const PUT_DOWN = "Put down where it was.";
+const PUT_DOWN = msg({ message: "Put down where it was.", context: "arrange mode, status after a carried circle is put down" });
 
 export function useArrange({
   on,
@@ -136,11 +138,11 @@ export function useArrange({
       const picture = withMoves(circles, made);
       const name = picture.find((c) => c.id === circleId)?.name ?? circleId;
       if (where === "slot:middle") {
-        record(middleMoves(picture, circleId), `${name} now holds the middle.`);
+        record(middleMoves(picture, circleId), i18n._(msg({ message: `${name} now holds the middle.`, context: "arrange mode, status after a circle took the middle" })));
         return;
       }
       const [, parent = "", csv = ""] = where.slice("slot:".length).split("|");
-      record(orderMoves(picture, parent || null, csv.split(",").filter(Boolean)), `${name} has a new place in the ring.`);
+      record(orderMoves(picture, parent || null, csv.split(",").filter(Boolean)), i18n._(msg({ message: `${name} has a new place in the ring.`, context: "arrange mode, status after a circle took a new place in the ring" })));
       return;
     }
     const parentId = where === "" ? null : where;
@@ -151,10 +153,11 @@ export function useArrange({
     }
     const name = (id: string) => circles.find((c) => c.id === id)?.name ?? id;
     setMoves((m) => addMove(circles, m, { circleId, parentId }));
+    const moved = name(circleId);
     setNote(
       parentId
-        ? `${name(circleId)} now sits inside ${name(parentId)}.`
-        : `${name(circleId)} now sits at the top of the village.`,
+        ? i18n._(msg({ message: `${moved} now sits inside ${name(parentId)}.`, context: "arrange mode, status after a circle was dropped inside another" }))
+        : i18n._(msg({ message: `${moved} now sits at the top of the village.`, context: "arrange mode, status after a circle was dropped at the top" })),
     );
   }, []);
 
@@ -209,7 +212,12 @@ export function useArrange({
     const words = dropped.map((d) => d.words).filter((w): w is string => !!w);
     // While a publish runs the bar says what happened, so this stays quiet then.
     if (words.length && now.current.on) {
-      setNote(`${words.join(" ")} The village changed, so ${words.length === 1 ? "that move is" : "those moves are"} off the list.`);
+      const gone = words.join(" ");
+      setNote(
+        words.length === 1
+          ? i18n._(msg({ message: `${gone} The village changed, so that move is off the list.`, context: "arrange mode, status after the village changed under one move" }))
+          : i18n._(msg({ message: `${gone} The village changed, so those moves are off the list.`, context: "arrange mode, status after the village changed under several moves" })),
+      );
     }
   }, [live]);
 
@@ -248,7 +256,7 @@ export function useArrange({
       endPress();
       if (putBack) {
         putDown();
-        setNote(PUT_DOWN);
+        setNote(i18n._(PUT_DOWN));
       }
     };
 
@@ -283,7 +291,7 @@ export function useArrange({
       const where = under(e.clientX, e.clientY);
       if (where === null || where === p.id) {
         putDown();
-        setNote(PUT_DOWN);
+        setNote(i18n._(PUT_DOWN));
         return;
       }
       land(p.id, where);
@@ -316,7 +324,7 @@ export function useArrange({
         e.stopPropagation();
         press.cancelled = true;
         putDown();
-        setNote(PUT_DOWN);
+        setNote(i18n._(PUT_DOWN));
         return;
       }
       const t = e.target as HTMLElement | null;
@@ -332,14 +340,14 @@ export function useArrange({
         e.preventDefault();
         e.stopPropagation();
         putDown();
-        setNote(PUT_DOWN);
+        setNote(i18n._(PUT_DOWN));
         return;
       }
       if (!(e.code === "KeyM" || e.key === "m" || e.key === "M")) return;
       e.preventDefault();
       if (!carrying) {
         if (!focused) {
-          setNote("Move to a circle first, then press M to pick it up.");
+          setNote(i18n._(msg({ message: "Move to a circle first, then press M to pick it up.", context: "arrange mode, hint when M is pressed with no circle focused" })));
           return;
         }
         setPicked(focused);
@@ -352,7 +360,7 @@ export function useArrange({
       }
       if (!focused || focused === carrying) {
         putDown();
-        setNote(PUT_DOWN);
+        setNote(i18n._(PUT_DOWN));
         return;
       }
       land(carrying, focused);
@@ -374,7 +382,7 @@ export function useArrange({
       if (next && svg.contains(next)) return;
       // Focus left the map with a circle in hand.
       putDown();
-      setNote(PUT_DOWN);
+      setNote(i18n._(PUT_DOWN));
     };
 
     document.addEventListener("pointerdown", onDown, true);
@@ -402,16 +410,25 @@ export function useArrange({
   let status = note;
   if (picked) {
     if (target === null) {
-      status = `Carrying ${nameOf(picked)}. Drop it on the circle it belongs inside, or press M on that circle. Shift and M puts it at the top of the village. Escape puts it down.`;
+      status = i18n._(msg({ message: `Carrying ${nameOf(picked)}. Drop it on the circle it belongs inside, or press M on that circle. Shift and M puts it at the top of the village. Escape puts it down.`, context: "arrange mode, status while a circle is carried" }));
     } else if (isSlot) {
-      status = target === "slot:middle" ? `Let go to give ${nameOf(picked)} the middle.` : `Let go to put ${nameOf(picked)} here in the ring.`;
+      status = target === "slot:middle"
+        ? i18n._(msg({ message: `Let go to give ${nameOf(picked)} the middle.`, context: "arrange mode, status over the middle drop target" }))
+        : i18n._(msg({ message: `Let go to put ${nameOf(picked)} here in the ring.`, context: "arrange mode, status over a ring drop target" }));
     } else if (refusal) {
       status = refusal;
     } else {
       const parentId = target === "" ? null : target;
-      const where = parentId ? `inside ${nameOf(parentId)}` : "at the top of the village";
       const sits = (picture.find((c) => c.id === picked)?.parentCircleId ?? null) === parentId;
-      status = sits ? `${nameOf(picked)} already sits ${where}.` : `${nameOf(picked)} would sit ${where}.`;
+      const carried = nameOf(picked);
+      const parentName = parentId ? nameOf(parentId) : "";
+      status = parentId
+        ? sits
+          ? i18n._(msg({ message: `${carried} already sits inside ${parentName}.`, context: "arrange mode, status over the circle it already sits inside" }))
+          : i18n._(msg({ message: `${carried} would sit inside ${parentName}.`, context: "arrange mode, status over a circle it could sit inside" }))
+        : sits
+          ? i18n._(msg({ message: `${carried} already sits at the top of the village.`, context: "arrange mode, status over the top when it already sits there" }))
+          : i18n._(msg({ message: `${carried} would sit at the top of the village.`, context: "arrange mode, status over the top of the village" }));
     }
   }
 

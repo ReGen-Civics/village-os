@@ -251,16 +251,19 @@ export function focusFor(c: DrawnCard): string {
   return gift ? `${lead}: ${gift}` : lead;
 }
 
-/** What today's sky does with the drawn card, then what its line says. */
-export function cardLine(c: DrawnCard, sky: CardSky): string {
-  const where = `gate ${c.gate}, your ${c.name}`;
+/**
+ * What today's sky does with the drawn card, then what its line says. In words only, no gate, line or channel
+ * number (the lead, 7 Dec 2026: "We just need the meaning"); the numbers wait in the page's sky fold.
+ */
+export function cardLine(c: DrawnCard, _sky: CardSky): string {
+  const where = `your ${c.name}`;
   let first: string;
   if (c.touch === "sun") first = `Today's Sun stands in ${where}: that part of you is easy to see today.`;
   else if (c.touch === "earth") first = `Today's Earth stands in ${where}, and grounds the whole day.`;
   else if (c.touch === "moon") first = `The Moon passes through ${where} for a few hours today: notice how it feels.`;
-  else if (c.touch === "channel") first = `Today's sky brings gate ${c.skyGate} to ${where}, and together they make channel ${c.channel}: a current you carry half of runs whole today.`;
-  else first = `Today's Sun is in gate ${sky.gates.Sun.gate} and leaves ${where} alone: a steady card, yours to bring whatever the weather.`;
-  return c.word ? `${first} Line ${c.line} here is ${c.word}.` : first;
+  else if (c.touch === "channel") first = `Today's sky completes a current through ${where}: something you carry half of runs whole today.`;
+  else first = `Today's sky leaves ${where} alone: a steady card, yours to bring whatever the weather.`;
+  return c.word ? `${first} Its word today: ${c.word}.` : first;
 }
 
 const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];

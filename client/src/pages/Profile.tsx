@@ -24,7 +24,7 @@ import type { MembershipSigning } from "@shared/membershipSigning";
 import PathFacts from "@/components/profile/PathFacts";
 import InventoryCard from "@/components/profile/InventoryCard";
 import QuietSection from "@/components/profile/QuietSection";
-import { SHEET_SECTIONS } from "@/components/profile/sheetSections";
+import { SHEET_SECTIONS, sectionLine } from "@/components/profile/sheetSections";
 import SeasonPlanSection from "@/components/profile/SeasonPlanSection";
 import JoiningWordsSection from "@/components/profile/JoiningWordsSection";
 import MyRoleCards, { RoleJumpLine, useHeldSeats } from "@/components/profileDash/MyRoleCards";
@@ -698,7 +698,7 @@ export default function Profile() {
               {surfacedSection && surfacedLabel ? (
                 <SurfacedBanner
                   title={surfacedLabel}
-                  because={surfacedSection.quiet.replace(/, once you walk.*$/, ".")}
+                  because={sectionLine(surfacedSection.because)}
                   onGo={() => {
                     surfaced.acknowledge(surfacedSection.id);
                     setTab("road");
@@ -821,7 +821,7 @@ export default function Profile() {
                     <QuietSection
                       key={sec.id}
                       title={label}
-                      quiet={sec.quiet.replace("{path}", label)}
+                      quiet={sectionLine(sec.quiet, { path: label })}
                       action={t({ message: `Walk the ${label} path`, context: "profile, a section waiting on a path, button that walks the path" })}
                       busy={savingPath === sec.path}
                       onAction={() => sec.path && void togglePath(sec.path)}

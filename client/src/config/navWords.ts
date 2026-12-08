@@ -119,6 +119,7 @@ export const NAV_WORDS: Readonly<Record<string, MessageDescriptor>> = {
   "Our story": msg({ message: "Our story", context: "site menu: a folder" }),
   "How we work": msg({ message: "How we work", context: "site menu: a folder" }),
   "Your things": msg({ message: "Your things", context: "site menu: a folder" }),
+  "Your agents": msg({ message: "Your agents", context: "site menu: the Macaw Nest, every member's agent home" }),
   "Running the village": msg({ message: "Running the village", context: "site menu: a folder" }),
   // Round 2 (the lead, 27 Nov 2026): Govern, and the folders and names it brought.
   "Govern": msg({ message: "Govern", context: "site menu: the group for how the village is run" }),

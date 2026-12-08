@@ -13,7 +13,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, act, fireEvent, render, renderHook, screen } from "@testing-library/react";
-import { ROOM_COPY, SESSION_COPY, STAGE_DEFS, defaultSessionState, type SessionAction, type SessionItem, type SessionState } from "@shared/sessions";
+import { ROOM_COPY, SESSION_COPY, SESSION_STAGES, STAGE_DEFS, defaultSessionState, type SessionAction, type SessionItem, type SessionStage, type SessionState } from "@shared/sessions";
 import { VOTE_COPY } from "@shared/sessionVotes";
 import { T0, json, makeView, record, type Call } from "./__tests__/roomFixture";
 
@@ -177,10 +177,33 @@ describe("the next step", () => {
     });
     expect(nextStep(room({ stage: "close" }, allDone), T0)).toMatchObject({ line: ROOM_COPY.closeLast, primary: { label: ROOM_COPY.goToClose } });
 
-    // A member, a room not yet begun, and a stage the facilitator's bar already names get nothing.
+    // A member gets nothing.
     expect(nextStep(makeView({ items, state: { ...started, stage: "agenda" } }), T0)).toBeNull();
-    expect(nextStep(room({ stage: "agenda", startedAt: null }, items), T0)).toBeNull();
-    expect(nextStep(room({ stage: "arrival" }, items), T0)).toBeNull();
+  });
+
+  // The lead, 7 Dec 2026: "I want that again where the next stage button is
+  // anywhere on the page where I'm at." Every stage, for the facilitator only.
+  it("offers the facilitator a way on from every stage, and from a room not yet begun", () => {
+    const items = [item(11, "Tank")];
+    const onward = (from: SessionStage, to: SessionStage) =>
+      expect(nextStep(room({ stage: from }, items), T0), from).toMatchObject({
+        line: ROOM_COPY.upNext(STAGE_DEFS[to].title),
+        primary: { label: `${ROOM_COPY.nextStage}: ${STAGE_DEFS[to].short}`, move: { acts: [{ type: "go", stage: to }] } },
+      });
+    onward("dropin", "arrival");
+    onward("arrival", "agenda");
+    onward("actions", "close");
+    // An agenda with nothing waiting still moves on.
+    expect(nextStep(room({ stage: "agenda" }, [item(11, "Tank", { status: "done" })]), T0)).toMatchObject({
+      primary: { move: { acts: [{ type: "go", stage: "items" }] } },
+    });
+    expect(nextStep(room({ stage: "dropin", startedAt: null }, items), T0)).toMatchObject({
+      primary: { label: ROOM_COPY.beginSession, move: { acts: [{ type: "start" }] } },
+    });
+    for (const stage of SESSION_STAGES) {
+      expect(nextStep(room({ stage }, items), T0), stage).not.toBeNull();
+      expect(nextStep(makeView({ items, state: { ...started, stage } }), T0), `member on ${stage}`).toBeNull();
+    }
   });
 
   describe("the bar", () => {

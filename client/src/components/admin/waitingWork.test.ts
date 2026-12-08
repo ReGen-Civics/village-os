@@ -1,5 +1,8 @@
+import { i18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 import { needsAction, requestRow, waitingRequests } from "./waitingWork";
+
+i18n.loadAndActivate({ locale: "en", messages: {} });
 
 describe("waiting work", () => {
   it("counts a form only while a steward still has to act", () => {

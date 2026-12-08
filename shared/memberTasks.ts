@@ -32,8 +32,83 @@ export type Horizon = (typeof HORIZONS)[number];
 export const STATUSES = ["open", "done", "removed"] as const;
 export type TaskStatus = (typeof STATUSES)[number];
 
-export const SOURCES = ["self", "journal", "session", "sera", "assistant", "redirect", "consent"] as const;
+/** `call`: a task a call's write-up suggested, offered to its role's holders (server/lib/callTaskOffers.ts). */
+export const SOURCES = ["self", "journal", "session", "sera", "assistant", "redirect", "consent", "call"] as const;
 export type TaskSource = (typeof SOURCES)[number];
+
+// ── Offers ───────────────────────────────────────────────────────────────
+//
+// A task can arrive as an OFFER: it waits under "Offered to you" and is not on
+// the member's list until they accept it. Their three answers are Accept, Not
+// mine (hand it to a role or a person, the existing redirect) and Later (the
+// existing not-now press, which leaves it offered). An offer nobody takes up
+// within the return window goes back to its role and onto that circle's agenda
+// items (server/lib/memberTaskOffers.ts). It is never moved onto another person.
+
+/**
+ * NULL on a row is an ordinary task. `taken`: the same offer went to every
+ * holder of a role and another holder accepted it first.
+ */
+export const OFFER_STATES = ["offered", "accepted", "returned", "taken"] as const;
+export type OfferState = (typeof OFFER_STATES)[number];
+
+/** Days an offer waits before it goes back to its role (`memberTasks.offerReturnDays`). */
+export const OFFER_RETURN_DAYS_DEFAULT = 14;
+
+/** An offer made on `offeredAt` is due back once this many whole days have passed. */
+export function offerIsDue(offeredAt: string | null, now: Date, days: number): boolean {
+  if (!offeredAt) return false;
+  const at = Date.parse(offeredAt);
+  if (!Number.isFinite(at)) return false;
+  return now.getTime() - at >= Math.max(1, Math.floor(days)) * 86_400_000;
+}
+
+// ── Where a task came from ───────────────────────────────────────────────
+
+export const ORIGIN_KINDS = ["call", "meeting"] as const;
+export type OriginKind = (typeof ORIGIN_KINDS)[number];
+
+export const ORIGIN_QUOTE_MAX = 600;
+
+/** What a card says about a task's source. Every part is optional. */
+export interface TaskOrigin {
+  kind: OriginKind | null;
+  /** The call or meeting id in the place it came from. Never shown as words. */
+  ref: string | null;
+  /** The words said, as the place it came from kept them. */
+  quote: string | null;
+  /** The day of the call or meeting, YYYY-MM-DD. */
+  date: string | null;
+  seasonGoalId: string | null;
+  roleId: string | null;
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
+
+/** "Monday 7 Dec 2026" from a day key, or null. */
+export function originDayWords(day: string | null): string | null {
+  if (!day || !isDayKey(day)) return null;
+  const [y, m, d] = day.split("-").map(Number);
+  const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return `${WEEKDAYS[wd]} ${d} ${MONTHS[m - 1]} ${y}`;
+}
+
+/**
+ * The one line a card shows: "From Monday's call (7 Dec 2026), serves: Wells
+ * drilled". Null when there is nothing to say.
+ */
+export function originLine(o: Pick<TaskOrigin, "kind" | "date">, goalText: string | null): string | null {
+  const day = originDayWords(o.date);
+  const what = o.kind === "meeting" ? "meeting" : "call";
+  const from = o.kind || day
+    ? day ? `From ${day.split(" ")[0]}'s ${what} (${day.split(" ").slice(1).join(" ")})` : `From a ${what}`
+    : null;
+  const serves = goalText && goalText.trim() ? `serves: ${goalText.trim()}` : null;
+  if (from && serves) return `${from}, ${serves}`;
+  if (from) return from;
+  return serves ? `Serves: ${goalText!.trim()}` : null;
+}
 
 /** Why a task is on the list, in codes the UI turns into words ("Why this is here"). */
 export const REASONS = [
@@ -46,6 +121,7 @@ export const REASONS = [
   "from_session",
   "from_journal",
   "from_library",
+  "from_call",
   "added_by_you",
   "chosen_today",
 ] as const;
@@ -188,7 +264,7 @@ export function reasonsFor(t: TaskForRank, today: string): ReasonCode[] {
   if (t.tier === "high") r.push("tier_high");
   if (t.horizon === "today") r.push("chosen_today");
   r.push(
-    t.source === "session" ? "from_session" : t.source === "journal" ? "from_journal" : t.source === "sera" ? "from_library" : t.source === "redirect" ? "handed_to_you" : "added_by_you",
+    t.source === "session" ? "from_session" : t.source === "journal" ? "from_journal" : t.source === "sera" ? "from_library" : t.source === "call" ? "from_call" : t.source === "redirect" ? "handed_to_you" : "added_by_you",
   );
   return r;
 }

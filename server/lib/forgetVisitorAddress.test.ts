@@ -1,6 +1,6 @@
 /**
  * WHAT ELSE GOES WITH A VISITOR'S ADDRESS, ON A REAL SCHEMA (server/lib/forgetVisitorAddress.ts).
- * One test per leftover: saved drafts with their files, the investor key, the address book; and the rule that an
+ * One test per leftover: saved drafts with their files, the look with its photo, the investor key, the address book; and the rule that an
  * account at the address keeps its own comms records. Every name and address is fake.
  */
 import fs from "node:fs";
@@ -13,6 +13,7 @@ import { insertDraft } from "../repos/applicationDrafts";
 import { grantAccess, hasAccess } from "../repos/investorAccess";
 import { ensureContact } from "./comms/contacts";
 import { forgetVisitorAddress } from "./forgetVisitorAddress";
+import { setBio, setPhoto } from "../repos/visitorLooks";
 
 const configured = testDbConfigured();
 
@@ -86,5 +87,19 @@ describe.skipIf(!configured)("forgetting what a visitor's address left", () => {
     // The visitor's own leftovers still go.
     expect(out.drafts).toBe(1);
     expect(out.investorKey).toBe(true);
+  });
+
+  it("deletes the look the visitor filled out, and its photo's file, and leaves another address's", async () => {
+    const at = new Date();
+    fs.writeFileSync(path.join(fileDir, "portrait-test-mine.webp"), "RIFF");
+    fs.writeFileSync(path.join(fileDir, "portrait-test-theirs.webp"), "RIFF");
+    await setBio(pool, "moss@example.org", "TEST words", at);
+    await setPhoto(pool, "moss@example.org", "portrait-test-mine.webp", at);
+    await setPhoto(pool, "other@example.org", "portrait-test-theirs.webp", at);
+    const out = await forgetVisitorAddress(pool, " MOSS@example.org", { uploadsDir: fileDir });
+    expect(out.look).toBe(true);
+    expect(await read("SELECT email_key FROM portal_visitor_looks")).toEqual([{ email_key: "other@example.org" }]);
+    expect(fs.existsSync(path.join(fileDir, "portrait-test-mine.webp"))).toBe(false);
+    expect(fs.existsSync(path.join(fileDir, "portrait-test-theirs.webp"))).toBe(true);
   });
 });

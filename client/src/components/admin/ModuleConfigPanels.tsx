@@ -66,6 +66,8 @@ export function useSeedFrom(config: unknown, seed: () => void) {
 }
 
 export function useModuleConfig(moduleId: string, password: string) {
+  const { t } = useLingui();
+  const saveFailed = t({ message: "That did not save", context: "module config panels, fallback when the server gives no reason" });
   const [config, setConfig] = useState<any>(null);
   const [lifecycle, setLifecycle] = useState<string>("off");
   const [loading, setLoading] = useState(true);
@@ -103,7 +105,7 @@ export function useModuleConfig(moduleId: string, password: string) {
       body: JSON.stringify({ config: { ...live, ...patch } }),
     });
     const d = await res.json().catch(() => ({}));
-    if (!res.ok) return { ok: false, reason: refusal(d, "That did not save") };
+    if (!res.ok) return { ok: false, reason: refusal(d, saveFailed) };
     setConfig(d.config ?? { ...live, ...patch });
     return { ok: true };
   };
@@ -111,7 +113,7 @@ export function useModuleConfig(moduleId: string, password: string) {
   /** The same write for a panel with its own button: a refusal is a toast, the answer a boolean. */
   const save = async (patch: Record<string, unknown>): Promise<boolean> => {
     const r = await write(patch);
-    if (!r.ok) toast.error(r.reason ?? "That did not save");
+    if (!r.ok) toast.error(r.reason ?? saveFailed);
     return r.ok;
   };
 
@@ -244,23 +246,23 @@ export function CrowdpoolCampaignsEditor({ password, onSaved }: { password: stri
           {rows.map((r, i) => (
             <div key={i} className="grid sm:grid-cols-12 gap-2 items-end border border-gray-100 rounded-lg p-3">
               <label className="text-xs text-gray-500 sm:col-span-4">
-                Slug
+                <Trans context="linked campaigns, slug field label">Slug</Trans>
                 <input value={r.slug} onChange={(e) => set(i, { slug: e.target.value })}
                   placeholder={t({ message: "second-raising", context: "ModuleConfigPanels, placeholder" })} className={`${inputCls} w-full mt-1`} />
               </label>
               <label className="text-xs text-gray-500 sm:col-span-2">
-                Hub id
+                <Trans context="linked campaigns, hub id field label">Hub id</Trans>
                 <input value={r.id} onChange={(e) => set(i, { id: e.target.value })}
                   inputMode="numeric" placeholder="79" className={`${inputCls} w-full mt-1`} />
               </label>
               <label className="text-xs text-gray-500 sm:col-span-4">
-                Hub address, if this one lives somewhere else
+                <Trans context="linked campaigns, hub address field label">Hub address, if this one lives somewhere else</Trans>
                 <input value={r.hubBaseUrl} onChange={(e) => set(i, { hubBaseUrl: e.target.value })}
                   placeholder={t({ message: "https://hub.example", context: "ModuleConfigPanels, placeholder" })} className={`${inputCls} w-full mt-1`} />
               </label>
               <div className="sm:col-span-2">
                 <button type="button" className={`${btnCls} text-red-600 border-red-200 w-full`}
-                  aria-label={`Unlink campaign ${r.slug || r.id || i + 1}`}
+                  aria-label={t({ message: `Unlink campaign ${r.slug || r.id || i + 1}`, context: "linked campaigns, unlink button label" })}
                   onClick={() => setRows(rows.filter((_, j) => j !== i))}><Trans context="ModuleConfigPanels, button">Unlink</Trans></button>
               </div>
             </div>
@@ -290,6 +292,7 @@ export function CrowdpoolCampaignsEditor({ password, onSaved }: { password: stri
 }
 
 export function CrowdpoolAdminTab({ password }: { password: string }) {
+  const { t } = useLingui();
   const [status, setStatus] = useState<any>(null);
 
   const loadStatus = useCallback(async () => {
@@ -322,7 +325,9 @@ export function CrowdpoolAdminTab({ password }: { password: string }) {
       */}
       <div className="bg-white border border-gray-100 rounded-xl p-5">
         <h3 className="font-semibold text-gray-900 mb-1"><Trans context="ModuleConfigPanels, h3">What the hub answered</Trans></h3>
-        <p className="text-xs text-gray-500 mb-3"><Trans context="ModuleConfigPanels, p">Hub: {status?.hubBaseUrl || "not set"}</Trans></p>
+        <p className="text-xs text-gray-500 mb-3">{status?.hubBaseUrl
+          ? <Trans context="ModuleConfigPanels, crowdpool hub address line">Hub: {status.hubBaseUrl}</Trans>
+          : <Trans context="ModuleConfigPanels, crowdpool hub address line when none is set">Hub: not set</Trans>}</p>
         {(status?.campaigns ?? []).length === 0 && (
           <p className="text-sm text-muted-foreground"><Trans context="ModuleConfigPanels, p">Nothing synced yet. The sync runs every ten minutes.</Trans></p>
         )}
@@ -331,7 +336,7 @@ export function CrowdpoolAdminTab({ password }: { password: string }) {
             <li key={c.key} className="text-sm text-gray-700">
               <span className="font-medium">{c.key}</span>
               {c.title ? <span className="text-gray-500"> · {c.title}</span> : null}
-              <span className="text-muted-foreground"> · {c.lastSyncAt ? `last read ${new Date(c.lastSyncAt).toLocaleString()}` : "never read"}</span>
+              <span className="text-muted-foreground"> · {c.lastSyncAt ? t({ message: `last read ${new Date(c.lastSyncAt).toLocaleString()}`, context: "crowdpool campaigns list, when the hub was last read" }) : t({ message: "never read", context: "crowdpool campaigns list, the hub was never read" })}</span>
             </li>
           ))}
         </ul>
@@ -413,7 +418,7 @@ export function CategoryListEditor({
           return (
             <div key={i} className="grid sm:grid-cols-12 gap-2 items-end">
               <label className="text-xs text-gray-500 sm:col-span-4">
-                Id
+                <Trans context="category editor, id field label">Id</Trans>
                 {/* The locked note is a description. Inside the <label> it
                     became part of this field's name, and only on the rows
                     where it appears, so the same field announced two
@@ -426,18 +431,18 @@ export function CategoryListEditor({
                 {locked && <span id={`category-${i}-locked`} className="block text-[11px] text-muted-foreground mt-0.5"><Trans context="ModuleConfigPanels, span">Fixed. Threads and tools already point at it.</Trans></span>}
               </label>
               <label className="text-xs text-gray-500 sm:col-span-5">
-                What people read
+                <Trans context="category editor, label field label">What people read</Trans>
                 <input value={r.label} onChange={(e) => set(i, { label: e.target.value })}
                   className={`${inputCls} w-full mt-1`} />
               </label>
               <label className="text-xs text-gray-500 sm:col-span-1">
-                Order
+                <Trans context="category editor, sort order field label">Order</Trans>
                 <input type="number" value={r.sortOrder} onChange={(e) => set(i, { sortOrder: Number(e.target.value) })}
                   className={`${inputCls} w-full mt-1`} />
               </label>
               <div className="sm:col-span-2">
                 <button type="button" className={`${btnCls} text-red-600 border-red-200 w-full`}
-                  aria-label={`Remove category ${r.label || r.id}`}
+                  aria-label={t({ message: `Remove category ${r.label || r.id}`, context: "category editor, remove button label" })}
                   onClick={() => setRows(rows.filter((_, j) => j !== i))}><Trans context="ModuleConfigPanels, button">Remove</Trans></button>
               </div>
             </div>
@@ -515,7 +520,7 @@ export function ResourcesRoutingEditor({ password }: { password: string }) {
 
       <div className="grid sm:grid-cols-2 gap-3">
         <label className="text-xs text-gray-500">
-          Forum category a spending request is filed under
+          <Trans context="spending routing, forum category field label">Forum category a spending request is filed under</Trans>
           {/* The warning is a description, and a conditional one: inside the
               <label> it appeared in this control's name only when a category
               had gone missing, which is the moment the name most needed to
@@ -524,7 +529,7 @@ export function ResourcesRoutingEditor({ password }: { password: string }) {
             aria-label={t({ message: "Forum category a spending request is filed under", context: "ModuleConfigPanels, aria-label" })}
             aria-describedby={known ? undefined : "spend-category-warning"}
             className={`${inputCls} w-full mt-1`}>
-            {!known && <option value={category}>{category} (no forum category by that name)</option>}
+            {!known && <option value={category}>{category} {t({ message: "(no forum category by that name)", context: "spending routing, unknown category option" })}</option>}
             {categories.map((c) => <option key={c.id} value={c.id}>{c.label} ({c.id})</option>)}
           </select>
           {!known && (
@@ -538,7 +543,7 @@ export function ResourcesRoutingEditor({ password }: { password: string }) {
         <fieldset className="text-xs text-gray-500 border-0 p-0 m-0">
           <legend><Trans context="ModuleConfigPanels, legend">Who sees the measured inflows</Trans></legend>
           <div className="mt-1 space-y-1">
-            {[["members", "Everyone signed in"], ["admins", "Admins only"]].map(([value, label]) => (
+            {[["members", t({ message: "Everyone signed in", context: "spending routing, who sees the measured inflows" })], ["admins", t({ message: "Admins only", context: "spending routing, who sees the measured inflows" })]].map(([value, label]) => (
               <label key={value} className="flex items-center gap-2 min-h-[44px] text-sm text-gray-700">
                 <input type="radio" name="measuredVisibleTo" value={value} checked={visibleTo === value}
                   onChange={() => setVisibleTo(value)} className="w-5 h-5 focus:outline-none focus:ring-2 focus:ring-teal-deep" />
@@ -603,17 +608,17 @@ export function AutomationConfigEditor({ password }: { password: string }) {
 
       <div className="grid sm:grid-cols-3 gap-3">
         <label className="text-xs text-gray-600">
-          Channel id the recordings are pulled from
+          <Trans context="call automation, channel field label">Channel id the recordings are pulled from</Trans>
           <input value={channel} onChange={(e) => setChannel(e.target.value)}
             placeholder={t({ message: "UC...", context: "ModuleConfigPanels, placeholder" })} className={`${inputCls} w-full mt-1`} />
         </label>
         <label className="text-xs text-gray-600">
-          Ready syntheses allowed to wait for a human
+          <Trans context="call automation, queue field label">Ready syntheses allowed to wait for a human</Trans>
           <input type="number" min={1} max={100} value={queue} onChange={(e) => setQueue(e.target.value)}
             className={`${inputCls} w-full mt-1`} />
         </label>
         <label className="text-xs text-gray-600">
-          Forum category a published synthesis is filed under
+          <Trans context="call automation, forum category field label">Forum category a published synthesis is filed under</Trans>
           <input value={category} onChange={(e) => setCategory(e.target.value)}
             placeholder={t({ message: "village-life", context: "ModuleConfigPanels, placeholder" })} className={`${inputCls} w-full mt-1`} />
         </label>
@@ -635,10 +640,10 @@ export function ForumCategoriesEditor({ password }: { password: string }) {
   return (
     <CategoryListEditor
       moduleId="forum"
-      moduleName="Forum"
+      moduleName={t({ message: "Forum", context: "forum categories editor, module name" })}
       password={password}
       title={t({ message: "Forum categories", context: "ModuleConfigPanels, title" })}
-      blurb="The shelves every thread is filed under. Read on every request, shown on /forum, and offered when somebody starts a thread."
+      blurb={t({ message: "The shelves every thread is filed under. Read on every request, shown on /forum, and offered when somebody starts a thread.", context: "forum categories editor, blurb" })}
       icon={<MessageSquare className="w-4 h-4 text-teal-deep" />}
     />
   );
@@ -649,10 +654,10 @@ export function ToolsCategoriesEditor({ password }: { password: string }) {
   return (
     <CategoryListEditor
       moduleId="tools"
-      moduleName="Tools"
+      moduleName={t({ message: "Tools", context: "tool categories editor, module name" })}
       password={password}
       title={t({ message: "Tool categories", context: "ModuleConfigPanels, title" })}
-      blurb="How the tools hub groups what the village uses. A tool can only be filed under a category listed here."
+      blurb={t({ message: "How the tools hub groups what the village uses. A tool can only be filed under a category listed here.", context: "tool categories editor, blurb" })}
       icon={<Wrench className="w-4 h-4 text-teal-deep" />}
     />
   );

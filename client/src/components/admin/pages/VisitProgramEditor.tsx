@@ -31,7 +31,10 @@ import {
   type VisitProgram,
   type VisitType,
 } from "@shared/visitProgram";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
+import { useLingui } from "@/i18n/runtime";
 import { VISIT_PROGRAM_SETTING } from "@shared/adminSearch";
 import { useLandingFocus, useSettingFromAddress } from "../settingFocus";
 
@@ -88,6 +91,7 @@ export default function VisitProgramEditor({
   /** Told whenever there are unsaved changes, so the page picker can wait for them. */
   onDirtyChange?: (dirty: boolean) => void;
 }) {
+  useLingui(); // redraw on a language switch: some words below are read through i18n._
   const [saved, setSaved] = useState<VisitProgram | null>(null);
   const [draft, setDraft] = useState<VisitProgram | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -98,12 +102,12 @@ export default function VisitProgramEditor({
     setMessage(null);
     try {
       const res = await fetch(`${API_BASE}/admin/visit-config`, { headers: authHeaders(password) });
-      if (!res.ok) throw new Error(refusal(await res.json().catch(() => ({})), `The visit program could not be read (${res.status}).`));
+      if (!res.ok) throw new Error(refusal(await res.json().catch(() => ({})), i18n._(msg({ message: `The visit program could not be read (${res.status}).`, context: "admin visit program editor, the program could not be read, with the status code" }))));
       const doc = normalizeVisitProgram(await res.json());
       setSaved(doc);
       setDraft(doc);
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : "The visit program could not be read.");
+      setLoadError(e instanceof Error ? e.message : i18n._(msg({ message: "The visit program could not be read.", context: "admin visit program editor, the program could not be read" })));
     }
   }, [password]);
 
@@ -155,13 +159,13 @@ export default function VisitProgramEditor({
         headers: authHeaders(password, { "Content-Type": "application/json" }),
         body: JSON.stringify(doc),
       });
-      if (!res.ok) return { ok: false, reason: refusal(await res.json().catch(() => ({})), "Save failed.") };
+      if (!res.ok) return { ok: false, reason: refusal(await res.json().catch(() => ({})), i18n._(msg({ message: "Save failed.", context: "admin pages editors, a save was refused" }))) };
       setSaved(doc);
       setDraft(doc);
-      setMessage({ kind: "ok", text: "Saved. Open the page to see it." });
+      setMessage({ kind: "ok", text: i18n._(msg({ message: "Saved. Open the page to see it.", context: "admin pages editors, a save went through" })) });
       return { ok: true };
     } catch {
-      return { ok: false, reason: "The save could not reach the server." };
+      return { ok: false, reason: i18n._(msg({ message: "The save could not reach the server.", context: "admin visit program editor, the save never reached the server" })) };
     }
   };
 
@@ -198,13 +202,13 @@ export default function VisitProgramEditor({
                   {t.title ? `: ${t.title}` : ""}</Trans>
                 </span>
                 <span className="flex items-center gap-1">
-                  <button type="button" aria-label={`Move way to visit ${i + 1} up`} onClick={() => move(i, -1)} disabled={i === 0} className="p-1 rounded hover:bg-muted disabled:opacity-30">
+                  <button type="button" aria-label={i18n._(msg({ message: `Move way to visit ${i + 1} up`, context: "admin visit program editor, a way-to-visit row button, with its number: move up" }))} onClick={() => move(i, -1)} disabled={i === 0} className="p-1 rounded hover:bg-muted disabled:opacity-30">
                     <ArrowUp className="w-3.5 h-3.5" />
                   </button>
-                  <button type="button" aria-label={`Move way to visit ${i + 1} down`} onClick={() => move(i, 1)} disabled={i === types.length - 1} className="p-1 rounded hover:bg-muted disabled:opacity-30">
+                  <button type="button" aria-label={i18n._(msg({ message: `Move way to visit ${i + 1} down`, context: "admin visit program editor, a way-to-visit row button, with its number: move down" }))} onClick={() => move(i, 1)} disabled={i === types.length - 1} className="p-1 rounded hover:bg-muted disabled:opacity-30">
                     <ArrowDown className="w-3.5 h-3.5" />
                   </button>
-                  <button type="button" aria-label={`Remove way to visit ${i + 1}`} onClick={() => setTypes(types.filter((_, k) => k !== i))} className="p-1 rounded hover:bg-red-50 text-red-700">
+                  <button type="button" aria-label={i18n._(msg({ message: `Remove way to visit ${i + 1}`, context: "admin visit program editor, a way-to-visit row button, with its number: remove" }))} onClick={() => setTypes(types.filter((_, k) => k !== i))} className="p-1 rounded hover:bg-red-50 text-red-700">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </span>

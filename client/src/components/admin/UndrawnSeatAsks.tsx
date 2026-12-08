@@ -30,6 +30,7 @@
  *
  * Nothing draws on the many days no such ask exists.
  */
+import { useLingui } from "@lingui/react/macro";
 import { SeatClaimAsks, type SeatClaimAsk, type SeatClaimAsksProps } from "./SeatClaimAsks";
 
 export interface UndrawnSeatAsksProps {
@@ -49,6 +50,7 @@ export interface UndrawnSeatAsksProps {
 }
 
 export function UndrawnSeatAsks({ asks, drawnSeatIds, roles, circles, call, onDone, heading, intro }: UndrawnSeatAsksProps) {
+  const { t } = useLingui();
   const bySeat = new Map<string, SeatClaimAsk[]>();
   for (const a of asks) {
     const seat = String(a.roleId);
@@ -61,16 +63,16 @@ export function UndrawnSeatAsks({ asks, drawnSeatIds, roles, circles, call, onDo
   const drawnCircleIds = new Set(circles.map((c) => String(c.id)));
   const whyNoCard = (seat: string): string => {
     const r = roleById.get(seat);
-    if (!r) return "This role is no longer on the chart.";
-    if (r.circleId == null || r.circleId === "") return "In no circle yet.";
-    return drawnCircleIds.has(String(r.circleId)) ? "" : "Its circle is not on this page.";
+    if (!r) return t({ message: "This role is no longer on the chart.", context: "undrawn role asks, why a role has no card, role gone" });
+    if (r.circleId == null || r.circleId === "") return t({ message: "In no circle yet.", context: "undrawn role asks, why a role has no card, no circle" });
+    return drawnCircleIds.has(String(r.circleId)) ? "" : t({ message: "Its circle is not on this page.", context: "undrawn role asks, why a role has no card, circle not drawn" });
   };
 
   return (
     <section aria-labelledby="undrawn-asks-h" className="bg-white border border-amber-300 rounded-xl p-4 mb-6">
-      <h3 id="undrawn-asks-h" className="font-semibold text-gray-900 text-sm">{heading ?? "Asks for roles not drawn below"}</h3>
+      <h3 id="undrawn-asks-h" className="font-semibold text-gray-900 text-sm">{heading ?? t({ message: "Asks for roles not drawn below", context: "undrawn role asks, default heading" })}</h3>
       <p className="text-xs text-gray-600 mt-0.5">
-        {intro ?? "These roles sit outside every circle on this page, so their asks have no card to appear on. Answer them here."}
+        {intro ?? t({ message: "These roles sit outside every circle on this page, so their asks have no card to appear on. Answer them here.", context: "undrawn role asks, default note under the heading" })}
       </p>
       <div className="mt-3 space-y-4">
         {Array.from(bySeat, ([seat, seatAsks]) => (

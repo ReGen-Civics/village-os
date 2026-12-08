@@ -2,6 +2,8 @@
  * Switches that live on this device: a simpler nav, a tour, gentle quests,
  * the all-clear line, and the weekly recap. There is no quiet-hours switch.
  */
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { storedText, writeStored } from "@/lib/safeStorage";
 import type { NavGroup } from "./adminNavGroups";
 
@@ -40,13 +42,18 @@ export function limitNav(groups: NavGroup[], simple: boolean): NavGroup[] {
     .filter((group) => group.items.length > 0);
 }
 
-export const TOUR_STEPS = [
-  "This is Today. Start here each visit.",
-  "The inbox holds requests, notes, and Sera tasks.",
-  "Connections shows what is working.",
-  "What is this? explains the page you have open.",
-  "You are set. Nothing you saw here changed anything.",
+/** Said where the tour draws it: `tourStepWords`, called while the card renders. */
+export const TOUR_STEPS: readonly MessageDescriptor[] = [
+  msg({ message: "This is Today. Start here each visit.", context: "admin tour, step 1" }),
+  msg({ message: "The inbox holds requests, notes, and Sera tasks.", context: "admin tour, step 2" }),
+  msg({ message: "Connections shows what is working.", context: "admin tour, step 3" }),
+  msg({ message: "What is this? explains the page you have open.", context: "admin tour, step 4" }),
+  msg({ message: "You are set. Nothing you saw here changed anything.", context: "admin tour, the last step" }),
 ];
+
+export function tourStepWords(step: number): string {
+  return i18n._(TOUR_STEPS[step]);
+}
 
 export function weekKey(now = new Date()): string {
   const start = new Date(now);
