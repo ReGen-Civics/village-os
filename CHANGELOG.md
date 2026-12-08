@@ -52,6 +52,7 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 - **Live Sessions: presence holds through a locked phone, and a Leave button.** Someone who joined counts as here for 15 minutes without a sign of life, so a locked phone or a call in front no longer drops them. A small "Leave the room" link sits opposite "All sessions". The next step bar is on every stage for the facilitator.
 - **Your Claude can add agenda items by circle name,** and the connect page ticks that permission by default.
 - **Connecting Claude is plain.** "Your agent" opens with a standing Connect Claude card: the address, a Copy button, and the words "There is no secret to copy". Making a token asks what it is for first, offers each member only the permissions they may hold, and names every permission in words, on the connector's consent page too.
+- **The Macaw Nest is open to every member, at /nest.** "Your agents" sits in the account menu under My profile. The Nest opens with Make your token and Connect Claude, shows yeses waiting on you, your tokens with a revoke button, and the whole history of what your agents did, with Show all. A member with no agent yet sees a "Get your agent set up" guide. Admins also see doors to the admin Nest.
 - **An agent's waiting yes always shows** on Your work, even where the member's queues are closed to them, so it cannot lapse unseen.
 
 ### What you must do
