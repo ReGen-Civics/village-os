@@ -27,3 +27,21 @@ msgstr "Vence cada mes"
 msgctxt "TokensTab, expiry switch off"
 msgid "Never expires"
 msgstr "Nunca vence"
+
+# needs-native-review: usage credits, a token that expires (credits lane), 8 Dec 2026
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable ledger.usage_expiry_on, label"
+msgid "Credits marked to expire do expire at month end"
+msgstr "Los créditos marcados para vencer vencen a fin de mes"
+
+# needs-native-review: usage credits, a token that expires (credits lane), 8 Dec 2026
+#: client/src/pages/gameMechanicsDialWords1.ts
+msgctxt "game variable ledger.usage_expiry_on, description"
+msgid "When on, at the start of each month in the village's timezone, whatever a member still holds of a token marked \"Expires each month\" in Admin, Tokens moves out of their account and is gone. Only what they held when the month ended is taken. A venture's balance never expires, and a member with a departure open is left for the departure to settle. Off, those credits do not expire. Tokens not marked to expire are never touched."
+msgstr "Cuando está activo, al inicio de cada mes en la zona horaria de la aldea, lo que un miembro todavía tenga de un token marcado \"Vence cada mes\" en Admin, Tokens sale de su cuenta y desaparece. Solo se toma lo que tenía cuando terminó el mes. El saldo de un emprendimiento nunca vence, y a un miembro con una salida abierta se le deja para que la salida lo resuelva. Apagado, esos créditos no vencen. Los tokens no marcados para vencer nunca se tocan."
+
+# needs-native-review: usage credits, a token that expires (credits lane), 8 Dec 2026
+#: client/src/lib/serverWords/families/token.ts
+msgctxt "server message: token edit"
+msgid "That is not a way a token can expire here"
+msgstr "Esa no es una forma en que un token pueda vencer aquí"

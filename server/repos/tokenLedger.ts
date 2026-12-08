@@ -519,3 +519,35 @@ export async function accountsReceivedFromVillage(
   for (const r of rows) paid.add(String(r.to_account));
   return paid;
 }
+
+// ── Usage credits (0465): the three boot checks' statements, read by checkLedgerInvariants ──
+
+/** Slugs of tokens that expire and are marked transferable (boot check B1). */
+export async function expiringTransferableSlugs(conn: Pool | PoolConnection): Promise<string[]> {
+  const [rows] = await conn.query<RowDataPacket[]>(
+    "SELECT `slug` FROM `tokens` WHERE `expiry_policy` IS NOT NULL AND `transferable` = 1",
+  );
+  return rows.map((r) => String(r.slug));
+}
+
+/** Per expiring token, how many ledger rows move it from one member account to another (boot check B2). */
+export async function expiringMemberToMemberRows(conn: Pool | PoolConnection): Promise<Array<{ tokenType: string; n: number }>> {
+  const [rows] = await conn.query<RowDataPacket[]>(
+    "SELECT l.`token_type`, COUNT(*) AS n FROM `token_ledger` l JOIN `tokens` t ON t.`slug` = l.`token_type` " +
+      "JOIN `ledger_accounts` f ON f.`id` = l.`from_account` JOIN `ledger_accounts` d ON d.`id` = l.`to_account` " +
+      "WHERE t.`expiry_policy` IS NOT NULL AND f.`kind` = 'member' AND d.`kind` = 'member' GROUP BY l.`token_type`",
+  );
+  return rows.map((r) => ({ tokenType: String(r.token_type), n: Number(r.n) }));
+}
+
+/**
+ * Rows that break a receive-only sink: any row out of it, and any row into it under another source (boot check B3).
+ * The source is compared as bytes, for the reason invariant 5 gives: the column's collation folds case.
+ */
+export async function sinkRowsNotFrom(conn: Pool | PoolConnection, sink: string, source: string): Promise<number> {
+  const [rows] = await conn.query<RowDataPacket[]>(
+    "SELECT COUNT(*) AS n FROM `token_ledger` WHERE `from_account` = ? OR (`to_account` = ? AND CAST(`source` AS BINARY) <> ?)",
+    [sink, sink, source],
+  );
+  return Number(rows[0]?.n ?? 0);
+}

@@ -657,7 +657,10 @@ describe.skipIf(!configured)("the seed fallback, and saying it is a seed", () =>
     // both belong in the snapshot by the rule above, because a redemption posts
     // into one of them and then the other. Three times: `sys:org-redemption-hold`
     // arrived with drizzle/0420_a_venture_redeems_its_credits (credits lane 2),
-    // where a venture's redemption is held. If you are here
+    // where a venture's redemption is held. Four times: `sys:usage-mint` and
+    // `sys:usage-expired` arrived with drizzle/0465_a_token_can_expire (the
+    // credits lane): usage credits are issued from one and expire into the
+    // other. If you are here
     // because you added an account, add it to the list and read the sentence
     // above to check the snapshot should carry it. It almost certainly should.
     expect(Object.keys(snapshot.balances).sort()).toEqual([
@@ -677,6 +680,8 @@ describe.skipIf(!configured)("the seed fallback, and saying it is a seed", () =>
       "sys:redeemed",
       "sys:redemption-hold",
       "sys:treasury",
+      "sys:usage-expired",
+      "sys:usage-mint",
       "sys:voice-bridge",
       "sys:voice-decay",
       "sys:voice-mint",

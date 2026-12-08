@@ -75,7 +75,10 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 // These suites prove the guard goes red on drift, which is STRICT mode. Pull requests run the guards in
-// pr mode (scripts/lib/generatedDocs.mjs); this file asks for the other one.
+// pr mode (scripts/lib/generatedDocs.mjs); this file asks for the other one. The mode the CALLER ran in is kept
+// for the REAL TREE check at the bottom, which is about the committed document and so must judge it the way the
+// caller's own guard does: on a pull request main has not regenerated TOKENS.md yet, and that is the design.
+const CALLER_MODE = process.env.GENERATED_DOCS_MODE;
 process.env.GENERATED_DOCS_MODE = "strict";
 import { fileURLToPath } from "node:url";
 import { generate, setConst } from "./generate-token-doc.mjs";
@@ -101,6 +104,8 @@ console.log("\ncheck-token-doc: the guard that makes docs/TOKENS.md worth readin
 // ── The expected text, from the REAL tree, written nowhere ─────────────────
 
 const EXPECTED = generate(REPO_ROOT);
+/** The real document as it stood before any case ran: what "this test never modified it" is measured against. */
+const ON_DISK_BEFORE = fs.readFileSync(path.join(REPO_ROOT, "docs", "TOKENS.md"), "utf8");
 
 check("the generator returns a document without writing one", () => {
   assert.ok(EXPECTED.length > 1000, "the generated token document should not be nearly empty");
@@ -424,7 +429,10 @@ check("F7 RUNTIME: every keystone set's value under NODE_ENV=production matches 
 check("REAL TREE: the committed docs/TOKENS.md matches the committed code", () => {
   // Every case above builds its own fixture, so all of them could pass against
   // a repository whose actual document had drifted.
-  const r = spawnSync(process.execPath, [GUARD], { cwd: REPO_ROOT, encoding: "utf8" });
+  const env = { ...process.env };
+  if (CALLER_MODE === undefined) delete env.GENERATED_DOCS_MODE;
+  else env.GENERATED_DOCS_MODE = CALLER_MODE;
+  const r = spawnSync(process.execPath, [GUARD], { cwd: REPO_ROOT, encoding: "utf8", env });
   assert.strictEqual(r.status, 0, `docs/TOKENS.md has drifted from the code:\n${r.stdout}${r.stderr}`);
 });
 
@@ -432,9 +440,11 @@ check("REAL TREE: docs/TOKENS.md was not modified by this test", () => {
   // The junctions point at the real repository. This is the assertion that
   // says so out loud rather than trusting that no case wrote through one.
   const onDisk = fs.readFileSync(path.join(REPO_ROOT, "docs", "TOKENS.md"), "utf8");
+  // Against the file as it stood when this test started, never against the generator's output: on a pull request
+  // the two differ by design until main regenerates, and that difference is not something this test did.
   assert.strictEqual(
     onDisk.replace(/\r\n/g, "\n"),
-    EXPECTED.replace(/\r\n/g, "\n"),
+    ON_DISK_BEFORE.replace(/\r\n/g, "\n"),
     "the real docs/TOKENS.md changed while this test ran, which it must never do",
   );
 });
