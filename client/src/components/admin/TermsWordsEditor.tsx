@@ -8,7 +8,7 @@
  */
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { useLocaleRerender } from "@/components/admin/useLocaleRerender";
+import { useLocaleRerender } from "@/lib/useLocaleRerender";
 import { COMMITMENT_CHOICES, TERM_KEYS, TERM_LABELS, type TermKey } from "@shared/termsWords";
 
 type Offer = Record<string, any>;

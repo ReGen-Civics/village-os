@@ -11,7 +11,7 @@ import type { SeraTool } from "@shared/seraBridgeBoard";
 import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { useLocaleRerender } from "@/components/admin/useLocaleRerender";
+import { useLocaleRerender } from "@/lib/useLocaleRerender";
 
 export type QuestState = "done" | "active" | "building" | "waiting";
 

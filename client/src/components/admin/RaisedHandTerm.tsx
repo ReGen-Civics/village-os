@@ -2,7 +2,7 @@
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useLocaleRerender } from "@/components/admin/useLocaleRerender";/**
+import { useLocaleRerender } from "@/lib/useLocaleRerender";/**
  * THE END DATE A RAISED HAND ASKED FOR, IN THE SUBMISSIONS INBOX.
  *
  * `POST /api/map/roles/:id/raise-hand` stores `termEndsOn`, `followsSeason`

@@ -18,7 +18,7 @@ import type { TokenJob, TokenJobSource } from "@shared/tokenJobs";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useLocaleRerender } from "@/components/admin/useLocaleRerender";
+import { useLocaleRerender } from "@/lib/useLocaleRerender";
 
 /** Where a founder goes to change a job, in words and as a link. */
 export function doorFor(source: TokenJobSource): { text: string; href?: string } {
