@@ -46,9 +46,7 @@ To word with Rye and the Legal session for the next release, left out of 1.3.0 o
 
 ### What changed for your village
 
-- **Every word in the app can now be translated and edited in place.** Until now, thousands of words were typed straight into the app's code: filter chips on the quest board, tab names in the admin garden, buttons, labels and notes in the admin, setup and review screens. They now go through the same word system as the rest of the app, so Spanish shows for them and an admin can change them with Edit words. The English reads exactly as before. About 7,000 new Spanish messages came with this; each is marked for a native speaker to read.
-- **A new rule keeps it that way.** A new hard-coded English word now fails the build before it can reach your village, so the count stays at zero.
-- **Refusals the server sends now read in your language.** When the app tells someone no (a wrong password, a closed quest, a vote that has ended, and well over a thousand more sentences), the message now arrives with a code, and the page shows it in the reader's language. Edit words can find and change these messages too. The English text still travels with every refusal, so nothing breaks for a page or a tool that has not learned the codes. About 430 refusals that build their words in other ways, the notices members receive and the emails the village sends keep their English for now.
+- **Refusals the server sends now read in your language.** When the app tells someone no (a wrong password, a closed quest, a vote that has ended, and about 1,400 sentences in all), the page now shows the reason in the reader's language, and Edit words can find and change it. The English still travels with every refusal, so nothing breaks for a page or a tool that has not learned the codes. About 430 refusals that build their words in other ways, the notices members receive and the emails the village sends keep their English for now.
 
 ### What you must do
 
