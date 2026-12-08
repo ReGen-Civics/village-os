@@ -27,10 +27,11 @@
  */
 import type { LucideIcon } from "lucide-react";
 import { CheckCircle, HandHeart, ListOrdered, Moon, Sprout, Sunrise, Wind } from "lucide-react";
-import { SESSION_STAGES, STAGE_DEFS, type SessionStage, type StageGlyph } from "@shared/sessions";
+import { SESSION_STAGES, type SessionStage, type StageGlyph } from "@shared/sessions";
 import { useReducedMotion } from "@/components/natural/useReducedMotion";
 import { GLYPH_STROKE, LABEL_CAPS } from "./roomUi";
 import { useRoomWords } from "@/components/sessions/roomWords";
+import { useStageDefs } from "./roomStageWords";
 
 const STAGE_GLYPH: Record<StageGlyph, LucideIcon> = {
   wind: Wind,
@@ -51,6 +52,7 @@ export default function StageRail({
   onShow: (stage: SessionStage) => void;
 }) {
   const RC = useRoomWords();
+  const STAGE_DEFS = useStageDefs();
   const reduced = useReducedMotion();
   const roomAt = SESSION_STAGES.indexOf(roomStage);
   return (
