@@ -14,6 +14,7 @@
  */
 import type { HelperAnswer, HelperFiled, HelperProposal, HelperProvider, HelperStatus, HelperTab } from "@shared/adminHelper";
 import type { GuideSpeaking } from "@shared/guideSpeaking";
+import { t } from "@lingui/core/macro";
 import type { NavGroup } from "./adminNavGroups";
 import { whatIsThis } from "./adminWords";
 import { storedText, writeStored } from "@/lib/safeStorage";
@@ -47,7 +48,7 @@ export function rememberDockHint(on: boolean): void {
 export async function fetchHelperStatus(password: string, signal?: AbortSignal): Promise<HelperStatus> {
   const r = await fetch(`${API_BASE}/admin/helper`, { headers: authHeaders(password), signal });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(refusal(d, "The helper could not be reached."));
+  if (!r.ok) throw new Error(refusal(d, t({ message: "The helper could not be reached.", context: "admin helper, the status call failed" })));
   const off = d?.off === "switch" || d?.off === "key" ? d.off : null;
   const isProvider = (v: unknown): v is HelperProvider => v === "anthropic" || v === "sera";
   const provider: HelperProvider | null = isProvider(d?.provider) ? d.provider : null;
@@ -87,10 +88,10 @@ export async function askHelper(
     });
     const d = await r.json().catch(() => ({}));
     if (r.status === 503 && d?.error === "helper-off") return { ok: false, off: d?.off === "switch" ? "switch" : "key", error: "" };
-    if (!r.ok) return { ok: false, off: null, error: refusal(d, "The helper could not answer just now. Try again in a moment.") };
+    if (!r.ok) return { ok: false, off: null, error: refusal(d, t({ message: "The helper could not answer just now. Try again in a moment.", context: "admin helper, the ask call was refused with no reason given" })) };
     return { ok: true, answer: d as HelperAnswer };
   } catch {
-    return { ok: false, off: null, error: "The helper could not be reached. Check your connection and try again." };
+    return { ok: false, off: null, error: t({ message: "The helper could not be reached. Check your connection and try again.", context: "admin helper, the ask call did not get through" }) };
   }
 }
 
@@ -103,10 +104,10 @@ export async function applyProposal(password: string, p: HelperProposal): Promis
       body: JSON.stringify({ value: p.to }),
     });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) return { ok: false, error: refusal(d, "That change was not saved.") };
+    if (!r.ok) return { ok: false, error: refusal(d, t({ message: "That change was not saved.", context: "admin helper, a proposed change was refused with no reason given" })) };
     return { ok: true, message: typeof d?.message === "string" && d.message ? d.message : "" };
   } catch {
-    return { ok: false, error: "That change was not saved. Check your connection and try again." };
+    return { ok: false, error: t({ message: "That change was not saved. Check your connection and try again.", context: "admin helper, a proposed change did not get through" }) };
   }
 }
 
@@ -119,7 +120,7 @@ export async function fileForReview(password: string, ticket: string): Promise<{
       body: JSON.stringify({ ticket }),
     });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) return { ok: false, error: refusal(d, "That change was not sent to review.") };
+    if (!r.ok) return { ok: false, error: refusal(d, t({ message: "That change was not sent to review.", context: "admin helper, a drafted change was refused with no reason given" })) };
     const state = d?.state === "waiting" || d?.state === "held" ? d.state : "filed";
     return {
       ok: true,
@@ -131,7 +132,7 @@ export async function fileForReview(password: string, ticket: string): Promise<{
       },
     };
   } catch {
-    return { ok: false, error: "That change was not sent to review. Check your connection and try again." };
+    return { ok: false, error: t({ message: "That change was not sent to review. Check your connection and try again.", context: "admin helper, a drafted change did not get through to review" }) };
   }
 }
 
