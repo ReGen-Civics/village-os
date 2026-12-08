@@ -284,4 +284,22 @@ describe("the approval inbox", () => {
     fireEvent.click(await screen.findByText("Try again"));
     await waitFor(() => expect(calls.filter((c) => c.url === "/api/approval-inbox").length).toBe(2));
   });
+  it("never strands the desk on an empty filter: when the chosen filter's last card leaves, it shows them all again (Night QA 2)", async () => {
+    const R = { ...A, id: "draft:rx", kind: "role_change", title: "Local Liaison, eight lines", expiresAt: null, canRevert: false, changes: 1, blocked: "This cannot be published as it is: A role answers for 3 to 6 things." };
+    let waiting: unknown[] = [A, R];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      if ((init?.method ?? "GET") === "GET") return { ok: true, status: 200, json: async () => ({ waiting, decided: [] }) };
+      // Declining the blocked card takes it off the list.
+      waiting = [A];
+      return { ok: true, status: 200, json: async () => ({ success: true }) };
+    }));
+    render(<ApprovalInbox headers={() => ({})} />);
+    await screen.findByText("Local Liaison, eight lines");
+    fireEvent.click(screen.getByTestId("filter-fix"));
+    openAll();
+    fireEvent.click(screen.getByTestId("decline-draft:rx"));
+    // The one card left is shown, never "Nothing waiting is in this state" with no way back.
+    expect(await screen.findByText("Set Start after open to 14")).toBeTruthy();
+    expect(screen.queryByText(/in this state/)).toBeNull();
+  });
 });
